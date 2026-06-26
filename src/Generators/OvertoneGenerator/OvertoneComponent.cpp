@@ -1,0 +1,80 @@
+/*
+  ==============================================================================
+
+    OvertoneComponent.cpp
+    Created: 1 Nov 2025 4:22:39pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+#include "OvertoneComponent.h"
+
+static const float snapAmount = 0.03f;
+
+OvertoneComponent::OvertoneComponent(bool isFloating,
+    bool hasHeader,
+    bool hasClose,
+    bool hasMinimize,
+    bool hasOutline,
+    bool italic,
+    int textHeight,
+    int textOffset,
+    ColourManager::Type background,
+    ColourManager::Type outlineMain,
+    ColourManager::Type outlineAccent,
+    ColourManager::Type header,
+    ColourManager::Type selected,
+    ColourManager::Type backgroundHover,
+    ParameterRegistry& registry)
+    : PanelComponent(std::move(headerText),
+        isFloating,
+        hasHeader,
+        hasClose,
+        hasMinimize,
+        hasOutline,
+        italic,
+        textHeight,
+        textOffset,
+        background,
+        outlineMain,
+        outlineAccent,
+        header,
+        selected,
+        backgroundHover), registry(registry)
+{
+    harmonicEditor = std::make_unique<HarmonicEditor>(registry);
+    addAndMakeVisible(harmonicEditor.get());
+}
+
+OvertoneComponent::~OvertoneComponent()
+{
+   
+}
+
+
+
+void OvertoneComponent::paint (juce::Graphics& g)
+{
+    g.fillAll(ColourManager::getInstance().get(background));   // clear the background
+
+    g.setColour(ColourManager::getInstance().get(outlineMain));
+    g.drawRect(getLocalBounds(), 1);   // draw an outline around the component
+}
+
+void OvertoneComponent::resized()
+{
+    auto bounds = getLocalBounds();
+	auto top = bounds.removeFromTop((bounds.getHeight() / 5) * 2);
+    const int total = bounds.getWidth();  // snapshot before any slicing
+
+    auto tuningArea = top.removeFromLeft(total * layout.tuningWidthFraction);
+    auto waveformArea = top.removeFromRight(total * layout.waveformWidthFraction);
+    auto editorArea = top; // whatever is left in the middle
+
+    // tuningComponent->setBounds(tuningArea);   // TODO
+    harmonicEditor->setBounds(editorArea);
+    // waveformViewer->setBounds(waveformArea);  // TODO
+}
+

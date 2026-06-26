@@ -1,0 +1,34 @@
+# Build folders
+Builds/
+cmake-build*/
+build/
+*.sln
+*.vcxproj*
+*.xcodeproj
+*.xcworkspace
+
+# Projucer-generated (deleted after migration, never re-commit)
+JuceLibraryCode/
+
+# CLion project files
+.idea/
+
+# Plugin copy output (Projucer VST copy step folder)
+VST Build/
+
+# Obsidian cache
+.DS_Store
+Docs/.obsidian/
+Docs/.trash/
+Docs/.canvas/
+
+# Binaries
+*.dll
+*.vst3
+*.aaxplugin
+*.app
+*.exe
+
+#others
+*.zip
+*.pdn

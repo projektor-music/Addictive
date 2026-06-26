@@ -1,0 +1,21 @@
+{
+  "Graphics": {
+    "Colours": {
+      "Background_1": "1A1E20",     // main window background, very dark gray-blue
+      "Background_2": "22272A",     // slightly lighter panel background
+      "Background_3": "2B3033",     // secondary panels / inner areas
+      "Background_popup": "1F2427", // popup menus / dialogs
+      "Text_header": "D9E1E6",      // light gray-blue for headers
+      "Text_main": "C0C8CC",        // main text color, soft but readable
+      "Text_alt": "AAB2B8",         // secondary text / labels
+      "Foreground_1": "383E42",     // slightly brighter, better separation from background
+      "Foreground_2": "40464A",     // smoother highlight tone
+      "Foreground_3": "474D51",      // lighter depth tone, keeps contrast subtle
+      "Selected": "3A8EC5",         // selected state (uses accent but softer)
+      "Black": "000000",             // pure black for borders, icons
+      "White": "FFFFFF",             // pure white when needed
+      "Colour_1": "1D8EC5",           // accent color (blue)
+      "Textfield": "24292C"         // background for input fields
+    }
+  }
+}
