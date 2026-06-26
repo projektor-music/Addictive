@@ -16,6 +16,9 @@ JuceLibraryCode/
 # Plugin copy output (Projucer VST copy step folder)
 VST Build/
 
+# External VST3 SDK — not needed; JUCE provides it internally
+VST_SDK/
+
 # Obsidian cache
 .DS_Store
 Docs/.obsidian/
