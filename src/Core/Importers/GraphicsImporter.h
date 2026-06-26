@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     GraphicsImporter.h
@@ -13,11 +13,16 @@
 #include <JuceHeader.h>
 #include <fstream>
 
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
+
+//==============================================================================
+/*
+*/
 
 class GraphicsImporter
 {
 public:
     static bool load(juce::File file);
+    static bool loadFromString(const juce::String& jsonText);
     static bool save(const juce::String& filePath);
 };

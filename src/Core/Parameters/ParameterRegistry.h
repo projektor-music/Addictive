@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     ParameterRegistry.h
@@ -14,6 +14,10 @@
 #include "ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 
+//==============================================================================
+/*
+*/
+
 class ParameterRegistry
 {
 public:
@@ -23,7 +27,7 @@ public:
 
 	float getParameterValue(const juce::String parameterName) const;
 
-    juce::AudioProcessorValueTreeState& getAudioProscessorValueTreeState();
+    juce::AudioProcessorValueTreeState& getAudioProcessorValueTreeState();
 
 private:
     juce::AudioProcessorValueTreeState apvts;

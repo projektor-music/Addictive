@@ -12,6 +12,7 @@
 #include "HorizontalViewport.h"
 
 //==============================================================================
+
 HorizontalViewport::HorizontalViewport()
 {
     // In your constructor, you should add any child components, and

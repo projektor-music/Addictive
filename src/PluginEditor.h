@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     This file contains the basic framework code for a JUCE plugin editor.
@@ -15,27 +15,25 @@
 
 #include "Graphics/Components/ButtonComponent.h"
 #include "Graphics/Components/PanelComponent.h"
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
 #include "Core/Importers/GraphicsImporter.h"
 
 #include "Generators/OvertoneGenerator/OvertoneComponent.h"
 
 //==============================================================================
-/**
+/*
 */
+
 class AddictiveAudioProcessorEditor : public juce::AudioProcessorEditor
 {
 public:
     AddictiveAudioProcessorEditor(AddictiveAudioProcessor&);
     ~AddictiveAudioProcessorEditor() override;
 
-    //==============================================================================
     void paint(juce::Graphics&) override;
     void resized() override;
 
 private:
-    // This reference is provided as a quick way for your editor to
-    // access the processor object that created it.
     AddictiveAudioProcessor& audioProcessor;
 
     int headerHeight = 28;

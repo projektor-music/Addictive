@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     ButtonComponent.h
@@ -12,22 +12,23 @@
 
 #include <JuceHeader.h>
 #include "Core/Managers/FontManager.h"
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
 
 //==============================================================================
 /*
 */
+
 class ButtonComponent  : public juce::Component
 {
 public:
     ButtonComponent();
-    ButtonComponent(const ColourManager::Type background,
-        const ColourManager::Type backgroundHover,
-        const ColourManager::Type backgroundClicked,
-        const ColourManager::Type outline,
-        const ColourManager::Type outlineHover,
-        const ColourManager::Type outlineClicked,
-        const ColourManager::Type text,
+    ButtonComponent(const ColorManager::Type background,
+        const ColorManager::Type backgroundHover,
+        const ColorManager::Type backgroundClicked,
+        const ColorManager::Type outline,
+        const ColorManager::Type outlineHover,
+        const ColorManager::Type outlineClicked,
+        const ColorManager::Type text,
         const std::string& label,
         float outlineWidth,
         float outlineRounding);
@@ -43,17 +44,17 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    ColourManager::Type getText();
-    void setText(ColourManager::Type text);
+    ColorManager::Type getText();
+    void setText(ColorManager::Type text);
 
 private:
-    ColourManager::Type background;
-    ColourManager::Type backgroundHover;
-    ColourManager::Type backgroundClicked;
-    ColourManager::Type outline;
-    ColourManager::Type outlineHover;
-    ColourManager::Type outlineClicked;
-    ColourManager::Type text;
+    ColorManager::Type background;
+    ColorManager::Type backgroundHover;
+    ColorManager::Type backgroundClicked;
+    ColorManager::Type outline;
+    ColorManager::Type outlineHover;
+    ColorManager::Type outlineClicked;
+    ColorManager::Type text;
     std::string label;
     float outlineWidth;
     float outlineRounding;

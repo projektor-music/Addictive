@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     OvertoneComponent.h
@@ -21,7 +21,7 @@
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
 #include "Core/Util/Constants.h"
 
 #include "Units/HarmonicEditor.h"
@@ -29,6 +29,7 @@
 //==============================================================================
 /*
 */
+
 class OvertoneComponent  : public PanelComponent,
     public juce::AudioProcessorValueTreeState::Listener
 {
@@ -41,12 +42,12 @@ public:
         bool italic,
         int textHeight,
         int textOffset,
-        ColourManager::Type background,
-        ColourManager::Type outlineMain,
-        ColourManager::Type outlineAccent,
-        ColourManager::Type header,
-        ColourManager::Type selected,
-        ColourManager::Type backgroundHover,
+        ColorManager::Type background,
+        ColorManager::Type outlineMain,
+        ColorManager::Type outlineAccent,
+        ColorManager::Type header,
+        ColorManager::Type selected,
+        ColorManager::Type backgroundHover,
         ParameterRegistry& registry);
     ~OvertoneComponent() override;
 

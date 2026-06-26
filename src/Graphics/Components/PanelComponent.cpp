@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     PanelComponent.cpp
@@ -12,6 +12,7 @@
 #include "PanelComponent.h"
 
 //==============================================================================
+
 PanelComponent::PanelComponent()
 {
     // In your constructor, you should add any child components, and
@@ -27,12 +28,12 @@ PanelComponent::PanelComponent(std::string headerText,
     bool italic,
     int textHeight,
     int textOffset,
-    ColourManager::Type background,
-    ColourManager::Type outlineMain,
-    ColourManager::Type outlineAccent,
-    ColourManager::Type header,
-    ColourManager::Type selected,
-    ColourManager::Type backgroundHover)
+    ColorManager::Type background,
+    ColorManager::Type outlineMain,
+    ColorManager::Type outlineAccent,
+    ColorManager::Type header,
+    ColorManager::Type selected,
+    ColorManager::Type backgroundHover)
     : headerText(headerText),
     isFloating(isFloating),
     hasHeader(hasHeader),
@@ -92,12 +93,12 @@ void PanelComponent::paint (juce::Graphics& g)
     int halfY = lowerY / 2;
 
     g.setOpacity(1);
-    g.setColour(ColourManager::getInstance().get(background));
+    g.setColour(ColorManager::getInstance().get(background));
 
     g.fillRect(getLocalBounds());
 
     if (hasOutline) {
-        g.setColour(ColourManager::getInstance().get(outlineMain));
+        g.setColour(ColorManager::getInstance().get(outlineMain));
         g.drawRect(getLocalBounds(), 1);
     }
     if (hasHeader)
@@ -126,7 +127,6 @@ void PanelComponent::updateChildVisibility()
         if (child == closeButton.get() || child == minimizeButton.get() || !child->isVisible())
             continue;
 
-        // If this child lies below the header area then toggle its visibility
         bool shouldBeVisible = !minimized && child->getY() >= lowerY;
 
         child->setVisible(shouldBeVisible);
@@ -138,7 +138,6 @@ void PanelComponent::close()
 {
     if (auto* parent = getParentComponent())
     {
-        // Check if parent is the top-level plugin editor
         if (dynamic_cast<juce::AudioProcessorEditor*>(parent) != nullptr)
         {
             if (auto* window = findParentComponentOfClass<juce::DocumentWindow>())
@@ -218,7 +217,7 @@ void PanelComponent::drawHeader(juce::Graphics& g, int halfY, int width, int hea
         }
     }
 
-    g.setColour(ColourManager::getInstance().get(header));
+    g.setColour(ColorManager::getInstance().get(header));
     g.drawText(headerText, juce::Rectangle(textOffset, 0, textTotal + 2, textHeight),
         juce::Justification::topLeft, false);   
 }
@@ -234,29 +233,26 @@ void PanelComponent::mouseUp(const juce::MouseEvent& event)
 void PanelComponent::drawHeaderBars(juce::Graphics& g, int x, int y, int width, int height)
 {
     const float lineThickness = 1.0f;
-    juce::Colour highlight = ColourManager::getInstance().get(outlineAccent);
+    juce::Colour highlight = ColorManager::getInstance().get(outlineAccent);
 
-    // Create a gradient to add depth
     juce::ColourGradient grad(highlight.withAlpha(0.3f), x, y,
         highlight.withAlpha(0.05f), x, y + height, false);
 
     g.setGradientFill(grad);
     g.fillRect(x, y, width, height);
 
-    // Overlay some subtle horizontal bars
     g.setColour(highlight.withAlpha(0.4f));
 
     for (int i = 0; i < 5; ++i)
     {
         float yOffset = y + (height / 6.0f) * (i + 1);
-        float opacity = 0.25f + 0.15f * std::sin(i * 0.8f); // slight variation per line
+        float opacity = 0.25f + 0.15f * std::sin(i * 0.8f);
 
         g.setOpacity(opacity);
         g.drawLine(x + 2.0f, yOffset, x + width - 2.0f, yOffset, lineThickness);
     }
     g.setOpacity(1.0f);
 
-    // Optional subtle inner glow / edge strip
     g.setColour(highlight.withAlpha(0.15f));
     g.fillRect(juce::Rectangle<float>(x, y, 3.0f, height)); // left edge glow
     g.fillRect(juce::Rectangle<float>(x + width - 3.0f, y, 3.0f, height)); // right edge glow

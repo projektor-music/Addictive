@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     DraggableTextLabel.h
@@ -12,25 +12,26 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 
 //==============================================================================
 /*
 */
+
 class DraggableTextLabel  : public juce::Component
 {
 public:
-    DraggableTextLabel(juce::RangedAudioParameter& parameter, int decimalPlaces, ColourManager::Type background, ColourManager::Type outline, ColourManager::Type valueDisplay);
+    DraggableTextLabel(juce::RangedAudioParameter& parameter, int decimalPlaces, ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay);
     ~DraggableTextLabel() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
-    ColourManager::Type background;
-    ColourManager::Type outline;
-    ColourManager::Type valueDisplay;
+    ColorManager::Type background;
+    ColorManager::Type outline;
+    ColorManager::Type valueDisplay;
 
     int decimalPlaces;
 

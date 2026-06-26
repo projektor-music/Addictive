@@ -9,6 +9,11 @@
 */
 
 #pragma once
+
+//==============================================================================
+/*
+*/
+
 namespace Constants
 {
     constexpr int harmonicAmount = 512;

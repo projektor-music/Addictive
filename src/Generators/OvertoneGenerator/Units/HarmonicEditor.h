@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     HarmonicEditor.h
@@ -12,7 +12,7 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
 
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
@@ -41,10 +41,11 @@ public:
 private:
     struct Layout
     {
-        int controlBarHeight = 24;
-        int contentPadding = 2;   // top gap inside scroll content
-        int labelHeight = 18;  // vertical gap between the two slider rows
-        int textWidthThreshold = 12;  // min slider width before harmonic labels appear
+        int controlBarHeight = 18;
+        int controlGap = 4;        // gap between viewport and control bar
+        int contentPadding = 2;
+        int labelHeight = 14;      // gap between volume and phase rows
+        int textWidthThreshold = 12;
         int defaultSliderWidth = 15;
         int minZoom = 5;
         int maxZoom = 40;
@@ -71,9 +72,9 @@ private:
     int harmonicSliderWidth = layout.defaultSliderWidth;
 
     BoxSliderLookAndFeel boxSliderLookAndFeel{
-        ColourManager::Background_2,
-        ColourManager::Foreground_2,
-        ColourManager::Colour_1
+        ColorManager::Background_2,
+        ColorManager::Foreground_2,
+        ColorManager::Color_1
     };
 
     void  createControls();

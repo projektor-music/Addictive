@@ -14,6 +14,9 @@
 #include "Core/Parameters/ParameterRegistry.h"
 
 //==============================================================================
+/*
+*/
+
 /**
 */
 class AddictiveAudioProcessor : public juce::AudioProcessor

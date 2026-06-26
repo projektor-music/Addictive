@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     OvertoneEngine.cpp
@@ -9,6 +9,8 @@
 */
 
 #include "OvertoneEngine.h"
+
+//==============================================================================
 
 OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
     : registry(registry)
@@ -35,9 +37,7 @@ void OvertoneEngine::clear()
 // generates a fully mono signal, should be mapped to all channels of the output buffer
 void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
-    //setup midi data
     juce::MidiBuffer::Iterator midiIterator(midiMessages);
-
     juce::MidiMessage currentMessage;
     int currentSamplePosition = 0;
 
@@ -45,7 +45,6 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
 
     for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
     {
-        // Handle all MIDI events scheduled for this sample
         while (hasEvent && currentSamplePosition == sample)
         {
             if (currentMessage.isNoteOn())
@@ -89,7 +88,7 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 
             double angularFrequency = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
 
-            note.reccuranceCoefficients[harmonicIndex] = 2.0 * std::cos(angularFrequency);
+            note.recurrenceCoefficients[harmonicIndex] = 2.0 * std::cos(angularFrequency);
 
             double phaseRadians = juce::MathConstants<double>::twoPi * note.phases[harmonicIndex];
 
@@ -127,7 +126,7 @@ double OvertoneEngine::readSample()
 
             if (harmonicFrequency < sampleRate / 2.0)
             {
-                double y = note.reccuranceCoefficients[harmonicIndex] * note.lastSample[harmonicIndex] - note.secondLastSample[harmonicIndex];
+                double y = note.recurrenceCoefficients[harmonicIndex] * note.lastSample[harmonicIndex] - note.secondLastSample[harmonicIndex];
 
                 note.secondLastSample[harmonicIndex] = note.lastSample[harmonicIndex];
 

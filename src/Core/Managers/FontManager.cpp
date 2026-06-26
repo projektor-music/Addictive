@@ -10,14 +10,14 @@
 
 #include "FontManager.h"
 
-// Singleton accessor
+//==============================================================================
+
 FontManager& FontManager::getInstance()
 {
     static FontManager instance;
     return instance;
 }
 
-// Get font by name
 juce::Font FontManager::get(Type type)
 {
     if (fonts.empty())

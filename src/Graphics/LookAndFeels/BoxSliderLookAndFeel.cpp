@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     BoxSliderLookAndFeel.cpp
@@ -10,12 +10,14 @@
 
 #include "BoxSliderLookAndFeel.h"
 
+//==============================================================================
+
 BoxSliderLookAndFeel::BoxSliderLookAndFeel()
 {
 
 }
 
-BoxSliderLookAndFeel::BoxSliderLookAndFeel(ColourManager::Type background, ColourManager::Type outline, ColourManager::Type valueDisplay)
+BoxSliderLookAndFeel::BoxSliderLookAndFeel(ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay)
     :background(background), outline(outline), valueDisplay(valueDisplay)
 {
 }
@@ -37,24 +39,22 @@ void BoxSliderLookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int
         (slider.getMaximum() - slider.getMinimum());
     val = juce::jlimit(0.0f, 1.0f, val);
 
-    g.fillAll(ColourManager::getInstance().get(background));
+    g.fillAll(ColorManager::getInstance().get(background));
 
-    g.setColour(ColourManager::getInstance().get(outline));
+    g.setColour(ColorManager::getInstance().get(outline));
     g.drawRect(slider.getLocalBounds(), 1);
 
-    g.setColour(ColourManager::getInstance().get(valueDisplay));
+    g.setColour(ColorManager::getInstance().get(valueDisplay));
 
     juce::Rectangle bounds = slider.getLocalBounds().reduced(1);
 
-    if (slider.getWidth() > slider.getHeight())
+    if (style == juce::Slider::LinearHorizontal || style == juce::Slider::LinearBar)
     {
-        // Horizontal: fill from left to right
         const int fillWidth = int(slider.getWidth() * val);
         g.fillRect(bounds.removeFromLeft(fillWidth));
     }
     else
     {
-        // Vertical: fill from bottom to top
         const int fillHeight = int(slider.getHeight() * val);
         g.fillRect(bounds.removeFromBottom(fillHeight));
     }

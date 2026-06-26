@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     OvertoneComponent.cpp
@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "OvertoneComponent.h"
 
+//==============================================================================
+
 static const float snapAmount = 0.03f;
 
 OvertoneComponent::OvertoneComponent(bool isFloating,
@@ -21,12 +23,12 @@ OvertoneComponent::OvertoneComponent(bool isFloating,
     bool italic,
     int textHeight,
     int textOffset,
-    ColourManager::Type background,
-    ColourManager::Type outlineMain,
-    ColourManager::Type outlineAccent,
-    ColourManager::Type header,
-    ColourManager::Type selected,
-    ColourManager::Type backgroundHover,
+    ColorManager::Type background,
+    ColorManager::Type outlineMain,
+    ColorManager::Type outlineAccent,
+    ColorManager::Type header,
+    ColorManager::Type selected,
+    ColorManager::Type backgroundHover,
     ParameterRegistry& registry)
     : PanelComponent("",
         isFloating,
@@ -57,9 +59,9 @@ OvertoneComponent::~OvertoneComponent()
 
 void OvertoneComponent::paint (juce::Graphics& g)
 {
-    g.fillAll(ColourManager::getInstance().get(background));   // clear the background
+    g.fillAll(ColorManager::getInstance().get(background));   // clear the background
 
-    g.setColour(ColourManager::getInstance().get(outlineMain));
+    g.setColour(ColorManager::getInstance().get(outlineMain));
     g.drawRect(getLocalBounds(), 1);   // draw an outline around the component
 }
 

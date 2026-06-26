@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     PanelComponent.h
@@ -14,12 +14,13 @@
 #include <string.h>
 
 #include "Graphics/Components/ButtonComponent.h"
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 
 //==============================================================================
 /*
 */
+
 class PanelComponent  : public juce::Component
 {
 public:
@@ -33,12 +34,12 @@ public:
         bool italic,
         int textHeight,
         int textOffset,
-        ColourManager::Type background,
-        ColourManager::Type outlineMain,
-        ColourManager::Type outlineAccent,
-        ColourManager::Type header,
-        ColourManager::Type selected,
-        ColourManager::Type backgroundHover);
+        ColorManager::Type background,
+        ColorManager::Type outlineMain,
+        ColorManager::Type outlineAccent,
+        ColorManager::Type header,
+        ColorManager::Type selected,
+        ColorManager::Type backgroundHover);
     ~PanelComponent() override;
 
     void paint (juce::Graphics&) override;
@@ -58,12 +59,12 @@ protected:
     int textHeight;
     int textOffset;
 
-    ColourManager::Type background;
-    ColourManager::Type outlineMain;
-    ColourManager::Type outlineAccent;
-    ColourManager::Type header;
-    ColourManager::Type selected;
-    ColourManager::Type backgroundHover;
+    ColorManager::Type background;
+    ColorManager::Type outlineMain;
+    ColorManager::Type outlineAccent;
+    ColorManager::Type header;
+    ColorManager::Type selected;
+    ColorManager::Type backgroundHover;
 
 private:
     int characterMultiplier = 7;

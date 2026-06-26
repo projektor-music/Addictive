@@ -15,6 +15,7 @@
 //==============================================================================
 /*
 */
+
 class HorizontalViewport  : public juce::Viewport
 {
 public:

@@ -10,6 +10,8 @@
 
 #include "Cordic.h"
 
+//==============================================================================
+
 float Cordic::sin(float angle)
 {
     Cordic::ReducedAngle r = reduceAngleForCordic(angle);

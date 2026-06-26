@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     TuningComponent.cpp
@@ -12,10 +12,11 @@
 #include "TuningComponent.h"
 
 //==============================================================================
+
 TuningComponent::TuningComponent(ParameterRegistry& registry) :
 	registry(registry)
 {
-    auto& apvts = registry.getAudioProscessorValueTreeState();
+    auto& apvts = registry.getAudioProcessorValueTreeState();
 
     auto makeLabel = [&](const juce::String& paramID, int decimalPlaces) -> std::unique_ptr<DraggableTextLabel>
     {
@@ -23,14 +24,14 @@ TuningComponent::TuningComponent(ParameterRegistry& registry) :
         jassert(param != nullptr);  // parameter must be registered before TuningComponent is created
         return std::make_unique<DraggableTextLabel>(
             *param, decimalPlaces,
-            ColourManager::Textfield, ColourManager::Foreground_2, ColourManager::Text_main);
+            ColorManager::Textfield, ColorManager::Foreground_2, ColorManager::Text_main);
     };
 
     Octave          = makeLabel(ParameterConfigs::octaveID,          0);
     Semitone        = makeLabel(ParameterConfigs::semitoneID,        0);
     Cent            = makeLabel(ParameterConfigs::centID,            0);
     coarsePitch     = makeLabel(ParameterConfigs::coarsePitchID,     2);
-    FrequencyOffset = makeLabel(ParameterConfigs::FrequencyOffsetID, 2);
+    FrequencyOffset = makeLabel(ParameterConfigs::frequencyOffsetID, 2);
 }
 
 TuningComponent::~TuningComponent()

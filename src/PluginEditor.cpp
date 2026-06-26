@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     This file contains the basic framework code for a JUCE plugin editor.
@@ -10,121 +10,103 @@
 #include "PluginEditor.h"
 
 //==============================================================================
-// Constructor
+
 AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProcessor& p)
     : AudioProcessorEditor(&p), audioProcessor(p)
 {
-    //Initialize all managers
     FontManager::getInstance();
-    ColourManager::getInstance();
+    ColorManager::getInstance();
 
-    //load the default skin
-    // I need to find a solid way to handle the files once it will be installed by the user, idealy in the documents folder like other plugins do... 
-    juce::File projectRoot = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory().getParentDirectory().getParentDirectory().getParentDirectory().getParentDirectory().getParentDirectory();
-    juce::File skinFile = projectRoot.getChildFile("Resources").getChildFile("Skins").getChildFile("Default.json");
+    GraphicsImporter::loadFromString(
+        juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
 
-    if (skinFile.existsAsFile())
-    {
-        juce::Logger::writeToLog("PluginEditor: Default skin loaded successfully");
-        GraphicsImporter::load(skinFile);
-    }
-    else {
-        juce::Logger::writeToLog("PluginEditor: Could not load skin: " + skinFile.getFullPathName());
-    }
-
-    //setup the parameter registry
-
-
-    //PanelComponent(std::string headerText, bool isFloating, bool hasHeader, bool hasClose, bool hasMinimize, bool hasOutline, bool italic, int textHeight,
-    // int textOffset, ColourManager::Type background, ColourManager::Type outlineMain, ColourManager::Type outlineAccent, ColourManager::Type header, 
-    // ColourManager::Type Selected, ColourManager::Type hoverBackground)
     mainPanel = std::make_unique<PanelComponent>(
         "", false, false,
         false, false, true,
         true, 0, 0,
-        ColourManager::Background_1, ColourManager::Foreground_1, ColourManager::Colour_1,
-        ColourManager::Text_header, ColourManager::Selected, ColourManager::Background_2
+        ColorManager::Background_1, ColorManager::Foreground_1, ColorManager::Color_1,
+        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_2
     );
 
     generatePanel = std::make_unique<PanelComponent>(
         "GENERATE", false, true,
         false, false, true,
         false, 11, 5,
-        ColourManager::Background_2, ColourManager::Foreground_2, ColourManager::Colour_1,
-        ColourManager::Text_header, ColourManager::Selected, ColourManager::Background_3
+        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_3
     );
 
     mixPanel = std::make_unique<PanelComponent>(
         "MIX", false, true,
         false, false, true,
         false, 11, 5,
-        ColourManager::Background_2, ColourManager::Foreground_2, ColourManager::Colour_1,
-        ColourManager::Text_header, ColourManager::Selected, ColourManager::Background_3
+        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_3
     );
 
     effectPanel = std::make_unique<PanelComponent>(
         "EFFECT", false, true,
         false, false, true,
         false, 11, 5,
-        ColourManager::Background_2, ColourManager::Foreground_2, ColourManager::Colour_1,
-        ColourManager::Text_header, ColourManager::Selected, ColourManager::Background_3
+        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_3
     );
 
     modulatorPanel = std::make_unique<PanelComponent>(
         "MODULATORS", true, true,
         false, false, true,
         false, 11, 5,
-        ColourManager::Background_3, ColourManager::Foreground_3, ColourManager::Colour_1,
-        ColourManager::Text_header, ColourManager::Selected, ColourManager::Background_2
+        ColorManager::Background_3, ColorManager::Foreground_3, ColorManager::Color_1,
+        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_2
     );
 
     matrixPanel = std::make_unique<PanelComponent>(
         "ASSIGN", false, true,
         false, false, true,
         false, 11, 5,
-        ColourManager::Background_2, ColourManager::Foreground_2, ColourManager::Colour_1,
-        ColourManager::Text_header, ColourManager::Selected, ColourManager::Background_3
+        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_3
     );
 
     settingsPanel = std::make_unique<PanelComponent>(
         "settings", false, true,
         false, false, true,
         false, 11, 5,
-        ColourManager::Background_2, ColourManager::Foreground_2, ColourManager::Colour_1,
-        ColourManager::Text_header, ColourManager::Selected, ColourManager::Background_3
+        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_3
     );
 
     testGenerator = std::make_unique<OvertoneComponent>(
         false, true,
         false, false, true,
         false, 11, 5,
-        ColourManager::Background_2, ColourManager::Foreground_2, ColourManager::Colour_1,
-        ColourManager::Text_header, ColourManager::Selected, ColourManager::Background_3,
+        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_3,
         p.getParameterRegistry()
     );
 
     generateTabButton = std::make_unique<ButtonComponent>(
-        ColourManager::Background_2, ColourManager::Background_3, ColourManager::Selected,
-        ColourManager::Foreground_2, ColourManager::Foreground_3,
-        ColourManager::Foreground_2, ColourManager::Text_alt, "GENERATE", 2.0f, 4.0f
+        ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
+        ColorManager::Foreground_2, ColorManager::Foreground_3,
+        ColorManager::Foreground_2, ColorManager::Text_alt, "GENERATE", 2.0f, 4.0f
     );
 
     mixTabButton = std::make_unique<ButtonComponent>(
-        ColourManager::Background_2, ColourManager::Background_3, ColourManager::Selected,
-        ColourManager::Foreground_2, ColourManager::Foreground_3,
-        ColourManager::Foreground_2, ColourManager::Text_alt, "MIX", 2.0f, 4.0f
+        ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
+        ColorManager::Foreground_2, ColorManager::Foreground_3,
+        ColorManager::Foreground_2, ColorManager::Text_alt, "MIX", 2.0f, 4.0f
     );
 
     effectTabButton = std::make_unique<ButtonComponent>(
-        ColourManager::Background_2, ColourManager::Background_3, ColourManager::Selected,
-        ColourManager::Foreground_2, ColourManager::Foreground_3,
-        ColourManager::Foreground_2, ColourManager::Text_alt, "EFFECT", 2.0f, 4.0f
+        ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
+        ColorManager::Foreground_2, ColorManager::Foreground_3,
+        ColorManager::Foreground_2, ColorManager::Text_alt, "EFFECT", 2.0f, 4.0f
     );
 
     matrixTabButton = std::make_unique<ButtonComponent>(
-        ColourManager::Background_2, ColourManager::Background_3, ColourManager::Selected,
-        ColourManager::Foreground_2, ColourManager::Foreground_3,
-        ColourManager::Foreground_2, ColourManager::Text_alt, "ASSIGN", 2.0f, 4.0f
+        ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
+        ColorManager::Foreground_2, ColorManager::Foreground_3,
+        ColorManager::Foreground_2, ColorManager::Text_alt, "ASSIGN", 2.0f, 4.0f
     );
 
     generateTabButton->onClick = [this]()
@@ -159,7 +141,6 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             matrixPanel.get()->setVisible(true);
         };
 
-    // Setup our editor
     setSize(1300, 700);
     setResizable(true, true);
     setResizeLimits(700, 350, 2600, 1400);
@@ -187,26 +168,19 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mainPanel->addChildComponent(effectTabButton.get());
     mainPanel->addChildComponent(matrixTabButton.get());
 
-    // add our own main content panel to the editor.
     addAndMakeVisible(mainPanel.get());
 }
 
-// Destructor
 AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
 {
-    // Smart pointers auto-clean
     FontManager::getInstance().cleanup();
 }
 
-//==============================================================================
-// Paint
 void AddictiveAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    //juce::Logger::writeToLog("paint");
+    juce::ignoreUnused(g);
 }
 
-//==============================================================================
-// Resized
 void AddictiveAudioProcessorEditor::resized()
 {
     juce::Rectangle bounds = getLocalBounds();

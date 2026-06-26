@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    ColourManager.h
+    ColorManager.h
     Created: 26 Oct 2025 7:29:14pm
     Author:  Projektor
 
@@ -12,20 +12,20 @@
 
 #include <JuceHeader.h>
 #include <map>
-#include <memory>
-#include <string>
 
-class ColourManager
+//==============================================================================
+/*
+*/
+
+class ColorManager
 {
 public:
-    // Access the singleton instance
-    static ColourManager& getInstance();
+    static ColorManager& getInstance();
 
-    // Deleted copy constructor & assignment
-    ColourManager(const ColourManager&) = delete;
-    ColourManager& operator=(const ColourManager&) = delete;
+    ColorManager(const ColorManager&) = delete;
+    ColorManager& operator=(const ColorManager&) = delete;
 
-    enum Type //remember to add it to .cpp and the GraphicsImporter :)
+    enum Type // remember to add it to .cpp and GraphicsImporter :)
     {
         Background_1,
         Background_2,
@@ -40,19 +40,15 @@ public:
         Selected,
         Black,
         White,
-        Colour_1,
+        Color_1,
         Textfield
     };
 
-    // Retrieve a font by name with optional height
     juce::Colour get(Type type);
     void set(Type type, juce::Colour color);
 
 private:
-    // Private constructor ensures singleton
-    ColourManager();
+    ColorManager();
 
-    std::map<Type, juce::Colour> colourMap;
-
+    std::map<Type, juce::Colour> colorMap;
 };
-

@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     ParameterRegistry.cpp
@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include "ParameterRegistry.h"
 
+//==============================================================================
 
 ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor)
     : apvts(processor, nullptr, "PARAMETERS", createParameterLayout())
@@ -26,7 +27,7 @@ ParameterRegistry::~ParameterRegistry()
 {
 }
 
-juce::AudioProcessorValueTreeState& ParameterRegistry::getAudioProscessorValueTreeState() 
+juce::AudioProcessorValueTreeState& ParameterRegistry::getAudioProcessorValueTreeState() 
 {
 	return apvts;
 }

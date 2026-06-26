@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     OvertoneEngine.h
@@ -19,6 +19,7 @@
 //==============================================================================
 /*
 */
+
 class OvertoneEngine
 {
 public:
@@ -46,7 +47,7 @@ private:
         std::array<float, Constants::harmonicAmount> volumes{};
         std::array<float, Constants::harmonicAmount> phases{};
 
-        std::array<double, Constants::harmonicAmount> reccuranceCoefficients{};
+        std::array<double, Constants::harmonicAmount> recurrenceCoefficients{};
 
         std::array<double, Constants::harmonicAmount> lastSample{};
         std::array<double, Constants::harmonicAmount> secondLastSample{};

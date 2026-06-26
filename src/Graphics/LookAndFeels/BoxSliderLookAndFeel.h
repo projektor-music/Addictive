@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     BoxSliderLookAndFeel.h
@@ -12,13 +12,17 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
+
+//==============================================================================
+/*
+*/
 
 class BoxSliderLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     BoxSliderLookAndFeel();
-    BoxSliderLookAndFeel(ColourManager::Type background, ColourManager::Type outline, ColourManager::Type valueDisplay);
+    BoxSliderLookAndFeel(ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay);
 
     void setSlopeAmount(float slope);
     float getSlopeAmount();
@@ -27,9 +31,9 @@ public:
         float sliderPos, float minSliderPos, float maxSliderPos,
         const juce::Slider::SliderStyle style, juce::Slider& slider) override;
 private:
-    ColourManager::Type background;
-    ColourManager::Type outline;
-    ColourManager::Type valueDisplay;
+    ColorManager::Type background;
+    ColorManager::Type outline;
+    ColorManager::Type valueDisplay;
 
     float slopeAmount = 0.0f;
 };

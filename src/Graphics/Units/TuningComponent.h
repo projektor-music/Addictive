@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     TuningComponent.h
@@ -12,7 +12,7 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
 
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
@@ -22,6 +22,7 @@
 //==============================================================================
 /*
 */
+
 class TuningComponent  : public juce::Component
 {
 public:

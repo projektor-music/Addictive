@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     BoxSliderComponent.h
@@ -12,25 +12,26 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Managers/ColourManager.h"
+#include "Core/Managers/ColorManager.h"
 
 //==============================================================================
 /*
 */
+
 class BoxSliderComponent  : public juce::Slider
 {
 public:
     BoxSliderComponent();
-    BoxSliderComponent(ColourManager::Type background, ColourManager::Type outline, ColourManager::Type valueDisplay, bool modulatable, bool reverseValue);
+    BoxSliderComponent(ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay, bool modulatable, bool reverseValue);
     ~BoxSliderComponent() override;
     void mouseDrag(const juce::MouseEvent& e);
 
     void paint (juce::Graphics&) override;
 
 private:
-    ColourManager::Type background;
-    ColourManager::Type outline;
-    ColourManager::Type valueDisplay;
+    ColorManager::Type background;
+    ColorManager::Type outline;
+    ColorManager::Type valueDisplay;
 
     bool modulatable;
     bool reverseValue;

@@ -12,6 +12,10 @@
 
 #include <JuceHeader.h>
 
+//==============================================================================
+/*
+*/
+
 namespace ParameterConfigs
 {
     inline juce::String harmonicVolumeID(int index)
@@ -26,6 +30,12 @@ namespace ParameterConfigs
     {
         return paramID.fromFirstOccurrenceOf("harmonic_", false, false)
             .upToFirstOccurrenceOf("_volume", false, false)
+            .getIntValue();
+    }
+    inline int harmonicIndexFromPhaseID(const juce::String& paramID)
+    {
+        return paramID.fromFirstOccurrenceOf("harmonic_", false, false)
+            .upToFirstOccurrenceOf("_phase", false, false)
             .getIntValue();
     }
     inline juce::String harmonicPhaseID(int index)
@@ -49,7 +59,7 @@ namespace ParameterConfigs
     inline juce::String coarsePitchID = "coarsePitch";
 	inline float coarsePitchDefault = 0.0f;
 
-	inline juce::String FrequencyOffsetID = "frequencyOffset";
-	inline float FrequencyOffsetDefault = 0.0f;
+	inline juce::String frequencyOffsetID = "frequencyOffset";
+	inline float frequencyOffsetDefault = 0.0f;
 
 }
