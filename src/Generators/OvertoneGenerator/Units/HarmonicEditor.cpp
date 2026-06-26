@@ -34,13 +34,13 @@ HarmonicEditor::~HarmonicEditor()
 {
     for (int i = 0; i < Constants::harmonicAmount; i++)
     {
-        // harmonic_volumes[i]->setLookAndFeel(nullptr); // TODO
-        // harmonic_phases[i]->setLookAndFeel(nullptr);  // TODO
+        harmonic_volumes[i]->setLookAndFeel(nullptr);
+        harmonic_phases[i]->setLookAndFeel(nullptr);
         registry.getAudioProscessorValueTreeState()
             .removeParameterListener(ParameterConfigs::harmonicVolumeID(i), this);
     }
-    // zoomSlider->setLookAndFeel(nullptr);  // TODO
-    // slopeSlider->setLookAndFeel(nullptr); // TODO
+    zoomSlider->setLookAndFeel(nullptr);
+    slopeSlider->setLookAndFeel(nullptr);
 }
 
 //==============================================================================
@@ -85,7 +85,7 @@ void HarmonicEditor::resized()
     // 3. Resize viewport, preserving the scroll centre
     repositionViewport(bounds);
 
-    // 4. Control bar — zoom left, slope right; each split 1/3 label + 2/3 slider
+    // 4. Control bar ï¿½ zoom left, slope right; each split 1/3 label + 2/3 slider
     const int halfWidth = controlBar.getWidth() / 2;
     const int labelWidth = halfWidth / 3;
 
@@ -113,7 +113,7 @@ void HarmonicEditor::createControls()
 {
     for (int i = 0; i < Constants::harmonicAmount; i++)
     {
-        // — Volume slider ——————————————————————————————————————————————————————
+        // ï¿½ Volume slider ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         harmonic_volumes[i] = std::make_unique<juce::Slider>();
         harmonic_volumes[i]->setSliderStyle(juce::Slider::LinearVertical);
         harmonic_volumes[i]->setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
@@ -124,7 +124,7 @@ void HarmonicEditor::createControls()
         harmonic_volumes[i]->setDoubleClickReturnValue(true, ParameterConfigs::harmonicVolumeDefault(i));
         harmonic_volumes[i]->setScrollWheelEnabled(false);
         harmonic_volumes[i]->setVisible(true);
-        // harmonic_volumes[i]->setLookAndFeel(&boxSliderLookAndFeel); // TODO
+        harmonic_volumes[i]->setLookAndFeel(&boxSliderLookAndFeel);
         harmonic_volumes[i]->getProperties().set("HarmonicIndex", i);
 
         registry.getAudioProscessorValueTreeState()
@@ -149,7 +149,7 @@ void HarmonicEditor::createControls()
                     harmonic_volumes[i]->setValue(0.5f, juce::dontSendNotification);
             };
 
-        // — Phase slider ———————————————————————————————————————————————————————
+        // ï¿½ Phase slider ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         harmonic_phases[i] = std::make_unique<juce::Slider>();
         harmonic_phases[i]->setSliderStyle(juce::Slider::LinearVertical);
         harmonic_phases[i]->setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
@@ -157,7 +157,7 @@ void HarmonicEditor::createControls()
         harmonic_phases[i]->setValue(ParameterConfigs::harmonicPhaseDefault(i));
         harmonic_phases[i]->setDoubleClickReturnValue(true, ParameterConfigs::harmonicPhaseDefault(i));
         harmonic_phases[i]->setVisible(true);
-        // harmonic_phases[i]->setLookAndFeel(&boxSliderLookAndFeel); // TODO
+        harmonic_phases[i]->setLookAndFeel(&boxSliderLookAndFeel);
 
         registry.getAudioProscessorValueTreeState()
             .addParameterListener(ParameterConfigs::harmonicPhaseID(i), this);
@@ -165,7 +165,7 @@ void HarmonicEditor::createControls()
         harmonic_phases[i]->onDragStart = [this] { harmonic_viewport->setScrollOnDragEnabled(false); };
         harmonic_phases[i]->onDragEnd = [this] { harmonic_viewport->setScrollOnDragEnabled(true);  };
 
-        // — Label ——————————————————————————————————————————————————————————————
+        // ï¿½ Label ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         harmonic_labels[i] = std::make_unique<juce::Label>();
         harmonic_labels[i]->setText(juce::String(i + 1), juce::dontSendNotification);
         harmonic_labels[i]->setJustificationType(juce::Justification::centred);
@@ -184,7 +184,7 @@ void HarmonicEditor::createControls()
     harmonic_border_panel->addChildComponent(harmonic_viewport.get());
     addAndMakeVisible(harmonic_border_panel.get());
 
-    // — Zoom ———————————————————————————————————————————————————————————————————
+    // ï¿½ Zoom ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     zoomLabel = std::make_unique<juce::Label>();
     zoomLabel->setText("Zoom:", juce::dontSendNotification);
     addAndMakeVisible(zoomLabel.get());
@@ -195,7 +195,7 @@ void HarmonicEditor::createControls()
     zoomSlider->setRange(layout.minZoom, layout.maxZoom, 1.0);
     zoomSlider->setValue(layout.defaultSliderWidth);
     zoomSlider->setDoubleClickReturnValue(true, layout.defaultSliderWidth);
-    // zoomSlider->setLookAndFeel(&boxSliderLookAndFeel); // TODO
+    zoomSlider->setLookAndFeel(&boxSliderLookAndFeel);
     zoomSlider->onValueChange = [this]()
         {
             harmonicSliderWidth = (int)zoomSlider->getValue();
@@ -203,7 +203,7 @@ void HarmonicEditor::createControls()
         };
     addAndMakeVisible(zoomSlider.get());
 
-    // — Slope ——————————————————————————————————————————————————————————————————
+    // ï¿½ Slope ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     slopeLabel = std::make_unique<juce::Label>();
     slopeLabel->setText("Slope:", juce::dontSendNotification);
     addAndMakeVisible(slopeLabel.get());
@@ -213,7 +213,7 @@ void HarmonicEditor::createControls()
     slopeSlider->setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
     slopeSlider->setRange(0.0, 1.0, 0.01);
     slopeSlider->setValue(0.0);
-    // slopeSlider->setLookAndFeel(&boxSliderLookAndFeel); // TODO
+    slopeSlider->setLookAndFeel(&boxSliderLookAndFeel);
     slopeSlider->onValueChange = [this]()
         {
             auto& tree = registry.getAudioProscessorValueTreeState();
