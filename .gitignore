@@ -2,6 +2,7 @@
 Builds/
 cmake-build*/
 build/
+/VST3 Release/
 *.sln
 *.vcxproj*
 *.xcodeproj
@@ -35,3 +36,4 @@ Docs/.canvas/
 #others
 *.zip
 *.pdn
+
