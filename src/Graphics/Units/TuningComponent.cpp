@@ -15,20 +15,22 @@
 TuningComponent::TuningComponent(ParameterRegistry& registry) :
 	registry(registry)
 {
-    Octave = std::make_unique<DraggableTextLabel>(registry, ParameterConfigs::octaveID);
+    auto& apvts = registry.getAudioProscessorValueTreeState();
 
+    auto makeLabel = [&](const juce::String& paramID, int decimalPlaces) -> std::unique_ptr<DraggableTextLabel>
+    {
+        auto* param = apvts.getParameter(paramID);
+        jassert(param != nullptr);  // parameter must be registered before TuningComponent is created
+        return std::make_unique<DraggableTextLabel>(
+            *param, decimalPlaces,
+            ColourManager::Textfield, ColourManager::Foreground_2, ColourManager::Text_main);
+    };
 
-    Semitone = std::make_unique<DraggableTextLabel>(registry, ParameterConfigs::semitoneID);
-
-
-    Cent = std::make_unique<DraggableTextLabel>(registry, ParameterConfigs::centID);        
-
-
-    coarsePitch = std::make_unique<DraggableTextLabel>(registry, ParameterConfigs::coarsePitchID);
-
-
-    FrequencyOffset = std::make_unique<DraggableTextLabel>(registry, ParameterConfigs::FrequencyOffsetID);
-
+    Octave          = makeLabel(ParameterConfigs::octaveID,          0);
+    Semitone        = makeLabel(ParameterConfigs::semitoneID,        0);
+    Cent            = makeLabel(ParameterConfigs::centID,            0);
+    coarsePitch     = makeLabel(ParameterConfigs::coarsePitchID,     2);
+    FrequencyOffset = makeLabel(ParameterConfigs::FrequencyOffsetID, 2);
 }
 
 TuningComponent::~TuningComponent()
@@ -37,27 +39,17 @@ TuningComponent::~TuningComponent()
 
 void TuningComponent::paint (juce::Graphics& g)
 {
-    /* This demo code just fills the component's background and
-       draws some placeholder text to get you started.
-
-       You should replace everything in this method with your own
-       drawing code..
-    */
-
-    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));   // clear the background
+    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
 
     g.setColour (juce::Colours::grey);
-    g.drawRect (getLocalBounds(), 1);   // draw an outline around the component
+    g.drawRect (getLocalBounds(), 1);
 
     g.setColour (juce::Colours::white);
     g.setFont (juce::FontOptions (14.0f));
     g.drawText ("TuningComponent", getLocalBounds(),
-                juce::Justification::centred, true);   // draw some placeholder text
+                juce::Justification::centred, true);
 }
 
 void TuningComponent::resized()
 {
-    // This method is where you should set the bounds of any child
-    // components that your component contains..
-
 }

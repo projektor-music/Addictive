@@ -18,8 +18,8 @@
 #include "Graphics/Components/PanelComponent.h"
 #include "Graphics/Components/DraggableTextLabel.h"
 
-#include "ParameterConfigs.h"
-#include "ParameterRegistry.h"
+#include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Parameters/ParameterRegistry.h"
 
 #include "Core/Managers/ColourManager.h"
 #include "Core/Util/Constants.h"
@@ -52,6 +52,7 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    void parameterChanged(const juce::String& parameterID, float newValue) override;
 
     ParameterRegistry& registry;
 

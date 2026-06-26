@@ -11,10 +11,10 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 
-#include "ParameterRegistry.h"
+#include "Core/Parameters/ParameterRegistry.h"
 
-#include "graphics/Components/ButtonComponent.h"
-#include "graphics/Components/PanelComponent.h"
+#include "Graphics/Components/ButtonComponent.h"
+#include "Graphics/Components/PanelComponent.h"
 #include "Core/Managers/ColourManager.h"
 #include "Core/Importers/GraphicsImporter.h"
 

@@ -28,7 +28,7 @@ OvertoneComponent::OvertoneComponent(bool isFloating,
     ColourManager::Type selected,
     ColourManager::Type backgroundHover,
     ParameterRegistry& registry)
-    : PanelComponent(std::move(headerText),
+    : PanelComponent("",
         isFloating,
         hasHeader,
         hasClose,
@@ -61,6 +61,10 @@ void OvertoneComponent::paint (juce::Graphics& g)
 
     g.setColour(ColourManager::getInstance().get(outlineMain));
     g.drawRect(getLocalBounds(), 1);   // draw an outline around the component
+}
+
+void OvertoneComponent::parameterChanged(const juce::String& /*parameterID*/, float /*newValue*/)
+{
 }
 
 void OvertoneComponent::resized()

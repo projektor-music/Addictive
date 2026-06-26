@@ -61,7 +61,7 @@ private:
 
     int maxNotes = 32;
 
-    ParameterRegistry& registry;
+    ParameterRegistry registry;
     OvertoneEngine overtoneEngine;
 
     //==============================================================================
