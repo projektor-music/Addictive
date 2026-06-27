@@ -1,0 +1,28 @@
+---
+# clang-tidy configuration for Addictive (JUCE 8 / MSVC / C++20)
+# Picked up by both CLion's built-in clang-tidy and scripts/check_warnings.py.
+# Extend Checks to add more categories; prefix with '-' to suppress noisy ones.
+
+Checks: >-
+  clang-diagnostic-*,
+  bugprone-*,
+  modernize-use-override,
+  modernize-use-nodiscard,
+  modernize-use-default-member-init,
+  cppcoreguidelines-init-variables,
+  cppcoreguidelines-narrowing-conversions,
+  readability-redundant-smartptr-get,
+  readability-const-return-type,
+  readability-make-member-function-const,
+  performance-unnecessary-value-param,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -readability-magic-numbers,
+  -modernize-use-trailing-return-type
+
+# Only report warnings in our own source tree; suppress noise from JUCE headers.
+HeaderFilterRegex: '.*/src/.*'
+
+WarningsAsErrors: ''
+FormatStyle:      none

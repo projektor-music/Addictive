@@ -14,19 +14,17 @@
 //==============================================================================
 
 HarmonicEditor::HarmonicEditor(ParameterRegistry& registry)
-    : registry(registry)
+    : registry(registry),
+      borderPanelConfig(std::nullopt, false, true,
+          ColorManager::Background_1, ColorManager::Foreground_2, ColorManager::Color_1,
+          ColorManager::Selected, ColorManager::Background_3),
+      contentPanelConfig(std::nullopt, false, false,
+          ColorManager::Background_2, ColorManager::Foreground_3, ColorManager::Color_1,
+          ColorManager::Selected, ColorManager::Background_3)
 {
-    harmonic_border_panel = std::make_unique<PanelComponent>(
-        "", false, false, false, false, true, false, 0, 0,
-        ColorManager::Background_1, ColorManager::Foreground_2, ColorManager::Color_1,
-        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_3
-    );
-    harmonic_viewport = std::make_unique<HorizontalViewport>();
-    harmonic_content_panel = std::make_unique<PanelComponent>(
-        "", false, false, false, false, false, false, 0, 0,
-        ColorManager::Background_2, ColorManager::Foreground_3, ColorManager::Color_1,
-        ColorManager::Text_header, ColorManager::Selected, ColorManager::Background_3
-    );
+    harmonic_border_panel  = std::make_unique<PanelComponent>(borderPanelConfig);
+    harmonic_viewport      = std::make_unique<HorizontalViewport>();
+    harmonic_content_panel = std::make_unique<PanelComponent>(contentPanelConfig);
 
     createControls();
 }

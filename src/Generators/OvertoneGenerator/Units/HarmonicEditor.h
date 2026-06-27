@@ -56,6 +56,9 @@ private:
 
     ParameterRegistry& registry;
 
+    PanelConfig borderPanelConfig;
+    PanelConfig contentPanelConfig;
+
     std::unique_ptr<PanelComponent>     harmonic_border_panel;
     std::unique_ptr<HorizontalViewport> harmonic_viewport;
     std::unique_ptr<PanelComponent>     harmonic_content_panel;

@@ -1,4 +1,4 @@
-﻿/*
+/*
   ==============================================================================
 
     PanelConfig.cpp
@@ -10,7 +10,14 @@
 
 #include "PanelConfig.h"
 
-PanelConfig::PanelConfig()
+//==============================================================================
+
+PanelConfig::PanelConfig(std::optional<HeaderConfig> headerConfig, bool isFloating,
+    bool hasOutline, ColorManager::Type background, ColorManager::Type outlineMain,
+    ColorManager::Type outlineAccent, ColorManager::Type selected, ColorManager::Type backgroundHover)
+        : headerConfig(std::move(headerConfig)), floating(isFloating), outline(hasOutline),
+          background(background), outlineMain(outlineMain), outlineAccent(outlineAccent),
+          selected(selected), backgroundHover(backgroundHover)
 {
 }
 

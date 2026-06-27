@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 #include <string.h>
 
+#include "Graphics/Configs/PanelConfig.h"
 #include "Graphics/Components/ButtonComponent.h"
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
@@ -24,7 +25,8 @@
 class PanelComponent  : public juce::Component
 {
 public:
-    PanelComponent();
+    explicit PanelComponent(const PanelConfig& config);
+    /*
     PanelComponent(std::string headerText,
         bool isFloating,
         bool hasHeader,
@@ -40,6 +42,7 @@ public:
         ColorManager::Type header,
         ColorManager::Type selected,
         ColorManager::Type backgroundHover);
+    */
     ~PanelComponent() override;
 
     void paint (juce::Graphics&) override;
@@ -49,22 +52,7 @@ public:
     void minimize();
 
 protected:
-    std::string headerText;
-    bool isFloating;
-    bool hasHeader;
-    bool hasClose;
-    bool hasMinimize;
-    bool hasOutline;
-    bool italic;
-    int textHeight;
-    int textOffset;
-
-    ColorManager::Type background;
-    ColorManager::Type outlineMain;
-    ColorManager::Type outlineAccent;
-    ColorManager::Type header;
-    ColorManager::Type selected;
-    ColorManager::Type backgroundHover;
+    const PanelConfig& config;
 
 private:
     int characterMultiplier = 7;
@@ -78,11 +66,8 @@ private:
     std::unique_ptr<ButtonComponent> closeButton;
     std::unique_ptr<ButtonComponent> minimizeButton;
 
-    void drawHeader(juce::Graphics& g, int halfY, int width, int headerHeight, int textLength);
     void mouseUp(const juce::MouseEvent& event);
-    void updateChildVisibility();    
-    void drawHeaderBars(juce::Graphics& g, int x, int y, int width, int height);
-    void drawHeaderBarsFloating(juce::Graphics& g, int x, int width, int height);
-        
+    void updateChildVisibility();
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PanelComponent)
 };

@@ -5,6 +5,9 @@ project(Addictive VERSION 1.0.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Emit compile_commands.json for clang-tidy (Ninja builds only; ignored by VS generator)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # ---------------------------------------------------------------------------
 # JUCE — pinned as a git submodule in lib/JUCE
 # ---------------------------------------------------------------------------

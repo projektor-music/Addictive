@@ -37,21 +37,7 @@ class OvertoneComponent  : public PanelComponent,
     public juce::AudioProcessorValueTreeState::Listener
 {
 public:
-    OvertoneComponent(bool isFloating,
-        bool hasHeader,
-        bool hasClose,
-        bool hasMinimize,
-        bool hasOutline,
-        bool italic,
-        int textHeight,
-        int textOffset,
-        ColorManager::Type background,
-        ColorManager::Type outlineMain,
-        ColorManager::Type outlineAccent,
-        ColorManager::Type header,
-        ColorManager::Type selected,
-        ColorManager::Type backgroundHover,
-        ParameterRegistry& registry);
+    OvertoneComponent(const PanelConfig& config, ParameterRegistry& registry);
     ~OvertoneComponent() override;
 
     void paint (juce::Graphics&) override;
