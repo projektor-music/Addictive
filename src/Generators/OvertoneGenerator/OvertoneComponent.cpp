@@ -13,8 +13,6 @@
 
 //==============================================================================
 
-static const float snapAmount = 0.03f;
-
 OvertoneComponent::OvertoneComponent(bool isFloating,
     bool hasHeader,
     bool hasClose,
@@ -47,7 +45,9 @@ OvertoneComponent::OvertoneComponent(bool isFloating,
         backgroundHover), registry(registry)
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(registry);
+    tuningComponent = std::make_unique<TuningComponent>(registry);
     addAndMakeVisible(harmonicEditor.get());
+    addAndMakeVisible(tuningComponent.get());
 }
 
 OvertoneComponent::~OvertoneComponent()
@@ -79,7 +79,7 @@ void OvertoneComponent::resized()
     auto waveformArea = top.removeFromRight(total * layout.waveformWidthFraction);
     auto editorArea = top; // whatever is left in the middle
 
-    // tuningComponent->setBounds(tuningArea);   // TODO
+    tuningComponent->setBounds(tuningArea);
     harmonicEditor->setBounds(editorArea);
     // waveformViewer->setBounds(waveformArea);  // TODO
 }

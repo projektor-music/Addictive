@@ -11,11 +11,11 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 
-#include "Core/Parameters/ParameterRegistry.h"
+
 
 #include "Graphics/Components/ButtonComponent.h"
 #include "Graphics/Components/PanelComponent.h"
-#include "Core/Managers/ColorManager.h"
+#include "Core/Util/Constants.h"
 #include "Core/Importers/GraphicsImporter.h"
 
 #include "Generators/OvertoneGenerator/OvertoneComponent.h"

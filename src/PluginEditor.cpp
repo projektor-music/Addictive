@@ -141,9 +141,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             matrixPanel.get()->setVisible(true);
         };
 
-    setSize(1300, 700);
+    setSize(Constants::width, Constants::height);
     setResizable(true, true);
-    setResizeLimits(700, 350, 2600, 1400);
+    setResizeLimits(Constants::minWidth, Constants::minHeight, Constants::maxWidth, Constants::maxHeight);
 
     generatePanel.get()->setVisible(true);
     modulatorPanel.get()->setVisible(true);

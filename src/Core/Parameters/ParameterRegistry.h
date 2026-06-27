@@ -25,7 +25,7 @@ public:
     ParameterRegistry(juce::AudioProcessor &processor, juce::UndoManager *undoManager);
 	~ParameterRegistry();
 
-	float getParameterValue(const juce::String parameterName) const;
+	float getParameterValue(const juce::String& parameterName) const;
 
     juce::AudioProcessorValueTreeState& getAudioProcessorValueTreeState();
 

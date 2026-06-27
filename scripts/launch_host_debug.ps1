@@ -1,13 +1,21 @@
 $BuildDir    = Resolve-Path "$PSScriptRoot\..\cmake-build-debug-visual-studio"
 $Filtergraph = Resolve-Path "$PSScriptRoot\..\LoadAddictive.filtergraph"
-$PluginHost  = "$PSScriptRoot\..\lib\JUCE\extras\AudioPluginHost\Builds\VisualStudio2022\x64\Debug\App\AudioPluginHost.exe"
+$PluginHost  = "C:\Users\Projektor\JUCE\extras\AudioPluginHost\Builds\VisualStudio2022\x64\Debug\App\AudioPluginHost.exe"
 
 $cmakeCmd = Get-Command cmake -ErrorAction SilentlyContinue
 if ($cmakeCmd) {
     $CMake = $cmakeCmd.Source
 } else {
-    Write-Error "cmake not found on PATH. Install cmake globally (winget install Kitware.CMake) or add your IDE's cmake bin folder to your PATH."
-    exit 1
+    $clionCmake = Get-ChildItem "C:\Program Files\JetBrains" -Recurse -Filter "cmake.exe" -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match "\\cmake\\win\\x64\\bin\\" } |
+        Select-Object -First 1
+    if ($clionCmake) {
+        $CMake = $clionCmake.FullName
+        Write-Host "Using CMake from CLion: $CMake"
+    } else {
+        Write-Error "cmake not found. Add cmake to your PATH or install it from https://cmake.org/download/"
+        exit 1
+    }
 }
 
 if (-not (Test-Path $PluginHost)) {

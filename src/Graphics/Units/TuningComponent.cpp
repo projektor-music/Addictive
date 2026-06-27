@@ -27,11 +27,21 @@ TuningComponent::TuningComponent(ParameterRegistry& registry) :
             ColorManager::Textfield, ColorManager::Foreground_2, ColorManager::Text_main);
     };
 
-    Octave          = makeLabel(ParameterConfigs::octaveID,          0);
-    Semitone        = makeLabel(ParameterConfigs::semitoneID,        0);
-    Cent            = makeLabel(ParameterConfigs::centID,            0);
+    octave          = makeLabel(ParameterConfigs::octaveID,          0);
+    semitone        = makeLabel(ParameterConfigs::semitoneID,        0);
+    cent            = makeLabel(ParameterConfigs::centID,            0);
     coarsePitch     = makeLabel(ParameterConfigs::coarsePitchID,     2);
-    FrequencyOffset = makeLabel(ParameterConfigs::frequencyOffsetID, 2);
+    frequencyOffset = makeLabel(ParameterConfigs::frequencyOffsetID, 0);
+
+    addAndMakeVisible(octave.get());
+
+    addAndMakeVisible(semitone.get());
+
+    addAndMakeVisible(cent.get());
+
+    addAndMakeVisible(coarsePitch.get());
+
+    addAndMakeVisible(frequencyOffset.get());
 }
 
 TuningComponent::~TuningComponent()
@@ -40,17 +50,29 @@ TuningComponent::~TuningComponent()
 
 void TuningComponent::paint (juce::Graphics& g)
 {
-    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
-
-    g.setColour (juce::Colours::grey);
-    g.drawRect (getLocalBounds(), 1);
-
-    g.setColour (juce::Colours::white);
-    g.setFont (juce::FontOptions (14.0f));
-    g.drawText ("TuningComponent", getLocalBounds(),
-                juce::Justification::centred, true);
+    g.setColour(ColorManager::getInstance().get(ColorManager::Foreground_2));
+    g.drawRect(getLocalBounds());
 }
 
 void TuningComponent::resized()
 {
+    constexpr int gap = 6;
+
+    auto area = getLocalBounds().removeFromTop(getHeight() / 2).reduced(gap);
+
+    // weights match max character widths: 4+4+4+6+6 = 24
+    int totalWeight = 25;
+    int availableWidth = area.getWidth() - (4 * gap); // 4 gaps between 5 labels
+
+    int octaveW          = availableWidth * 4 / totalWeight;
+    int semitoneW        = availableWidth * 4 / totalWeight;
+    int centW            = availableWidth * 4 / totalWeight;
+    int coarsePitchW     = availableWidth * 6 / totalWeight;
+    int frequencyOffsetW = availableWidth - octaveW - semitoneW - centW - coarsePitchW;
+
+    octave->setBounds         (area.removeFromLeft(octaveW));          area.removeFromLeft(gap);
+    semitone->setBounds       (area.removeFromLeft(semitoneW));        area.removeFromLeft(gap);
+    cent->setBounds           (area.removeFromLeft(centW));            area.removeFromLeft(gap);
+    coarsePitch->setBounds    (area.removeFromLeft(coarsePitchW));     area.removeFromLeft(gap);
+    frequencyOffset->setBounds(area);
 }

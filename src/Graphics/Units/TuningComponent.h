@@ -32,14 +32,17 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    static constexpr int defaultWidth = 200;
+    static constexpr int defaultHeight = 120;
+
 private:
 	ParameterRegistry& registry;
 
-    std::unique_ptr<DraggableTextLabel> Octave;
-    std::unique_ptr<DraggableTextLabel> Semitone;
-    std::unique_ptr<DraggableTextLabel> Cent;
+    std::unique_ptr<DraggableTextLabel> octave;
+    std::unique_ptr<DraggableTextLabel> semitone;
+    std::unique_ptr<DraggableTextLabel> cent;
     std::unique_ptr<DraggableTextLabel> coarsePitch;
-    std::unique_ptr<DraggableTextLabel> FrequencyOffset;
+    std::unique_ptr<DraggableTextLabel> frequencyOffset;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TuningComponent)
 };

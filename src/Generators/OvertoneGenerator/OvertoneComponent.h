@@ -12,7 +12,10 @@
 
 #include <JuceHeader.h>
 
+#include "Graphics/Units/TuningComponent.h"
+
 #include "Graphics/LookAndFeels/BoxSliderLookAndFeel.h"
+
 #include "Graphics/Components/HorizontalViewport.h"
 #include "Graphics/Components/BoxSliderComponent.h"
 #include "Graphics/Components/PanelComponent.h"
@@ -67,6 +70,7 @@ private:
     static constexpr OvertoneLayout layout{};
 
     std::unique_ptr<HarmonicEditor> harmonicEditor;
+    std::unique_ptr<TuningComponent> tuningComponent;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OvertoneComponent)
 };

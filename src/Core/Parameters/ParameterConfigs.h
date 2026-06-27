@@ -48,18 +48,28 @@ namespace ParameterConfigs
     }
 
     inline juce::String octaveID = "octave";
-	inline int octaveDefault = 0;
+    inline int octaveMin = -4;
+    inline int octaveMax = 4;
+    inline int octaveDefault = 0;
 
     inline juce::String semitoneID = "semitone";
-	inline int semitoneDefault = 0;
+    inline int semitoneMin = -48;
+    inline int semitoneMax = 48;
+    inline int semitoneDefault = 0;
 
     inline juce::String centID = "cent";
-	inline int centDefault = 0;
+    inline int centMin = -100;
+    inline int centMax = 100;
+    inline int centDefault = 0;
 
     inline juce::String coarsePitchID = "coarsePitch";
-	inline float coarsePitchDefault = 0.0f;
+    inline float coarsePitchMin = -48.0f;
+    inline float coarsePitchMax = 48.0f;
+    inline float coarsePitchDefault = 0.0f;
 
 	inline juce::String frequencyOffsetID = "frequencyOffset";
-	inline float frequencyOffsetDefault = 0.0f;
+    inline int frequencyOffsetMin = -10000;
+    inline int frequencyOffsetMax = 10000;
+    inline int frequencyOffsetDefault = 0;
 
 }

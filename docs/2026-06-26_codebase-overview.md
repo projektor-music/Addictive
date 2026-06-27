@@ -1,5 +1,5 @@
 # Addictive — Codebase Overview
-_Generated: 2026-06-26. Revisit after each major feature sprint._
+_Generated: 2026-06-26. Last updated: 2026-06-27. Revisit after each major feature sprint._
 
 ---
 
@@ -81,18 +81,20 @@ Ordered by severity. Fix items 1–3 before implementing TuningComponent; fix 4�
 
 | # | Severity | File | Description |
 |---|----------|------|-------------|
-| 1 | **CRASH** | `ParameterRegistry.cpp` | Tuning params (`octave`, `semitone`, `cent`, `coarsePitch`, `frequencyOffset`) not registered in `createParameterLayout()`. `TuningComponent` `jassert` fires; all tuning lookups return null. |
+| 1 | ~~**CRASH**~~ ✅ **FIXED** | `ParameterRegistry.cpp` | Tuning params now registered: `AudioParameterInt` for `octave`/`semitone`/`cent`/`frequencyOffset`, `AudioParameterFloat` for `coarsePitch`. |
 | 2 | **BUG** | `ButtonComponent.cpp:90` | `false;` is a bare expression statement — hover state never clears on `mouseExit`. Should be `hovering = false;`. |
-| 3 | **MISSING** | `TuningComponent.cpp` | 5 `DraggableTextLabel` children are constructed but never passed to `addAndMakeVisible()` or positioned in `resized()`. They are invisible and un-interactable. |
+| 3 | ~~**MISSING**~~ ✅ **FIXED** | `TuningComponent.cpp` | All 5 `DraggableTextLabel` children visible and laid out. `resized()` places them in the top half with 6px gaps; widths weighted (octave 4, semitone 4, cent 4, coarsePitch 6, frequencyOffset takes remainder from totalWeight 25). |
 | 4 | **UNSAFE** | `OvertoneEngine` | `activeNotes` vector is accessed from both the audio thread (`readSample`) and the MIDI/message thread (`noteOn`, `noteOff`, `clear`) with no synchronization (no lock, no lock-free queue). A note event arriving during audio processing is undefined behaviour. |
 | 5 | **LEAK** | `OvertoneEngine` | Inactive notes (`isActive = false`) are never removed from the `activeNotes` vector. After enough note-off events, the vector silently grows and `readSample` iterates dead entries every audio callback. |
 | 6 | **STUB** | `PluginProcessor.cpp` | `getStateInformation()` and `setStateInformation()` are empty. Plugin state (harmonic volumes/phases, tuning) will not persist between DAW sessions. |
-| 7 | **STUB** | `DraggableTextLabel.cpp` | Mouse drag is the entire point of this component but is not implemented. `resized()` is empty. No mouse handlers. |
+| 7 | ~~**STUB**~~ ✅ **FIXED** | `DraggableTextLabel.cpp` | All mouse handlers implemented: `mouseDown` captures start Y + normalised value; `mouseDrag` maps vertical delta via `Constants::draggableTextLabelSensitivity` (0.0005f); `mouseUp` ends gesture; `mouseDoubleClick` resets to default. |
 | 8 | **DEAD** | `GraphicsImporter.cpp` | `save()` always returns `true` and does nothing. Either implement or remove. |
 | 9 | **DEAD** | `BoxSliderLookAndFeel.h/.cpp` | `slopeAmount` field has a getter/setter but is never read inside `drawLinearSlider()`. |
 | 10 | **DEAD** | `BoxSliderComponent.h/.cpp` | `modulatable` and `reverseValue` member fields are declared and stored but never used in `paint()` or any other method. |
 | 11 | **UB** | `BoxSliderComponent`, `ButtonComponent`, `BoxSliderLookAndFeel` | Default constructors leave `ColorManager::Type` enum members uninitialised. Calling `paint()` on a default-constructed instance reads garbage. |
 | 12 | **THREADING** | `FontManager.cpp` | Lazy font loading in `get()` is not synchronized. Two threads calling `get()` simultaneously before fonts are loaded will race. |
+| 13 | **DEAD** | `DraggableTextLabel.cpp:63` | Leftover `DBG()` call in `paint()` used to diagnose italic font issue. Remove before shipping. |
+| 14 | **BUG** | `TuningComponent.cpp:63` | Comment says `"4+4+4+6+6 = 24"` but `totalWeight` is 25 and the actual weights are 4/4/4/6/7 — comment is wrong. |
 
 ---
 
@@ -177,7 +179,7 @@ At 48 kHz, 512 harmonics, 4 simultaneous voices: ~100 million multiply-add opera
 | `CONFIGURE_DEPENDS` on globs | ✅ | Auto-reconfigures on file add/remove |
 | PRIVATE/PUBLIC linking | ✅ | Correctly scoped |
 | JUCE recommended flags | ✅ | Warnings, LTO, config flags all included |
-| Hardcoded paths in scripts | ✅ **Fixed** | `launch_host_debug.ps1` and `build_release_vst3.ps1` now auto-detect cmake via `Get-Command cmake` (fails with a helpful message if not on PATH) and resolve AudioPluginHost relative to `lib/JUCE/`. Scripts are now portable as long as cmake is on PATH and AudioPluginHost has been built from the submodule. |
+| Hardcoded paths in scripts | ✅ **Fixed** | `launch_host_debug.ps1` now falls back to CLion's bundled cmake (`C:\Program Files\JetBrains\...\cmake.exe`) when cmake is not on PATH, searched dynamically so it survives CLion version upgrades. AudioPluginHost path corrected to `C:\Users\Projektor\JUCE\extras\AudioPluginHost\...` (was wrongly pointing into `lib/JUCE/`). |
 | Missing `.gitignore` entries | Minor | `compile_commands.json` (CLion/clangd artefact) not listed |
 
 ---
@@ -186,20 +188,31 @@ At 48 kHz, 512 harmonics, 4 simultaneous voices: ~100 million multiply-add opera
 
 Implementation order for upcoming features:
 
-### 9.1 — Register tuning parameters (prerequisite)
-**File:** `src/Core/Parameters/ParameterRegistry.cpp` → `createParameterLayout()`  
-Add `AudioParameterInt` entries for `octave` (range −4 to +4), `semitone` (−12 to +12), `cent` (−100 to +100), and `AudioParameterFloat` for `coarsePitch` and `frequencyOffset`. Ranges and defaults are already defined in `ParameterConfigs.h`.
+### 9.1 — Register tuning parameters ✅ DONE
+`AudioParameterInt` for `octave`/`semitone`/`cent`/`frequencyOffset` and `AudioParameterFloat` for `coarsePitch` are registered in `ParameterRegistry::createParameterLayout()`.
 
-### 9.2 — TuningComponent
-**File:** `src/Generators/OvertoneGenerator/Units/TuningComponent.cpp`  
-- Call `addAndMakeVisible()` for the 5 existing `DraggableTextLabel` members (currently created but invisible)
-- Implement `resized()` with a sensible grid layout
-- Implement `DraggableTextLabel` drag behaviour: vertical mouse drag maps to parameter delta
+### 9.2 — TuningComponent ✅ DONE
+All 5 labels visible, laid out in `resized()`, mouse handlers fully implemented. `TuningComponent` exposes `defaultWidth = 200 / defaultHeight = 120` for parent-level scaling via `setTransform`.
 
-### 9.3 — Waveform display
+### 9.3 — Move `decimalPlaces` into `ParameterConfigs`
+Currently hardcoded per-parameter in `TuningComponent.cpp` when constructing each `DraggableTextLabel`. Should live in `ParameterConfigs.h` alongside the ID and range, so any component that displays a parameter can look it up in one place rather than duplicating the knowledge.
+
+### 9.4 — Config-driven UI layout
+Currently panel layout (which panels shrink on resize, split ratios, tab bar height, modulator divider) is scattered as magic numbers and booleans across `PluginEditor.cpp`, `OvertoneComponent.cpp`, and `PanelComponent` constructor arguments. Goal: one central UI config namespace/struct (alongside `Constants.h` or its own `UIConfig.h`) that holds:
+- Default plugin dimensions and resize limits
+- Panel split ratios and resize priority (fixed vs. stretchy)
+- Tab bar and header heights
+- Any other structural layout constants
+
+Each component's `resized()` reads from this config rather than embedding literals. This also reduces the `PanelComponent` 11-parameter constructor — layout decisions move into the config, not the constructor call-site. Note: this shifts the problem rather than eliminating it, so design the config structure carefully before implementing.
+
+### 9.5 — HeaderComponent
+Split the header strip (title label, close/minimize buttons, gradient bar decoration, drag handle) out of `PanelComponent` into a dedicated `HeaderComponent`. `PanelComponent` then owns one `HeaderComponent` child and delegates all header rendering to it. This is a prerequisite for cleanly reducing `PanelComponent`'s constructor arity (see 9.4).
+
+### 9.6 — Waveform display
 New component. Needs a mechanism to receive audio data from the engine without blocking the audio thread. Recommended approach: a lock-free ring buffer in `PluginProcessor` filled during `processBlock`, read by the display component on a timer. Alternatively, snapshot the harmonic parameters and render a synthetic waveform in the UI thread (cheaper, slightly inaccurate for real output).
 
-### 9.4 — Output panel (right of HarmonicEditor)
+### 9.7 — Output panel (right of HarmonicEditor)
 New component. `OvertoneComponent::resized()` already has layout fraction comments (`1/7 tuning, 2/7 waveform, 4/7 harmonic`) — adjust to accommodate a right-side output strip. Content: level meter (peak/RMS from processBlock), possibly waveform display if not placed in the main area.
 
 ---

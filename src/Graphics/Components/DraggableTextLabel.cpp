@@ -25,6 +25,34 @@ DraggableTextLabel::~DraggableTextLabel()
 {
 }
 
+void DraggableTextLabel::mouseDown(const juce::MouseEvent& e)
+{
+    dragStartY = e.getPosition().y;
+    dragStartValue = parameter.getValue(); // normalised 0..1
+    parameter.beginChangeGesture();
+}
+
+void DraggableTextLabel::mouseDrag(const juce::MouseEvent& e)
+{
+    float dy = dragStartY - e.getPosition().y; // up = positive
+    float newValue = juce::jlimit(0.0f, 1.0f, dragStartValue + dy * Constants::draggableTextLabelSensitivity);
+    parameter.setValueNotifyingHost(newValue);
+    repaint();
+}
+
+void DraggableTextLabel::mouseUp(const juce::MouseEvent&)
+{
+    parameter.endChangeGesture();
+}
+
+void DraggableTextLabel::mouseDoubleClick(const juce::MouseEvent&)
+{
+    parameter.beginChangeGesture();
+    parameter.setValueNotifyingHost(parameter.getDefaultValue());
+    parameter.endChangeGesture();
+    repaint();
+}
+
 void DraggableTextLabel::paint(juce::Graphics& g)
 {
 	g.fillAll(ColorManager::getInstance().get(background));   // set the background
@@ -32,7 +60,7 @@ void DraggableTextLabel::paint(juce::Graphics& g)
     auto font = FontManager::getInstance().get(FontManager::Main);
     g.setFont(font.withHeight(18.0f));
 	g.setColour(ColorManager::getInstance().get(valueDisplay));
-
+    DBG(font.getTypefaceName() + " | italic: " + juce::String((int)font.isItalic()));
     float actualValue = parameter.convertFrom0to1(parameter.getValue());
     g.drawText(juce::String(actualValue, decimalPlaces), getLocalBounds(), juce::Justification::centred);
 
