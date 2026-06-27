@@ -1,0 +1,21 @@
+{
+  "Graphics": {
+    "Colours": {
+      "Background_1": "1A1E20",
+      "Background_2": "22272A",
+      "Background_3": "2B3033",
+      "Background_popup": "1F2427",
+      "Text_header": "D9E1E6",
+      "Text_main": "C0C8CC",
+      "Text_alt": "AAB2B8",
+      "Foreground_1": "383E42",
+      "Foreground_2": "40464A",
+      "Foreground_3": "474D51",
+      "Selected": "3A8EC5",
+      "Black": "000000",
+      "White": "FFFFFF",
+      "Colour_1": "1D8EC5",
+      "Textfield": "24292C"
+    }
+  }
+}

@@ -6,28 +6,33 @@
 .EXAMPLE
     .\new_file.ps1
     .\new_file.ps1 -Name MySlider -Type component -Dest src/Graphics/Components
-    .\new_file.ps1 -Name AudioMath -Type class    -Dest src/Core/Util
+    .\new_file.ps1 -Name AudioMath -Type cpp      -Dest src/Core/Util
     .\new_file.ps1 -Name Constants -Type header   -Dest src/Core/Util
 #>
 param(
     [string]$Name = "",
-    [ValidateSet('component', 'class', 'header')]
+    [ValidateSet('component', 'cpp', 'header')]
     [string]$Type = "",
     [string]$Dest = ""
 )
 
 $ProjectRoot = (Resolve-Path "$PSScriptRoot\..").Path
 
+function Read-Input ($prompt) {
+    Write-Host $prompt -NoNewline
+    return [Console]::ReadLine().Trim()
+}
+
 # ── Interactive prompts for anything not passed as an argument ───────────────
-if (-not $Name) { $Name = (Read-Host "Class name").Trim() }
+if (-not $Name) { $Name = Read-Input "Class name: " }
 if (-not $Type) {
     Write-Host ""
     Write-Host "  [1] JUCE Component  (paint/resized, JUCE_DECLARE_NON_COPYABLE)"
     Write-Host "  [2] C++ Class       (constructor/destructor pair)"
     Write-Host "  [3] Header only     (#pragma once, no .cpp)"
     Write-Host ""
-    $choice = (Read-Host "Type [1/2/3]").Trim()
-    $Type   = @{ '1' = 'component'; '2' = 'class'; '3' = 'header' }[$choice]
+    $choice = Read-Input "Type [1/2/3]: "
+    $Type   = @{ '1' = 'component'; '2' = 'cpp'; '3' = 'header' }[$choice]
     if (-not $Type) { Write-Error "Invalid choice '$choice'"; exit 1 }
 } else {
     Write-Host "Type: $Type"
@@ -37,7 +42,7 @@ if (-not $Dest) {
     Write-Host "  [1] Existing directory"
     Write-Host "  [2] New directory (type path)"
     Write-Host ""
-    $mode = (Read-Host "Destination mode [1/2]").Trim()
+    $mode = Read-Input "Destination mode [1/2]: "
 
     if ($mode -eq '1') {
         $allDirs = Get-ChildItem -Path "$ProjectRoot\src" -Directory -Recurse |
@@ -51,7 +56,7 @@ if (-not $Dest) {
             $i++
         }
         Write-Host ""
-        $choice = (Read-Host "Directory [1-$($allDirs.Count)]").Trim()
+        $choice = Read-Input "Directory [1-$($allDirs.Count)]: "
         if ($choice -match '^\d+$') {
             $idx = [int]$choice - 1
             if ($idx -ge 0 -and $idx -lt $allDirs.Count) {
@@ -63,7 +68,7 @@ if (-not $Dest) {
             Write-Error "Expected a number, got '$choice'"; exit 1
         }
     } elseif ($mode -eq '2') {
-        $Dest = (Read-Host "New path (relative to project root, e.g. src/Graphics/Components)").Trim()
+        $Dest = Read-Input "New path (relative to project root, e.g. src/Graphics/Components): "
     } else {
         Write-Error "Invalid choice '$mode'"; exit 1
     }
@@ -113,6 +118,7 @@ $(HeaderBlock "$Name.h")
 //==============================================================================
 /*
 */
+
 class $Name  : public juce::Component
 {
 public:
@@ -134,11 +140,9 @@ $(HeaderBlock "$Name.cpp")
 #include "$Name.h"
 
 //==============================================================================
+
 $Name::$Name()
 {
-    // In your constructor, you should add any child components, and
-    // initialise any special settings that your component needs.
-
 }
 
 $Name::~$Name()
@@ -147,7 +151,6 @@ $Name::~$Name()
 
 void $Name::paint (juce::Graphics& g)
 {
-
 }
 
 void $Name::resized()
@@ -160,12 +163,13 @@ void $Name::resized()
         Write-Host "Created: $cFile"
     }
 
-    'class' {
+    'cpp' {
         $hContent = @"
 $(HeaderBlock "$Name.h")
 
 #pragma once
 
+//==============================================================================
 
 class $Name
 {
@@ -181,6 +185,8 @@ private:
 $(HeaderBlock "$Name.cpp")
 
 #include "$Name.h"
+
+//==============================================================================
 
 $Name::$Name()
 {
