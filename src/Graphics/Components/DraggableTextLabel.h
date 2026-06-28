@@ -1,4 +1,4 @@
-﻿/*
+/*
   ==============================================================================
 
     DraggableTextLabel.h
@@ -17,6 +17,8 @@
 
 #include "Core/Util/Constants.h"
 
+#include "Graphics/Configs/Components/DraggableTextLabelConfig.h"
+
 //==============================================================================
 /*
 */
@@ -24,7 +26,7 @@
 class DraggableTextLabel  : public juce::Component
 {
 public:
-    DraggableTextLabel(juce::RangedAudioParameter& parameter, int decimalPlaces, ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay);
+    DraggableTextLabel(const DraggableTextLabelConfig& config, juce::RangedAudioParameter& parameter, int decimalPlaces);
     ~DraggableTextLabel() override;
 
     void paint (juce::Graphics&) override;
@@ -36,14 +38,11 @@ public:
     void mouseDoubleClick(const juce::MouseEvent&) override;
 
 private:
-    ColorManager::Type background;
-    ColorManager::Type outline;
-    ColorManager::Type valueDisplay;
-
-    int decimalPlaces;
-    float dragStartY;
+    const DraggableTextLabelConfig& config;
 
     juce::RangedAudioParameter& parameter;
+    int decimalPlaces;
+    float dragStartY;
     float dragStartValue;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DraggableTextLabel)

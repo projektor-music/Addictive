@@ -17,26 +17,17 @@ PanelComponent::PanelComponent(const PanelConfig& config)
     : config(config)
 {
     if (config.hasHeader()) {
+        header = std::make_unique<HeaderComponent>(config.getHeaderConfig());
         if (config.getHeaderConfig().hasClose()) {
-            closeButton = std::make_unique<ButtonComponent>(
-                config.getBackground(), config.getBackgroundHover(), config.getSelected(),
-                config.getOutlineMain(), config.getOutlineAccent(),
-                config.getOutlineMain(), config.getOutlineMain(), "X", 2.0f, 4.0f
-            );
-            closeButton->addMouseListener(this, true);
-            this->addChildComponent(closeButton.get());
-            addAndMakeVisible(closeButton.get());
+            header->onClose = [this]{ close(); };
         }
         if (config.getHeaderConfig().hasMinimize()) {
-            minimizeButton = std::make_unique<ButtonComponent>(
-                config.getBackground(), config.getBackgroundHover(), config.getSelected(),
-                config.getOutlineMain(), config.getOutlineAccent(),
-                config.getOutlineMain(), config.getOutlineMain(), "-", 2.0f, 4.0f
-            );
-            minimizeButton->addMouseListener(this, true);
-            this->addChildComponent(minimizeButton.get());
-            addAndMakeVisible(minimizeButton.get());
+            header->onMinimize = [this]{ minimize(); };
         }
+        // Panel owns these states; push the initial values onto the header.
+        header->setOutline(config.hasOutline());
+        header->setFloating(floating);
+        addAndMakeVisible(header.get());
     }
     else {
         lowerOffset = 0;
@@ -64,27 +55,32 @@ void PanelComponent::resized()
     int headerHeight = config.hasHeader()
         ? config.getHeaderConfig().getTextOffset() + config.getHeaderConfig().getTextHeight()
         : 0;
-    int lowerY = headerHeight + lowerOffset;
     if (config.hasHeader()) {
-        if (config.getHeaderConfig().hasClose())
-            closeButton->setBounds(getWidth() - lowerY, 0, lowerY, lowerY);
-        if (config.getHeaderConfig().hasMinimize())
-            minimizeButton->setBounds(getWidth() - (lowerY * 2), 0, lowerY, lowerY);
+        header->setBounds(0, 0, getWidth(), headerHeight);
     }
     updateChildVisibility();
 }
 
-void PanelComponent::updateChildVisibility()
+int PanelComponent::getContentTop() const
 {
     int headerHeight = config.hasHeader()
         ? config.getHeaderConfig().getTextOffset() + config.getHeaderConfig().getTextHeight()
         : 0;
-    int lowerY = headerHeight + lowerOffset;
+    return headerHeight + lowerOffset;
+}
+
+void PanelComponent::updateChildVisibility(bool force)
+{
+    int lowerY = getContentTop();
     for (auto* child : getChildren())
     {
-        if (child == closeButton.get() || child == minimizeButton.get() || !child->isVisible())
+        if (child == header.get())   // the header manages its own visibility
+            continue;
+        // Unless forced, don't resurrect children hidden elsewhere (e.g. inactive tabs).
+        if (!force && !child->isVisible())
             continue;
 
+        // Update child visibility based on if the bounds fall within the header height.
         bool shouldBeVisible = !minimized && child->getY() >= lowerY;
         child->setVisible(shouldBeVisible);
         child->setInterceptsMouseClicks(shouldBeVisible, shouldBeVisible);
@@ -97,6 +93,7 @@ void PanelComponent::close()
     {
         if (dynamic_cast<juce::AudioProcessorEditor*>(parent) != nullptr)
         {
+            //First check if the window is the outermost window & close the application if so.
             if (auto* window = findParentComponentOfClass<juce::DocumentWindow>())
             {
                 window->closeButtonPressed();
@@ -115,34 +112,41 @@ void PanelComponent::close()
         }
         else
         {
+            //Remove children before deleting.
             parent->removeChildComponent(this);
             delete this;
         }
     }
 }
 
+void PanelComponent::setFloating(bool shouldFloat)
+{
+    floating = shouldFloat;
+    if (header)
+        header->setFloating(floating);
+}
+
 void PanelComponent::minimize()
 {
+    // Find the header display (Needs attention: This function will only be called when a header is there, as the
+    // minimize button is on the header, but it currently handles a state with no header, same with Resized())
     int headerHeight = config.hasHeader()
         ? config.getHeaderConfig().getTextOffset() + config.getHeaderConfig().getTextHeight()
         : 0;
     int lowerY = headerHeight + lowerOffset;
     if (minimized) {
+        // Set the size back to the old height
         this->setSize(this->getWidth(), oldHeight);
         minimized = false;
     }
     else {
+        // Save the old height & calculate the new height based on the height of the header, as that is the only
+        // part we wish to display when a panel is minimized.
         oldHeight = this->getHeight();
         this->setSize(this->getWidth(), lowerY);
         minimized = true;
     }
-    updateChildVisibility();
-}
-
-void PanelComponent::mouseUp(const juce::MouseEvent& event)
-{
-    if (event.eventComponent == closeButton.get())
-        close();
-    if (event.eventComponent == minimizeButton.get())
-        minimize();
+    // run through the child components to decide which elements should be displayed (only header).
+    // Force, so restoring from minimized re-shows content that the minimize step hid.
+    updateChildVisibility(true);
 }

@@ -14,10 +14,7 @@
 
 #include "Graphics/Units/TuningComponent.h"
 
-#include "Graphics/LookAndFeels/BoxSliderLookAndFeel.h"
-
 #include "Graphics/Components/HorizontalViewport.h"
-#include "Graphics/Components/BoxSliderComponent.h"
 #include "Graphics/Components/PanelComponent.h"
 #include "Graphics/Components/DraggableTextLabel.h"
 

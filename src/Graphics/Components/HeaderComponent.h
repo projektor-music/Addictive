@@ -12,7 +12,7 @@
 
 #include <JuceHeader.h>
 
-#include "Graphics/Configs/HeaderConfig.h"
+#include "Graphics/Configs/Components/HeaderConfig.h"
 
 #include "Graphics/Components/ButtonComponent.h"
 
@@ -23,7 +23,7 @@
 class HeaderComponent  : public juce::Component
 {
 public:
-    HeaderComponent(const HeaderConfig& config, bool isFloating, bool hasOutline);
+    explicit HeaderComponent(const HeaderConfig& config);
     ~HeaderComponent() override;
 
     std::function<void()> onClose;
@@ -31,13 +31,19 @@ public:
 
     int getHeaderHeight() const;
 
+    // Floating and outline are owned by the parent PanelComponent and pushed in;
+    // the header is not their source of truth, so they are set, not configured.
+    void setFloating(bool shouldFloat);
+    void setOutline(bool shouldHaveOutline);
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
     const HeaderConfig& config;
-    bool isFloating;
-    bool hasOutline;
+
+    bool floating = false;
+    bool outline = false;
 
     std::unique_ptr<ButtonComponent> closeButton;
     std::unique_ptr<ButtonComponent> minimizeButton;

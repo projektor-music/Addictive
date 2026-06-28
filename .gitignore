@@ -37,3 +37,7 @@ Docs/.canvas/
 *.zip
 *.pdn
 
+# Python script caches
+__pycache__/
+*.pyc
+

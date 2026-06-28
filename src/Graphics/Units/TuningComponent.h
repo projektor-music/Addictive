@@ -19,6 +19,8 @@
 
 #include "Graphics/Components/DraggableTextLabel.h"
 
+#include "Graphics/Configs/Units/TuningConfig.h"
+
 //==============================================================================
 /*
 */
@@ -26,7 +28,7 @@
 class TuningComponent  : public juce::Component
 {
 public:
-    TuningComponent(ParameterRegistry& registry);
+    TuningComponent(const TuningConfig& config, ParameterRegistry& registry);
     ~TuningComponent() override;
 
     void paint (juce::Graphics&) override;
@@ -36,6 +38,7 @@ public:
     static constexpr int defaultHeight = 120;
 
 private:
+    const TuningConfig& config;
 	ParameterRegistry& registry;
 
     std::unique_ptr<DraggableTextLabel> octave;

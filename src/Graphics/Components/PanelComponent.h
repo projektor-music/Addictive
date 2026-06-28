@@ -13,8 +13,11 @@
 #include <JuceHeader.h>
 #include <string.h>
 
-#include "Graphics/Configs/PanelConfig.h"
+#include "Graphics/Configs/Components/PanelConfig.h"
+
 #include "Graphics/Components/ButtonComponent.h"
+#include "Graphics/Components/HeaderComponent.h"
+
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 
@@ -51,8 +54,19 @@ public:
     void close();
     void minimize();
 
+    // The panel is the single source of truth for floating state; setFloating
+    // forwards it to the header (when present) so the header restyles its bars.
+    [[nodiscard]] bool isFloating() const { return floating; }
+    void setFloating(bool shouldFloat);
+
 protected:
     const PanelConfig& config;
+
+    // Y at which child content should start: below the header strip (0 height when
+    // headerless) plus lowerOffset. This is the same threshold updateChildVisibility()
+    // uses, so a subclass laying out its own children must place them at this Y or
+    // lower, otherwise they get hidden as "inside the header".
+    int getContentTop() const;
 
 private:
     int characterMultiplier = 7;
@@ -62,12 +76,15 @@ private:
     int oldHeight;
 
     bool minimized = false;
+    bool floating = false;
 
-    std::unique_ptr<ButtonComponent> closeButton;
-    std::unique_ptr<ButtonComponent> minimizeButton;
+    std::unique_ptr<HeaderComponent> header;
 
-    void mouseUp(const juce::MouseEvent& event);
-    void updateChildVisibility();
+    // force = true applies visibility authoritatively (used by minimize/restore, an
+    // explicit action); force = false leaves already-hidden children alone, so a
+    // routine resize doesn't resurrect children hidden by external logic (e.g. inactive
+    // tab panels managed by their parent).
+    void updateChildVisibility(bool force = false);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PanelComponent)
 };

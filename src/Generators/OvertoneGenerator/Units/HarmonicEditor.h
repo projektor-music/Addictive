@@ -21,7 +21,6 @@
 
 #include "Graphics/Components/PanelComponent.h"
 #include "Graphics/Components/HorizontalViewport.h"
-#include "Graphics/LookAndFeels/BoxSliderLookAndFeel.h"
 
 //==============================================================================
 /*
@@ -41,7 +40,7 @@ public:
 private:
     struct Layout
     {
-        int controlBarHeight = 18;
+        int controlBarHeight = 12;
         int controlGap = 4;        // gap between viewport and control bar
         int contentPadding = 2;
         int labelHeight = 14;      // gap between volume and phase rows
@@ -74,16 +73,10 @@ private:
 
     int harmonicSliderWidth = layout.defaultSliderWidth;
 
-    BoxSliderLookAndFeel boxSliderLookAndFeel{
-        ColorManager::Background_2,
-        ColorManager::Foreground_2,
-        ColorManager::Color_1
-    };
-
     void  createControls();
     void  repositionViewport(juce::Rectangle<int> viewportArea);
-    float calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount);
-    float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount);
+    float calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount, bool snapToHalf = true);
+    float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, bool snapToHalf = true);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicEditor)
 };

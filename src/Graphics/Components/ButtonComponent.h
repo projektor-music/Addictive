@@ -1,4 +1,4 @@
-﻿/*
+/*
   ==============================================================================
 
     ButtonComponent.h
@@ -14,6 +14,8 @@
 #include "Core/Managers/FontManager.h"
 #include "Core/Managers/ColorManager.h"
 
+#include "Graphics/Configs/Components/ButtonConfig.h"
+
 //==============================================================================
 /*
 */
@@ -21,17 +23,7 @@
 class ButtonComponent  : public juce::Component
 {
 public:
-    ButtonComponent();
-    ButtonComponent(const ColorManager::Type background,
-        const ColorManager::Type backgroundHover,
-        const ColorManager::Type backgroundClicked,
-        const ColorManager::Type outline,
-        const ColorManager::Type outlineHover,
-        const ColorManager::Type outlineClicked,
-        const ColorManager::Type text,
-        const std::string& label,
-        float outlineWidth,
-        float outlineRounding);
+    ButtonComponent(const ButtonConfig& config, const std::string& label);
     ~ButtonComponent() override;
 
     std::function<void()> onClick;
@@ -44,20 +36,9 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    ColorManager::Type getText();
-    void setText(ColorManager::Type text);
-
 private:
-    ColorManager::Type background;
-    ColorManager::Type backgroundHover;
-    ColorManager::Type backgroundClicked;
-    ColorManager::Type outline;
-    ColorManager::Type outlineHover;
-    ColorManager::Type outlineClicked;
-    ColorManager::Type text;
+    const ButtonConfig& config;
     std::string label;
-    float outlineWidth;
-    float outlineRounding;
 
     juce::Colour currentBackground;
     juce::Colour currentOutline;

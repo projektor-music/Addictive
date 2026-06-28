@@ -69,18 +69,25 @@ Addictive/
     │
     └── Graphics/
         ├── Components/                  # Reusable low-level UI building blocks
-        │   ├── BoxSliderComponent       # juce::Slider drawn as a filled rectangle proportional to its value
         │   ├── ButtonComponent          # Clickable button with hover/click colour states and an onClick callback
         │   ├── DraggableTextLabel       # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
         │   ├── HeaderComponent          # Panel header strip: title, decorative bars, optional close/minimize buttons
+        │   ├── HorizontalBoxSliderComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
         │   ├── HorizontalViewport       # juce::Viewport that remaps vertical scroll-wheel to horizontal
-        │   └── PanelComponent           # General-purpose container; optionally hosts a HeaderComponent as its top strip
+        │   ├── PanelComponent           # General-purpose container; optionally hosts a HeaderComponent as its top strip
+        │   └── VerticalBoxSliderComponent # Vertical 0..1 juce::Slider drawn as a filled box
         ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory
-        │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances
-        │   ├── HeaderConfig             # Style data for HeaderComponent (colours, font size, button flags)
-        │   └── PanelConfig              # Style data for PanelComponent (colours, layout flags); embeds a HeaderConfig
-        ├── LookAndFeels/                # juce::LookAndFeel_V4 subclasses overriding JUCE default widget rendering
-        │   └── BoxSliderLookAndFeel     # LookAndFeel for linear sliders rendered as filled boxes
+        │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root
+        │   ├── Components/              # Configs for the reusable Graphics/Components widgets (one per component)
+        │   │   ├── ButtonConfig         # Style data for ButtonComponent (state colours, outline width/rounding); label is a ctor arg
+        │   │   ├── DraggableTextLabelConfig # Style data for DraggableTextLabel; parameter & decimalPlaces are ctor args
+        │   │   ├── HeaderConfig         # Style data for HeaderComponent; embeds a ButtonConfig for its close/minimize buttons
+        │   │   ├── HorizontalBoxSliderConfig # Style data for HorizontalBoxSliderComponent (colours, drag sensitivity)
+        │   │   ├── HorizontalViewportConfig # Behaviour data for HorizontalViewport (carries the resizes flag)
+        │   │   ├── PanelConfig          # Style data for PanelComponent (colours, layout flags); embeds a HeaderConfig
+        │   │   └── VerticalBoxSliderConfig # Style data for VerticalBoxSliderComponent (colours, drag sensitivity)
+        │   └── Units/                  # Configs for the composite Graphics/Units panels
+        │       └── TuningConfig         # Style data for TuningComponent; embeds a DraggableTextLabelConfig for its fields
         └── Units/                       # Composite panels combining multiple Components into a named UI section
             └── TuningComponent          # Five DraggableTextLabels for octave, semitone, cent, coarse pitch, frequency offset
 ```

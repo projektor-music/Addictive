@@ -13,8 +13,8 @@
 
 //==============================================================================
 
-TuningComponent::TuningComponent(ParameterRegistry& registry) :
-	registry(registry)
+TuningComponent::TuningComponent(const TuningConfig& config, ParameterRegistry& registry) :
+	config(config), registry(registry)
 {
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
@@ -23,8 +23,7 @@ TuningComponent::TuningComponent(ParameterRegistry& registry) :
         auto* param = apvts.getParameter(paramID);
         jassert(param != nullptr);  // parameter must be registered before TuningComponent is created
         return std::make_unique<DraggableTextLabel>(
-            *param, decimalPlaces,
-            ColorManager::Textfield, ColorManager::Foreground_2, ColorManager::Text_main);
+            config.getDraggableTextLabelConfig(), *param, decimalPlaces);
     };
 
     octave          = makeLabel(ParameterConfigs::octaveID,          0);
@@ -50,7 +49,7 @@ TuningComponent::~TuningComponent()
 
 void TuningComponent::paint (juce::Graphics& g)
 {
-    g.setColour(ColorManager::getInstance().get(ColorManager::Foreground_2));
+    g.setColour(ColorManager::getInstance().get(config.getOutline()));
     g.drawRect(getLocalBounds());
 }
 

@@ -13,12 +13,9 @@
 
 //==============================================================================
 
-DraggableTextLabel::DraggableTextLabel(juce::RangedAudioParameter& parameter, int decimalPlaces, ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay)
-    : parameter(parameter), decimalPlaces(decimalPlaces), background(background), outline(outline), valueDisplay(valueDisplay)  
+DraggableTextLabel::DraggableTextLabel(const DraggableTextLabelConfig& config, juce::RangedAudioParameter& parameter, int decimalPlaces)
+    : config(config), parameter(parameter), decimalPlaces(decimalPlaces)
 {
-    // In your constructor, you should add any child components, and
-    // initialise any special settings that your component needs.
-
 }
 
 DraggableTextLabel::~DraggableTextLabel()
@@ -55,17 +52,16 @@ void DraggableTextLabel::mouseDoubleClick(const juce::MouseEvent&)
 
 void DraggableTextLabel::paint(juce::Graphics& g)
 {
-	g.fillAll(ColorManager::getInstance().get(background));   // set the background
+	g.fillAll(ColorManager::getInstance().get(config.getBackground()));   // set the background
 
     auto font = FontManager::getInstance().get(FontManager::Main);
     g.setFont(font.withHeight(18.0f));
-	g.setColour(ColorManager::getInstance().get(valueDisplay));
-    DBG(font.getTypefaceName() + " | italic: " + juce::String((int)font.isItalic()));
+	g.setColour(ColorManager::getInstance().get(config.getValueDisplay()));
     float actualValue = parameter.convertFrom0to1(parameter.getValue());
     g.drawText(juce::String(actualValue, decimalPlaces), getLocalBounds(), juce::Justification::centred);
 
-	g.setColour(ColorManager::getInstance().get(outline));
-	g.drawRect(getLocalBounds(), 1);    
+	g.setColour(ColorManager::getInstance().get(config.getOutline()));
+	g.drawRect(getLocalBounds(), 1);
 }
 
 void DraggableTextLabel::resized()

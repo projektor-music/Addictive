@@ -20,99 +20,26 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     GraphicsImporter::loadFromString(
         juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
 
-    mainPanelConfig = std::make_unique<PanelConfig>(
-        std::nullopt, false, true,
-        ColorManager::Background_1, ColorManager::Foreground_1, ColorManager::Color_1,
-        ColorManager::Selected, ColorManager::Background_2
-    );
-    mainPanel = std::make_unique<PanelComponent>(*mainPanelConfig);
+    ConfigFactory& configs = ConfigFactory::getInstance();
 
-    generatePanelConfig = std::make_unique<PanelConfig>(
-        HeaderConfig("GENERATE", ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
-                     false, false, false, 11, 5),
-        false, true,
-        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
-        ColorManager::Selected, ColorManager::Background_3
-    );
-    generatePanel = std::make_unique<PanelComponent>(*generatePanelConfig);
+    mainPanel = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::MainPanel));
 
-    mixPanelConfig = std::make_unique<PanelConfig>(
-        HeaderConfig("MIX", ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
-                     false, false, false, 11, 5),
-        false, true,
-        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
-        ColorManager::Selected, ColorManager::Background_3
-    );
-    mixPanel = std::make_unique<PanelComponent>(*mixPanelConfig);
+    // The four tab panels and the settings panel all share the headerless TabPanel config.
+    generatePanel = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
+    mixPanel      = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
+    effectPanel   = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
+    matrixPanel   = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
+    settingsPanel = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
 
-    effectPanelConfig = std::make_unique<PanelConfig>(
-        HeaderConfig("EFFECT", ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
-                     false, false, false, 11, 5),
-        false, true,
-        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
-        ColorManager::Selected, ColorManager::Background_3
-    );
-    effectPanel = std::make_unique<PanelComponent>(*effectPanelConfig);
+    modulatorPanel = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::ModulationPanel));
 
-    modulatorPanelConfig = std::make_unique<PanelConfig>(
-        HeaderConfig("MODULATORS", ColorManager::Text_header, ColorManager::Foreground_3, ColorManager::Color_1,
-                     false, false, false, 11, 5),
-        true, true,
-        ColorManager::Background_3, ColorManager::Foreground_3, ColorManager::Color_1,
-        ColorManager::Selected, ColorManager::Background_2
-    );
-    modulatorPanel = std::make_unique<PanelComponent>(*modulatorPanelConfig);
+    testGenerator = std::make_unique<OvertoneComponent>(
+        configs.getPanelConfig(ConfigFactory::OscillatorPanel), p.getParameterRegistry());
 
-    matrixPanelConfig = std::make_unique<PanelConfig>(
-        HeaderConfig("ASSIGN", ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
-                     false, false, false, 11, 5),
-        false, true,
-        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
-        ColorManager::Selected, ColorManager::Background_3
-    );
-    matrixPanel = std::make_unique<PanelComponent>(*matrixPanelConfig);
-
-    settingsPanelConfig = std::make_unique<PanelConfig>(
-        HeaderConfig("SETTINGS", ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
-                     false, false, false, 11, 5),
-        false, true,
-        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
-        ColorManager::Selected, ColorManager::Background_3
-    );
-    settingsPanel = std::make_unique<PanelComponent>(*settingsPanelConfig);
-
-    testGeneratorConfig = std::make_unique<PanelConfig>(
-        HeaderConfig("", ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
-                     false, false, false, 11, 5),
-        false, true,
-        ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
-        ColorManager::Selected, ColorManager::Background_3
-    );
-    testGenerator = std::make_unique<OvertoneComponent>(*testGeneratorConfig, p.getParameterRegistry());
-
-    generateTabButton = std::make_unique<ButtonComponent>(
-        ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
-        ColorManager::Foreground_2, ColorManager::Foreground_3,
-        ColorManager::Foreground_2, ColorManager::Text_alt, "GENERATE", 2.0f, 4.0f
-    );
-
-    mixTabButton = std::make_unique<ButtonComponent>(
-        ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
-        ColorManager::Foreground_2, ColorManager::Foreground_3,
-        ColorManager::Foreground_2, ColorManager::Text_alt, "MIX", 2.0f, 4.0f
-    );
-
-    effectTabButton = std::make_unique<ButtonComponent>(
-        ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
-        ColorManager::Foreground_2, ColorManager::Foreground_3,
-        ColorManager::Foreground_2, ColorManager::Text_alt, "EFFECT", 2.0f, 4.0f
-    );
-
-    matrixTabButton = std::make_unique<ButtonComponent>(
-        ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
-        ColorManager::Foreground_2, ColorManager::Foreground_3,
-        ColorManager::Foreground_2, ColorManager::Text_alt, "ASSIGN", 2.0f, 4.0f
-    );
+    generateTabButton = std::make_unique<ButtonComponent>(configs.getButtonConfig(ConfigFactory::TabButton), "GENERATE");
+    mixTabButton      = std::make_unique<ButtonComponent>(configs.getButtonConfig(ConfigFactory::TabButton), "MIX");
+    effectTabButton   = std::make_unique<ButtonComponent>(configs.getButtonConfig(ConfigFactory::TabButton), "EFFECT");
+    matrixTabButton   = std::make_unique<ButtonComponent>(configs.getButtonConfig(ConfigFactory::TabButton), "ASSIGN");
 
     generateTabButton->onClick = [this]()
         {

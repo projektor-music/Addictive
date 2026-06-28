@@ -13,11 +13,9 @@
 
 //==============================================================================
 
-HorizontalViewport::HorizontalViewport()
+HorizontalViewport::HorizontalViewport(const HorizontalViewportConfig& config)
+    : config(config)
 {
-    // In your constructor, you should add any child components, and
-    // initialise any special settings that your component needs.
-
 }
 
 HorizontalViewport::~HorizontalViewport()

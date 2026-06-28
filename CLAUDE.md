@@ -1,5 +1,7 @@
 # Addictive — Claude Working Instructions
 
+Written from the perspective of the programmer
+
 ## Who I am
 
 I am the solo developer on this project. My background is in music production — I have been producing since 2012 and have always been drawn to the technical side of it: reading manuals, using analyzers, spending hours on a single synth patch. I am approaching this project by funneling that domain knowledge into code.
@@ -11,6 +13,10 @@ My strongest languages are JavaScript, Python, Java, C, and C#. My C++ experienc
 ---
 
 ## How we work together
+
+General constraints:
+- Do not compile the project or run any scripts to compile the project, instead ask me to compile for you. Automated compile checks are not needed.
+- Stay focused on the question at hand, don't leap forward. If you are missing key information for a task, prompt me instead of making an assumption.
 
 ### Planning sessions (most common)
 
@@ -38,13 +44,58 @@ Occasionally I will ask you to review what I have written. Focus on correctness 
 
 ## Component and config architecture
 
-Configs are value objects that carry all visual style data for a component. They are constructed once (eventually by `ConfigFactory`) and held by the component as a `const` reference for the lifetime of the component.
+**This is the project-wide pattern for all custom graphical elements.** Every widget under `src/Graphics/` — and every plugin-specific UI built on them (e.g. under `src/Generators/`) — is driven by a config object. As the plugin grows we are deliberately building a reusable graphics library on top of JUCE, and each new element ships with its own config. Do **not** add ad-hoc style/layout arguments to a component's constructor; that data belongs in its config.
 
-**Hierarchy:** `PanelConfig` embeds an `std::optional<HeaderConfig>`. Presence of the optional implies the corresponding sub-component should be rendered; `std::nullopt` means no header. This eliminates a separate `bool hasHeader` flag — the data itself encodes the intent.
+**What a config is.** A config is a value object carrying all visual style and layout data for one component. The component receives it as a single `const XxxConfig&` constructor parameter and holds that reference for its lifetime. This keeps every construction site to one argument and lets new fields be added later without breaking existing callers.
 
-**Parent/child data flow:** A parent component may use data from its child config as a default input to its own calculations. For example, `PanelComponent` reads `HeaderConfig::getTextOffset()` and `getTextHeight()` to compute `headerHeight` before the actual `HeaderComponent` is drawn. This is intentional — the parent needs the header's dimensions to place its own content correctly, even though the header renders itself. Any such cross-config access must be guarded by `hasHeader()` before calling `getHeaderConfig()`.
+**Config data vs. component state.** A config is immutable, shared data: one instance is held by reference (eventually by every component built from the same key), so a config value is identical for all of them. A component may still hold its own fields — but *only* for **runtime state that changes independently of the config**, i.e. values the user or program can flip per instance after construction. `PanelComponent::floating` is the canonical example: whether a panel floats depends on the user choosing to float *that* window, not on a plugin-wide style value, so it lives on the component, not in `PanelConfig`. `minimized` is the same. Rule of thumb: if two components sharing one config reference must be able to differ in a value, it is state and belongs on the component; if they always share it, it is style and belongs in the config. When such state needs to be rendered by a child component, the owning component is the single source of truth and **pushes it down via a setter** (`PanelComponent::setFloating` → `HeaderComponent::setFloating`, and `setOutline` likewise) rather than duplicating it in the child's config.
 
-**Lifetime rule:** A component holds `const PanelConfig&`. The config must outlive the component. In `PluginEditor` this is enforced by declaring `unique_ptr<PanelConfig>` members **before** the corresponding `unique_ptr<PanelComponent>` members — C++ destroys members in reverse declaration order, so configs are always the last to go.
+**Ownership — `ConfigFactory`.** Configs are constructed once and vended by the `ConfigFactory` singleton (same `getInstance()` pattern as `ColorManager`/`FontManager`), retrieved by a descriptive style key. Exactly one instance of each config lives in memory; every component that needs it holds that same instance by reference. Editing a config's values in place and calling `repaint()` on the editor restyles the whole UI live — this is the foundation for the future skin system.
+
+**Hierarchy — child configs via `std::optional`.** A config embeds its children's configs. `PanelConfig` holds an `std::optional<HeaderConfig>`: presence means "render this sub-component", `std::nullopt` means "don't". The data itself encodes the intent, so there is no separate `bool hasHeader` flag. The parent component creates, owns, and manages the lifecycle of the child the optional describes.
+
+**Parent/child data flow.** A parent may read its child config as input to its own layout. `PanelComponent` reads `HeaderConfig::getTextOffset()` and `getTextHeight()` to compute `headerHeight` before the `HeaderComponent` draws itself — the parent needs the header's dimensions to place its own content. Guard every such access with `hasHeader()` before calling `getHeaderConfig()`; the latter dereferences the optional and is undefined behaviour when empty.
+
+**Bool convention.** Field is the bare noun (`floating`, `outline`, `close`); getter is `is/has{Name}()` (`isFloating()`, `hasOutline()`, `hasClose()`). This keeps members and member functions visually distinct — see `docs/lessons.md`.
+
+**Lifetime rule.** A component holds `const XxxConfig&`, so the config must outlive it. The `ConfigFactory` singleton owns every vended config and outlives all components, so anything built from `getXxxConfig(key)` is safe — `PluginEditor` therefore holds **no** config members of its own. The only place the ordering still matters is a component that owns a config *by value* (e.g. `HarmonicEditor`'s local `PanelConfig` members): declare such a config **before** the component that references it, since members destruct in reverse declaration order.
+
+**Folder layout.** `ConfigFactory` lives in the `src/Graphics/Configs/` root. Every other config lives in a subfolder mirroring the element it styles: `Configs/Components/` for `Graphics/Components/` widgets, `Configs/Units/` for `Graphics/Units/` composites. A config's include path is therefore e.g. `"Graphics/Configs/Components/PanelConfig.h"`.
+
+**Documentation style (so it surfaces in CLion).** Document every config with Doxygen `/** */` blocks, and place the full `@param` list in **two** spots:
+
+1. On the **constructor** — drives CLion's parameter-info popup (Ctrl+P) while filling in arguments.
+2. On the **class** (the file-level block above `class XxxConfig`) — drives the Quick Documentation popup (Ctrl+Q / hover) at *construction sites*. When a `HeaderConfig(...)` is built inline inside `PluginEditor`, CLion shows the **class** doc there, not the constructor doc, so duplicating the `@param` list onto the class is what makes the field guide visible exactly where configs are written.
+
+Keep the class block's prose brief (what the config is for) above the duplicated `@param` list. The `@param` descriptions are the priority — they are the field-by-field guide consulted when authoring a new config.
+
+**Coverage.** Every Graphics component and Unit is config-driven: `PanelConfig`, `HeaderConfig`, `ButtonConfig`, `VerticalBoxSliderConfig`, `HorizontalBoxSliderConfig`, `DraggableTextLabelConfig`, `HorizontalViewportConfig` (Components) and `TuningConfig` (Units). Each component type has its own config type — a strict 1-to-1 match (e.g. the box slider is split into vertical/horizontal components, each with its own config, even though they share fields). New components ship with a matching `<Name>Config` and a `ConfigFactory` map/enum/getter.
+
+**Content vs. style — keep config count low.** Configs hold only *shared style*. Per-instance content stays a constructor argument so one config serves many instances: e.g. `ButtonComponent`'s `label`, and `DraggableTextLabel`'s bound `parameter&` and `decimalPlaces`. A single `TabButton` config drives all four tab buttons; one `TuningField` config styles all five tuning fields. (Otherwise ten same-styled buttons would need ten configs.) Live `juce` references (a bound parameter) can *never* go in a value config and are always ctor args.
+
+**`resizes` flag.** Every config carries a `bool resizable` (field) / `isResizable()` (getter), set from a trailing `resizes` ctor param — meaning the element rescales with its parent (`true`) or keeps a fixed shape (`false`). This is **groundwork**: the flag exists and is threaded through, but no component consumes it in `resized()` yet. It is **duplicated per config** rather than held in a base class — configs stay flat, independent value objects; revisit a base config only if genuinely-universal fields multiply.
+
+**Subclassing `PanelComponent`.** A subclass that overrides `resized()` must (1) lay its own children out starting at `getContentTop()` (header height + lower offset — the same threshold `updateChildVisibility()` uses), and (2) call `PanelComponent::resized()` **last**, after its children are positioned, so the base header layout + visibility pass see real bounds. Minimize/restore is authoritative over content visibility (`updateChildVisibility(true)`); routine resizes are passive and leave externally-hidden children alone. `OvertoneComponent` is the reference example.
+
+---
+
+## Usability & design practices
+
+How the interface should behave, so interactions stay consistent as the plugin grows. Some of these describe systems that don't exist yet — treat them as the agreed direction to build toward.
+
+**Modifier keys — consistent meaning across every control.** Where a control can sensibly support it:
+- **Ctrl → finer control** of the current action: slower/higher-resolution dragging, and bypassing value snapping (e.g. the harmonic volume sliders' 0.5 standard-series snap). Always read **live** (`ModifierKeys::getCurrentModifiersRealtime()`), so it engages/disengages mid-gesture, never only at gesture start.
+- **Alt → alternative tool / alternate action** for the control.
+- **Shift → modulation-related** interactions (exact behaviour TBD, pending the modulation system design).
+
+**Manual & preset system (planned — `TODO.txt`).** Headers will gain a preset browser plus two manual buttons, added as header components:
+- **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global.
+- A **manual-mode button** toggles a mode where clicking any child (parameter, button, label, …) of that header's component shows a component-specific tooltip.
+- A **manual button** opens the plugin's actual manual (a PDF, or an in-plugin window rendering `.md` files).
+
+**Configurable constants (planned — `TODO.txt`).** Values currently hard-coded as constants should become user-adjustable without recompiling, via a config file and/or an in-plugin menu: edit live in the plugin while debugging, then export a `.json` that ships with the release.
+
+**Logging (planned — `TODO.txt`).** A logging system tracks plugin activity and errors to aid debugging, especially inside a DAW. A small in-plugin window displays the log output and may double as a command input (e.g. for setting the configurable constants above).
 
 ---
 

@@ -42,9 +42,9 @@ namespace ParameterConfigs
     {
         return "harmonic_" + juce::String(index) + "_phase";
     }
-    inline float harmonicPhaseDefault(int index) 
-    { 
-        return (index % 2 == 0) ? 0.5f : 0.0f; 
+    inline float harmonicPhaseDefault(int index)
+    {
+        return (index % 2 == 0) ? 0.5f : 0.0f;
     }
 
     inline juce::String octaveID = "octave";

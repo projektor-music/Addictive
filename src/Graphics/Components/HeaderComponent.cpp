@@ -13,24 +13,18 @@
 
 //==============================================================================
 
-HeaderComponent::HeaderComponent(const HeaderConfig& config, bool isFloating, bool hasOutline)
-    : config(config), isFloating(isFloating), hasOutline(hasOutline)
+HeaderComponent::HeaderComponent(const HeaderConfig& config)
+    : config(config)
 {
     if (config.hasClose())
     {
-        closeButton = std::make_unique<ButtonComponent>(
-            config.getHeader(), config.getOutlineMain(), config.getOutlineAccent(),
-            config.getOutlineMain(), config.getOutlineAccent(),
-            config.getOutlineMain(), config.getOutlineMain(), "X", 2.0f, 4.0f);
+        closeButton = std::make_unique<ButtonComponent>(config.getButtonConfig(), "X");
         addAndMakeVisible(closeButton.get());
         closeButton->onClick = [this]() { if (onClose) onClose(); };
     }
     if (config.hasMinimize())
     {
-        minimizeButton = std::make_unique<ButtonComponent>(
-            config.getHeader(), config.getOutlineMain(), config.getOutlineAccent(),
-            config.getOutlineMain(), config.getOutlineAccent(),
-            config.getOutlineMain(), config.getOutlineMain(), "-", 2.0f, 4.0f);
+        minimizeButton = std::make_unique<ButtonComponent>(config.getButtonConfig(), "-");
         addAndMakeVisible(minimizeButton.get());
         minimizeButton->onClick = [this]() { if (onMinimize) onMinimize(); };
     }
@@ -45,6 +39,18 @@ int HeaderComponent::getHeaderHeight() const
     return config.getTextOffset() + config.getTextHeight() + lowerOffset;
 }
 
+void HeaderComponent::setFloating(bool shouldFloat)
+{
+    floating = shouldFloat;
+    repaint();
+}
+
+void HeaderComponent::setOutline(bool shouldHaveOutline)
+{
+    outline = shouldHaveOutline;
+    repaint();
+}
+
 void HeaderComponent::paint (juce::Graphics& g)
 {
     if (config.isItalic()) {
@@ -55,14 +61,14 @@ void HeaderComponent::paint (juce::Graphics& g)
     }
     float textWidth = juce::TextLayout::getStringWidth(g.getCurrentFont(), config.getName());
     int textTotal = textWidth + config.getTextOffset();
-    int lowerY = getHeaderHeight() + lowerOffset;
+    int lowerY = getHeaderHeight();
     int barrierX = textTotal + 5;
-    if (!hasOutline) {
+    if (!outline) {
         g.drawLine(0, 0, getWidth(), 0, 2);
     }
     g.drawLine(0, lowerY, getWidth(), lowerY, 2); // draw the lower line
     g.drawLine(barrierX, 0, barrierX, getHeaderHeight() + 2, 2); //Draw the barrier
-    if (isFloating)
+    if (floating)
     {
         drawHeaderBarsFloating(g, barrierX + 1, getWidth(), lowerY - 1);
     }

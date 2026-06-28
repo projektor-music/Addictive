@@ -26,7 +26,10 @@ def find_cmake() -> str:
 def main():
     cmake = find_cmake()
 
-    if not BUILD_DIR.exists():
+    # Key off CMakeCache.txt, not the directory: an empty/partial 'VST3 Release' folder can
+    # exist without ever having been configured (e.g. a previous configure aborted), which
+    # would otherwise skip configuration and fail the build with "missing CMakeCache.txt".
+    if not (BUILD_DIR / 'CMakeCache.txt').exists():
         print('[1/2] Configuring Release build (first time)...')
         result = subprocess.run([cmake, '-G', 'Visual Studio 17 2022', '-S', str(PROJECT_ROOT), '-B', str(BUILD_DIR)])
         if result.returncode != 0:

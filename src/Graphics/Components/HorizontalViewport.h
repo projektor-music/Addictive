@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Graphics/Configs/Components/HorizontalViewportConfig.h"
+
 //==============================================================================
 /*
 */
@@ -19,11 +21,13 @@
 class HorizontalViewport  : public juce::Viewport
 {
 public:
-    HorizontalViewport();
+    explicit HorizontalViewport(const HorizontalViewportConfig& config);
     ~HorizontalViewport() override;
 
     void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 
 private:
+    const HorizontalViewportConfig& config;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HorizontalViewport)
 };

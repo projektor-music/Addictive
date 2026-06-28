@@ -1,0 +1,44 @@
+/*
+  ==============================================================================
+
+    HorizontalBoxSliderComponent.h
+    Created: 28 Jun 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "Core/Managers/ColorManager.h"
+
+#include "Graphics/Configs/Components/HorizontalBoxSliderConfig.h"
+
+//==============================================================================
+/*
+*/
+
+class HorizontalBoxSliderComponent  : public juce::Slider
+{
+public:
+    // A horizontal box slider. Style (horizontal, no text box) and drag behaviour (relative
+    // drag at config.getDragSensitivity(), Ctrl for fine adjustment) are set up here; the
+    // caller still supplies the value range, since horizontal sliders vary (zoom, slope, ...).
+    explicit HorizontalBoxSliderComponent(const HorizontalBoxSliderConfig& config);
+    ~HorizontalBoxSliderComponent() override;
+
+    void mouseDown(const juce::MouseEvent& e) override;
+    void mouseDrag(const juce::MouseEvent& e) override;
+
+    void paint (juce::Graphics&) override;
+
+private:
+    const HorizontalBoxSliderConfig& config;
+
+    juce::Point<float> lastDragPos;   // previous mouse position, for incremental drag
+    double dragProportion = 0.0;      // accumulated 0..1 position, unsnapped, so snapping never stalls fine drags
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HorizontalBoxSliderComponent)
+};
