@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    HorizontalViewportConfig.h
+    ViewportHorizontalConfig.h
     Created: 28 Jun 2026
     Author:  projektor-music
 
@@ -13,21 +13,23 @@
 //==============================================================================
 
 /**
-    Style/behaviour data for a HorizontalViewport.
+    Style/behaviour data for a ViewportHorizontalComponent.
 
     The viewport has no colour styling of its own; this config currently carries only the
     shared resizes flag, ready for the fixed-vs-flexible layout pass.
 
     @param resizes Whether the viewport rescales with its parent (true) or keeps a fixed shape (false).
 */
-class HorizontalViewportConfig
+class ViewportHorizontalConfig
 {
 public:
     /**
         @param resizes Whether the viewport rescales with its parent (true) or keeps a fixed shape (false).
     */
-    explicit HorizontalViewportConfig(bool resizes);
-    ~HorizontalViewportConfig();
+    explicit ViewportHorizontalConfig(bool resizes)
+        : resizable(resizes)
+    {
+    }
 
     [[nodiscard]] bool isResizable() const { return resizable; }
 

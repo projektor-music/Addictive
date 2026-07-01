@@ -31,6 +31,7 @@ void FontManager::loadFonts()
     fonts[Header] = juce::Font(juce::FontOptions(juce::Typeface::createSystemTypefaceFor(BinaryData::Header_otf, BinaryData::Header_otfSize)));
     fonts[Header_italic] = juce::Font(juce::FontOptions(juce::Typeface::createSystemTypefaceFor(BinaryData::HeaderItalic_otf, BinaryData::HeaderItalic_otfSize)));
     fonts[Small] = juce::Font(juce::FontOptions(juce::Typeface::createSystemTypefaceFor(BinaryData::Small_otf, BinaryData::Small_otfSize)));
+    fonts[Icon] = juce::Font(juce::FontOptions(juce::Typeface::createSystemTypefaceFor(BinaryData::Icon_otf, BinaryData::Icon_otfSize)));
 }
 
 void FontManager::cleanup() { 

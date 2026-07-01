@@ -11,19 +11,19 @@
 #include <JuceHeader.h>
 #include "PanelComponent.h"
 
+#include "Graphics/Configs/ConfigFactory.h"
+
 //==============================================================================
 
-PanelComponent::PanelComponent(const PanelConfig& config)
-    : config(config)
+PanelComponent::PanelComponent(ConfigKeys::PanelType key)
+    : config(ConfigFactory::getInstance().getPanelConfig(key))
 {
     if (config.hasHeader()) {
-        header = std::make_unique<HeaderComponent>(config.getHeaderConfig());
-        if (config.getHeaderConfig().hasClose()) {
-            header->onClose = [this]{ close(); };
-        }
-        if (config.getHeaderConfig().hasMinimize()) {
-            header->onMinimize = [this]{ minimize(); };
-        }
+        header = std::make_unique<HeaderComponent>(config.getHeaderKey());
+        // The header only creates (and fires) a button it actually has, so wiring both
+        // callbacks unconditionally is harmless and keeps the panel from needing the header config.
+        header->onClose = [this]{ close(); };
+        header->onMinimize = [this]{ minimize(); };
         // Panel owns these states; push the initial values onto the header.
         header->setOutline(config.hasOutline());
         header->setFloating(floating);
@@ -50,11 +50,17 @@ void PanelComponent::paint (juce::Graphics& g)
     }
 }
 
+int PanelComponent::headerStripHeight() const
+{
+    if (!config.hasHeader())
+        return 0;
+    const auto& headerConfig = ConfigFactory::getInstance().getHeaderConfig(config.getHeaderKey());
+    return headerConfig.getTextOffset() + headerConfig.getTextHeight();
+}
+
 void PanelComponent::resized()
 {
-    int headerHeight = config.hasHeader()
-        ? config.getHeaderConfig().getTextOffset() + config.getHeaderConfig().getTextHeight()
-        : 0;
+    int headerHeight = headerStripHeight();
     if (config.hasHeader()) {
         header->setBounds(0, 0, getWidth(), headerHeight);
     }
@@ -63,10 +69,7 @@ void PanelComponent::resized()
 
 int PanelComponent::getContentTop() const
 {
-    int headerHeight = config.hasHeader()
-        ? config.getHeaderConfig().getTextOffset() + config.getHeaderConfig().getTextHeight()
-        : 0;
-    return headerHeight + lowerOffset;
+    return headerStripHeight() + lowerOffset;
 }
 
 void PanelComponent::updateChildVisibility(bool force)
@@ -130,9 +133,7 @@ void PanelComponent::minimize()
 {
     // Find the header display (Needs attention: This function will only be called when a header is there, as the
     // minimize button is on the header, but it currently handles a state with no header, same with Resized())
-    int headerHeight = config.hasHeader()
-        ? config.getHeaderConfig().getTextOffset() + config.getHeaderConfig().getTextHeight()
-        : 0;
+    int headerHeight = headerStripHeight();
     int lowerY = headerHeight + lowerOffset;
     if (minimized) {
         // Set the size back to the old height

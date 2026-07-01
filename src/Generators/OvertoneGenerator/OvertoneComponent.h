@@ -12,11 +12,13 @@
 
 #include <JuceHeader.h>
 
+#include "Graphics/Configs/ConfigKeys.h"
+
 #include "Graphics/Units/TuningComponent.h"
 
-#include "Graphics/Components/HorizontalViewport.h"
+#include "Graphics/Components/ViewportHorizontalComponent.h"
 #include "Graphics/Components/PanelComponent.h"
-#include "Graphics/Components/DraggableTextLabel.h"
+#include "Graphics/Components/TextLabelDraggableComponent.h"
 
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterRegistry.h"
@@ -34,7 +36,7 @@ class OvertoneComponent  : public PanelComponent,
     public juce::AudioProcessorValueTreeState::Listener
 {
 public:
-    OvertoneComponent(const PanelConfig& config, ParameterRegistry& registry);
+    OvertoneComponent(ConfigKeys::PanelType key, ParameterRegistry& registry);
     ~OvertoneComponent() override;
 
     void paint (juce::Graphics&) override;
@@ -50,7 +52,7 @@ private:
         float waveformWidthFraction = 2.0f / 7.0f;  // 2 of 7 tab-units
         // harmonic editor implicitly gets the remaining 4/7
     };
-    static constexpr OvertoneLayout layout{};
+    static constexpr OvertoneLayout layout = { 1.0f / 7.0f, 2.0f / 7.0f };
 
     std::unique_ptr<HarmonicEditor> harmonicEditor;
     std::unique_ptr<TuningComponent> tuningComponent;

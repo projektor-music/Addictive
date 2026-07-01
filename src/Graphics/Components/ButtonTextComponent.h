@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    ButtonComponent.h
+    ButtonTextComponent.h
     Created: 26 Oct 2025 5:55:09pm
     Author:  Projektor
 
@@ -14,17 +14,18 @@
 #include "Core/Managers/FontManager.h"
 #include "Core/Managers/ColorManager.h"
 
-#include "Graphics/Configs/Components/ButtonConfig.h"
+#include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Configs/Components/ButtonTextConfig.h"
 
 //==============================================================================
 /*
 */
 
-class ButtonComponent  : public juce::Component
+class ButtonTextComponent  : public juce::Component
 {
 public:
-    ButtonComponent(const ButtonConfig& config, const std::string& label);
-    ~ButtonComponent() override;
+    ButtonTextComponent(ConfigKeys::ButtonTextType key, const std::string& label);
+    ~ButtonTextComponent() override;
 
     std::function<void()> onClick;
 
@@ -37,12 +38,13 @@ public:
     void resized() override;
 
 private:
-    const ButtonConfig& config;
+    const ButtonTextConfig& config;
     std::string label;
 
     juce::Colour currentBackground;
     juce::Colour currentOutline;
+    juce::Colour currentText;
     bool hovering;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ButtonComponent)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ButtonTextComponent)
 };

@@ -1,0 +1,46 @@
+/*
+  ==============================================================================
+
+    TextLabelStaticComponent.cpp
+    Created: 28 Jun 2026
+    Author:  projektor-music
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+#include "TextLabelStaticComponent.h"
+
+#include "Graphics/Configs/ConfigFactory.h"
+
+//==============================================================================
+
+TextLabelStaticComponent::TextLabelStaticComponent(ConfigKeys::TextLabelStaticType key, juce::String text)
+    : config(ConfigFactory::getInstance().getTextLabelStaticConfig(key)), text(std::move(text))
+{
+}
+
+TextLabelStaticComponent::~TextLabelStaticComponent()
+{
+}
+
+void TextLabelStaticComponent::setText(const juce::String& newText)
+{
+    text = newText;
+    repaint();
+}
+
+void TextLabelStaticComponent::paint (juce::Graphics& g)
+{
+    auto font = FontManager::getInstance().get(config.getFont()).withHeight((float)config.getTextHeight());
+    if (config.isItalic())
+        font = font.italicised();
+
+    g.setFont(font);
+    g.setColour(ColorManager::getInstance().get(config.getText()));
+    g.drawText(text, getLocalBounds(), config.getJustification(), false);
+}
+
+void TextLabelStaticComponent::resized()
+{
+}

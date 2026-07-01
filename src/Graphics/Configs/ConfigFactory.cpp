@@ -14,69 +14,103 @@
 
 ConfigFactory::ConfigFactory()
 {
-    // --- Leaf configs (no embedded children) -------------------------------------------
-    buttonConfigs.emplace(TabButton,
-        ButtonConfig(ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
-                     ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::Foreground_2,
-                     ColorManager::Text_alt, 2.0f, 4.0f, true));
+    using namespace ConfigKeys;
 
-    verticalBoxSliderConfigs.emplace(HarmonicSlider,
-        VerticalBoxSliderConfig(ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
-                                false, false, 75, true));
+    /*
+        Config key & naming conventions (full version in ConfigKeys.h):
+        enums/maps in alphabetical order (mirroring Graphics/Components); a config shares its
+        component's name with "Config" for "Component"; keys are grouped per element, general
+        first then underscore-specific. Parents hold child KEYS, so construction is flat and
+        order-independent.
+    */
 
-    horizontalBoxSliderConfigs.emplace(ControlSlider,
-        HorizontalBoxSliderConfig(ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+    boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
+        BoxSliderHorizontalConfig(ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
                                   false, false, 150, true));
 
-    labelConfigs.emplace(TuningField,
-        DraggableTextLabelConfig(ColorManager::Textfield, ColorManager::Foreground_2, ColorManager::Text_main, true));
+    boxSliderVerticalConfigs.emplace(HarmonicBoxSliderVertical,
+        BoxSliderVerticalConfig(ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+                                false, false, 75, true));
 
-    viewportConfigs.emplace(HarmonicViewport,
-        HorizontalViewportConfig(true));
+    buttonIconConfigs.emplace(PresetBrowserButtonIcon,
+        ButtonIconConfig(ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
+                     ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::Foreground_2,
+                     ColorManager::Text_alt, ColorManager::Text_header, ColorManager::White, FontManager::Icon, 2.0f, 4.0f, true));
 
-    // --- Headers (embed a ButtonConfig for their close/minimize buttons) ----------------
-    // The button colours mirror what HeaderComponent used to build inline from the header's
-    // own colours, so each header keeps its distinct button styling.
+    buttonTextConfigs.emplace(CloseButton,
+        ButtonTextConfig(ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
+                     ColorManager::Foreground_2, ColorManager::Color_1, ColorManager::Foreground_2,
+                     ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::White, FontManager::Small, 2.0f, 4.0f, true));
+
+    buttonTextConfigs.emplace(MinimizeButton,
+        ButtonTextConfig(ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
+                     ColorManager::Foreground_2, ColorManager::Color_1, ColorManager::Foreground_2,
+                     ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::White, FontManager::Small, 2.0f, 4.0f, true));
+
+    buttonTextConfigs.emplace(TabButton,
+        ButtonTextConfig(ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected,
+                     ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::Foreground_2,
+                     ColorManager::Text_alt, ColorManager::Text_header, ColorManager::White, FontManager::Small, 2.0f, 4.0f, true));
+
     headerConfigs.emplace(ModulationHeader,
-        HeaderConfig("Modulation", ColorManager::Text_header, ColorManager::Foreground_3, ColorManager::Color_1,
-                     false, true, false, 11, 5,
-                     ButtonConfig(ColorManager::Text_header, ColorManager::Foreground_3, ColorManager::Color_1,
-                                  ColorManager::Foreground_3, ColorManager::Color_1, ColorManager::Foreground_3,
-                                  ColorManager::Foreground_3, 2.0f, 4.0f, true),
-                     true));
+        HeaderConfig(std::nullopt, MinimizeButton,
+                     "Modulation", ColorManager::Text_header, ColorManager::Foreground_3, ColorManager::Color_1,
+                     false, 11, 5, true));
 
     headerConfigs.emplace(OscillatorHeader,
-        HeaderConfig("OvertoneGenerator", ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
-                     true, true, false, 11, 5,
-                     ButtonConfig(ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
-                                  ColorManager::Foreground_2, ColorManager::Color_1, ColorManager::Foreground_2,
-                                  ColorManager::Foreground_2, 2.0f, 4.0f, true),
-                     true));
+        HeaderConfig(CloseButton, MinimizeButton,
+                     "OvertoneGenerator", ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1,
+                     false, 11, 5, true));
 
-    // --- Panels (MainPanel/TabPanel headerless; others embed a header) ------------------
+    panelConfigs.emplace(HarmonicBorderPanel,
+        PanelConfig(std::nullopt, true,
+                    ColorManager::Background_1, ColorManager::Foreground_2, ColorManager::Color_1,
+                    ColorManager::Selected, ColorManager::Background_3, true));
+
+    panelConfigs.emplace(HarmonicContentPanel,
+        PanelConfig(std::nullopt, false,
+                    ColorManager::Background_2, ColorManager::Foreground_3, ColorManager::Color_1,
+                    ColorManager::Selected, ColorManager::Background_3, true));
+
     panelConfigs.emplace(MainPanel,
         PanelConfig(std::nullopt, true,
                     ColorManager::Background_1, ColorManager::Foreground_1, ColorManager::Color_1,
                     ColorManager::Selected, ColorManager::Background_2, true));
+
+    panelConfigs.emplace(ModulationPanel,
+        PanelConfig(ModulationHeader, true,
+                    ColorManager::Background_3, ColorManager::Foreground_3, ColorManager::Color_1,
+                    ColorManager::Selected, ColorManager::Background_2, true));
+
+    panelConfigs.emplace(OscillatorPanel,
+        PanelConfig(OscillatorHeader, true,
+                    ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
+                    ColorManager::Selected, ColorManager::Background_3, true));
 
     panelConfigs.emplace(TabPanel,
         PanelConfig(std::nullopt, true,
                     ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
                     ColorManager::Selected, ColorManager::Background_3, true));
 
-    panelConfigs.emplace(ModulationPanel,
-        PanelConfig(getHeaderConfig(ModulationHeader), true,
-                    ColorManager::Background_3, ColorManager::Foreground_3, ColorManager::Color_1,
-                    ColorManager::Selected, ColorManager::Background_2, true));
+    textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
+        TextLabelDraggableConfig(ColorManager::Textfield, ColorManager::Foreground_2, ColorManager::Text_main, FontManager::Main, 0, true, 0.0005f));
 
-    panelConfigs.emplace(OscillatorPanel,
-        PanelConfig(getHeaderConfig(OscillatorHeader), true,
-                    ColorManager::Background_2, ColorManager::Foreground_2, ColorManager::Color_1,
-                    ColorManager::Selected, ColorManager::Background_3, true));
+    textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_CoarsePitch,
+        TextLabelDraggableConfig(ColorManager::Textfield, ColorManager::Foreground_2, ColorManager::Text_main, FontManager::Main, 2, true, 0.0005f));
 
-    // --- Units (embed leaf configs) -----------------------------------------------------
-    tuningConfigs.emplace(TuningDefault,
-        TuningConfig(getDraggableTextLabelConfig(TuningField), ColorManager::Foreground_2, true));
+    textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_Octave,
+        TextLabelDraggableConfig(ColorManager::Textfield, ColorManager::Foreground_2, ColorManager::Text_main, FontManager::Main, 0, true, 0.00002f));
+
+    textLabelStaticConfigs.emplace(TuningTextLabelStatic,
+        TextLabelStaticConfig(ColorManager::Text_main, FontManager::Small, 14, false,
+                              juce::Justification::centredLeft, true));
+
+    viewportHorizontalConfigs.emplace(HarmonicViewportHorizontal,
+        ViewportHorizontalConfig(true));
+
+    tuningConfigs.emplace(TuningComponent,
+        TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,
+                     TuningTextLabelStatic, ColorManager::Foreground_2, false));
 }
 
 ConfigFactory& ConfigFactory::getInstance()
@@ -85,82 +119,102 @@ ConfigFactory& ConfigFactory::getInstance()
     return instance;
 }
 
-const PanelConfig& ConfigFactory::getPanelConfig(PanelType key)
+const BoxSliderHorizontalConfig& ConfigFactory::getBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key)
 {
-    return panelConfigs.at(key);
+    return boxSliderHorizontalConfigs.at(key);
 }
 
-const HeaderConfig& ConfigFactory::getHeaderConfig(HeaderType key)
+const BoxSliderVerticalConfig& ConfigFactory::getBoxSliderVerticalConfig(ConfigKeys::BoxSliderVerticalType key)
+{
+    return boxSliderVerticalConfigs.at(key);
+}
+
+const ButtonIconConfig& ConfigFactory::getButtonIconConfig(ConfigKeys::ButtonIconType key)
+{
+    return buttonIconConfigs.at(key);
+}
+
+const ButtonTextConfig& ConfigFactory::getButtonTextConfig(ConfigKeys::ButtonTextType key)
+{
+    return buttonTextConfigs.at(key);
+}
+
+const HeaderConfig& ConfigFactory::getHeaderConfig(ConfigKeys::HeaderType key)
 {
     return headerConfigs.at(key);
 }
 
-const ButtonConfig& ConfigFactory::getButtonConfig(ButtonType key)
+const PanelConfig& ConfigFactory::getPanelConfig(ConfigKeys::PanelType key)
 {
-    return buttonConfigs.at(key);
+    return panelConfigs.at(key);
 }
 
-const VerticalBoxSliderConfig& ConfigFactory::getVerticalBoxSliderConfig(VerticalBoxSliderType key)
+const TextLabelDraggableConfig& ConfigFactory::getTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key)
 {
-    return verticalBoxSliderConfigs.at(key);
+    return textLabelDraggableConfigs.at(key);
 }
 
-const HorizontalBoxSliderConfig& ConfigFactory::getHorizontalBoxSliderConfig(HorizontalBoxSliderType key)
+const TextLabelStaticConfig& ConfigFactory::getTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key)
 {
-    return horizontalBoxSliderConfigs.at(key);
+    return textLabelStaticConfigs.at(key);
 }
 
-const DraggableTextLabelConfig& ConfigFactory::getDraggableTextLabelConfig(LabelType key)
+const ViewportHorizontalConfig& ConfigFactory::getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key)
 {
-    return labelConfigs.at(key);
+    return viewportHorizontalConfigs.at(key);
 }
 
-const HorizontalViewportConfig& ConfigFactory::getHorizontalViewportConfig(ViewportType key)
-{
-    return viewportConfigs.at(key);
-}
-
-const TuningConfig& ConfigFactory::getTuningConfig(TuningType key)
+const TuningConfig& ConfigFactory::getTuningConfig(ConfigKeys::TuningType key)
 {
     return tuningConfigs.at(key);
 }
 
-void ConfigFactory::setPanelConfig(PanelType key, const PanelConfig& config)
+void ConfigFactory::setBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key, const BoxSliderHorizontalConfig& config)
 {
-    panelConfigs.insert_or_assign(key, config);
+    boxSliderHorizontalConfigs.insert_or_assign(key, config);
 }
 
-void ConfigFactory::setHeaderConfig(HeaderType key, const HeaderConfig& config)
+void ConfigFactory::setBoxSliderVerticalConfig(ConfigKeys::BoxSliderVerticalType key, const BoxSliderVerticalConfig& config)
+{
+    boxSliderVerticalConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setButtonIconConfig(ConfigKeys::ButtonIconType key, const ButtonIconConfig& config)
+{
+    buttonIconConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setButtonTextConfig(ConfigKeys::ButtonTextType key, const ButtonTextConfig& config)
+{
+    buttonTextConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config)
 {
     headerConfigs.insert_or_assign(key, config);
 }
 
-void ConfigFactory::setButtonConfig(ButtonType key, const ButtonConfig& config)
+void ConfigFactory::setPanelConfig(ConfigKeys::PanelType key, const PanelConfig& config)
 {
-    buttonConfigs.insert_or_assign(key, config);
+    panelConfigs.insert_or_assign(key, config);
 }
 
-void ConfigFactory::setVerticalBoxSliderConfig(VerticalBoxSliderType key, const VerticalBoxSliderConfig& config)
+void ConfigFactory::setTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key, const TextLabelDraggableConfig& config)
 {
-    verticalBoxSliderConfigs.insert_or_assign(key, config);
+    textLabelDraggableConfigs.insert_or_assign(key, config);
 }
 
-void ConfigFactory::setHorizontalBoxSliderConfig(HorizontalBoxSliderType key, const HorizontalBoxSliderConfig& config)
+void ConfigFactory::setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key, const TextLabelStaticConfig& config)
 {
-    horizontalBoxSliderConfigs.insert_or_assign(key, config);
+    textLabelStaticConfigs.insert_or_assign(key, config);
 }
 
-void ConfigFactory::setDraggableTextLabelConfig(LabelType key, const DraggableTextLabelConfig& config)
+void ConfigFactory::setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config)
 {
-    labelConfigs.insert_or_assign(key, config);
+    viewportHorizontalConfigs.insert_or_assign(key, config);
 }
 
-void ConfigFactory::setHorizontalViewportConfig(ViewportType key, const HorizontalViewportConfig& config)
-{
-    viewportConfigs.insert_or_assign(key, config);
-}
-
-void ConfigFactory::setTuningConfig(TuningType key, const TuningConfig& config)
+void ConfigFactory::setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config)
 {
     tuningConfigs.insert_or_assign(key, config);
 }

@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    HorizontalBoxSliderConfig.h
+    BoxSliderVerticalConfig.h
     Created: 28 Jun 2026
     Author:  projektor-music
 
@@ -15,8 +15,7 @@
 //==============================================================================
 
 /**
-    Visual style data for a HorizontalBoxSliderComponent (a juce::Slider drawn as a filled box;
-    the value range is set by the caller, since horizontal sliders vary).
+    Visual style data for a BoxSliderVerticalComponent (a vertical 0..1 juce::Slider drawn as a filled box).
 
     @param background      Fill colour of the box behind the value bar.
     @param outline         Outline colour around the box.
@@ -26,7 +25,7 @@
     @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
     @param resizes         Whether the slider rescales with its parent (true) or keeps a fixed shape (false).
 */
-class HorizontalBoxSliderConfig
+class BoxSliderVerticalConfig
 {
 public:
     /**
@@ -38,9 +37,12 @@ public:
         @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
         @param resizes         Whether the slider rescales with its parent (true) or keeps a fixed shape (false).
     */
-    HorizontalBoxSliderConfig(ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay,
-                              bool modulatable, bool reverseValue, int dragSensitivity, bool resizes);
-    ~HorizontalBoxSliderConfig();
+    BoxSliderVerticalConfig(ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay,
+                            bool modulatable, bool reverseValue, int dragSensitivity, bool resizes)
+        : background(background), outline(outline), valueDisplay(valueDisplay),
+          modulatable(modulatable), reverseValue(reverseValue), dragSensitivity(dragSensitivity), resizable(resizes)
+    {
+    }
 
     [[nodiscard]] ColorManager::Type getBackground()   const { return background; }
     [[nodiscard]] ColorManager::Type getOutline()      const { return outline; }

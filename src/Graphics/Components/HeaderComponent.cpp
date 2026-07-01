@@ -11,20 +11,22 @@
 #include <JuceHeader.h>
 #include "HeaderComponent.h"
 
+#include "Graphics/Configs/ConfigFactory.h"
+
 //==============================================================================
 
-HeaderComponent::HeaderComponent(const HeaderConfig& config)
-    : config(config)
+HeaderComponent::HeaderComponent(ConfigKeys::HeaderType key)
+    : config(ConfigFactory::getInstance().getHeaderConfig(key))
 {
-    if (config.hasClose())
+    if (config.hasCloseButton())
     {
-        closeButton = std::make_unique<ButtonComponent>(config.getButtonConfig(), "X");
+        closeButton = std::make_unique<ButtonTextComponent>(config.getCloseButtonKey(), "X");
         addAndMakeVisible(closeButton.get());
         closeButton->onClick = [this]() { if (onClose) onClose(); };
     }
-    if (config.hasMinimize())
+    if (config.hasMinimizeButton())
     {
-        minimizeButton = std::make_unique<ButtonComponent>(config.getButtonConfig(), "-");
+        minimizeButton = std::make_unique<ButtonTextComponent>(config.getMinimizeButtonKey(), "-");
         addAndMakeVisible(minimizeButton.get());
         minimizeButton->onClick = [this]() { if (onMinimize) onMinimize(); };
     }
@@ -73,11 +75,11 @@ void HeaderComponent::paint (juce::Graphics& g)
         drawHeaderBarsFloating(g, barrierX + 1, getWidth(), lowerY - 1);
     }
     else {
-        if (config.hasMinimize()) {
+        if (config.hasMinimizeButton()) {
             drawHeaderBars(g, barrierX + 1, 1, getWidth() - ((getHeaderHeight() + 2) * 2), lowerY - 1);
         }
         else {
-            if (config.hasClose()) {
+            if (config.hasCloseButton()) {
                 drawHeaderBars(g, barrierX + 1, 1, getWidth() - (getHeaderHeight() + 2), lowerY - 1);
             }
             else {
@@ -94,10 +96,10 @@ void HeaderComponent::paint (juce::Graphics& g)
 void HeaderComponent::resized()
 {
     int sz = getHeaderHeight();
-    if (config.hasClose())
+    if (config.hasCloseButton())
         closeButton->setBounds(getWidth() - sz, 0, sz, sz);
-    if (config.hasMinimize())
-        minimizeButton->setBounds(getWidth() - (config.hasClose() ? sz * 2 : sz), 0, sz, sz);
+    if (config.hasMinimizeButton())
+        minimizeButton->setBounds(getWidth() - (config.hasCloseButton() ? sz * 2 : sz), 0, sz, sz);
 }
 
 void HeaderComponent::drawHeaderBars(juce::Graphics& g, int x, int y, int width, int height)
@@ -133,12 +135,12 @@ void HeaderComponent::drawHeaderBarsFloating(juce::Graphics& g, int x, int width
     for (int i = 1; i < height; i++)
     {
         if (i % 4 == 0) {
-            if (config.hasMinimize())
+            if (config.hasMinimizeButton())
             {
                 g.drawLine(x, i, width - ((height + 2) * 2), i, 1); //Accent Line
             }
             else {
-                if (config.hasClose())
+                if (config.hasCloseButton())
                 {
                     g.drawLine(x, i, width - (height + 2), i, 1); //Accent Line
                 }

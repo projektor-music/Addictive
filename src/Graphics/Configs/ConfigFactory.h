@@ -10,20 +10,25 @@
 
 #pragma once
 
-#include <JuceHeader.h>
 #include <map>
 
-#include "Graphics/Configs/Components/PanelConfig.h"
+#include "Graphics/Configs/ConfigKeys.h"
+
+#include "Graphics/Configs/Components/BoxSliderHorizontalConfig.h"
+#include "Graphics/Configs/Components/BoxSliderVerticalConfig.h"
+#include "Graphics/Configs/Components/ButtonIconConfig.h"
+#include "Graphics/Configs/Components/ButtonTextConfig.h"
 #include "Graphics/Configs/Components/HeaderConfig.h"
-#include "Graphics/Configs/Components/ButtonConfig.h"
-#include "Graphics/Configs/Components/VerticalBoxSliderConfig.h"
-#include "Graphics/Configs/Components/HorizontalBoxSliderConfig.h"
-#include "Graphics/Configs/Components/DraggableTextLabelConfig.h"
-#include "Graphics/Configs/Components/HorizontalViewportConfig.h"
+#include "Graphics/Configs/Components/PanelConfig.h"
+#include "Graphics/Configs/Components/TextLabelDraggableConfig.h"
+#include "Graphics/Configs/Components/TextLabelStaticConfig.h"
+#include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
 #include "Graphics/Configs/Units/TuningConfig.h"
 
 //==============================================================================
 
+// Key enums and the naming/ordering conventions live in ConfigKeys.h. Maps, getters and
+// setters below stay in the same alphabetical order as those enums.
 class ConfigFactory
 {
 public:
@@ -32,80 +37,39 @@ public:
     ConfigFactory(const ConfigFactory&) = delete;
     ConfigFactory& operator=(const ConfigFactory&) = delete;
 
-    enum PanelType
-    {
-        MainPanel,                  // The root container panel that hosts everything
-        TabPanel,                   // All the main tabs in the interface (GENERATE, MIX, EFFECT, ASSIGN)
-        ModulationPanel,            // The bottom modulation panel
+    [[nodiscard]] const BoxSliderHorizontalConfig& getBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key);
+    [[nodiscard]] const BoxSliderVerticalConfig&   getBoxSliderVerticalConfig(ConfigKeys::BoxSliderVerticalType key);
+    [[nodiscard]] const ButtonIconConfig&          getButtonIconConfig(ConfigKeys::ButtonIconType key);
+    [[nodiscard]] const ButtonTextConfig&          getButtonTextConfig(ConfigKeys::ButtonTextType key);
+    [[nodiscard]] const HeaderConfig&              getHeaderConfig(ConfigKeys::HeaderType key);
+    [[nodiscard]] const PanelConfig&               getPanelConfig(ConfigKeys::PanelType key);
+    [[nodiscard]] const TextLabelDraggableConfig&  getTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key);
+    [[nodiscard]] const TextLabelStaticConfig&     getTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key);
+    [[nodiscard]] const ViewportHorizontalConfig&  getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key);
+    [[nodiscard]] const TuningConfig&              getTuningConfig(ConfigKeys::TuningType key);
 
-        //Components
-
-        OscillatorPanel,              // The panel for the overtoneComponent
-    };
-
-    enum HeaderType
-    {
-        ModulationHeader,           // The header component for the modulation panel
-        OscillatorHeader,             // The header for the overtoneComponent
-    };
-
-    enum ButtonType
-    {
-        TabButton,                  // The GENERATE/MIX/EFFECT/ASSIGN tab buttons
-    };
-
-    enum VerticalBoxSliderType
-    {
-        HarmonicSlider,             // The vertical volume/phase sliders in the harmonic grid
-    };
-
-    enum HorizontalBoxSliderType
-    {
-        ControlSlider,              // The zoom/slope sliders in the harmonic editor control bar
-    };
-
-    enum LabelType
-    {
-        TuningField,                // The draggable value fields inside TuningComponent
-    };
-
-    enum ViewportType
-    {
-        HarmonicViewport,           // The horizontal viewport inside HarmonicEditor
-    };
-
-    enum TuningType
-    {
-        TuningDefault,              // The tuning unit used by the oscillator
-    };
-
-    [[nodiscard]] const PanelConfig&              getPanelConfig(PanelType key);
-    [[nodiscard]] const HeaderConfig&             getHeaderConfig(HeaderType key);
-    [[nodiscard]] const ButtonConfig&             getButtonConfig(ButtonType key);
-    [[nodiscard]] const VerticalBoxSliderConfig&  getVerticalBoxSliderConfig(VerticalBoxSliderType key);
-    [[nodiscard]] const HorizontalBoxSliderConfig& getHorizontalBoxSliderConfig(HorizontalBoxSliderType key);
-    [[nodiscard]] const DraggableTextLabelConfig& getDraggableTextLabelConfig(LabelType key);
-    [[nodiscard]] const HorizontalViewportConfig& getHorizontalViewportConfig(ViewportType key);
-    [[nodiscard]] const TuningConfig&             getTuningConfig(TuningType key);
-
-    void setPanelConfig(PanelType key, const PanelConfig& config);
-    void setHeaderConfig(HeaderType key, const HeaderConfig& config);
-    void setButtonConfig(ButtonType key, const ButtonConfig& config);
-    void setVerticalBoxSliderConfig(VerticalBoxSliderType key, const VerticalBoxSliderConfig& config);
-    void setHorizontalBoxSliderConfig(HorizontalBoxSliderType key, const HorizontalBoxSliderConfig& config);
-    void setDraggableTextLabelConfig(LabelType key, const DraggableTextLabelConfig& config);
-    void setHorizontalViewportConfig(ViewportType key, const HorizontalViewportConfig& config);
-    void setTuningConfig(TuningType key, const TuningConfig& config);
+    void setBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key, const BoxSliderHorizontalConfig& config);
+    void setBoxSliderVerticalConfig(ConfigKeys::BoxSliderVerticalType key, const BoxSliderVerticalConfig& config);
+    void setButtonIconConfig(ConfigKeys::ButtonIconType key, const ButtonIconConfig& config);
+    void setButtonTextConfig(ConfigKeys::ButtonTextType key, const ButtonTextConfig& config);
+    void setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config);
+    void setPanelConfig(ConfigKeys::PanelType key, const PanelConfig& config);
+    void setTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key, const TextLabelDraggableConfig& config);
+    void setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key, const TextLabelStaticConfig& config);
+    void setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config);
+    void setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config);
 
 private:
     ConfigFactory();
 
-    std::map<PanelType, PanelConfig>                    panelConfigs;
-    std::map<HeaderType, HeaderConfig>                  headerConfigs;
-    std::map<ButtonType, ButtonConfig>                          buttonConfigs;
-    std::map<VerticalBoxSliderType, VerticalBoxSliderConfig>    verticalBoxSliderConfigs;
-    std::map<HorizontalBoxSliderType, HorizontalBoxSliderConfig> horizontalBoxSliderConfigs;
-    std::map<LabelType, DraggableTextLabelConfig>               labelConfigs;
-    std::map<ViewportType, HorizontalViewportConfig>    viewportConfigs;
-    std::map<TuningType, TuningConfig>                  tuningConfigs;
+    std::map<ConfigKeys::BoxSliderHorizontalType, BoxSliderHorizontalConfig> boxSliderHorizontalConfigs;
+    std::map<ConfigKeys::BoxSliderVerticalType,   BoxSliderVerticalConfig>   boxSliderVerticalConfigs;
+    std::map<ConfigKeys::ButtonIconType,          ButtonIconConfig>          buttonIconConfigs;
+    std::map<ConfigKeys::ButtonTextType,          ButtonTextConfig>          buttonTextConfigs;
+    std::map<ConfigKeys::HeaderType,              HeaderConfig>              headerConfigs;
+    std::map<ConfigKeys::PanelType,               PanelConfig>               panelConfigs;
+    std::map<ConfigKeys::TextLabelDraggableType,  TextLabelDraggableConfig>  textLabelDraggableConfigs;
+    std::map<ConfigKeys::TextLabelStaticType,     TextLabelStaticConfig>     textLabelStaticConfigs;
+    std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
+    std::map<ConfigKeys::TuningType,              TuningConfig>              tuningConfigs;
 };

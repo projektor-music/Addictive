@@ -1,84 +1,92 @@
 /*
   ==============================================================================
 
-    ButtonComponent.cpp
-    Created: 26 Oct 2025 5:55:09pm
-    Author:  Projektor
+    ButtonIconComponent.cpp
+    Created: 1 Jul 2026
+    Author:  projektor-music
 
   ==============================================================================
 */
 
 #include <JuceHeader.h>
-#include "ButtonComponent.h"
+#include "ButtonIconComponent.h"
+
+#include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
 
-ButtonComponent::ButtonComponent(const ButtonConfig& config, const std::string& label)
-    : config(config), label(label)
+ButtonIconComponent::ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon)
+    : config(ConfigFactory::getInstance().getButtonIconConfig(key)), icon(icon)
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
     currentBackground = ColorManager::getInstance().get(config.getBackground());
     currentOutline = ColorManager::getInstance().get(config.getOutline());
+    currentIcon = ColorManager::getInstance().get(config.getIcon());
     hovering = false;
 }
 
-ButtonComponent::~ButtonComponent()
+ButtonIconComponent::~ButtonIconComponent()
 {
 }
 
 
-void ButtonComponent::mouseDown(const juce::MouseEvent& event)
+void ButtonIconComponent::mouseDown(const juce::MouseEvent& event)
 {
     currentBackground = ColorManager::getInstance().get(config.getBackgroundClicked());
     currentOutline = ColorManager::getInstance().get(config.getOutlineClicked());
+    currentIcon = ColorManager::getInstance().get(config.getIconClicked());
     repaint();
 }
 
-void ButtonComponent::mouseUp(const juce::MouseEvent& event)
+void ButtonIconComponent::mouseUp(const juce::MouseEvent& event)
 {
     if (hovering) {
         currentBackground = ColorManager::getInstance().get(config.getBackgroundHover());
         currentOutline = ColorManager::getInstance().get(config.getOutlineHover());
+        currentIcon = ColorManager::getInstance().get(config.getIconHover());
     }
     else {
         currentBackground = ColorManager::getInstance().get(config.getBackground());
         currentOutline = ColorManager::getInstance().get(config.getOutline());
+        currentIcon = ColorManager::getInstance().get(config.getIcon());
     }
     if (onClick)
         onClick();
     repaint();
 }
 
-void ButtonComponent::mouseEnter(const juce::MouseEvent& event)
+void ButtonIconComponent::mouseEnter(const juce::MouseEvent& event)
 {
     hovering = true;
     currentBackground = ColorManager::getInstance().get(config.getBackgroundHover());
     currentOutline = ColorManager::getInstance().get(config.getOutlineHover());
+    currentIcon = ColorManager::getInstance().get(config.getIconHover());
     repaint();
 }
 
-void ButtonComponent::mouseExit(const juce::MouseEvent& event)
+void ButtonIconComponent::mouseExit(const juce::MouseEvent& event)
 {
     hovering = false;
     currentBackground = ColorManager::getInstance().get(config.getBackground());
     currentOutline = ColorManager::getInstance().get(config.getOutline());
+    currentIcon = ColorManager::getInstance().get(config.getIcon());
     repaint();
 }
 
-void ButtonComponent::paint (juce::Graphics& g)
+void ButtonIconComponent::paint (juce::Graphics& g)
 {
     g.fillAll (currentBackground);   // clear the background
 
     g.setColour (currentOutline);
     g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());   // draw an outline around the component
 
-    g.setColour (ColorManager::getInstance().get(config.getText()));
-    g.setFont(FontManager::getInstance().get(FontManager::Small).withHeight(14.0f));
-    g.drawText (label, getLocalBounds(),
+    g.setColour (currentIcon);
+    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(14.0f));
+    g.drawText (icon, getLocalBounds(),
                 juce::Justification::centred, true);
 }
 
-void ButtonComponent::resized()
+void ButtonIconComponent::resized()
 {
 }

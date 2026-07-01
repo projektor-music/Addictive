@@ -147,7 +147,11 @@ def template_cpp_cpp(name: str, hdr: str) -> str:
 
 
 def template_header_h(name: str, hdr: str) -> str:
-    return f'{hdr}\n\n#pragma once\n'
+    return ( f'{hdr}\n\n#pragma once\n'
+             f'\n'
+             f'//==============================================================================\n'
+             f'\n'
+    )
 
 
 # ── Directory selection ───────────────────────────────────────────────────────

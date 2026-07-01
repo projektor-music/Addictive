@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    HorizontalViewport.cpp
+    ViewportHorizontalComponent.cpp
     Created: 8 Nov 2025 1:58:15pm
     Author:  Projektor
 
@@ -9,20 +9,22 @@
 */
 
 #include <JuceHeader.h>
-#include "HorizontalViewport.h"
+#include "ViewportHorizontalComponent.h"
+
+#include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
 
-HorizontalViewport::HorizontalViewport(const HorizontalViewportConfig& config)
-    : config(config)
+ViewportHorizontalComponent::ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key)
+    : config(ConfigFactory::getInstance().getViewportHorizontalConfig(key))
 {
 }
 
-HorizontalViewport::~HorizontalViewport()
+ViewportHorizontalComponent::~ViewportHorizontalComponent()
 {
 }
 
-void HorizontalViewport::mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
+void ViewportHorizontalComponent::mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
 {
     if (auto* content = getViewedComponent())
     {

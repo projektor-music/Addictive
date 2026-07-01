@@ -37,16 +37,15 @@ void OvertoneEngine::clear()
 // generates a fully mono signal, should be mapped to all channels of the output buffer
 void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
-    juce::MidiBuffer::Iterator midiIterator(midiMessages);
-    juce::MidiMessage currentMessage;
-    int currentSamplePosition = 0;
-
-    bool hasEvent = midiIterator.getNextEvent(currentMessage, currentSamplePosition);
+    auto midiIterator = midiMessages.cbegin();
+    const auto midiEnd = midiMessages.cend();
 
     for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
     {
-        while (hasEvent && currentSamplePosition == sample)
+        while (midiIterator != midiEnd && (*midiIterator).samplePosition == sample)
         {
+            const auto currentMessage = (*midiIterator).getMessage();
+
             if (currentMessage.isNoteOn())
             {
                 noteOn(currentMessage.getNoteNumber(), currentMessage.getVelocity());
@@ -56,8 +55,7 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
                 noteOff(currentMessage.getNoteNumber());
             }
 
-            hasEvent = midiIterator.getNextEvent(currentMessage,
-                currentSamplePosition);
+            ++midiIterator;
         }
 
         float output = readSample();

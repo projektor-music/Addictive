@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    DraggableTextLabel.h
+    TextLabelDraggableComponent.h
     Created: 11 Jun 2026 10:12:39pm
     Author:  Projektor
 
@@ -17,17 +17,18 @@
 
 #include "Core/Util/Constants.h"
 
-#include "Graphics/Configs/Components/DraggableTextLabelConfig.h"
+#include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Configs/Components/TextLabelDraggableConfig.h"
 
 //==============================================================================
 /*
 */
 
-class DraggableTextLabel  : public juce::Component
+class TextLabelDraggableComponent  : public juce::Component
 {
 public:
-    DraggableTextLabel(const DraggableTextLabelConfig& config, juce::RangedAudioParameter& parameter, int decimalPlaces);
-    ~DraggableTextLabel() override;
+    TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter);
+    ~TextLabelDraggableComponent() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -38,12 +39,11 @@ public:
     void mouseDoubleClick(const juce::MouseEvent&) override;
 
 private:
-    const DraggableTextLabelConfig& config;
+    const TextLabelDraggableConfig& config;
 
     juce::RangedAudioParameter& parameter;
-    int decimalPlaces;
     float dragStartY;
     float dragStartValue;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DraggableTextLabel)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TextLabelDraggableComponent)
 };

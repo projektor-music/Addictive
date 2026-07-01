@@ -13,9 +13,9 @@
 
 
 
-#include "Graphics/Components/ButtonComponent.h"
+#include "Graphics/Components/ButtonTextComponent.h"
 #include "Graphics/Components/PanelComponent.h"
-#include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/ConfigKeys.h"
 #include "Core/Util/Constants.h"
 #include "Core/Importers/GraphicsImporter.h"
 
@@ -51,10 +51,10 @@ private:
     std::unique_ptr<PanelComponent>  matrixPanel;
     std::unique_ptr<PanelComponent>  settingsPanel;
 
-    std::unique_ptr<ButtonComponent> generateTabButton;
-    std::unique_ptr<ButtonComponent> mixTabButton;
-    std::unique_ptr<ButtonComponent> effectTabButton;
-    std::unique_ptr<ButtonComponent> matrixTabButton;
+    std::unique_ptr<ButtonTextComponent> generateTabButton;
+    std::unique_ptr<ButtonTextComponent> mixTabButton;
+    std::unique_ptr<ButtonTextComponent> effectTabButton;
+    std::unique_ptr<ButtonTextComponent> matrixTabButton;
 
     std::unique_ptr<OvertoneComponent>  testGenerator;
 

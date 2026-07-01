@@ -32,10 +32,11 @@ public:
         Main,
         Header,
         Header_italic,
-        Small
+        Small,
+        Icon
     };
 
-    const char* TypeStrings[4] = { "Main", "Header", "Header_italic", "Small" };;
+    const char* TypeStrings[5] = { "Main", "Header", "Header_italic", "Small", "Icon" };;
 
     juce::Font get(Type type);
     void cleanup();

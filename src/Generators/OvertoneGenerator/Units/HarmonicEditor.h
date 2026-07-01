@@ -20,7 +20,7 @@
 #include "Core/Util/Constants.h"
 
 #include "Graphics/Components/PanelComponent.h"
-#include "Graphics/Components/HorizontalViewport.h"
+#include "Graphics/Components/ViewportHorizontalComponent.h"
 
 //==============================================================================
 /*
@@ -48,18 +48,16 @@ private:
         int defaultSliderWidth = 15;
         int minZoom = 5;
         int maxZoom = 40;
+        float harmonicTextScale = 0.561f;
     };
 
-    static inline constexpr Layout layout{};
+    static inline constexpr Layout layout = { 12, 4, 2, 14, 12, 15, 5, 40, 0.561f };
     static inline constexpr float  snapAmount = 0.03f;
 
     ParameterRegistry& registry;
 
-    PanelConfig borderPanelConfig;
-    PanelConfig contentPanelConfig;
-
     std::unique_ptr<PanelComponent>     harmonic_border_panel;
-    std::unique_ptr<HorizontalViewport> harmonic_viewport;
+    std::unique_ptr<ViewportHorizontalComponent> harmonic_viewport;
     std::unique_ptr<PanelComponent>     harmonic_content_panel;
 
     std::unique_ptr<juce::Slider> harmonic_volumes[Constants::harmonicAmount];
@@ -75,8 +73,8 @@ private:
 
     void  createControls();
     void  repositionViewport(juce::Rectangle<int> viewportArea);
-    float calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount, bool snapToHalf = true);
-    float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, bool snapToHalf = true);
+    static float calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount, bool snapToHalf = true);
+    static float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, bool snapToHalf = true);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicEditor)
 };

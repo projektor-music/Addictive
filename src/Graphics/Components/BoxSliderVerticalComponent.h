@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    VerticalBoxSliderComponent.h
+    BoxSliderVerticalComponent.h
     Created: 1 Nov 2025 9:05:14pm
     Author:  Projektor
 
@@ -14,20 +14,21 @@
 
 #include "Core/Managers/ColorManager.h"
 
-#include "Graphics/Configs/Components/VerticalBoxSliderConfig.h"
+#include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Configs/Components/BoxSliderVerticalConfig.h"
 
 //==============================================================================
 /*
 */
 
-class VerticalBoxSliderComponent  : public juce::Slider
+class BoxSliderVerticalComponent  : public juce::Slider
 {
 public:
     // A vertical 0..1 box slider. Style (vertical, no text box, 0..1 range, linear skew) and
     // drag behaviour (relative drag at config.getDragSensitivity(), Ctrl for fine adjustment)
-    // are all set up here, so callers only supply the config.
-    explicit VerticalBoxSliderComponent(const VerticalBoxSliderConfig& config);
-    ~VerticalBoxSliderComponent() override;
+    // are all set up here, so callers only supply the config key.
+    explicit BoxSliderVerticalComponent(ConfigKeys::BoxSliderVerticalType key);
+    ~BoxSliderVerticalComponent() override;
 
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
@@ -35,10 +36,10 @@ public:
     void paint (juce::Graphics&) override;
 
 private:
-    const VerticalBoxSliderConfig& config;
+    const BoxSliderVerticalConfig& config;
 
     juce::Point<float> lastDragPos;   // previous mouse position, for incremental drag
     double dragProportion = 0.0;      // accumulated 0..1 position, unsnapped, so snapping never stalls fine drags
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VerticalBoxSliderComponent)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoxSliderVerticalComponent)
 };

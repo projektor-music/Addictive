@@ -13,9 +13,10 @@
 #include <JuceHeader.h>
 #include <string.h>
 
+#include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/PanelConfig.h"
 
-#include "Graphics/Components/ButtonComponent.h"
+#include "Graphics/Components/ButtonTextComponent.h"
 #include "Graphics/Components/HeaderComponent.h"
 
 #include "Core/Managers/ColorManager.h"
@@ -28,7 +29,7 @@
 class PanelComponent  : public juce::Component
 {
 public:
-    explicit PanelComponent(const PanelConfig& config);
+    explicit PanelComponent(ConfigKeys::PanelType key);
     /*
     PanelComponent(std::string headerText,
         bool isFloating,
@@ -79,6 +80,10 @@ private:
     bool floating = false;
 
     std::unique_ptr<HeaderComponent> header;
+
+    // Header strip height (textOffset + textHeight), or 0 when headerless. The panel only
+    // holds the header key, so this resolves the HeaderConfig from the ConfigFactory.
+    int headerStripHeight() const;
 
     // force = true applies visibility authoritatively (used by minimize/restore, an
     // explicit action); force = false leaves already-hidden children alone, so a

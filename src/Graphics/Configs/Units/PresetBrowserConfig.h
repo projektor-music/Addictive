@@ -1,22 +1,21 @@
 /*
   ==============================================================================
 
-    HorizontalViewportConfig.cpp
-    Created: 28 Jun 2026
+    PresetBrowserConfig.h
+    Created: 30 Jun 2026 8:24:27pm
     Author:  projektor-music
 
   ==============================================================================
 */
 
-#include "HorizontalViewportConfig.h"
+#pragma once
 
 //==============================================================================
 
-HorizontalViewportConfig::HorizontalViewportConfig(bool resizes)
-    : resizable(resizes)
+class PresetBrowserConfig
 {
-}
+public:
+    PresetBrowserConfig();
+private:
 
-HorizontalViewportConfig::~HorizontalViewportConfig()
-{
-}
+};

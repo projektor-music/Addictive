@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    HorizontalViewport.h
+    ViewportHorizontalComponent.h
     Created: 8 Nov 2025 1:58:15pm
     Author:  Projektor
 
@@ -12,22 +12,23 @@
 
 #include <JuceHeader.h>
 
-#include "Graphics/Configs/Components/HorizontalViewportConfig.h"
+#include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
 
 //==============================================================================
 /*
 */
 
-class HorizontalViewport  : public juce::Viewport
+class ViewportHorizontalComponent  : public juce::Viewport
 {
 public:
-    explicit HorizontalViewport(const HorizontalViewportConfig& config);
-    ~HorizontalViewport() override;
+    explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key);
+    ~ViewportHorizontalComponent() override;
 
     void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 
 private:
-    const HorizontalViewportConfig& config;
+    const ViewportHorizontalConfig& config;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HorizontalViewport)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ViewportHorizontalComponent)
 };

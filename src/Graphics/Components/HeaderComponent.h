@@ -12,9 +12,10 @@
 
 #include <JuceHeader.h>
 
+#include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/HeaderConfig.h"
 
-#include "Graphics/Components/ButtonComponent.h"
+#include "Graphics/Components/ButtonTextComponent.h"
 
 //==============================================================================
 /*
@@ -23,7 +24,7 @@
 class HeaderComponent  : public juce::Component
 {
 public:
-    explicit HeaderComponent(const HeaderConfig& config);
+    explicit HeaderComponent(ConfigKeys::HeaderType key);
     ~HeaderComponent() override;
 
     std::function<void()> onClose;
@@ -45,8 +46,8 @@ private:
     bool floating = false;
     bool outline = false;
 
-    std::unique_ptr<ButtonComponent> closeButton;
-    std::unique_ptr<ButtonComponent> minimizeButton;
+    std::unique_ptr<ButtonTextComponent> closeButton;
+    std::unique_ptr<ButtonTextComponent> minimizeButton;
 
     static constexpr int lowerOffset = 3;
 

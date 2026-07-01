@@ -11,16 +11,13 @@
 #include <JuceHeader.h>
 #include "OvertoneComponent.h"
 
-#include "Graphics/Configs/ConfigFactory.h"
-
 //==============================================================================
 
-OvertoneComponent::OvertoneComponent(const PanelConfig& config, ParameterRegistry& registry)
-    : PanelComponent(config), registry(registry)
+OvertoneComponent::OvertoneComponent(ConfigKeys::PanelType key, ParameterRegistry& registry)
+    : PanelComponent(key), registry(registry)
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(registry);
-    tuningComponent = std::make_unique<TuningComponent>(
-        ConfigFactory::getInstance().getTuningConfig(ConfigFactory::TuningDefault), registry);
+    tuningComponent = std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry);
     addAndMakeVisible(harmonicEditor.get());
     addAndMakeVisible(tuningComponent.get());
 }
@@ -50,7 +47,7 @@ void OvertoneComponent::resized()
     auto waveformArea = top.removeFromRight(total * layout.waveformWidthFraction);
     auto editorArea = top;
 
-    tuningComponent->setBounds(tuningArea);
+    tuningComponent->setBounds(tuningArea.removeFromTop(tuningArea.getHeight() / 2));
     harmonicEditor->setBounds(editorArea);
     // waveformViewer->setBounds(waveformArea);  // TODO
 

@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    VerticalBoxSliderComponent.cpp
+    BoxSliderVerticalComponent.cpp
     Created: 1 Nov 2025 9:05:14pm
     Author:  Projektor
 
@@ -9,12 +9,14 @@
 */
 
 #include <JuceHeader.h>
-#include "VerticalBoxSliderComponent.h"
+#include "BoxSliderVerticalComponent.h"
+
+#include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
 
-VerticalBoxSliderComponent::VerticalBoxSliderComponent(const VerticalBoxSliderConfig& config)
-    : config(config)
+BoxSliderVerticalComponent::BoxSliderVerticalComponent(ConfigKeys::BoxSliderVerticalType key)
+    : config(ConfigFactory::getInstance().getBoxSliderVerticalConfig(key))
 {
     setSliderStyle(juce::Slider::LinearVertical);
     setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
@@ -28,18 +30,18 @@ VerticalBoxSliderComponent::VerticalBoxSliderComponent(const VerticalBoxSliderCo
     setVelocityModeParameters(1.0, 1, 0.0, false);
 }
 
-VerticalBoxSliderComponent::~VerticalBoxSliderComponent()
+BoxSliderVerticalComponent::~BoxSliderVerticalComponent()
 {
 }
 
-void VerticalBoxSliderComponent::mouseDown(const juce::MouseEvent& e)
+void BoxSliderVerticalComponent::mouseDown(const juce::MouseEvent& e)
 {
     juce::Slider::mouseDown(e);   // fires onDragStart / begins the drag gesture
     lastDragPos = e.position;
     dragProportion = valueToProportionOfLength(getValue());
 }
 
-void VerticalBoxSliderComponent::mouseDrag(const juce::MouseEvent& e)
+void BoxSliderVerticalComponent::mouseDrag(const juce::MouseEvent& e)
 {
     // Drive the drag ourselves so the modifier is read live every event: each mouse delta is
     // scaled by the sensitivity in effect *now*, accumulated in proportion space so toggling
@@ -54,7 +56,7 @@ void VerticalBoxSliderComponent::mouseDrag(const juce::MouseEvent& e)
     repaint();
 }
 
-void VerticalBoxSliderComponent::paint (juce::Graphics& g)
+void BoxSliderVerticalComponent::paint (juce::Graphics& g)
 {
     double val = (getValue() - getMinimum()) / (getMaximum() - getMinimum());
     val = juce::jlimit(0.0, 1.0, val);

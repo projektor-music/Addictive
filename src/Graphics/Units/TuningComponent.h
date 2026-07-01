@@ -17,8 +17,10 @@
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
-#include "Graphics/Components/DraggableTextLabel.h"
+#include "Graphics/Components/TextLabelDraggableComponent.h"
+#include "Graphics/Components/TextLabelStaticComponent.h"
 
+#include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Units/TuningConfig.h"
 
 //==============================================================================
@@ -28,24 +30,33 @@
 class TuningComponent  : public juce::Component
 {
 public:
-    TuningComponent(const TuningConfig& config, ParameterRegistry& registry);
+    TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry);
     ~TuningComponent() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
     static constexpr int defaultWidth = 200;
-    static constexpr int defaultHeight = 120;
+    static constexpr int defaultHeight = 60;
 
 private:
     const TuningConfig& config;
 	ParameterRegistry& registry;
 
-    std::unique_ptr<DraggableTextLabel> octave;
-    std::unique_ptr<DraggableTextLabel> semitone;
-    std::unique_ptr<DraggableTextLabel> cent;
-    std::unique_ptr<DraggableTextLabel> coarsePitch;
-    std::unique_ptr<DraggableTextLabel> frequencyOffset;
+    std::unique_ptr<TextLabelDraggableComponent> octave;
+    std::unique_ptr<TextLabelDraggableComponent> semitone;
+    std::unique_ptr<TextLabelDraggableComponent> cent;
+    std::unique_ptr<TextLabelDraggableComponent> coarsePitch;
+    std::unique_ptr<TextLabelDraggableComponent> frequencyOffset;
+
+    std::unique_ptr<TextLabelStaticComponent> octaveLabel;
+    std::unique_ptr<TextLabelStaticComponent> semitoneLabel;
+    std::unique_ptr<TextLabelStaticComponent> centLabel;
+    std::unique_ptr<TextLabelStaticComponent> coarsePitchLabel;
+    std::unique_ptr<TextLabelStaticComponent> frequencyOffsetLabel;
+
+    void drawLeftComponent(int width, int height, int gap);
+    void drawRightComponent(int width, int height, int gap, int xOffset);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TuningComponent)
 };

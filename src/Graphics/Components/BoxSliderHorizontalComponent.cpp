@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    HorizontalBoxSliderComponent.cpp
+    BoxSliderHorizontalComponent.cpp
     Created: 28 Jun 2026
     Author:  Projektor
 
@@ -9,12 +9,14 @@
 */
 
 #include <JuceHeader.h>
-#include "HorizontalBoxSliderComponent.h"
+#include "BoxSliderHorizontalComponent.h"
+
+#include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
 
-HorizontalBoxSliderComponent::HorizontalBoxSliderComponent(const HorizontalBoxSliderConfig& config)
-    : config(config)
+BoxSliderHorizontalComponent::BoxSliderHorizontalComponent(ConfigKeys::BoxSliderHorizontalType key)
+    : config(ConfigFactory::getInstance().getBoxSliderHorizontalConfig(key))
 {
     setSliderStyle(juce::Slider::LinearHorizontal);
     setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
@@ -26,18 +28,18 @@ HorizontalBoxSliderComponent::HorizontalBoxSliderComponent(const HorizontalBoxSl
     setVelocityModeParameters(1.0, 1, 0.0, false);
 }
 
-HorizontalBoxSliderComponent::~HorizontalBoxSliderComponent()
+BoxSliderHorizontalComponent::~BoxSliderHorizontalComponent()
 {
 }
 
-void HorizontalBoxSliderComponent::mouseDown(const juce::MouseEvent& e)
+void BoxSliderHorizontalComponent::mouseDown(const juce::MouseEvent& e)
 {
     juce::Slider::mouseDown(e);   // fires onDragStart / begins the drag gesture
     lastDragPos = e.position;
     dragProportion = valueToProportionOfLength(getValue());
 }
 
-void HorizontalBoxSliderComponent::mouseDrag(const juce::MouseEvent& e)
+void BoxSliderHorizontalComponent::mouseDrag(const juce::MouseEvent& e)
 {
     // Drive the drag ourselves so the modifier is read live every event: each mouse delta is
     // scaled by the sensitivity in effect *now*, accumulated in proportion space so toggling
@@ -52,7 +54,7 @@ void HorizontalBoxSliderComponent::mouseDrag(const juce::MouseEvent& e)
     repaint();
 }
 
-void HorizontalBoxSliderComponent::paint (juce::Graphics& g)
+void BoxSliderHorizontalComponent::paint (juce::Graphics& g)
 {
     double val = (getValue() - getMinimum()) / (getMaximum() - getMinimum());
     val = juce::jlimit(0.0, 1.0, val);

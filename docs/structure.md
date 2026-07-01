@@ -27,11 +27,14 @@ Addictive/
 │
 ├── res/                                 # Binary resources; all *.otf and *.json are auto-compiled into BinaryData by CMake
 │   ├── Fonts/
-│   │   ├── Header.otf                   # Active alias → FontManager::Header
-│   │   ├── HeaderItalic.otf             # Active alias → FontManager::Header_italic
-│   │   ├── Main.otf                     # Active alias → FontManager::Main
-│   │   ├── Small.otf                    # Active alias → FontManager::Small
-│   │   └── creato_display/              # Full Creato Display family (source files; four weights aliased above)
+│   │   ├── FONTS.txt                    # Notes which exact family/weight each active alias below is a copy of
+│   │   ├── Header.otf                   # Active alias → FontManager::Header (= creato_display/CreatoDisplay-Light.otf)
+│   │   ├── HeaderItalic.otf             # Active alias → FontManager::Header_italic (= creato_display/CreatoDisplay-Regular.otf)
+│   │   ├── Main.otf                     # Active alias → FontManager::Main (= creato_display/CreatoDisplay-LightItalic.otf)
+│   │   ├── Small.otf                    # Active alias → FontManager::Small (= creato_display/CreatoDisplay-Black.otf)
+│   │   ├── Icon.otf                     # Active alias → FontManager::Icon (= phosphor/Phosphor.otf, .ttf renamed .otf)
+│   │   ├── creato_display/              # Full Creato Display family (source files; four weights aliased above)
+│   │   └── phosphor/                    # Phosphor regular-weight webfont source + its MIT license
 │   └── Skins/
 │       ├── Default.json                 # Default skin loaded on startup by GraphicsImporter
 │       └── old_dark.json                # Legacy dark skin kept for reference
@@ -52,7 +55,7 @@ Addictive/
     │   │   └── GraphicsImporter         # Parses skin JSON and populates ColorManager
     │   ├── Managers/                    # Singletons accessed via getInstance()
     │   │   ├── ColorManager             # Maps ColorManager::Type → juce::Colour; values set by GraphicsImporter
-    │   │   └── FontManager              # Maps FontManager::Type → juce::Font; loads .otf from BinaryData
+    │   │   └── FontManager              # Maps FontManager::Type → juce::Font; loads .otf from BinaryData (incl. FontManager::Icon → Icon.otf)
     │   ├── Parameters/
     │   │   ├── ParameterConfigs.h       # Compile-time string IDs and defaults for all APVTS parameters
     │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters
@@ -68,26 +71,31 @@ Addictive/
     │           └── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase
     │
     └── Graphics/
-        ├── Components/                  # Reusable low-level UI building blocks
-        │   ├── ButtonComponent          # Clickable button with hover/click colour states and an onClick callback
-        │   ├── DraggableTextLabel       # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
+        ├── Components/                  # Reusable low-level UI building blocks (named primary-function-first, alphabetical)
+        │   ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
+        │   ├── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
+        │   ├── ButtonIconComponent      # Clickable icon-glyph button (FontManager::Icon); same colour-state model as ButtonTextComponent
+        │   ├── ButtonTextComponent      # Clickable text-label button with hover/click colour states and an onClick callback
         │   ├── HeaderComponent          # Panel header strip: title, decorative bars, optional close/minimize buttons
-        │   ├── HorizontalBoxSliderComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
-        │   ├── HorizontalViewport       # juce::Viewport that remaps vertical scroll-wheel to horizontal
         │   ├── PanelComponent           # General-purpose container; optionally hosts a HeaderComponent as its top strip
-        │   └── VerticalBoxSliderComponent # Vertical 0..1 juce::Slider drawn as a filled box
-        ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory
+        │   ├── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
+        │   ├── TextLabelStaticComponent # Non-interactive text label (e.g. field descriptors); text is a ctor arg
+        │   └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
+        ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
+        │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys; configs hold child keys, breaking the ConfigFactory cycle
         │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root
-        │   ├── Components/              # Configs for the reusable Graphics/Components widgets (one per component)
-        │   │   ├── ButtonConfig         # Style data for ButtonComponent (state colours, outline width/rounding); label is a ctor arg
-        │   │   ├── DraggableTextLabelConfig # Style data for DraggableTextLabel; parameter & decimalPlaces are ctor args
-        │   │   ├── HeaderConfig         # Style data for HeaderComponent; embeds a ButtonConfig for its close/minimize buttons
-        │   │   ├── HorizontalBoxSliderConfig # Style data for HorizontalBoxSliderComponent (colours, drag sensitivity)
-        │   │   ├── HorizontalViewportConfig # Behaviour data for HorizontalViewport (carries the resizes flag)
-        │   │   ├── PanelConfig          # Style data for PanelComponent (colours, layout flags); embeds a HeaderConfig
-        │   │   └── VerticalBoxSliderConfig # Style data for VerticalBoxSliderComponent (colours, drag sensitivity)
+        │   ├── Components/              # Configs for the reusable Graphics/Components widgets (one per component, alphabetical)
+        │   │   ├── BoxSliderHorizontalConfig # Style data for BoxSliderHorizontalComponent (colours, drag sensitivity)
+        │   │   ├── BoxSliderVerticalConfig # Style data for BoxSliderVerticalComponent (colours, drag sensitivity)
+        │   │   ├── ButtonIconConfig     # Style data for ButtonIconComponent (state colours, outline width/rounding); icon glyph is a ctor arg
+        │   │   ├── ButtonTextConfig     # Style data for ButtonTextComponent (state colours, outline width/rounding); label is a ctor arg
+        │   │   ├── HeaderConfig         # Style data for HeaderComponent; holds optional close/minimize ButtonTextType keys
+        │   │   ├── PanelConfig          # Style data for PanelComponent (colours, layout flags); holds an optional HeaderType key
+        │   │   ├── TextLabelDraggableConfig # Style data for TextLabelDraggableComponent; bound parameter is a ctor arg
+        │   │   ├── TextLabelStaticConfig # Style data for TextLabelStaticComponent (colour, font, height, italic, justification)
+        │   │   └── ViewportHorizontalConfig # Behaviour data for ViewportHorizontalComponent (carries the resizes flag)
         │   └── Units/                  # Configs for the composite Graphics/Units panels
-        │       └── TuningConfig         # Style data for TuningComponent; embeds a DraggableTextLabelConfig for its fields
+        │       └── TuningConfig         # Style data for TuningComponent; holds TextLabelDraggable/TextLabelStatic keys for its fields
         └── Units/                       # Composite panels combining multiple Components into a named UI section
-            └── TuningComponent          # Five DraggableTextLabels for octave, semitone, cent, coarse pitch, frequency offset
+            └── TuningComponent          # Five TextLabelDraggableComponents for octave, semitone, cent, coarse pitch, frequency offset
 ```

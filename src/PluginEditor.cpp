@@ -20,26 +20,23 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     GraphicsImporter::loadFromString(
         juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
 
-    ConfigFactory& configs = ConfigFactory::getInstance();
-
-    mainPanel = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::MainPanel));
+    mainPanel = std::make_unique<PanelComponent>(ConfigKeys::MainPanel);
 
     // The four tab panels and the settings panel all share the headerless TabPanel config.
-    generatePanel = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
-    mixPanel      = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
-    effectPanel   = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
-    matrixPanel   = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
-    settingsPanel = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::TabPanel));
+    generatePanel = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
+    mixPanel      = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
+    effectPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
+    matrixPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
+    settingsPanel = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
 
-    modulatorPanel = std::make_unique<PanelComponent>(configs.getPanelConfig(ConfigFactory::ModulationPanel));
+    modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
 
-    testGenerator = std::make_unique<OvertoneComponent>(
-        configs.getPanelConfig(ConfigFactory::OscillatorPanel), p.getParameterRegistry());
+    testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OscillatorPanel, p.getParameterRegistry());
 
-    generateTabButton = std::make_unique<ButtonComponent>(configs.getButtonConfig(ConfigFactory::TabButton), "GENERATE");
-    mixTabButton      = std::make_unique<ButtonComponent>(configs.getButtonConfig(ConfigFactory::TabButton), "MIX");
-    effectTabButton   = std::make_unique<ButtonComponent>(configs.getButtonConfig(ConfigFactory::TabButton), "EFFECT");
-    matrixTabButton   = std::make_unique<ButtonComponent>(configs.getButtonConfig(ConfigFactory::TabButton), "ASSIGN");
+    generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "GENERATE");
+    mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "MIX");
+    effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "EFFECT");
+    matrixTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "ASSIGN");
 
     generateTabButton->onClick = [this]()
         {

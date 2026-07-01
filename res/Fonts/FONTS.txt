@@ -1,0 +1,29 @@
+Font resources — what each alias in res/Fonts/ actually is
+============================================================
+
+The .otf files directly under res/Fonts/ are the ones FontManager loads via
+BinaryData (see FontManager::loadFonts). Each is a plain copy of one weight
+from a family kept in a subfolder here, renamed to match its FontManager::Type
+key so the BinaryData symbol lines up (Main.otf -> BinaryData::Main_otf, etc).
+Identified below by binary diff against the source family files.
+
+Main.otf         -> Creato Display, Light Italic     (creato_display/CreatoDisplay-LightItalic.otf)
+Header.otf       -> Creato Display, Light            (creato_display/CreatoDisplay-Light.otf)
+HeaderItalic.otf -> Creato Display, Regular           (creato_display/CreatoDisplay-Regular.otf)
+Small.otf        -> Creato Display, Black             (creato_display/CreatoDisplay-Black.otf)
+
+  NOTE: HeaderItalic.otf resolves to the non-italic Regular weight, not an
+  italic one — worth double-checking that's intentional (FontManager applies
+  .italicised() on top of it in HeaderComponent::paint, so it may be by design).
+
+Icon.otf -> Phosphor icon font, Regular weight, source: phosphor/Phosphor.otf
+  Icon set: Phosphor (https://phosphoricons.com), MIT licensed.
+  License text: phosphor/MIT LICENSE.txt
+  Glyphs are addressed by private-use-area codepoint (see
+  Graphics/Units/PresetBrowserComponent.cpp for an example) rather than by
+  name; codepoint-to-icon-name mapping is in the upstream
+  @phosphor-icons/web package's src/regular/style.css.
+
+Full source families:
+  creato_display/  — all 14 Creato Display weights (4 are aliased above)
+  phosphor/        — Phosphor regular-weight webfont + its MIT license

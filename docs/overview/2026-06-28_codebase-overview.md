@@ -164,3 +164,49 @@ The tuning-component redesign (TODO line 11) slots in alongside (3); it also mot
 ---
 
 _End of overview. Correct any inaccuracies directly in this file and re-date the heading. Prior snapshots remain valid for the engine internals and the full pre-refactor bug inventory; this file supersedes the UI-system sections._
+
+---
+
+## Appendix A — Config keys conversion (later 2026-06-28)
+
+A second sitting the same day reworked the config system's *plumbing* (not its concepts). The body above describes the system as it stood mid-refactor — **embedded child configs, `.h`/`.cpp` config pairs, and the original component names.** This appendix records the three phases that superseded those details. Concepts (§2.2–§2.5) are unchanged; the data flow and naming below replace §1.1, §1.3 names, and §2.1.
+
+### A.1 — Phase 1: header-only configs
+Every config is a pure value object (data + getters, no out-of-line logic), so each one was merged into a single header — constructor defined inline in the class, the `.cpp` deleted. `ConfigFactory.cpp` is now the **only** `.cpp` left under `Configs/`. Fewer files; the factory is the one place configs are built.
+
+### A.2 — Phase 2: component & config renames
+Components were renamed **primary-function-first, qualifier last, ending in `Component`**, so relatives sort together. A component's config shares its name with `Config` for `Component`.
+
+| Old | New |
+|-----|-----|
+| `DraggableTextLabel` | `TextLabelDraggableComponent` |
+| `StaticTextLabel` | `TextLabelStaticComponent` |
+| `VerticalBoxSliderComponent` | `BoxSliderVerticalComponent` |
+| `HorizontalBoxSliderComponent` | `BoxSliderHorizontalComponent` |
+| `HorizontalViewport` | `ViewportHorizontalComponent` |
+
+(Configs renamed in lockstep: `TextLabelDraggableConfig`, `TextLabelStaticConfig`, `BoxSliderVerticalConfig`, `BoxSliderHorizontalConfig`, `ViewportHorizontalConfig`.) `ConfigFactory`'s enums, maps and getters were renamed to match and are declared in alphabetical order mirroring the `Graphics/Components` file order.
+
+### A.3 — Phase 3: full key-based config passing (the core change)
+**Configs no longer embed child configs by value — they hold the child's *key*.** This is the fix that makes the skin system real: an embedded copy goes stale when the shared instance in the factory is edited, whereas a key always resolves to the one true instance.
+
+- **New `ConfigKeys.h`** holds every key enum (one per config type) plus the canonical naming/ordering conventions comment. The enums had to leave `ConfigFactory.h`: once configs reference key types, keeping them in the factory header creates a cycle (factory includes the configs; the configs would include the factory). `ConfigKeys.h` is dependency-free and included by both sides.
+- **Configs hold keys:** `PanelConfig` → `std::optional<ConfigKeys::HeaderType>`; `HeaderConfig` → optional `ButtonType` close/minimize keys; `TuningConfig` → its field/descriptor keys. Presence of the optional still encodes "build this child."
+- **Components take a key, not a config:** every ctor now takes a `ConfigKeys::XType` and resolves its own config in the init list (`config(ConfigFactory::getInstance().getXConfig(key))`). A parent passes its child's key straight down (`HeaderComponent(config.getHeaderKey())`). Construction sites shrink to a key plus per-instance content. Trade-off: every component now depends on the `ConfigFactory` singleton.
+- **`ConfigFactory` construction is flat** — configs are built with child keys, so there's no longer a leaf-before-parent ordering requirement (this **reverses** §1.1's "leaf configs before the parents" note). Maps/getters/setters use `ConfigKeys` types in alphabetical order.
+- **`HarmonicEditor`'s two local `PanelConfig` members are gone** — they became factory entries (`HarmonicBorderPanel`, `HarmonicContentPanel`). **No component or editor holds a config by value any more**, so the §2.1 declaration-order caveat no longer applies anywhere.
+- **`PanelComponent::headerStripHeight()`** is the new home for the parent-reads-child pattern: holding only the header key, the panel resolves the `HeaderConfig` from the factory to compute its header strip height.
+
+### A.4 — Key naming/ordering ruleset (now in `ConfigKeys.h` + `CLAUDE.md`)
+1. Enums/maps declared alphabetically, mirroring `Graphics/Components` file order.
+2. Component classes/files end in `Component`, primary-function-first.
+3. A config shares its component's name (`Config` for `Component`); so does its factory map.
+4. Keys grouped by the element they configure, general key first then specifics; an underscore marks a key for one specific parameter (`TuningTextLabelDraggable`, `TuningTextLabelDraggable_Octave`, `TuningTextLabelDraggable_CoarsePitch`).
+5. When one general config isn't enough, append the distinguishing style with no underscore (`TuningTextLabelDraggableBold`).
+
+### A.5 — Status & open points
+- Compiles clean; **functional testing deferred to 2026-06-29** before further work.
+- Non-tuning key names (`ControlBoxSliderHorizontal`, `HarmonicBoxSliderVertical`, `HarmonicViewportHorizontal`, `TuningTextLabelStatic`, `HarmonicBorderPanel`, `HarmonicContentPanel`) were chosen during conversion and are easy to revise.
+- The §5 issue list still applies, **except** the box-slider drag duplication note — that code is unchanged but now lives under the renamed components. The CWG 1626 errors and the commented-out `PanelComponent` ctor remain open.
+
+_End of appendix._

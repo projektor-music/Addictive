@@ -11,25 +11,18 @@
 #include <JuceHeader.h>
 #include "HarmonicEditor.h"
 
-#include "Graphics/Configs/ConfigFactory.h"
-#include "Graphics/Components/VerticalBoxSliderComponent.h"
-#include "Graphics/Components/HorizontalBoxSliderComponent.h"
+#include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Components/BoxSliderVerticalComponent.h"
+#include "Graphics/Components/BoxSliderHorizontalComponent.h"
 
 //==============================================================================
 
 HarmonicEditor::HarmonicEditor(ParameterRegistry& registry)
-    : registry(registry),
-      borderPanelConfig(std::nullopt, true,
-          ColorManager::Background_1, ColorManager::Foreground_2, ColorManager::Color_1,
-          ColorManager::Selected, ColorManager::Background_3, true),
-      contentPanelConfig(std::nullopt, false,
-          ColorManager::Background_2, ColorManager::Foreground_3, ColorManager::Color_1,
-          ColorManager::Selected, ColorManager::Background_3, true)
+    : registry(registry)
 {
-    harmonic_border_panel  = std::make_unique<PanelComponent>(borderPanelConfig);
-    harmonic_viewport      = std::make_unique<HorizontalViewport>(
-        ConfigFactory::getInstance().getHorizontalViewportConfig(ConfigFactory::HarmonicViewport));
-    harmonic_content_panel = std::make_unique<PanelComponent>(contentPanelConfig);
+    harmonic_border_panel  = std::make_unique<PanelComponent>(ConfigKeys::HarmonicBorderPanel);
+    harmonic_viewport      = std::make_unique<ViewportHorizontalComponent>(ConfigKeys::HarmonicViewportHorizontal);
+    harmonic_content_panel = std::make_unique<PanelComponent>(ConfigKeys::HarmonicContentPanel);
 
     createControls();
 }
@@ -55,7 +48,7 @@ void HarmonicEditor::resized()
     auto bounds = getLocalBounds();
 
     // 1. Slice control bar and gap off the bottom
-    auto controlBar = bounds.removeFromBottom(layout.controlBarHeight);
+    auto controlBar = bounds.removeFromBottom(layout.controlBarHeight); // NOLINT(clang-analyzer-deadcode.DeadStores)
     bounds.removeFromBottom(layout.controlGap);
 
     // 2. Size viewport first so getMaximumVisibleHeight() is accurate
@@ -82,18 +75,18 @@ void HarmonicEditor::resized()
             harmonic_labels[i]->setBounds(x, layout.contentPadding + heightSlider, 0, 0);
             harmonic_labels[i]->setVisible(false);
         }
-        harmonic_labels[i]->setFont(juce::Font(juce::FontOptions(0.561f * harmonicSliderWidth)));
+        harmonic_labels[i]->setFont(juce::Font(juce::FontOptions(layout.harmonicTextScale * static_cast<float>(harmonicSliderWidth))));
     }
 
-    const int halfWidth = controlBar.getWidth() / 2;
-    const int labelWidth = halfWidth / 4;
+    const int controlWidth = controlBar.getWidth() / 4;
+    const int labelWidth = controlWidth / 4;
 
-    auto zoomZone = controlBar.removeFromLeft(halfWidth);
+    auto zoomZone = controlBar.removeFromLeft(controlWidth); // NOLINT(clang-analyzer-deadcode.DeadStores)
     zoomLabel->setBounds(zoomZone.removeFromLeft(labelWidth));
     zoomSlider->setBounds(zoomZone);
-
-    slopeLabel->setBounds(controlBar.removeFromLeft(labelWidth));
-    slopeSlider->setBounds(controlBar);
+    auto slopeZone = controlBar.removeFromLeft(controlWidth); // NOLINT(clang-analyzer-deadcode.DeadStores)
+    slopeLabel->setBounds(slopeZone.removeFromLeft(labelWidth));
+    slopeSlider->setBounds(slopeZone);
 }
 
 void HarmonicEditor::parameterChanged(const juce::String& paramID, float newValue)
@@ -107,7 +100,7 @@ void HarmonicEditor::parameterChanged(const juce::String& paramID, float newValu
             // round-trip back from the parameter.
             const bool snapToHalf = ! juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
             float sloped = juce::jlimit(0.0f, 1.0f,
-                calculateSlopedSliderValue(newValue, i, (float)slopeSlider->getValue(), snapToHalf));
+                HarmonicEditor::calculateSlopedSliderValue(newValue, i, static_cast<float>(slopeSlider->getValue()), snapToHalf));
             harmonic_volumes[i]->setValue(sloped, juce::dontSendNotification);
         });
     }
@@ -125,8 +118,7 @@ void HarmonicEditor::createControls()
 {
     for (int i = 0; i < Constants::harmonicAmount; i++)
     {
-        harmonic_volumes[i] = std::make_unique<VerticalBoxSliderComponent>(
-            ConfigFactory::getInstance().getVerticalBoxSliderConfig(ConfigFactory::HarmonicSlider));
+        harmonic_volumes[i] = std::make_unique<BoxSliderVerticalComponent>(ConfigKeys::HarmonicBoxSliderVertical);
         harmonic_volumes[i]->setValue(ParameterConfigs::harmonicVolumeDefault(i));
         harmonic_volumes[i]->setDoubleClickReturnValue(true, ParameterConfigs::harmonicVolumeDefault(i));
         harmonic_volumes[i]->setScrollWheelEnabled(false);
@@ -145,8 +137,8 @@ void HarmonicEditor::createControls()
                 // finely right around it. Polled live so it tracks the key mid-drag.
                 const bool snapToHalf = ! juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
 
-                const float raw = (float)harmonic_volumes[i]->getValue();
-                const float deSloped = calculateInverseSlopedSliderValue(raw, i, (float)slopeSlider->getValue(), snapToHalf);
+                const auto raw = static_cast<float>(harmonic_volumes[i]->getValue());
+                const float deSloped = HarmonicEditor::calculateInverseSlopedSliderValue(raw, i, static_cast<float>(slopeSlider->getValue()), snapToHalf);
 
                 if (auto* param = registry.getAudioProcessorValueTreeState()
                     .getParameter(ParameterConfigs::harmonicVolumeID(i)))
@@ -159,8 +151,7 @@ void HarmonicEditor::createControls()
                     harmonic_volumes[i]->setValue(0.5f, juce::dontSendNotification);
             };
 
-        harmonic_phases[i] = std::make_unique<VerticalBoxSliderComponent>(
-            ConfigFactory::getInstance().getVerticalBoxSliderConfig(ConfigFactory::HarmonicSlider));
+        harmonic_phases[i] = std::make_unique<BoxSliderVerticalComponent>(ConfigKeys::HarmonicBoxSliderVertical);
         harmonic_phases[i]->setValue(ParameterConfigs::harmonicPhaseDefault(i));
         harmonic_phases[i]->setDoubleClickReturnValue(true, ParameterConfigs::harmonicPhaseDefault(i));
         harmonic_phases[i]->setScrollWheelEnabled(false);
@@ -174,7 +165,7 @@ void HarmonicEditor::createControls()
 
         harmonic_phases[i]->onValueChange = [this, i]()
             {
-                const float raw = (float)harmonic_phases[i]->getValue();
+                const auto raw = static_cast<float>(harmonic_phases[i]->getValue());
                 if (auto* param = registry.getAudioProcessorValueTreeState()
                     .getParameter(ParameterConfigs::harmonicPhaseID(i)))
                 {
@@ -206,14 +197,13 @@ void HarmonicEditor::createControls()
     zoomLabel->setText("Zoom:", juce::dontSendNotification);
     addAndMakeVisible(zoomLabel.get());
 
-    zoomSlider = std::make_unique<HorizontalBoxSliderComponent>(
-        ConfigFactory::getInstance().getHorizontalBoxSliderConfig(ConfigFactory::ControlSlider));
+    zoomSlider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);
     zoomSlider->setRange(layout.minZoom, layout.maxZoom, 1.0);
     zoomSlider->setValue(layout.defaultSliderWidth);
     zoomSlider->setDoubleClickReturnValue(true, layout.defaultSliderWidth);
     zoomSlider->onValueChange = [this]()
         {
-            harmonicSliderWidth = (int)zoomSlider->getValue();
+            harmonicSliderWidth = static_cast<int>(zoomSlider->getValue());
             resized();
         };
     addAndMakeVisible(zoomSlider.get());
@@ -222,8 +212,7 @@ void HarmonicEditor::createControls()
     slopeLabel->setText("Slope:", juce::dontSendNotification);
     addAndMakeVisible(slopeLabel.get());
 
-    slopeSlider = std::make_unique<HorizontalBoxSliderComponent>(
-        ConfigFactory::getInstance().getHorizontalBoxSliderConfig(ConfigFactory::ControlSlider));
+    slopeSlider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);
     slopeSlider->setRange(0.0, 1.0, 0.01);
     slopeSlider->setValue(0.0);
     slopeSlider->onValueChange = [this]()
@@ -238,12 +227,12 @@ void HarmonicEditor::createControls()
                 // the slope — otherwise resetting under a non-zero slope jumps to the slope=0
                 // position instead of the standard series at the current slope.
                 slider->setDoubleClickReturnValue(true, juce::jlimit(0.0f, 1.0f,
-                    calculateSlopedSliderValue(ParameterConfigs::harmonicVolumeDefault(i), i, slope)));
+                    HarmonicEditor::calculateSlopedSliderValue(ParameterConfigs::harmonicVolumeDefault(i), i, slope)));
 
                 if (auto* param = tree.getParameter(ParameterConfigs::harmonicVolumeID(i)))
                 {
                     double sloped = juce::jlimit(0.0f, 1.0f,
-                        calculateSlopedSliderValue(param->getValue(), i, slope));
+                        HarmonicEditor::calculateSlopedSliderValue(param->getValue(), i, slope));
                     slider->setValue(sloped, juce::dontSendNotification);
                     slider->repaint();
                 }
@@ -252,7 +241,7 @@ void HarmonicEditor::createControls()
     addAndMakeVisible(slopeSlider.get());
 }
 
-void HarmonicEditor::repositionViewport(juce::Rectangle<int> viewportArea)
+void HarmonicEditor::repositionViewport(const juce::Rectangle<int> viewportArea)
 {
     const auto oldPos = harmonic_viewport->getViewPosition();
     const int  oldWidth = harmonic_content_panel->getWidth();
@@ -261,7 +250,7 @@ void HarmonicEditor::repositionViewport(juce::Rectangle<int> viewportArea)
 
     float centerFraction = 0.0f;
     if (!anchoredLeft && oldWidth > 0)
-        centerFraction = (oldPos.getX() + viewWidth / 2.0f) / oldWidth;
+        centerFraction = (static_cast<float>(oldPos.getX()) + static_cast<float>(viewWidth) / 2.0f) / static_cast<float>(oldWidth);
 
     harmonic_border_panel->setBounds(viewportArea);
     harmonic_viewport->setBounds(harmonic_border_panel->getLocalBounds().reduced(1));
@@ -272,13 +261,13 @@ void HarmonicEditor::repositionViewport(juce::Rectangle<int> viewportArea)
     int newViewX = 0;
     if (!anchoredLeft)
     {
-        newViewX = (int)(centerFraction * harmonic_content_panel->getWidth() - viewWidth / 2.0f);
+        newViewX = static_cast<int>(centerFraction * static_cast<float>(harmonic_content_panel->getWidth()) - static_cast<float>(viewWidth) / 2.0f);
         newViewX = juce::jlimit(0, harmonic_content_panel->getWidth() - viewWidth, newViewX);
     }
     harmonic_viewport->setViewPosition(newViewX, oldPos.getY());
 }
 
-float HarmonicEditor::calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount, bool snapToHalf)
+float HarmonicEditor::calculateSlopedSliderValue(const double paramValue, const int harmonicIndex, const double slopeAmount, const bool snapToHalf)
 {
     const double defaultValue = 0.67 / (harmonicIndex + 1);
     const double relative = (paramValue < defaultValue)
@@ -289,10 +278,10 @@ float HarmonicEditor::calculateSlopedSliderValue(double paramValue, int harmonic
     if (snapToHalf && result > (0.5f - snapAmount) && result < (0.5f + snapAmount) && slopeAmount == 1.0)
         result = 0.5;
 
-    return (float)result;
+    return static_cast<float>(result);
 }
 
-float HarmonicEditor::calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, bool snapToHalf)
+float HarmonicEditor::calculateInverseSlopedSliderValue(const double sliderValue, const int harmonicIndex, const double slopeAmount, const bool snapToHalf)
 {
     const double defaultValue = 0.67 / (harmonicIndex + 1);
     const double pivot = (1.0 - slopeAmount) * defaultValue + slopeAmount * 0.5;
@@ -305,5 +294,5 @@ float HarmonicEditor::calculateInverseSlopedSliderValue(double sliderValue, int 
         ? (defaultValue / pivot) * tmp
         : defaultValue + ((1.0 - defaultValue) / (1.0 - pivot)) * (tmp - pivot);
 
-    return (float)result;
+    return static_cast<float>(result);
 }
