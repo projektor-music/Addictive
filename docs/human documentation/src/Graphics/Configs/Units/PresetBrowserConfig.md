@@ -19,12 +19,14 @@ Style/layout data for `PresetBrowserComponent`: the shared icon-button key for i
 
 Every member of `PresetBrowserConfig`, one line each:
 
-- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, width, verticalOffset)` — constructs the value object.
+- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, width, verticalOffset, resizes)` — constructs the value object.
 - `getButtonIconKey() const` — returns `buttonIconKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
 - `getMenuDropdownKey() const` — returns `menuDropdownKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
 - `getWidth() const` — returns `width`; the unit's own layout-fit description for whatever hosts it.
 - `getVerticalOffset() const` — returns `verticalOffset`; symmetric top/bottom inset within the host's area.
+- `isResizable() const` — returns `resizable`; added 2026-07-04 (`docs/plans/2026-07-04_state-color-config-refactor.md` Phase 3.3) — this config had been missing the `resizable`/`isResizable()` field every other config carries, an isolated omission now fixed to match `TuningConfig`'s shape. Both `ConfigFactory.cpp` call sites currently pass `false`, matching `TuningConfig`'s own unconsumed-groundwork default; nothing reads it yet.
 - `buttonIconKey` *(private)* — shared style key for the back/forward/menu buttons.
 - `menuDropdownKey` *(private)* — style key for the preset-name dropdown.
 - `width` *(private)* — fixed pixel width the browser occupies within its host.
 - `verticalOffset` *(private)* — symmetric top/bottom inset in pixels.
+- `resizable` *(private)* — the shared `resizes` flag; see `isResizable()` above.

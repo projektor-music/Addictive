@@ -33,7 +33,7 @@ Every member of `MenuDropdownConfig`, one line each:
 - `getListOutlineKey() const` — returns `listOutlineKey`; no `MenuItemConfig` equivalent, this config's own key.
 - `isResizable() const` — returns `resizable`.
 - `itemKey` *(private)* — the `MenuItemType` key for rows.
-- `backgroundKey`, `outlineKey`, `textKey` *(private)* — 3-state `StateColorType` roles, shared with `MenuItemConfig`.
+- `backgroundKey`, `outlineKey`, `textKey` *(private)* — `StateColorType` roles, shared with `MenuItemConfig`.
 - `font` *(private)* — the selected-text typeface.
 - `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
 - `textOffset` *(private)* — selected text's left x-offset.

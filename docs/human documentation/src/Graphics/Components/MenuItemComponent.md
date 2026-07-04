@@ -15,7 +15,7 @@ One selectable row inside an opened `MenuDropdownComponent`'s list, styled by `M
 
 **`getIndex()` is unused today, kept as groundwork for a future consumer.** `MenuDropdownComponent` currently gets a row's index by capturing it directly in the `onClick` lambda at construction (`[rowClicked, i]() { rowClicked(i); }`), not by reading `getIndex()` back off the row — so nothing calls it today. Confirmed as deliberate groundwork (e.g. for keyboard navigation or highlighting the currently-selected row by comparing against a stored index), not dead code to remove.
 
-**No corner rounding — a divider line instead, because rows tile edge-to-edge.** `MenuItemConfig` mirrors `ButtonTextConfig`'s 3-state colour model but drops rounding: `outlineWidth` is reused as a bottom divider line's thickness rather than a rounded-rect stroke, since adjacent rows in an open list sit flush against each other.
+**No corner rounding — a divider line instead, because rows tile edge-to-edge.** `MenuItemConfig` mirrors `ButtonTextConfig`'s colour-role shape but drops rounding: `outlineWidth` is reused as a bottom divider line's thickness rather than a rounded-rect stroke, since adjacent rows in an open list sit flush against each other.
 
 ## Reference
 

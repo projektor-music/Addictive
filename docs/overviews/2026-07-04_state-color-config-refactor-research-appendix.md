@@ -52,7 +52,28 @@ The refactor in Phases 1–2 of the plan is sound and appropriately minimal. Spe
   prerequisite for the future command/skin live-edit workflow ever visibly working on a hovered
   widget. Worth keeping that dependency in mind when sequencing — Phase 3.2 should probably land
   before serious work starts on either of those two future systems, not just "whenever."
-- No changes recommended to Phases 1–3 as written.
+- **Added after Phase 3.2 was actually implemented (2026-07-04), flagged for revisiting soon —
+  whether `resolveColor()` belongs on `StateColorConfig` itself.** Once written, Phase 3.2's
+  `resolveColor()` helper turned out to be byte-for-byte identical across all four widgets it was
+  added to (`ButtonTextComponent`, `ButtonIconComponent`, `MenuItemComponent`,
+  `MenuDropdownComponent`): resolve a `StateColorConfig` from a key via `ConfigFactory`, `switch` on
+  the component's own interaction state, wrap the result through `ColorManager::getInstance().get(...)`.
+  The only thing that varies per component is where `currentState()` gets its `pressed`/`hovering`
+  flags from — `resolveColor()` itself doesn't touch that. This raises the question of whether the
+  whole helper (or at least the `StateColorConfig → ColorManager::Type → juce::Colour` half of it)
+  belongs on `StateColorConfig` instead of duplicated per component — **conditional on confirming
+  this shape is genuinely going to recur widely** (more hover-stateful widgets built the same way)
+  rather than being coincidental duplication across just these four. If confirmed, a plausible shape
+  is a `StateColorConfig::getColor(std::optional<State> state) const -> juce::Colour` (or similar)
+  that folds in the `ColorManager` lookup, leaving each component to supply only its own active-state
+  mapping. This needs a real architectural look before deciding, not a mechanical extraction —
+  `StateColorConfig` doesn't currently depend on any per-component interaction concept, only on
+  `ColorManager` — but it's related closely enough to this section's own verdict on the refactor that
+  it belongs recorded here rather than starting a new document. Worth acting on soon, before more
+  hover-stateful widgets are built against the current per-component-duplicated shape and the
+  duplication calcifies further by precedent.
+- No changes recommended to Phases 1–3 as originally written; the one addition above came from
+  building Phase 3.2, not from a flaw in this review.
 
 ### A.2 — Where today's patterns start to strain, with numbers
 

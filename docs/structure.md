@@ -110,7 +110,7 @@ Addictive/
         │   │   ├── PresetBrowserConfig  # Style data for PresetBrowserComponent; holds ButtonIconType and MenuDropdownType keys for its buttons and preset dropdown
         │   │   └── TuningConfig         # Style data for TuningComponent; holds TextLabelDraggable/TextLabelStatic keys for its fields
         │   └── Shared/                 # Configs referenced by key from many unrelated configs, not tied to one component/unit
-        │       └── StateColorConfig     # Named group of up to 3 ColorManager::Type colours (base/hover/select) for one visual role; keyed by ConfigKeys::StateColorType
+        │       └── StateColorConfig     # Named group of ColorManager::Type colours (mandatory base + an open-ended state map, today Hover/Select) for one visual role; keyed by ConfigKeys::StateColorType
         └── Units/                       # Composite panels combining multiple Components into a named UI section
             ├── PresetBrowserComponent   # Back/forward icon buttons, a preset-name MenuDropdownComponent, and a menu icon button
             └── TuningComponent          # Five TextLabelDraggableComponents for octave, semitone, cent, coarse pitch, frequency offset
