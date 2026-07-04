@@ -324,6 +324,7 @@ Per-element-type, user-selectable (1× / 2× / 4× / 8×/ 16x):
 | Effects patcher detailed design | Canvas behaviour, zoom handling, cable routing at scale |
 | Built-in keyboard + wheel behaviour | Research other plugins before finalising interaction model |
 | Real MIDI arpeggiator | Stretch goal — needs separate design if added |
+| Global key/scale concept | Needed independently by the built-in keyboard strip's out-of-scale dimming (§6.7) and the Random Pitcher modulator's scale lock (`TODO.txt`) — currently no shared source of truth for "the current musical scale/key" is described anywhere. Surfaced 2026-07-04 while distributing a granular interface-component inventory across this doc, the future-architecture overview, and the active `StateColorConfig` plan — two independent consumers needing the same data is the signal this belongs here as a named concept, not duplicated per-widget. |
 
 ---
 

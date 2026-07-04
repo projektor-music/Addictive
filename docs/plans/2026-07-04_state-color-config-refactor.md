@@ -1,4 +1,4 @@
-# StateColorConfig — Keyed-State Refactor
+﻿# StateColorConfig — Keyed-State Refactor
 
 Planning session output (grilled via `/grill-me`), 2026-07-04. Resolves the second Known Issue
 from the new-file config-scaffolding plan (since archived to
@@ -35,6 +35,34 @@ Confirmed while grilling this refactor:
   today's `resizable` flag: capability exists, nothing consumes it yet.
 - `scripts/new_file.py`'s colour-role interview and `docs/conventions.md` are updated in **Phase 2**
   below, after Phase 1 is implemented and tested — not simultaneously.
+
+---
+
+## Status
+
+**Last completed (2026-07-04)**: the Appendix (three autonomous research passes, A.1–A.15 and
+B.0–B.11) was moved out of this plan into its own overview,
+`docs/overviews/2026-07-04_state-color-config-refactor-research-appendix.md`, so this plan stays
+focused on Phases 1–3. Nothing in that appendix's content changed — it's still left to process
+(none of its recommendations have been folded into `plugin-vision.md`/`conventions.md`/new plans
+yet, beyond what it already notes as distributed at its own end).
+
+**Phase 1 is now implemented** (1.1: `StateColorConfig.h` rewritten to the `base` +
+`std::map<State, ColorManager::Type>` shape; 1.2: `ConfigFactory.cpp`'s constructor migrated —
+`using enum StateColorConfig::State;` added, all 49 single-state entries dropped their trailing
+`std::nullopt, std::nullopt`, all 12 three-state entries converted to the
+`{ {Hover, ...}, {Select, ...} }` map-literal shape). Confirmed only `ConfigFactory.cpp` constructs
+`StateColorConfig` anywhere in `src/` — every other call site only calls `getBase()`/`getHover()`/
+`getSelect()`/`getStateColorConfig()`, unchanged. **Not yet done**: 1.3 (build + visual comparison
+testing) — needs the developer to compile and check, per `CLAUDE.md`'s "don't compile" constraint.
+
+**Not yet started**: Phase 2 (tooling/doc updates, depends on Phase 1 being tested first) and Phase
+3.1/3.2/3.3 (existing-code fixes, independent of Phases 1–2, ready to pick up in any order).
+
+**Next step**: developer builds and visually compares (Phase 1.3) before Phase 2 starts. Meanwhile,
+Phase 3.1/3.2/3.3 can be picked up independently if a smaller task is preferred. Per the "check the
+plan & continue" loop in `CLAUDE.md`, this is a natural restpoint — pausing here rather than
+continuing into Phase 2 unprompted.
 
 ---
 
@@ -170,7 +198,7 @@ values, only how they're stored and constructed.
 
 ### 2.1 — `scripts/new_file.py`
 
-The colour-role interview's Part A step 5 currently asks a binary "Single (base only) / 3-state
+The color-role interview's Part A step 5 currently asks a binary "Single (base only) / 3-state
 (base/hover/select)" menu per role. Replace with a **multi-select** prompt listing every
 `StateColorConfig::State` enum value (currently just `Hover`, `Select` — parse the enum the same
 way `all_color_manager_types()` parses `ColorManager::Type` today) plus an implicit "base only, no
@@ -399,3 +427,67 @@ entry in `docs/human documentation/src/Graphics/Components/_module.md` (mark res
 the gap it describes no longer exists) and the per-file Open questions entries on
 `ButtonTextComponent.md`, `ButtonIconComponent.md`, and `MenuDropdownComponent.md` that reference
 it.
+
+### 3.3 — Add `PresetBrowserConfig`'s missing `resizable` field
+
+**Source**: surfaced while distributing the Fourth Research Pass appendix (grilling session, 2026-07-04)
+across `docs/plugin-vision.md`, `docs/overviews/2026-07-04_future-architecture-snapshot.md`, and this
+plan — the one point in that pass that touches already-shipped code rather than a not-yet-built widget.
+
+Confirmed directly: `PresetBrowserConfig` (`src/Graphics/Configs/Units/PresetBrowserConfig.h`) has no
+`resizable` field/`isResizable()` getter at all — `conventions.md`'s "`resizes` flag" rule says every
+config carries this (with `StateColorConfig` the one documented exception), and `TuningConfig`
+(`src/Graphics/Configs/Units/TuningConfig.h`, the project's only other `Units/` config) already has it,
+confirming this is an isolated omission on `PresetBrowserConfig` specifically, not a systemic gap
+affecting every `Units/` config.
+
+**`PresetBrowserConfig.h`** — add the field, mirroring `TuningConfig`'s exact shape (trailing
+`bool resizes` ctor param, `resizable` field, `isResizable()` getter):
+
+```cpp
+// Before
+PresetBrowserConfig(ConfigKeys::ButtonIconType buttonIconKey, ConfigKeys::MenuDropdownType menuDropdownKey,
+                     int width, int verticalOffset)
+    : buttonIconKey(buttonIconKey), menuDropdownKey(menuDropdownKey),
+      width(width), verticalOffset(verticalOffset)
+{
+}
+...
+private:
+    ConfigKeys::ButtonIconType   buttonIconKey;
+    ConfigKeys::MenuDropdownType menuDropdownKey;
+    int width;
+    int verticalOffset;
+
+// After
+PresetBrowserConfig(ConfigKeys::ButtonIconType buttonIconKey, ConfigKeys::MenuDropdownType menuDropdownKey,
+                     int width, int verticalOffset, bool resizes)
+    : buttonIconKey(buttonIconKey), menuDropdownKey(menuDropdownKey),
+      width(width), verticalOffset(verticalOffset), resizable(resizes)
+{
+}
+...
+[[nodiscard]] bool isResizable() const { return resizable; }
+...
+private:
+    ConfigKeys::ButtonIconType   buttonIconKey;
+    ConfigKeys::MenuDropdownType menuDropdownKey;
+    int width;
+    int verticalOffset;
+    bool resizable;
+```
+
+Add the `@param resizes` line to both the class-level and constructor-level Doxygen blocks, matching
+`TuningConfig`'s wording ("Whether the unit rescales with its parent (true) or keeps a fixed shape
+(false).").
+
+**Call sites**: confirmed exactly two `PresetBrowserConfig(...)` constructions, both in
+`ConfigFactory.cpp` (lines 264 and 267) — add a trailing `bool` argument to each. No other
+construction sites exist (`PresetBrowserComponent.cpp`/`HeaderComponent.cpp` only ever call
+`getPresetBrowserConfig(key)`, never construct one directly).
+
+**Testing**: build only — this is a pure data-shape addition with no behavior change yet (nothing
+reads `isResizable()` anywhere, same as every other config's `resizable` flag today). Confirm the
+build succeeds with both call sites updated.
+
+---

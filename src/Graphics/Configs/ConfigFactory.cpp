@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     ConfigFactory.cpp
@@ -15,6 +15,7 @@
 ConfigFactory::ConfigFactory()
 {
     using namespace ConfigKeys;
+    using enum StateColorConfig::State;
 
     /*
         Config key & naming conventions (full version in ConfigKeys.h):
@@ -28,144 +29,144 @@ ConfigFactory::ConfigFactory()
     */
 
     stateColorConfigs.emplace(ControlBoxSliderHorizontal_Background,
-        StateColorConfig(ColorManager::Background_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(ControlBoxSliderHorizontal_Outline,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(ControlBoxSliderHorizontal_ValueDisplay,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
 
     stateColorConfigs.emplace(HarmonicBorderPanel_Background,
-        StateColorConfig(ColorManager::Background_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(HarmonicBorderPanel_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(HarmonicBorderPanel_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(HarmonicBorderPanel_Selected,
-        StateColorConfig(ColorManager::Selected, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(HarmonicBorderPanel_BackgroundHover,
-        StateColorConfig(ColorManager::Background_3, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_3));
 
     stateColorConfigs.emplace(HarmonicBoxSliderVertical_Background,
-        StateColorConfig(ColorManager::Background_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(HarmonicBoxSliderVertical_Outline,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(HarmonicBoxSliderVertical_ValueDisplay,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
 
     stateColorConfigs.emplace(HarmonicContentPanel_Background,
-        StateColorConfig(ColorManager::Background_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(HarmonicContentPanel_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_3, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(HarmonicContentPanel_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(HarmonicContentPanel_Selected,
-        StateColorConfig(ColorManager::Selected, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(HarmonicContentPanel_BackgroundHover,
-        StateColorConfig(ColorManager::Background_3, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_3));
 
     stateColorConfigs.emplace(HeaderButton_Background,
-        StateColorConfig(ColorManager::Text_header, ColorManager::Foreground_2, ColorManager::Color_1));
+        StateColorConfig(ColorManager::Text_header, { {Hover, ColorManager::Foreground_2}, {Select, ColorManager::Color_1} }));
     stateColorConfigs.emplace(HeaderButton_Outline,
-        StateColorConfig(ColorManager::Foreground_2, ColorManager::Color_1, ColorManager::Foreground_2));
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Color_1}, {Select, ColorManager::Foreground_2} }));
     stateColorConfigs.emplace(HeaderButton_Text,
-        StateColorConfig(ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::White));
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::White} }));
 
     stateColorConfigs.emplace(MainPanel_Background,
-        StateColorConfig(ColorManager::Background_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(MainPanel_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_1));
     stateColorConfigs.emplace(MainPanel_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(MainPanel_Selected,
-        StateColorConfig(ColorManager::Selected, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(MainPanel_BackgroundHover,
-        StateColorConfig(ColorManager::Background_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_2));
 
     stateColorConfigs.emplace(ModulationHeader_Text,
-        StateColorConfig(ColorManager::Text_header, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Text_header));
     stateColorConfigs.emplace(ModulationHeader_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_3, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(ModulationHeader_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
 
     stateColorConfigs.emplace(ModulationPanel_Background,
-        StateColorConfig(ColorManager::Background_3, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_3));
     stateColorConfigs.emplace(ModulationPanel_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_3, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(ModulationPanel_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(ModulationPanel_Selected,
-        StateColorConfig(ColorManager::Selected, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(ModulationPanel_BackgroundHover,
-        StateColorConfig(ColorManager::Background_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_2));
 
     stateColorConfigs.emplace(OscillatorHeader_Text,
-        StateColorConfig(ColorManager::Text_header, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Text_header));
     stateColorConfigs.emplace(OscillatorHeader_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(OscillatorHeader_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
 
     stateColorConfigs.emplace(OscillatorPanel_Background,
-        StateColorConfig(ColorManager::Background_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(OscillatorPanel_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(OscillatorPanel_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(OscillatorPanel_Selected,
-        StateColorConfig(ColorManager::Selected, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(OscillatorPanel_BackgroundHover,
-        StateColorConfig(ColorManager::Background_3, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_3));
 
     stateColorConfigs.emplace(PresetBrowserButtonIcon_Background,
-        StateColorConfig(ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected));
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(PresetBrowserButtonIcon_Outline,
-        StateColorConfig(ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::Foreground_2));
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
     stateColorConfigs.emplace(PresetBrowserButtonIcon_Icon,
-        StateColorConfig(ColorManager::Text_alt, ColorManager::Text_header, ColorManager::White));
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
 
     stateColorConfigs.emplace(PresetBrowserMenu_Background,
-        StateColorConfig(ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected));
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(PresetBrowserMenu_Outline,
-        StateColorConfig(ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::Foreground_2));
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
     stateColorConfigs.emplace(PresetBrowserMenu_Text,
-        StateColorConfig(ColorManager::Text_alt, ColorManager::Text_header, ColorManager::White));
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
 
     stateColorConfigs.emplace(PresetBrowserMenuDropdown_ListBackground,
-        StateColorConfig(ColorManager::Background_popup, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_popup));
     stateColorConfigs.emplace(PresetBrowserMenuDropdown_ListOutline,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
 
     stateColorConfigs.emplace(TabButton_Background,
-        StateColorConfig(ColorManager::Background_2, ColorManager::Background_3, ColorManager::Selected));
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(TabButton_Outline,
-        StateColorConfig(ColorManager::Foreground_2, ColorManager::Foreground_3, ColorManager::Foreground_2));
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
     stateColorConfigs.emplace(TabButton_Text,
-        StateColorConfig(ColorManager::Text_alt, ColorManager::Text_header, ColorManager::White));
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
 
     stateColorConfigs.emplace(TabPanel_Background,
-        StateColorConfig(ColorManager::Background_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(TabPanel_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(TabPanel_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(TabPanel_Selected,
-        StateColorConfig(ColorManager::Selected, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(TabPanel_BackgroundHover,
-        StateColorConfig(ColorManager::Background_3, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Background_3));
 
     stateColorConfigs.emplace(TuningComponent_Outline,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
 
     stateColorConfigs.emplace(TuningTextLabelDraggable_Background,
-        StateColorConfig(ColorManager::Textfield, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Textfield));
     stateColorConfigs.emplace(TuningTextLabelDraggable_Outline,
-        StateColorConfig(ColorManager::Foreground_2, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(TuningTextLabelDraggable_ValueDisplay,
-        StateColorConfig(ColorManager::Text_main, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Text_main));
 
     stateColorConfigs.emplace(TuningTextLabelStatic_Text,
-        StateColorConfig(ColorManager::Text_main, std::nullopt, std::nullopt));
+        StateColorConfig(ColorManager::Text_main));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,

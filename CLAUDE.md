@@ -133,6 +133,13 @@ JUCE 8 is included as a git submodule pinned at `lib/JUCE` (upstream: `juce-fram
 
 To update JUCE: `git submodule update --remote lib/JUCE`, then rebuild.
 
+**JUCE documentation — use the pinned submodule itself as the primary reference, not training memory.** The exact JUCE version this project builds against is already vendored locally, so it's more reliable than recalling API details from general training knowledge (which can lag or blend across JUCE versions):
+- **API reference**: every class/method in `lib/JUCE/modules/**/*.h` carries a Doxygen `/** */` block — read or grep the actual header before asserting how a JUCE class behaves, especially for anything non-obvious (threading rules, ownership, callback timing). This is the same source `docs.juce.com` is generated from, guaranteed version-matched since it's the literal pinned commit.
+- **Narrative/topic guides**: `lib/JUCE/docs/*.md` (e.g. `Accessibility.md`, `CMake API.md`, `JUCE Module Format.md`, `ARA.md`) cover cross-cutting topics the per-class headers don't.
+- **Real usage patterns**: `lib/JUCE/examples/` (Audio, GUI, DSP, Plugins, Utilities) are JUCE's own reference implementations — useful for "what's the idiomatic way to do X" questions.
+- **Full offline HTML API docs** can be generated locally via `lib/JUCE/docs/doxygen/Doxyfile` (requires Doxygen installed) if ever wanted for browsing outside an editor — not generated automatically; ask before running it, same as any other build-adjacent tool.
+- Fall back to `docs.juce.com`/the JUCE forum (via WebFetch/WebSearch) only for things the vendored copy genuinely doesn't cover — e.g. cross-version migration notes or community-reported edge cases.
+
 ### Git
 
 - Single remote: `origin`.

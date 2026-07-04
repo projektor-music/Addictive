@@ -79,6 +79,26 @@ Keep the class block's prose brief (what the config is for) above the duplicated
 
 **Standardized behavioral config fields.** When a behavioral concept applies to more than one component/config, it gets the same field name, getter shape, and semantics on every config it applies to — not reinvented per file. `resizable`/`isResizable()` above is the reference example: threaded identically through every rendered-element config, with `StateColorConfig` the one documented exception (and exceptions are expected to stay explicit and called out, not silent). This is *not* a claim that a standardized field must be literally universal forever — `resizable` itself may eventually pick up its own exceptions beyond `StateColorConfig` as the plugin grows. `textHeight`-style fields (driving the actual rendered font size used in a text-size calculation, not just a layout box) are the next concrete candidate for this treatment: several text-rendering configs currently disagree on whether/how a text-height-like field drives the font size actually painted (see `docs/human documentation/src/Graphics/Configs/Components/HeaderConfig.md` and `docs/human documentation/src/Graphics/Components/_module.md`'s hardcoded-font-height entries for the concrete inconsistencies this should eventually resolve).
 
+**Shared widget shape, not independent near-duplicates.** When two or more areas of the plugin
+independently need the same interaction/rendering shape — a live meter, a curve plot, a bipolar drag
+control — default to one shared `Component`/`Unit` with config-driven variants (the
+`BoxSliderVerticalComponent`/`BoxSliderHorizontalComponent` split is the existing precedent: same
+behavior, axis is the variant) rather than building a near-identical widget per consuming area. This
+keeps the component/config count from growing one-for-one with every feature that happens to want a
+similar-looking control. The bar for "same shape" is genuine behavioral equivalence, not superficial
+resemblance: `TextLabelStaticComponent` and `TextLabelDraggableComponent` look similar (both render
+text) but are correctly separate components because one is a read-only display and the other is an
+interactive drag gesture — a real behavioral difference, not a config variant. Axis
+(vertical/horizontal), spring-return-to-center, or which color roles are populated are variants;
+read-only vs. interactive, or fundamentally different input gestures, are not. Confirmed 2026-07-04
+while grilling the granular interface-component inventory (`docs/overviews/2026-07-04_future-architecture-snapshot.md`
+§1) — three independent findings in that pass (a shared curve-display primitive, a shared live-meter
+primitive, a shared bipolar-slider primitive) each resolved this same way, and `BoxSliderVertical`/
+`BoxSliderHorizontal` themselves were flagged as a candidate the *existing* codebase may not yet fully
+follow (see that doc's own note). Expect ambiguous cases at the boundary between "variant" and
+"genuinely different behavior" — judge each on its own, the same way the `TextLabelStatic`/
+`TextLabelDraggable` split already had to be judged.
+
 **Subclassing `PanelComponent`.** A subclass that overrides `resized()` must (1) lay its own children out starting at `getContentTop()` (header height + lower offset — the same threshold `updateChildVisibility()` uses), and (2) call `PanelComponent::resized()` **last**, after its children are positioned, so the base header layout + visibility pass see real bounds. Minimize/restore is authoritative over content visibility (`updateChildVisibility(true)`); routine resizes are passive and leave externally-hidden children alone. `OvertoneComponent` is the reference example.
 
 ---

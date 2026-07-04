@@ -10,50 +10,63 @@
 
 #pragma once
 
-#include <optional>
+#include <map>
 
 #include "Core/Managers/ColorManager.h"
 
 //==============================================================================
 
 /**
-    A named group of up to 3 colors describing one visual role (e.g. "a button's
-    background") across interaction states: base, hover, and selected/clicked.
+    A named group of colors describing one visual role (e.g. "a button's background") across
+    interaction states. base is mandatory and always present; any other state (Hover, Select, ...)
+    is optional per role and silently falls back to base when not set for that role — there is no
+    fallback chain between non-base states, so getHover() never falls back to getSelect() or
+    vice versa, only ever straight to base.
 
-    base is mandatory. hover/select are optional — when omitted, getHover()/getSelect()
-    fall back internally (select falls to hover falls to base), so every call site always
-    gets back a real, paintable ColorManager::Type without needing to check presence itself.
-    This is a visual-only fallback: omitting a state color never changes whether a
-    component tracks that interaction state, only what it paints when in it.
+    Adding a new interaction state to the project (a fourth possible value beyond Hover/Select) is
+    a two-step, additive change confined to this file: add the enum value to State, then add its
+    own get<State>() getter below (each getter is a one-line call to the private resolve()).
+    Existing roles are unaffected — a role that never defines the new state simply keeps
+    resolving it to base, with no change to its constructor call in ConfigFactory.cpp.
 
     Unlike other configs, StateColorConfig has no `resizable` field — it isn't a rendered
     element with its own bounds, just a color lookup.
 
     @param base   Color for the resting/default state. Always present.
-    @param hover  Color while hovered. std::nullopt falls back to base.
-    @param select Color while selected/clicked. std::nullopt falls back to hover, then base.
+    @param states Map of any other states this role defines a color for. States left out of the
+                  map resolve to base. Empty by default (single-state role).
 */
 class StateColorConfig
 {
 public:
+    enum class State
+    {
+        Hover,
+        Select,
+    };
+
     /**
         @param base   Color for the resting/default state. Always present.
-        @param hover  Color while hovered. std::nullopt falls back to base.
-        @param select Color while selected/clicked. std::nullopt falls back to hover, then base.
+        @param states Map of any other states this role defines a color for. States left out of
+                      the map resolve to base. Empty by default (single-state role).
     */
-    StateColorConfig(const ColorManager::Type base, const std::optional<ColorManager::Type> hover,
-                      const std::optional<ColorManager::Type> select)
-        : base(base), hover(hover), select(select)
+    explicit StateColorConfig(ColorManager::Type base, std::map<State, ColorManager::Type> states = {})
+        : base(base), states(std::move(states))
     {
     }
 
     [[nodiscard]] ColorManager::Type getBase()   const { return base; }
-    [[nodiscard]] ColorManager::Type getHover()  const { return hover.value_or(base); }
-    [[nodiscard]] ColorManager::Type getSelect() const { return select.value_or(getHover()); }
+    [[nodiscard]] ColorManager::Type getHover()  const { return resolve(State::Hover); }
+    [[nodiscard]] ColorManager::Type getSelect() const { return resolve(State::Select); }
 
 private:
+    [[nodiscard]] ColorManager::Type resolve(State state) const
+    {
+        const auto it = states.find(state);
+        return it != states.end() ? it->second : base;
+    }
+
     ColorManager::Type base;
-    std::optional<ColorManager::Type> hover;
-    std::optional<ColorManager::Type> select;
+    std::map<State, ColorManager::Type> states;
 };
 
