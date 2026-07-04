@@ -5,9 +5,9 @@ UI/config system covered in most of this file today, but audio-engine, DSP, seri
 any other cross-cutting rule, as that code gets built. `CLAUDE.md` covers *how we work together*;
 this file covers *the rules once a pattern is settled*, wherever in the codebase it applies.
 
-`docs/Plugin-vision.md` is the broader architectural vision/roadmap. A decision recorded there
+`docs/plugin-vision.md` is the broader architectural vision/roadmap. A decision recorded there
 graduates into this file once it's actually binding on code being written now, not just planned —
-most of `Plugin-vision.md` is still forward-looking (marked **OPEN** or simply not yet built), but
+most of `plugin-vision.md` is still forward-looking (marked **OPEN** or simply not yet built), but
 a few of its **LOCKED** rules already constrain code today; those are captured below.
 
 Claude should update this file automatically whenever a new convention is agreed on in
@@ -18,12 +18,12 @@ relevant heading below, or add a new heading if it doesn't fit an existing one.
 
 ## General engineering conventions
 
-Rules from `docs/Plugin-vision.md` that are already binding on code being written now, regardless
+Rules from `docs/plugin-vision.md` that are already binding on code being written now, regardless
 of which part of the plugin it's in (see that file for the full rationale), plus cross-cutting
 patterns identified from the codebase's own established precedent:
 
-- **Cross-platform from day one.** No direct Windows API calls anywhere, even though VST3-on-Windows is the only active development target right now — use JUCE's cross-platform alternatives for all file I/O, dialogs, threading, etc. (`Plugin-vision.md` §15).
-- **One source of truth for shared limits/constants.** A hardcoded limit or magic number that's meaningful in more than one place belongs in a single named constant, not duplicated across files — so changing it later propagates everywhere instead of requiring a multi-file hunt. `Plugin-vision.md` §12 names a future dedicated `Constants.h` for the large pre-allocation limits (8 oscillator slots, 32 modulator slots, 64 effect slots) once that system is built; the underlying principle already applies to any constant today.
+- **Cross-platform from day one.** No direct Windows API calls anywhere, even though VST3-on-Windows is the only active development target right now — use JUCE's cross-platform alternatives for all file I/O, dialogs, threading, etc. (`plugin-vision.md` §15).
+- **One source of truth for shared limits/constants.** A hardcoded limit or magic number that's meaningful in more than one place belongs in a single named constant, not duplicated across files — so changing it later propagates everywhere instead of requiring a multi-file hunt. `plugin-vision.md` §12 names a future dedicated `Constants.h` for the large pre-allocation limits (8 oscillator slots, 32 modulator slots, 64 effect slots) once that system is built; the underlying principle already applies to any constant today.
 - **Single owning collection per object type (the Manager/Factory pattern).** `ColorManager`, `FontManager`, and `ConfigFactory` all follow the same shape: one singleton owns the single canonical collection of every instance of one kind of object, addressable by a key/enum; everywhere else in the codebase holds only a reference or key to an entry in that collection, never its own copy. The point is to stop a category of object from sprawling into an ever-growing set of separately hardcoded instances scattered across many files — instead there is exactly one place that "roots" the whole category, and every consumer becomes a subscriber to one entry in it via a key, the same reference-not-object relationship documented for configs specifically in "Component and config architecture" below. This is treated as a deliberate, general design strategy for the codebase, not something scoped to Graphics/configs — it's expected to keep being applied as new categories of shared, hardcoded-per-site objects are identified (e.g. a proposed future `IconManager` collapsing per-call-site icon glyph literals the same way).
 
 ---
@@ -100,6 +100,30 @@ How the interface should behave, so interactions stay consistent as the plugin g
 **Configurable constants (planned — `TODO.txt`).** Values currently hard-coded as constants should become user-adjustable without recompiling, via a config file and/or an in-plugin menu: edit live in the plugin while debugging, then export a `.json` that ships with the release.
 
 **Logging (planned — `TODO.txt`).** A logging system tracks plugin activity and errors to aid debugging, especially inside a DAW. A small in-plugin window displays the log output and may double as a command input (e.g. for setting the configurable constants above).
+
+---
+
+## Documentation folder structure & naming (`docs/`, `docs_old/`)
+
+`docs/` holds only live, current documentation — anything superseded moves out via `git mv` to
+`docs_old/`, which mirrors `docs/`'s own subfolder layout (`docs_old/plans/`, `docs_old/overviews/`,
+`docs_old/clang tidy check/`) so a retired file lands in the same relative spot it left. This keeps
+`docs/` trustworthy to read at face value: if it's there, it's current. See `CLAUDE.md`'s "Plan &
+overview lifecycle" for exactly when a plan or overview makes that move.
+
+- **Folder names use spaces between words, never hyphens** — `human documentation/`,
+  `clang tidy check/`, not `human-documentation/`/`clang-tidy-check/`. Reads as a label rather than
+  a slug, and visually distinguishes a folder from a file at a glance.
+- **File names use hyphens between words, all lowercase** — `plugin-vision.md`, `conventions.md`,
+  and the free-form part of a dated filename (below). No spaces, no `PascalCase`, in a `docs/`
+  filename.
+- **Dated files** (one per planning/review session) follow `YYYY-MM-DD_short-hyphenated-name.md` —
+  an underscore separates the date from the name, hyphens separate words within the name itself,
+  e.g. `2026-07-04_state-color-config-refactor.md`.
+- **Exception: `docs/human documentation/`'s per-file docs mirror `src/`'s exact filenames**,
+  including their `PascalCase` (`HeaderComponent.md`, not `header-component.md`) — the doc's name
+  *is* the source file's name, by design (see `docs/human documentation/_process.md`), so it
+  follows the code-style casing rule instead of the lowercase-hyphenated rule above.
 
 ---
 

@@ -7,7 +7,7 @@
 - [`../Configs/Components/HeaderConfig.md`](../Configs/Components/HeaderConfig.md) — the config this component styles from.
 - [`docs/conventions.md`](../../../../conventions.md) → "Config data vs. component state" and "Parent/child data flow" — the mechanical spec for the push-down pattern and why `PanelComponent` reads `HeaderConfig::getHeight()` to size its header strip.
 - [`docs/glossary.md`](../../../../glossary.md) — **Key**, **Config** terms; `closeButtonKey`/`minimizeButtonKey`/`presetBrowserKey` all follow the optional-key-means-presence pattern.
-- [`docs/overview/2026-07-04_future-architecture-snapshot.md`](../../../../overview/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix backing the close/minimize migration noted below.
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix backing the close/minimize migration noted below.
 
 ## Role
 Renders a panel's title bar and hosts its optional close/minimize buttons and preset browser, driven entirely by `HeaderConfig` plus `floating`/state pushed in from the owning `PanelComponent`.
@@ -20,8 +20,8 @@ Renders a panel's title bar and hosts its optional close/minimize buttons and pr
 
 ## Open questions / friction with Plugin-vision
 
-- **Migrate close/minimize buttons from `ButtonTextComponent` to `ButtonIconComponent`** once icon assets for them exist, to match the rest of the header's icon-button-driven controls (randomize, manual, etc. per `docs/overview/2026-07-04_future-architecture-snapshot.md`'s header component list) instead of staying the pre-icon-system leftover.
-- **That migration should target the future `IconManager`, not a raw hardcoded glyph.** See the `IconManager` entry in `docs/overview/2026-07-04_future-architecture-snapshot.md` §2 — the plan is for icons to be resolved by key through a manager (which internally fetches from `FontManager`) rather than passed as a hardcoded `juce::String` codepoint at each construction site, the same scattered-values-to-single-manager pattern already applied to colors and fonts. Not yet studied as a concrete redesign; close/minimize migrating straight to a raw icon literal (skipping `IconManager`) would just recreate the same hardcoding problem one level later.
+- **Migrate close/minimize buttons from `ButtonTextComponent` to `ButtonIconComponent`** once icon assets for them exist, to match the rest of the header's icon-button-driven controls (randomize, manual, etc. per `docs/overviews/2026-07-04_future-architecture-snapshot.md`'s header component list) instead of staying the pre-icon-system leftover.
+- **That migration should target the future `IconManager`, not a raw hardcoded glyph.** See the `IconManager` entry in `docs/overviews/2026-07-04_future-architecture-snapshot.md` §2 — the plan is for icons to be resolved by key through a manager (which internally fetches from `FontManager`) rather than passed as a hardcoded `juce::String` codepoint at each construction site, the same scattered-values-to-single-manager pattern already applied to colors and fonts. Not yet studied as a concrete redesign; close/minimize migrating straight to a raw icon literal (skipping `IconManager`) would just recreate the same hardcoding problem one level later.
 
 ## Reference
 

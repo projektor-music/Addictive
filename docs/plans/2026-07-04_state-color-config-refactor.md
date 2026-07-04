@@ -207,7 +207,7 @@ this plan but a separate session). Both have a decision already made in the huma
 itself — this phase just spells out the mechanical steps. Unlike Phases 1–2, these don't touch
 `StateColorConfig`'s shape and can be implemented in any order relative to it. Every other item
 flagged during that documentation session needs a design decision first, or is explicitly deferred
-on purpose — those are recorded in `docs/overview/2026-07-04_future-architecture-snapshot.md`
+on purpose — those are recorded in `docs/overviews/2026-07-04_future-architecture-snapshot.md`
 instead of here.
 
 ### 3.1 — Remove `PresetBrowserComponent`'s unused `registry` field
@@ -217,7 +217,7 @@ instead of here.
 `PresetBrowserComponent` takes `ParameterRegistry* registry = nullptr`, stores it, and never reads
 it. Investigating why turned up that it was speculative groundwork for a future randomization
 system that hasn't been designed yet — now captured as its own "Randomization (OPEN)" subsection in
-`docs/Plugin-vision.md` §7. The decision made during grilling: delete the unused field/parameter
+`docs/plugin-vision.md` §7. The decision made during grilling: delete the unused field/parameter
 now, re-add it once randomization is actually designed (same posture the project already takes
 elsewhere — e.g. `resizable` flags that exist before their consuming logic does — but here the
 groundwork has no consuming logic anywhere yet and no near-term design, so it's not worth keeping).

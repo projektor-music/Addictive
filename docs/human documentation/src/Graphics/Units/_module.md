@@ -4,7 +4,7 @@
 - [`../_module.md`](../_module.md) — why `Units/` is a top-level sibling at all: composition (built from other Components/Units) vs. `Components/`'s primitives.
 - [`../Components/_module.md`](../Components/_module.md) — the "no settled pattern for drag-to-edit widgets" and Panel-inheritance-vs-composition tensions that Units sit downstream of.
 - [`PresetBrowserComponent.md`](PresetBrowserComponent.md), [`TuningComponent.md`](TuningComponent.md) — the two per-file docs for this subsystem.
-- [`docs/Plugin-vision.md`](../../../../Plugin-vision.md) §7 "Preset System" → "Randomization (OPEN)" — added during this documentation session; the undesigned future feature `PresetBrowserComponent`'s unused `registry` field is groundwork for.
+- [`docs/plugin-vision.md`](../../../../plugin-vision.md) §7 "Preset System" → "Randomization (OPEN)" — added during this documentation session; the undesigned future feature `PresetBrowserComponent`'s unused `registry` field is groundwork for.
 - [`docs/glossary.md`](../../../../glossary.md) — **Config**, **Key** terms.
 
 ## Role
@@ -18,7 +18,7 @@
 
 ## Open questions / friction with Plugin-vision
 
-- **`PresetBrowserComponent`'s `registry` field is unused speculative groundwork for an undesigned future feature — flagged for removal now, re-add once designed.** It takes `ParameterRegistry* registry = nullptr`, stored but never read (`TuningComponent`'s registry use is the contrasting case: mandatory, and immediately consumed). Investigating why surfaced that this was speculative groundwork for a **randomization system** with no existing design — see the new "Randomization (OPEN)" subsection added to `docs/Plugin-vision.md` §7 during this documentation session, capturing per-component randomization modes, parameter locks, and component-specific vocab (e.g. a global modulator header needing "reassign modulators" vs "randomize assignments" vs "load random presets" as distinct modes) that a `ParameterRegistry` pointer might eventually serve. **Decision (not yet executed as a code change)**: delete the unused field/parameter now rather than leave it as unconsumed groundwork, and re-add it once the randomization system is actually designed — tracked here as an issue, not fixed in this documentation session.
+- **`PresetBrowserComponent`'s `registry` field is unused speculative groundwork for an undesigned future feature — flagged for removal now, re-add once designed.** It takes `ParameterRegistry* registry = nullptr`, stored but never read (`TuningComponent`'s registry use is the contrasting case: mandatory, and immediately consumed). Investigating why surfaced that this was speculative groundwork for a **randomization system** with no existing design — see the new "Randomization (OPEN)" subsection added to `docs/plugin-vision.md` §7 during this documentation session, capturing per-component randomization modes, parameter locks, and component-specific vocab (e.g. a global modulator header needing "reassign modulators" vs "randomize assignments" vs "load random presets" as distinct modes) that a `ParameterRegistry` pointer might eventually serve. **Decision (not yet executed as a code change)**: delete the unused field/parameter now rather than leave it as unconsumed groundwork, and re-add it once the randomization system is actually designed — tracked here as an issue, not fixed in this documentation session.
 
 ## Reference
 

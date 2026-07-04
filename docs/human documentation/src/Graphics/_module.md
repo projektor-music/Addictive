@@ -3,8 +3,8 @@
 ## Related docs
 - [`docs/conventions.md`](../../../conventions.md) → "Component and config architecture" — the full mechanical spec of how the pattern this doc explains actually works today.
 - [`docs/conventions.md`](../../../conventions.md) → "General engineering conventions" → "Single owning collection per object type (the Manager/Factory pattern)" — the named, general form of the key/reference-tree fix described below; `ConfigFactory` is one instance of a pattern shared with `ColorManager`/`FontManager` and expected to keep recurring (e.g. a proposed future `IconManager`).
-- [`docs/Plugin-vision.md`](../../../Plugin-vision.md) §9 "Skin / Config System" and §10 "Command Syntax" — the future system this whole folder's shape was built to serve.
-- [`docs/Plugin-vision.md`](../../../Plugin-vision.md) "Dev priority stack" — where the Effects Patcher (see Open questions below) sits relative to everything else.
+- [`docs/plugin-vision.md`](../../../plugin-vision.md) §9 "Skin / Config System" and §10 "Command Syntax" — the future system this whole folder's shape was built to serve.
+- [`docs/plugin-vision.md`](../../../plugin-vision.md) "Dev priority stack" — where the Effects Patcher (see Open questions below) sits relative to everything else.
 - [`docs/glossary.md`](../../../glossary.md) — **Config**, **Key**, **ConfigFactory** terms.
 - Child module docs, one level deeper into each subsystem this file introduces: [`Components/_module.md`](Components/_module.md), [`Configs/_module.md`](Configs/_module.md), [`Units/_module.md`](Units/_module.md).
 

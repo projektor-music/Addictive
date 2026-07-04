@@ -6,7 +6,7 @@
 - [`../../Units/PresetBrowserComponent.md`](../../Units/PresetBrowserComponent.md) — the component this styles.
 - [`TuningConfig.md`](TuningConfig.md) — the sibling Unit config with a colour field of its own; this file is the purely-compositional contrasting case.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
-- [`docs/overview/2026-07-04_future-architecture-snapshot.md`](../../../../../overview/2026-07-04_future-architecture-snapshot.md) — the `IconManager` proposal; `PresetBrowserComponent.cpp` hardcodes its back/forward/menu icon glyphs as raw Phosphor codepoint literals (`0xE138`, `0xE13A`, `0xE2F0`), another concrete instance of the problem that idea would fix.
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../../overviews/2026-07-04_future-architecture-snapshot.md) — the `IconManager` proposal; `PresetBrowserComponent.cpp` hardcodes its back/forward/menu icon glyphs as raw Phosphor codepoint literals (`0xE138`, `0xE13A`, `0xE2F0`), another concrete instance of the problem that idea would fix.
 
 ## Role
 Style/layout data for `PresetBrowserComponent`: the shared icon-button key for its back/forward/menu buttons, the dropdown key for the preset-name menu, and how the whole unit wants to be sized by its host.

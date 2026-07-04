@@ -19,7 +19,7 @@ General constraints:
 - Stay focused on the question at hand, don't leap forward. If you are missing key information for a task, prompt me instead of making an assumption. Prefer the structured clarifying-question tool over guessing — this applies to small uncertainties mid-task, not just at the start of one. Getting a quick answer beats reverse-engineering my intent from context that isn't there.
 - When you ask a clarifying question, wait for my actual answer — never treat a timeout as a signal to proceed with the recommended/default option. I may just be reading slowly or thinking it through. If a question genuinely goes unanswered for a long time, it's fine to pause other work rather than silently picking an option for me.
 - For a genuinely large design decision or refactor plan, use the `grilling` skill (`/grill-me`) or `grill-with-docs` (same idea, streams the Q&A into a doc live) rather than a single round of questions — walk the decision tree one branch at a time.
-- I clear the context window manually and often (aiming to stay under ~120k tokens), so don't assume conversation history survives between asks. Treat the docs below — `CLAUDE.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/lessons.md`, `docs/structure.md`, `docs/Plugin-vision.md` — as the actual persistent memory of this project, not our chat history. Keep them current (see "Documentation maintenance" below) rather than relying on me having explained something earlier in the conversation.
+- I clear the context window manually and often (aiming to stay under ~120k tokens), so don't assume conversation history survives between asks. Treat the docs below — `CLAUDE.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/lessons.md`, `docs/structure.md`, `docs/plugin-vision.md` — as the actual persistent memory of this project, not our chat history. Keep them current (see "Documentation maintenance" below) rather than relying on me having explained something earlier in the conversation.
 - `docs_old/` holds superseded doc snapshots that have been moved out of `docs/`. Never read from or act on `docs_old/` content without asking me first — it can contain decisions that were later reversed, and using it unchecked risks "old doc poisoning" (confidently acting on a stale plan).
 - Once a task reaches a natural stopping point, bring the conversation to a close: a concise summary of what changed and what's next, not a prompt for more work or an open-ended offer to keep going. I clear context often and deliberately, so a clean stopping point is more useful than momentum-carrying prose.
 - When something worth flagging comes up but isn't worth derailing the current task for, prefer noting it inside whatever document is already open/being worked on (e.g. a plan's own trailing "Known issues" section — see `docs/glossary.md`'s `docs/plans/` entry) rather than opening or creating a separate file. Keeps context-window usage low: appending a line to a file already in context is cheaper than reading a new one in.
@@ -31,7 +31,7 @@ Keep these current automatically, without waiting to be asked — a stale doc is
 - **`docs/structure.md`** — update whenever a file or folder is added, moved, renamed, or deleted (already required by the "Project structure" section below).
 - **`docs/conventions.md`** — append a new convention here as soon as one is settled in conversation (a naming rule, an architecture pattern, a style decision) — under an existing heading if it fits, a new one if it doesn't.
 - **`docs/glossary.md`** — add a term whenever a new piece of project vocabulary gets defined or clarified, so it doesn't need re-explaining next time.
-- **`docs/Plugin-vision.md`** — don't edit casually, but *read* it when producing an implementation plan, to keep new work aligned with the overall architectural direction.
+- **`docs/plugin-vision.md`** — don't edit casually, but *read* it when producing an implementation plan, to keep new work aligned with the overall architectural direction.
 - **`docs/human documentation/`** — per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (i.e. `docs/human documentation/src/...`). This is a recurring process, not a one-off: see `docs/human documentation/_process.md` for the current template, sourcing method, and ordering rules — that file is the living reference, kept up to date as the process evolves; the grilling session that originated it is archived at `docs_old/plans/2026-07-04_human-documentation-system.md` (superseded once implemented). Update a file's mirrored doc in the same session whenever that file's *design reasoning* changes (not mechanical edits). Periodically spot-check whether an existing doc still matches the current design when you're already working in that area, and flag drift rather than silently trusting it.
 
 ### Planning sessions (most common)
@@ -73,7 +73,7 @@ When asked to continue an existing plan — including right after a context rese
 #### Flagging issues while implementing
 
 - **Something relevant to what comes right after this plan** (an out-of-scope bug, a loose end not worth derailing the current step for): append it to the active plan's own trailing "Known issues" section — keeps it attached to the context it was found in, and it gets folded into designing whatever plan comes next once this one is done.
-- **A long-term or architectural design consideration** (not urgent, but worth not losing): append it to whichever existing `docs/overview/` doc is the closest fit. If none fits and it's not obvious I'd want a new one created, ask before creating one — overviews are otherwise only created when I prompt for one (see below).
+- **A long-term or architectural design consideration** (not urgent, but worth not losing): append it to whichever existing `docs/overviews/` doc is the closest fit. If none fits and it's not obvious I'd want a new one created, ask before creating one — overviews are otherwise only created when I prompt for one (see below).
 
 #### Plan & overview lifecycle
 
@@ -81,7 +81,7 @@ When asked to continue an existing plan — including right after a context rese
 - **When I ask to add something to "the plan" without naming one, add it to the active plan** — don't create a new file unless I explicitly ask for a new plan.
 - **Cap: 1–2 plans in `docs/plans/` at a time.** A second may exist transiently (starting a new plan before the first wraps up), but don't let more than two accumulate.
 - **On finishing a plan**: move its file to the matching path under `docs_old/plans/` (same as the existing `docs_old/` convention). Its "Known issues" section is the first input to whatever plan comes next.
-- **Overviews are managed less strictly** — I move a stale one to `docs_old/overview/` manually, myself; don't do this automatically the way you do for a finished plan.
+- **Overviews are managed less strictly** — I move a stale one to `docs_old/overviews/` manually, myself; don't do this automatically the way you do for a finished plan.
 - **Plans and overviews are only created when I ask for one** — don't spawn either proactively, even if a task seems plan-shaped. (This is different from `lessons.md`/`conventions.md`/`glossary.md`/`structure.md`, which you keep current automatically per "Documentation maintenance" above.)
 
 Once the automated testing system exists (see `docs/plans/2026-07-04_testing-system.md`), a plan's checkboxes should fold testing in too — e.g. a step touching runtime behavior isn't checked off until its relevant test suite (unit tests, a null-testing case, a screenshot baseline) actually passes, not just when the code is written.
@@ -93,7 +93,7 @@ When I get stuck on a specific piece, I will paste the relevant code and describ
 
 ### Code reviews
 
-Occasionally I will ask you to review what I have written. Focus on correctness and consistency with the rest of the codebase. Flag bugs and anything that will break; check for style consistency and adherence to the conventions below. Save your findings as a dated `.md` file in [`docs/overview/`](docs/overview/), following the existing naming convention.
+Occasionally I will ask you to review what I have written. Focus on correctness and consistency with the rest of the codebase. Flag bugs and anything that will break; check for style consistency and adherence to the conventions below. Save your findings as a dated `.md` file in [`docs/overviews/`](docs/overviews/), following the existing naming convention.
 
 ---
 
@@ -101,7 +101,7 @@ Occasionally I will ask you to review what I have written. Focus on correctness 
 
 [`docs/conventions.md`](docs/conventions.md) is the single source of truth for every established convention across the **whole plugin** — UI/config architecture today, but equally the home for audio-engine, DSP, serialization, and any other cross-cutting coding conventions as that code gets built. It is not scoped to the Graphics/config system; read it before any nontrivial change anywhere in the codebase, and update it (per "Documentation maintenance" above) whenever a new convention is settled, regardless of which part of the plugin it comes from.
 
-[`docs/Plugin-vision.md`](docs/Plugin-vision.md) is the broader architectural vision/roadmap (signal chain, oscillator types, modulation systems, open questions) — it's where a decision *becomes* a convention. Once a rule from it is actually binding on code being written now (not just planned), it belongs in `conventions.md` too, not only in the vision doc.
+[`docs/plugin-vision.md`](docs/plugin-vision.md) is the broader architectural vision/roadmap (signal chain, oscillator types, modulation systems, open questions) — it's where a decision *becomes* a convention. Once a rule from it is actually binding on code being written now (not just planned), it belongs in `conventions.md` too, not only in the vision doc.
 
 Project-specific vocabulary (what a "key" means here, what "co-located" means for `StateColorType` sharing, etc.) lives in [`docs/glossary.md`](docs/glossary.md).
 
@@ -152,7 +152,7 @@ All scripts are Python 3 (`.py`) and live in [`scripts/`](scripts/). Run with `p
 | [`launch_host_debug.py`](scripts/launch_host_debug.py) | Builds `Addictive_VST3` (Debug) and opens JUCE AudioPluginHost with the plugin loaded for live testing. |
 | [`launch_standalone_debug.py`](scripts/launch_standalone_debug.py) | Builds `Addictive_Standalone` (Debug) and launches the standalone exe directly. |
 | [`build_release_vst3.py`](scripts/build_release_vst3.py) | Runs a Release CMake build of `Addictive_VST3` and reports the output path. |
-| [`check_warnings.py`](scripts/check_warnings.py) | Runs `clang-tidy` on C++ files changed since `main`, then calls `claude --print` to judge each warning and write a dated fix plan to `docs/fix-plans/`. Accepts `--since <ref>` (default: `main`). |
+| [`check_warnings.py`](scripts/check_warnings.py) | Runs `clang-tidy` on C++ files changed since `main`, then calls `claude --print` to judge each warning and write a dated fix plan to `docs/clang tidy check/`. Accepts `--since <ref>` (default: `main`). |
 
 ---
 
@@ -185,12 +185,12 @@ The project structure is documented in [`docs/structure.md`](docs/structure.md) 
 
 ```
 docs/
-  overview/       # Codebase snapshots and code review reports — updated after major sprints
+  overviews/       # Codebase snapshots and code review reports — updated after major sprints
   plans/          # Implementation plans from planning sessions — one file per session
 ```
 
 - Plans → `docs/plans/YYYY-MM-DD_short-name.md`
-- Overviews / reviews → `docs/overview/YYYY-MM-DD_description.md`
+- Overviews / reviews → `docs/overviews/YYYY-MM-DD_description.md`
 
 Lifecycle rules for both (which plan is "active," the 1–2 cap, moving a finished plan to
 `docs_old/plans/`, and the looser manual handling of overviews) are covered in "Planning sessions"

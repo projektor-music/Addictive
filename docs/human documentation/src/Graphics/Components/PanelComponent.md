@@ -7,7 +7,7 @@
 - [`../Configs/Components/PanelConfig.md`](../Configs/Components/PanelConfig.md) — the config this component styles from.
 - [`docs/conventions.md`](../../../../conventions.md) → "Config data vs. component state" — the mechanical spec for why `floating`/`minimized` live on the component, not `PanelConfig`, and how they push down to `HeaderComponent` via setters.
 - [`docs/conventions.md`](../../../../conventions.md) → "Subclassing `PanelComponent`" — the `getContentTop()` / call-`resized()`-last contract for subclasses.
-- [`docs/overview/2026-07-04_future-architecture-snapshot.md`](../../../../overview/2026-07-04_future-architecture-snapshot.md) — "`resizes` / `floating` / `detach` panel behavior system" entry now records the concrete `minimizeDirection` need surfaced below.
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../overviews/2026-07-04_future-architecture-snapshot.md) — "`resizes` / `floating` / `detach` panel behavior system" entry now records the concrete `minimizeDirection` need surfaced below.
 
 ## Role
 The base container widget for the plugin's panelled UI: draws background/outline, optionally owns a `HeaderComponent`, and gives subclasses (e.g. `OvertoneComponent`) a `getContentTop()` layout anchor plus minimize/floating/close behavior for free.
@@ -24,7 +24,7 @@ The base container widget for the plugin's panelled UI: draws background/outline
 
 - **`close()`'s "avoid the host's window chrome" branch may be obsolete.** Needs revisiting once it's confirmed which hosts actually require a native host window around the plugin editor — if none can be avoided, the `DocumentWindow`/standalone-quit special-casing in `close()` may be simplifiable to a plain `removeChildComponent` + delete path.
 - **`minimize()` and `resized()` currently assume a header exists, but are meant to tolerate headerless panels too.** This isn't leftover dead logic — it's driven by a decision that panel state fields (`floating`, `minimized`) may end up being driven from outside the panel itself (not only from the header's own close/minimize buttons), so a headerless panel still needs to support being minimized programmatically. The current code doesn't fully handle that case yet (see the in-code "Needs attention" comment on `minimize()`).
-- **`minimizeDirection` (or equivalent) is a confirmed, concrete gap, not speculative.** Today, minimizing always anchors to the header and shrinks height. `ModulationPanel` needs the opposite: collapse and snap to the bottom of its assigned space instead of leaving empty space below a header that stays in place. See the updated entry in `docs/overview/2026-07-04_future-architecture-snapshot.md`.
+- **`minimizeDirection` (or equivalent) is a confirmed, concrete gap, not speculative.** Today, minimizing always anchors to the header and shrinks height. `ModulationPanel` needs the opposite: collapse and snap to the bottom of its assigned space instead of leaving empty space below a header that stays in place. See the updated entry in `docs/overviews/2026-07-04_future-architecture-snapshot.md`.
 
 ## Reference
 

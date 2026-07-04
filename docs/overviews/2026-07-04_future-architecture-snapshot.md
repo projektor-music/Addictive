@@ -2,10 +2,10 @@
 
 **This is a snapshot in time, not a committed implementation plan.** It captures how the
 Addictive plugin's forward-looking architecture is currently understood, derived solely from
-`docs/Plugin-vision.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/structure.md`, and
+`docs/plugin-vision.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/structure.md`, and
 `TODO.txt` as they exist on 2026-07-04. Nothing here has been decided in a planning session; it is
 a synthesis pass over existing docs, produced to surface the shape of the problem before any of it
-is designed in detail. Where a point is directly stated in `Plugin-vision.md` (or another source
+is designed in detail. Where a point is directly stated in `plugin-vision.md` (or another source
 doc) that is noted; everything else is this document's own inference, flagged as such.
 
 Throughout, **[VISION]** marks something directly stated in a source doc, and **[INFERRED]** marks
@@ -18,7 +18,7 @@ specific claim it covers rather than the whole paragraph.
 
 Only two composite `Units/` (`PresetBrowserComponent`, `TuningComponent`) and eleven
 `Components/` exist today (see `docs/structure.md`). Everything below is new surface area implied
-by `Plugin-vision.md` and `TODO.txt`, organized by which part of the interface it belongs to.
+by `plugin-vision.md` and `TODO.txt`, organized by which part of the interface it belongs to.
 Each entry names the likely component family per the config-driven convention in
 `docs/conventions.md` (a component resolves a `const XxxConfig&` from `ConfigFactory` by key;
 composites live in `Units/`, low-level widgets in `Components/`).
@@ -165,7 +165,7 @@ the least settled of all:
   horizontal — a strong existing-component fit, not a new one.
 - **Overflow floating window** — **[VISION §6.5]** Clicking a full card when its full parameter
   set is needed opens a secondary floating window. **[INFERRED]** Depends on the planned
-  `PanelComponent` floating/detach behavior (`TODO.txt`, `docs/Plugin-vision.md` §16 priority 5) —
+  `PanelComponent` floating/detach behavior (`TODO.txt`, `docs/plugin-vision.md` §16 priority 5) —
   not a new component, but a consumer of the `floating`/`resizes` groundwork already threaded
   through every config today.
 
@@ -202,7 +202,7 @@ menu/editor to adjust values currently hardcoded in `Constants.h` at runtime, th
 `.json` for release. **[INFERRED]** Likely a `Units/` composite listing name/value pairs (reusing
 `TextLabelDraggableComponent` or a new plain numeric-entry field) inside a `PanelComponent`,
 possibly hosted inside the logging/command window (§1.2) rather than as its own tab, since
-`Plugin-vision.md` §10's command syntax (`config.get`, `config.Xxx = value`) already provides a
+`plugin-vision.md` §10's command syntax (`config.get`, `config.Xxx = value`) already provides a
 text-command path to the same data — the editor UI may be a convenience layer over that command
 system rather than a separate mechanism. **[INFERRED — not stated whether both will coexist.]**
 
@@ -274,7 +274,7 @@ Only two non-UI systems exist in `src/Core/` and `src/Generators/` today: `Color
   (sizes, padding, fonts, layout flags, icon sets), not just colors — a substantial widening of
   today's `GraphicsImporter` scope.
 - **IconManager** — **[DEV IDEA, captured 2026-07-04 during Graphics human-documentation grilling —
-  not in Plugin-vision.md]** `ButtonIconComponent` currently takes its icon as a raw `juce::String`
+  not in plugin-vision.md]** `ButtonIconComponent` currently takes its icon as a raw `juce::String`
   glyph literal (a Phosphor-font private-use-area codepoint, e.g.
   `juce::String::charToString((juce::juce_wchar) 0xE138)`) hardcoded at each construction site —
   the same "scattered raw values" shape that `ColorManager`/`FontManager`/`ConfigFactory` were each
@@ -349,13 +349,13 @@ Only two non-UI systems exist in `src/Core/` and `src/Generators/` today: `Color
 
 ## 3. How these systems interact with each other
 
-**[INFERRED throughout this section]** — `Plugin-vision.md` describes each system individually;
+**[INFERRED throughout this section]** — `plugin-vision.md` describes each system individually;
 the cross-system wiring below is this document's synthesis from the signal-chain diagram (§2), the
 config architecture (`conventions.md`), and the preset scope rule (§7).
 
 **Signal-chain data flow (audio-rate):**
 `Oscillator engines → Mixer Matrix engine → Output Mixer engine → Effects Patcher engine → DAW output`
-This is stated directly in `Plugin-vision.md` §2. Each stage's engine is a pure audio-processing
+This is stated directly in `plugin-vision.md` §2. Each stage's engine is a pure audio-processing
 unit; the corresponding tab UI (§1.3–§1.5) is a view onto that stage's parameters, not onto the
 next stage's — e.g. the OSC tab's routing strip visualizes (and can edit) *where* an oscillator
 feeds into the Mixer Matrix, but the routing decision itself is Mixer Matrix engine state, not OSC
@@ -395,7 +395,7 @@ engine state.
   Panel engine, collecting each one's state, rather than owning that state itself.
 - **Null testing** (§11) consumes the *same* preset format as its test-case input, so it depends on
   the Preset Serialization component existing and stable before it can be built — this ordering is
-  explicit in `Plugin-vision.md` §16's priority stack (serialization is priority 2, null testing is
+  explicit in `plugin-vision.md` §16's priority stack (serialization is priority 2, null testing is
   priority 3).
 
 **Config/skin system and the command window are two authoring surfaces over one config store:**
@@ -461,8 +461,8 @@ Addictive/
 ├── CLAUDE.md, CMakeLists.txt, .clang-tidy, .editorconfig, .gitmodules, ...   [EXISTS]
 │
 ├── docs/                                                                     [EXISTS]
-│   └── structure.md, lessons.md, Plugin-vision.md, conventions.md,
-│       glossary.md, plans/, overview/, clang-tidy-check/,
+│   └── structure.md, lessons.md, plugin-vision.md, conventions.md,
+│       glossary.md, plans/, overviews/, "clang tidy check/",
 │       "human documentation/"
 │
 ├── docs_old/                                                                 [EXISTS]
@@ -614,7 +614,7 @@ Addictive/
 **Notes on the tree above:**
 - Folder names under `[PROPOSED]` (`Mixer/`, `Effects/`, `Modulation/`, `Serialization/`,
   `Commands/`, `Oversampling/`, `Voices/`, `Patcher/`) are this document's own invention for
-  grouping — `Plugin-vision.md` never names folders, only systems. They follow the existing
+  grouping — `plugin-vision.md` never names folders, only systems. They follow the existing
   `Core/<Category>/<System>` and `Graphics/<Family>/<Component>` shapes already used by
   `Core/Managers/`, `Core/Parameters/`, `Core/Importers/`, and `Graphics/Components/` /
   `Graphics/Units/`, but should be treated as a starting suggestion, not a naming decision.
@@ -634,7 +634,7 @@ Addictive/
 
 Everything below was flagged in a per-file "Open questions / friction with Plugin-vision" section
 while writing `docs/human documentation/src/Graphics/`. Unlike §§1–4 above (forward synthesis from
-`Plugin-vision.md`), these are gaps or undecided patterns in *existing* code, surfaced by writing
+`plugin-vision.md`), these are gaps or undecided patterns in *existing* code, surfaced by writing
 its design-reasoning docs. Each needs a decision, a prototype, or research before it's plan-ready —
 the two items from that same session that already had a decision made are implemented as Phase 3 of
 `docs/plans/2026-07-04_state-color-config-refactor.md` instead of listed here.

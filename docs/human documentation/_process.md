@@ -96,7 +96,7 @@ up to a module doc, not restated here.
 
 ## Open questions / friction with Plugin-vision
 Anything about this file's current design that might need revisiting given a
-planned future system in `docs/Plugin-vision.md`. Empty/omitted if nothing
+planned future system in `docs/plugin-vision.md`. Empty/omitted if nothing
 applies.
 
 ## Reference
@@ -127,7 +127,7 @@ Pull from these when drafting a file's doc and when forming questions to ask:
   redefining it inline.
 - **`docs/lessons.md`** — non-obvious discoveries/decisions that may explain
   *why* a file looks the way it does.
-- **`docs/Plugin-vision.md`** — the forward-looking architecture doc. Read
+- **`docs/plugin-vision.md`** — the forward-looking architecture doc. Read
   deliberately, not just as a citation source: this process doubles as a
   design-review pass, so a file's current shape that looks like it'll
   conflict with a planned future system is worth surfacing under that file's
@@ -143,7 +143,7 @@ Per file, interactively:
 2. Ask targeted questions to fill the actual reasoning gaps — Claude wasn't
    present for the original design decisions, so inference alone isn't
    trustworthy for the "why."
-3. Cross-check against `docs/Plugin-vision.md` deliberately (see above) and
+3. Cross-check against `docs/plugin-vision.md` deliberately (see above) and
    surface any friction found as an "Open questions" entry rather than
    silently documenting the status quo.
 

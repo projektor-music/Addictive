@@ -12,7 +12,7 @@ graphics code. Also, we should be able to clearly isolate individual components 
 codebase as a whole for unit testing (more geared towards non UI stuff). If other testing methods
 are interesting to apply to this project exist those should be discussed too."* This plan answers
 all four parts of that: audio rendering regression, UI screenshot regression, isolated unit
-testing, and one more system worth adding (`pluginval`). It also folds in `docs/Plugin-vision.md`
+testing, and one more system worth adding (`pluginval`). It also folds in `docs/plugin-vision.md`
 §11 (Null Testing System) and §16's dev-priority slot 3 for it — that section already specifies
 most of the audio-regression system's shape; this plan makes it concrete and adds the three
 systems Plugin-vision doesn't cover.
@@ -33,7 +33,7 @@ inventing a new one.
   `ConfigFactory`, `Cordic`, parameter math, etc.) — TODO.txt's "isolate individual components...
   for unit testing" ask.
 - [ ] **1.2 — Null Testing System**: headless audio rendering against baseline WAVs — TODO.txt's
-  "rendering audio" ask, and `Plugin-vision.md` §11.
+  "rendering audio" ask, and `plugin-vision.md` §11.
 - [ ] **1.3 — UI screenshot regression**: headless component rendering + image diffing —
   TODO.txt's "rendering UI screenshots" ask.
 - [ ] **1.4 — `pluginval`**: third-party automated VST3/AU validator — not asked for by name, but
@@ -65,10 +65,10 @@ JUCE-native before reaching for a third-party library" pattern).
 
 ## 3. System 2 — Null Testing System (audio rendering regression)
 
-`Plugin-vision.md` §11 already specifies the test-case format and the core idea; this section
+`plugin-vision.md` §11 already specifies the test-case format and the core idea; this section
 makes the harness itself concrete.
 
-- [ ] **Blocked on preset serialization** (`Plugin-vision.md` §16 priority 2) for its real form —
+- [ ] **Blocked on preset serialization** (`plugin-vision.md` §16 priority 2) for its real form —
   the JSON test case (`{preset, tests: [{note, duration, baseline}]}`) *is* a preset reference,
   and there's no preset system yet. Two options, pick one before starting:
   - [ ] (a) Build a minimal placeholder preset format now (just enough state to reconstruct an
@@ -92,12 +92,12 @@ makes the harness itself concrete.
 - [ ] Baselines live in a new top-level `tests/audio/` folder: one `.json` test case +
   one or more baseline `.wav` files per case. Keep this outside `src/`/`res/` — it's test fixture
   data, not shipped with the plugin.
-- [ ] `Plugin-vision.md` §18's demo scope already names the first real target: "batch runner
+- [ ] `plugin-vision.md` §18's demo scope already names the first real target: "batch runner
   against at least two test cases for the `OvertoneGenerator`" — a good literal first milestone.
 
 ## 4. System 3 — UI screenshot regression testing
 
-Nothing in `Plugin-vision.md` covers this yet; it's purely from TODO.txt. The project's
+Nothing in `plugin-vision.md` covers this yet; it's purely from TODO.txt. The project's
 config-driven UI architecture makes this unusually easy: every `Components/`/`Units/` widget is
 built from exactly one `ConfigKeys::XxxType` key, so a full visual regression suite can be
 generated mechanically rather than hand-written per widget.
@@ -159,7 +159,7 @@ One pattern, reused four times — same shape as `scripts/check_warnings.py`:
    and calls `claude --print --allowedTools Write` (passed via stdin, not argv — the same
    Windows command-line-length lesson `check_warnings.py` already hit).
 3. Claude triages the results and writes a dated report — new folder `docs/test-results/` (sibling
-   to `docs/clang-tidy-check/`, not reusing that folder since it's a different report category),
+   to `docs/clang tidy check/`, not reusing that folder since it's a different report category),
    e.g. `docs/test-results/2026-07-10_null-test-results.md`.
 4. Exit code from the wrapper script reflects whether the *raw* tool found failures (for CI/manual
    use without invoking Claude at all) — the Claude step is a triage/summary layer on top, not a
@@ -208,7 +208,7 @@ everything under `src/` into one `Addictive` plugin target — there's no separa
 ## 9. What comes after this
 
 **Next big feature sprint after this testing system: the console & command window system**
-(`Plugin-vision.md` §10, §16 priority 1 — logging + command window, top of the dev priority
+(`plugin-vision.md` §10, §16 priority 1 — logging + command window, top of the dev priority
 stack). Noting it here now so it isn't lost: once the testing system above exists, the console/
 command system should get test coverage baked in from the start (unit tests for the command
 parser, screenshot baselines for the new `TerminalTextDisplay`/`TypableTextField`/`MenuFolder`

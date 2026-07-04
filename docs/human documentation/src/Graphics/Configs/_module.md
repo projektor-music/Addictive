@@ -6,7 +6,7 @@
 - [`../Components/_module.md`](../Components/_module.md) — the consuming side: every component resolves its own config by key in its own constructor.
 - [`ConfigFactory.md`](ConfigFactory.md), [`ConfigKeys.md`](ConfigKeys.md), [`Shared/StateColorConfig.md`](Shared/StateColorConfig.md) — the per-file docs for this subsystem's three infrastructure files.
 - [`docs/conventions.md`](../../../../conventions.md) → "Component and config architecture" — the full mechanical spec (config immutability, `ConfigFactory` singleton ownership, folder layout, the nine key-naming rules) this file does not repeat.
-- [`docs/Plugin-vision.md`](../../../../Plugin-vision.md) §9 "Skin / Config System" and §10 "Command Syntax" — the reason `ConfigFactory` carries setters today even though nothing calls them yet (see Open questions).
+- [`docs/plugin-vision.md`](../../../../plugin-vision.md) §9 "Skin / Config System" and §10 "Command Syntax" — the reason `ConfigFactory` carries setters today even though nothing calls them yet (see Open questions).
 - [`docs/glossary.md`](../../../../glossary.md) — **Config**, **Key**, **ConfigFactory**, **StateColorConfig**, **Co-located (owners)** terms.
 
 ## Role
@@ -23,7 +23,7 @@
 ## Open questions / friction with Plugin-vision
 
 - **No decided mechanism for turning a single-field command edit into a whole-config-replacing setter call.** Every `ConfigFactory::setXxxConfig(key, const XxxConfig&)` replaces the *entire* stored config for that key — there's no per-field setter. Plugin-vision §10's command syntax edits one field at a time (`config.HeaderConfig.backgroundColor = ...`). How a parsed single-field edit becomes a call to a whole-object setter (read current config, copy-construct a new one with one field changed, call the setter?) is unresolved — confirmed as genuinely open, not a settled plan, as of this documentation session.
-- **`ConfigFactory` currently vends configs by enum key only, not by string name** — already an explicit implementation note in `docs/Plugin-vision.md` §10: a string→config-name registry needs to be added to support the command parser typing `config.HeaderConfig...` as text.
+- **`ConfigFactory` currently vends configs by enum key only, not by string name** — already an explicit implementation note in `docs/plugin-vision.md` §10: a string→config-name registry needs to be added to support the command parser typing `config.HeaderConfig...` as text.
 
 ## Reference
 

@@ -6,7 +6,7 @@
 - [`_module.md`](_module.md) — shared open questions that apply here too: the hover-state/live-repaint gap, and the hardcoded font-height gap.
 - [`HeaderComponent.md`](HeaderComponent.md) — the header's close/minimize buttons are planned to migrate from `ButtonTextComponent` to this component.
 - [`../Configs/Components/ButtonIconConfig.md`](../Configs/Components/ButtonIconConfig.md) — the config this component styles from.
-- [`docs/overview/2026-07-04_future-architecture-snapshot.md`](../../../../overview/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix for this component's icon glyph currently being a hardcoded literal at each construction site.
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix for this component's icon glyph currently being a hardcoded literal at each construction site.
 
 ## Role
 A clickable icon button with hover/pressed color states, styled by `ButtonIconConfig` and given its icon glyph as per-instance content — the icon counterpart to `ButtonTextComponent`.
@@ -17,7 +17,7 @@ A clickable icon button with hover/pressed color states, styled by `ButtonIconCo
 
 **Icon is `juce::String`, not `std::string`, because it must hold a wide codepoint.** The icon is a single glyph from the `FontManager::Icon` (Phosphor) typeface's private-use-area codepoints (e.g. `juce::String::charToString((juce::juce_wchar) 0xE138)`) — not narrow text, so it needs `juce::String`'s wide-character support, unlike `ButtonTextComponent::label`, which is ordinary ASCII text and stays `std::string`.
 
-**The icon glyph is a hardcoded literal per call site today — an identified, not-yet-executed redesign target.** Every construction site passes its own raw codepoint literal directly. See the `IconManager` proposal in `docs/overview/2026-07-04_future-architecture-snapshot.md` for the planned fix: resolving icons by a named key through a manager (which internally calls `FontManager`) instead, the same scattered-values-to-single-manager pattern already applied to colors (`ColorManager`) and fonts (`FontManager`) themselves.
+**The icon glyph is a hardcoded literal per call site today — an identified, not-yet-executed redesign target.** Every construction site passes its own raw codepoint literal directly. See the `IconManager` proposal in `docs/overviews/2026-07-04_future-architecture-snapshot.md` for the planned fix: resolving icons by a named key through a manager (which internally calls `FontManager`) instead, the same scattered-values-to-single-manager pattern already applied to colors (`ColorManager`) and fonts (`FontManager`) themselves.
 
 ## Open questions / friction with Plugin-vision
 
