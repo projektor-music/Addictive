@@ -12,10 +12,11 @@
 #include "HeaderComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
-HeaderComponent::HeaderComponent(ConfigKeys::HeaderType key)
+HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     : config(ConfigFactory::getInstance().getHeaderConfig(key))
 {
     if (config.hasCloseButton())
@@ -30,6 +31,11 @@ HeaderComponent::HeaderComponent(ConfigKeys::HeaderType key)
         addAndMakeVisible(minimizeButton.get());
         minimizeButton->onClick = [this]() { if (onMinimize) onMinimize(); };
     }
+    if (config.hasPresetBrowser())
+    {
+        presetBrowser = std::make_unique<PresetBrowserComponent>(config.getPresetBrowserKey());
+        addAndMakeVisible(presetBrowser.get());
+    }
 }
 
 HeaderComponent::~HeaderComponent()
@@ -38,18 +44,12 @@ HeaderComponent::~HeaderComponent()
 
 int HeaderComponent::getHeaderHeight() const
 {
-    return config.getTextOffset() + config.getTextHeight() + lowerOffset;
+    return config.getHeight();
 }
 
-void HeaderComponent::setFloating(bool shouldFloat)
+void HeaderComponent::setFloating(const bool shouldFloat)
 {
     floating = shouldFloat;
-    repaint();
-}
-
-void HeaderComponent::setOutline(bool shouldHaveOutline)
-{
-    outline = shouldHaveOutline;
     repaint();
 }
 
@@ -61,53 +61,76 @@ void HeaderComponent::paint (juce::Graphics& g)
     else {
         g.setFont(FontManager::getInstance().get(FontManager::Header).withHeight(getHeaderHeight()));
     }
-    float textWidth = juce::TextLayout::getStringWidth(g.getCurrentFont(), config.getName());
-    int textTotal = textWidth + config.getTextOffset();
-    int lowerY = getHeaderHeight();
-    int barrierX = textTotal + 5;
-    if (!outline) {
-        g.drawLine(0, 0, getWidth(), 0, 2);
-    }
+
+    const float textWidth = juce::TextLayout::getStringWidth(g.getCurrentFont(), config.getName());
+    const int textTotal = textWidth + config.getTextOffset();
+    const int lowerY = getHeight() - 1;
+    const int barrierX = textTotal + 5;
+
+    //Draw outline
+    const auto& outlineMain = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineMainKey());
+    g.setColour(ColorManager::getInstance().get(outlineMain.getBase()));
+    g.drawLine(0, 0, getWidth(), 0, 2);
     g.drawLine(0, lowerY, getWidth(), lowerY, 2); // draw the lower line
-    g.drawLine(barrierX, 0, barrierX, getHeaderHeight() + 2, 2); //Draw the barrier
+    g.drawLine(barrierX, 0, barrierX, getHeight(), 2); //Draw the barrier
+
     if (floating)
     {
-        drawHeaderBarsFloating(g, barrierX + 1, getWidth(), lowerY - 1);
+        drawHeaderBarsFloating(g, barrierX + 1, getWidth(), lowerY - 2);
     }
     else {
-        if (config.hasMinimizeButton()) {
-            drawHeaderBars(g, barrierX + 1, 1, getWidth() - ((getHeaderHeight() + 2) * 2), lowerY - 1);
-        }
-        else {
-            if (config.hasCloseButton()) {
-                drawHeaderBars(g, barrierX + 1, 1, getWidth() - (getHeaderHeight() + 2), lowerY - 1);
-            }
-            else {
-                drawHeaderBars(g, barrierX + 1, 1, getWidth() - 1, lowerY - 1);
-            }
-        }
+        const int reserved = rightReservedWidth();
+        const int barsWidth = reserved > 0 ? getWidth() - reserved : getWidth() - 1;
+        drawHeaderBars(g, barrierX + 1, 1, barsWidth, lowerY - 2);
     }
 
-    g.setColour(ColorManager::getInstance().get(config.getHeader()));
+    const auto& text = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
+    g.setColour(ColorManager::getInstance().get(text.getBase()));
     g.drawText(config.getName(), juce::Rectangle(config.getTextOffset(), 0, textTotal + 2, config.getTextHeight()),
         juce::Justification::topLeft, false);
 }
 
 void HeaderComponent::resized()
 {
-    int sz = getHeaderHeight();
+    const int sz = getHeaderHeight();
+    int x = getWidth();
     if (config.hasCloseButton())
-        closeButton->setBounds(getWidth() - sz, 0, sz, sz);
+    {
+        x -= sz;
+        closeButton->setBounds(x, 0, sz, sz);
+    }
     if (config.hasMinimizeButton())
-        minimizeButton->setBounds(getWidth() - (config.hasCloseButton() ? sz * 2 : sz), 0, sz, sz);
+    {
+        x -= sz;
+        minimizeButton->setBounds(x, 0, sz, sz);
+    }
+    if (config.hasPresetBrowser())
+    {
+        const auto& presetConfig = ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey());
+        x -= presetConfig.getWidth();
+        juce::Rectangle<int> area(x, 0, presetConfig.getWidth(), sz);
+        area.reduce(0, presetConfig.getVerticalOffset());
+        presetBrowser->setBounds(area);
+    }
 }
 
-void HeaderComponent::drawHeaderBars(juce::Graphics& g, int x, int y, int width, int height)
+int HeaderComponent::rightReservedWidth() const
 {
-    const float lineThickness = 1.0f;
-    juce::Colour highlight = ColorManager::getInstance().get(config.getOutlineAccent());
+    const int sz = getHeaderHeight();
+    int width = 0;
+    if (config.hasCloseButton())    width += sz + 2;
+    if (config.hasMinimizeButton()) width += sz + 2;
+    if (config.hasPresetBrowser())
+        width += ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey()).getWidth() + 2;
+    return width;
+}
 
-    juce::ColourGradient grad(highlight.withAlpha(0.3f), x, y,
+void HeaderComponent::drawHeaderBars(juce::Graphics& g, const int x, const int y, const int width, const int height) const
+{
+    const auto& outlineAccent = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineAccentKey());
+    const juce::Colour highlight = ColorManager::getInstance().get(outlineAccent.getBase());
+
+    const juce::ColourGradient grad(highlight.withAlpha(0.3f), x, y,
         highlight.withAlpha(0.05f), x, y + height, false);
 
     g.setGradientFill(grad);
@@ -117,8 +140,9 @@ void HeaderComponent::drawHeaderBars(juce::Graphics& g, int x, int y, int width,
 
     for (int i = 0; i < 5; ++i)
     {
-        float yOffset = y + (height / 6.0f) * (i + 1);
-        float opacity = 0.25f + 0.15f * std::sin(i * 0.8f);
+        constexpr float lineThickness = 1.0f;
+        const float yOffset = y + (height / 6.0f) * (i + 1);
+        const float opacity = 0.25f + 0.15f * std::sin(i * 0.8f);
 
         g.setOpacity(opacity);
         g.drawLine(x + 2.0f, yOffset, x + width - 2.0f, yOffset, lineThickness);
@@ -130,24 +154,14 @@ void HeaderComponent::drawHeaderBars(juce::Graphics& g, int x, int y, int width,
     g.fillRect(juce::Rectangle<float>(x + width - 3.0f, y, 3.0f, height)); // right edge glow
 }
 
-void HeaderComponent::drawHeaderBarsFloating(juce::Graphics& g, int x, int width, int height)
+void HeaderComponent::drawHeaderBarsFloating(juce::Graphics& g, const int x, const int width, const int height) const
 {
+    const int reserved = rightReservedWidth();
+    const int barsRight = reserved > 0 ? width - reserved : width - 1;
     for (int i = 1; i < height; i++)
     {
         if (i % 4 == 0) {
-            if (config.hasMinimizeButton())
-            {
-                g.drawLine(x, i, width - ((height + 2) * 2), i, 1); //Accent Line
-            }
-            else {
-                if (config.hasCloseButton())
-                {
-                    g.drawLine(x, i, width - (height + 2), i, 1); //Accent Line
-                }
-                else {
-                    g.drawLine(x, i, width - 1, i, 1); //Accent Line
-                }
-             }
+            g.drawLine(x, i, barsRight, i, 1); //Accent Line
         }
     }
 }

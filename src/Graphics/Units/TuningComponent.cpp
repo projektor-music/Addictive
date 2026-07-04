@@ -12,6 +12,7 @@
 #include "TuningComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -52,7 +53,8 @@ TuningComponent::~TuningComponent()
 
 void TuningComponent::paint (juce::Graphics& g)
 {
-    g.setColour(ColorManager::getInstance().get(config.getOutline()));
+    const auto& outline = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
+    g.setColour(ColorManager::getInstance().get(outline.getBase()));
     g.drawRect(getLocalBounds());
 }
 

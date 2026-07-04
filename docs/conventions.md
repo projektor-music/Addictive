@@ -1,0 +1,113 @@
+# Addictive — Project Conventions
+
+Single source of truth for established conventions across the **whole plugin** — not just the
+UI/config system covered in most of this file today, but audio-engine, DSP, serialization, and
+any other cross-cutting rule, as that code gets built. `CLAUDE.md` covers *how we work together*;
+this file covers *the rules once a pattern is settled*, wherever in the codebase it applies.
+
+`docs/Plugin-vision.md` is the broader architectural vision/roadmap. A decision recorded there
+graduates into this file once it's actually binding on code being written now, not just planned —
+most of `Plugin-vision.md` is still forward-looking (marked **OPEN** or simply not yet built), but
+a few of its **LOCKED** rules already constrain code today; those are captured below.
+
+Claude should update this file automatically whenever a new convention is agreed on in
+conversation (see `CLAUDE.md`'s "Documentation maintenance" section) — append it under the
+relevant heading below, or add a new heading if it doesn't fit an existing one.
+
+---
+
+## General engineering conventions
+
+Rules from `docs/Plugin-vision.md` that are already binding on code being written now, regardless
+of which part of the plugin it's in (see that file for the full rationale), plus cross-cutting
+patterns identified from the codebase's own established precedent:
+
+- **Cross-platform from day one.** No direct Windows API calls anywhere, even though VST3-on-Windows is the only active development target right now — use JUCE's cross-platform alternatives for all file I/O, dialogs, threading, etc. (`Plugin-vision.md` §15).
+- **One source of truth for shared limits/constants.** A hardcoded limit or magic number that's meaningful in more than one place belongs in a single named constant, not duplicated across files — so changing it later propagates everywhere instead of requiring a multi-file hunt. `Plugin-vision.md` §12 names a future dedicated `Constants.h` for the large pre-allocation limits (8 oscillator slots, 32 modulator slots, 64 effect slots) once that system is built; the underlying principle already applies to any constant today.
+- **Single owning collection per object type (the Manager/Factory pattern).** `ColorManager`, `FontManager`, and `ConfigFactory` all follow the same shape: one singleton owns the single canonical collection of every instance of one kind of object, addressable by a key/enum; everywhere else in the codebase holds only a reference or key to an entry in that collection, never its own copy. The point is to stop a category of object from sprawling into an ever-growing set of separately hardcoded instances scattered across many files — instead there is exactly one place that "roots" the whole category, and every consumer becomes a subscriber to one entry in it via a key, the same reference-not-object relationship documented for configs specifically in "Component and config architecture" below. This is treated as a deliberate, general design strategy for the codebase, not something scoped to Graphics/configs — it's expected to keep being applied as new categories of shared, hardcoded-per-site objects are identified (e.g. a proposed future `IconManager` collapsing per-call-site icon glyph literals the same way).
+
+---
+
+## Component and config architecture
+
+**This is the project-wide pattern for all custom graphical elements.** Every widget under `src/Graphics/` — and every plugin-specific UI built on them (e.g. under `src/Generators/`) — is driven by a config object. As the plugin grows we are deliberately building a reusable graphics library on top of JUCE, and each new element ships with its own config. Do **not** add ad-hoc style/layout arguments to a component's constructor; that data belongs in its config.
+
+**What a config is.** A config is a value object carrying all visual style and layout data for one component. Each component is constructed from a single **key** (a `ConfigKeys::XxxType` enumerator); in its constructor it resolves its config from the `ConfigFactory` (`config(ConfigFactory::getInstance().getXxxConfig(key))`) and holds that `const XxxConfig&` reference for its lifetime. Per-instance content (a label string, a bound `parameter&`) stays a separate ctor argument. This keeps every construction site to a key plus any content, and lets new style fields be added later without breaking callers.
+
+**Config data vs. component state.** A config is immutable, shared data: one instance is held by reference (eventually by every component built from the same key), so a config value is identical for all of them. A component may still hold its own fields — but *only* for **runtime state that changes independently of the config**, i.e. values the user or program can flip per instance after construction. `PanelComponent::floating` is the canonical example: whether a panel floats depends on the user choosing to float *that* window, not on a plugin-wide style value, so it lives on the component, not in `PanelConfig`. `minimized` is the same. Rule of thumb: if two components sharing one config reference must be able to differ in a value, it is state and belongs on the component; if they always share it, it is style and belongs in the config. When such state needs to be rendered by a child component, the owning component is the single source of truth and **pushes it down via a setter** (`PanelComponent::setFloating` → `HeaderComponent::setFloating`) rather than duplicating it in the child's config. A header's own top edge is the exception: it is an unconditional visual (always drawn in `HeaderComponent::paint()`), not state pushed down from the panel — the panel's outline and the header's top edge are independent, so there is no `setOutline` to keep in sync.
+
+**Ownership — `ConfigFactory`.** Configs are constructed once and vended by the `ConfigFactory` singleton (same `getInstance()` pattern as `ColorManager`/`FontManager`), retrieved by a descriptive style key. Exactly one instance of each config lives in memory; every component that needs it holds that same instance by reference. Editing a config's values in place and calling `repaint()` on the editor restyles the whole UI live — this is the foundation for the future skin system.
+
+**Hierarchy — child configs via keys.** A config holds its children's **keys**, not embedded config objects — this is what lets editing one config in place restyle the whole tree (an embedded copy would go stale). `PanelConfig` holds an `std::optional<ConfigKeys::HeaderType>`: presence means "render this sub-component", `std::nullopt` means "don't". The data itself encodes the intent, so there is no separate `bool hasHeader` flag. The parent component reads the key (`config.getHeaderKey()`) and passes it straight to the child's constructor, which resolves its own config. Keys live in `ConfigKeys.h` (not `ConfigFactory.h`) so configs can reference key types without a circular include against the factory.
+
+**Parent/child data flow.** A parent may need its child's style as input to its own layout. `PanelComponent` reads the header's `getTextOffset()` + `getTextHeight()` to compute its header strip height before the `HeaderComponent` draws itself. Since the panel holds only the header *key*, it resolves the `HeaderConfig` from the factory (`ConfigFactory::getInstance().getHeaderConfig(config.getHeaderKey())`) — see `PanelComponent::headerStripHeight()`. Guard every such access with `hasHeader()` before calling `getHeaderKey()`; the latter dereferences the optional and is undefined behavior when empty.
+
+**Bool convention.** Field is the bare noun (`floating`, `outline`, `close`); getter is `is/has{Name}()` (`isFloating()`, `hasOutline()`, `hasClose()`). This keeps members and member functions visually distinct — see `docs/lessons.md`.
+
+**Lifetime rule.** A component holds `const XxxConfig&`, so the config must outlive it. The `ConfigFactory` singleton owns every vended config and outlives all components, so anything resolved from a key is safe — and because every component now resolves its own config from a key, no component (nor `PluginEditor`, nor `HarmonicEditor`) holds a config by value any more. A component needing a panel/slider/etc. that used to be a local config simply gets its own `ConfigKeys` entry and `ConfigFactory` map row (e.g. `HarmonicBorderPanel`, `HarmonicContentPanel`).
+
+**Folder layout.** `ConfigFactory` lives in the `src/Graphics/Configs/` root. Every other config lives in a subfolder mirroring the element it styles: `Configs/Components/` for `Graphics/Components/` widgets, `Configs/Units/` for `Graphics/Units/` composites. A config's include path is therefore e.g. `"Graphics/Configs/Components/PanelConfig.h"`. `Configs/Shared/` holds configs that don't belong to one component — e.g. `StateColorConfig`, referenced by key from many unrelated configs — so it doesn't mirror a `Graphics/Components/` or `Graphics/Units/` folder the way the other two subfolders do.
+
+**Config key & naming conventions.** These keep the `ConfigFactory` enums/maps/keys consistent (the canonical copy is mirrored as a comment above the first enum in `ConfigKeys.h` and the first `emplace` in `ConfigFactory.cpp`; reference it whenever touching the system):
+
+1. **Enums (and their maps) are declared in alphabetical order**, mirroring the alphabetical file order of the components in `Graphics/Components`.
+2. **Component classes/filenames end in `Component`, named primary-function-first then lesser**, so relatives group together: `TextLabelStaticComponent`, `TextLabelDraggableComponent`, `BoxSliderVerticalComponent`, `BoxSliderHorizontalComponent`, `ViewportHorizontalComponent`.
+3. **A component's related objects share its name** — the config is the component name with `Config` in place of `Component` (`TextLabelStaticConfig`), and so is its map in `ConfigFactory`.
+4. **Keys are grouped by the element they configure**, the group sorted alphabetically within its map and kept together, the **general key first and more specific keys after**. An **underscore** marks a key for one specific parameter/element, e.g. `TuningTextLabelDraggable`, `TuningTextLabelDraggable_CoarsePitch`, `TuningTextLabelDraggable_Octave`.
+5. **When one general config isn't enough** and a component needs several for different targets, append the distinguishing style to the name (no underscore), e.g. `TuningTextLabelDraggableBold`, `TuningTextLabelDraggableItalic`.
+6. **A `ConfigKeys::StateColorType` key names one color role, not one component.** It resolves to a single `StateColorConfig` (base/hover/select) for exactly one visual role — background, outline, text, etc. A component's config (e.g. `ButtonTextConfig`) holds several such keys instead of raw `ColorManager::Type` fields.
+7. **A `StateColorType` key may be shared across separate owning keys only when those owners are permanently co-located by design** — same parent, fixed relationship, no scenario where they would ever diverge — never merely because their current color values happen to match. Sharing collapses at the color-role level only: the owning config keys themselves stay separate (e.g. `CloseButton`/`MinimizeButton` remain two distinct `ButtonTextType` entries), so unrelated fields on those configs — font, sizing — can still diverge later.
+8. **Naming a shared `StateColorType` prefix**: concatenate the owner responsible for the grouping with the component family being grouped, as one unbroken token, then exactly one underscore before the role — `HeaderButton_Background` (`Header` owns close+minimize; both are `ButtonTextComponent`s), `PresetBrowserMenu_Background` (`PresetBrowser` owns the dropdown and the rows it builds; both are `Menu*Component`s). A field unique to only one of the merged owners keeps that owner's own key name instead, e.g. `PresetBrowserMenuDropdown_ListBackground` (no equivalent field exists on `MenuItemConfig`).
+9. **For a rule-4 general-key/variant family** (one owning enum, several underscore-suffixed variants, e.g. `TuningTextLabelDraggable` / `_CoarsePitch` / `_Octave`), check the actual color value per role before naming its `StateColorType` key. If a role's color is identical across the general key and all its variants, drop the variant suffix and share one key off the general name (`TuningTextLabelDraggable_Background` covers all three). If a variant genuinely needs its own distinct color for that role, keep its full name and add the role suffix (`TuningTextLabelDraggable_CoarsePitch_Background`) — the resulting second underscore is then a real signal that this variant tracks its own `StateColorConfig`, not an accident of chaining.
+
+**Blank-line grouping differs between the two files that list `StateColorType` groups.** `ConfigKeys.h`'s `enum StateColorType { ... }` body has **no** blank lines between owner-prefix groups — groups are distinguishable only by prefix contiguity and alphabetical order. `ConfigFactory.cpp`'s `stateColorConfigs.emplace(...)` list, by contrast, **does** put one blank line between each group. Keep each file's own style when hand-editing either one; `new_file.py`'s scaffolder already matches this per-file.
+
+**Known exception to rule 1.** `ConfigFactory.cpp`'s constructor has one out-of-alphabetical-order pair: `menuItemConfigs.emplace(...)` is written before `menuDropdownConfigs.emplace(...)`, even though `MenuDropdownType` sorts before `MenuItemType` everywhere else (`ConfigKeys.h`, `ConfigFactory.h`) — likely because `MenuDropdownConfig`'s constructor references a `MenuItemType` key. `.emplace()` call order has no effect on runtime behavior (map insertion order doesn't matter), so this is harmless; `new_file.py`'s scaffolder treats a non-alphabetical run there as a warning, not an abort.
+
+**Documentation style (so it surfaces in CLion).** Document every config with Doxygen `/** */` blocks, and place the full `@param` list in **two** spots:
+
+1. On the **constructor** — drives CLion's parameter-info popup (Ctrl+P) while filling in arguments.
+2. On the **class** (the file-level block above `class XxxConfig`) — drives the Quick Documentation popup (Ctrl+Q / hover) at *construction sites*. When a `HeaderConfig(...)` is built inline inside `PluginEditor`, CLion shows the **class** doc there, not the constructor doc, so duplicating the `@param` list onto the class is what makes the field guide visible exactly where configs are written.
+
+Keep the class block's prose brief (what the config is for) above the duplicated `@param` list. The `@param` descriptions are the priority — they are the field-by-field guide consulted when authoring a new config.
+
+**Coverage.** Every Graphics component and Unit is config-driven: `PanelConfig`, `HeaderConfig`, `ButtonTextConfig`, `ButtonIconConfig`, `MenuItemConfig`, `MenuDropdownConfig`, `BoxSliderVerticalConfig`, `BoxSliderHorizontalConfig`, `TextLabelDraggableConfig`, `TextLabelStaticConfig`, `ViewportHorizontalConfig` (Components) and `PresetBrowserConfig`, `TuningConfig` (Units). Each component type has its own config type — a strict 1-to-1 match (e.g. the box slider is split into vertical/horizontal components, each with its own config, even though they share fields). New components ship with a matching `<Name>Config` and a `ConfigFactory` map plus a key enum in `ConfigKeys.h` and a getter. `scripts/new_file.py --type component` scaffolds all of this automatically via an interactive interview (see `docs_old/plans/2026-07-04_new-file-config-scaffolding.md`, the plan that built this interview, since archived) — the new component/config files are staged, but `ConfigKeys.h`/`ConfigFactory.h`/`ConfigFactory.cpp` are left unstaged for a `git diff` review before committing.
+
+**Content vs. style — keep config count low.** Configs hold only *shared style*. Per-instance content stays a constructor argument so one config serves many instances: e.g. `ButtonComponent`'s `label`, and `TextLabelDraggableComponent`'s bound `parameter&`. A single `TabButton` key drives all four tab buttons; one `TuningTextLabelDraggable` key styles the whole-number tuning fields. (Otherwise ten same-styled buttons would need ten configs.) Live `juce` references (a bound parameter) can *never* go in a value config and are always ctor args.
+
+**`resizes` flag.** Every config carries a `bool resizable` (field) / `isResizable()` (getter), set from a trailing `resizes` ctor param — meaning the element rescales with its parent (`true`) or keeps a fixed shape (`false`). This is **groundwork**: the flag exists and is threaded through, but no component consumes it in `resized()` yet. It is **duplicated per config** rather than held in a base class — configs stay flat, independent value objects; revisit a base config only if genuinely-universal fields multiply. **Exception:** `StateColorConfig` has no `resizable` field — it isn't a rendered element with its own bounds, just a color lookup, so the flag doesn't apply.
+
+**Standardized behavioral config fields.** When a behavioral concept applies to more than one component/config, it gets the same field name, getter shape, and semantics on every config it applies to — not reinvented per file. `resizable`/`isResizable()` above is the reference example: threaded identically through every rendered-element config, with `StateColorConfig` the one documented exception (and exceptions are expected to stay explicit and called out, not silent). This is *not* a claim that a standardized field must be literally universal forever — `resizable` itself may eventually pick up its own exceptions beyond `StateColorConfig` as the plugin grows. `textHeight`-style fields (driving the actual rendered font size used in a text-size calculation, not just a layout box) are the next concrete candidate for this treatment: several text-rendering configs currently disagree on whether/how a text-height-like field drives the font size actually painted (see `docs/human documentation/src/Graphics/Configs/Components/HeaderConfig.md` and `docs/human documentation/src/Graphics/Components/_module.md`'s hardcoded-font-height entries for the concrete inconsistencies this should eventually resolve).
+
+**Subclassing `PanelComponent`.** A subclass that overrides `resized()` must (1) lay its own children out starting at `getContentTop()` (header height + lower offset — the same threshold `updateChildVisibility()` uses), and (2) call `PanelComponent::resized()` **last**, after its children are positioned, so the base header layout + visibility pass see real bounds. Minimize/restore is authoritative over content visibility (`updateChildVisibility(true)`); routine resizes are passive and leave externally-hidden children alone. `OvertoneComponent` is the reference example.
+
+---
+
+## Usability & design practices
+
+How the interface should behave, so interactions stay consistent as the plugin grows. Some of these describe systems that don't exist yet — treat them as the agreed direction to build toward.
+
+**Modifier keys — consistent meaning across every control.** Where a control can sensibly support it:
+- **Ctrl → finer control** of the current action: slower/higher-resolution dragging, and bypassing value snapping (e.g. the harmonic volume sliders' 0.5 standard-series snap). Always read **live** (`ModifierKeys::getCurrentModifiersRealtime()`), so it engages/disengages mid-gesture, never only at gesture start.
+- **Alt → alternative tool / alternate action** for the control.
+- **Shift → modulation-related** interactions (exact behavior TBD, pending the modulation system design).
+
+**Manual & preset system (planned — `TODO.txt`).** Headers will gain a preset browser plus two manual buttons, added as header components:
+- **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global.
+- A **manual-mode button** toggles a mode where clicking any child (parameter, button, label, …) of that header's component shows a component-specific tooltip.
+- A **manual button** opens the plugin's actual manual (a PDF, or an in-plugin window rendering `.md` files).
+
+**Configurable constants (planned — `TODO.txt`).** Values currently hard-coded as constants should become user-adjustable without recompiling, via a config file and/or an in-plugin menu: edit live in the plugin while debugging, then export a `.json` that ships with the release.
+
+**Logging (planned — `TODO.txt`).** A logging system tracks plugin activity and errors to aid debugging, especially inside a DAW. A small in-plugin window displays the log output and may double as a command input (e.g. for setting the configurable constants above).
+
+---
+
+## Code style
+
+- **Naming:** `camelCase` for members and locals, `PascalCase` for classes and files.
+- **File header:** Projucer-style block comment with filename, date, and author on every `.h` and `.cpp`.
+- **Separator:** `//==============================================================================` with a blank line above and below it, placed between the include block and the first declaration/definition in every file.
+- **Comments:** Only when the *why* is non-obvious — a hidden constraint, a workaround, a subtle invariant. No boilerplate (`// In your constructor...`, etc.).
+- **Managers:** Singletons accessed via `getInstance()` (`ColorManager`, `FontManager`, `ConfigFactory`). New singletons must follow the same pattern.
+- **Spelling:** American English in all prose, identifiers, and comments (`color`, not `colour`; `behavior`, not `behaviour`) — matches `ColorManager`'s own naming. Exception: JUCE's own API (`juce::Colour`, `ColourGradient`, `Graphics::setColour`) keeps its native British spelling since it's a fixed external name, not ours to rename.

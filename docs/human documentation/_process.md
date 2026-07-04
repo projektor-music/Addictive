@@ -1,0 +1,185 @@
+# Human-readable documentation process
+
+Living reference for the per-file design-reasoning docs under this folder.
+This is a **recurring process** — every time a new part of `src/` gets this
+treatment, it follows what's written here. Update this file directly when the
+process itself changes; it is not a dated snapshot. (The grilling session
+that originated this process is archived at
+`docs/plans/2026-07-04_human-documentation-system.md`.)
+
+`CLAUDE.md`'s "Documentation maintenance" section points here for details —
+keep that pointer in mind if this file is ever renamed or restructured.
+
+---
+
+## Root & mirroring
+
+- Doc root: `docs/human documentation/`, mirroring the **repo root** 1:1,
+  including the `src/` segment itself — e.g.
+  `src/Graphics/Components/HeaderComponent.{h,cpp}` →
+  `docs/human documentation/src/Graphics/Components/HeaderComponent.md`.
+  Nesting under `src/` here (rather than dropping straight to `Graphics/`)
+  means documenting a different top-level source folder later (e.g.
+  `src/Generators/`) needs no restructuring — it just becomes a sibling of
+  `src/Graphics/` under the same mirrored root.
+- `src/Graphics/` complete as of 2026-07-04 (every `.h`/`.cpp` pair under `Components/`,
+  `Configs/`, and `Units/` has a doc, plus all applicable `_module.md`s). Next candidate top-level
+  folder not yet chosen — likely `src/Generators/` or `src/Core/` per the mirroring rule above.
+
+## Granularity
+
+- **One doc per source file** (or per `.h`/`.cpp` pair when they're always
+  edited together, which is the norm in this codebase) — not one doc per
+  component-plus-config. A `Component` and its paired `Config` get **two
+  separate doc files** in their two separate mirrored locations, even though
+  they describe one conceptual widget. Cross-link between them where the
+  reasoning overlaps (e.g. a config doc linking to its component's doc for
+  behavioral context).
+- **Exception for infrastructure files**: `ConfigFactory.h/.cpp` and
+  `ConfigKeys.h` still get their own per-file docs (`ConfigFactory.md`,
+  `ConfigKeys.md`) even though they're also the subject of `Configs/_module.md`
+  — the module doc covers *the pattern as applied to every config*, the
+  per-file docs cover *why the factory/keys system itself is built this way*
+  (singleton, map-per-type, alphabetical-order convention, etc).
+
+## Module docs (avoiding repetition)
+
+Architecture shared across many files (e.g. "every component resolves its
+config from a key via `ConfigFactory`") does **not** get restated in every
+per-file doc — that would duplicate the same paragraph across dozens of files
+that then all go stale together. Instead:
+
+- Each meaningful subsystem gets a **module doc**: `_module.md`, placed at
+  that subsystem's folder root.
+- Module docs for `src/Graphics/` (created as work reaches them; not all
+  speculatively upfront):
+  - `.../src/Graphics/_module.md` — the "graphics library built on top of
+    JUCE" framing; what problem the whole folder solves.
+  - `.../src/Graphics/Configs/_module.md` — the key + `ConfigFactory` pattern
+    as it applies to every config.
+  - `.../src/Graphics/Configs/Components/_module.md` and/or `.../Units/_module.md`
+    — only if a real sub-pattern emerges that's distinct from the general
+    `Configs/_module.md` story.
+  - `.../src/Graphics/Units/_module.md` — reasoning specific to composite
+    Units (built from multiple Components + Configs).
+- A per-file doc's **Design reasoning** section covers only what's specific or
+  unusual about *that file*. Shared architecture is a one-line link up to the
+  relevant `_module.md` (or to `docs/conventions.md`, when the shared
+  reasoning is already captured there).
+
+## Per-file doc template
+
+Sections, in this order (Related docs first, for quick navigation):
+
+```markdown
+# <FileName>
+
+## Related docs
+- **Source**: a real, verified relative markdown link to the mirrored `.h` (and `.cpp`, when one
+  exists) in `src/`, e.g. `[src/Graphics/Components/HeaderComponent.h](../../../../../src/Graphics/Components/HeaderComponent.h)`
+  — label shows the project-root-relative path (matching how paths are written everywhere else
+  in this codebase's docs), but the actual link target is a working file-relative path. Omitted
+  for `_module.md`s, since a module doc doesn't mirror exactly one source file.
+- Links to the relevant `_module.md`(s), `docs/conventions.md` section(s),
+  `docs/glossary.md` term(s), and the sibling Component/Config doc — all as real relative
+  markdown links (`[label](../path.md)`), not plain backtick-styled path text, so the whole tree
+  is click-through navigable. Verify a new batch of links resolve (e.g. a small script comparing
+  every `](...)()` target against the filesystem) before considering a linking pass done.
+
+## Role
+One line: what this file is for in the system.
+
+## Design reasoning
+Why this file is built this way — alternatives considered/rejected,
+constraints that shaped it. File-specific only; shared architecture is a link
+up to a module doc, not restated here.
+
+## Open questions / friction with Plugin-vision
+Anything about this file's current design that might need revisiting given a
+planned future system in `docs/Plugin-vision.md`. Empty/omitted if nothing
+applies.
+
+## Reference
+Exhaustive: every public/private method and member on the file's class, one line each — not
+just the notable ones. For a class with a nested private helper class (e.g.
+`MenuDropdownComponent`'s `ListHolder`/`OutsideClickWatcher`), list the helper's own members too,
+folded into the same section. Still skip restating what `conventions.md` already documents
+generally (the bool-getter convention isn't re-explained per file, just followed). For a file
+whose members are one mechanically-repeated pattern applied many times (e.g. `ConfigFactory`'s
+14 get/set pairs, `ConfigKeys.h`'s enums with 60+ values in one), collapse to one line per
+*pattern instance* (one line per config type; one line per enum type, not per enum value) rather
+than enumerating every mechanical repetition — call this out explicitly in the section's intro
+line so a reader knows the list is complete at that granularity, not truncated.
+```
+
+Module docs (`_module.md`) use the same rough shape (Related docs, Role,
+Design reasoning, Open questions, Reference-if-applicable) scaled up to
+subsystem level instead of file level.
+
+## Useful files to have open during a grilling session
+
+Pull from these when drafting a file's doc and when forming questions to ask:
+
+- **`docs/conventions.md`** — the established architecture/style rules; link
+  to it instead of restating it.
+- **`docs/structure.md`** — the folder structure of the project.
+- **`docs/glossary.md`** — project vocabulary; link a term instead of
+  redefining it inline.
+- **`docs/lessons.md`** — non-obvious discoveries/decisions that may explain
+  *why* a file looks the way it does.
+- **`docs/Plugin-vision.md`** — the forward-looking architecture doc. Read
+  deliberately, not just as a citation source: this process doubles as a
+  design-review pass, so a file's current shape that looks like it'll
+  conflict with a planned future system is worth surfacing under that file's
+  "Open questions" section.
+- **`git log -p <file>`** — for original intent when the reasoning isn't
+  obvious from the current shape of the code alone.
+
+## How reasoning gets sourced
+
+Per file, interactively:
+1. Draft what can be inferred from the code itself, git history, and the
+   useful files listed above.
+2. Ask targeted questions to fill the actual reasoning gaps — Claude wasn't
+   present for the original design decisions, so inference alone isn't
+   trustworthy for the "why."
+3. Cross-check against `docs/Plugin-vision.md` deliberately (see above) and
+   surface any friction found as an "Open questions" entry rather than
+   silently documenting the status quo.
+
+## Staying in sync
+
+- Update a file's mirrored doc in the same session whenever that file's
+  *design reasoning* changes (not mechanical edits) — see `CLAUDE.md`'s
+  "Documentation maintenance" section.
+- If a system is refactored for a particular reason, you should consider 
+  prompting to update these docs.
+- No automated staleness check — periodically spot-check whether a doc still
+  matches its file when already working in that area, and flag drift.
+
+## Scaffolding new files
+
+Not implemented. `scripts/new_file.py` is **not** extended to stub out a doc
+file. 
+
+## Ordering of work (src/Graphics/)
+
+1. `.../src/Graphics/_module.md` first.
+2. Then subsystems in dependency order: **Components → Configs → Units**
+   (Components are the most foundational/reused; Configs is the styling layer
+   paired with them; Units are composites built from both).
+3. Within `Components/`, file order follows dependency order, base/container
+   components before the things that nest inside them:
+
+   ```
+   PanelComponent → HeaderComponent → ButtonTextComponent →
+   ButtonIconComponent → TextLabelStaticComponent →
+   TextLabelDraggableComponent → BoxSliderHorizontalComponent →
+   BoxSliderVerticalComponent → MenuDropdownComponent →
+   MenuItemComponent → ViewportHorizontalComponent
+   ```
+4. Same approach (module doc first, then dependency-ordered files) applies
+   when moving into `Configs/` and `Units/`, and into any sub-subsystem that
+   turns out to need its own module doc.
+5. When a different top-level `src/` folder starts getting this treatment
+   later, add its ordering as a new section here rather than a new file.

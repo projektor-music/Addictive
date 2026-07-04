@@ -1,0 +1,33 @@
+# TuningComponent
+
+## Related docs
+- **Source**: [`src/Graphics/Units/TuningComponent.h`](../../../../../src/Graphics/Units/TuningComponent.h) / [`.cpp`](../../../../../src/Graphics/Units/TuningComponent.cpp).
+- [`_module.md`](_module.md) — the audio-parameter-wiring characteristic this file is the reference example for, and the internal-layout-math-stays-internal boundary decision.
+- [`../Configs/Units/TuningConfig.md`](../Configs/Units/TuningConfig.md) — the config this pairs with; the one Unit config with a colour field of its own.
+- [`../Components/TextLabelDraggableComponent.md`](../Components/TextLabelDraggableComponent.md) — the generic widget this wires to specific named parameters.
+- [`PresetBrowserComponent.md`](PresetBrowserComponent.md) — the sibling Unit with an unused, speculative registry pointer — the contrasting case to this file's mandatory, consumed reference.
+
+## Role
+Composes five `TextLabelDraggableComponent`/`TextLabelStaticComponent` pairs (octave, semitone, cent, coarse pitch, frequency offset) and wires each to a specific named parameter resolved from `ParameterRegistry` — the reference example of a Unit's "generic widget → named domain concept" responsibility (see `_module.md`).
+
+## Design reasoning
+
+**`registry` is a mandatory constructor reference, consumed immediately — the contrasting case to `PresetBrowserComponent`'s unused optional pointer.** `TuningComponent` cannot be constructed without real parameters to resolve (`ParameterConfigs::octaveID` etc.), so a mandatory reference is correct here; this is not the same kind of gap as `PresetBrowserComponent`'s speculative field (see `_module.md` and `PresetBrowserComponent.md`).
+
+**All internal layout math (`middleRatio`, `gap`, `middleGap`, `widthDivideRatio`) is hardcoded, deliberately kept out of `TuningConfig`.** This is the concrete example behind `_module.md`'s "internal layout stays internal" boundary — colors/fonts/sizes belong in config, but a Unit's own child-arrangement math was explicitly decided not to become config-editable, to avoid the added complexity of positional editing via config for no clear current need.
+
+## Reference
+
+Every member of `TuningComponent`, one line each:
+
+- `TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry)` — mandatory registry reference; resolves the octave/semitone/cent/coarsePitch/frequencyOffset parameters and builds all ten child components.
+- `~TuningComponent() override` — empty; default member teardown.
+- `void paint(juce::Graphics&) override` — draws one outline around the whole unit (`config.getOutlineKey()`) — the one visual element this Unit draws itself, beyond composing children.
+- `void resized() override` — splits the unit into two halves via `middleRatio`, delegates to `drawLeftComponent()`/`drawRightComponent()`.
+- `static constexpr int defaultWidth = 200`, `defaultHeight = 60` — static layout hints for hosts sizing this Unit.
+- `const TuningConfig& config` *(private)* — resolved style/key data.
+- `ParameterRegistry& registry` *(private)* — mandatory, immediately consumed (contrast with `PresetBrowserComponent`'s unused optional pointer).
+- `std::unique_ptr<TextLabelDraggableComponent> octave`, `semitone`, `cent`, `coarsePitch`, `frequencyOffset` *(private)* — the five bound-parameter fields.
+- `std::unique_ptr<TextLabelStaticComponent> octaveLabel`, `semitoneLabel`, `centLabel`, `coarsePitchLabel`, `frequencyOffsetLabel` *(private)* — the five descriptor labels.
+- `void drawLeftComponent(int width, int height, int gap)` *(private)* — lays out octave/semitone/cent and their labels; internal proportions hardcoded (`widthDivideRatio`).
+- `void drawRightComponent(int width, int height, int gap, int xOffset)` *(private)* — lays out coarsePitch/frequencyOffset and their labels.

@@ -12,8 +12,6 @@
 
 #include <optional>
 
-#include "Core/Managers/ColorManager.h"
-
 #include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
@@ -23,61 +21,65 @@
 
     A PanelConfig holds an optional header key: when present the panel builds and manages a
     HeaderComponent from that key, when std::nullopt the panel is headerless. The remaining
-    fields form the panel's colour palette, shared with the widgets it hosts.
+    fields form the panel's colour palette, shared with the widgets it hosts. Colour fields are
+    StateColorType keys rather than raw ColorManager::Type values — each resolves (via
+    ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that role's base colour.
+    These are single-state roles (PanelComponent only ever reads .getBase()); hover/select on
+    their StateColorConfig entries stay std::nullopt.
 
     Floating is NOT held here: it is runtime PanelComponent state (see PanelComponent::setFloating()).
-    hasOutline stays because it drives the panel's own border; the panel forwards it to the
-    header so the header can drop its top line and avoid a doubled edge.
+    Whether the panel draws a border is no longer a field here: PanelComponent::paint() resolves
+    outlineMainKey itself and skips the border when that colour resolves to ColorManager::Transparent
+    (existence-via-transparency, same mechanism as everywhere else) — deriving that from a colour
+    now requires a ConfigFactory lookup, which PanelConfig can't do without a circular include
+    against ConfigFactory.h, so the check lives at the point where the component already resolves
+    the colour to paint it.
 
-    @param headerKey       Optional header key. std::nullopt for a headerless panel; otherwise the panel builds a header from it.
-    @param hasOutline      When true, the panel draws a 1px border in outlineMain around its bounds.
-    @param background      Panel background fill colour.
-    @param outlineMain     Panel border colour (drawn when hasOutline is true).
-    @param outlineAccent   Accent colour for the panel's palette and child-widget accents.
-    @param selected        Selected-state colour passed down to child widgets.
-    @param backgroundHover Hover background colour passed down to child widgets.
-    @param resizes         Whether the panel rescales with its parent (true) or keeps a fixed shape (false).
+    @param headerKey          Optional header key. std::nullopt for a headerless panel; otherwise the panel builds a header from it.
+    @param backgroundKey      Key for the panel's background fill colour.
+    @param outlineMainKey     Key for the panel's border colour (border is skipped when this resolves to ColorManager::Transparent).
+    @param outlineAccentKey   Key for the accent colour used by the panel's palette and child-widget accents.
+    @param selectedKey        Key for the selected-state colour passed down to child widgets.
+    @param backgroundHoverKey Key for the hover background colour passed down to child widgets.
+    @param resizes            Whether the panel rescales with its parent (true) or keeps a fixed shape (false).
 */
 class PanelConfig
 {
 public:
     /**
-        @param headerKey       Optional header key. std::nullopt for a headerless panel; otherwise the panel builds a header from it.
-        @param hasOutline      When true, the panel draws a 1px border in outlineMain around its bounds.
-        @param background      Panel background fill colour.
-        @param outlineMain     Panel border colour (drawn when hasOutline is true).
-        @param outlineAccent   Accent colour for the panel's palette and child-widget accents.
-        @param selected        Selected-state colour passed down to child widgets.
-        @param backgroundHover Hover background colour passed down to child widgets.
-        @param resizes         Whether the panel rescales with its parent (true) or keeps a fixed shape (false).
+        @param headerKey          Optional header key. std::nullopt for a headerless panel; otherwise the panel builds a header from it.
+        @param backgroundKey      Key for the panel's background fill colour.
+        @param outlineMainKey     Key for the panel's border colour (border is skipped when this resolves to ColorManager::Transparent).
+        @param outlineAccentKey   Key for the accent colour used by the panel's palette and child-widget accents.
+        @param selectedKey        Key for the selected-state colour passed down to child widgets.
+        @param backgroundHoverKey Key for the hover background colour passed down to child widgets.
+        @param resizes            Whether the panel rescales with its parent (true) or keeps a fixed shape (false).
     */
-    PanelConfig(std::optional<ConfigKeys::HeaderType> headerKey, bool hasOutline,
-                ColorManager::Type background, ColorManager::Type outlineMain,
-                ColorManager::Type outlineAccent, ColorManager::Type selected,
-                ColorManager::Type backgroundHover, bool resizes)
-        : headerKey(headerKey), outline(hasOutline),
-          background(background), outlineMain(outlineMain), outlineAccent(outlineAccent),
-          selected(selected), backgroundHover(backgroundHover), resizable(resizes)
+    PanelConfig(const std::optional<ConfigKeys::HeaderType> headerKey,
+                ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineMainKey,
+                ConfigKeys::StateColorType outlineAccentKey, ConfigKeys::StateColorType selectedKey,
+                ConfigKeys::StateColorType backgroundHoverKey, bool resizes)
+        : headerKey(headerKey), backgroundKey(backgroundKey), outlineMainKey(outlineMainKey),
+          outlineAccentKey(outlineAccentKey), selectedKey(selectedKey), backgroundHoverKey(backgroundHoverKey),
+          resizable(resizes)
     {
     }
 
-    [[nodiscard]] bool                    hasHeader()          const { return headerKey.has_value(); }
-    [[nodiscard]] ConfigKeys::HeaderType  getHeaderKey()       const { return *headerKey; }
-    [[nodiscard]] bool                    hasOutline()         const { return outline; }
-    [[nodiscard]] ColorManager::Type      getBackground()      const { return background; }
-    [[nodiscard]] ColorManager::Type      getOutlineMain()     const { return outlineMain; }
-    [[nodiscard]] ColorManager::Type      getOutlineAccent()   const { return outlineAccent; }
-    [[nodiscard]] ColorManager::Type      getSelected()        const { return selected; }
-    [[nodiscard]] ColorManager::Type      getBackgroundHover() const { return backgroundHover; }
-    [[nodiscard]] bool                    isResizable()        const { return resizable; }
+    [[nodiscard]] bool                       hasHeader()             const { return headerKey.has_value(); }
+    [[nodiscard]] ConfigKeys::HeaderType     getHeaderKey()          const { return *headerKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey()      const { return backgroundKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineMainKey()     const { return outlineMainKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineAccentKey()   const { return outlineAccentKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getSelectedKey()        const { return selectedKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getBackgroundHoverKey() const { return backgroundHoverKey; }
+    [[nodiscard]] bool                       isResizable()           const { return resizable; }
 
 private:
     std::optional<ConfigKeys::HeaderType> headerKey;
-    bool outline;
-    ColorManager::Type background;
-    ColorManager::Type outlineMain;
-    ColorManager::Type outlineAccent;
-    ColorManager::Type selected;
-    ColorManager::Type backgroundHover;
+    ConfigKeys::StateColorType backgroundKey;
+    ConfigKeys::StateColorType outlineMainKey;
+    ConfigKeys::StateColorType outlineAccentKey;
+    ConfigKeys::StateColorType selectedKey;
+    ConfigKeys::StateColorType backgroundHoverKey;
     bool resizable;
 };

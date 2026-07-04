@@ -41,7 +41,8 @@ public:
         Black,
         White,
         Color_1,
-        Textfield
+        Textfield,
+        Transparent,       // alpha-0. Points a color field at this to mean "don't draw."
     };
 
     juce::Colour get(Type type);

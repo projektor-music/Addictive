@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "PresetBrowserComponent.h"
 
+#include "Graphics/Configs/ConfigFactory.h"
+
 namespace
 {
     // Phosphor (regular) private-use-area codepoints -- see res/Fonts/Icon.otf.
@@ -21,19 +23,25 @@ namespace
 
 //==============================================================================
 
-PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type, ParameterRegistry& registry)
+PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type, ParameterRegistry* registry)
+    : config(ConfigFactory::getInstance().getPresetBrowserConfig(type)), registry(registry)
 {
-    backButton = std::make_unique<ButtonIconComponent>(ConfigKeys::PresetBrowserButtonIcon, juce::String::charToString(iconCaretLeft));
+    backButton = std::make_unique<ButtonIconComponent>(config.getButtonIconKey(), juce::String::charToString(iconCaretLeft));
     addAndMakeVisible(backButton.get());
     backButton->onClick = [this]() { if (onBack) onBack(); };
 
-    forwardButton = std::make_unique<ButtonIconComponent>(ConfigKeys::PresetBrowserButtonIcon, juce::String::charToString(iconCaretRight));
+    forwardButton = std::make_unique<ButtonIconComponent>(config.getButtonIconKey(), juce::String::charToString(iconCaretRight));
     addAndMakeVisible(forwardButton.get());
     forwardButton->onClick = [this]() { if (onForward) onForward(); };
 
-    menuButton = std::make_unique<ButtonIconComponent>(ConfigKeys::PresetBrowserButtonIcon, juce::String::charToString(iconList));
+    menuButton = std::make_unique<ButtonIconComponent>(config.getButtonIconKey(), juce::String::charToString(iconList));
     addAndMakeVisible(menuButton.get());
     menuButton->onClick = [this]() { if (onMenu) onMenu(); };
+
+    presetDropdown = std::make_unique<MenuDropdownComponent>(config.getMenuDropdownKey(),
+        std::vector<juce::String>{ "Default", "Preset 1", "Preset 2" });
+    addAndMakeVisible(presetDropdown.get());
+    presetDropdown->onSelect = [this](int index) { if (onPresetSelected) onPresetSelected(index); };
 }
 
 PresetBrowserComponent::~PresetBrowserComponent()
@@ -46,8 +54,17 @@ void PresetBrowserComponent::paint (juce::Graphics& g)
 
 void PresetBrowserComponent::resized()
 {
-    int sz = getHeight();
-    backButton->setBounds(0, 0, sz, sz);
-    forwardButton->setBounds(sz, 0, sz, sz);
-    menuButton->setBounds(getWidth() - sz, 0, sz, sz);
+    constexpr int gap = 2;
+    auto bounds = getLocalBounds();
+    int sz = bounds.getHeight();
+
+    backButton->setBounds(bounds.removeFromLeft(sz));
+    bounds.removeFromLeft(gap);
+    forwardButton->setBounds(bounds.removeFromLeft(sz));
+    bounds.removeFromLeft(gap);
+
+    menuButton->setBounds(bounds.removeFromRight(sz));
+    bounds.removeFromRight(gap);
+
+    presetDropdown->setBounds(bounds);
 }

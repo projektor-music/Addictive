@@ -9,6 +9,8 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include "Graphics/Configs/ConfigFactory.h"
+
 //==============================================================================
 
 AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProcessor& p)
@@ -37,6 +39,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "MIX");
     effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "EFFECT");
     matrixTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "ASSIGN");
+
+    presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain, &p.getParameterRegistry());
 
     generateTabButton->onClick = [this]()
         {
@@ -84,6 +88,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mixTabButton.get()->setVisible(true);
     effectTabButton.get()->setVisible(true);
     matrixTabButton.get()->setVisible(true);
+    presetBrowser.get()->setVisible(true);
 
     mainPanel->addChildComponent(generatePanel.get());
     mainPanel->addChildComponent(mixPanel.get());
@@ -96,6 +101,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mainPanel->addChildComponent(mixTabButton.get());
     mainPanel->addChildComponent(effectTabButton.get());
     mainPanel->addChildComponent(matrixTabButton.get());
+    mainPanel->addChildComponent(presetBrowser.get());
 
     addAndMakeVisible(mainPanel.get());
 }
@@ -125,6 +131,11 @@ void AddictiveAudioProcessorEditor::resized()
     effectTabButton->setBounds(tabrow.removeFromLeft(80));
     tabrow.removeFromLeft(2);
     matrixTabButton->setBounds(tabrow.removeFromLeft(80));
+
+    const auto& presetBrowserConfig = ConfigFactory::getInstance().getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent);
+    auto presetBrowserArea = tabrow.removeFromRight(presetBrowserConfig.getWidth());
+    presetBrowserArea.reduce(0, presetBrowserConfig.getVerticalOffset());
+    presetBrowser->setBounds(presetBrowserArea);
 
     bounds.removeFromBottom(1);
 

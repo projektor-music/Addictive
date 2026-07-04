@@ -10,8 +10,9 @@
 
 #pragma once
 
-#include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
+
+#include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
 
@@ -20,48 +21,52 @@
 
     Holds shared style plus the decimal precision and drag sensitivity of the value; only the
     bound parameter is per-instance and stays a constructor argument, so one config can serve
-    many labels that share the same look, precision and feel.
+    many labels that share the same look, precision and feel. Colour fields are StateColorType
+    keys rather than raw ColorManager::Type values — each resolves (via
+    ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that role's base colour.
+    These are single-state roles (TextLabelDraggableComponent only ever reads .getBase());
+    hover/select on their StateColorConfig entries stay std::nullopt.
 
-    @param background     Background fill colour of the field.
-    @param outline        Outline colour around the field.
-    @param valueDisplay   Colour of the displayed value text.
-    @param font           Font used for the displayed value text.
-    @param decimalPlaces  Number of decimal places shown for the value.
-    @param resizes        Whether the label rescales with its parent (true) or keeps a fixed shape (false).
-    @param sensitivity    Value change per pixel of vertical drag.
+    @param backgroundKey    Key for the field's background fill colour.
+    @param outlineKey       Key for the field's outline colour.
+    @param valueDisplayKey  Key for the displayed value text colour.
+    @param font             Font used for the displayed value text.
+    @param decimalPlaces    Number of decimal places shown for the value.
+    @param resizes          Whether the label rescales with its parent (true) or keeps a fixed shape (false).
+    @param sensitivity      Value change per pixel of vertical drag.
 */
 class TextLabelDraggableConfig
 {
 public:
     /**
-        @param background     Background fill colour of the field.
-        @param outline        Outline colour around the field.
-        @param valueDisplay   Colour of the displayed value text.
-        @param font           Font used for the displayed value text.
-        @param decimalPlaces  Number of decimal places shown for the value.
-        @param resizes        Whether the label rescales with its parent (true) or keeps a fixed shape (false).
-        @param sensitivity    Value change per pixel of vertical drag.
+        @param backgroundKey    Key for the field's background fill colour.
+        @param outlineKey       Key for the field's outline colour.
+        @param valueDisplayKey  Key for the displayed value text colour.
+        @param font             Font used for the displayed value text.
+        @param decimalPlaces    Number of decimal places shown for the value.
+        @param resizes          Whether the label rescales with its parent (true) or keeps a fixed shape (false).
+        @param sensitivity      Value change per pixel of vertical drag.
     */
-    TextLabelDraggableConfig(ColorManager::Type background, ColorManager::Type outline,
-                             ColorManager::Type valueDisplay, FontManager::Type font,
+    TextLabelDraggableConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
+                             ConfigKeys::StateColorType valueDisplayKey, FontManager::Type font,
                              int decimalPlaces, bool resizes, float sensitivity)
-        : background(background), outline(outline), valueDisplay(valueDisplay), font(font),
+        : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey), font(font),
           decimalPlaces(decimalPlaces), resizable(resizes), sensitivity(sensitivity)
     {
     }
 
-    [[nodiscard]] ColorManager::Type getBackground()   const { return background; }
-    [[nodiscard]] ColorManager::Type getOutline()      const { return outline; }
-    [[nodiscard]] ColorManager::Type getValueDisplay() const { return valueDisplay; }
+    [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey()   const { return backgroundKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()      const { return outlineKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getValueDisplayKey() const { return valueDisplayKey; }
     [[nodiscard]] FontManager::Type  getFont()         const { return font; }
     [[nodiscard]] int  getDecimalPlaces()              const { return decimalPlaces; }
     [[nodiscard]] bool isResizable()                   const { return resizable; }
     [[nodiscard]] float getSensitivity()               const { return sensitivity; }
 
 private:
-    ColorManager::Type background;
-    ColorManager::Type outline;
-    ColorManager::Type valueDisplay;
+    ConfigKeys::StateColorType backgroundKey;
+    ConfigKeys::StateColorType outlineKey;
+    ConfigKeys::StateColorType valueDisplayKey;
     FontManager::Type  font;
     int  decimalPlaces;
     bool resizable;

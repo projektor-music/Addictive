@@ -15,6 +15,7 @@
 
 #include "Graphics/Components/ButtonTextComponent.h"
 #include "Graphics/Components/PanelComponent.h"
+#include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Core/Util/Constants.h"
 #include "Core/Importers/GraphicsImporter.h"
@@ -55,6 +56,8 @@ private:
     std::unique_ptr<ButtonTextComponent> mixTabButton;
     std::unique_ptr<ButtonTextComponent> effectTabButton;
     std::unique_ptr<ButtonTextComponent> matrixTabButton;
+
+    std::unique_ptr<PresetBrowserComponent> presetBrowser;
 
     std::unique_ptr<OvertoneComponent>  testGenerator;
 

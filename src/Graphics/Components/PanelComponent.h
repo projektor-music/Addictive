@@ -30,23 +30,6 @@ class PanelComponent  : public juce::Component
 {
 public:
     explicit PanelComponent(ConfigKeys::PanelType key);
-    /*
-    PanelComponent(std::string headerText,
-        bool isFloating,
-        bool hasHeader,
-        bool hasClose,
-        bool hasMinimize,
-        bool hasOutline,
-        bool italic,
-        int textHeight,
-        int textOffset,
-        ColorManager::Type background,
-        ColorManager::Type outlineMain,
-        ColorManager::Type outlineAccent,
-        ColorManager::Type header,
-        ColorManager::Type selected,
-        ColorManager::Type backgroundHover);
-    */
     ~PanelComponent() override;
 
     void paint (juce::Graphics&) override;
@@ -70,10 +53,7 @@ protected:
     int getContentTop() const;
 
 private:
-    int characterMultiplier = 7;
-    int barrierMultiplier = 8;
     int lowerOffset = 3;
-    int headerBaseline = 2;
     int oldHeight;
 
     bool minimized = false;

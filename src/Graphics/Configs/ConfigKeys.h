@@ -30,6 +30,25 @@
     5. When one general config is not enough and a component needs several for different
        targets, append the distinguishing style to the name (no underscore), e.g.
        TuningTextLabelDraggableBold, TuningTextLabelDraggableItalic.
+    6. A StateColorType key names one colour role (background/outline/text/...), not one
+       component -- it resolves to a single StateColorConfig (base/hover/select) for that
+       role alone.
+    7. A StateColorType key may be shared across separate owning keys only when those owners
+       are permanently co-located by design (same parent, fixed relationship, never expected
+       to diverge) -- not because their colours merely happen to match today. The owning
+       config keys themselves always stay separate; only the colour-role key is shared.
+    8. Naming a shared StateColorType prefix: concatenate the owner responsible for the
+       grouping with the component family being grouped into one unbroken token, then exactly
+       one underscore before the role, e.g. HeaderButton_Background (Header owns close +
+       minimize), PresetBrowserMenu_Background (PresetBrowser owns the dropdown + its rows).
+       A field unique to only one merged owner keeps that owner's own key name instead, e.g.
+       PresetBrowserMenuDropdown_ListBackground.
+    9. For a rule-4 general-key/variant family, check the actual colour value per role first:
+       identical across the general key and all variants -> drop the variant suffix and share
+       one key off the general name (TuningTextLabelDraggable_Background); a variant needing
+       its own distinct colour -> keep its full name and add the role suffix
+       (TuningTextLabelDraggable_CoarsePitch_Background), where the second underscore signals
+       a genuinely separate StateColorConfig.
 
     These enums live here (not in ConfigFactory) so configs can hold child keys without a
     circular include against ConfigFactory.
@@ -64,6 +83,16 @@ namespace ConfigKeys
         OscillatorHeader,               // The header for the overtone (oscillator) panel
     };
 
+    enum MenuDropdownType
+    {
+        PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
+    };
+
+    enum MenuItemType
+    {
+        PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
+    };
+
     enum PanelType
     {
         HarmonicBorderPanel,            // The border panel around the harmonic editor viewport
@@ -72,6 +101,74 @@ namespace ConfigKeys
         ModulationPanel,                // The bottom modulation panel
         OscillatorPanel,                // The panel for the overtone component
         TabPanel,                       // The GENERATE/MIX/EFFECT/ASSIGN tab panels
+    };
+
+    //Shared
+    enum StateColorType
+    {
+        ControlBoxSliderHorizontal_Background,       // The harmonic editor control bar's zoom/slope sliders' box fill color
+        ControlBoxSliderHorizontal_Outline,          // The harmonic editor control bar's zoom/slope sliders' box outline color
+        ControlBoxSliderHorizontal_ValueDisplay,     // The harmonic editor control bar's zoom/slope sliders' value-bar fill color
+        HarmonicBorderPanel_Background,              // The harmonic editor's border panel fill color
+        HarmonicBorderPanel_OutlineMain,              // The harmonic editor's border panel border color
+        HarmonicBorderPanel_OutlineAccent,            // The harmonic editor's border panel accent color
+        HarmonicBorderPanel_Selected,                 // Selected-state color passed down to the harmonic editor's border panel's children
+        HarmonicBorderPanel_BackgroundHover,          // Hover background color passed down to the harmonic editor's border panel's children
+        HarmonicBoxSliderVertical_Background,        // The harmonic grid's volume/phase sliders' box fill color
+        HarmonicBoxSliderVertical_Outline,           // The harmonic grid's volume/phase sliders' box outline color
+        HarmonicBoxSliderVertical_ValueDisplay,      // The harmonic grid's volume/phase sliders' value-bar fill color
+        HarmonicContentPanel_Background,              // The harmonic editor's scrolled content panel fill color
+        HarmonicContentPanel_OutlineMain,              // The harmonic editor's scrolled content panel border color
+        HarmonicContentPanel_OutlineAccent,            // The harmonic editor's scrolled content panel accent color
+        HarmonicContentPanel_Selected,                 // Selected-state color passed down to the harmonic content panel's children
+        HarmonicContentPanel_BackgroundHover,          // Hover background color passed down to the harmonic content panel's children
+        HeaderButton_Background,                    // Shared fill color for every header's close/minimize button
+        HeaderButton_Outline,                       // Shared outline color for every header's close/minimize button
+        HeaderButton_Text,                          // Shared glyph color for every header's close/minimize button
+        MainPanel_Background,                        // The root container panel's fill color
+        MainPanel_OutlineMain,                        // The root container panel's border color
+        MainPanel_OutlineAccent,                      // The root container panel's accent color
+        MainPanel_Selected,                           // Selected-state color passed down to the root panel's children
+        MainPanel_BackgroundHover,                    // Hover background color passed down to the root panel's children
+        ModulationHeader_Text,                         // The modulation panel's header title text color
+        ModulationHeader_OutlineMain,                  // The modulation panel's header button-outline/divider-line color
+        ModulationHeader_OutlineAccent,                // The modulation panel's header decorative bar/edge highlight color
+        ModulationPanel_Background,                   // The bottom modulation panel's fill color
+        ModulationPanel_OutlineMain,                  // The bottom modulation panel's border color
+        ModulationPanel_OutlineAccent,                // The bottom modulation panel's accent color
+        ModulationPanel_Selected,                      // Selected-state color passed down to the modulation panel's children
+        ModulationPanel_BackgroundHover,               // Hover background color passed down to the modulation panel's children
+        OscillatorHeader_Text,                          // The oscillator panel's header title text color
+        OscillatorHeader_OutlineMain,                   // The oscillator panel's header button-outline/divider-line color
+        OscillatorHeader_OutlineAccent,                 // The oscillator panel's header decorative bar/edge highlight color
+        OscillatorPanel_Background,                    // The overtone (oscillator) panel's fill color
+        OscillatorPanel_OutlineMain,                   // The overtone (oscillator) panel's border color
+        OscillatorPanel_OutlineAccent,                 // The overtone (oscillator) panel's accent color
+        OscillatorPanel_Selected,                      // Selected-state color passed down to the oscillator panel's children
+        OscillatorPanel_BackgroundHover,               // Hover background color passed down to the oscillator panel's children
+        PresetBrowserButtonIcon_Background,          // The preset browser's back/forward/menu icon buttons fill color
+        PresetBrowserButtonIcon_Outline,             // The preset browser's back/forward/menu icon buttons outline color
+        PresetBrowserButtonIcon_Icon,                // The preset browser's back/forward/menu icon buttons glyph color
+        PresetBrowserMenu_Background,                // Shared fill color for the preset browser's dropdown trigger and its row list
+        PresetBrowserMenu_Outline,                    // Shared outline color for the dropdown trigger and its rows' bottom divider lines
+        PresetBrowserMenu_Text,                       // Shared text color for the dropdown trigger and its row list
+        PresetBrowserMenuDropdown_ListBackground,     // Fill color behind the dropdown's opened row list panel
+        PresetBrowserMenuDropdown_ListOutline,        // Border color around the dropdown's opened row list panel
+        TabButton_Background,                       // The GENERATE/MIX/EFFECT/ASSIGN tab buttons background color
+        TabButton_Outline,                          // The GENERATE/MIX/EFFECT/ASSIGN tab buttons outline color
+        TabButton_Text,                             // The GENERATE/MIX/EFFECT/ASSIGN tab buttons text color
+        TabPanel_Background,                          // The GENERATE/MIX/EFFECT/ASSIGN tab panels' fill color
+        TabPanel_OutlineMain,                          // The GENERATE/MIX/EFFECT/ASSIGN tab panels' border color
+        TabPanel_OutlineAccent,                        // The GENERATE/MIX/EFFECT/ASSIGN tab panels' accent color
+        TabPanel_Selected,                             // Selected-state color passed down to the tab panels' children
+        TabPanel_BackgroundHover,                      // Hover background color passed down to the tab panels' children
+        TuningComponent_Outline,                       // The tuning unit's own surrounding box outline color
+        // Colour is identical across the general key and both variants (rule 9), so all three
+        // TextLabelDraggableType keys share one role each rather than getting their own.
+        TuningTextLabelDraggable_Background,          // Shared field fill color for every tuning draggable text label
+        TuningTextLabelDraggable_Outline,             // Shared field outline color for every tuning draggable text label
+        TuningTextLabelDraggable_ValueDisplay,        // Shared value-text color for every tuning draggable text label
+        TuningTextLabelStatic_Text,                    // Shared descriptor-label text color naming each tuning field
     };
 
     enum TextLabelDraggableType
@@ -95,6 +192,7 @@ namespace ConfigKeys
     enum PresetType
     {
         PresetBrowserComponent,         // The default PresetBrowserComponent configuration (all except exceptions below)
+        PresetBrowserComponentMain      // The preset browser for the main window.
     };
     enum TuningType
     {

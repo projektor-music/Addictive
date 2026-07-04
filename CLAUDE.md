@@ -16,7 +16,23 @@ My strongest languages are JavaScript, Python, Java, C, and C#. My C++ experienc
 
 General constraints:
 - Do not compile the project or run any scripts to compile the project, instead ask me to compile for you. Automated compile checks are not needed.
-- Stay focused on the question at hand, don't leap forward. If you are missing key information for a task, prompt me instead of making an assumption.
+- Stay focused on the question at hand, don't leap forward. If you are missing key information for a task, prompt me instead of making an assumption. Prefer the structured clarifying-question tool over guessing — this applies to small uncertainties mid-task, not just at the start of one. Getting a quick answer beats reverse-engineering my intent from context that isn't there.
+- When you ask a clarifying question, wait for my actual answer — never treat a timeout as a signal to proceed with the recommended/default option. I may just be reading slowly or thinking it through. If a question genuinely goes unanswered for a long time, it's fine to pause other work rather than silently picking an option for me.
+- For a genuinely large design decision or refactor plan, use the `grilling` skill (`/grill-me`) or `grill-with-docs` (same idea, streams the Q&A into a doc live) rather than a single round of questions — walk the decision tree one branch at a time.
+- I clear the context window manually and often (aiming to stay under ~120k tokens), so don't assume conversation history survives between asks. Treat the docs below — `CLAUDE.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/lessons.md`, `docs/structure.md`, `docs/Plugin-vision.md` — as the actual persistent memory of this project, not our chat history. Keep them current (see "Documentation maintenance" below) rather than relying on me having explained something earlier in the conversation.
+- `docs_old/` holds superseded doc snapshots that have been moved out of `docs/`. Never read from or act on `docs_old/` content without asking me first — it can contain decisions that were later reversed, and using it unchecked risks "old doc poisoning" (confidently acting on a stale plan).
+- Once a task reaches a natural stopping point, bring the conversation to a close: a concise summary of what changed and what's next, not a prompt for more work or an open-ended offer to keep going. I clear context often and deliberately, so a clean stopping point is more useful than momentum-carrying prose.
+- When something worth flagging comes up but isn't worth derailing the current task for, prefer noting it inside whatever document is already open/being worked on (e.g. a plan's own trailing "Known issues" section — see `docs/glossary.md`'s `docs/plans/` entry) rather than opening or creating a separate file. Keeps context-window usage low: appending a line to a file already in context is cheaper than reading a new one in.
+
+### Documentation maintenance
+
+Keep these current automatically, without waiting to be asked — a stale doc is worse than no doc, since it gets trusted anyway:
+- **`docs/lessons.md`** — add an entry (via `scripts/manage_lessons.py`) whenever you hit a non-obvious discovery, bug, or decision worth remembering — the kind of thing that would otherwise get re-learned the hard way next session.
+- **`docs/structure.md`** — update whenever a file or folder is added, moved, renamed, or deleted (already required by the "Project structure" section below).
+- **`docs/conventions.md`** — append a new convention here as soon as one is settled in conversation (a naming rule, an architecture pattern, a style decision) — under an existing heading if it fits, a new one if it doesn't.
+- **`docs/glossary.md`** — add a term whenever a new piece of project vocabulary gets defined or clarified, so it doesn't need re-explaining next time.
+- **`docs/Plugin-vision.md`** — don't edit casually, but *read* it when producing an implementation plan, to keep new work aligned with the overall architectural direction.
+- **`docs/human documentation/`** — per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (i.e. `docs/human documentation/src/...`). This is a recurring process, not a one-off: see `docs/human documentation/_process.md` for the current template, sourcing method, and ordering rules — that file is the living reference, kept up to date as the process evolves; the grilling session that originated it is archived at `docs_old/plans/2026-07-04_human-documentation-system.md` (superseded once implemented). Update a file's mirrored doc in the same session whenever that file's *design reasoning* changes (not mechanical edits). Periodically spot-check whether an existing doc still matches the current design when you're already working in that area, and flag drift rather than silently trusting it.
 
 ### Planning sessions (most common)
 
@@ -24,12 +40,51 @@ When I have an architectural idea or want to design a new system, I will describ
 
 1. I describe what I want to build and why.
 2. You explore the current codebase to understand the existing state.
-3. You produce a detailed implementation plan — not full file rewrites, but class declarations, method signatures, code snippets that illustrate the key ideas, and a numbered list of steps in the order I should tackle them.
-4. The plan is saved to `docs/architecture/` as a dated markdown file (e.g. `2026-06-27_header-panel-config.md`).
-5. I implement it myself and come back if I get stuck.
+3. You produce a detailed implementation plan — not full file rewrites, but class declarations, method signatures, code snippets that illustrate the key ideas, and a checkbox list of steps in the order I should tackle them.
+4. The plan is saved to `docs/plans/` as a dated markdown file (e.g. `2026-06-27_header-panel-config.md`).
+5. I implement it myself and come back if I get stuck — or ask you to execute it directly via the resume loop below.
 
 Plans must be self-contained enough that I can implement without you — complete class declarations, all field names and types, include paths, any non-obvious layout math, and explicit notes about which existing files need to be touched and how.
-I prefer written explanations with small segments of code to describe a function over a single code block of the whole function without explanation. If you choose a specific design pattern for the code, describe it and how it interacts with other components of the project when needed. 
+I prefer written explanations with small segments of code to describe a function over a single code block of the whole function without explanation. If you choose a specific design pattern for the code, describe it and how it interacts with other components of the project when needed.
+
+#### Structuring a plan document
+
+- **Break large implementations into chapters and indented sub-points, not one long flat list.** Use `##`/`###` headings and indented sub-checkboxes to split a big implementation into smaller, independently-completable sections. A well-sized section is naturally one commit's worth of work — see the commit-size note below.
+- **Open every chapter with a short reasoning paragraph** before its checkboxes/detail — why this section exists, what problem it solves, how it fits the rest of the plan. A reader (including a future context-reset session) should understand *why* before *what*.
+- **Every plan needs a "Files to be touched" chapter**, near the top alongside Status (below) — one list of every file the plan will create, modify, or delete, so the scope is visible at a glance without reading every section.
+- **Every implementation section should cover, where applicable:** the design pattern being used, which underlying system(s) it touches, the expected external behavior/interface (what the rest of the codebase can rely on once this section is done — its "contract"), and which entries in `docs/conventions.md` apply.
+- **Use checkboxes (`- [ ] step`)** for every actionable step, indented for sub-steps. This is what makes progress visible at a glance and lets a session pick up exactly where an old one left off after I clear context, instead of re-deriving what's done from the diff.
+- **Every plan carries a short "Status" section near the top**, updated at every restpoint (see the resume loop below): what was last completed, what's next, and any drift/blockers noticed against the current codebase. This is the *first* thing to read when resuming — it's what makes "check the plan & continue" cheap instead of requiring a fresh full-codebase analysis every time.
+- **Favor smaller, more frequent commits.** Size sections/checkboxes so each is a sensible, independently-testable unit of work, not so large that finishing one means an enormous diff waiting to be committed — this came directly out of a session where a single commit grew too large to review comfortably, so the plan's own structure should prevent that recurring rather than relying on discipline in the moment.
+
+#### Executing or resuming a plan ("check the plan & continue")
+
+When asked to continue an existing plan — including right after a context reset — follow this loop:
+
+1. **Read the active plan** (see "Plan & overview lifecycle" below for how to find it) — start with its Status section, not the whole codebase.
+2. **Check the plan still holds**: a light drift check against the current codebase (do the files/classes/signatures it references still look like the plan expects?), not a full re-analysis. If something's drifted, say so and ask how to proceed before continuing.
+3. **Check whether documentation the plan depends on, or will touch, is still current** — a spot-check, not an exhaustive audit.
+4. **Implement exactly one unchecked checkbox** (or one small indented group of sub-checkboxes forming one coherent unit) — don't sprawl into the next one in the same pass.
+5. **If anything is unclear or doesn't match expectations at any point in this loop** — not just during implementation — stop and ask rather than guessing.
+6. **Verify**: run whatever automated tests apply (once the testing system exists — see `docs/plans/2026-07-04_testing-system.md`) or check with me for any manually-agreed verification for this step.
+7. **Once verification passes**: commit (scoped to just this step), tick the checkbox and update the plan's Status section, update any other documentation this step's changes affect (per "Documentation maintenance" above), and flag anything noticed along the way (see below).
+8. **That's a natural restpoint** — report back and pause rather than continuing into the next checkbox unprompted, unless I've said to keep going.
+
+#### Flagging issues while implementing
+
+- **Something relevant to what comes right after this plan** (an out-of-scope bug, a loose end not worth derailing the current step for): append it to the active plan's own trailing "Known issues" section — keeps it attached to the context it was found in, and it gets folded into designing whatever plan comes next once this one is done.
+- **A long-term or architectural design consideration** (not urgent, but worth not losing): append it to whichever existing `docs/overview/` doc is the closest fit. If none fits and it's not obvious I'd want a new one created, ask before creating one — overviews are otherwise only created when I prompt for one (see below).
+
+#### Plan & overview lifecycle
+
+- **There is always at most one active plan** (occasionally two, transiently — see the cap below) — whatever's currently in `docs/plans/`. Keep track of which one is "the plan" across a conversation; if more than one exists, the one most recently touched is active unless I say otherwise.
+- **When I ask to add something to "the plan" without naming one, add it to the active plan** — don't create a new file unless I explicitly ask for a new plan.
+- **Cap: 1–2 plans in `docs/plans/` at a time.** A second may exist transiently (starting a new plan before the first wraps up), but don't let more than two accumulate.
+- **On finishing a plan**: move its file to the matching path under `docs_old/plans/` (same as the existing `docs_old/` convention). Its "Known issues" section is the first input to whatever plan comes next.
+- **Overviews are managed less strictly** — I move a stale one to `docs_old/overview/` manually, myself; don't do this automatically the way you do for a finished plan.
+- **Plans and overviews are only created when I ask for one** — don't spawn either proactively, even if a task seems plan-shaped. (This is different from `lessons.md`/`conventions.md`/`glossary.md`/`structure.md`, which you keep current automatically per "Documentation maintenance" above.)
+
+Once the automated testing system exists (see `docs/plans/2026-07-04_testing-system.md`), a plan's checkboxes should fold testing in too — e.g. a step touching runtime behavior isn't checked off until its relevant test suite (unit tests, a null-testing case, a screenshot baseline) actually passes, not just when the code is written.
 
 
 ### Implementation help
@@ -42,78 +97,13 @@ Occasionally I will ask you to review what I have written. Focus on correctness 
 
 ---
 
-## Component and config architecture
-
-**This is the project-wide pattern for all custom graphical elements.** Every widget under `src/Graphics/` — and every plugin-specific UI built on them (e.g. under `src/Generators/`) — is driven by a config object. As the plugin grows we are deliberately building a reusable graphics library on top of JUCE, and each new element ships with its own config. Do **not** add ad-hoc style/layout arguments to a component's constructor; that data belongs in its config.
-
-**What a config is.** A config is a value object carrying all visual style and layout data for one component. Each component is constructed from a single **key** (a `ConfigKeys::XxxType` enumerator); in its constructor it resolves its config from the `ConfigFactory` (`config(ConfigFactory::getInstance().getXxxConfig(key))`) and holds that `const XxxConfig&` reference for its lifetime. Per-instance content (a label string, a bound `parameter&`) stays a separate ctor argument. This keeps every construction site to a key plus any content, and lets new style fields be added later without breaking callers.
-
-**Config data vs. component state.** A config is immutable, shared data: one instance is held by reference (eventually by every component built from the same key), so a config value is identical for all of them. A component may still hold its own fields — but *only* for **runtime state that changes independently of the config**, i.e. values the user or program can flip per instance after construction. `PanelComponent::floating` is the canonical example: whether a panel floats depends on the user choosing to float *that* window, not on a plugin-wide style value, so it lives on the component, not in `PanelConfig`. `minimized` is the same. Rule of thumb: if two components sharing one config reference must be able to differ in a value, it is state and belongs on the component; if they always share it, it is style and belongs in the config. When such state needs to be rendered by a child component, the owning component is the single source of truth and **pushes it down via a setter** (`PanelComponent::setFloating` → `HeaderComponent::setFloating`, and `setOutline` likewise) rather than duplicating it in the child's config.
-
-**Ownership — `ConfigFactory`.** Configs are constructed once and vended by the `ConfigFactory` singleton (same `getInstance()` pattern as `ColorManager`/`FontManager`), retrieved by a descriptive style key. Exactly one instance of each config lives in memory; every component that needs it holds that same instance by reference. Editing a config's values in place and calling `repaint()` on the editor restyles the whole UI live — this is the foundation for the future skin system.
-
-**Hierarchy — child configs via keys.** A config holds its children's **keys**, not embedded config objects — this is what lets editing one config in place restyle the whole tree (an embedded copy would go stale). `PanelConfig` holds an `std::optional<ConfigKeys::HeaderType>`: presence means "render this sub-component", `std::nullopt` means "don't". The data itself encodes the intent, so there is no separate `bool hasHeader` flag. The parent component reads the key (`config.getHeaderKey()`) and passes it straight to the child's constructor, which resolves its own config. Keys live in `ConfigKeys.h` (not `ConfigFactory.h`) so configs can reference key types without a circular include against the factory.
-
-**Parent/child data flow.** A parent may need its child's style as input to its own layout. `PanelComponent` reads the header's `getTextOffset()` + `getTextHeight()` to compute its header strip height before the `HeaderComponent` draws itself. Since the panel holds only the header *key*, it resolves the `HeaderConfig` from the factory (`ConfigFactory::getInstance().getHeaderConfig(config.getHeaderKey())`) — see `PanelComponent::headerStripHeight()`. Guard every such access with `hasHeader()` before calling `getHeaderKey()`; the latter dereferences the optional and is undefined behaviour when empty.
-
-**Bool convention.** Field is the bare noun (`floating`, `outline`, `close`); getter is `is/has{Name}()` (`isFloating()`, `hasOutline()`, `hasClose()`). This keeps members and member functions visually distinct — see `docs/lessons.md`.
-
-**Lifetime rule.** A component holds `const XxxConfig&`, so the config must outlive it. The `ConfigFactory` singleton owns every vended config and outlives all components, so anything resolved from a key is safe — and because every component now resolves its own config from a key, no component (nor `PluginEditor`, nor `HarmonicEditor`) holds a config by value any more. A component needing a panel/slider/etc. that used to be a local config simply gets its own `ConfigKeys` entry and `ConfigFactory` map row (e.g. `HarmonicBorderPanel`, `HarmonicContentPanel`).
-
-**Folder layout.** `ConfigFactory` lives in the `src/Graphics/Configs/` root. Every other config lives in a subfolder mirroring the element it styles: `Configs/Components/` for `Graphics/Components/` widgets, `Configs/Units/` for `Graphics/Units/` composites. A config's include path is therefore e.g. `"Graphics/Configs/Components/PanelConfig.h"`.
-
-**Config key & naming conventions.** These keep the `ConfigFactory` enums/maps/keys consistent (the canonical copy is mirrored as a comment above the first enum in `ConfigKeys.h` and the first `emplace` in `ConfigFactory.cpp`; reference it whenever touching the system):
-
-1. **Enums (and their maps) are declared in alphabetical order**, mirroring the alphabetical file order of the components in `Graphics/Components`.
-2. **Component classes/filenames end in `Component`, named primary-function-first then lesser**, so relatives group together: `TextLabelStaticComponent`, `TextLabelDraggableComponent`, `BoxSliderVerticalComponent`, `BoxSliderHorizontalComponent`, `ViewportHorizontalComponent`.
-3. **A component's related objects share its name** — the config is the component name with `Config` in place of `Component` (`TextLabelStaticConfig`), and so is its map in `ConfigFactory`.
-4. **Keys are grouped by the element they configure**, the group sorted alphabetically within its map and kept together, the **general key first and more specific keys after**. An **underscore** marks a key for one specific parameter/element, e.g. `TuningTextLabelDraggable`, `TuningTextLabelDraggable_CoarsePitch`, `TuningTextLabelDraggable_Octave`.
-5. **When one general config isn't enough** and a component needs several for different targets, append the distinguishing style to the name (no underscore), e.g. `TuningTextLabelDraggableBold`, `TuningTextLabelDraggableItalic`.
-
-**Documentation style (so it surfaces in CLion).** Document every config with Doxygen `/** */` blocks, and place the full `@param` list in **two** spots:
-
-1. On the **constructor** — drives CLion's parameter-info popup (Ctrl+P) while filling in arguments.
-2. On the **class** (the file-level block above `class XxxConfig`) — drives the Quick Documentation popup (Ctrl+Q / hover) at *construction sites*. When a `HeaderConfig(...)` is built inline inside `PluginEditor`, CLion shows the **class** doc there, not the constructor doc, so duplicating the `@param` list onto the class is what makes the field guide visible exactly where configs are written.
-
-Keep the class block's prose brief (what the config is for) above the duplicated `@param` list. The `@param` descriptions are the priority — they are the field-by-field guide consulted when authoring a new config.
-
-**Coverage.** Every Graphics component and Unit is config-driven: `PanelConfig`, `HeaderConfig`, `ButtonConfig`, `BoxSliderVerticalConfig`, `BoxSliderHorizontalConfig`, `TextLabelDraggableConfig`, `TextLabelStaticConfig`, `ViewportHorizontalConfig` (Components) and `TuningConfig` (Units). Each component type has its own config type — a strict 1-to-1 match (e.g. the box slider is split into vertical/horizontal components, each with its own config, even though they share fields). New components ship with a matching `<Name>Config` and a `ConfigFactory` map plus a key enum in `ConfigKeys.h` and a getter.
-
-**Content vs. style — keep config count low.** Configs hold only *shared style*. Per-instance content stays a constructor argument so one config serves many instances: e.g. `ButtonComponent`'s `label`, and `TextLabelDraggableComponent`'s bound `parameter&`. A single `TabButton` key drives all four tab buttons; one `TuningTextLabelDraggable` key styles the whole-number tuning fields. (Otherwise ten same-styled buttons would need ten configs.) Live `juce` references (a bound parameter) can *never* go in a value config and are always ctor args.
-
-**`resizes` flag.** Every config carries a `bool resizable` (field) / `isResizable()` (getter), set from a trailing `resizes` ctor param — meaning the element rescales with its parent (`true`) or keeps a fixed shape (`false`). This is **groundwork**: the flag exists and is threaded through, but no component consumes it in `resized()` yet. It is **duplicated per config** rather than held in a base class — configs stay flat, independent value objects; revisit a base config only if genuinely-universal fields multiply.
-
-**Subclassing `PanelComponent`.** A subclass that overrides `resized()` must (1) lay its own children out starting at `getContentTop()` (header height + lower offset — the same threshold `updateChildVisibility()` uses), and (2) call `PanelComponent::resized()` **last**, after its children are positioned, so the base header layout + visibility pass see real bounds. Minimize/restore is authoritative over content visibility (`updateChildVisibility(true)`); routine resizes are passive and leave externally-hidden children alone. `OvertoneComponent` is the reference example.
-
----
-
-## Usability & design practices
-
-How the interface should behave, so interactions stay consistent as the plugin grows. Some of these describe systems that don't exist yet — treat them as the agreed direction to build toward.
-
-**Modifier keys — consistent meaning across every control.** Where a control can sensibly support it:
-- **Ctrl → finer control** of the current action: slower/higher-resolution dragging, and bypassing value snapping (e.g. the harmonic volume sliders' 0.5 standard-series snap). Always read **live** (`ModifierKeys::getCurrentModifiersRealtime()`), so it engages/disengages mid-gesture, never only at gesture start.
-- **Alt → alternative tool / alternate action** for the control.
-- **Shift → modulation-related** interactions (exact behaviour TBD, pending the modulation system design).
-
-**Manual & preset system (planned — `TODO.txt`).** Headers will gain a preset browser plus two manual buttons, added as header components:
-- **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global.
-- A **manual-mode button** toggles a mode where clicking any child (parameter, button, label, …) of that header's component shows a component-specific tooltip.
-- A **manual button** opens the plugin's actual manual (a PDF, or an in-plugin window rendering `.md` files).
-
-**Configurable constants (planned — `TODO.txt`).** Values currently hard-coded as constants should become user-adjustable without recompiling, via a config file and/or an in-plugin menu: edit live in the plugin while debugging, then export a `.json` that ships with the release.
-
-**Logging (planned — `TODO.txt`).** A logging system tracks plugin activity and errors to aid debugging, especially inside a DAW. A small in-plugin window displays the log output and may double as a command input (e.g. for setting the configurable constants above).
-
----
-
 ## Project conventions
 
-- **Naming:** `camelCase` for members and locals, `PascalCase` for classes and files.
-- **File header:** Projucer-style block comment with filename, date, and author on every `.h` and `.cpp`.
-- **Separator:** `//==============================================================================` with a blank line above and below it, placed between the include block and the first declaration/definition in every file.
-- **Comments:** Only when the *why* is non-obvious — a hidden constraint, a workaround, a subtle invariant. No boilerplate (`// In your constructor...`, etc.).
-- **Managers:** Singletons accessed via `getInstance()` (`ColorManager`, `FontManager`, `ConfigFactory`). New singletons must follow the same pattern.
+[`docs/conventions.md`](docs/conventions.md) is the single source of truth for every established convention across the **whole plugin** — UI/config architecture today, but equally the home for audio-engine, DSP, serialization, and any other cross-cutting coding conventions as that code gets built. It is not scoped to the Graphics/config system; read it before any nontrivial change anywhere in the codebase, and update it (per "Documentation maintenance" above) whenever a new convention is settled, regardless of which part of the plugin it comes from.
+
+[`docs/Plugin-vision.md`](docs/Plugin-vision.md) is the broader architectural vision/roadmap (signal chain, oscillator types, modulation systems, open questions) — it's where a decision *becomes* a convention. Once a rule from it is actually binding on code being written now (not just planned), it belongs in `conventions.md` too, not only in the vision doc.
+
+Project-specific vocabulary (what a "key" means here, what "co-located" means for `StateColorType` sharing, etc.) lives in [`docs/glossary.md`](docs/glossary.md).
 
 ---
 
@@ -201,3 +191,7 @@ docs/
 
 - Plans → `docs/plans/YYYY-MM-DD_short-name.md`
 - Overviews / reviews → `docs/overview/YYYY-MM-DD_description.md`
+
+Lifecycle rules for both (which plan is "active," the 1–2 cap, moving a finished plan to
+`docs_old/plans/`, and the looser manual handling of overviews) are covered in "Planning sessions"
+above — this section is just the naming/location convention.

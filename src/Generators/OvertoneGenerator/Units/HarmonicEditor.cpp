@@ -261,8 +261,12 @@ void HarmonicEditor::repositionViewport(const juce::Rectangle<int> viewportArea)
     int newViewX = 0;
     if (!anchoredLeft)
     {
+        // jlimit requires lowerLimit <= upperLimit; when the content panel is narrower than
+        // the viewport (zoomed far out on a wide window) there's nothing to scroll, so pin to 0
+        // instead of handing jlimit an inverted range.
+        const int maxViewX = juce::jmax(0, harmonic_content_panel->getWidth() - viewWidth);
         newViewX = static_cast<int>(centerFraction * static_cast<float>(harmonic_content_panel->getWidth()) - static_cast<float>(viewWidth) / 2.0f);
-        newViewX = juce::jlimit(0, harmonic_content_panel->getWidth() - viewWidth, newViewX);
+        newViewX = juce::jlimit(0, maxViewX, newViewX);
     }
     harmonic_viewport->setViewPosition(newViewX, oldPos.getY());
 }

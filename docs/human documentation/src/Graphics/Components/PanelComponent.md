@@ -1,0 +1,48 @@
+# PanelComponent
+
+## Related docs
+- **Source**: [`src/Graphics/Components/PanelComponent.h`](../../../../../src/Graphics/Components/PanelComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/PanelComponent.cpp).
+- [`_module.md`](_module.md) — flags the open tension that `PanelComponent` uses inheritance (`OvertoneComponent : public PanelComponent`) while `Units/` achieves reuse through composition; not re-litigated here.
+- [`HeaderComponent.md`](HeaderComponent.md) (next in the documentation order) — `PanelComponent` owns and drives a `HeaderComponent` when `PanelConfig::hasHeader()`.
+- [`../Configs/Components/PanelConfig.md`](../Configs/Components/PanelConfig.md) — the config this component styles from.
+- [`docs/conventions.md`](../../../../conventions.md) → "Config data vs. component state" — the mechanical spec for why `floating`/`minimized` live on the component, not `PanelConfig`, and how they push down to `HeaderComponent` via setters.
+- [`docs/conventions.md`](../../../../conventions.md) → "Subclassing `PanelComponent`" — the `getContentTop()` / call-`resized()`-last contract for subclasses.
+- [`docs/overview/2026-07-04_future-architecture-snapshot.md`](../../../../overview/2026-07-04_future-architecture-snapshot.md) — "`resizes` / `floating` / `detach` panel behavior system" entry now records the concrete `minimizeDirection` need surfaced below.
+
+## Role
+The base container widget for the plugin's panelled UI: draws background/outline, optionally owns a `HeaderComponent`, and gives subclasses (e.g. `OvertoneComponent`) a `getContentTop()` layout anchor plus minimize/floating/close behavior for free.
+
+## Design reasoning
+
+**Outline visibility is derived from a colour, not a bool field — because of a circular-include constraint.** `PanelConfig` has no `hasOutline` flag. `PanelComponent::paint()` resolves `outlineMainKey` to a `StateColorConfig` and skips drawing the border only if that colour resolves to `ColorManager::Transparent`. This existence-via-transparency approach (matching how header/other optional visuals resolve elsewhere) isn't the "presence of an optional key" pattern used for `headerKey` — `PanelConfig` genuinely cannot ask `ConfigFactory` whether a colour is transparent itself without introducing a circular include against `ConfigFactory.h`, so the check is pushed to `PanelComponent::paint()`, the one place that already resolves the colour to paint it.
+
+**`close()`'s host-window-aware branching was built to avoid depending on the host's own window chrome — an assumption that may no longer hold.** When the panel's parent is a `juce::AudioProcessorEditor`, `close()` looks for an outer `juce::DocumentWindow` to close, or quits standalone, rather than just detaching itself — the original intent was for the plugin to manage its own "close the whole window" behavior without relying on whatever window frame a given host provides. Since writing this, it's come to light that many hosts don't allow a plugin editor with no host-provided window at all, which may make this branch's premise moot. **Flagged below as an open question rather than resolved now.**
+
+**Cleanup done during this documentation pass (2026-07-04):** removed a large commented-out constructor in `PanelComponent.h` that predated the key/`ConfigFactory` system (it took a flat list of bools/colours/strings directly — the literal fossil of the "plain components with setters" era described in `src/Graphics/_module.md`), and three unused private fields (`characterMultiplier`, `barrierMultiplier`, `headerBaseline`) that were never read anywhere. Both were confirmed dead, not groundwork, before removal.
+
+## Open questions / friction with Plugin-vision
+
+- **`close()`'s "avoid the host's window chrome" branch may be obsolete.** Needs revisiting once it's confirmed which hosts actually require a native host window around the plugin editor — if none can be avoided, the `DocumentWindow`/standalone-quit special-casing in `close()` may be simplifiable to a plain `removeChildComponent` + delete path.
+- **`minimize()` and `resized()` currently assume a header exists, but are meant to tolerate headerless panels too.** This isn't leftover dead logic — it's driven by a decision that panel state fields (`floating`, `minimized`) may end up being driven from outside the panel itself (not only from the header's own close/minimize buttons), so a headerless panel still needs to support being minimized programmatically. The current code doesn't fully handle that case yet (see the in-code "Needs attention" comment on `minimize()`).
+- **`minimizeDirection` (or equivalent) is a confirmed, concrete gap, not speculative.** Today, minimizing always anchors to the header and shrinks height. `ModulationPanel` needs the opposite: collapse and snap to the bottom of its assigned space instead of leaving empty space below a header that stays in place. See the updated entry in `docs/overview/2026-07-04_future-architecture-snapshot.md`.
+
+## Reference
+
+Every member of `PanelComponent`, one line each:
+
+- `explicit PanelComponent(ConfigKeys::PanelType key)` — resolves `PanelConfig` from `ConfigFactory`; builds a `HeaderComponent` from `config.getHeaderKey()` when present, wires its close/minimize callbacks, pushes initial `floating`.
+- `~PanelComponent() override` — empty; default member teardown.
+- `void paint(juce::Graphics&) override` — fills the background colour; draws the outline unless it resolves to `ColorManager::Transparent`.
+- `void resized() override` — sizes the header (if present) to the full width and `headerStripHeight()`, then calls `updateChildVisibility()`.
+- `void close()` — see Design reasoning above for the host-aware branching.
+- `void minimize()` — toggles between full height and header-strip-only height; see Open questions for the headerless gap.
+- `bool isFloating() const` / `void setFloating(bool shouldFloat)` *(`isFloating` inline)* — panel is the source of truth; `setFloating` pushes the value down to its header.
+- `int getContentTop() const` *(protected)* — header strip height + `lowerOffset`; subclasses must lay out their own children starting here (see `conventions.md`).
+- `const PanelConfig& config` *(protected)* — resolved style data.
+- `int lowerOffset` *(private, default 3)* — extra gap below the header strip before content starts; forced to 0 when headerless.
+- `int oldHeight` *(private)* — height saved on `minimize()`, restored on un-minimize.
+- `bool minimized` *(private)* — current minimize state.
+- `bool floating` *(private)* — current floating state; source of truth pushed to the header.
+- `std::unique_ptr<HeaderComponent> header` *(private)* — built only if `config.hasHeader()`.
+- `int headerStripHeight() const` *(private)* — resolves `HeaderConfig::getHeight()` via `ConfigFactory`, or 0 when headerless.
+- `void updateChildVisibility(bool force = false)` *(private)* — shows/hides children based on whether they sit below `getContentTop()` and whether the panel is minimized; `force` re-applies even to already-hidden children.

@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "Core/Managers/ColorManager.h"
+#include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
 
@@ -18,9 +18,14 @@
     Visual style data for a BoxSliderHorizontalComponent (a juce::Slider drawn as a filled box;
     the value range is set by the caller, since horizontal sliders vary).
 
-    @param background      Fill colour of the box behind the value bar.
-    @param outline         Outline colour around the box.
-    @param valueDisplay    Fill colour of the value bar.
+    Colour fields are StateColorType keys rather than raw ColorManager::Type values — each
+    resolves (via ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that role's
+    base colour. These are single-state roles (BoxSliderHorizontalComponent only ever reads
+    .getBase()); hover/select on their StateColorConfig entries stay std::nullopt.
+
+    @param backgroundKey   Key for the box's fill colour behind the value bar.
+    @param outlineKey      Key for the box's outline colour.
+    @param valueDisplayKey Key for the value bar's fill colour.
     @param modulatable     Whether the slider shows its modulation affordance.
     @param reverseValue    Whether the value bar fills from the opposite end.
     @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
@@ -30,33 +35,34 @@ class BoxSliderHorizontalConfig
 {
 public:
     /**
-        @param background      Fill colour of the box behind the value bar.
-        @param outline         Outline colour around the box.
-        @param valueDisplay    Fill colour of the value bar.
+        @param backgroundKey   Key for the box's fill colour behind the value bar.
+        @param outlineKey      Key for the box's outline colour.
+        @param valueDisplayKey Key for the value bar's fill colour.
         @param modulatable     Whether the slider shows its modulation affordance.
         @param reverseValue    Whether the value bar fills from the opposite end.
         @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
         @param resizes         Whether the slider rescales with its parent (true) or keeps a fixed shape (false).
     */
-    BoxSliderHorizontalConfig(ColorManager::Type background, ColorManager::Type outline, ColorManager::Type valueDisplay,
+    BoxSliderHorizontalConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
+                              ConfigKeys::StateColorType valueDisplayKey,
                               bool modulatable, bool reverseValue, int dragSensitivity, bool resizes)
-        : background(background), outline(outline), valueDisplay(valueDisplay),
+        : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey),
           modulatable(modulatable), reverseValue(reverseValue), dragSensitivity(dragSensitivity), resizable(resizes)
     {
     }
 
-    [[nodiscard]] ColorManager::Type getBackground()   const { return background; }
-    [[nodiscard]] ColorManager::Type getOutline()      const { return outline; }
-    [[nodiscard]] ColorManager::Type getValueDisplay() const { return valueDisplay; }
+    [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey()   const { return backgroundKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()      const { return outlineKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getValueDisplayKey() const { return valueDisplayKey; }
     [[nodiscard]] bool isModulatable()                 const { return modulatable; }
     [[nodiscard]] bool isReverseValue()                const { return reverseValue; }
     [[nodiscard]] int  getDragSensitivity()            const { return dragSensitivity; }
     [[nodiscard]] bool isResizable()                   const { return resizable; }
 
 private:
-    ColorManager::Type background;
-    ColorManager::Type outline;
-    ColorManager::Type valueDisplay;
+    ConfigKeys::StateColorType backgroundKey;
+    ConfigKeys::StateColorType outlineKey;
+    ConfigKeys::StateColorType valueDisplayKey;
     bool modulatable;
     bool reverseValue;
     int  dragSensitivity;

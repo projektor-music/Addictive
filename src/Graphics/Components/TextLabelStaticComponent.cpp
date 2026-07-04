@@ -12,6 +12,7 @@
 #include "TextLabelStaticComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -37,7 +38,8 @@ void TextLabelStaticComponent::paint (juce::Graphics& g)
         font = font.italicised();
 
     g.setFont(font);
-    g.setColour(ColorManager::getInstance().get(config.getText()));
+    const auto& textColor = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
+    g.setColour(ColorManager::getInstance().get(textColor.getBase()));
     g.drawText(text, getLocalBounds(), config.getJustification(), false);
 }
 

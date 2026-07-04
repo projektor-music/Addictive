@@ -12,6 +12,7 @@
 #include "ButtonIconComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -20,9 +21,12 @@ ButtonIconComponent::ButtonIconComponent(ConfigKeys::ButtonIconType key, const j
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
-    currentBackground = ColorManager::getInstance().get(config.getBackground());
-    currentOutline = ColorManager::getInstance().get(config.getOutline());
-    currentIcon = ColorManager::getInstance().get(config.getIcon());
+    const auto& background = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
+    const auto& outline    = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
+    const auto& iconColor   = ConfigFactory::getInstance().getStateColorConfig(config.getIconKey());
+    currentBackground = ColorManager::getInstance().get(background.getBase());
+    currentOutline    = ColorManager::getInstance().get(outline.getBase());
+    currentIcon       = ColorManager::getInstance().get(iconColor.getBase());
     hovering = false;
 }
 
@@ -33,23 +37,32 @@ ButtonIconComponent::~ButtonIconComponent()
 
 void ButtonIconComponent::mouseDown(const juce::MouseEvent& event)
 {
-    currentBackground = ColorManager::getInstance().get(config.getBackgroundClicked());
-    currentOutline = ColorManager::getInstance().get(config.getOutlineClicked());
-    currentIcon = ColorManager::getInstance().get(config.getIconClicked());
+    currentBackground = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getSelect());
+    currentOutline = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getSelect());
+    currentIcon = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getIconKey()).getSelect());
     repaint();
 }
 
 void ButtonIconComponent::mouseUp(const juce::MouseEvent& event)
 {
     if (hovering) {
-        currentBackground = ColorManager::getInstance().get(config.getBackgroundHover());
-        currentOutline = ColorManager::getInstance().get(config.getOutlineHover());
-        currentIcon = ColorManager::getInstance().get(config.getIconHover());
+        currentBackground = ColorManager::getInstance().get(
+            ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getHover());
+        currentOutline = ColorManager::getInstance().get(
+            ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getHover());
+        currentIcon = ColorManager::getInstance().get(
+            ConfigFactory::getInstance().getStateColorConfig(config.getIconKey()).getHover());
     }
     else {
-        currentBackground = ColorManager::getInstance().get(config.getBackground());
-        currentOutline = ColorManager::getInstance().get(config.getOutline());
-        currentIcon = ColorManager::getInstance().get(config.getIcon());
+        currentBackground = ColorManager::getInstance().get(
+            ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getBase());
+        currentOutline = ColorManager::getInstance().get(
+            ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getBase());
+        currentIcon = ColorManager::getInstance().get(
+            ConfigFactory::getInstance().getStateColorConfig(config.getIconKey()).getBase());
     }
     if (onClick)
         onClick();
@@ -59,18 +72,24 @@ void ButtonIconComponent::mouseUp(const juce::MouseEvent& event)
 void ButtonIconComponent::mouseEnter(const juce::MouseEvent& event)
 {
     hovering = true;
-    currentBackground = ColorManager::getInstance().get(config.getBackgroundHover());
-    currentOutline = ColorManager::getInstance().get(config.getOutlineHover());
-    currentIcon = ColorManager::getInstance().get(config.getIconHover());
+    currentBackground = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getHover());
+    currentOutline = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getHover());
+    currentIcon = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getIconKey()).getHover());
     repaint();
 }
 
 void ButtonIconComponent::mouseExit(const juce::MouseEvent& event)
 {
     hovering = false;
-    currentBackground = ColorManager::getInstance().get(config.getBackground());
-    currentOutline = ColorManager::getInstance().get(config.getOutline());
-    currentIcon = ColorManager::getInstance().get(config.getIcon());
+    currentBackground = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getBase());
+    currentOutline = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getBase());
+    currentIcon = ColorManager::getInstance().get(
+        ConfigFactory::getInstance().getStateColorConfig(config.getIconKey()).getBase());
     repaint();
 }
 

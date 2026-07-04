@@ -1,0 +1,37 @@
+# ConfigFactory
+
+## Related docs
+- **Source**: [`src/Graphics/Configs/ConfigFactory.h`](../../../../../src/Graphics/Configs/ConfigFactory.h) / [`.cpp`](../../../../../src/Graphics/Configs/ConfigFactory.cpp).
+- [`_module.md`](_module.md) — why the setters exist ahead of a decided command-system mechanism, and the `StateColorConfig` fallback design this factory vends.
+- [`ConfigKeys.md`](ConfigKeys.md) — the key vocabulary this factory resolves.
+- [`docs/conventions.md`](../../../../conventions.md) → "Ownership — `ConfigFactory`" and "Known exception to rule 1" — the singleton pattern and the one documented out-of-order `emplace()` call.
+- [`docs/glossary.md`](../../../../glossary.md) — **ConfigFactory**, **Config**, **Key** terms.
+
+## Role
+The singleton store of every config instance in the plugin, one `std::map<KeyType, ConfigType>` per config type, vended by key — the concrete class the "tree of references, not objects" model from `src/Graphics/_module.md` resolves through, and the Graphics-side instance of the codebase's general "single owning collection per object type" pattern (`docs/conventions.md`, shared with `ColorManager`/`FontManager`).
+
+## Design reasoning
+
+**`StateColorConfig` is accessed through this same factory rather than a separate one, deliberately.** Even though `StateColorConfig` is structurally different from every other config here — referenced *by* other configs as a shared colour-role lookup, not owned by one widget type, and living in `Configs/Shared/` rather than mirroring `Components/`/`Units/` — it's still fundamentally "a key resolves to a value" like everything else on `ConfigFactory`. A separate factory for it was considered and rejected as an arbitrary second singleton with no real benefit over keeping one factory for every key-to-config lookup in the system.
+
+## Reference
+
+Every member of `ConfigFactory`, one line per config type (getter + setter + backing map are the same mechanical shape 14 times over, so grouped together rather than listed as 42 separate lines):
+
+- `static ConfigFactory& getInstance()` — singleton accessor, same pattern as `ColorManager`/`FontManager`.
+- `ConfigFactory(const ConfigFactory&) = delete`, `operator=(const ConfigFactory&) = delete` — non-copyable singleton.
+- `ConfigFactory()` *(private)* — constructs and populates every map's entries; the ~61-entry `stateColorConfigs.emplace(...)` list lives here.
+- **BoxSliderHorizontalConfig**: `getBoxSliderHorizontalConfig(key)` / `setBoxSliderHorizontalConfig(key, config)`, backed by `boxSliderHorizontalConfigs`.
+- **BoxSliderVerticalConfig**: `getBoxSliderVerticalConfig(key)` / `setBoxSliderVerticalConfig(key, config)`, backed by `boxSliderVerticalConfigs`.
+- **ButtonIconConfig**: `getButtonIconConfig(key)` / `setButtonIconConfig(key, config)`, backed by `buttonIconConfigs`.
+- **ButtonTextConfig**: `getButtonTextConfig(key)` / `setButtonTextConfig(key, config)`, backed by `buttonTextConfigs`.
+- **HeaderConfig**: `getHeaderConfig(key)` / `setHeaderConfig(key, config)`, backed by `headerConfigs`.
+- **MenuDropdownConfig**: `getMenuDropdownConfig(key)` / `setMenuDropdownConfig(key, config)`, backed by `menuDropdownConfigs`.
+- **MenuItemConfig**: `getMenuItemConfig(key)` / `setMenuItemConfig(key, config)`, backed by `menuItemConfigs` (constructed before `menuDropdownConfigs` — the one documented out-of-alphabetical-order exception, see `conventions.md`).
+- **PanelConfig**: `getPanelConfig(key)` / `setPanelConfig(key, config)`, backed by `panelConfigs`.
+- **TextLabelDraggableConfig**: `getTextLabelDraggableConfig(key)` / `setTextLabelDraggableConfig(key, config)`, backed by `textLabelDraggableConfigs`.
+- **TextLabelStaticConfig**: `getTextLabelStaticConfig(key)` / `setTextLabelStaticConfig(key, config)`, backed by `textLabelStaticConfigs`.
+- **ViewportHorizontalConfig**: `getViewportHorizontalConfig(key)` / `setViewportHorizontalConfig(key, config)`, backed by `viewportHorizontalConfigs`.
+- **PresetBrowserConfig**: `getPresetBrowserConfig(key)` / `setPresetBrowserConfig(key, config)`, backed by `presetBrowserConfigs`.
+- **TuningConfig**: `getTuningConfig(key)` / `setTuningConfig(key, config)`, backed by `tuningConfigs`.
+- **StateColorConfig**: `getStateColorConfig(key)` / `setStateColorConfig(key, config)`, backed by `stateColorConfigs`; setters exist for every type above but none are called anywhere yet (see `_module.md`'s Open questions). All 14 maps/getters/setters are declared in the same alphabetical order as the key enums in `ConfigKeys.h`.

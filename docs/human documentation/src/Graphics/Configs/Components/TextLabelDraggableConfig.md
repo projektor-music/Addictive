@@ -1,0 +1,34 @@
+# TextLabelDraggableConfig
+
+## Related docs
+- **Source**: [`src/Graphics/Configs/Components/TextLabelDraggableConfig.h`](../../../../../../src/Graphics/Configs/Components/TextLabelDraggableConfig.h).
+- [`../../Components/TextLabelDraggableComponent.md`](../../Components/TextLabelDraggableComponent.md) — the component this styles; the missing Ctrl-modifier support and hover-feedback gaps live there, not here.
+- [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Standardized behavioral config fields" — this config's missing font-size field is tracked under the same convention as `ButtonTextConfig`/`ButtonIconConfig`.
+
+## Role
+Visual style data for `TextLabelDraggableComponent`: background/outline/value-display colour roles, font typeface, decimal precision, and drag sensitivity. The bound `juce::RangedAudioParameter&` is never config data (per `conventions.md`, live `juce` references are always ctor args).
+
+## Design reasoning
+
+**No font-size field, same gap as the button configs.** `TextLabelDraggableComponent::paint()` hardcodes `.withHeight(18.0f)` with no config field to read from — see `_module.md` and `conventions.md`'s "Standardized behavioral config fields."
+
+**`sensitivity` and `decimalPlaces` are correctly externalized**, same pattern as `ButtonTextConfig`'s outline geometry — reinforcing that the font-size omission is an isolated gap in this family of configs, not general under-configuration.
+
+## Reference
+
+Every member of `TextLabelDraggableConfig`, one line each:
+
+- `TextLabelDraggableConfig(backgroundKey, outlineKey, valueDisplayKey, font, decimalPlaces, resizes, sensitivity)` — constructs the value object.
+- `getBackgroundKey() const` — returns `backgroundKey`, a single-state `StateColorType` role.
+- `getOutlineKey() const` — returns `outlineKey`, a single-state `StateColorType` role.
+- `getValueDisplayKey() const` — returns `valueDisplayKey`, a single-state `StateColorType` role (no hover/select; matches the component having no hover feedback today).
+- `getFont() const` — returns `font`; typeface only, no rendered-size field.
+- `getDecimalPlaces() const` — returns `decimalPlaces`; correctly config-driven display precision.
+- `isResizable() const` — returns `resizable`.
+- `getSensitivity() const` — returns `sensitivity`; value change per pixel of vertical drag, correctly config-driven.
+- `backgroundKey`, `outlineKey`, `valueDisplayKey` *(private)* — single-state `StateColorType` roles.
+- `font` *(private)* — the value-text typeface.
+- `decimalPlaces` *(private)* — display precision.
+- `resizable` *(private)* — the shared `resizes` flag.
+- `sensitivity` *(private)* — value change per pixel of vertical drag.

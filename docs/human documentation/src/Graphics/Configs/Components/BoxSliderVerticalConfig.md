@@ -1,0 +1,31 @@
+# BoxSliderVerticalConfig
+
+## Related docs
+- **Source**: [`src/Graphics/Configs/Components/BoxSliderVerticalConfig.h`](../../../../../../src/Graphics/Configs/Components/BoxSliderVerticalConfig.h).
+- [`BoxSliderHorizontalConfig.md`](BoxSliderHorizontalConfig.md) — identical field shape and reasoning; read that file first.
+- [`../../Components/BoxSliderVerticalComponent.md`](../../Components/BoxSliderVerticalComponent.md) — the component this styles, including the hardcoded 0..1 range (a component-level decision, not reflected in this config).
+- [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
+
+## Role
+Visual style data plus drag behaviour for `BoxSliderVerticalComponent` — field-for-field identical in shape to `BoxSliderHorizontalConfig`.
+
+## Design reasoning
+
+No differences from `BoxSliderHorizontalConfig` at the config level — see that file. The one real divergence between the horizontal/vertical pair (the vertical component's hardcoded `setRange(0.0, 1.0, ...)`) lives in `BoxSliderVerticalComponent`'s constructor, not in this config, since neither `BoxSliderHorizontalConfig` nor this file stores a value range at all.
+
+## Reference
+
+Every member of `BoxSliderVerticalConfig`, one line each — identical shape to `BoxSliderHorizontalConfig`:
+
+- `BoxSliderVerticalConfig(backgroundKey, outlineKey, valueDisplayKey, modulatable, reverseValue, dragSensitivity, resizes)` — constructs the value object.
+- `getBackgroundKey() const` — returns `backgroundKey`.
+- `getOutlineKey() const` — returns `outlineKey`.
+- `getValueDisplayKey() const` — returns `valueDisplayKey`.
+- `isModulatable() const` — returns `modulatable`; unread today, confirmed groundwork.
+- `isReverseValue() const` — returns `reverseValue`; unread today, confirmed groundwork.
+- `getDragSensitivity() const` — returns `dragSensitivity`.
+- `isResizable() const` — returns `resizable`.
+- `backgroundKey`, `outlineKey`, `valueDisplayKey` *(private)* — single-state `StateColorType` roles.
+- `modulatable`, `reverseValue` *(private)* — groundwork, unread.
+- `dragSensitivity` *(private)* — pixels of drag for the full range.
+- `resizable` *(private)* — the shared `resizes` flag.

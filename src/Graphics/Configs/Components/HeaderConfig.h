@@ -12,8 +12,6 @@
 
 #include <optional>
 
-#include "Core/Managers/ColorManager.h"
-
 #include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
@@ -22,21 +20,38 @@
     Visual style data for a HeaderComponent.
 
     A HeaderConfig is referenced (by key) from a PanelConfig. Each of its close/minimize
-    buttons exists only if its optional button key is supplied; the HeaderComponent builds the
-    matching ButtonTextComponent from that key.
+    buttons and its preset browser exists only if its optional key is supplied; the
+    HeaderComponent builds the matching ButtonTextComponent/PresetBrowserComponent from that key.
 
-    Floating and outline are deliberately NOT held here: both reflect runtime PanelComponent
-    state, pushed onto the header via HeaderComponent::setFloating()/setOutline().
+    Floating is deliberately NOT held here: it reflects runtime PanelComponent state, pushed
+    onto the header via HeaderComponent::setFloating(). The header's own top edge is an
+    unconditional visual (see HeaderComponent::paint()), not pushed state.
+
+    Colour fields are StateColorType keys rather than raw ColorManager::Type values — each
+    resolves (via ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that role's
+    base colour. These are single-state roles (HeaderComponent only ever reads .getBase());
+    hover/select on their StateColorConfig entries stay std::nullopt. outlineMainKey and
+    outlineAccentKey are different roles, not states of one another, so they stay separate
+    StateColorConfig entries rather than collapsing into one.
+
+    height is the header's own fixed total height — the single authoritative value both
+    PanelComponent (to size the actual HeaderComponent) and HeaderComponent itself (to size its
+    close/minimize buttons and preset browser) read, so the two can never drift out of sync.
+    It is deliberately independent of textHeight/textOffset (which describe the title glyph and
+    its left inset, not the component's own size) — a header with room to spare above/below its
+    text is a valid, common case.
 
     @param closeButtonKey    Optional key for the close button; without it, no close button is shown.
     @param minimizeButtonKey Optional key for the minimize button; without it, no minimize button is shown.
+    @param presetBrowserKey  Optional key for a preset browser shown in the header; without it, none is shown.
     @param name              Title text drawn in the header.
-    @param header            Base header color: title text and close/minimize button backgrounds.
-    @param outlineMain       Primary line color for the header's button outlines.
-    @param outlineAccent     Accent color for the decorative bar gradient and edge highlights.
+    @param textKey           Key for the title text colour.
+    @param outlineMainKey    Key for the header's line colour (top/bottom edges, button-area barrier).
+    @param outlineAccentKey  Key for the decorative bar gradient and edge highlight colour.
     @param isItalic          When true, the title text is rendered italic.
-    @param textHeight        Height of the title text in pixels. Also added to textOffset to derive the header height.
-    @param textOffset        Left x-offset of the title text in pixels. Also added to textHeight to derive the header height.
+    @param textHeight        Height of the title text in pixels.
+    @param textOffset        Left x-offset of the title text in pixels.
+    @param height            Fixed total height of the header component itself, in pixels.
     @param resizes           Whether the header rescales with its parent (true) or keeps a fixed shape (false).
 */
 class HeaderConfig
@@ -45,46 +60,54 @@ public:
     /**
         @param closeButtonKey    Optional key for the close button; without it, no close button is shown.
         @param minimizeButtonKey Optional key for the minimize button; without it, no minimize button is shown.
+        @param presetBrowserKey  Optional key for a preset browser shown in the header; without it, none is shown.
         @param name              Title text drawn in the header.
-        @param header            Base header color: title text and close/minimize button backgrounds.
-        @param outlineMain       Primary line color for the header's button outlines.
-        @param outlineAccent     Accent color for the decorative bar gradient and edge highlights.
+        @param textKey           Key for the title text colour.
+        @param outlineMainKey    Key for the header's line colour (top/bottom edges, button-area barrier).
+        @param outlineAccentKey  Key for the decorative bar gradient and edge highlight colour.
         @param isItalic          When true, the title text is rendered italic.
-        @param textHeight        Height of the title text in pixels. Also added to textOffset to derive the header height.
-        @param textOffset        Left x-offset of the title text in pixels. Also added to textHeight to derive the header height.
+        @param textHeight        Height of the title text in pixels.
+        @param textOffset        Left x-offset of the title text in pixels.
+        @param height            Fixed total height of the header component itself, in pixels.
         @param resizes           Whether the header rescales with its parent (true) or keeps a fixed shape (false).
     */
     HeaderConfig(std::optional<ConfigKeys::ButtonTextType> closeButtonKey, std::optional<ConfigKeys::ButtonTextType> minimizeButtonKey,
-                 juce::String name, ColorManager::Type header, ColorManager::Type outlineMain,
-                 ColorManager::Type outlineAccent, bool isItalic, int textHeight, int textOffset, bool resizes)
-        : closeButtonKey(closeButtonKey), minimizeButtonKey(minimizeButtonKey),
-          name(std::move(name)), header(header), outlineMain(outlineMain), outlineAccent(outlineAccent),
-          italic(isItalic), textHeight(textHeight), textOffset(textOffset), resizable(resizes)
+                 std::optional<ConfigKeys::PresetType> presetBrowserKey,
+                 juce::String name, ConfigKeys::StateColorType textKey, ConfigKeys::StateColorType outlineMainKey,
+                 ConfigKeys::StateColorType outlineAccentKey, bool isItalic, int textHeight, int textOffset, int height, bool resizes)
+        : closeButtonKey(closeButtonKey), minimizeButtonKey(minimizeButtonKey), presetBrowserKey(presetBrowserKey),
+          name(std::move(name)), textKey(textKey), outlineMainKey(outlineMainKey), outlineAccentKey(outlineAccentKey),
+          italic(isItalic), textHeight(textHeight), textOffset(textOffset), height(height), resizable(resizes)
     {
     }
 
     [[nodiscard]] bool hasCloseButton()                       const { return closeButtonKey.has_value(); }
     [[nodiscard]] bool hasMinimizeButton()                    const { return minimizeButtonKey.has_value(); }
+    [[nodiscard]] bool hasPresetBrowser()                     const { return presetBrowserKey.has_value(); }
     [[nodiscard]] ConfigKeys::ButtonTextType getCloseButtonKey()    const { return *closeButtonKey; }
     [[nodiscard]] ConfigKeys::ButtonTextType getMinimizeButtonKey() const { return *minimizeButtonKey; }
+    [[nodiscard]] ConfigKeys::PresetType     getPresetBrowserKey()  const { return *presetBrowserKey; }
     [[nodiscard]] juce::String getName()                     const { return name; }
-    [[nodiscard]] ColorManager::Type getHeader()             const { return header; }
-    [[nodiscard]] ColorManager::Type getOutlineMain()        const { return outlineMain; }
-    [[nodiscard]] ColorManager::Type getOutlineAccent()      const { return outlineAccent; }
+    [[nodiscard]] ConfigKeys::StateColorType getTextKey()         const { return textKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineMainKey()  const { return outlineMainKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineAccentKey() const { return outlineAccentKey; }
     [[nodiscard]] bool isItalic()                            const { return italic; }
     [[nodiscard]] int  getTextHeight()                       const { return textHeight; }
     [[nodiscard]] int  getTextOffset()                       const { return textOffset; }
+    [[nodiscard]] int  getHeight()                           const { return height; }
     [[nodiscard]] bool isResizable()                         const { return resizable; }
 
 private:
     std::optional<ConfigKeys::ButtonTextType> closeButtonKey;
     std::optional<ConfigKeys::ButtonTextType> minimizeButtonKey;
+    std::optional<ConfigKeys::PresetType> presetBrowserKey;
     juce::String name;
-    ColorManager::Type header;
-    ColorManager::Type outlineMain;
-    ColorManager::Type outlineAccent;
+    ConfigKeys::StateColorType textKey;
+    ConfigKeys::StateColorType outlineMainKey;
+    ConfigKeys::StateColorType outlineAccentKey;
     bool italic;
     int textHeight;
     int textOffset;
+    int height;
     bool resizable;
 };

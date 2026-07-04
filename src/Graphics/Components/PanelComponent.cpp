@@ -12,6 +12,7 @@
 #include "PanelComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -25,7 +26,6 @@ PanelComponent::PanelComponent(ConfigKeys::PanelType key)
         header->onClose = [this]{ close(); };
         header->onMinimize = [this]{ minimize(); };
         // Panel owns these states; push the initial values onto the header.
-        header->setOutline(config.hasOutline());
         header->setFloating(floating);
         addAndMakeVisible(header.get());
     }
@@ -41,11 +41,13 @@ PanelComponent::~PanelComponent()
 void PanelComponent::paint (juce::Graphics& g)
 {
     g.setOpacity(1);
-    g.setColour(ColorManager::getInstance().get(config.getBackground()));
+    const auto& background = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
+    g.setColour(ColorManager::getInstance().get(background.getBase()));
     g.fillRect(getLocalBounds());
 
-    if (config.hasOutline()) {
-        g.setColour(ColorManager::getInstance().get(config.getOutlineMain()));
+    const auto& outlineMain = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineMainKey());
+    if (outlineMain.getBase() != ColorManager::Transparent) {
+        g.setColour(ColorManager::getInstance().get(outlineMain.getBase()));
         g.drawRect(getLocalBounds(), 1);
     }
 }
@@ -55,7 +57,7 @@ int PanelComponent::headerStripHeight() const
     if (!config.hasHeader())
         return 0;
     const auto& headerConfig = ConfigFactory::getInstance().getHeaderConfig(config.getHeaderKey());
-    return headerConfig.getTextOffset() + headerConfig.getTextHeight();
+    return headerConfig.getHeight();
 }
 
 void PanelComponent::resized()

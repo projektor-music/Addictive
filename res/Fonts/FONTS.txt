@@ -7,10 +7,10 @@ from a family kept in a subfolder here, renamed to match its FontManager::Type
 key so the BinaryData symbol lines up (Main.otf -> BinaryData::Main_otf, etc).
 Identified below by binary diff against the source family files.
 
-Main.otf         -> Creato Display, Light Italic     (creato_display/CreatoDisplay-LightItalic.otf)
-Header.otf       -> Creato Display, Light            (creato_display/CreatoDisplay-Light.otf)
+Main.otf         -> Creato Display, Light Italic      (creato_display/CreatoDisplay-LightItalic.otf)
+Header.otf       -> Creato Display, Light             (creato_display/CreatoDisplay-Light.otf)
 HeaderItalic.otf -> Creato Display, Regular           (creato_display/CreatoDisplay-Regular.otf)
-Small.otf        -> Creato Display, Black             (creato_display/CreatoDisplay-Black.otf)
+Small.otf        -> Creato Display, Black             (creato_display/CreatoDisplay-Thin.otf)
 
   NOTE: HeaderItalic.otf resolves to the non-italic Regular weight, not an
   italic one — worth double-checking that's intentional (FontManager applies

@@ -16,6 +16,7 @@
 #include "Graphics/Configs/Components/HeaderConfig.h"
 
 #include "Graphics/Components/ButtonTextComponent.h"
+#include "Graphics/Units/PresetBrowserComponent.h"
 
 //==============================================================================
 /*
@@ -32,10 +33,10 @@ public:
 
     int getHeaderHeight() const;
 
-    // Floating and outline are owned by the parent PanelComponent and pushed in;
-    // the header is not their source of truth, so they are set, not configured.
+    // Floating is owned by the parent PanelComponent and pushed in; the header is
+    // not its source of truth, so it is set, not configured. The header's own top
+    // edge is an unconditional visual (see paint()), not pushed state.
     void setFloating(bool shouldFloat);
-    void setOutline(bool shouldHaveOutline);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -44,15 +45,18 @@ private:
     const HeaderConfig& config;
 
     bool floating = false;
-    bool outline = false;
 
     std::unique_ptr<ButtonTextComponent> closeButton;
     std::unique_ptr<ButtonTextComponent> minimizeButton;
+    std::unique_ptr<PresetBrowserComponent> presetBrowser;
 
-    static constexpr int lowerOffset = 3;
+    void drawHeaderBarsFloating(juce::Graphics& g, int x, int width, int height) const;
+    void drawHeaderBars(juce::Graphics& g, int x, int y, int width, int height) const;
 
-    void drawHeaderBarsFloating(juce::Graphics& g, int x, int width, int height);
-    void drawHeaderBars(juce::Graphics& g, int x, int y, int width, int height);
+    // Total width reserved on the right edge for whichever of close/minimize/presetBrowser are
+    // present, laid out sequentially right-to-left in resized(). Used to keep the decorative
+    // bars (drawHeaderBars/drawHeaderBarsFloating) from drawing behind them.
+    int rightReservedWidth() const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HeaderComponent)
 };

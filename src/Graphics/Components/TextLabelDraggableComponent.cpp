@@ -12,6 +12,7 @@
 #include "TextLabelDraggableComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -54,15 +55,19 @@ void TextLabelDraggableComponent::mouseDoubleClick(const juce::MouseEvent&)
 
 void TextLabelDraggableComponent::paint(juce::Graphics& g)
 {
-	g.fillAll(ColorManager::getInstance().get(config.getBackground()));   // set the background
+    const auto& background   = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
+    const auto& outline      = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
+    const auto& valueDisplay = ConfigFactory::getInstance().getStateColorConfig(config.getValueDisplayKey());
+
+	g.fillAll(ColorManager::getInstance().get(background.getBase()));   // set the background
 
     auto font = FontManager::getInstance().get(config.getFont());
     g.setFont(font.withHeight(18.0f));
-	g.setColour(ColorManager::getInstance().get(config.getValueDisplay()));
+	g.setColour(ColorManager::getInstance().get(valueDisplay.getBase()));
     float actualValue = parameter.convertFrom0to1(parameter.getValue());
     g.drawText(juce::String(actualValue, config.getDecimalPlaces()), getLocalBounds(), juce::Justification::centred);
 
-	g.setColour(ColorManager::getInstance().get(config.getOutline()));
+	g.setColour(ColorManager::getInstance().get(outline.getBase()));
 	g.drawRect(getLocalBounds(), 1);
 }
 

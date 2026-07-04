@@ -53,7 +53,7 @@ from pathlib import Path
 PROJECT_ROOT    = Path(__file__).parent.parent
 CLION_BUILD_DIR = PROJECT_ROOT / 'cmake-build-debug'
 TIDY_BUILD_DIR  = PROJECT_ROOT / 'cmake-build-clang-tidy'
-DOCS_DIR        = PROJECT_ROOT / 'docs' / 'clang-tidy-check'
+DOCS_DIR        = PROJECT_ROOT / 'docs' / 'clang tidy check'
 
 
 # ---------------------------------------------------------------------------
@@ -445,7 +445,7 @@ def main():
                    cwd=str(PROJECT_ROOT))
 
     if out_file.exists():
-        print(f'\n[3/3] Fix plan saved: docs/clang-tidy-check/{out_file.name}')
+        print(f'\n[3/3] Fix plan saved: docs/clang tidy check/{out_file.name}')
     else:
         print(
             f'\n[3/3] Claude finished. If no file was created, run interactively:\n'

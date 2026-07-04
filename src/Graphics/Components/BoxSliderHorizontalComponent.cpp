@@ -12,6 +12,7 @@
 #include "BoxSliderHorizontalComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -59,12 +60,16 @@ void BoxSliderHorizontalComponent::paint (juce::Graphics& g)
     double val = (getValue() - getMinimum()) / (getMaximum() - getMinimum());
     val = juce::jlimit(0.0, 1.0, val);
 
-    g.fillAll (ColorManager::getInstance().get(config.getBackground()));   // clear the background
+    const auto& background   = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
+    const auto& outline      = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
+    const auto& valueDisplay = ConfigFactory::getInstance().getStateColorConfig(config.getValueDisplayKey());
 
-    g.setColour (ColorManager::getInstance().get(config.getOutline()));
+    g.fillAll (ColorManager::getInstance().get(background.getBase()));   // clear the background
+
+    g.setColour (ColorManager::getInstance().get(outline.getBase()));
     g.drawRect (getLocalBounds(), 1);   // draw an outline around the component
 
-    g.setColour (ColorManager::getInstance().get(config.getValueDisplay()));
+    g.setColour (ColorManager::getInstance().get(valueDisplay.getBase()));
 
     juce::Rectangle bounds = getLocalBounds().reduced(1);
     g.fillRect(bounds.removeFromLeft(int(getWidth() * val)));
