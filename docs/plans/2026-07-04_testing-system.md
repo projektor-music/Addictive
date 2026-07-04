@@ -1,10 +1,10 @@
 # Testing System — Architecture Walkthrough & Rollout Plan
 
-Planning session output, 2026-07-04. This is the architectural walkthrough for the next big
-feature sprint (after the Graphics human-documentation project wraps up) — not yet a
-fully-detailed, grilled implementation plan like `2026-07-04_state-color-config-refactor.md`.
-Treat this as the map; a dedicated `/grill-me` pass on whichever system gets built first should
-produce the actual implementation-ready plan for it.
+Planning session output, 2026-07-04. Grilled the same day — every architectural decision below was
+resolved through a `/grill-me` interview, so unlike the original walkthrough draft, this is now
+implementation-ready per system rather than just a map. `docs/lessons.md`/`docs/conventions.md`
+should get entries pulled from the settled decisions below once implementation actually starts
+(see "Documentation maintenance" in `CLAUDE.md`).
 
 **Source of the ask** — `TODO.txt`'s last point: *"Expand automated, agent invokable, testing for
 rendering audio & rendering UI screenshots to compare against older screenshots when refactoring
@@ -13,9 +13,50 @@ codebase as a whole for unit testing (more geared towards non UI stuff). If othe
 are interesting to apply to this project exist those should be discussed too."* This plan answers
 all four parts of that: audio rendering regression, UI screenshot regression, isolated unit
 testing, and one more system worth adding (`pluginval`). It also folds in `docs/plugin-vision.md`
-§11 (Null Testing System) and §16's dev-priority slot 3 for it — that section already specifies
-most of the audio-regression system's shape; this plan makes it concrete and adds the three
-systems Plugin-vision doesn't cover.
+§11 (Null Testing System) and §16's dev-priority slot 3 for it.
+
+---
+
+## Status
+
+- **Last completed**: Full grilling pass (2026-07-04), plus one follow-up resolved 2026-07-05 — the
+  JSON-vs-XML serialization split (skins/commands stay JSON, presets use XML) is confirmed as two
+  deliberate answers, not an inconsistency; `plugin-vision.md` §8 updated to say so directly. Plan
+  rewritten to reflect all decisions.
+- **Next**: Pick up build order (§11) starting with the CMake split (§10), then the Serializer and
+  `UserSettingsManager`. Nothing is implemented yet — this session was pure design.
+- **Drift/blockers**: None known. One follow-up doc change remains, tracked separately, not a
+  blocker to starting implementation here: `CLAUDE.md` needs a new workflow line — run the
+  screenshot-test tool before starting work on any UI/UX-related code, to capture a fresh "before"
+  baseline for comparison (see §6). Held off until the tool actually exists, so `CLAUDE.md` doesn't
+  reference a not-yet-built binary.
+
+---
+
+## Files to be touched
+
+- `CMakeLists.txt` — restructure into an `AddictiveCore` shared target plus the existing `Addictive`
+  plugin target and a new `Addictive_Tests` console-app target (§10).
+- `src/PluginEntry.cpp` — **new**. Holds only `createPluginFilter()`, extracted out of
+  `PluginProcessor.cpp` so the plugin-entry symbol doesn't leak into `AddictiveCore` (§10).
+- `src/PluginProcessor.cpp`/`.h` — implement real `getStateInformation`/`setStateInformation`
+  (currently empty stubs); moves into `AddictiveCore` (§2, §10).
+- `src/Core/Serialization/PresetSerializer.h`/`.cpp` — **new**. Plain-text XML read/write for test
+  fixtures, packed-binary XML read/write for real user/factory presets (§2).
+- `src/Core/Settings/UserSettings.h`, `UserSettingsManager.h`/`.cpp` — **new**. JSON-backed,
+  path-supplied-by-caller settings loader; `oversamplingFactor` is its first field (§3).
+- `src/Tests/Main.cpp` — **new**. `Addictive_Tests` console app entry point; subcommand dispatch
+  (`unittest` / `nulltest` / `screenshot`) (§8).
+- `src/Tests/UnitTests/*.cpp` — **new**. One `JUCE::UnitTest` subclass per system under test (§4).
+- `src/Tests/NullTestRunner.h`/`.cpp` — **new**. Audio rendering regression harness (§5).
+- `src/Tests/ScreenshotTestRunner.h`/`.cpp` — **new**. UI screenshot regression harness (§6).
+- `scripts/run_unit_tests.py`, `run_null_tests.py`, `run_screenshot_tests.py`, `run_pluginval.py` —
+  **new**. Agent-integration wrapper scripts, one per system (§9).
+- `scripts/check_warnings.py` — **already edited this session**: skips the Claude call entirely when
+  clang-tidy finds nothing, matching the same rule adopted for every new wrapper script here (§9).
+- `tests/presets/`, `tests/settings/`, `tests/audio/`, `tests/screenshots/` — **new** fixture folders
+  (§2, §3, §5, §6).
+- `docs/test-results/` — **new**. Dated triage reports from the agent-integration layer (§9).
 
 ---
 
@@ -26,76 +67,198 @@ None of them need to *understand* that output themselves — they hand it to Cla
 for judgment, exactly the way `scripts/check_warnings.py` already does for clang-tidy today. That
 script is the working precedent for "agent invokable": a Python driver runs the real tool, captures
 its raw output, and calls `claude --print --allowedTools Write` with a prompt instructing Claude to
-triage the output and write a dated report. Every system below reuses that exact shape rather than
-inventing a new one.
+triage the output and write a dated report. Every system below reuses that exact shape — with one
+deliberate departure settled this session (§9): unlike `check_warnings.py`'s original behavior,
+none of these wrappers invoke Claude at all when the underlying tool reports a clean pass.
+
+All three JUCE-side systems (unit tests, null tests, screenshot tests) live in **one console-app
+binary**, `Addictive_Tests.exe`, dispatched by subcommand (§8) — not three separate executables.
+`pluginval` stays a genuinely separate, third-party prebuilt tool.
 
 - [ ] **1.1 — JUCE `UnitTest`**: isolated, non-UI unit tests for pure logic (`ColorManager`,
-  `ConfigFactory`, `Cordic`, parameter math, etc.) — TODO.txt's "isolate individual components...
-  for unit testing" ask.
+  `ConfigFactory`, `Cordic`, the new `PresetSerializer`/`UserSettingsManager`, parameter math, etc.)
+  — TODO.txt's "isolate individual components... for unit testing" ask.
 - [ ] **1.2 — Null Testing System**: headless audio rendering against baseline WAVs — TODO.txt's
   "rendering audio" ask, and `plugin-vision.md` §11.
 - [ ] **1.3 — UI screenshot regression**: headless component rendering + image diffing —
   TODO.txt's "rendering UI screenshots" ask.
-- [ ] **1.4 — `pluginval`**: third-party automated VST3/AU validator — not asked for by name, but
+- [ ] **1.4 — `pluginval`**: third-party automated VST3 validator — not asked for by name, but
   fits "if other testing methods are interesting... those should be discussed."
 
 ---
 
-## 2. System 1 — JUCE `UnitTest` for isolated unit testing
+## 2. The Serializer — preset persistence, resolved this session
+
+This didn't exist as a buildable thing in the original walkthrough — §3 there was "blocked on
+preset serialization," deferring to a future planning session. Grilling surfaced that the natural,
+already-documented JUCE mechanism (`getStateInformation`/`setStateInformation`, currently empty
+stubs at `PluginProcessor.cpp:145-153` — flagged as an unmet documented contract in the
+StateColorConfig refactor's research appendix, section A.13/B.10) is cheap enough, and load-bearing
+enough for testing, to just build now rather than wait for a full preset-browser system.
+
+**Two container flavors, one underlying `ValueTree`/XML representation** — the split exists because
+the two consumers have opposite needs (a host wants an opaque blob; a developer authoring a test
+fixture wants a diffable text file):
+
+- **Packed binary XML** (`juce::AudioProcessor::copyXmlToBinary`/`getXmlFromBinary`) — used for
+  **real, user-facing persistence**: what `getStateInformation`/`setStateInformation` hand to the
+  DAW for session save/reload, and what an eventual preset-browser save/load uses for factory and
+  user-saved presets. Nobody hand-edits these, so the format's opacity is a non-issue.
+- **Plain-text XML** (`juce::XmlElement::writeTo()`/`juce::XmlDocument::parse()`) — used **only for
+  test fixtures**. A developer hand-authors or reviews these, so they need to be readable and
+  git-diffable, the same reasoning that originally motivated a JSON-for-presets idea in
+  `plugin-vision.md` §8 — dropped in favor of this XML split instead, since it reuses JUCE's own
+  idiom rather than inventing a new format. (`plugin-vision.md` §8/§11 need a follow-up edit to
+  drop the JSON-for-presets framing — tracked in Status above, not part of this plan's own scope.)
+
+- [ ] `PresetSerializer` (`src/Core/Serialization/PresetSerializer.h`/`.cpp`) — one class, two
+  method pairs:
+  - `juce::MemoryBlock savePacked(const juce::AudioProcessorValueTreeState&)` /
+    `void loadPacked(juce::AudioProcessorValueTreeState&, const void* data, int size)` — thin
+    wrappers around `copyXmlToBinary`/`getXmlFromBinary` + `apvts.copyState()`/`replaceState()`.
+    Used by `PluginProcessor::getStateInformation`/`setStateInformation`.
+  - `void saveXmlFile(const juce::AudioProcessorValueTreeState&, const juce::File&)` /
+    `void loadXmlFile(juce::AudioProcessorValueTreeState&, const juce::File&)` — plain-text
+    read/write. Used by test fixtures under `tests/presets/*.xml`, and by the Null Testing harness
+    (§5) to load a test case's referenced preset.
+- [ ] Implement `PluginProcessor::getStateInformation`/`setStateInformation` for real, using
+  `PresetSerializer::savePacked`/`loadPacked` — closes the currently-unmet JUCE contract and gives
+  real DAW session persistence as a side effect, independent of anything test-related.
+- [ ] Test fixture presets live under `tests/presets/*.xml`.
+
+---
+
+## 3. `UserSettingsManager` — user-scoped settings, resolved this session
+
+Also didn't exist in the original walkthrough. Surfaced while deciding what a null-test baseline
+needs to pin down: oversampling factor turned out to be **a user preference, not preset content** —
+a sound can be deliberately authored around a specific oversampling setting, but oversampling itself
+is "personal to the user" the same way general app preferences are, not something a preset should
+carry. This is a real, if small, feature that will be **reused in the actual shipped plugin** (a
+future Settings panel), not test-only scaffolding — same "build the real minimal thing, not
+throwaway scaffolding" reasoning as the Serializer above.
+
+- [ ] `UserSettings` (`src/Core/Settings/UserSettings.h`) — a small struct/class. First field:
+  `int oversamplingFactor`. Extensible for future prefs; nothing else needed yet.
+- [ ] `UserSettingsManager` (`src/Core/Settings/UserSettingsManager.h`/`.cpp`) — single owning
+  manager (matching `ConfigFactory`'s existing pattern), JSON-backed (`juce::JSON`, consistent with
+  the rest of the codebase's dev-time JSON usage). **Takes a file path as a parameter to `load()`**
+  rather than hardcoding a location internally — the real plugin passes
+  `juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)` (Documents/Addictive/
+  per plugin convention — same location factory presets/skins are expected to live, per
+  `plugin-vision.md` §10's `test.render` comment) at startup; the test harness passes whatever
+  fixture path a given test case names under `tests/settings/*.json`. Same class either way — only
+  the caller-supplied path differs.
+- [ ] Test fixture settings files live under `tests/settings/*.json`.
+
+---
+
+## 4. System 1 — JUCE `UnitTest` for isolated unit testing
 
 JUCE ships `juce::UnitTest`/`juce::UnitTestRunner` in `juce_core` — already linked, zero new
 dependency, and the idiomatic JUCE way to do this (matches the project's existing "stay
 JUCE-native before reaching for a third-party library" pattern).
 
-- [ ] Add a new `src/Tests/` folder (auto-globbed like every other `src/` folder) holding one
-  `UnitTest` subclass per system under test — e.g. `ColorManagerTests.cpp`,
-  `ConfigFactoryTests.cpp`, `CordicTests.cpp`. Each self-registers via JUCE's static-instance
-  pattern (`static ColorManagerTests colorManagerTests;`), so no manual test registry to maintain.
+- [ ] Add a new `src/Tests/UnitTests/` folder (auto-globbed like every other `src/` folder) holding
+  one `UnitTest` subclass per system under test — e.g. `ColorManagerTests.cpp`,
+  `ConfigFactoryTests.cpp`, `CordicTests.cpp`, `PresetSerializerTests.cpp`,
+  `UserSettingsManagerTests.cpp`. Each self-registers via JUCE's static-instance pattern
+  (`static ColorManagerTests colorManagerTests;`), so no manual test registry to maintain.
 - [ ] Good early candidates, since they're pure logic with no JUCE `Component`/audio-thread
   involvement: `ColorManager`/`FontManager` key resolution, `ConfigFactory`'s 14 get/set pairs
   round-tripping, `Cordic`'s trig approximation accuracy against `std::sin`/`std::cos`,
-  `StateColorConfig`'s fallback chain (and, once built, its Phase-1-refactored `State` map
-  version).
-- [ ] Needs a place to actually run: see the console-app target in §5 — `juce::UnitTestRunner`
-  needs a `main()` that constructs it, calls `runAllTests()`, and turns pass/fail into a real
-  process exit code (JUCE's runner doesn't do this for you by default).
+  `StateColorConfig`'s fallback chain, and — now that they exist — `PresetSerializer`'s round-trip
+  (save then load reproduces identical APVTS state, both packed and plain-XML paths) and
+  `UserSettingsManager`'s load/default-value behavior.
+- [ ] Runs inside `Addictive_Tests.exe`'s `unittest` subcommand (§8) — `juce::UnitTestRunner` needs
+  a `main()` that constructs it, calls `runAllTests()`, and turns pass/fail into a real process exit
+  code (JUCE's runner doesn't do this for you by default).
 - [ ] Output format for the agent layer: JUCE's `UnitTestRunner` logs via `logMessage()` — capture
   that into a string buffer instead of `std::cout`, so the wrapper script gets clean structured
   text (test name, pass/fail, failure message) to hand to Claude on a failure.
 
-## 3. System 2 — Null Testing System (audio rendering regression)
+---
 
-`plugin-vision.md` §11 already specifies the test-case format and the core idea; this section
-makes the harness itself concrete.
+## 5. System 2 — Null Testing System (audio rendering regression)
 
-- [ ] **Blocked on preset serialization** (`plugin-vision.md` §16 priority 2) for its real form —
-  the JSON test case (`{preset, tests: [{note, duration, baseline}]}`) *is* a preset reference,
-  and there's no preset system yet. Two options, pick one before starting:
-  - [ ] (a) Build a minimal placeholder preset format now (just enough state to reconstruct an
-    `OvertoneEngine` instance) so the null-testing harness and its baselines can exist today, then
-    migrate test cases to the real preset format once it lands — extra migration work later, but
-    unblocks testing immediately.
-  - [ ] (b) Wait for real preset serialization to land first, build null testing directly on top
-    of it — no throwaway format, but testing stays blocked until priority 2 is done.
-- [ ] Harness shape: a small headless console app that (1) loads a JSON test case, (2) constructs
-  the plugin's real `AudioProcessor` (reuse `PluginProcessor` directly — never touches
-  `PluginEditor`/GUI), (3) loads the referenced preset into it, (4) synthesizes a MIDI note-on at
-  the specified pitch for `duration` seconds via repeated `processBlock()` calls at a fixed sample
-  rate/block size, (5) writes the rendered audio to a `juce::AudioFormatWriter` (WAV), (6) diffs
-  the render against the baseline WAV.
-- [ ] **Diff tolerance, not exact match.** Floating-point audio rendering can differ by tiny
-  amounts across compilers/CPUs/denormal handling without being a real regression. Use a numeric
-  threshold — e.g. per-sample absolute difference summed/RMS'd across the buffer, flagged only
-  past some tolerance — rather than requiring byte-identical WAVs. The exact threshold is a
-  decision for the implementation plan, not this walkthrough — needs a few real baselines to
-  calibrate against.
-- [ ] Baselines live in a new top-level `tests/audio/` folder: one `.json` test case +
-  one or more baseline `.wav` files per case. Keep this outside `src/`/`res/` — it's test fixture
-  data, not shipped with the plugin.
+`plugin-vision.md` §11 specified the original idea; this session resolved every open question about
+its actual shape, using the Serializer (§2) and `UserSettingsManager` (§3) decided above.
+
+**Test-case format**, updated from the original single-file sketch to reflect this session's
+decisions:
+
+```json
+{
+  "tests": [
+    {
+      "name": "C4 sustain, default oversampling",
+      "preset": "tests/presets/init_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/C4_2sec.wav"
+    },
+    {
+      "name": "A4, 8x oversampling stress",
+      "preset": "tests/presets/init_overtone.xml",
+      "settings": "tests/settings/high_oversampling.json",
+      "note": 69,
+      "duration": 1.0,
+      "diffWindowSize": 512,
+      "baseline": "tests/audio/baselines/A4_1sec_8x.wav"
+    }
+  ]
+}
+```
+
+- **`name`** — human-readable label, purely for display (failure reports, `--details` output). Not
+  used for selection.
+- **Selection/numbering** — no stored ID field. A test's number is simply its **position in the
+  `tests` array**, computed at load time, never hand-maintained. Deliberately not durable across
+  reordering — acceptable since `--all` composition changes rarely, and this avoids an extra
+  maintenance burden on the JSON for a feature only ever used interactively, in-session
+  (`nulltest <file> --index 2`).
+- **`preset`** — a plain-text XML file (§2), loaded via `PresetSerializer::loadXmlFile`.
+- **`settings`** — a JSON `UserSettings` file (§3), loaded via `UserSettingsManager::load(path)`.
+  Carries the oversampling factor for this specific test — deliberately separate from the preset.
+- **`diffWindowSize`** — `"auto"` (follow the actual `processBlock()` render buffer size — the
+  default, and the common case) or an explicit integer sample count, overriding per test case.
+
+**Determinism and random modulators** — the three planned modulator types that are inherently
+non-deterministic ("random gater," "random signals," "random pitcher," per `TODO.txt`) resolve this
+cleanly: each gets a **user-facing randomization-seed parameter**, saved as part of its own
+preset-scoped state (like any other parameter, via the Serializer above) — a real sound-design
+feature (a fixed seed is a legitimate creative choice, not just testing scaffolding), which also
+happens to make null-testing these modulators fully deterministic for free, since the seed rides
+along inside the preset's own APVTS state. No special-casing needed in the test-case format itself.
+No such modulator exists yet, so nothing to build here today — this is the rule to follow once one is.
+
+- [ ] Harness shape (`src/Tests/NullTestRunner.h`/`.cpp`): (1) loads a JSON test case, (2) for each
+  entry: loads the preset (`PresetSerializer::loadXmlFile`) and settings
+  (`UserSettingsManager::load`), (3) constructs the plugin's real `AudioProcessor` (reuse
+  `AddictiveAudioProcessor` directly via `AddictiveCore` — never touches `PluginEditor`/GUI),
+  (4) applies the loaded preset + settings, (5) synthesizes a MIDI note-on at the specified pitch
+  for `duration` seconds via repeated `processBlock()` calls, (6) writes the rendered audio to a
+  `juce::AudioFormatWriter` (WAV), (7) diffs the render against the baseline WAV.
+- [ ] **Diff mechanism**: two numbers, computed in one pass — (1) whole-render RMS of per-sample
+  absolute difference (the primary pass/fail signal — one number, simple to reason about), and
+  (2) with `--details`, the **10 worst-scoring windows** by peak difference (not just the single
+  worst) — catches multiple distinct localized regressions (e.g. several bad transients in a
+  drum-heavy test) that RMS-averaging across a whole render could otherwise dilute into invisibility.
+  Window size is `diffWindowSize` from the test case (§ above). Exact numeric thresholds still need
+  calibration against real baselines once this is built — not decided here.
+- [ ] Baselines live in `tests/audio/baselines/` — one `.wav` per case, referenced by the test
+  case's `baseline` field.
+- [ ] `--all` mode matrix-expands: runs every preset under `tests/presets/` against every settings
+  file under `tests/settings/`, in addition to whatever explicit test-case files exist — the bulk
+  "sweep everything" mode, distinct from hand-authored explicit entries.
 - [ ] `plugin-vision.md` §18's demo scope already names the first real target: "batch runner
   against at least two test cases for the `OvertoneGenerator`" — a good literal first milestone.
 
-## 4. System 3 — UI screenshot regression testing
+---
+
+## 6. System 3 — UI screenshot regression testing
 
 Nothing in `plugin-vision.md` covers this yet; it's purely from TODO.txt. The project's
 config-driven UI architecture makes this unusually easy: every `Components/`/`Units/` widget is
@@ -104,108 +267,189 @@ generated mechanically rather than hand-written per widget.
 
 - [ ] Rendering a component off-screen needs no real window: `juce::Component::setBounds()` +
   `createComponentSnapshot()` produces a `juce::Image` without ever calling `addToDesktop()`.
-  Still needs a `juce::ScopedJuceInitialiser_GUI` alive in the console app (see §5) for the
-  graphics context to exist at all headlessly.
-- [ ] Harness loops every `ConfigKeys::XxxType` enum this project already has one-line-documented
-  in `ConfigKeys.md` (see the human documentation work from earlier today) — for each key,
-  construct the matching component, size it to a representative bounds, and snapshot it once per
-  interaction state that's meaningfully different in `paint()` (idle/hover/select, where a
-  `StateColorConfig` role differs — see the hover-state cache work from
-  `docs/plans/2026-07-04_state-color-config-refactor.md` Phase 3.2, since forcing a component into
-  a specific state to screenshot it will need that `pressed`/`hovering` flag surface to be
-  poke-able, not just mouse-event-driven).
+  Still needs a `juce::ScopedJuceInitialiser_GUI` alive in the console app for the graphics context
+  to exist at all headlessly.
+- [ ] Harness (`src/Tests/ScreenshotTestRunner.h`/`.cpp`) loops every `ConfigKeys::XxxType` enum
+  this project already has one-line-documented in `ConfigKeys.md` — for each key, construct the
+  matching component, size it to a representative bounds, and snapshot it once per interaction
+  state that's meaningfully different in `paint()` (idle/hover/select — see the hover-state cache
+  work from `docs/plans/2026-07-04_state-color-config-refactor.md` Phase 3.2, since forcing a
+  component into a specific state to screenshot it needs that `pressed`/`hovering` flag surface to
+  be poke-able, not just mouse-event-driven).
 - [ ] Save each snapshot as PNG (`juce::PNGImageFormat`) under `tests/screenshots/<ComponentType>/
-  <KeyName>_<state>.png`. First run of any given key/state establishes the baseline; later runs
-  diff against it.
-- [ ] **Diffing**: no new image-diff dependency needed — compare `juce::Image` pixel-by-pixel
-  (both images are generated by the same renderer, so no compression-artifact noise to tolerate
-  the way a photo-diff tool would need to). Flag a key/state pair when more than some small
-  percentage of pixels differ beyond a per-channel tolerance (anti-aliasing/font-hinting can
-  legitimately differ by a pixel or two at edges without being a real regression).
+  <KeyName>_<state>.png`.
+- [ ] **Baseline approval is explicit, not auto-accepted on first run.** A key/state with no
+  existing baseline is reported as a distinct `NEW` result (not silently promoted to "correct") —
+  otherwise a rendering bug present the very first time something is screenshotted would silently
+  become the permanent "truth." A separate `--approve <key>` invocation promotes a just-rendered
+  `NEW` (or a reviewed, intentional diff) image into the baseline slot. Workflow note (tracked in
+  Status above, to add to `CLAUDE.md`): run this tool to capture a fresh baseline **before** starting
+  work on any UI/UX-related code, so there's a deliberate "before" snapshot to diff against
+  afterward — this system won't catch bugs that predate its first-ever baseline for a given
+  key/state, which is an accepted, known limitation.
+- [ ] **Diffing**: no new image-diff dependency needed — compare `juce::Image` pixel-by-pixel (both
+  images are generated by the same renderer, so no compression-artifact noise to tolerate). Flag a
+  key/state pair when more than some small percentage of pixels differ beyond a per-channel
+  tolerance (anti-aliasing/font-hinting can legitimately differ by a pixel or two at edges).
+  Default (no `--details`): raw percentage-differing text output only. With `--details`: additionally
+  generate and reference a third image — a diff overlay (differing pixels highlighted against a
+  dimmed original) alongside the baseline and new-render PNGs.
 - [ ] **This is exactly the kind of result Claude should judge, not a hard pass/fail script.** A
-  flagged diff might be an actual bug, or it might be an intentional style change from the same
-  session's other work (e.g. after implementing the font-height standardization from
-  `Components/_module.md`'s Open questions, *every* text-rendering widget's screenshot will
-  legitimately change size). The agent layer (§6) is what makes this genuinely useful instead of
-  just noisy — feed Claude the diff images (or a cropped side-by-side) plus "what changed in this
-  session" context, and have it write a judgment per flagged diff rather than a human eyeballing
-  dozens of PNGs.
+  flagged diff might be an actual bug, or an intentional style change from the same session's other
+  work. With `--details`, the agent layer (§9) has Claude actually `Read` all three images (baseline,
+  new render, diff overlay) before writing a verdict per flagged key/state — a bare percentage number
+  is close to useless for judging *what* visually changed.
 
-## 5. System 4 — `pluginval` (worth adding, not explicitly asked for)
+---
+
+## 7. System 4 — `pluginval`
 
 [`pluginval`](https://github.com/Tracktion/pluginval) is the standard JUCE-ecosystem automated
 plugin validator (built by Tracktion, the JUCE maintainers themselves) — it headlessly loads a
-built VST3/AU, and stress-tests it: parameter automation at odd times, rapid sample-rate/block-size
+built VST3, and stress-tests it: parameter automation at odd times, rapid sample-rate/block-size
 changes, thread-safety probes, background-thread parameter access, and other host-edge-case bugs
 that are easy to introduce without ever noticing in normal use/testing.
 
 - [ ] Download the prebuilt `pluginval` binary (or build from source) — it's a standalone CLI tool,
   not a library to link against, so no CMake integration needed beyond knowing its path.
-- [ ] Invocation is a single command against the built VST3: `pluginval --strictness-level <1-10>
-  --validate "path/to/Addictive.vst3"`, non-zero exit code on failure — directly scriptable and
-  directly agent-invokable (same wrapper pattern as everything else here).
+- [ ] **Strictness level 5** (Tracktion's own docs describe this as thorough but unlikely to produce
+  false positives — the level most projects run in CI, vs. maxing at 10 immediately) and
+  **VST3 only** for now, matching what's actually built/tested elsewhere in this plan (the Standalone
+  target has its own separate launch script and isn't a `pluginval` concern).
+  Invocation: `pluginval --strictness-level 5 --validate "path/to/Addictive.vst3"`, non-zero exit
+  code on failure — directly scriptable and agent-invokable.
 - [ ] Cheapest system to add of the four — no new test-fixture data, no new CMake target, just a
   wrapper script (`scripts/run_pluginval.py`) that builds the VST3 (reusing
   `build_release_vst3.py`'s existing build logic) and runs `pluginval` against it.
 
-## 6. The agent-integration layer (shared)
+---
 
-One pattern, reused four times — same shape as `scripts/check_warnings.py`:
+## 8. `Addictive_Tests.exe` — one binary, subcommand-dispatched
 
-1. A Python wrapper script runs the real tool/harness/binary and captures its raw output
-   (stdout, an exit code, a numeric diff summary, or — for screenshots — a list of flagged
-   image pairs with file paths).
-2. The script builds a prompt embedding that raw output plus task-specific judgment instructions,
-   and calls `claude --print --allowedTools Write` (passed via stdin, not argv — the same
-   Windows command-line-length lesson `check_warnings.py` already hit).
-3. Claude triages the results and writes a dated report — new folder `docs/test-results/` (sibling
-   to `docs/clang tidy check/`, not reusing that folder since it's a different report category),
-   e.g. `docs/test-results/2026-07-10_null-test-results.md`.
-4. Exit code from the wrapper script reflects whether the *raw* tool found failures (for CI/manual
-   use without invoking Claude at all) — the Claude step is a triage/summary layer on top, not a
-   replacement for a real pass/fail signal.
+Resolved this session: rather than three separate console-app CMake targets, all three JUCE-side
+systems share **one binary**, matching `git`'s own subcommand shape — one CMake target, and all
+three systems already need the same headless JUCE bootstrapping
+(`ScopedJuceInitialiser_GUI`, linking `AddictiveCore`), so there's no real isolation benefit to
+separate binaries.
+
+Deliberately usable two ways: invoked directly at the terminal by a developer (for manual,
+interactive debugging/authoring of a test), and invoked by the Python wrapper scripts (§9), which
+just capture the same stdout/exit code — no separate machine-readable protocol. This also means the
+testing tool itself gets exercised/"tested" through ordinary direct use, not only through the
+automated wrapper path.
+
+```
+Addictive_Tests.exe unittest [--filter <name>]
+Addictive_Tests.exe nulltest <test-case.json> [--index <n>] [--details]
+Addictive_Tests.exe nulltest --all                              (matrix: all presets x all settings)
+Addictive_Tests.exe screenshot [--key <ConfigKeys::XxxType>] [--state idle|hover|select] [--details]
+Addictive_Tests.exe screenshot --all
+Addictive_Tests.exe screenshot --approve <key>                  (promotes a NEW/reviewed render to baseline)
+Addictive_Tests.exe --help / <subcommand> --help
+```
+
+- [ ] `src/Tests/Main.cpp` — entry point, parses the subcommand, dispatches to
+  `UnitTestRunner`/`NullTestRunner`/`ScreenshotTestRunner`.
+- [ ] Every subcommand prints human-readable pass/fail directly to stdout and returns a real exit
+  code (0 = all passed, nonzero = at least one failure) — the entire "protocol."
+- [ ] **On a multi-test run with failures**, output names each failing test as `<file>: #<index>
+  "<name>"` — the index is that test's position within its own file's `tests` array (not global
+  across an `--all` run), so the printed line doubles as a directly reusable, reproducible selector
+  (`nulltest <file> --index <n>`) independent of anything else in the batch.
+- [ ] `--details` gates the expensive/verbose extras specifically: the null-test system's 10
+  worst-scoring windows, and the screenshot system's third diff-overlay image. Works on both single
+  targeted runs and multi-test/`--all` runs.
+
+---
+
+## 9. The agent-integration layer (shared)
+
+One pattern, reused three times (`pluginval`'s wrapper is simpler — see §7) — same shape as
+`scripts/check_warnings.py`, **with one deliberate departure from that script's original
+behavior**, settled this session and retrofitted into `check_warnings.py` itself too: skip the
+Claude call entirely on an all-clean run.
+
+1. A Python wrapper script runs `Addictive_Tests.exe <subcommand>` (or `pluginval`) and captures its
+   raw stdout and exit code.
+2. **If the exit code indicates success, stop here** — print a short "all passed" line and exit 0.
+   No Claude call, no report file. (`check_warnings.py` was updated this session to match: it now
+   exits immediately with "No warnings found. Nothing to fix -- skipping Claude review." instead of
+   always invoking Claude — these wrapper scripts are expected to run far more often, per test
+   iteration, than the occasional clang-tidy pass, so the cost of an unconditional call is felt much
+   more here.)
+3. Only on failure: build a prompt embedding the raw output (for screenshot failures with
+   `--details`, this includes instructing Claude to `Read` the baseline/new-render/diff-overlay
+   image paths directly, not just a percentage) plus task-specific judgment instructions, and call
+   `claude --print --allowedTools Write` (passed via stdin, not argv — the same Windows
+   command-line-length lesson `check_warnings.py` already hit).
+4. Claude triages the results and writes a dated report to `docs/test-results/` (sibling to
+   `docs/clang tidy check/`, not reusing that folder since it's a different report category), e.g.
+   `docs/test-results/2026-07-10_null-test-results.md`.
+5. The wrapper script's own exit code still reflects whether the *raw* tool found failures — usable
+   standalone (CI, or manual use without invoking Claude at all); the Claude step is a triage/summary
+   layer on top, not a replacement for the real pass/fail signal.
 
 - [ ] One wrapper script per system: `scripts/run_unit_tests.py`, `scripts/run_null_tests.py`,
-  `scripts/run_screenshot_tests.py`, `scripts/run_pluginval.py` — kept separate rather than one
-  mega-script, matching the existing one-script-per-concern pattern in `scripts/`.
+  `scripts/run_screenshot_tests.py`, `scripts/run_pluginval.py`.
 - [ ] Consider a thin `scripts/run_all_tests.py` later that calls all four in sequence and produces
   one combined summary report, once all four individually exist and are stable — not a day-one
   requirement.
 
-## 7. Build-system prerequisite (a real decision, not a detail)
+---
 
-Three of the four systems need a way to run plugin logic **headlessly**, without the actual VST3/
-Standalone plugin-format wrapper `juce_add_plugin` generates. Today `CMakeLists.txt` globs
-everything under `src/` into one `Addictive` plugin target — there's no separate way to link
-`Core`/`Generators`/`Graphics` logic into a different, non-plugin executable.
+## 10. Build-system prerequisite: `AddictiveCore` + entry-point split
 
-- [ ] **Decision needed before implementation starts**: split the current single glob into a
-  shared library target (e.g. `AddictiveCore`, containing everything except `PluginProcessor.h/
-  .cpp` and `PluginEditor.h/.cpp` — the actual plugin-format entry points) that both the existing
-  `Addictive` plugin target and a new `juce_add_console_app(Addictive_Tests ...)` target link
-  against. This is the cleanest option but is a real (if mechanical) `CMakeLists.txt` restructure,
-  worth its own small implementation-plan pass rather than deciding it inline here.
-- [ ] The null-testing harness additionally needs `PluginProcessor` itself (to drive real
-  `processBlock()` calls) — decide whether `PluginProcessor.h/.cpp` moves into `AddictiveCore` too
-  (simplest — nothing about it actually requires the plugin-wrapper macros) or stays
-  plugin-target-only and gets duplicated/adapted for the test target (more isolation, more upkeep).
+Three of the four systems need to run plugin logic **headlessly**, without the actual VST3 plugin-
+format wrapper `juce_add_plugin` generates. Today `CMakeLists.txt` globs everything under `src/`
+into one `Addictive` plugin target — there's no separate way to link `Core`/`Generators`/`Graphics`
+logic into a different, non-plugin executable.
 
-## 8. Suggested build order
+**Resolved this session**: `PluginProcessor.cpp:155` defines `createPluginFilter()` — the actual
+JUCE plugin-entry-point function `juce_audio_plugin_client` calls to instantiate the processor. That
+symbol must exist exactly once per plugin binary and can't also be linked into the test console app.
+Separately, `PluginProcessor.cpp:10` directly `#include`s `PluginEditor.h` for `createEditor()` — so
+`PluginProcessor` and `PluginEditor` are already coupled, meaning excluding *both* from the shared
+library (as originally sketched) would need an extra refactor to decouple them. Decided: keep that
+refactor minimal.
 
-1. [ ] §7's CMake split (`AddictiveCore` + `Addictive_Tests` console target) — everything else
-   depends on this existing.
-2. [ ] System 1 (JUCE `UnitTest`) — cheapest, no fixture data, proves the console-app target works
-   at all before anything audio- or graphics-specific is built on top of it.
-3. [ ] System 4 (`pluginval`) — nearly free once `build_release_vst3.py` already works; do it early
-   for the value/effort ratio even though it's not blocking anything else.
-4. [ ] System 3 (UI screenshots) — no external blocking dependency, and directly useful for the
-   *next* sprint after this one (the console/command system, §9) touches a lot of new UI.
-5. [ ] System 2 (Null Testing) — last, since it's blocked on the preset-serialization decision in
-   §3 either way.
+- [ ] Extract `createPluginFilter()` into its own new file, `src/PluginEntry.cpp` — a few lines:
+  `return new AddictiveAudioProcessor();`. Only the real `Addictive` plugin target compiles this
+  file.
+- [ ] `AddictiveCore` = **everything else in `src/`**, including `PluginProcessor` *and*
+  `PluginEditor` unchanged (no decoupling refactor — `PluginEditor` being compiled into a headless
+  console app is harmless; it's simply never instantiated there for the null-testing/unit-test
+  subcommands, and screenshot testing already needs headless `Component` construction to work
+  regardless per §6).
+- [ ] Both the `Addictive` plugin target and the new `Addictive_Tests` console target
+  (`juce_add_console_app`) link `AddictiveCore` and supply their own entry point
+  (`createPluginFilter()` vs. `Main.cpp`'s subcommand-dispatching `main()`).
 
 ---
 
-## 9. What comes after this
+## 11. Suggested build order
+
+Resolved this session — required systems first, then the actual testing systems built on top of
+them:
+
+1. [ ] §10's CMake split (`AddictiveCore` + `PluginEntry.cpp` + `Addictive_Tests` console target) —
+   everything else depends on this existing.
+2. [ ] §2 — the Serializer (`PresetSerializer`, both container flavors, plus the real
+   `getStateInformation`/`setStateInformation` implementation).
+3. [ ] §3 — `UserSettingsManager`.
+4. [ ] §4 — System 1 (JUCE `UnitTest`) — proves the console-app target and subcommand dispatch work
+   at all, and immediately has real, non-trivial things to test (the Serializer's round-trip,
+   `UserSettingsManager`'s load/default behavior) rather than starting on thin ground.
+5. [ ] §7 — System 4 (`pluginval`) — nearly free once `build_release_vst3.py` already works; do it
+   early for the value/effort ratio even though it's not blocking anything else.
+6. [ ] §6 — System 3 (UI screenshots) — no blocking dependency on anything above besides the CMake
+   split, and directly useful for the *next* sprint after this one (the console/command system, §12)
+   which touches a lot of new UI.
+7. [ ] §5 — System 2 (Null Testing) — last, since it's the only one that actually depends on both
+   the Serializer and `UserSettingsManager` existing.
+
+---
+
+## 12. What comes after this
 
 **Next big feature sprint after this testing system: the console & command window system**
 (`plugin-vision.md` §10, §16 priority 1 — logging + command window, top of the dev priority
@@ -214,3 +458,19 @@ command system should get test coverage baked in from the start (unit tests for 
 parser, screenshot baselines for the new `TerminalTextDisplay`/`TypableTextField`/`MenuFolder`
 components from `TODO.txt`) rather than retrofitted after the fact the way this plan is doing for
 the existing UI.
+
+---
+
+## Known issues
+
+Flagged during this grilling session:
+
+- ~~`plugin-vision.md` §8/§11 described presets as JSON~~ — **resolved 2026-07-05**: updated to
+  reflect this plan's XML decision (§2). Skins/commands staying JSON while presets use XML is
+  confirmed as two deliberate answers, not an inconsistency — §9/§10 need no changes. If a
+  JSON-based preset format is ever wanted later after all, `PresetSerializer` (§2) already
+  encapsulates the format behind its own interface, so adding a third read/write pair is additive,
+  not a rearchitecture.
+- `CLAUDE.md` still needs a new workflow line: run `Addictive_Tests.exe screenshot` to capture a
+  fresh baseline before starting work on any UI/UX-related code (§6) — held off until the tool
+  actually exists.

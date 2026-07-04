@@ -189,11 +189,28 @@ A randomize button is already planned per-header (`TODO.txt`), alongside the pre
 
 ## 8. Serialization
 
-- **Development:** JSON throughout — human-readable, diffs cleanly in git, no extra dependencies (`juce::JSON`)
-- **Release:** potentially binary; the format decision is **encapsulated inside a single serialization component** — consumers do not change when the format switches
-- **Test files:** JSON always, even at release
+- **Presets:** JUCE's standard XML serialization, not JSON — decided during the testing-system
+  grilling session (`docs/plans/2026-07-04_testing-system.md` §2) once `getStateInformation`/
+  `setStateInformation`'s natural, already-idiomatic mechanism (`apvts.copyState()`/`replaceState()`
+  via `copyXmlToBinary`/`getXmlFromBinary`) turned out to be a better fit than inventing a JSON
+  round-trip. Two container flavors of the same underlying data: **packed binary XML** for real
+  user-facing persistence (DAW session save/reload, and eventual factory/user-saved presets — opaque
+  is fine, nobody hand-edits these) and **plain-text XML** for test fixtures specifically (needs to
+  stay human-readable/git-diffable for a developer authoring test cases by hand — the same reasoning
+  that originally motivated JSON here, just realized through XML instead).
+- **Release:** presets already use the binary-flavored path above at dev time; no format switch
+  needed at release the way a separate dev/release split would imply.
+- **Test files:** the *test-case* JSON (`{tests: [...]}` — see §11) stays JSON; only the *preset*
+  each test case references is XML (see above).
 - **Skin files:** JSON (same format, same validator)
 - **Command syntax** (see §10): dot-path config edits produce the same JSON a skin file would contain
+
+**Resolved (2026-07-05):** skins/commands staying JSON while presets use XML is fine as two separate,
+deliberate answers, not an inconsistency to reconcile — §9/§10 don't need changes. If a JSON-based
+preset format is ever wanted later after all (e.g. to unify with the skin/command surface), the
+`PresetSerializer` (`docs/plans/2026-07-04_testing-system.md` §2) already exists specifically to
+encapsulate the format behind its own interface — adding a third read/write pair alongside the
+packed-binary and plain-XML ones is additive, not a rearchitecture.
 
 ---
 
@@ -234,20 +251,31 @@ test.render "tests/overtone_c4_2sec.json" (renders to hard coded folder, in the 
 
 Separate binary from the plugin. Batch automated — runs all tests in sequence without manual intervention.
 
-**Test case format (JSON):**
+**Test case format (JSON) — updated per the testing-system grilling session
+(`docs/plans/2026-07-04_testing-system.md` §5), see that plan for the full rationale:**
 ```json
 {
-  "preset": "presets/init_overtone.json",
   "tests": [
-    { "note": 60, "duration": 2.0, "baseline": "baselines/C4_2sec.wav" },
-    { "note": 69, "duration": 1.0, "baseline": "baselines/A4_1sec.wav" }
+    {
+      "name": "C4 sustain, default oversampling",
+      "preset": "tests/presets/init_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/C4_2sec.wav"
+    }
   ]
 }
 ```
 
-The preset serialization format is the test input format — no separate test file format.
+Each test now references a **plain-text XML preset** (not JSON — see §8) and a separate **JSON
+user-settings file** (oversampling factor and similar user-scoped, non-preset state), rather than
+one shared top-level `"preset"` field for the whole file. This also enables an `--all` bulk mode
+that matrix-expands every preset against every settings file, beyond hand-authored explicit cases.
 
-Implementation language: C++ or Python, whichever reaches a working batch runner faster.
+Implementation language: C++, as part of the shared `Addictive_Tests.exe` console app (see the
+testing-system plan) — not a separate Python-only tool.
 
 ---
 

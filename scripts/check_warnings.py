@@ -403,6 +403,10 @@ def main():
     print(f'[1/3] Running clang-tidy on {len(files)} file(s)...')
     warnings = run_clang_tidy(clang_tidy, files, compile_commands)
 
+    if warnings == '(no warnings found)':
+        print('\nNo warnings found. Nothing to fix -- skipping Claude review.')
+        sys.exit(0)
+
     date      = datetime.now().strftime('%Y-%m-%d')
     out_file  = DOCS_DIR / f'{date}_warning-fix-plan.md'
     file_list = '\n'.join(f'  - {f}' for f in files)
