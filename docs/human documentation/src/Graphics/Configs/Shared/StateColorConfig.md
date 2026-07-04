@@ -3,7 +3,7 @@
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Shared/StateColorConfig.h`](../../../../../../src/Graphics/Configs/Shared/StateColorConfig.h).
 - [`../_module.md`](../_module.md) — the fallback reasoning in full; this file summarizes and points there rather than duplicating.
-- [`docs/plans/2026-07-04_state-color-config-refactor.md`](../../../../../plans/2026-07-04_state-color-config-refactor.md) — the grilled, now-implemented (2026-07-04) plan that replaced this class's old fixed base/hover/select shape with the open-ended state map described below.
+- [`docs/plans/2026-07-04_state-color-config-refactor.md`](../../../../../../docs_old/plans/2026-07-04_state-color-config-refactor.md) — the grilled, now-implemented (2026-07-04) plan that replaced this class's old fixed base/hover/select shape with the open-ended state map described below.
 - [`docs/overviews/2026-07-04_state-color-config-refactor-research-appendix.md`](../../../../../overviews/2026-07-04_state-color-config-refactor-research-appendix.md) — that plan's research appendix, including a flagged follow-up question (its A.1 section) about whether the per-component `resolveColor()` helper components now use belongs on this class instead.
 - [`../../Components/_module.md`](../../Components/_module.md) — every component that reads this type; the (now-resolved) hover-state/live-repaint gap there was about *when* colours are read, independent of this file's own shape.
 
