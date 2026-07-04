@@ -15,7 +15,7 @@ Format: **term** — one or two sentences, plus a pointer to where it's implemen
 
 **ConfigFactory** — The singleton (`src/Graphics/Configs/ConfigFactory.h/.cpp`) that owns and vends every config instance, keyed by its `ConfigKeys` enum value. Same `getInstance()` pattern as `ColorManager`/`FontManager`.
 
-**StateColorConfig** — A named group of up to 3 colors (base/hover/select) describing one visual role (e.g. "a button's background"). Resolved via `ConfigKeys::StateColorType` keys through `ConfigFactory::getStateColorConfig()`. See `docs/conventions.md` rules 6–9 for how these keys are named and when they're shared.
+**StateColorConfig** — A named group of colors (base, mandatory, plus an open set of `StateColorConfig::State` values — today `Hover`/`Select`) describing one visual role (e.g. "a button's background"). Resolved via `ConfigKeys::StateColorType` keys through `ConfigFactory::getStateColorConfig()`. Don't confuse `ConfigKeys::StateColorType` (which *role*) with `StateColorConfig::State` (which *interaction moment* within that role) — see `docs/conventions.md`'s "Two different 'state' axes" note. See `docs/conventions.md` rules 6–9 for how `StateColorType` keys are named and when they're shared.
 
 **Co-located (owners)** — Two owning config keys are "co-located" when they're permanently, structurally tied to the same parent by design (e.g. `CloseButton`/`MinimizeButton` always sit in a header; `PresetBrowserMenuDropdown` always builds `PresetBrowserMenuItem` rows) — not merely because their current values happen to match. This is the bar for sharing a `StateColorType` key across separate owners.
 

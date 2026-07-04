@@ -30,6 +30,7 @@ CONFIG_KEYS_PATH = PROJECT_ROOT / 'src' / 'Graphics' / 'Configs' / 'ConfigKeys.h
 CONFIG_FACTORY_H_PATH = PROJECT_ROOT / 'src' / 'Graphics' / 'Configs' / 'ConfigFactory.h'
 CONFIG_FACTORY_CPP_PATH = PROJECT_ROOT / 'src' / 'Graphics' / 'Configs' / 'ConfigFactory.cpp'
 COLOR_MANAGER_H_PATH = PROJECT_ROOT / 'src' / 'Core' / 'Managers' / 'ColorManager.h'
+STATE_COLOR_CONFIG_H_PATH = PROJECT_ROOT / 'src' / 'Graphics' / 'Configs' / 'Shared' / 'StateColorConfig.h'
 DEFAULT_SKIN_PATH = PROJECT_ROOT / 'res' / 'Skins' / 'Default.json'
 
 
@@ -264,6 +265,21 @@ def all_color_manager_types() -> list[str]:
     return names
 
 
+def all_state_color_states() -> list[str]:
+    """Parses StateColorConfig.h's State enum for the full, authoritative interaction-state
+    list (today Hover/Select; grows additively as new interaction states are added)."""
+    text = STATE_COLOR_CONFIG_H_PATH.read_text(encoding='utf-8')
+    match = re.search(r'enum class State[^\n{]*\n\s*\{(.*?)\};', text, re.DOTALL)
+    if not match:
+        raise ScaffoldError("Could not find 'enum class State { ... };' in StateColorConfig.h")
+    names = []
+    for line in match.group(1).splitlines():
+        line = line.split('//')[0].strip().rstrip(',').strip()
+        if line:
+            names.append(line)
+    return names
+
+
 def print_color_picker(prompt: str, allow_blank_fallback: str | None = None) -> str | None:
     """Numbered list; swatch is a truecolor ANSI block for any name present in
     load_skin_colors(), else '(no swatch)'. Returns the chosen ColorManager::Type name,
@@ -328,12 +344,12 @@ def search_existing_state_color_keys(search: str) -> str | None:
 class ColorRole:
     role_name: str                     # e.g. "Background"
     description: str                   # one-line description, used in docs + enum comment
-    three_state: bool                  # True = base/hover/select, False = single (base only)
     is_new_key: bool                   # True if this role needs a new StateColorType entry
     key: str                           # resolved StateColorType key name (existing or new)
     base: str | None = None            # ColorManager::Type name (only if is_new_key)
-    hover: str | None = None           # ColorManager::Type name or None -> std::nullopt
-    select: str | None = None          # ColorManager::Type name or None -> std::nullopt
+    states: dict[str, str] = field(default_factory=dict)
+                                        # StateColorConfig::State name -> ColorManager::Type name.
+                                        # States left out resolve to base (see StateColorConfig.h).
 
     @property
     def field_name(self) -> str:
@@ -379,15 +395,36 @@ def ask_menu(prompt: str, options: list[str]) -> int:
     return int(choice)
 
 
+def ask_multi_select(prompt: str, options: list[str]) -> list[int]:
+    """Numbered list; returns the 1-indexed picks for a comma-separated input, or an empty
+    list if left blank (i.e. base only, no extra states)."""
+    print()
+    for i, opt in enumerate(options, 1):
+        print(f'  [{i}] {opt}')
+    print()
+    choice = ask(f'{prompt} (comma-separated, blank = base only): ')
+    if not choice:
+        return []
+    picks = []
+    for part in choice.split(','):
+        part = part.strip()
+        if not part.isdigit() or not (1 <= int(part) <= len(options)):
+            print(f"Invalid choice '{part}'")
+            return ask_multi_select(prompt, options)
+        picks.append(int(part))
+    return picks
+
+
 def run_color_role_loop() -> list[ColorRole]:
     roles: list[ColorRole] = []
+    state_names = all_state_color_states()
     while True:
         role_name = ask('Colour role name (blank to stop): ')
         if not role_name:
             break
         description = ask('One-line description: ')
-        state_choice = ask_menu('State count', ['Single (base only)', '3-state (base/hover/select)'])
-        three_state = state_choice == 2
+        state_picks = ask_multi_select('Which interaction states does this role define a colour for?',
+                                        state_names)
         share_choice = ask_menu('Colour key', ['Share an existing key', 'Create a new key'])
 
         if share_choice == 1:
@@ -397,17 +434,18 @@ def run_color_role_loop() -> list[ColorRole]:
                 print('No key selected — falling back to "create new".')
                 share_choice = 2
             else:
-                roles.append(ColorRole(role_name, description, three_state, False, key))
+                roles.append(ColorRole(role_name, description, False, key))
                 continue
 
         # Create a new key
         base = print_color_picker('Pick base color')
-        hover = None
-        select = None
-        if three_state:
-            hover = print_color_picker('Pick hover color', allow_blank_fallback='same as base')
-            select = print_color_picker('Pick select color', allow_blank_fallback='same as hover')
-        roles.append(ColorRole(role_name, description, three_state, True, '', base, hover, select))
+        states: dict[str, str] = {}
+        for i in state_picks:
+            state_name = state_names[i - 1]
+            color = print_color_picker(f'Pick {state_name} color', allow_blank_fallback='same as base')
+            if color:
+                states[state_name] = color
+        roles.append(ColorRole(role_name, description, True, '', base, states))
     return roles
 
 
@@ -440,11 +478,11 @@ def run_component_interview(name: str, dest: str) -> ScaffoldPlan:
     print(f'  Config group: {group}')
     print(f'  Initial key:  {initial_key}')
     for r in roles:
-        state = '3-state' if r.three_state else 'single'
         if r.is_new_key:
-            print(f'  Role: {r.role_name} ({state}, NEW key {r.key}) base={r.base} hover={r.hover} select={r.select}')
+            states_str = ', '.join(f'{state}={color}' for state, color in r.states.items()) or 'base only'
+            print(f'  Role: {r.role_name} (NEW key {r.key}) base={r.base} {states_str}')
         else:
-            print(f'  Role: {r.role_name} ({state}, shared key {r.key})')
+            print(f'  Role: {r.role_name} (shared key {r.key})')
     print(f'  Resizable:    {resizable}')
     print('---------------------------------------------------\n')
 
@@ -809,14 +847,16 @@ def compute_state_color_emplace_edit(lines: list[str], ctor_start: int, ctor_end
         else:
             break
 
-    def color_arg(name: str | None) -> str:
-        return f'ColorManager::{name}' if name else 'std::nullopt'
-
     lines_out = []
     for r in new_roles:
+        if r.states:
+            states_literal = ', '.join(f'{{{state}, ColorManager::{color}}}' for state, color in r.states.items())
+            ctor_args = f'ColorManager::{r.base}, {{ {states_literal} }}'
+        else:
+            ctor_args = f'ColorManager::{r.base}'
         lines_out.append(
             f'    stateColorConfigs.emplace({r.key},\n'
-            f'        StateColorConfig({color_arg(r.base)}, {color_arg(r.hover)}, {color_arg(r.select)}));\n'
+            f'        StateColorConfig({ctor_args}));\n'
         )
     text = '\n' + ''.join(lines_out)
     return Edit(CONFIG_FACTORY_CPP_PATH, anchor, text)

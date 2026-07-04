@@ -56,13 +56,27 @@ yet, beyond what it already notes as distributed at its own end).
 `getSelect()`/`getStateColorConfig()`, unchanged. **Not yet done**: 1.3 (build + visual comparison
 testing) — needs the developer to compile and check, per `CLAUDE.md`'s "don't compile" constraint.
 
-**Not yet started**: Phase 2 (tooling/doc updates, depends on Phase 1 being tested first) and Phase
-3.1/3.2/3.3 (existing-code fixes, independent of Phases 1–2, ready to pick up in any order).
+**Phase 2 is now implemented too** (ahead of Phase 1.3's build/visual-comparison testing, per explicit
+instruction rather than the plan's default ordering): 2.1 — `scripts/new_file.py`'s colour-role
+interview now parses `StateColorConfig::State` from `StateColorConfig.h` itself
+(`all_state_color_states()`) and replaces the old binary "Single/3-state" menu with a multi-select
+(`ask_multi_select`) over whatever states currently exist; `ColorRole` swapped `three_state`/`hover`/
+`select` for a `states: dict[str, str]` map, and the generated `ConfigFactory.cpp` emplace line builds
+the `(base, { {State, colour}, ... })` shape, omitting entries for states the role didn't select.
+Syntax-checked via `python -m py_compile`, not run end-to-end (needs a real interview session to fully
+exercise). 2.2 — `docs/conventions.md` rule 6's parenthetical now describes the open-ended state set,
+plus a new "Two different 'state' axes" note disambiguating `ConfigKeys::StateColorType` from
+`StateColorConfig::State`; `docs/glossary.md`'s `StateColorConfig` entry updated to match and
+cross-reference that note. 2.3 — confirmed moot: the archived scaffolding plan's Known Issue bullet was
+already marked "Scoped and planned 2026-07-04" pointing at this exact plan, so no further edit needed.
 
-**Next step**: developer builds and visually compares (Phase 1.3) before Phase 2 starts. Meanwhile,
-Phase 3.1/3.2/3.3 can be picked up independently if a smaller task is preferred. Per the "check the
-plan & continue" loop in `CLAUDE.md`, this is a natural restpoint — pausing here rather than
-continuing into Phase 2 unprompted.
+**Not yet started**: Phase 3.1/3.2/3.3 (existing-code fixes, independent of Phases 1–2, ready to pick
+up in any order).
+
+**Next step**: developer builds and visually compares (Phase 1.3) — now covering both the
+`StateColorConfig` refactor and the scaffolder's regenerated interview flow. Once that passes, Phase
+3.1/3.2/3.3 remain, in any order. This is a natural restpoint — pausing here rather than continuing
+into Phase 3 unprompted.
 
 ---
 
