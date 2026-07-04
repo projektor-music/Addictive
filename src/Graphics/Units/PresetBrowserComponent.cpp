@@ -23,8 +23,8 @@ namespace
 
 //==============================================================================
 
-PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type, ParameterRegistry* registry)
-    : config(ConfigFactory::getInstance().getPresetBrowserConfig(type)), registry(registry)
+PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
+    : config(ConfigFactory::getInstance().getPresetBrowserConfig(type))
 {
     backButton = std::make_unique<ButtonIconComponent>(config.getButtonIconKey(), juce::String::charToString(iconCaretLeft));
     addAndMakeVisible(backButton.get());

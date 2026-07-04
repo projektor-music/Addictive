@@ -262,10 +262,10 @@ ConfigFactory::ConfigFactory()
         ViewportHorizontalConfig(true));
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 2));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 2, false));
 
     presetBrowserConfigs.emplace(PresetBrowserComponentMain,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 0));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 0, false));
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,

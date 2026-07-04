@@ -113,13 +113,6 @@ MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, s
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
-    const auto& background = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
-    const auto& outline    = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
-    const auto& text       = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
-    currentBackground = ColorManager::getInstance().get(background.getBase());
-    currentOutline    = ColorManager::getInstance().get(outline.getBase());
-    currentText       = ColorManager::getInstance().get(text.getBase());
-    hovering = false;
 
     list = std::make_unique<ListHolder>(config);
     list->rebuildRows(this->items, [this](int index) { selectItem(index); });
@@ -196,71 +189,37 @@ void MenuDropdownComponent::updateListBounds()
     list->setBounds(top->getLocalArea(this, localListArea));
 }
 
-void MenuDropdownComponent::mouseDown(const juce::MouseEvent& event)
+juce::Colour MenuDropdownComponent::resolveColor(ConfigKeys::StateColorType key) const
 {
-    currentBackground = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getSelect());
-    currentOutline = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getSelect());
-    currentText = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getSelect());
-    repaint();
+    const auto& stateColors = ConfigFactory::getInstance().getStateColorConfig(key);
+    switch (currentState())
+    {
+        case State::Select: return ColorManager::getInstance().get(stateColors.getSelect());
+        case State::Hover:  return ColorManager::getInstance().get(stateColors.getHover());
+        default:            return ColorManager::getInstance().get(stateColors.getBase());
+    }
 }
+
+void MenuDropdownComponent::mouseDown(const juce::MouseEvent& event) { pressed = true; repaint(); }
 
 void MenuDropdownComponent::mouseUp(const juce::MouseEvent& event)
 {
-    if (hovering) {
-        currentBackground = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getHover());
-        currentOutline = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getHover());
-        currentText = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getHover());
-    }
-    else {
-        currentBackground = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getBase());
-        currentOutline = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getBase());
-        currentText = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getBase());
-    }
+    pressed = false;
     toggle();
     repaint();
 }
 
-void MenuDropdownComponent::mouseEnter(const juce::MouseEvent& event)
-{
-    hovering = true;
-    currentBackground = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getHover());
-    currentOutline = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getHover());
-    currentText = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getHover());
-    repaint();
-}
-
-void MenuDropdownComponent::mouseExit(const juce::MouseEvent& event)
-{
-    hovering = false;
-    currentBackground = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getBase());
-    currentOutline = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getBase());
-    currentText = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getBase());
-    repaint();
-}
+void MenuDropdownComponent::mouseEnter(const juce::MouseEvent& event) { hovering = true; repaint(); }
+void MenuDropdownComponent::mouseExit(const juce::MouseEvent& event)  { hovering = false; repaint(); }
 
 void MenuDropdownComponent::paint(juce::Graphics& g)
 {
-    g.fillAll(currentBackground);
+    g.fillAll(resolveColor(config.getBackgroundKey()));
 
-    g.setColour(currentOutline);
+    g.setColour(resolveColor(config.getOutlineKey()));
     g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
-    g.setColour(currentText);
+    g.setColour(resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(14.0f));
     g.drawText(getSelectedText(), getLocalBounds().withTrimmedLeft(config.getTextOffset()),
                juce::Justification::centredLeft, true);

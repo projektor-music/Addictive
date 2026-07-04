@@ -21,86 +21,44 @@ ButtonTextComponent::ButtonTextComponent(ConfigKeys::ButtonTextType key, const s
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
-    const auto& background = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
-    const auto& outline    = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
-    const auto& text       = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
-    currentBackground = ColorManager::getInstance().get(background.getBase());
-    currentOutline    = ColorManager::getInstance().get(outline.getBase());
-    currentText       = ColorManager::getInstance().get(text.getBase());
-    hovering = false;
 }
 
 ButtonTextComponent::~ButtonTextComponent()
 {
 }
 
-
-void ButtonTextComponent::mouseDown(const juce::MouseEvent& event)
+juce::Colour ButtonTextComponent::resolveColor(ConfigKeys::StateColorType key) const
 {
-    currentBackground = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getSelect());
-    currentOutline = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getSelect());
-    currentText = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getSelect());
-    repaint();
+    const auto& stateColors = ConfigFactory::getInstance().getStateColorConfig(key);
+    switch (currentState())
+    {
+        case State::Select: return ColorManager::getInstance().get(stateColors.getSelect());
+        case State::Hover:  return ColorManager::getInstance().get(stateColors.getHover());
+        default:            return ColorManager::getInstance().get(stateColors.getBase());
+    }
 }
+
+void ButtonTextComponent::mouseDown(const juce::MouseEvent& event) { pressed = true; repaint(); }
 
 void ButtonTextComponent::mouseUp(const juce::MouseEvent& event)
 {
-    if (hovering) {
-        currentBackground = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getHover());
-        currentOutline = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getHover());
-        currentText = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getHover());
-    }
-    else {
-        currentBackground = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getBase());
-        currentOutline = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getBase());
-        currentText = ColorManager::getInstance().get(
-            ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getBase());
-    }
+    pressed = false;
     if (onClick)
         onClick();
     repaint();
 }
 
-void ButtonTextComponent::mouseEnter(const juce::MouseEvent& event)
-{
-    hovering = true;
-    currentBackground = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getHover());
-    currentOutline = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getHover());
-    currentText = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getHover());
-    repaint();
-}
-
-void ButtonTextComponent::mouseExit(const juce::MouseEvent& event)
-{
-    hovering = false;
-    currentBackground = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getBase());
-    currentOutline = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey()).getBase());
-    currentText = ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(config.getTextKey()).getBase());
-    repaint();
-}
+void ButtonTextComponent::mouseEnter(const juce::MouseEvent& event) { hovering = true; repaint(); }
+void ButtonTextComponent::mouseExit(const juce::MouseEvent& event)  { hovering = false; repaint(); }
 
 void ButtonTextComponent::paint (juce::Graphics& g)
 {
-    g.fillAll (currentBackground);   // clear the background
+    g.fillAll (resolveColor(config.getBackgroundKey()));   // clear the background
 
-    g.setColour (currentOutline);
+    g.setColour (resolveColor(config.getOutlineKey()));
     g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());   // draw an outline around the component
 
-    g.setColour (currentText);
+    g.setColour (resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(14.0f));
     g.drawText (label, getLocalBounds(),
                 juce::Justification::centred, true);

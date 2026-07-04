@@ -70,13 +70,30 @@ plus a new "Two different 'state' axes" note disambiguating `ConfigKeys::StateCo
 cross-reference that note. 2.3 — confirmed moot: the archived scaffolding plan's Known Issue bullet was
 already marked "Scoped and planned 2026-07-04" pointing at this exact plan, so no further edit needed.
 
-**Not yet started**: Phase 3.1/3.2/3.3 (existing-code fixes, independent of Phases 1–2, ready to pick
-up in any order).
+**Phase 3 is now implemented too** (3.1/3.2/3.3, ahead of Phase 1.3's build/visual-comparison testing,
+per explicit instruction): 3.1 — removed `PresetBrowserComponent`'s unused `registry` field/parameter
+(header, `.cpp`, and the one real call site in `PluginEditor.cpp:43` that passed
+`&p.getParameterRegistry()`); `HeaderComponent.cpp`'s call site already passed no registry, so it
+needed no change. 3.2 — `ButtonTextComponent`, `ButtonIconComponent`, `MenuItemComponent`, and
+`MenuDropdownComponent` all replaced their cached `current*` colour members with a `pressed`/
+`hovering` flag pair, a `currentState()`/`State` enum, and a private `resolveColor()` helper called
+fresh from `paint()`; `MenuDropdownComponent::ListHolder`'s own `paint()` was untouched (already
+resolved fresh, no gap). 3.3 — `PresetBrowserConfig` gained the `resizable`/`isResizable()` field
+mirroring `TuningConfig`'s shape; both `ConfigFactory.cpp` call sites pass `false`, matching
+`TuningConfig`'s own unconsumed-groundwork default. All three sub-phases' doc-update steps were also
+done: `docs/human documentation/src/Graphics/Units/_module.md` and `PresetBrowserComponent.md` (3.1),
+`Components/_module.md` plus the four per-file docs — `ButtonTextComponent.md`,
+`ButtonIconComponent.md`, `MenuItemComponent.md` (not explicitly named in 3.2's doc-update step but
+sharing the same stale gap, so updated for consistency), `MenuDropdownComponent.md` (3.2) — each
+marked the relevant gap resolved rather than open. Verified via grep that no `current(Background|
+Outline|Text|Icon)` references remain anywhere in `src/` or the human documentation.
 
-**Next step**: developer builds and visually compares (Phase 1.3) — now covering both the
-`StateColorConfig` refactor and the scaffolder's regenerated interview flow. Once that passes, Phase
-3.1/3.2/3.3 remain, in any order. This is a natural restpoint — pausing here rather than continuing
-into Phase 3 unprompted.
+**Not yet done, plugin-wide**: Phase 1.3 — build + visual-comparison testing. This now needs to cover
+Phases 1, 2 (scaffolder), and 3 (four widgets' hover/select/press behavior, `PresetBrowserComponent`'s
+simplified signature) together, since none of it has been compiled or run yet.
+
+**Next step**: developer builds and visually/behaviorally verifies the full set of changes. No further
+plan steps are unimplemented — this is the plan's final restpoint before that verification.
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Components/ButtonTextComponent.h`](../../../../../src/Graphics/Components/ButtonTextComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/ButtonTextComponent.cpp).
-- [`_module.md`](_module.md) — two shared points that apply directly to this file: (1) why near-identical widgets like this one and `ButtonIconComponent` are kept as separate files rather than sharing a base class; (2) the hover-stateful-widgets/live-command-repaint gap this component has.
+- [`_module.md`](_module.md) — two shared points that apply directly to this file: (1) why near-identical widgets like this one and `ButtonIconComponent` are kept as separate files rather than sharing a base class; (2) the hover-stateful-widgets/live-command-repaint gap this component used to have, resolved 2026-07-04.
 - [`HeaderComponent.md`](HeaderComponent.md) — the primary consumer today (close/minimize buttons); notes the plan to migrate those two specific uses to `ButtonIconComponent`.
 - [`ButtonIconComponent.md`](ButtonIconComponent.md) — the sibling this mirrors field-for-field.
 - [`../Configs/Components/ButtonTextConfig.md`](../Configs/Components/ButtonTextConfig.md) — the config this component styles from.
@@ -19,23 +19,25 @@ A clickable text-label button with hover/pressed color states, styled by `Button
 
 ## Open questions / friction with Plugin-vision
 
-- **Shares the hover-state/live-repaint gap described in `_module.md`.** `paint()` only reads `currentBackground`/`currentOutline`/`currentText`, which are set exclusively by the mouse handlers — a future `config.ButtonTextConfig... = ...` + `repaint` command would not visibly update this button until the next mouse interaction. See the module doc for the fix direction (a `resolveColors()`-style step independent of mouse events).
+- ~~**Shared the hover-state/live-repaint gap described in `_module.md`.**~~ **Resolved 2026-07-04**:
+  `paint()` now calls a private `resolveColor()` helper fresh every call instead of reading cached
+  `current*` members — see the module doc.
 - **Shares the hardcoded-font-height gap described in `_module.md`.** `paint()` hardcodes `.withHeight(14.0f)` instead of reading it from `ButtonTextConfig` — confirmed as a gap, not intentional; font height should become a config field like `outlineWidth`/`outlineRounding`.
 
 ## Reference
 
 Every member of `ButtonTextComponent`, one line each:
 
-- `ButtonTextComponent(ConfigKeys::ButtonTextType key, const std::string& label)` — resolves `ButtonTextConfig`; `label` is per-instance content, not config data; sets pointing-hand cursor and click interception; pre-resolves the three `base` colours.
+- `ButtonTextComponent(ConfigKeys::ButtonTextType key, const std::string& label)` — resolves `ButtonTextConfig`; `label` is per-instance content, not config data; sets pointing-hand cursor and click interception.
 - `~ButtonTextComponent() override` — empty; default member teardown.
 - `std::function<void()> onClick` — fired on mouse-up.
-- `void mouseDown(const juce::MouseEvent& event) override` — sets all three cached colours to `.getSelect()`, repaints.
-- `void mouseUp(const juce::MouseEvent& event) override` — sets colours to `.getHover()` (if still hovering) or `.getBase()`, fires `onClick`, repaints.
-- `void mouseEnter(const juce::MouseEvent& event) override` — sets `hovering = true`, colours to `.getHover()`, repaints.
-- `void mouseExit(const juce::MouseEvent& event) override` — sets `hovering = false`, colours to `.getBase()`, repaints.
-- `void paint(juce::Graphics&) override` — draws background/outline/label from the cached `current*` members (see the hover-state/live-repaint gap above) with `.withHeight(14.0f)` hardcoded.
+- `void mouseDown(const juce::MouseEvent& event) override` — sets `pressed = true`, repaints.
+- `void mouseUp(const juce::MouseEvent& event) override` — clears `pressed`, fires `onClick`, repaints.
+- `void mouseEnter(const juce::MouseEvent& event) override` — sets `hovering = true`, repaints.
+- `void mouseExit(const juce::MouseEvent& event) override` — sets `hovering = false`, repaints.
+- `void paint(juce::Graphics&) override` — draws background/outline/label via `resolveColor()` (fresh every call, no caching) with `.withHeight(14.0f)` hardcoded.
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent; the button has no internal layout of its own.
 - `const ButtonTextConfig& config` *(private)* — resolved style data.
 - `std::string label` *(private)* — the button text, per-instance content.
-- `juce::Colour currentBackground`, `currentOutline`, `currentText` *(private)* — cached resolved colours, see Open questions.
-- `bool hovering` *(private)* — tracks mouse-enter/exit state for `mouseUp`'s branch.
+- `bool hovering`, `pressed` *(private)* — interaction-state flags; `currentState()` derives the active `State` (`Base`/`Hover`/`Select`) from them.
+- `[[nodiscard]] juce::Colour resolveColor(ConfigKeys::StateColorType key) const` *(private)* — resolves a role's colour for `currentState()`, called fresh from `paint()` every call.

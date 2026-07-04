@@ -40,7 +40,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "EFFECT");
     matrixTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "ASSIGN");
 
-    presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain, &p.getParameterRegistry());
+    presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain);
 
     generateTabButton->onClick = [this]()
         {

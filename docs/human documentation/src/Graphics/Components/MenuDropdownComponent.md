@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Components/MenuDropdownComponent.h`](../../../../../src/Graphics/Components/MenuDropdownComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/MenuDropdownComponent.cpp).
-- [`_module.md`](_module.md) — shares the hover-state/live-repaint gap and the hardcoded-font-height gap; also another instance of the "near-identical to a button, kept separate" duplication pattern (the trigger's `paint()` is structurally the same rounded-rect + hover-cycled-text shape as `ButtonTextComponent`, left-aligned instead of centred).
+- [`_module.md`](_module.md) — shared the hover-state/live-repaint gap (resolved 2026-07-04) and shares the hardcoded-font-height gap; also another instance of the "near-identical to a button, kept separate" duplication pattern (the trigger's `paint()` is structurally the same rounded-rect + hover-cycled-text shape as `ButtonTextComponent`, left-aligned instead of centred).
 - [`MenuItemComponent.md`](MenuItemComponent.md) — the row widget `ListHolder` builds; the trigger and its rows are permanently co-located and share `StateColorType` keys via the `PresetBrowserMenu_*` naming pattern (`conventions.md` rule 8).
 - [`../Configs/Components/MenuDropdownConfig.md`](../Configs/Components/MenuDropdownConfig.md) — the config this component styles from.
 - [`docs/conventions.md`](../../../../conventions.md) → "Config key & naming conventions" rules 7–8 — the co-located `StateColorType` sharing this config uses between the trigger and its rows.
@@ -19,7 +19,10 @@ A click-to-open dropdown trigger showing the current selection, which opens a re
 ## Open questions / friction with Plugin-vision
 
 - **Outside-click detection: global listener vs. backdrop component — worth prototyping the alternative.** See Design reasoning above.
-- **Shares the hover-state/live-repaint gap described in `_module.md`.**
+- ~~**Shared the hover-state/live-repaint gap described in `_module.md`.**~~ **Resolved 2026-07-04**:
+  `paint()` now calls a private `resolveColor()` helper fresh every call instead of reading cached
+  `current*` members — see the module doc. `ListHolder::paint()` was already unaffected (it always
+  resolved fresh).
 - **Shares the hardcoded-font-height gap described in `_module.md`** (`paint()`'s `.withHeight(14.0f)` for the selected-text display).
 
 ## Reference
@@ -35,19 +38,19 @@ Every member of `MenuDropdownComponent`, one line each:
 - `bool isOpened() const` — returns `opened`.
 - `void open()` — reparents `list` onto `getTopLevelComponent()`, starts the outside-click watcher.
 - `void close()` — stops the watcher, detaches `list` from its parent.
-- `void mouseDown(const juce::MouseEvent& event) override` — sets all three cached colours to `.getSelect()`, repaints.
-- `void mouseUp(const juce::MouseEvent& event) override` — sets colours to `.getHover()`/`.getBase()`, calls `toggle()`, repaints.
-- `void mouseEnter(const juce::MouseEvent& event) override` — sets `hovering = true`, colours to `.getHover()`, repaints.
-- `void mouseExit(const juce::MouseEvent& event) override` — sets `hovering = false`, colours to `.getBase()`, repaints.
-- `void paint(juce::Graphics&) override` — draws background/outline/selected-text from the cached `current*` members, `.withHeight(14.0f)` hardcoded.
+- `void mouseDown(const juce::MouseEvent& event) override` — sets `pressed = true`, repaints.
+- `void mouseUp(const juce::MouseEvent& event) override` — clears `pressed`, calls `toggle()`, repaints.
+- `void mouseEnter(const juce::MouseEvent& event) override` — sets `hovering = true`, repaints.
+- `void mouseExit(const juce::MouseEvent& event) override` — sets `hovering = false`, repaints.
+- `void paint(juce::Graphics&) override` — draws background/outline/selected-text via `resolveColor()` (fresh every call, no caching), `.withHeight(14.0f)` hardcoded.
 - `void resized() override` — repositions the open list if `opened`.
 - `void moved() override` — repositions the open list if `opened`, so the trigger moving keeps the list aligned.
 - `const MenuDropdownConfig& config` *(private)* — resolved style data.
 - `std::vector<juce::String> items` *(private)* — per-instance row content.
 - `int selectedIndex` *(private)* — currently displayed selection.
 - `bool opened` *(private)* — whether the list is currently shown.
-- `juce::Colour currentBackground`, `currentOutline`, `currentText` *(private)* — cached resolved colours, see Open questions.
-- `bool hovering` *(private)* — tracks mouse-enter/exit state.
+- `bool hovering`, `pressed` *(private)* — interaction-state flags; `currentState()` derives the active `State` (`Base`/`Hover`/`Select`) from them.
+- `[[nodiscard]] juce::Colour resolveColor(ConfigKeys::StateColorType key) const` *(private)* — resolves a role's colour for `currentState()`, called fresh from `paint()` every call.
 - `std::unique_ptr<ListHolder> list` *(private)* — owned for the component's whole lifetime; only its parentage changes on open/close.
 - `OutsideClickWatcher outsideClickWatcher` *(private)* — the global-mouse-listener helper, see Design reasoning.
 - `void toggle()` *(private)* — calls `open()` or `close()` depending on `opened`.

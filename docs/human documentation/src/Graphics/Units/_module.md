@@ -18,7 +18,13 @@
 
 ## Open questions / friction with Plugin-vision
 
-- **`PresetBrowserComponent`'s `registry` field is unused speculative groundwork for an undesigned future feature — flagged for removal now, re-add once designed.** It takes `ParameterRegistry* registry = nullptr`, stored but never read (`TuningComponent`'s registry use is the contrasting case: mandatory, and immediately consumed). Investigating why surfaced that this was speculative groundwork for a **randomization system** with no existing design — see the new "Randomization (OPEN)" subsection added to `docs/plugin-vision.md` §7 during this documentation session, capturing per-component randomization modes, parameter locks, and component-specific vocab (e.g. a global modulator header needing "reassign modulators" vs "randomize assignments" vs "load random presets" as distinct modes) that a `ParameterRegistry` pointer might eventually serve. **Decision (not yet executed as a code change)**: delete the unused field/parameter now rather than leave it as unconsumed groundwork, and re-add it once the randomization system is actually designed — tracked here as an issue, not fixed in this documentation session.
+- ~~**`PresetBrowserComponent`'s `registry` field is unused speculative groundwork...**~~ **Resolved
+  2026-07-04**: the unused `ParameterRegistry* registry` field/parameter was removed from
+  `PresetBrowserComponent`'s constructor (`docs/plans/2026-07-04_state-color-config-refactor.md`
+  Phase 3.1) — it was speculative groundwork for a **randomization system** with no existing design
+  (see `docs/plugin-vision.md` §7's "Randomization (OPEN)" subsection). No call site passed a real
+  registry pointer, so this is a pure signature simplification. Re-add once the randomization system
+  is actually designed, per that same posture as `resizable`-style groundwork elsewhere.
 
 ## Reference
 

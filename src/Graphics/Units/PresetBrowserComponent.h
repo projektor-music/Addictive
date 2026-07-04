@@ -19,8 +19,6 @@
 #include "Graphics/Components/ButtonIconComponent.h"
 #include "Graphics/Components/MenuDropdownComponent.h"
 
-#include "Core/Parameters/ParameterRegistry.h"
-
 //==============================================================================
 /*
 */
@@ -28,9 +26,7 @@
 class PresetBrowserComponent  : public juce::Component
 {
 public:
-    // registry is optional: a header-hosted PresetBrowserComponent (see HeaderComponent) has no
-    // registry available to give it, since PanelComponent/HeaderComponent don't carry one.
-    PresetBrowserComponent(ConfigKeys::PresetType type, ParameterRegistry* registry = nullptr);
+    explicit PresetBrowserComponent(ConfigKeys::PresetType type);
     ~PresetBrowserComponent() override;
 
     std::function<void()> onBack;
@@ -43,8 +39,6 @@ public:
 
 private:
     const PresetBrowserConfig& config;
-    ParameterRegistry* registry;   // may be null (see ctor) — unused beyond this pass, groundwork
-                                    // for the future preset system.
 
     std::unique_ptr<ButtonIconComponent> backButton;
     std::unique_ptr<ButtonIconComponent> forwardButton;

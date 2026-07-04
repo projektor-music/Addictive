@@ -46,10 +46,12 @@ private:
     juce::String label;
     int index;
 
-    juce::Colour currentBackground;
-    juce::Colour currentOutline;
-    juce::Colour currentText;
-    bool hovering;
+    bool hovering = false;
+    bool pressed = false;
+
+    enum class State { Base, Hover, Select };
+    [[nodiscard]] State currentState() const { return pressed ? State::Select : (hovering ? State::Hover : State::Base); }
+    [[nodiscard]] juce::Colour resolveColor(ConfigKeys::StateColorType key) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MenuItemComponent)
 };

@@ -30,6 +30,7 @@
     @param width           Fixed pixel width the browser occupies within its host.
     @param verticalOffset  Inset applied symmetrically to the top and bottom of the browser's
                             area within its host, so it doesn't fill the host's full height.
+    @param resizes         Whether the unit rescales with its parent (true) or keeps a fixed shape (false).
 */
 class PresetBrowserConfig
 {
@@ -40,11 +41,12 @@ public:
         @param width           Fixed pixel width the browser occupies within its host.
         @param verticalOffset  Inset applied symmetrically to the top and bottom of the browser's
                                 area within its host, so it doesn't fill the host's full height.
+        @param resizes         Whether the unit rescales with its parent (true) or keeps a fixed shape (false).
     */
     PresetBrowserConfig(ConfigKeys::ButtonIconType buttonIconKey, ConfigKeys::MenuDropdownType menuDropdownKey,
-                         int width, int verticalOffset)
+                         int width, int verticalOffset, bool resizes)
         : buttonIconKey(buttonIconKey), menuDropdownKey(menuDropdownKey),
-          width(width), verticalOffset(verticalOffset)
+          width(width), verticalOffset(verticalOffset), resizable(resizes)
     {
     }
 
@@ -52,10 +54,12 @@ public:
     [[nodiscard]] ConfigKeys::MenuDropdownType getMenuDropdownKey() const { return menuDropdownKey; }
     [[nodiscard]] int getWidth()                                   const { return width; }
     [[nodiscard]] int getVerticalOffset()                          const { return verticalOffset; }
+    [[nodiscard]] bool isResizable()                               const { return resizable; }
 
 private:
     ConfigKeys::ButtonIconType   buttonIconKey;
     ConfigKeys::MenuDropdownType menuDropdownKey;
     int width;
     int verticalOffset;
+    bool resizable;
 };
