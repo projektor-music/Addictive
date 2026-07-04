@@ -32,6 +32,11 @@
     Unlike other configs, StateColorConfig has no `resizable` field — it isn't a rendered
     element with its own bounds, just a color lookup.
 
+    Every getter (getBase(), getHover(), getSelect()) is guaranteed to always return a real,
+    usable ColorManager::Type — never a missing/sentinel value. Callers never need their own
+    fallback or presence-checking logic on top of these getters; the fallback-to-base resolution
+    happens entirely inside this class (see resolve()).
+
     @param base   Color for the resting/default state. Always present.
     @param states Map of any other states this role defines a color for. States left out of the
                   map resolve to base. Empty by default (single-state role).

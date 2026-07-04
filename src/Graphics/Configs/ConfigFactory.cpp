@@ -190,7 +190,7 @@ ConfigFactory::ConfigFactory()
 
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
-                         FontManager::Small, 2.0f, 4.0f, true));
+                         FontManager::Main, 2.0f, 4.0f, true));
 
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent,
@@ -204,12 +204,12 @@ ConfigFactory::ConfigFactory()
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
         MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
-                       FontManager::Small, 13, 6, 1.0f, 22, true));
+                       FontManager::Main, 13, 6, 1.0f, 22, true));
 
     menuDropdownConfigs.emplace(PresetBrowserMenuDropdown,
         MenuDropdownConfig(PresetBrowserMenuItem,
                             PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
-                            FontManager::Small, 2.0f, 4.0f, 6,
+                            FontManager::Main, 2.0f, 4.0f, 6,
                             PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline, true));
 
     panelConfigs.emplace(HarmonicBorderPanel,

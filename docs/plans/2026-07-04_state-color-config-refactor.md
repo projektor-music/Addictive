@@ -522,3 +522,46 @@ reads `isResizable()` anywhere, same as every other config's `resizable` flag to
 build succeeds with both call sites updated.
 
 ---
+
+## Known issues
+
+- **Revisit Phase 3.2 against `StateColorConfig`'s own fallback handling.** `StateColorConfig`
+  already guarantees every getter (`getBase()`, `getHover()`, `getSelect()`) always returns a real,
+  usable `ColorManager::Type` — a role that never defines `Hover`/`Select` silently resolves to
+  `base` *inside* `StateColorConfig` itself (see its `resolve()`), so no caller anywhere needs its
+  own fallback/presence-checking logic on top of these getters. Phase 3.2's `resolveColor()` helper
+  (added to `ButtonTextComponent`/`ButtonIconComponent`/`MenuItemComponent`/`MenuDropdownComponent`)
+  should be re-read with this guarantee explicitly in mind — its `switch (currentState())` is
+  selecting *which* getter to call (state selection), not re-implementing any fallback (that's
+  already handled below it), but this distinction wasn't spelled out anywhere when Phase 3.2 was
+  written, so it's worth a deliberate second look rather than assuming the two concerns were kept
+  cleanly separate. `StateColorConfig.h`'s class doc has been clarified with this explicit
+  "every getter always returns a color" guarantee (see the class-level Doxygen comment) so this is
+  no longer implicit.
+  - **Related idea, worth evaluating alongside the above**: `resolveColor()` is byte-for-byte
+    identical across all four widgets (same body: resolve `StateColorConfig` from a key via
+    `ConfigFactory`, `switch` on the component's own interaction state, wrap the result through
+    `ColorManager::getInstance().get(...)`) — the only thing that varies per component is where
+    `currentState()` gets its `pressed`/`hovering` flags from, which `resolveColor()` doesn't
+    actually touch. This raises the question of whether the whole helper (or the
+    `StateColorConfig → ColorManager::Type → juce::Colour` half of it) belongs on `StateColorConfig`
+    itself instead of duplicated per component — **conditional on confirming this shape is genuinely
+    going to recur widely** (more hover-stateful widgets built the same way) rather than being
+    coincidental duplication across just these four. If confirmed, a plausible shape is a
+    `StateColorConfig::getColor(std::optional<State> state) const -> juce::Colour` (or similar)
+    that folds in the `ColorManager` lookup, leaving each component to supply only its own
+    active-state mapping. Needs a real architectural look before deciding — not a mechanical
+    extraction, since `StateColorConfig` doesn't currently depend on any per-component interaction
+    concept, only on `ColorManager`.
+
+- ~~**Visual regression noticed during Phase 1.3 verification: all static text fields & text buttons
+  showed the same font instead of their configured font.**~~ **Resolved 2026-07-04 — a pre-existing
+  `ConfigFactory.cpp` data mistake, unrelated to this plan's refactor.** Traced directly: `TabButton`
+  (`buttonTextConfigs`), `PresetBrowserMenuItem` (`menuItemConfigs`), and `PresetBrowserMenuDropdown`
+  (`menuDropdownConfigs`) were all wrongly configured with `FontManager::Small` instead of
+  `FontManager::Main` — confirmed via `git log -p` that these values predate this session entirely
+  (none of Phases 1–3's commits touched any `FontManager::` assignment), so this was carried-forward
+  bad data, not something Phase 3.2's `paint()`/`resolveColor()` changes introduced. Fixed by
+  correcting all three to `FontManager::Main`. `CloseButton`/`MinimizeButton` (both `FontManager::Small`)
+  and `TuningTextLabelStatic` (`FontManager::Small`) were left unchanged — not reported as wrong, and
+  distinct from the three corrected here.
