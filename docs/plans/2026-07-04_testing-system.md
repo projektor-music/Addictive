@@ -19,25 +19,21 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
 
 ## Status
 
-- **Last completed**: §4 — System 1 (JUCE `UnitTest`). `src/Tests/UnitTests/` (new, 6 test files:
-  `ColorManagerTests`, `ConfigFactoryTests`, `CordicTests`, `StateColorConfigTests`,
-  `PresetSerializerTests`, `UserSettingsManagerTests`) and `src/Tests/Main.cpp`'s `unittest
-  [--filter <name>]` subcommand (via a `CapturingUnitTestRunner` overriding `logMessage()`);
-  compile-verified and run (2026-07-05). Caught a real bug on its first run — `Cordic::cos()`'s
-  sign error in QII/QIV, flagged in Known Issues below, deliberately not fixed as part of this
-  plan. Also fixed a gap from §10: `CMakeLists.txt` had hardcoded only `Main.cpp` for
-  `Addictive_Tests` instead of auto-globbing `src/Tests/`, and `BinaryData` was still linked
-  `PRIVATE` on `Addictive` (compile definitions reached `Addictive_Tests` through a JUCE-internal
-  re-export regardless, but its include directory didn't) — both fixed, see §10's corrected text.
-  Before this: §2 (the Serializer) and §3 (`UserSettingsManager`) were completed the same session.
-- **Next**: §7 — System 4 (`pluginval`) is code-complete (`scripts/run_pluginval.py` new; `CLAUDE.md`
-  and `docs/structure.md` updated) but **not yet verified end-to-end** — `pluginval.exe` lives at
-  `C:\Users\Projektor\JUCE\Projects\DevTools\pluginval.exe` on this machine, and that folder was
-  just added to the user PATH (2026-07-05), but the change only takes effect in a new terminal/IDE
-  session. Next session: after restarting CLion, run `python scripts/run_pluginval.py` — if it
-  builds `Addictive_VST3` (Release) and pluginval validates successfully, tick §7's checkboxes,
-  update this Status section, and commit (script + `CLAUDE.md` + `docs/structure.md` changes are
-  currently uncommitted). Then continue to §6 (UI screenshots) per build order (§11).
+- **Last completed**: §7 — System 4 (`pluginval`), verified end-to-end (2026-07-05). Now that
+  `C:\Users\Projektor\JUCE\Projects\DevTools\pluginval.exe`'s folder is actually live on PATH (took
+  a new session for the earlier PATH edit to take effect), `python scripts/run_pluginval.py` built
+  `Addictive_VST3` (Release) and pluginval (strictness level 5) reported "all checks passed."
+  §7's checkboxes and the build-order checkbox (§11) ticked. Before this: §4 — System 1 (JUCE
+  `UnitTest`). `src/Tests/UnitTests/` (6 test files: `ColorManagerTests`, `ConfigFactoryTests`,
+  `CordicTests`, `StateColorConfigTests`, `PresetSerializerTests`, `UserSettingsManagerTests`) and
+  `src/Tests/Main.cpp`'s `unittest [--filter <name>]` subcommand; compile-verified and run. Caught
+  a real bug on its first run — `Cordic::cos()`'s sign error in QII/QIV, flagged in Known Issues
+  below, deliberately not fixed as part of this plan. Before that: §2 (the Serializer) and §3
+  (`UserSettingsManager`).
+- **Next**: §6 — System 3 (UI screenshots), per build order (§11). Before starting, per Drift/
+  blockers below, add the `CLAUDE.md` workflow line about capturing a fresh screenshot baseline
+  before UI/UX work — the tool doesn't exist yet so this was deliberately held off until now, but
+  §6 is about to build it, so add the line once the harness exists (end of §6, not before).
 - **Drift/blockers**: None known beyond the `Cordic::cos()` bug tracked in Known Issues. One
   follow-up doc change remains, tracked separately, not a
   blocker: `CLAUDE.md` needs a new workflow line — run the screenshot-test tool before starting work
@@ -349,17 +345,20 @@ built VST3, and stress-tests it: parameter automation at odd times, rapid sample
 changes, thread-safety probes, background-thread parameter access, and other host-edge-case bugs
 that are easy to introduce without ever noticing in normal use/testing.
 
-- [ ] Download the prebuilt `pluginval` binary (or build from source) — it's a standalone CLI tool,
-  not a library to link against, so no CMake integration needed beyond knowing its path.
-- [ ] **Strictness level 5** (Tracktion's own docs describe this as thorough but unlikely to produce
+- [x] Download the prebuilt `pluginval` binary (or build from source) — it's a standalone CLI tool,
+  not a library to link against, so no CMake integration needed beyond knowing its path. Lives at
+  `C:\Users\Projektor\JUCE\Projects\DevTools\pluginval.exe`, that folder added to the user PATH.
+- [x] **Strictness level 5** (Tracktion's own docs describe this as thorough but unlikely to produce
   false positives — the level most projects run in CI, vs. maxing at 10 immediately) and
   **VST3 only** for now, matching what's actually built/tested elsewhere in this plan (the Standalone
   target has its own separate launch script and isn't a `pluginval` concern).
   Invocation: `pluginval --strictness-level 5 --validate "path/to/Addictive.vst3"`, non-zero exit
   code on failure — directly scriptable and agent-invokable.
-- [ ] Cheapest system to add of the four — no new test-fixture data, no new CMake target, just a
+- [x] Cheapest system to add of the four — no new test-fixture data, no new CMake target, just a
   wrapper script (`scripts/run_pluginval.py`) that builds the VST3 (reusing
-  `build_release_vst3.py`'s existing build logic) and runs `pluginval` against it.
+  `build_release_vst3.py`'s existing build logic) and runs `pluginval` against it. **Verified
+  end-to-end 2026-07-05**: `python scripts/run_pluginval.py` built `Addictive_VST3` (Release) and
+  pluginval (strictness level 5) reported "all checks passed."
 
 ---
 
@@ -532,7 +531,7 @@ them:
 4. [x] §4 — System 1 (JUCE `UnitTest`) — proves the console-app target and subcommand dispatch work
    at all, and immediately has real, non-trivial things to test (the Serializer's round-trip,
    `UserSettingsManager`'s load/default behavior) rather than starting on thin ground.
-5. [ ] §7 — System 4 (`pluginval`) — nearly free once `build_release_vst3.py` already works; do it
+5. [x] §7 — System 4 (`pluginval`) — nearly free once `build_release_vst3.py` already works; do it
    early for the value/effort ratio even though it's not blocking anything else.
 6. [ ] §6 — System 3 (UI screenshots) — no blocking dependency on anything above besides the CMake
    split, and directly useful for the *next* sprint after this one (the console/command system, §12)
