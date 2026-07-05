@@ -19,22 +19,15 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
 
 ## Status
 
-- **Last completed**: Full grilling pass (2026-07-04), plus a section-by-section finalization pass
-  (2026-07-05) confirming §1–§12 hold up and resolving the remaining open questions found along the
-  way: `Addictive_Tests.exe` builds in Debug (all three JUCE-side systems) at a fixed
-  `tests/bin/Addictive_Tests.exe` output path (§9, §10), pluginval (§7) stays on the Release build
-  since it validates the shipping artifact, `sampleRate` is now an explicit per-test-case field in
-  the null-test JSON format (§5) rather than a fixed constant, and screenshot baseline pruning (§6)
-  is deliberately manual, not automated. Plan rewritten to reflect all decisions.
-- **Last completed**: §10's CMake split — `PluginEntry.cpp`, `src/Tests/Main.cpp` stub,
-  `CMakeLists.txt` changes, `.gitignore`, `docs/structure.md`, `docs/conventions.md`, and
-  `docs/lessons.md` all updated; compile-verified and committed (2026-07-05). Mid-implementation,
-  discovered `juce_generate_juce_header` can't target a plain library, which ruled out the
-  originally-planned `AddictiveCore` target; §10's text was rewritten in place to reflect the
-  corrected design (`Addictive_Tests` links `Addictive` directly — see §10 for the full
-  explanation).
-- **Next**: §2 — the Serializer (`PresetSerializer`, both container flavors, plus the real
-  `getStateInformation`/`setStateInformation` implementation), per build order (§11).
+- **Last completed**: §2 — the Serializer. `src/Core/Serialization/PresetSerializer.h`/`.cpp` (new),
+  `PluginProcessor::getStateInformation`/`setStateInformation` wired to real persistence, and
+  `tests/presets/` fixture folder created; compile-verified and committed (2026-07-05). Corrected
+  during implementation: `AudioProcessorValueTreeState::copyState()` is non-`const`, so
+  `savePacked`/`saveXmlFile` take a non-`const` `apvts&` rather than the `const&` originally
+  sketched — noted inline in §2. Before this, §10's CMake split (`PluginEntry.cpp`,
+  `Addictive_Tests` console target linking `Addictive` directly) was completed the same session —
+  see §10 for the `AddictiveCore`-was-unworkable discovery and corrected design.
+- **Next**: §3 — `UserSettingsManager`, per build order (§11).
 - **Drift/blockers**: None known. One follow-up doc change remains, tracked separately, not a
   blocker: `CLAUDE.md` needs a new workflow line — run the screenshot-test tool before starting work
   on any UI/UX-related code, to capture a fresh "before" baseline for comparison (see §6). Held off
@@ -127,20 +120,23 @@ fixture wants a diffable text file):
   idiom rather than inventing a new format. (`plugin-vision.md` §8/§11 need a follow-up edit to
   drop the JSON-for-presets framing — tracked in Status above, not part of this plan's own scope.)
 
-- [ ] `PresetSerializer` (`src/Core/Serialization/PresetSerializer.h`/`.cpp`) — one class, two
-  method pairs:
-  - `juce::MemoryBlock savePacked(const juce::AudioProcessorValueTreeState&)` /
+- [x] `PresetSerializer` (`src/Core/Serialization/PresetSerializer.h`/`.cpp`) — one class, two
+  method pairs. **Corrected during implementation**: `AudioProcessorValueTreeState::copyState()` is
+  non-`const` (it flushes pending updates before returning the copy), so `savePacked`/`saveXmlFile`
+  take a non-`const` `juce::AudioProcessorValueTreeState&`, not `const&` as originally sketched here:
+  - `juce::MemoryBlock savePacked(juce::AudioProcessorValueTreeState&)` /
     `void loadPacked(juce::AudioProcessorValueTreeState&, const void* data, int size)` — thin
     wrappers around `copyXmlToBinary`/`getXmlFromBinary` + `apvts.copyState()`/`replaceState()`.
     Used by `PluginProcessor::getStateInformation`/`setStateInformation`.
-  - `void saveXmlFile(const juce::AudioProcessorValueTreeState&, const juce::File&)` /
+  - `void saveXmlFile(juce::AudioProcessorValueTreeState&, const juce::File&)` /
     `void loadXmlFile(juce::AudioProcessorValueTreeState&, const juce::File&)` — plain-text
     read/write. Used by test fixtures under `tests/presets/*.xml`, and by the Null Testing harness
     (§5) to load a test case's referenced preset.
-- [ ] Implement `PluginProcessor::getStateInformation`/`setStateInformation` for real, using
+- [x] Implement `PluginProcessor::getStateInformation`/`setStateInformation` for real, using
   `PresetSerializer::savePacked`/`loadPacked` — closes the currently-unmet JUCE contract and gives
   real DAW session persistence as a side effect, independent of anything test-related.
-- [ ] Test fixture presets live under `tests/presets/*.xml`.
+- [x] Test fixture presets live under `tests/presets/*.xml` — folder created (`.gitkeep`); actual
+  fixture files land once a concrete test case needs one (§5).
 
 ---
 
@@ -506,7 +502,7 @@ them:
 
 1. [x] §10's CMake split (`PluginEntry.cpp` + `Addictive_Tests` console target linking `Addictive`
    directly) — everything else depends on this existing.
-2. [ ] §2 — the Serializer (`PresetSerializer`, both container flavors, plus the real
+2. [x] §2 — the Serializer (`PresetSerializer`, both container flavors, plus the real
    `getStateInformation`/`setStateInformation` implementation).
 3. [ ] §3 — `UserSettingsManager`.
 4. [ ] §4 — System 1 (JUCE `UnitTest`) — proves the console-app target and subcommand dispatch work

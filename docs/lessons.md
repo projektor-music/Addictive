@@ -116,3 +116,6 @@ A plan claimed no call site passed a real ParameterRegistry* to PresetBrowserCom
 
 ### 2026-07-05 · #cmake,juce,build-system · CMakeLists.txt
 juce_generate_juce_header() requires a target created by juce_add_plugin/juce_add_console_app/juce_add_gui_app -- a plain add_library target hard-errors (missing JUCE_GENERATED_SOURCES_DIRECTORY property). Can't introduce a plain intermediate 'core library' target if its sources need #include <JuceHeader.h>; a second juce_add_* target must link the existing juce_add_plugin shared-code target directly instead (and that target's module linkage should be PUBLIC, not PRIVATE, so the second target inherits the module-availability compile definitions its own header generation needs).
+
+### 2026-07-05 · #juce,serialization,apvts · src/Core/Serialization/PresetSerializer.h
+juce::AudioProcessorValueTreeState::copyState() is non-const (it flushes pending parameter updates before returning the copy), even though conceptually it just returns a snapshot. Any function that calls it -- like PresetSerializer::savePacked/saveXmlFile -- must take AudioProcessorValueTreeState&, not const&, even though it doesn't otherwise mutate the object.

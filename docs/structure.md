@@ -54,68 +54,74 @@ Addictive/
 │   ├── launch_standalone_debug.py       # Builds Addictive_Standalone (Debug) and launches the exe directly
 │   └── build_release_vst3.py            # Builds Addictive_VST3 (Release) and reports the output path
 │
-└── src/                                 # All C++ source; CMake globs recursively — drop a file here and it builds automatically
-    ├── PluginProcessor.h / .cpp         # JUCE AudioProcessor; owns ParameterRegistry and OvertoneEngine
-    ├── PluginEditor.h / .cpp            # JUCE AudioProcessorEditor; constructs all panels via ConfigFactory and lays out UI
-    ├── PluginEntry.cpp                  # createPluginFilter() only; compiled into Addictive, harmlessly present in Addictive_Tests too
-    │
-    ├── Core/                            # Non-graphical engine code
-    │   ├── Importers/
-    │   │   └── GraphicsImporter         # Parses skin JSON and populates ColorManager
-    │   ├── Managers/                    # Singletons accessed via getInstance()
-    │   │   ├── ColorManager             # Maps ColorManager::Type → juce::Colour; values set by GraphicsImporter
-    │   │   └── FontManager              # Maps FontManager::Type → juce::Font; loads .otf from BinaryData (incl. FontManager::Icon → Icon.otf)
-    │   ├── Parameters/
-    │   │   ├── ParameterConfigs.h       # Compile-time string IDs and defaults for all APVTS parameters
-    │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters
-    │   └── Util/
-    │       ├── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
-    │       └── Cordic                   # CORDIC algorithm for fast fixed-point trigonometric approximation
-    │
-    ├── Generators/
-    │   └── OvertoneGenerator/           # Additive synth: sums up to 512 harmonics per voice via digital resonators
-    │       ├── OvertoneEngine           # DSP engine; processes MIDI and fills the audio buffer
-    │       ├── OvertoneComponent        # UI panel for the generator; extends PanelComponent
-    │       └── Units/
-    │           └── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase
-    │
-    ├── Graphics/
-    │   ├── Components/                  # Reusable low-level UI building blocks (named primary-function-first, alphabetical)
-    │   │   ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
-    │   │   ├── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
-    │   │   ├── ButtonIconComponent      # Clickable icon-glyph button (FontManager::Icon); same colour-state model as ButtonTextComponent
-    │   │   ├── ButtonTextComponent      # Clickable text-label button with hover/click colour states and an onClick callback
-    │   │   ├── HeaderComponent          # Panel header strip: title, decorative bars, optional close/minimize buttons and preset browser
-    │   │   ├── MenuDropdownComponent    # Click-to-open trigger showing selected text; opens a reparented MenuItemComponent list on click, closes on outside click or selection
-    │   │   ├── MenuItemComponent        # One row in an opened MenuDropdownComponent's list; hover/clicked colour states, label + index are ctor args
-    │   │   ├── PanelComponent           # General-purpose container; optionally hosts a HeaderComponent as its top strip
-    │   │   ├── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
-    │   │   ├── TextLabelStaticComponent # Non-interactive text label (e.g. field descriptors); text is a ctor arg
-    │   │   └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
-    │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
-    │   │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys, plus the cross-cutting StateColorType enum; configs hold child keys, breaking the ConfigFactory cycle
-    │   │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root
-    │   │   ├── Components/              # Configs for the reusable Graphics/Components widgets (one per component, alphabetical)
-    │   │   │   ├── BoxSliderHorizontalConfig # Style data for BoxSliderHorizontalComponent (colours, drag sensitivity)
-    │   │   │   ├── BoxSliderVerticalConfig # Style data for BoxSliderVerticalComponent (colours, drag sensitivity)
-    │   │   │   ├── ButtonIconConfig     # Style data for ButtonIconComponent (state colours, outline width/rounding); icon glyph is a ctor arg
-    │   │   │   ├── ButtonTextConfig     # Style data for ButtonTextComponent (state colours, outline width/rounding); label is a ctor arg
-    │   │   │   ├── HeaderConfig         # Style data for HeaderComponent; holds optional close/minimize ButtonTextType keys and an optional PresetType key for a header-hosted preset browser
-    │   │   │   ├── MenuDropdownConfig   # Style data for MenuDropdownComponent; holds a MenuItemType key for its rows
-    │   │   │   ├── MenuItemConfig       # Style data for MenuItemComponent (state colours, bottom divider, row height)
-    │   │   │   ├── PanelConfig          # Style data for PanelComponent (colours, layout flags); holds an optional HeaderType key
-    │   │   │   ├── TextLabelDraggableConfig # Style data for TextLabelDraggableComponent; bound parameter is a ctor arg
-    │   │   │   ├── TextLabelStaticConfig # Style data for TextLabelStaticComponent (colour, font, height, italic, justification)
-    │   │   │   └── ViewportHorizontalConfig # Behaviour data for ViewportHorizontalComponent (carries the resizes flag)
-    │   │   ├── Units/                  # Configs for the composite Graphics/Units panels
-    │   │   │   ├── PresetBrowserConfig  # Style data for PresetBrowserComponent; holds ButtonIconType and MenuDropdownType keys for its buttons and preset dropdown
-    │   │   │   └── TuningConfig         # Style data for TuningComponent; holds TextLabelDraggable/TextLabelStatic keys for its fields
-    │   │   └── Shared/                 # Configs referenced by key from many unrelated configs, not tied to one component/unit
-    │   │       └── StateColorConfig     # Named group of ColorManager::Type colours (mandatory base + an open-ended state map, today Hover/Select) for one visual role; keyed by ConfigKeys::StateColorType
-    │   └── Units/                       # Composite panels combining multiple Components into a named UI section
-    │       ├── PresetBrowserComponent   # Back/forward icon buttons, a preset-name MenuDropdownComponent, and a menu icon button
-    │       └── TuningComponent          # Five TextLabelDraggableComponents for octave, semitone, cent, coarse pitch, frequency offset
-    │
-    └── Tests/                           # Addictive_Tests console app; excluded from Addictive's own source glob
-        └── Main.cpp                     # Entry point; subcommand dispatch (unittest/nulltest/screenshot) lands here later
+├── src/                                 # All C++ source; CMake globs recursively — drop a file here and it builds automatically
+│   ├── PluginProcessor.h / .cpp         # JUCE AudioProcessor; owns ParameterRegistry and OvertoneEngine
+│   ├── PluginEditor.h / .cpp            # JUCE AudioProcessorEditor; constructs all panels via ConfigFactory and lays out UI
+│   ├── PluginEntry.cpp                  # createPluginFilter() only; compiled into Addictive, harmlessly present in Addictive_Tests too
+│   │
+│   ├── Core/                            # Non-graphical engine code
+│   │   ├── Importers/
+│   │   │   └── GraphicsImporter         # Parses skin JSON and populates ColorManager
+│   │   ├── Managers/                    # Singletons accessed via getInstance()
+│   │   │   ├── ColorManager             # Maps ColorManager::Type → juce::Colour; values set by GraphicsImporter
+│   │   │   └── FontManager              # Maps FontManager::Type → juce::Font; loads .otf from BinaryData (incl. FontManager::Icon → Icon.otf)
+│   │   ├── Parameters/
+│   │   │   ├── ParameterConfigs.h       # Compile-time string IDs and defaults for all APVTS parameters
+│   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters
+│   │   ├── Serialization/
+│   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for an APVTS's state
+│   │   └── Util/
+│   │       ├── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
+│   │       └── Cordic                   # CORDIC algorithm for fast fixed-point trigonometric approximation
+│   │
+│   ├── Generators/
+│   │   └── OvertoneGenerator/           # Additive synth: sums up to 512 harmonics per voice via digital resonators
+│   │       ├── OvertoneEngine           # DSP engine; processes MIDI and fills the audio buffer
+│   │       ├── OvertoneComponent        # UI panel for the generator; extends PanelComponent
+│   │       └── Units/
+│   │           └── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase
+│   │
+│   ├── Graphics/
+│   │   ├── Components/                  # Reusable low-level UI building blocks (named primary-function-first, alphabetical)
+│   │   │   ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
+│   │   │   ├── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
+│   │   │   ├── ButtonIconComponent      # Clickable icon-glyph button (FontManager::Icon); same colour-state model as ButtonTextComponent
+│   │   │   ├── ButtonTextComponent      # Clickable text-label button with hover/click colour states and an onClick callback
+│   │   │   ├── HeaderComponent          # Panel header strip: title, decorative bars, optional close/minimize buttons and preset browser
+│   │   │   ├── MenuDropdownComponent    # Click-to-open trigger showing selected text; opens a reparented MenuItemComponent list on click, closes on outside click or selection
+│   │   │   ├── MenuItemComponent        # One row in an opened MenuDropdownComponent's list; hover/clicked colour states, label + index are ctor args
+│   │   │   ├── PanelComponent           # General-purpose container; optionally hosts a HeaderComponent as its top strip
+│   │   │   ├── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
+│   │   │   ├── TextLabelStaticComponent # Non-interactive text label (e.g. field descriptors); text is a ctor arg
+│   │   │   └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
+│   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
+│   │   │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys, plus the cross-cutting StateColorType enum; configs hold child keys, breaking the ConfigFactory cycle
+│   │   │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root
+│   │   │   ├── Components/              # Configs for the reusable Graphics/Components widgets (one per component, alphabetical)
+│   │   │   │   ├── BoxSliderHorizontalConfig # Style data for BoxSliderHorizontalComponent (colours, drag sensitivity)
+│   │   │   │   ├── BoxSliderVerticalConfig # Style data for BoxSliderVerticalComponent (colours, drag sensitivity)
+│   │   │   │   ├── ButtonIconConfig     # Style data for ButtonIconComponent (state colours, outline width/rounding); icon glyph is a ctor arg
+│   │   │   │   ├── ButtonTextConfig     # Style data for ButtonTextComponent (state colours, outline width/rounding); label is a ctor arg
+│   │   │   │   ├── HeaderConfig         # Style data for HeaderComponent; holds optional close/minimize ButtonTextType keys and an optional PresetType key for a header-hosted preset browser
+│   │   │   │   ├── MenuDropdownConfig   # Style data for MenuDropdownComponent; holds a MenuItemType key for its rows
+│   │   │   │   ├── MenuItemConfig       # Style data for MenuItemComponent (state colours, bottom divider, row height)
+│   │   │   │   ├── PanelConfig          # Style data for PanelComponent (colours, layout flags); holds an optional HeaderType key
+│   │   │   │   ├── TextLabelDraggableConfig # Style data for TextLabelDraggableComponent; bound parameter is a ctor arg
+│   │   │   │   ├── TextLabelStaticConfig # Style data for TextLabelStaticComponent (colour, font, height, italic, justification)
+│   │   │   │   └── ViewportHorizontalConfig # Behaviour data for ViewportHorizontalComponent (carries the resizes flag)
+│   │   │   ├── Units/                  # Configs for the composite Graphics/Units panels
+│   │   │   │   ├── PresetBrowserConfig  # Style data for PresetBrowserComponent; holds ButtonIconType and MenuDropdownType keys for its buttons and preset dropdown
+│   │   │   │   └── TuningConfig         # Style data for TuningComponent; holds TextLabelDraggable/TextLabelStatic keys for its fields
+│   │   │   └── Shared/                 # Configs referenced by key from many unrelated configs, not tied to one component/unit
+│   │   │       └── StateColorConfig     # Named group of ColorManager::Type colours (mandatory base + an open-ended state map, today Hover/Select) for one visual role; keyed by ConfigKeys::StateColorType
+│   │   └── Units/                       # Composite panels combining multiple Components into a named UI section
+│   │       ├── PresetBrowserComponent   # Back/forward icon buttons, a preset-name MenuDropdownComponent, and a menu icon button
+│   │       └── TuningComponent          # Five TextLabelDraggableComponents for octave, semitone, cent, coarse pitch, frequency offset
+│   │
+│   └── Tests/                           # Addictive_Tests console app; excluded from Addictive's own source glob
+│       └── Main.cpp                     # Entry point; subcommand dispatch (unittest/nulltest/screenshot) lands here later
+│
+└── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)
+    ├── bin/                              # Addictive_Tests.exe fixed build output (RUNTIME_OUTPUT_DIRECTORY, gitignored)
+    └── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile)
 ```

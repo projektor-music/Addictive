@@ -8,6 +8,7 @@
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "Core/Serialization/PresetSerializer.h"
 
 //==============================================================================
 
@@ -144,12 +145,12 @@ juce::AudioProcessorEditor* AddictiveAudioProcessor::createEditor()
 
 void AddictiveAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
-    juce::ignoreUnused(destData);
+    destData = PresetSerializer::savePacked(registry.getAudioProcessorValueTreeState());
 }
 
 void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
-    juce::ignoreUnused(data, sizeInBytes);
+    PresetSerializer::loadPacked(registry.getAudioProcessorValueTreeState(), data, sizeInBytes);
 }
 
 ParameterRegistry& AddictiveAudioProcessor::getParameterRegistry()
