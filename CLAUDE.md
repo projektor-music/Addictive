@@ -172,7 +172,9 @@ All scripts are Python 3 (`.py`) and live in [`scripts/`](scripts/). Run with `p
 | [`launch_standalone_debug.py`](scripts/launch_standalone_debug.py) | Builds `Addictive_Standalone` (Debug) and launches the standalone exe directly. |
 | [`build_release_vst3.py`](scripts/build_release_vst3.py) | Runs a Release CMake build of `Addictive_VST3` and reports the output path. |
 | [`run_pluginval.py`](scripts/run_pluginval.py) | Builds `Addictive_VST3` (Release, reusing `build_release_vst3.py`) and runs Tracktion's `pluginval` (strictness level 5) against it. Requires `pluginval` on PATH — not bundled with this project; see [pluginval releases](https://github.com/Tracktion/pluginval/releases). |
-| [`run_screenshot_tests.py`](scripts/run_screenshot_tests.py) | Builds `Addictive_Tests` (Debug, own dedicated build dir) and runs its `screenshot` subcommand — headless idle-state UI regression against baselines in `tests/screenshots/`. Accepts `--key <name>`, `--details`, `--approve <name>`. |
+| [`build_debug_tests.py`](scripts/build_debug_tests.py) | Shared helper (not run directly): builds `Addictive_Tests` (Debug, own dedicated build dir, always reconfigured — see `docs/lessons.md`) and locates its exe. Imported by `run_screenshot_tests.py`/`run_null_tests.py`. |
+| [`run_screenshot_tests.py`](scripts/run_screenshot_tests.py) | Runs `Addictive_Tests`' `screenshot` subcommand — headless idle-state UI regression against baselines in `tests/screenshots/`. Accepts `--key <name>`, `--details`, `--approve <name>`. |
+| [`run_null_tests.py`](scripts/run_null_tests.py) | Runs `Addictive_Tests`' `nulltest` subcommand — headless audio rendering regression against baselines in `tests/audio/baselines/`. Accepts a test-case JSON path, `--index <n>`, `--details`, `--approve <n>`, `--write-default-preset <path>` (fixture-authoring helper). |
 | [`check_warnings.py`](scripts/check_warnings.py) | Runs `clang-tidy` on C++ files changed since `main`, then calls `claude --print` to judge each warning and write a dated fix plan to `docs/clang tidy check/`. Accepts `--since <ref>` (default: `main`). |
 
 ---

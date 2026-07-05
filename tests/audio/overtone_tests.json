@@ -1,0 +1,24 @@
+{
+  "tests": [
+    {
+      "name": "C4 sustain, default oversampling",
+      "preset": "tests/presets/init_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/C4_2sec.wav"
+    },
+    {
+      "name": "A4, 8x oversampling stress",
+      "preset": "tests/presets/init_overtone.xml",
+      "settings": "tests/settings/high_oversampling.json",
+      "note": 69,
+      "duration": 1.0,
+      "sampleRate": 44100,
+      "diffWindowSize": 512,
+      "baseline": "tests/audio/baselines/A4_1sec_8x.wav"
+    }
+  ]
+}

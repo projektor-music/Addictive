@@ -54,7 +54,9 @@ Addictive/
 │   ├── launch_standalone_debug.py       # Builds Addictive_Standalone (Debug) and launches the exe directly
 │   ├── build_release_vst3.py            # Builds Addictive_VST3 (Release) and reports the output path
 │   ├── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
-│   └── run_screenshot_tests.py          # Builds Addictive_Tests (Debug) and runs its screenshot subcommand
+│   ├── build_debug_tests.py             # Shared helper: builds Addictive_Tests (Debug) and locates its exe; imported by run_screenshot_tests.py/run_null_tests.py
+│   ├── run_screenshot_tests.py          # Builds Addictive_Tests (Debug) and runs its screenshot subcommand
+│   └── run_null_tests.py                # Builds Addictive_Tests (Debug) and runs its nulltest subcommand
 │
 ├── src/                                 # All C++ source; CMake globs recursively — drop a file here and it builds automatically
 │   ├── PluginProcessor.h / .cpp         # JUCE AudioProcessor; owns ParameterRegistry and OvertoneEngine
@@ -124,8 +126,9 @@ Addictive/
 │   │       └── TuningComponent          # Five TextLabelDraggableComponents for octave, semitone, cent, coarse pitch, frequency offset
 │   │
 │   └── Tests/                           # Addictive_Tests console app; excluded from Addictive's own source glob
-│       ├── Main.cpp                     # Entry point; unittest/screenshot subcommands implemented, nulltest lands here later
+│       ├── Main.cpp                     # Entry point; unittest/screenshot/nulltest subcommands all implemented
 │       ├── ScreenshotTestRunner         # Idle-state UI screenshot regression harness -- renders every ConfigKeys::XxxType component key headlessly, diffs against tests/screenshots/ baselines
+│       ├── NullTestRunner              # Audio rendering regression harness -- renders a JSON test case through a real AddictiveAudioProcessor, diffs against tests/audio/baselines/ WAVs
 │       └── UnitTests/                   # One juce::UnitTest subclass per system under test, self-registering
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
@@ -136,7 +139,8 @@ Addictive/
 │
 └── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)
     ├── bin/                              # Addictive_Tests.exe build output (RUNTIME_OUTPUT_DIRECTORY, gitignored; lands flat or under a <Config>/ subfolder depending on the build dir's generator -- see docs/lessons.md)
-    ├── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile)
-    ├── settings/                         # JSON UserSettings fixtures (UserSettingsManager::load)
-    └── screenshots/                      # Idle-state baseline PNGs, one folder per component type: <ComponentType>/<KeyName>_idle.png
+    ├── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile); init_overtone.xml is a default-state OvertoneGenerator preset
+    ├── settings/                         # JSON UserSettings fixtures (UserSettingsManager::load); default.json (1x) and high_oversampling.json (8x)
+    ├── screenshots/                      # Idle-state baseline PNGs, one folder per component type: <ComponentType>/<KeyName>_idle.png
+    └── audio/                            # Null-test-case JSON files (e.g. overtone_tests.json) plus baselines/ -- 32-bit float WAVs, one per case, referenced by each case's "baseline" field
 ```

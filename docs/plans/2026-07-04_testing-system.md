@@ -19,34 +19,44 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
 
 ## Status
 
-- **Last completed**: §6 — System 3 (UI screenshots), idle-state only (2026-07-05). Built
-  `src/Tests/ScreenshotTestRunner.h`/`.cpp` (24 registered component/unit keys), wired
-  `Main.cpp`'s `screenshot [--key <name>] [--details] [--approve <name>]` subcommand, and
-  `scripts/run_screenshot_tests.py` (raw wrapper tier, builds `Addictive_Tests` Debug in its own
-  dedicated build dir). Hover/select rendering deliberately deferred to the console/command system
-  (§12) per user decision — components get no test-only state setters. First-ever run produced 24
-  `NEW` results (spot-checked 3, all correct), all 24 approved as the initial baseline set; a clean
-  re-run reports all 24 `PASS` at 0.00% differing. Added the `CLAUDE.md` workflow line (run this
-  tool for a fresh "before" baseline ahead of UI/UX work) now that the tool exists. **Real drift
-  found and fixed along the way**: both existing build dirs (`cmake-build-debug`,
-  `cmake-build-debug-visual-studio`) turned out to be the Visual Studio 17 2022 generator, not
-  Ninja as `CLAUDE.md` previously described — multi-config generators append a `/$<CONFIG>/`
-  subfolder to `RUNTIME_OUTPUT_DIRECTORY` automatically, so `Addictive_Tests.exe` actually lands at
-  `tests/bin/Debug/Addictive_Tests.exe`, not the flat path §10 originally assumed. `CLAUDE.md`, §10's
-  text, and `docs/lessons.md` (new entry) all corrected; `run_screenshot_tests.py` searches both
-  paths and builds in its own dedicated dir (`Addictive_Tests Debug/`, gitignored) to avoid
-  `cmake-build-debug`'s separate stale-cache issue (its nested `juceaide` sub-build was cached with
-  a different generator, so a plain reconfigure failed). Before this: §7 — System 4 (`pluginval`),
-  verified end-to-end. Before that: §4 — System 1 (JUCE `UnitTest`); caught a real bug on its first
-  run — `Cordic::cos()`'s sign error in QII/QIV, flagged in Known Issues below, deliberately not
-  fixed as part of this plan. Before that: §2 (the Serializer) and §3 (`UserSettingsManager`).
-- **Next**: §5 — System 2 (Null Testing), the last system per build order (§11) — it depends on
-  both the Serializer (§2) and `UserSettingsManager` (§3), both already done.
-- **Drift/blockers**: None known beyond the `Cordic::cos()` bug tracked in Known Issues. The
-  build-dir/RUNTIME_OUTPUT_DIRECTORY drift found during §6 is now fully corrected in `CLAUDE.md`,
-  §10, and `docs/lessons.md` — not an open blocker, but worth remembering if a future `Addictive_Tests`
-  wrapper script (§5's `run_null_tests.py`) is written: it will need the same "search flat path and
-  `<Config>/` subfolder" handling `run_screenshot_tests.py` already does.
+- **Last completed**: §5 — System 2 (Null Testing), the last system in the build order (2026-07-05).
+  Built `src/Tests/NullTestRunner.h`/`.cpp` (loads a JSON test-case file, renders each entry through
+  a real, freshly-constructed `AddictiveAudioProcessor`, diffs against a baseline WAV), wired
+  `Main.cpp`'s `nulltest <file> [--index <n>] [--details] [--approve <n>]` and a
+  `--write-default-preset <path>` fixture-authoring helper, and `scripts/run_null_tests.py` (raw
+  wrapper tier; extracted the shared "build Addictive_Tests Debug" logic both this and
+  `run_screenshot_tests.py` need into `scripts/build_debug_tests.py`, now that a second consumer
+  existed). Concrete fixtures built to satisfy `plugin-vision.md` §18's demo target ("batch runner
+  against at least two test cases for the OvertoneGenerator"): `tests/presets/init_overtone.xml`
+  (default-state preset, via the new helper), `tests/settings/default.json`/`high_oversampling.json`
+  (1x/8x), and `tests/audio/overtone_tests.json` (the plan's own C4-sustain/A4-8x-oversampling
+  example, verbatim). Both cases' baselines approved; a clean re-run reports both `PASS` at exactly
+  `0.000000` RMS diff. **`--all` matrix mode deliberately not built** — its note/duration/sampleRate
+  defaults and baseline-naming scheme were never pinned down in the plan and explicit test-case
+  files (built above) are the real first deliverable; flagged in Known Issues rather than guessed.
+  **Two real bugs found and fixed while calibrating the first baselines**: (1) baselines were
+  originally written as 16-bit int WAV, which silently hard-clips `OvertoneEngine`'s raw float
+  output (peaks around 1.23, comfortably past +/-1.0 for the default preset) — every fresh render
+  then "failed" against the clipped baseline by a small but fully deterministic amount. Fixed by
+  storing baselines as 32-bit float WAV instead (lossless regardless of how hot the engine runs) —
+  see `docs/lessons.md`. The clipping itself is a DSP gain-staging matter, not a harness bug — not
+  fixed, flagged in Known Issues below, same "found via the new test system, deliberately not
+  fixed here" precedent as the `Cordic::cos()` bug. (2) `cmake --build <dir> --target Addictive_Tests`
+  against the Visual Studio generator bypasses the `.sln`'s `ZERO_CHECK` target, so adding
+  `NullTestRunner.cpp`/`.h` under `src/Tests/` didn't trigger a reconfigure and the build silently
+  kept linking the stale project file (unresolved-external linker errors, not a missing-file
+  error) — `scripts/build_debug_tests.py` now always reconfigures before building rather than
+  trying to detect whether one is needed; also fixed retroactively for `run_screenshot_tests.py`
+  now that it shares the same helper. See `docs/lessons.md` for both entries.
+- **Next**: none — this was the last system in the build order (§11 is now fully ticked, 7/7). The
+  four systems TODO.txt asked for (§1.1–§1.4) all exist in some form. Remaining, deliberately
+  deferred work: §9 (the shared Claude-triage/agent-integration layer — all three JUCE-side wrapper
+  scripts are raw-wrapper-tier only so far), the `--all` null-test matrix mode, and hover/select
+  screenshot states (both tracked in Known Issues). Worth asking the user whether to keep building
+  those under this same plan or consider the plan itself finished and move it to `docs_old/plans/`
+  per `CLAUDE.md`'s plan lifecycle rules — not decided here.
+- **Drift/blockers**: None known beyond the items tracked in Known Issues (`Cordic::cos()` bug,
+  `OvertoneEngine` default-preset clipping, deferred `--all` mode).
 
 ---
 
@@ -67,17 +77,25 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
 - `src/Tests/Main.cpp` — **new**. `Addictive_Tests` console app entry point; subcommand dispatch
   (`unittest` / `nulltest` / `screenshot`) (§8).
 - `src/Tests/UnitTests/*.cpp` — **new**. One `JUCE::UnitTest` subclass per system under test (§4).
-- `src/Tests/NullTestRunner.h`/`.cpp` — **new**. Audio rendering regression harness (§5).
+- `src/Tests/NullTestRunner.h`/`.cpp` — **new, built (2026-07-05)**. Audio rendering regression
+  harness (§5).
 - `src/Tests/ScreenshotTestRunner.h`/`.cpp` — **new, built (2026-07-05)**. UI screenshot regression
   harness (§6), idle-state only.
 - `scripts/run_unit_tests.py`, `run_null_tests.py`, `run_screenshot_tests.py`, `run_pluginval.py` —
-  **new**. Agent-integration wrapper scripts, one per system (§9). `run_pluginval.py` and
-  `run_screenshot_tests.py` exist and are raw-wrapper-tier only; `run_unit_tests.py`/
-  `run_null_tests.py` not built yet.
+  **new**. Agent-integration wrapper scripts, one per system (§9). `run_pluginval.py`,
+  `run_screenshot_tests.py`, and `run_null_tests.py` exist and are raw-wrapper-tier only (the
+  latter two share build logic via the new `scripts/build_debug_tests.py`); `run_unit_tests.py`
+  not built yet.
 - `scripts/check_warnings.py` — **already edited this session**: skips the Claude call entirely when
   clang-tidy finds nothing, matching the same rule adopted for every new wrapper script here (§9).
 - `tests/presets/`, `tests/settings/`, `tests/audio/`, `tests/screenshots/` — **new** fixture folders
   (§2, §3, §5, §6). `tests/screenshots/` now holds 24 approved idle-state baseline PNGs (§6).
+  `tests/presets/init_overtone.xml`, `tests/settings/default.json`/`high_oversampling.json`,
+  `tests/audio/overtone_tests.json`, and `tests/audio/baselines/*.wav` (2 approved 32-bit float
+  baselines) all built (§5).
+- `scripts/build_debug_tests.py` — **new**. Shared "build `Addictive_Tests` (Debug), locate its
+  exe" helper, extracted once a second wrapper script (`run_null_tests.py`) needed the identical
+  logic `run_screenshot_tests.py` already had (§5/§9).
 - `tests/bin/` — **new**, gitignored. Fixed build-output location for `Addictive_Tests.exe`, set via
   its CMake target's `RUNTIME_OUTPUT_DIRECTORY` (§10), so the wrapper scripts always find it at the
   same path regardless of which build directory compiled it.
@@ -275,28 +293,34 @@ happens to make null-testing these modulators fully deterministic for free, sinc
 along inside the preset's own APVTS state. No special-casing needed in the test-case format itself.
 No such modulator exists yet, so nothing to build here today — this is the rule to follow once one is.
 
-- [ ] Harness shape (`src/Tests/NullTestRunner.h`/`.cpp`): (1) loads a JSON test case, (2) for each
+- [x] Harness shape (`src/Tests/NullTestRunner.h`/`.cpp`): (1) loads a JSON test case, (2) for each
   entry: loads the preset (`PresetSerializer::loadXmlFile`) and settings
   (`UserSettingsManager::load`), (3) constructs the plugin's real `AudioProcessor` (reuse
   `AddictiveAudioProcessor` directly via the linked `Addictive` target — never touches
-  `PluginEditor`/GUI),
+  `PluginEditor`/GUI, a fresh instance per test case rather than reused, so nothing can leak
+  between cases),
   (4) calls `prepareToPlay()` with the test case's `sampleRate` and applies the loaded preset +
   settings, (5) synthesizes a MIDI note-on at the specified pitch
-  for `duration` seconds via repeated `processBlock()` calls, (6) writes the rendered audio to a
-  `juce::AudioFormatWriter` (WAV), (7) diffs the render against the baseline WAV.
-- [ ] **Diff mechanism**: two numbers, computed in one pass — (1) whole-render RMS of per-sample
+  for `duration` seconds via repeated `processBlock()` calls (512-sample blocks), (6) writes the
+  rendered audio to a `juce::AudioFormatWriter` (WAV), (7) diffs the render against the baseline WAV.
+- [x] **Diff mechanism**: two numbers, computed in one pass — (1) whole-render RMS of per-sample
   absolute difference (the primary pass/fail signal — one number, simple to reason about), and
   (2) with `--details`, the **10 worst-scoring windows** by peak difference (not just the single
   worst) — catches multiple distinct localized regressions (e.g. several bad transients in a
   drum-heavy test) that RMS-averaging across a whole render could otherwise dilute into invisibility.
-  Window size is `diffWindowSize` from the test case (§ above). Exact numeric thresholds still need
-  calibration against real baselines once this is built — not decided here.
-- [ ] Baselines live in `tests/audio/baselines/` — one `.wav` per case, referenced by the test
-  case's `baseline` field.
+  Window size is `diffWindowSize` from the test case (§ above). Implemented as a placeholder
+  `failThresholdRms = 0.0001`, same "needs calibration against real baselines" caveat as the
+  screenshot system (§6) — not exercised yet since both real baselines currently pass at exactly
+  `0.0`.
+- [x] Baselines live in `tests/audio/baselines/` — one `.wav` per case, referenced by the test
+  case's `baseline` field. **Stored as 32-bit float, not 16-bit int** — 16-bit silently hard-clips
+  `OvertoneEngine`'s raw output (which regularly exceeds +/-1.0), discovered while calibrating the
+  first two baselines (see Status and Known Issues).
 - [ ] `--all` mode matrix-expands: runs every preset under `tests/presets/` against every settings
   file under `tests/settings/`, in addition to whatever explicit test-case files exist — the bulk
-  "sweep everything" mode, distinct from hand-authored explicit entries.
-- [ ] `plugin-vision.md` §18's demo scope already names the first real target: "batch runner
+  "sweep everything" mode, distinct from hand-authored explicit entries. **Deliberately not built**
+  — see Known Issues; explicit test-case files (below) are the real first deliverable.
+- [x] `plugin-vision.md` §18's demo scope already names the first real target: "batch runner
   against at least two test cases for the `OvertoneGenerator`" — a good literal first milestone.
 
 ---
@@ -566,7 +590,7 @@ them:
 6. [x] §6 — System 3 (UI screenshots) — no blocking dependency on anything above besides the CMake
    split, and directly useful for the *next* sprint after this one (the console/command system, §12)
    which touches a lot of new UI.
-7. [ ] §5 — System 2 (Null Testing) — last, since it's the only one that actually depends on both
+7. [x] §5 — System 2 (Null Testing) — last, since it's the only one that actually depends on both
    the Serializer and `UserSettingsManager` existing.
 
 ---
@@ -611,3 +635,25 @@ Flagged during this grilling session:
   the opposite of `sin`'s sign there). `Cordic::cos()` needs its own quadrant-sign derivation, not
   the shared one `reduceAngleForCordic` currently returns. Not fixed here — flagged per instruction
   to avoid derailing the testing-system plan itself; pick up as its own small fix next.
+- **`OvertoneEngine`'s default-preset output regularly exceeds +/-1.0** — caught while calibrating
+  §5's first null-test baselines (2026-07-05): the default preset's raw float render peaks around
+  `1.23` (summing 512 harmonics, each at `ParameterConfigs::harmonicVolumeDefault`, easily clears
+  full scale). This is a DSP gain-staging matter (the engine itself, or a future limiter/normalize
+  stage), not a testing-harness bug — the harness itself was fixed to store baselines as 32-bit
+  float WAV specifically so it stops silently clipping this against its will (see Status). Not
+  fixed here, same "found via the new test system, deliberately not fixed here" precedent as the
+  `Cordic::cos()` bug above; pick up as its own task next.
+- **`--all` null-test matrix mode is deliberately not built.** Its note/duration/sampleRate
+  defaults and baseline-naming scheme (`tests/audio/baselines/<preset>_<settings>.wav`?) were never
+  pinned down when this plan was originally grilled. Explicit test-case files (like
+  `tests/audio/overtone_tests.json`, built for §5) are the real first deliverable per
+  `plugin-vision.md` §18; come back to `--all` once there's an actual second/third explicit test
+  case file to justify the bulk-sweep mode, and pin down its defaults with the user then.
+- **§9 (the shared Claude-triage/agent-integration layer) is not built for any of the three
+  JUCE-side wrapper scripts yet.** `run_pluginval.py`, `run_screenshot_tests.py`, and
+  `run_null_tests.py` are all raw-wrapper-tier only (build, run, print, exit with the tool's own
+  exit code) — none of them call `claude --print` to triage a failure the way `check_warnings.py`
+  does. All four systems named in TODO.txt now exist in some form; whether to keep building §9 (and
+  `run_unit_tests.py`, the one wrapper script still missing) under this same plan, or consider the
+  plan itself finished and move it to `docs_old/plans/` per `CLAUDE.md`'s lifecycle rules, is an
+  open question for the user — not decided here.

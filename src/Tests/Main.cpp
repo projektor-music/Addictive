@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include "ScreenshotTestRunner.h"
+#include "NullTestRunner.h"
 
 //==============================================================================
 namespace
@@ -104,17 +105,115 @@ namespace
         return failures == 0 ? 0 : 1;
     }
 
+    int runNullTests(const juce::StringArray& args)
+    {
+        const auto writePresetIndex = args.indexOf("--write-default-preset");
+        if (writePresetIndex >= 0 && writePresetIndex + 1 < args.size())
+        {
+            const juce::File dest = juce::File::getCurrentWorkingDirectory().getChildFile(args[writePresetIndex + 1]);
+            const bool ok = NullTestRunner::writeDefaultPreset(dest);
+            std::cout << (ok ? ("Wrote default preset to " + dest.getFullPathName())
+                              : ("Failed to write default preset to " + dest.getFullPathName())) << std::endl;
+            return ok ? 0 : 1;
+        }
+
+        if (args.size() < 2)
+        {
+            std::cout << "Usage: Addictive_Tests nulltest <test-case.json> [--index <n>] [--details]\n"
+                          "       Addictive_Tests nulltest <test-case.json> --approve <n>\n"
+                          "       Addictive_Tests nulltest --write-default-preset <path>\n";
+            return 1;
+        }
+
+        const juce::File testCaseFile = juce::File::getCurrentWorkingDirectory().getChildFile(args[1]);
+        if (!testCaseFile.existsAsFile())
+        {
+            std::cout << "Test-case file not found: " << testCaseFile.getFullPathName() << std::endl;
+            return 1;
+        }
+
+        NullTestRunner runner;
+
+        const auto approveIndex = args.indexOf("--approve");
+        if (approveIndex >= 0 && approveIndex + 1 < args.size())
+        {
+            const int idx = args[approveIndex + 1].getIntValue();
+            const bool ok = runner.approve(testCaseFile, idx);
+            std::cout << (ok ? ("Approved baseline for #" + juce::String(idx))
+                              : ("Failed to approve #" + juce::String(idx))) << std::endl;
+            return ok ? 0 : 1;
+        }
+
+        const bool details = args.contains("--details");
+        int onlyIndex = -1;
+        const auto indexArgPos = args.indexOf("--index");
+        if (indexArgPos >= 0 && indexArgPos + 1 < args.size())
+            onlyIndex = args[indexArgPos + 1].getIntValue();
+
+        const auto results = runner.run(testCaseFile, onlyIndex, details);
+
+        if (results.empty())
+        {
+            std::cout << "No matching test case (index " << onlyIndex << ")." << std::endl;
+            return 1;
+        }
+
+        int failures = 0;
+        for (const auto& r : results)
+        {
+            juce::String line;
+
+            if (r.error.isNotEmpty())
+            {
+                line << "FAIL  #" << r.index << " \"" << r.name << "\"  " << r.error;
+                ++failures;
+                std::cout << line << std::endl;
+                continue;
+            }
+
+            switch (r.outcome)
+            {
+                case NullTestRunner::Outcome::Pass: line << "PASS  "; break;
+                case NullTestRunner::Outcome::Fail: line << "FAIL  "; ++failures; break;
+                case NullTestRunner::Outcome::New:  line << "NEW   "; ++failures; break;
+            }
+            line << "#" << r.index << " \"" << r.name << "\"";
+            if (r.outcome != NullTestRunner::Outcome::New)
+                line << "  (RMS diff " << juce::String(r.rms, 6) << ")";
+
+            if (r.newRenderFile.existsAsFile())
+                line << "\n  new render: " << r.newRenderFile.getFullPathName();
+
+            for (const auto& w : r.worstWindows)
+                line << "\n  window #" << w.windowIndex << ": peak diff " << juce::String(w.peakDifference, 6);
+
+            if (r.outcome != NullTestRunner::Outcome::Pass)
+                line << "\n  reproduce: Addictive_Tests nulltest " << testCaseFile.getFileName()
+                     << " --index " << r.index << " --details";
+
+            std::cout << line << std::endl;
+        }
+
+        std::cout << (failures == 0
+                          ? juce::String("All null tests passed.")
+                          : juce::String(failures) + " failing/new test(s).")
+                  << std::endl;
+
+        return failures == 0 ? 0 : 1;
+    }
+
     void printUsage()
     {
         std::cout << "Usage: Addictive_Tests <subcommand> [options]\n"
                       "  unittest [--filter <name>]\n"
                       "  screenshot [--key <name>] [--details]\n"
-                      "  screenshot --approve <name>\n";
+                      "  screenshot --approve <name>\n"
+                      "  nulltest <test-case.json> [--index <n>] [--details]\n"
+                      "  nulltest <test-case.json> --approve <n>\n"
+                      "  nulltest --write-default-preset <path>\n";
     }
 }
 
-// Subcommand dispatch grows here as each system is built:
-// nulltest (docs/plans/2026-07-04_testing-system.md §5) lands in a later step.
 int main(int argc, char* argv[])
 {
     const juce::ScopedJuceInitialiser_GUI juceInit;
@@ -134,6 +233,9 @@ int main(int argc, char* argv[])
 
     if (args[0] == "screenshot")
         return runScreenshotTests(args);
+
+    if (args[0] == "nulltest")
+        return runNullTests(args);
 
     std::cout << "Unknown subcommand: " << args[0] << "\n\n";
     printUsage();
