@@ -72,6 +72,20 @@ patterns identified from the codebase's own established precedent:
   `UserSettingsManager`, ...) must restore the original value before returning** — these singletons
   persist for the lifetime of the `Addictive_Tests` process, so a value left mutated by one test
   leaks into every test (or real usage) that runs after it in the same process.
+- **"Agent invokable" does not mean a wrapper script calls `claude --print` itself.** Each testing
+  system's Python wrapper (`run_pluginval.py`, `run_screenshot_tests.py`, `run_null_tests.py`, ...)
+  stays raw-tier only: build, run the real tool, print its output, exit with its exit code. An
+  agent satisfies "agent invokable" by running that script directly in a normal session and reading
+  the output itself — no separate Claude-triage layer needed on top (settled 2026-07-05, closing
+  `docs_old/plans/2026-07-04_testing-system.md`). `check_warnings.py`'s embedded `claude --print`
+  call is a deliberate exception, not the pattern to copy — clang-tidy output needs turning into a
+  written fix-plan file as its own deliverable, which the four testing-system wrappers don't.
+- **A CMake target built via `cmake --build <dir> --target <name>` against the Visual Studio
+  generator invokes that target's `.vcxproj` directly, bypassing the `.sln`'s `ZERO_CHECK`
+  dependency** — so a newly added `.cpp`/`.h` under a `file(GLOB_RECURSE ... CONFIGURE_DEPENDS)`
+  folder (e.g. `src/Tests/`) silently isn't picked up until an explicit reconfigure runs first.
+  Wrapper scripts building `Addictive_Tests` this way (`scripts/build_debug_tests.py`) always
+  reconfigure before building rather than trying to detect whether one is needed.
 
 ---
 
