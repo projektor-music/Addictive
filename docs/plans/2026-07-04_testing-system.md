@@ -19,10 +19,13 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
 
 ## Status
 
-- **Last completed**: Full grilling pass (2026-07-04), plus one follow-up resolved 2026-07-05 — the
-  JSON-vs-XML serialization split (skins/commands stay JSON, presets use XML) is confirmed as two
-  deliberate answers, not an inconsistency; `plugin-vision.md` §8 updated to say so directly. Plan
-  rewritten to reflect all decisions.
+- **Last completed**: Full grilling pass (2026-07-04), plus a section-by-section finalization pass
+  (2026-07-05) confirming §1–§12 hold up and resolving the remaining open questions found along the
+  way: `Addictive_Tests.exe` builds in Debug (all three JUCE-side systems) at a fixed
+  `tests/bin/Addictive_Tests.exe` output path (§9, §10), pluginval (§7) stays on the Release build
+  since it validates the shipping artifact, `sampleRate` is now an explicit per-test-case field in
+  the null-test JSON format (§5) rather than a fixed constant, and screenshot baseline pruning (§6)
+  is deliberately manual, not automated. Plan rewritten to reflect all decisions.
 - **Next**: Pick up build order (§11) starting with the CMake split (§10), then the Serializer and
   `UserSettingsManager`. Nothing is implemented yet — this session was pure design.
 - **Drift/blockers**: None known. One follow-up doc change remains, tracked separately, not a
@@ -56,6 +59,9 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
   clang-tidy finds nothing, matching the same rule adopted for every new wrapper script here (§9).
 - `tests/presets/`, `tests/settings/`, `tests/audio/`, `tests/screenshots/` — **new** fixture folders
   (§2, §3, §5, §6).
+- `tests/bin/` — **new**, gitignored. Fixed build-output location for `Addictive_Tests.exe`, set via
+  its CMake target's `RUNTIME_OUTPUT_DIRECTORY` (§10), so the wrapper scripts always find it at the
+  same path regardless of which build directory compiled it.
 - `docs/test-results/` — **new**. Dated triage reports from the agent-integration layer (§9).
 
 ---
@@ -198,6 +204,7 @@ decisions:
       "settings": "tests/settings/default.json",
       "note": 60,
       "duration": 2.0,
+      "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/C4_2sec.wav"
     },
@@ -207,6 +214,7 @@ decisions:
       "settings": "tests/settings/high_oversampling.json",
       "note": 69,
       "duration": 1.0,
+      "sampleRate": 44100,
       "diffWindowSize": 512,
       "baseline": "tests/audio/baselines/A4_1sec_8x.wav"
     }
@@ -224,6 +232,10 @@ decisions:
 - **`preset`** — a plain-text XML file (§2), loaded via `PresetSerializer::loadXmlFile`.
 - **`settings`** — a JSON `UserSettings` file (§3), loaded via `UserSettingsManager::load(path)`.
   Carries the oversampling factor for this specific test — deliberately separate from the preset.
+- **`sampleRate`** — an explicit per-test-case sample rate (e.g. `44100`), passed to
+  `prepareToPlay()` before rendering. Made a test-case parameter rather than a fixed constant so a
+  bit-exact baseline stays reproducible regardless of host defaults, while still allowing dedicated
+  test cases at other rates (e.g. 48000) alongside the default ones.
 - **`diffWindowSize`** — `"auto"` (follow the actual `processBlock()` render buffer size — the
   default, and the common case) or an explicit integer sample count, overriding per test case.
 
@@ -240,7 +252,8 @@ No such modulator exists yet, so nothing to build here today — this is the rul
   entry: loads the preset (`PresetSerializer::loadXmlFile`) and settings
   (`UserSettingsManager::load`), (3) constructs the plugin's real `AudioProcessor` (reuse
   `AddictiveAudioProcessor` directly via `AddictiveCore` — never touches `PluginEditor`/GUI),
-  (4) applies the loaded preset + settings, (5) synthesizes a MIDI note-on at the specified pitch
+  (4) calls `prepareToPlay()` with the test case's `sampleRate` and applies the loaded preset +
+  settings, (5) synthesizes a MIDI note-on at the specified pitch
   for `duration` seconds via repeated `processBlock()` calls, (6) writes the rendered audio to a
   `juce::AudioFormatWriter` (WAV), (7) diffs the render against the baseline WAV.
 - [ ] **Diff mechanism**: two numbers, computed in one pass — (1) whole-render RMS of per-sample
@@ -289,6 +302,9 @@ generated mechanically rather than hand-written per widget.
   work on any UI/UX-related code, so there's a deliberate "before" snapshot to diff against
   afterward — this system won't catch bugs that predate its first-ever baseline for a given
   key/state, which is an accepted, known limitation.
+- **Baseline pruning is manual, not automated.** When a `ConfigKeys::XxxType` is removed or renamed,
+  its orphaned baseline PNGs aren't auto-deleted by the harness — cleaning up
+  `tests/screenshots/<ComponentType>/` after that kind of change is left to manual upkeep.
 - [ ] **Diffing**: no new image-diff dependency needed — compare `juce::Image` pixel-by-pixel (both
   images are generated by the same renderer, so no compression-artifact noise to tolerate). Flag a
   key/state pair when more than some small percentage of pixels differ beyond a per-channel
@@ -372,7 +388,13 @@ behavior**, settled this session and retrofitted into `check_warnings.py` itself
 Claude call entirely on an all-clean run.
 
 1. A Python wrapper script runs `Addictive_Tests.exe <subcommand>` (or `pluginval`) and captures its
-   raw stdout and exit code.
+   raw stdout and exit code. `run_unit_tests.py`/`run_null_tests.py`/`run_screenshot_tests.py` each
+   build `Addictive_Tests` in **Debug** first (these three test logic/rendering correctness, not
+   release-mode performance, so Debug is fine and faster to iterate on) — mirroring the role
+   `build_release_vst3.py` already plays for `run_pluginval.py`'s **Release** build (§7), which
+   stays Release since pluginval is specifically validating the artifact that actually ships. The
+   built exe always lands at the same fixed path, `tests/bin/Addictive_Tests.exe` (§10), regardless
+   of which build directory compiled it.
 2. **If the exit code indicates success, stop here** — print a short "all passed" line and exit 0.
    No Claude call, no report file. (`check_warnings.py` was updated this session to match: it now
    exits immediately with "No warnings found. Nothing to fix -- skipping Claude review." instead of
@@ -393,6 +415,8 @@ Claude call entirely on an all-clean run.
 
 - [ ] One wrapper script per system: `scripts/run_unit_tests.py`, `scripts/run_null_tests.py`,
   `scripts/run_screenshot_tests.py`, `scripts/run_pluginval.py`.
+- [ ] The three JUCE-side wrapper scripts each build `Addictive_Tests` (Debug config) before
+  invoking it, then run the fixed `tests/bin/Addictive_Tests.exe` path (§10).
 - [ ] Consider a thin `scripts/run_all_tests.py` later that calls all four in sequence and produces
   one combined summary report, once all four individually exist and are stable — not a day-one
   requirement.
@@ -425,6 +449,12 @@ refactor minimal.
 - [ ] Both the `Addictive` plugin target and the new `Addictive_Tests` console target
   (`juce_add_console_app`) link `AddictiveCore` and supply their own entry point
   (`createPluginFilter()` vs. `Main.cpp`'s subcommand-dispatching `main()`).
+- [ ] `Addictive_Tests`'s `RUNTIME_OUTPUT_DIRECTORY` target property is set to
+  `${CMAKE_SOURCE_DIR}/tests/bin` — an absolute, project-root-relative path, so the compiled exe
+  always lands at the same fixed location (`tests/bin/Addictive_Tests.exe`) no matter which build
+  directory (`cmake-build-debug` vs. `cmake-build-debug-visual-studio`) produced it. Keeps the test
+  binary contained under `tests/` rather than mixed in with the plugin's own build output, and gives
+  the wrapper scripts (§9) one path to rely on unconditionally. `tests/bin/` is gitignored.
 
 ---
 
