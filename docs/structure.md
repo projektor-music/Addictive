@@ -70,6 +70,9 @@ Addictive/
 │   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters
 │   │   ├── Serialization/
 │   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for an APVTS's state
+│   │   ├── Settings/
+│   │   │   ├── UserSettings.h           # Small struct of user-scoped preferences (e.g. oversamplingFactor); not preset content
+│   │   │   └── UserSettingsManager      # Singleton owning one UserSettings; load(file) takes its path as a parameter rather than hardcoding one
 │   │   └── Util/
 │   │       ├── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
 │   │       └── Cordic                   # CORDIC algorithm for fast fixed-point trigonometric approximation
@@ -123,5 +126,6 @@ Addictive/
 │
 └── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)
     ├── bin/                              # Addictive_Tests.exe fixed build output (RUNTIME_OUTPUT_DIRECTORY, gitignored)
-    └── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile)
+    ├── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile)
+    └── settings/                         # JSON UserSettings fixtures (UserSettingsManager::load)
 ```

@@ -19,15 +19,15 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
 
 ## Status
 
-- **Last completed**: §2 — the Serializer. `src/Core/Serialization/PresetSerializer.h`/`.cpp` (new),
-  `PluginProcessor::getStateInformation`/`setStateInformation` wired to real persistence, and
-  `tests/presets/` fixture folder created; compile-verified and committed (2026-07-05). Corrected
-  during implementation: `AudioProcessorValueTreeState::copyState()` is non-`const`, so
-  `savePacked`/`saveXmlFile` take a non-`const` `apvts&` rather than the `const&` originally
-  sketched — noted inline in §2. Before this, §10's CMake split (`PluginEntry.cpp`,
-  `Addictive_Tests` console target linking `Addictive` directly) was completed the same session —
-  see §10 for the `AddictiveCore`-was-unworkable discovery and corrected design.
-- **Next**: §3 — `UserSettingsManager`, per build order (§11).
+- **Last completed**: §3 — `UserSettingsManager`. `src/Core/Settings/UserSettings.h` (new, small
+  struct) and `UserSettingsManager.h`/`.cpp` (new, singleton matching `ColorManager`/`ConfigFactory`'s
+  pattern, `load(file)` takes its path as a parameter), plus `tests/settings/` fixture folder;
+  compile-verified and committed (2026-07-05). Not yet wired into `PluginProcessor`'s constructor —
+  not one of this step's checkboxes, and nothing reads `oversamplingFactor` for real DSP yet either.
+  Before this: §2 (the Serializer — `PresetSerializer`, real `getStateInformation`/
+  `setStateInformation`) and §10 (the CMake split) were completed the same session; see §2/§10 for
+  the `copyState()`-non-`const` and `AddictiveCore`-was-unworkable discoveries respectively.
+- **Next**: §4 — System 1 (JUCE `UnitTest`), per build order (§11).
 - **Drift/blockers**: None known. One follow-up doc change remains, tracked separately, not a
   blocker: `CLAUDE.md` needs a new workflow line — run the screenshot-test tool before starting work
   on any UI/UX-related code, to capture a fresh "before" baseline for comparison (see §6). Held off
@@ -150,9 +150,9 @@ carry. This is a real, if small, feature that will be **reused in the actual shi
 future Settings panel), not test-only scaffolding — same "build the real minimal thing, not
 throwaway scaffolding" reasoning as the Serializer above.
 
-- [ ] `UserSettings` (`src/Core/Settings/UserSettings.h`) — a small struct/class. First field:
+- [x] `UserSettings` (`src/Core/Settings/UserSettings.h`) — a small struct/class. First field:
   `int oversamplingFactor`. Extensible for future prefs; nothing else needed yet.
-- [ ] `UserSettingsManager` (`src/Core/Settings/UserSettingsManager.h`/`.cpp`) — single owning
+- [x] `UserSettingsManager` (`src/Core/Settings/UserSettingsManager.h`/`.cpp`) — single owning
   manager (matching `ConfigFactory`'s existing pattern), JSON-backed (`juce::JSON`, consistent with
   the rest of the codebase's dev-time JSON usage). **Takes a file path as a parameter to `load()`**
   rather than hardcoding a location internally — the real plugin passes
@@ -160,8 +160,10 @@ throwaway scaffolding" reasoning as the Serializer above.
   per plugin convention — same location factory presets/skins are expected to live, per
   `plugin-vision.md` §10's `test.render` comment) at startup; the test harness passes whatever
   fixture path a given test case names under `tests/settings/*.json`. Same class either way — only
-  the caller-supplied path differs.
-- [ ] Test fixture settings files live under `tests/settings/*.json`.
+  the caller-supplied path differs. Not yet wired into `PluginProcessor`'s constructor — not part
+  of this step's checkboxes, and nothing reads `oversamplingFactor` for real DSP yet either; that's
+  future work once oversampling itself is implemented.
+- [x] Test fixture settings files live under `tests/settings/*.json` — folder created (`.gitkeep`).
 
 ---
 
@@ -504,7 +506,7 @@ them:
    directly) — everything else depends on this existing.
 2. [x] §2 — the Serializer (`PresetSerializer`, both container flavors, plus the real
    `getStateInformation`/`setStateInformation` implementation).
-3. [ ] §3 — `UserSettingsManager`.
+3. [x] §3 — `UserSettingsManager`.
 4. [ ] §4 — System 1 (JUCE `UnitTest`) — proves the console-app target and subcommand dispatch work
    at all, and immediately has real, non-trivial things to test (the Serializer's round-trip,
    `UserSettingsManager`'s load/default behavior) rather than starting on thin ground.
