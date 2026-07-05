@@ -23,6 +23,8 @@ Format: **term** — one or two sentences, plus a pointer to where it's implemen
 
 **Shared-concept prefix** — The naming scheme for a `StateColorType` key shared across co-located owners: concatenate the owner responsible for the grouping with the component family being grouped into one unbroken token (e.g. `HeaderButton`, `PresetBrowserMenu`), then exactly one underscore before the role.
 
+**Component family** — A set of `Graphics/Components/` classes sharing real implementation (not just a naming resemblance) via a common `Base<Distinction><Type>` ancestor, e.g. the *interactive* family (`BaseInteractiveComponent`/`BaseInteractiveSliderComponent`: hover/press tracking, `onClick`, color-state resolution). Two families that can't share one C++ inheritance branch (e.g. because one needs to derive `juce::Slider`) still share their real reusable logic via a value object like `StateColorConfig` instead. See `docs/conventions.md` → "Component family / base-class structure".
+
 **Unit** — A composite widget under `src/Graphics/Units/` (e.g. `PresetBrowserComponent`, `TuningComponent`) built by composing several `Graphics/Components/` widgets into one named UI section, rather than being a primitive itself. Contrast with a plain **Component** (`src/Graphics/Components/`), which is a single-purpose primitive. See `docs/conventions.md` → "Folder layout".
 
 **docs_old/** — Superseded snapshots of docs that have been renamed out of `docs/` (via `git mv`) once outdated. Never read or rely on content in `docs_old/` without asking first — treat it as historically interesting, not authoritative; using it unchecked risks "old doc poisoning" (acting on stale decisions that were later revised).

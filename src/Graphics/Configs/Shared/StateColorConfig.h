@@ -11,6 +11,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 
 #include "Core/Managers/ColorManager.h"
 
@@ -63,6 +64,21 @@ public:
     [[nodiscard]] ColorManager::Type getBase()   const { return base; }
     [[nodiscard]] ColorManager::Type getHover()  const { return resolve(State::Hover); }
     [[nodiscard]] ColorManager::Type getSelect() const { return resolve(State::Select); }
+
+    /**
+        Resolves this role's color for a given interaction state, folding in the ColorManager
+        lookup so callers never need their own switch/fallback logic on top of these getters --
+        std::nullopt means base; Hover/Select fall back to base the same way getHover()/
+        getSelect() already do. This is the single shared implementation
+        BaseInteractiveComponent and BaseInteractiveSliderComponent both call, so the real
+        color-resolution logic is shared even where those two can't share one base class.
+
+        @param state The interaction moment to resolve, or std::nullopt for the resting/base state.
+    */
+    [[nodiscard]] juce::Colour getColor(std::optional<State> state) const
+    {
+        return ColorManager::getInstance().get(state.has_value() ? resolve(*state) : base);
+    }
 
 private:
     [[nodiscard]] ColorManager::Type resolve(State state) const

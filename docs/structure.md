@@ -90,6 +90,9 @@ Addictive/
 │   │
 │   ├── Graphics/
 │   │   ├── Components/                  # Reusable low-level UI building blocks (named primary-function-first, alphabetical)
+│   │   │   ├── BaseComponent            # Universal root of every Components/ widget; isResizable() query, no other behavior yet (keyboard-focus/accessibility deferred)
+│   │   │   ├── BaseInteractiveComponent # : BaseComponent. Shared hover/press tracking, onClick, resolveColor() for the "interactive" family (buttons, menu items/dropdown, drag labels)
+│   │   │   ├── BaseInteractiveSliderComponent # : juce::Slider (standalone sibling of BaseInteractiveComponent -- can't share one branch, see docs/lessons.md). Same family, for Slider-dependent widgets (the box sliders)
 │   │   │   ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
 │   │   │   ├── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
 │   │   │   ├── ButtonIconComponent      # Clickable icon-glyph button (FontManager::Icon); same colour-state model as ButtonTextComponent
