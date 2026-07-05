@@ -30,7 +30,14 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
   `PRIVATE` on `Addictive` (compile definitions reached `Addictive_Tests` through a JUCE-internal
   re-export regardless, but its include directory didn't) — both fixed, see §10's corrected text.
   Before this: §2 (the Serializer) and §3 (`UserSettingsManager`) were completed the same session.
-- **Next**: §7 — System 4 (`pluginval`), per build order (§11).
+- **Next**: §7 — System 4 (`pluginval`) is code-complete (`scripts/run_pluginval.py` new; `CLAUDE.md`
+  and `docs/structure.md` updated) but **not yet verified end-to-end** — `pluginval.exe` lives at
+  `C:\Users\Projektor\JUCE\Projects\DevTools\pluginval.exe` on this machine, and that folder was
+  just added to the user PATH (2026-07-05), but the change only takes effect in a new terminal/IDE
+  session. Next session: after restarting CLion, run `python scripts/run_pluginval.py` — if it
+  builds `Addictive_VST3` (Release) and pluginval validates successfully, tick §7's checkboxes,
+  update this Status section, and commit (script + `CLAUDE.md` + `docs/structure.md` changes are
+  currently uncommitted). Then continue to §6 (UI screenshots) per build order (§11).
 - **Drift/blockers**: None known beyond the `Cordic::cos()` bug tracked in Known Issues. One
   follow-up doc change remains, tracked separately, not a
   blocker: `CLAUDE.md` needs a new workflow line — run the screenshot-test tool before starting work

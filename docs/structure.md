@@ -52,7 +52,8 @@ Addictive/
 │   ├── manage_lessons.py                # Add, list, and search entries in docs/lessons.md
 │   ├── launch_host_debug.py             # Builds Addictive_VST3 (Debug) and opens AudioPluginHost with the plugin loaded
 │   ├── launch_standalone_debug.py       # Builds Addictive_Standalone (Debug) and launches the exe directly
-│   └── build_release_vst3.py            # Builds Addictive_VST3 (Release) and reports the output path
+│   ├── build_release_vst3.py            # Builds Addictive_VST3 (Release) and reports the output path
+│   └── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
 │
 ├── src/                                 # All C++ source; CMake globs recursively — drop a file here and it builds automatically
 │   ├── PluginProcessor.h / .cpp         # JUCE AudioProcessor; owns ParameterRegistry and OvertoneEngine

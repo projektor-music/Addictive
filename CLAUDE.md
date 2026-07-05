@@ -160,6 +160,7 @@ All scripts are Python 3 (`.py`) and live in [`scripts/`](scripts/). Run with `p
 | [`launch_host_debug.py`](scripts/launch_host_debug.py) | Builds `Addictive_VST3` (Debug) and opens JUCE AudioPluginHost with the plugin loaded for live testing. |
 | [`launch_standalone_debug.py`](scripts/launch_standalone_debug.py) | Builds `Addictive_Standalone` (Debug) and launches the standalone exe directly. |
 | [`build_release_vst3.py`](scripts/build_release_vst3.py) | Runs a Release CMake build of `Addictive_VST3` and reports the output path. |
+| [`run_pluginval.py`](scripts/run_pluginval.py) | Builds `Addictive_VST3` (Release, reusing `build_release_vst3.py`) and runs Tracktion's `pluginval` (strictness level 5) against it. Requires `pluginval` on PATH — not bundled with this project; see [pluginval releases](https://github.com/Tracktion/pluginval/releases). |
 | [`check_warnings.py`](scripts/check_warnings.py) | Runs `clang-tidy` on C++ files changed since `main`, then calls `claude --print` to judge each warning and write a dated fix plan to `docs/clang tidy check/`. Accepts `--since <ref>` (default: `main`). |
 
 ---
@@ -177,6 +178,7 @@ All tools required to build, run, or maintain this project.
 | JUCE 8 | pinned submodule | Build | `git submodule update --init` |
 | VST3 SDK | tracked in `VST_SDK/` | Build | Already in repo |
 | clang-tidy | any | `check_warnings.py` | Bundled with CLion at `C:\Program Files\JetBrains\CLion*\bin\clang\win\x64\bin\`; or install [LLVM](https://llvm.org/releases/) |
+| pluginval | any | `run_pluginval.py` | Not bundled. Download the prebuilt binary from [pluginval releases](https://github.com/Tracktion/pluginval/releases) and add its folder to PATH. |
 | claude CLI | latest | `check_warnings.py` | Standalone CLI (not the Desktop bundle). PowerShell: `irm https://claude.ai/install.ps1 \| iex` — installs to `~/.local/bin/claude.exe` and adds it to PATH; auto-updates. |
 
 **Note on clang-tidy:** `check_warnings.py` prefers `cmake-build-debug/compile_commands.json` (your existing CLion Ninja+MSVC build). If that doesn't exist, it auto-configures `cmake-build-clang-tidy/` using Ninja + MSVC via `vcvarsall.bat`. MinGW is not used — JUCE 8 explicitly blocks it on Windows (`#error "MinGW is not supported"`). If clang-tidy produces "unknown argument" errors for MSVC-specific flags, uncomment the `--extra-arg=--driver-mode=cl` line in `check_warnings.py`.
