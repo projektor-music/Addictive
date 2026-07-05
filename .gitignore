@@ -33,6 +33,9 @@ Docs/.canvas/
 *.app
 *.exe
 
+# Addictive_Tests build output (fixed RUNTIME_OUTPUT_DIRECTORY, see CMakeLists.txt)
+tests/bin/
+
 #others
 *.zip
 *.pdn

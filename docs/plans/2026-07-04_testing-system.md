@@ -26,24 +26,32 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
   since it validates the shipping artifact, `sampleRate` is now an explicit per-test-case field in
   the null-test JSON format (§5) rather than a fixed constant, and screenshot baseline pruning (§6)
   is deliberately manual, not automated. Plan rewritten to reflect all decisions.
-- **Next**: Pick up build order (§11) starting with the CMake split (§10), then the Serializer and
-  `UserSettingsManager`. Nothing is implemented yet — this session was pure design.
+- **Last completed**: §10's CMake split — `PluginEntry.cpp`, `src/Tests/Main.cpp` stub,
+  `CMakeLists.txt` changes, `.gitignore`, `docs/structure.md`, `docs/conventions.md`, and
+  `docs/lessons.md` all updated; compile-verified and committed (2026-07-05). Mid-implementation,
+  discovered `juce_generate_juce_header` can't target a plain library, which ruled out the
+  originally-planned `AddictiveCore` target; §10's text was rewritten in place to reflect the
+  corrected design (`Addictive_Tests` links `Addictive` directly — see §10 for the full
+  explanation).
+- **Next**: §2 — the Serializer (`PresetSerializer`, both container flavors, plus the real
+  `getStateInformation`/`setStateInformation` implementation), per build order (§11).
 - **Drift/blockers**: None known. One follow-up doc change remains, tracked separately, not a
-  blocker to starting implementation here: `CLAUDE.md` needs a new workflow line — run the
-  screenshot-test tool before starting work on any UI/UX-related code, to capture a fresh "before"
-  baseline for comparison (see §6). Held off until the tool actually exists, so `CLAUDE.md` doesn't
-  reference a not-yet-built binary.
+  blocker: `CLAUDE.md` needs a new workflow line — run the screenshot-test tool before starting work
+  on any UI/UX-related code, to capture a fresh "before" baseline for comparison (see §6). Held off
+  until the tool actually exists, so `CLAUDE.md` doesn't reference a not-yet-built binary.
 
 ---
 
 ## Files to be touched
 
-- `CMakeLists.txt` — restructure into an `AddictiveCore` shared target plus the existing `Addictive`
-  plugin target and a new `Addictive_Tests` console-app target (§10).
+- `CMakeLists.txt` — add a new `Addictive_Tests` console-app target that links directly against the
+  existing `Addictive` shared-code target (no new intermediate library — see §10); exclude
+  `src/Tests/**` from `Addictive`'s own source glob; flip `Addictive`'s module linkage from
+  `PRIVATE` to `PUBLIC` (§10).
 - `src/PluginEntry.cpp` — **new**. Holds only `createPluginFilter()`, extracted out of
-  `PluginProcessor.cpp` so the plugin-entry symbol doesn't leak into `AddictiveCore` (§10).
+  `PluginProcessor.cpp` purely for organizational clarity (§10).
 - `src/PluginProcessor.cpp`/`.h` — implement real `getStateInformation`/`setStateInformation`
-  (currently empty stubs); moves into `AddictiveCore` (§2, §10).
+  (currently empty stubs); stays part of `Addictive` unchanged (§2, §10).
 - `src/Core/Serialization/PresetSerializer.h`/`.cpp` — **new**. Plain-text XML read/write for test
   fixtures, packed-binary XML read/write for real user/factory presets (§2).
 - `src/Core/Settings/UserSettings.h`, `UserSettingsManager.h`/`.cpp` — **new**. JSON-backed,
@@ -251,7 +259,8 @@ No such modulator exists yet, so nothing to build here today — this is the rul
 - [ ] Harness shape (`src/Tests/NullTestRunner.h`/`.cpp`): (1) loads a JSON test case, (2) for each
   entry: loads the preset (`PresetSerializer::loadXmlFile`) and settings
   (`UserSettingsManager::load`), (3) constructs the plugin's real `AudioProcessor` (reuse
-  `AddictiveAudioProcessor` directly via `AddictiveCore` — never touches `PluginEditor`/GUI),
+  `AddictiveAudioProcessor` directly via the linked `Addictive` target — never touches
+  `PluginEditor`/GUI),
   (4) calls `prepareToPlay()` with the test case's `sampleRate` and applies the loaded preset +
   settings, (5) synthesizes a MIDI note-on at the specified pitch
   for `duration` seconds via repeated `processBlock()` calls, (6) writes the rendered audio to a
@@ -347,7 +356,7 @@ that are easy to introduce without ever noticing in normal use/testing.
 Resolved this session: rather than three separate console-app CMake targets, all three JUCE-side
 systems share **one binary**, matching `git`'s own subcommand shape — one CMake target, and all
 three systems already need the same headless JUCE bootstrapping
-(`ScopedJuceInitialiser_GUI`, linking `AddictiveCore`), so there's no real isolation benefit to
+(`ScopedJuceInitialiser_GUI`, linking `Addictive`), so there's no real isolation benefit to
 separate binaries.
 
 Deliberately usable two ways: invoked directly at the terminal by a developer (for manual,
@@ -423,33 +432,65 @@ Claude call entirely on an all-clean run.
 
 ---
 
-## 10. Build-system prerequisite: `AddictiveCore` + entry-point split
+## 10. Build-system prerequisite: reusing `Addictive` as the shared core + entry-point split
 
 Three of the four systems need to run plugin logic **headlessly**, without the actual VST3 plugin-
 format wrapper `juce_add_plugin` generates. Today `CMakeLists.txt` globs everything under `src/`
 into one `Addictive` plugin target — there's no separate way to link `Core`/`Generators`/`Graphics`
 logic into a different, non-plugin executable.
 
-**Resolved this session**: `PluginProcessor.cpp:155` defines `createPluginFilter()` — the actual
-JUCE plugin-entry-point function `juce_audio_plugin_client` calls to instantiate the processor. That
-symbol must exist exactly once per plugin binary and can't also be linked into the test console app.
+**Resolved this session, then corrected during implementation (2026-07-05)**: the original sketch
+here called for a brand-new `AddictiveCore` static-library target, built with a plain `add_library`,
+that both `Addictive` and a new `Addictive_Tests` console app would link. That turned out to be
+technically unworkable: `juce_generate_juce_header(<target>)` — required for every source file's
+`#include <JuceHeader.h>` to resolve — hard-errors unless `<target>` was created by
+`juce_add_plugin`/`juce_add_console_app`/`juce_add_gui_app` (confirmed by reading
+`JUCEUtils.cmake:562-567`; a plain `add_library` target never gets the `JUCE_GENERATED_SOURCES_DIRECTORY`
+property that function requires). Trying to have `AddictiveCore` reuse `Addictive`'s generated header
+instead doesn't work either — it needs an `add_dependencies(AddictiveCore Addictive)` build-order edge,
+which forms a cycle with `Addictive` already linking `AddictiveCore` for its own compilation.
+
+**The fix: no separate `AddictiveCore` target at all.** `juce_add_plugin(Addictive ...)` already
+produces exactly the "shared code" static library the original sketch wanted — it's just already
+named `Addictive`. `Addictive_Tests` links directly against that existing target instead of a new
+intermediate one:
+
+- `Addictive`'s module linkage (`juce::juce_audio_basics`, `juce_dsp`, etc., in the
+  `target_link_libraries(Addictive ...)` block) changes from `PRIVATE` to `PUBLIC`, so
+  `Addictive_Tests` — by linking `Addictive` — correctly inherits the module-availability compile
+  definitions its *own* `juce_generate_juce_header(Addictive_Tests)` call needs to generate a
+  correct header. (`PRIVATE` vs. `PUBLIC` makes no difference to the actual VST3/Standalone link
+  step, since CMake always forwards a static library's link dependencies transitively regardless of
+  visibility — this only affects whether *usage requirements*, like these compile definitions,
+  propagate to whatever links `Addictive`.)
+- `createPluginFilter()` (moved to `PluginEntry.cpp`, see below) ends up compiled into
+  `Addictive_Tests.exe` too, since it links the whole `Addictive` static lib — but harmlessly
+  unused: nothing else in `Addictive_Tests` defines it, and it never links a plugin-client format
+  module (`juce_audio_plugin_client_VST3` etc.) that would call it. This is dead code, not a link
+  conflict; the original plan's "must exist exactly once, can't be linked into the test console app"
+  framing turned out not to be a real technical requirement, just an unnecessary purity goal once
+  the `AddictiveCore` split proved unworkable.
+- `src/Tests/**` (all of it — `Main.cpp`, `UnitTests/`, `NullTestRunner`, `ScreenshotTestRunner`)
+  must be **explicitly excluded** from `Addictive`'s own source glob. This wasn't a concern before
+  because `src/Tests/` didn't exist yet; now that it will, the existing `file(GLOB_RECURSE ...
+  src/*.cpp)` in `CMakeLists.txt` would otherwise compile all the test-runner code straight into the
+  shipping VST3/Standalone binary.
+
 Separately, `PluginProcessor.cpp:10` directly `#include`s `PluginEditor.h` for `createEditor()` — so
 `PluginProcessor` and `PluginEditor` are already coupled, meaning excluding *both* from the shared
 library (as originally sketched) would need an extra refactor to decouple them. Decided: keep that
-refactor minimal.
+refactor minimal — both stay in `Addictive`, unchanged.
 
-- [ ] Extract `createPluginFilter()` into its own new file, `src/PluginEntry.cpp` — a few lines:
-  `return new AddictiveAudioProcessor();`. Only the real `Addictive` plugin target compiles this
-  file.
-- [ ] `AddictiveCore` = **everything else in `src/`**, including `PluginProcessor` *and*
-  `PluginEditor` unchanged (no decoupling refactor — `PluginEditor` being compiled into a headless
-  console app is harmless; it's simply never instantiated there for the null-testing/unit-test
-  subcommands, and screenshot testing already needs headless `Component` construction to work
-  regardless per §6).
-- [ ] Both the `Addictive` plugin target and the new `Addictive_Tests` console target
-  (`juce_add_console_app`) link `AddictiveCore` and supply their own entry point
-  (`createPluginFilter()` vs. `Main.cpp`'s subcommand-dispatching `main()`).
-- [ ] `Addictive_Tests`'s `RUNTIME_OUTPUT_DIRECTORY` target property is set to
+- [x] Extract `createPluginFilter()` into its own new file, `src/PluginEntry.cpp` — a few lines:
+  `return new AddictiveAudioProcessor();`. Purely organizational (see above — it ends up compiled
+  into `Addictive_Tests.exe` too, harmlessly unused) but still worth doing for clarity: a reader
+  immediately sees this file's only job is the plugin entry point.
+- [x] `CMakeLists.txt`'s source glob for `Addictive` excludes `src/Tests/**`.
+- [x] `Addictive`'s module linkage switches from `PRIVATE` to `PUBLIC`.
+- [x] New `Addictive_Tests` console target (`juce_add_console_app`), sources limited to
+  `src/Tests/Main.cpp` (not the shared glob), links `Addictive` `PRIVATE`, and calls its own
+  `juce_generate_juce_header(Addictive_Tests)`.
+- [x] `Addictive_Tests`'s `RUNTIME_OUTPUT_DIRECTORY` target property is set to
   `${CMAKE_SOURCE_DIR}/tests/bin` — an absolute, project-root-relative path, so the compiled exe
   always lands at the same fixed location (`tests/bin/Addictive_Tests.exe`) no matter which build
   directory (`cmake-build-debug` vs. `cmake-build-debug-visual-studio`) produced it. Keeps the test
@@ -463,8 +504,8 @@ refactor minimal.
 Resolved this session — required systems first, then the actual testing systems built on top of
 them:
 
-1. [ ] §10's CMake split (`AddictiveCore` + `PluginEntry.cpp` + `Addictive_Tests` console target) —
-   everything else depends on this existing.
+1. [x] §10's CMake split (`PluginEntry.cpp` + `Addictive_Tests` console target linking `Addictive`
+   directly) — everything else depends on this existing.
 2. [ ] §2 — the Serializer (`PresetSerializer`, both container flavors, plus the real
    `getStateInformation`/`setStateInformation` implementation).
 3. [ ] §3 — `UserSettingsManager`.

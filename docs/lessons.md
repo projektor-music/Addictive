@@ -113,3 +113,6 @@ PresetBrowserComponent's registry field (ParameterRegistry* registry = nullptr) 
 
 ### 2026-07-04 · #planning,config · PluginEditor.cpp,PresetBrowserComponent.h
 A plan claimed no call site passed a real ParameterRegistry* to PresetBrowserComponent's unused registry param (basis for a safe-removal decision) - a grep during actual removal found PluginEditor.cpp:43 did pass one (&p.getParameterRegistry()), just never read by the callee. The removal was still correct (the field itself was never consumed), but the plan's supporting claim was inaccurate. Verify call-site claims made during grilling/planning with a fresh grep at implementation time rather than trusting the planning session's own search.
+
+### 2026-07-05 · #cmake,juce,build-system · CMakeLists.txt
+juce_generate_juce_header() requires a target created by juce_add_plugin/juce_add_console_app/juce_add_gui_app -- a plain add_library target hard-errors (missing JUCE_GENERATED_SOURCES_DIRECTORY property). Can't introduce a plain intermediate 'core library' target if its sources need #include <JuceHeader.h>; a second juce_add_* target must link the existing juce_add_plugin shared-code target directly instead (and that target's module linkage should be PUBLIC, not PRIVATE, so the second target inherits the module-availability compile definitions its own header generation needs).

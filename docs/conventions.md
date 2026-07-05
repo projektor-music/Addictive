@@ -28,6 +28,31 @@ patterns identified from the codebase's own established precedent:
 
 ---
 
+## Build system / CMake
+
+- **`juce_generate_juce_header(<target>)` only works on a target created by `juce_add_plugin`/
+  `juce_add_console_app`/`juce_add_gui_app`** — it hard-errors on a plain `add_library` target,
+  since those don't get the `JUCE_GENERATED_SOURCES_DIRECTORY` property it requires. Consequence:
+  there's no way to introduce a plain intermediate "core library" target that multiple `juce_add_*`
+  targets link, if any of its own sources need `#include <JuceHeader.h>` — a second `juce_add_*`
+  target must link the *existing* `juce_add_plugin`-created shared-code target directly instead
+  (see `Addictive_Tests` linking `Addictive` in `CMakeLists.txt`, and the discovery process in
+  `docs/plans/2026-07-04_testing-system.md` §10).
+- **A `juce_add_plugin` target's own module linkage (`target_link_libraries`) should be `PUBLIC`,
+  not `PRIVATE`, whenever another `juce_add_*` target links it directly** (as opposed to only being
+  consumed by JUCE's own auto-generated per-format wrapper executables). `PRIVATE` blocks usage
+  requirements — like the module-availability compile definitions `juce_generate_juce_header` needs
+  — from reaching that second target's own header generation. This makes no difference to the
+  actual plugin-format link step either way, since CMake always forwards a static library's link
+  dependencies transitively regardless of visibility.
+- **Any new folder under `src/` that shouldn't ship inside the actual plugin binary** (e.g.
+  `src/Tests/`, holding the `Addictive_Tests` console app's own sources) **must be explicitly
+  excluded from `Addictive`'s source glob** in `CMakeLists.txt` (`list(FILTER ... EXCLUDE REGEX ...)`)
+  — the glob-everything-under-`src/` convention otherwise pulls it straight into the shipping VST3/
+  Standalone binary.
+
+---
+
 ## Component and config architecture
 
 **This is the project-wide pattern for all custom graphical elements.** Every widget under `src/Graphics/` — and every plugin-specific UI built on them (e.g. under `src/Generators/`) — is driven by a config object. As the plugin grows we are deliberately building a reusable graphics library on top of JUCE, and each new element ships with its own config. Do **not** add ad-hoc style/layout arguments to a component's constructor; that data belongs in its config.

@@ -37,9 +37,13 @@ juce_generate_juce_header(Addictive)
 # ---------------------------------------------------------------------------
 # Sources — glob everything under src/, no manual file listing needed
 # Add a .cpp or .h anywhere in src/ and it's picked up on the next build.
+# src/Tests/ is excluded here: it's Addictive_Tests-exclusive (see below) and must
+# never end up compiled into the shipping VST3/Standalone binary.
 # ---------------------------------------------------------------------------
 file(GLOB_RECURSE PROJECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 file(GLOB_RECURSE PROJECT_HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
+list(FILTER PROJECT_SOURCES EXCLUDE REGEX "/src/Tests/")
+list(FILTER PROJECT_HEADERS EXCLUDE REGEX "/src/Tests/")
 
 target_sources(Addictive PRIVATE ${PROJECT_SOURCES} ${PROJECT_HEADERS})
 
@@ -75,9 +79,13 @@ target_compile_definitions(Addictive PUBLIC
 
 # ---------------------------------------------------------------------------
 # Module linkage
+# PUBLIC (not PRIVATE): Addictive_Tests below links this target directly and needs
+# these modules' compile definitions to generate its own correct JuceHeader.h. Makes
+# no difference to the actual VST3/Standalone link step (CMake always forwards a
+# static library's link dependencies transitively regardless of visibility).
 # ---------------------------------------------------------------------------
 target_link_libraries(Addictive
-    PRIVATE
+    PUBLIC
         juce::juce_audio_basics
         juce::juce_audio_devices
         juce::juce_audio_formats
@@ -91,8 +99,30 @@ target_link_libraries(Addictive
         juce::juce_graphics
         juce::juce_gui_basics
         juce::juce_gui_extra
-    PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
+)
+
+# ---------------------------------------------------------------------------
+# Addictive_Tests — headless console app for the agent-invokable testing system
+# (docs/plans/2026-07-04_testing-system.md §8-§10). Links Addictive directly rather
+# than a separate core library: juce_generate_juce_header() requires a target created
+# by juce_add_plugin/juce_add_console_app/juce_add_gui_app, which a plain add_library
+# can never satisfy, and Addictive already *is* the shared-code static library JUCE's
+# own CMake machinery produces.
+# ---------------------------------------------------------------------------
+juce_add_console_app(Addictive_Tests)
+
+juce_generate_juce_header(Addictive_Tests)
+
+target_sources(Addictive_Tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/Tests/Main.cpp")
+target_include_directories(Addictive_Tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(Addictive_Tests PRIVATE Addictive)
+
+# Fixed, build-dir-independent output path so the agent-integration wrapper scripts
+# (§9) always know where to find the exe, regardless of which of the project's build
+# directories (cmake-build-debug vs. cmake-build-debug-visual-studio) compiled it.
+set_target_properties(Addictive_Tests PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/tests/bin"
 )

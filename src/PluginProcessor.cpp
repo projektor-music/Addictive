@@ -152,11 +152,6 @@ void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBy
     juce::ignoreUnused(data, sizeInBytes);
 }
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
-{
-    return new AddictiveAudioProcessor();
-}
-
 ParameterRegistry& AddictiveAudioProcessor::getParameterRegistry()
 {
     return registry;
