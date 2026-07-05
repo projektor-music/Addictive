@@ -69,7 +69,9 @@ script is the working precedent for "agent invokable": a Python driver runs the 
 its raw output, and calls `claude --print --allowedTools Write` with a prompt instructing Claude to
 triage the output and write a dated report. Every system below reuses that exact shape — with one
 deliberate departure settled this session (§9): unlike `check_warnings.py`'s original behavior,
-none of these wrappers invoke Claude at all when the underlying tool reports a clean pass.
+none of these wrappers invoke Claude at all when the underlying tool reports a clean pass —
+`check_warnings.py` itself was retrofitted to match: it only calls Claude when clang-tidy
+actually reports warnings, not on a 0-warning run.
 
 All three JUCE-side systems (unit tests, null tests, screenshot tests) live in **one console-app
 binary**, `Addictive_Tests.exe`, dispatched by subcommand (§8) — not three separate executables.
