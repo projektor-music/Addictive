@@ -19,26 +19,34 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
 
 ## Status
 
-- **Last completed**: §7 — System 4 (`pluginval`), verified end-to-end (2026-07-05). Now that
-  `C:\Users\Projektor\JUCE\Projects\DevTools\pluginval.exe`'s folder is actually live on PATH (took
-  a new session for the earlier PATH edit to take effect), `python scripts/run_pluginval.py` built
-  `Addictive_VST3` (Release) and pluginval (strictness level 5) reported "all checks passed."
-  §7's checkboxes and the build-order checkbox (§11) ticked. Before this: §4 — System 1 (JUCE
-  `UnitTest`). `src/Tests/UnitTests/` (6 test files: `ColorManagerTests`, `ConfigFactoryTests`,
-  `CordicTests`, `StateColorConfigTests`, `PresetSerializerTests`, `UserSettingsManagerTests`) and
-  `src/Tests/Main.cpp`'s `unittest [--filter <name>]` subcommand; compile-verified and run. Caught
-  a real bug on its first run — `Cordic::cos()`'s sign error in QII/QIV, flagged in Known Issues
-  below, deliberately not fixed as part of this plan. Before that: §2 (the Serializer) and §3
-  (`UserSettingsManager`).
-- **Next**: §6 — System 3 (UI screenshots), per build order (§11). Before starting, per Drift/
-  blockers below, add the `CLAUDE.md` workflow line about capturing a fresh screenshot baseline
-  before UI/UX work — the tool doesn't exist yet so this was deliberately held off until now, but
-  §6 is about to build it, so add the line once the harness exists (end of §6, not before).
-- **Drift/blockers**: None known beyond the `Cordic::cos()` bug tracked in Known Issues. One
-  follow-up doc change remains, tracked separately, not a
-  blocker: `CLAUDE.md` needs a new workflow line — run the screenshot-test tool before starting work
-  on any UI/UX-related code, to capture a fresh "before" baseline for comparison (see §6). Held off
-  until the tool actually exists, so `CLAUDE.md` doesn't reference a not-yet-built binary.
+- **Last completed**: §6 — System 3 (UI screenshots), idle-state only (2026-07-05). Built
+  `src/Tests/ScreenshotTestRunner.h`/`.cpp` (24 registered component/unit keys), wired
+  `Main.cpp`'s `screenshot [--key <name>] [--details] [--approve <name>]` subcommand, and
+  `scripts/run_screenshot_tests.py` (raw wrapper tier, builds `Addictive_Tests` Debug in its own
+  dedicated build dir). Hover/select rendering deliberately deferred to the console/command system
+  (§12) per user decision — components get no test-only state setters. First-ever run produced 24
+  `NEW` results (spot-checked 3, all correct), all 24 approved as the initial baseline set; a clean
+  re-run reports all 24 `PASS` at 0.00% differing. Added the `CLAUDE.md` workflow line (run this
+  tool for a fresh "before" baseline ahead of UI/UX work) now that the tool exists. **Real drift
+  found and fixed along the way**: both existing build dirs (`cmake-build-debug`,
+  `cmake-build-debug-visual-studio`) turned out to be the Visual Studio 17 2022 generator, not
+  Ninja as `CLAUDE.md` previously described — multi-config generators append a `/$<CONFIG>/`
+  subfolder to `RUNTIME_OUTPUT_DIRECTORY` automatically, so `Addictive_Tests.exe` actually lands at
+  `tests/bin/Debug/Addictive_Tests.exe`, not the flat path §10 originally assumed. `CLAUDE.md`, §10's
+  text, and `docs/lessons.md` (new entry) all corrected; `run_screenshot_tests.py` searches both
+  paths and builds in its own dedicated dir (`Addictive_Tests Debug/`, gitignored) to avoid
+  `cmake-build-debug`'s separate stale-cache issue (its nested `juceaide` sub-build was cached with
+  a different generator, so a plain reconfigure failed). Before this: §7 — System 4 (`pluginval`),
+  verified end-to-end. Before that: §4 — System 1 (JUCE `UnitTest`); caught a real bug on its first
+  run — `Cordic::cos()`'s sign error in QII/QIV, flagged in Known Issues below, deliberately not
+  fixed as part of this plan. Before that: §2 (the Serializer) and §3 (`UserSettingsManager`).
+- **Next**: §5 — System 2 (Null Testing), the last system per build order (§11) — it depends on
+  both the Serializer (§2) and `UserSettingsManager` (§3), both already done.
+- **Drift/blockers**: None known beyond the `Cordic::cos()` bug tracked in Known Issues. The
+  build-dir/RUNTIME_OUTPUT_DIRECTORY drift found during §6 is now fully corrected in `CLAUDE.md`,
+  §10, and `docs/lessons.md` — not an open blocker, but worth remembering if a future `Addictive_Tests`
+  wrapper script (§5's `run_null_tests.py`) is written: it will need the same "search flat path and
+  `<Config>/` subfolder" handling `run_screenshot_tests.py` already does.
 
 ---
 
@@ -60,13 +68,16 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
   (`unittest` / `nulltest` / `screenshot`) (§8).
 - `src/Tests/UnitTests/*.cpp` — **new**. One `JUCE::UnitTest` subclass per system under test (§4).
 - `src/Tests/NullTestRunner.h`/`.cpp` — **new**. Audio rendering regression harness (§5).
-- `src/Tests/ScreenshotTestRunner.h`/`.cpp` — **new**. UI screenshot regression harness (§6).
+- `src/Tests/ScreenshotTestRunner.h`/`.cpp` — **new, built (2026-07-05)**. UI screenshot regression
+  harness (§6), idle-state only.
 - `scripts/run_unit_tests.py`, `run_null_tests.py`, `run_screenshot_tests.py`, `run_pluginval.py` —
-  **new**. Agent-integration wrapper scripts, one per system (§9).
+  **new**. Agent-integration wrapper scripts, one per system (§9). `run_pluginval.py` and
+  `run_screenshot_tests.py` exist and are raw-wrapper-tier only; `run_unit_tests.py`/
+  `run_null_tests.py` not built yet.
 - `scripts/check_warnings.py` — **already edited this session**: skips the Claude call entirely when
   clang-tidy finds nothing, matching the same rule adopted for every new wrapper script here (§9).
 - `tests/presets/`, `tests/settings/`, `tests/audio/`, `tests/screenshots/` — **new** fixture folders
-  (§2, §3, §5, §6).
+  (§2, §3, §5, §6). `tests/screenshots/` now holds 24 approved idle-state baseline PNGs (§6).
 - `tests/bin/` — **new**, gitignored. Fixed build-output location for `Addictive_Tests.exe`, set via
   its CMake target's `RUNTIME_OUTPUT_DIRECTORY` (§10), so the wrapper scripts always find it at the
   same path regardless of which build directory compiled it.
@@ -297,43 +308,55 @@ config-driven UI architecture makes this unusually easy: every `Components/`/`Un
 built from exactly one `ConfigKeys::XxxType` key, so a full visual regression suite can be
 generated mechanically rather than hand-written per widget.
 
-- [ ] Rendering a component off-screen needs no real window: `juce::Component::setBounds()` +
+- [x] Rendering a component off-screen needs no real window: `juce::Component::setBounds()` +
   `createComponentSnapshot()` produces a `juce::Image` without ever calling `addToDesktop()`.
   Still needs a `juce::ScopedJuceInitialiser_GUI` alive in the console app for the graphics context
-  to exist at all headlessly.
-- [ ] Harness (`src/Tests/ScreenshotTestRunner.h`/`.cpp`) loops every `ConfigKeys::XxxType` enum
+  to exist at all headlessly — already there in `Main.cpp` from §4.
+- [x] Harness (`src/Tests/ScreenshotTestRunner.h`/`.cpp`) loops every `ConfigKeys::XxxType` enum
   this project already has one-line-documented in `ConfigKeys.md` — for each key, construct the
-  matching component, size it to a representative bounds, and snapshot it once per interaction
-  state that's meaningfully different in `paint()` (idle/hover/select — see the hover-state cache
-  work from `docs/plans/2026-07-04_state-color-config-refactor.md` Phase 3.2, since forcing a
-  component into a specific state to screenshot it needs that `pressed`/`hovering` flag surface to
-  be poke-able, not just mouse-event-driven).
-- [ ] Save each snapshot as PNG (`juce::PNGImageFormat`) under `tests/screenshots/<ComponentType>/
-  <KeyName>_<state>.png`.
-- [ ] **Baseline approval is explicit, not auto-accepted on first run.** A key/state with no
+  matching component, size it to a representative bounds, and snapshot it. **Scoped down during
+  implementation (2026-07-05), decided with the user**: idle state only for now, not
+  idle/hover/select as originally sketched here. Components deliberately have no test-only
+  setters for `pressed`/`hovering` — config and component implementation stay separated by
+  design, so hover/select rendering is deferred until the console/command system (§12) exists to
+  drive component state through real config changes instead. All 24 current component/unit keys
+  (every enum except `StateColorType`, which is a colour role, not a component) are registered,
+  each with a hand-picked representative size and, for the two keys needing a real
+  `juce::RangedAudioParameter&` (`TextLabelDraggableType`, `TuningType`), backed by a real
+  `AddictiveAudioProcessor` the runner owns (never touches `PluginEditor`/GUI, matching the null-test
+  system's own approach in §5).
+- [x] Save each snapshot as PNG (`juce::PNGImageFormat`) under `tests/screenshots/<ComponentType>/
+  <KeyName>_idle.png` (the `_<state>` suffix is hardcoded to `idle` for now, per the scope-down above).
+- [x] **Baseline approval is explicit, not auto-accepted on first run.** A key/state with no
   existing baseline is reported as a distinct `NEW` result (not silently promoted to "correct") —
   otherwise a rendering bug present the very first time something is screenshotted would silently
   become the permanent "truth." A separate `--approve <key>` invocation promotes a just-rendered
-  `NEW` (or a reviewed, intentional diff) image into the baseline slot. Workflow note (tracked in
-  Status above, to add to `CLAUDE.md`): run this tool to capture a fresh baseline **before** starting
-  work on any UI/UX-related code, so there's a deliberate "before" snapshot to diff against
-  afterward — this system won't catch bugs that predate its first-ever baseline for a given
-  key/state, which is an accepted, known limitation.
+  `NEW` (or a reviewed, intentional diff) image into the baseline slot. First-ever run (2026-07-05):
+  all 24 keys reported `NEW` as expected; spot-checked 3 renders, then approved all 24 as the
+  initial baseline set (user decision) — a clean re-run now reports all 24 `PASS` at 0.00%
+  differing, confirming render determinism. The `CLAUDE.md` workflow note (run this tool for a
+  fresh "before" baseline ahead of UI/UX work) is now added, since the tool exists.
 - **Baseline pruning is manual, not automated.** When a `ConfigKeys::XxxType` is removed or renamed,
   its orphaned baseline PNGs aren't auto-deleted by the harness — cleaning up
   `tests/screenshots/<ComponentType>/` after that kind of change is left to manual upkeep.
-- [ ] **Diffing**: no new image-diff dependency needed — compare `juce::Image` pixel-by-pixel (both
+- [x] **Diffing**: no new image-diff dependency needed — compare `juce::Image` pixel-by-pixel (both
   images are generated by the same renderer, so no compression-artifact noise to tolerate). Flag a
   key/state pair when more than some small percentage of pixels differ beyond a per-channel
-  tolerance (anti-aliasing/font-hinting can legitimately differ by a pixel or two at edges).
-  Default (no `--details`): raw percentage-differing text output only. With `--details`: additionally
-  generate and reference a third image — a diff overlay (differing pixels highlighted against a
-  dimmed original) alongside the baseline and new-render PNGs.
+  tolerance (anti-aliasing/font-hinting can legitimately differ by a pixel or two at edges) —
+  implemented as a placeholder `perChannelTolerance = 6` / `failThresholdPercent = 0.1`, same
+  "needs calibration against real baselines" caveat as the null-test system (§5), not exercised yet
+  since nothing has produced a real diff to calibrate against. Default (no `--details`): raw
+  percentage-differing text output only. With `--details`: additionally writes a new-render PNG
+  always, and (only on `Fail`, since there's nothing to diff against on `New`) a diff overlay PNG
+  (differing pixels in red against a dimmed baseline) under `tests/screenshots/<ComponentType>/`.
 - [ ] **This is exactly the kind of result Claude should judge, not a hard pass/fail script.** A
   flagged diff might be an actual bug, or an intentional style change from the same session's other
   work. With `--details`, the agent layer (§9) has Claude actually `Read` all three images (baseline,
   new render, diff overlay) before writing a verdict per flagged key/state — a bare percentage number
-  is close to useless for judging *what* visually changed.
+  is close to useless for judging *what* visually changed. **Not built yet** — `scripts/run_screenshot_tests.py`
+  is the raw wrapper tier only (builds `Addictive_Tests` Debug, runs the `screenshot` subcommand,
+  exits with its exit code), matching `run_pluginval.py`'s own precedent; the shared Claude-triage
+  layer (§9) isn't built for any of the three JUCE-side systems yet.
 
 ---
 
@@ -511,10 +534,17 @@ refactor minimal — both stay in `Addictive`, unchanged.
   `PRIVATE`, and calls its own `juce_generate_juce_header(Addictive_Tests)`.
 - [x] `Addictive_Tests`'s `RUNTIME_OUTPUT_DIRECTORY` target property is set to
   `${CMAKE_SOURCE_DIR}/tests/bin` — an absolute, project-root-relative path, so the compiled exe
-  always lands at the same fixed location (`tests/bin/Addictive_Tests.exe`) no matter which build
-  directory (`cmake-build-debug` vs. `cmake-build-debug-visual-studio`) produced it. Keeps the test
-  binary contained under `tests/` rather than mixed in with the plugin's own build output, and gives
-  the wrapper scripts (§9) one path to rely on unconditionally. `tests/bin/` is gitignored.
+  always lands under `tests/` rather than mixed in with the plugin's own build output. **Corrected
+  2026-07-05, during §6**: this is *not* a single fixed path in practice — both existing build dirs
+  (`cmake-build-debug`, `cmake-build-debug-visual-studio`) turned out to be the multi-config Visual
+  Studio 17 2022 generator (confirmed via `CMakeCache.txt`, contrary to `CLAUDE.md`'s prior
+  description of `cmake-build-debug` as Ninja — now fixed there too), and multi-config generators
+  append a `/$<CONFIG>/` subfolder to `RUNTIME_OUTPUT_DIRECTORY` automatically unless a per-config
+  override or generator expression is used. The exe from §4's build actually landed at
+  `tests/bin/Debug/Addictive_Tests.exe`, not the flat `tests/bin/Addictive_Tests.exe` originally
+  assumed here (see `docs/lessons.md`, 2026-07-05 entry). Wrapper scripts (§9) must search both the
+  flat path and a `<Config>` subfolder rather than assuming one fixed location. `tests/bin/` is
+  gitignored.
 
 ---
 
@@ -533,7 +563,7 @@ them:
    `UserSettingsManager`'s load/default behavior) rather than starting on thin ground.
 5. [x] §7 — System 4 (`pluginval`) — nearly free once `build_release_vst3.py` already works; do it
    early for the value/effort ratio even though it's not blocking anything else.
-6. [ ] §6 — System 3 (UI screenshots) — no blocking dependency on anything above besides the CMake
+6. [x] §6 — System 3 (UI screenshots) — no blocking dependency on anything above besides the CMake
    split, and directly useful for the *next* sprint after this one (the console/command system, §12)
    which touches a lot of new UI.
 7. [ ] §5 — System 2 (Null Testing) — last, since it's the only one that actually depends on both
@@ -563,9 +593,14 @@ Flagged during this grilling session:
   JSON-based preset format is ever wanted later after all, `PresetSerializer` (§2) already
   encapsulates the format behind its own interface, so adding a third read/write pair is additive,
   not a rearchitecture.
-- `CLAUDE.md` still needs a new workflow line: run `Addictive_Tests.exe screenshot` to capture a
-  fresh baseline before starting work on any UI/UX-related code (§6) — held off until the tool
-  actually exists.
+- ~~`CLAUDE.md` still needs a new workflow line~~ — **resolved 2026-07-05**: added, now that
+  `scripts/run_screenshot_tests.py` exists.
+- **Hover/select screenshot states are deferred, not built.** `ScreenshotTestRunner` only ever
+  renders the idle state — when the console/command system (§12) exists and can drive a
+  component's real config/state through it, come back and add hover/select capture (and the
+  `--state idle|hover|select` CLI flag §8 originally sketched) rather than adding test-only
+  setters to the 4 components that self-track `hovering`/`pressed`
+  (`ButtonTextComponent`/`ButtonIconComponent`/`MenuItemComponent`/`MenuDropdownComponent`).
 - **`Cordic::cos()` has a real sign bug in quadrants II and IV**, caught by `CordicTests.cpp` (§4)
   on its first real run — 14/64 test points failed, all sign-flipped (matching magnitude, opposite
   sign), all at angles in `(pi/2, pi)` or `(3pi/2, 2pi)`. Root cause: `reduceAngleForCordic`'s

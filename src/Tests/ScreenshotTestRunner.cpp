@@ -1,0 +1,357 @@
+/*
+  ==============================================================================
+
+    ScreenshotTestRunner.cpp
+    Created: 5 Jul 2026
+    Author:  projektor-music
+
+  ==============================================================================
+*/
+
+#include "ScreenshotTestRunner.h"
+
+#include "Core/Managers/ColorManager.h"
+#include "Core/Managers/FontManager.h"
+#include "Core/Importers/GraphicsImporter.h"
+#include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Util/Constants.h"
+
+#include "Graphics/Configs/ConfigFactory.h"
+
+#include "Graphics/Components/BoxSliderHorizontalComponent.h"
+#include "Graphics/Components/BoxSliderVerticalComponent.h"
+#include "Graphics/Components/ButtonIconComponent.h"
+#include "Graphics/Components/ButtonTextComponent.h"
+#include "Graphics/Components/HeaderComponent.h"
+#include "Graphics/Components/MenuDropdownComponent.h"
+#include "Graphics/Components/MenuItemComponent.h"
+#include "Graphics/Components/PanelComponent.h"
+#include "Graphics/Components/TextLabelDraggableComponent.h"
+#include "Graphics/Components/TextLabelStaticComponent.h"
+#include "Graphics/Components/ViewportHorizontalComponent.h"
+
+#include "Graphics/Units/PresetBrowserComponent.h"
+#include "Graphics/Units/TuningComponent.h"
+
+namespace
+{
+    // Phosphor (regular) private-use-area codepoint reused as representative icon content --
+    // matches PresetBrowserComponent's own menu-icon glyph (see res/Fonts/Icon.otf).
+    constexpr juce::juce_wchar iconList = 0xE2F0;
+
+    // Any single channel differing by more than this (out of 255) counts the pixel as
+    // differing -- tolerates anti-aliasing/font-hinting noise at edges. Placeholder threshold,
+    // same "needs calibration against real baselines" caveat as the null-test system (§5).
+    constexpr int perChannelTolerance = 6;
+    constexpr double failThresholdPercent = 0.1;
+}
+
+//==============================================================================
+
+ScreenshotTestRunner::ScreenshotTestRunner()
+{
+    // Same bootstrap order PluginEditor's constructor uses -- FontManager/ColorManager must
+    // exist and GraphicsImporter must have loaded the default skin before any component that
+    // reads colours/fonts is constructed.
+    FontManager::getInstance();
+    ColorManager::getInstance();
+    GraphicsImporter::loadFromString(
+        juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
+
+    processor = std::make_unique<AddictiveAudioProcessor>();
+
+    registerEntries();
+}
+
+ScreenshotTestRunner::~ScreenshotTestRunner() = default;
+
+//==============================================================================
+
+void ScreenshotTestRunner::registerEntries()
+{
+    // Deliberately no "using namespace ConfigKeys" -- ConfigKeys::PresetBrowserComponent and
+    // ConfigKeys::TuningComponent are enumerators that exactly match their owning classes'
+    // names (PresetBrowserComponent, TuningComponent), so every key below stays fully
+    // qualified to avoid that ambiguity rather than relying on namespace lookup rules.
+    auto& factory = ConfigFactory::getInstance();
+    auto& registry = processor->getParameterRegistry();
+    auto& apvts = registry.getAudioProcessorValueTreeState();
+
+    entries.push_back({ "BoxSliderHorizontalComponent", "ControlBoxSliderHorizontal", 150, 24,
+        []() -> std::unique_ptr<juce::Component>
+        {
+            auto slider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);
+            slider->setRange(0.0, 1.0);
+            slider->setValue(0.5, juce::dontSendNotification);
+            return slider;
+        } });
+
+    entries.push_back({ "BoxSliderVerticalComponent", "HarmonicBoxSliderVertical", 24, 150,
+        []() -> std::unique_ptr<juce::Component>
+        {
+            auto slider = std::make_unique<BoxSliderVerticalComponent>(ConfigKeys::HarmonicBoxSliderVertical);
+            slider->setValue(0.5, juce::dontSendNotification);
+            return slider;
+        } });
+
+    entries.push_back({ "ButtonIconComponent", "PresetBrowserButtonIcon", 28, 28,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<ButtonIconComponent>(ConfigKeys::PresetBrowserButtonIcon, juce::String::charToString(iconList)); } });
+
+    entries.push_back({ "ButtonTextComponent", "CloseButton", 28, 28,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<ButtonTextComponent>(ConfigKeys::CloseButton, "X"); } });
+    entries.push_back({ "ButtonTextComponent", "MinimizeButton", 28, 28,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<ButtonTextComponent>(ConfigKeys::MinimizeButton, "-"); } });
+    entries.push_back({ "ButtonTextComponent", "TabButton", 80, 26,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "GENERATE"); } });
+
+    entries.push_back({ "HeaderComponent", "ModulationHeader", 400, factory.getHeaderConfig(ConfigKeys::ModulationHeader).getHeight(),
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<HeaderComponent>(ConfigKeys::ModulationHeader); } });
+    entries.push_back({ "HeaderComponent", "OscillatorHeader", 400, factory.getHeaderConfig(ConfigKeys::OscillatorHeader).getHeight(),
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<HeaderComponent>(ConfigKeys::OscillatorHeader); } });
+
+    entries.push_back({ "MenuDropdownComponent", "PresetBrowserMenuDropdown", 180, 28,
+        []() -> std::unique_ptr<juce::Component>
+        {
+            return std::make_unique<MenuDropdownComponent>(ConfigKeys::PresetBrowserMenuDropdown,
+                std::vector<juce::String>{ "Default", "Preset 1", "Preset 2" });
+        } });
+
+    entries.push_back({ "MenuItemComponent", "PresetBrowserMenuItem", 180, factory.getMenuItemConfig(ConfigKeys::PresetBrowserMenuItem).getRowHeight(),
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<MenuItemComponent>(ConfigKeys::PresetBrowserMenuItem, "Preset 1", 0); } });
+
+    entries.push_back({ "PanelComponent", "HarmonicBorderPanel", 400, 300,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PanelComponent>(ConfigKeys::HarmonicBorderPanel); } });
+    entries.push_back({ "PanelComponent", "HarmonicContentPanel", 400, 300,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PanelComponent>(ConfigKeys::HarmonicContentPanel); } });
+    entries.push_back({ "PanelComponent", "MainPanel", Constants::width, Constants::height,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PanelComponent>(ConfigKeys::MainPanel); } });
+    entries.push_back({ "PanelComponent", "ModulationPanel", 400, 200,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel); } });
+    entries.push_back({ "PanelComponent", "OscillatorPanel", 400, 300,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PanelComponent>(ConfigKeys::OscillatorPanel); } });
+    entries.push_back({ "PanelComponent", "TabPanel", 400, 300,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PanelComponent>(ConfigKeys::TabPanel); } });
+
+    // TextLabelDraggableComponent needs a real juce::RangedAudioParameter& -- reuses whichever
+    // parameter TuningComponent itself pairs with each key (see TuningComponent.cpp).
+    entries.push_back({ "TextLabelDraggableComponent", "TuningTextLabelDraggable", 50, 24,
+        [&apvts]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<TextLabelDraggableComponent>(ConfigKeys::TuningTextLabelDraggable, *apvts.getParameter(ParameterConfigs::semitoneID)); } });
+    entries.push_back({ "TextLabelDraggableComponent", "TuningTextLabelDraggable_CoarsePitch", 50, 24,
+        [&apvts]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<TextLabelDraggableComponent>(ConfigKeys::TuningTextLabelDraggable_CoarsePitch, *apvts.getParameter(ParameterConfigs::coarsePitchID)); } });
+    entries.push_back({ "TextLabelDraggableComponent", "TuningTextLabelDraggable_Octave", 50, 24,
+        [&apvts]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<TextLabelDraggableComponent>(ConfigKeys::TuningTextLabelDraggable_Octave, *apvts.getParameter(ParameterConfigs::octaveID)); } });
+
+    entries.push_back({ "TextLabelStaticComponent", "TuningTextLabelStatic", 50, 16,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<TextLabelStaticComponent>(ConfigKeys::TuningTextLabelStatic, "OCT"); } });
+
+    entries.push_back({ "ViewportHorizontalComponent", "HarmonicViewportHorizontal", 300, 150,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<ViewportHorizontalComponent>(ConfigKeys::HarmonicViewportHorizontal); } });
+
+    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponent", factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getWidth(), 28,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponent); } });
+    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponentMain", factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getWidth(), 28,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain); } });
+
+    entries.push_back({ "TuningComponent", "TuningComponent", TuningComponent::defaultWidth, TuningComponent::defaultHeight,
+        [&registry]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry); } });
+}
+
+//==============================================================================
+
+juce::Image ScreenshotTestRunner::renderEntry(const Entry& entry)
+{
+    auto component = entry.build();
+    component->setSize(entry.width, entry.height);
+    juce::Image image = component->createComponentSnapshot(component->getLocalBounds());
+    return image.convertedToFormat(juce::Image::ARGB);
+}
+
+//==============================================================================
+
+juce::File ScreenshotTestRunner::screenshotDir(const Entry& entry)
+{
+    return juce::File::getCurrentWorkingDirectory()
+        .getChildFile("tests").getChildFile("screenshots").getChildFile(entry.componentType);
+}
+
+juce::File ScreenshotTestRunner::baselineFile(const Entry& entry)
+{
+    return screenshotDir(entry).getChildFile(entry.keyName + "_idle.png");
+}
+
+juce::File ScreenshotTestRunner::newRenderFile(const Entry& entry)
+{
+    return screenshotDir(entry).getChildFile(entry.keyName + "_idle.new.png");
+}
+
+juce::File ScreenshotTestRunner::diffOverlayFile(const Entry& entry)
+{
+    return screenshotDir(entry).getChildFile(entry.keyName + "_idle.diff.png");
+}
+
+//==============================================================================
+
+double ScreenshotTestRunner::percentPixelsDiffering(const juce::Image& a, const juce::Image& b)
+{
+    if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
+        return -1.0;
+
+    const juce::Image::BitmapData da(a, juce::Image::BitmapData::readOnly);
+    const juce::Image::BitmapData db(b, juce::Image::BitmapData::readOnly);
+
+    int differing = 0;
+    const int total = a.getWidth() * a.getHeight();
+
+    for (int y = 0; y < a.getHeight(); ++y)
+    {
+        for (int x = 0; x < a.getWidth(); ++x)
+        {
+            const juce::Colour pa = da.getPixelColour(x, y);
+            const juce::Colour pb = db.getPixelColour(x, y);
+
+            if (std::abs((int) pa.getRed()   - (int) pb.getRed())   > perChannelTolerance ||
+                std::abs((int) pa.getGreen() - (int) pb.getGreen()) > perChannelTolerance ||
+                std::abs((int) pa.getBlue()  - (int) pb.getBlue())  > perChannelTolerance ||
+                std::abs((int) pa.getAlpha() - (int) pb.getAlpha()) > perChannelTolerance)
+                ++differing;
+        }
+    }
+
+    return total == 0 ? 0.0 : (100.0 * differing / total);
+}
+
+juce::Image ScreenshotTestRunner::buildDiffOverlay(const juce::Image& baseline, const juce::Image& rendered)
+{
+    const int w = baseline.getWidth();
+    const int h = baseline.getHeight();
+    juce::Image overlay(juce::Image::ARGB, w, h, true);
+
+    const juce::Image::BitmapData db(baseline, juce::Image::BitmapData::readOnly);
+    const juce::Image::BitmapData dr(rendered, juce::Image::BitmapData::readOnly);
+    juce::Image::BitmapData dOut(overlay, juce::Image::BitmapData::writeOnly);
+
+    for (int y = 0; y < h; ++y)
+    {
+        for (int x = 0; x < w; ++x)
+        {
+            const juce::Colour pb = db.getPixelColour(x, y);
+            const juce::Colour pr = dr.getPixelColour(x, y);
+
+            const bool differs =
+                std::abs((int) pb.getRed()   - (int) pr.getRed())   > perChannelTolerance ||
+                std::abs((int) pb.getGreen() - (int) pr.getGreen()) > perChannelTolerance ||
+                std::abs((int) pb.getBlue()  - (int) pr.getBlue())  > perChannelTolerance ||
+                std::abs((int) pb.getAlpha() - (int) pr.getAlpha()) > perChannelTolerance;
+
+            const juce::Colour out = differs ? juce::Colours::red
+                                              : pb.withMultipliedAlpha(0.3f).withMultipliedBrightness(0.6f);
+            dOut.setPixelColour(x, y, out);
+        }
+    }
+
+    return overlay;
+}
+
+//==============================================================================
+
+ScreenshotTestRunner::Result ScreenshotTestRunner::diffEntry(const Entry& entry, const bool writeDetails) const
+{
+    Result result;
+    result.componentType = entry.componentType;
+    result.keyName = entry.keyName;
+
+    const juce::Image rendered = renderEntry(entry);
+    const juce::File baseline = baselineFile(entry);
+
+    if (writeDetails)
+    {
+        screenshotDir(entry).createDirectory();
+        juce::PNGImageFormat png;
+        juce::File nrf = newRenderFile(entry);
+        nrf.deleteFile();
+        std::unique_ptr<juce::FileOutputStream> stream(nrf.createOutputStream());
+        if (stream != nullptr)
+            png.writeImageToStream(rendered, *stream);
+        result.newRenderFile = nrf;
+    }
+
+    if (!baseline.existsAsFile())
+    {
+        result.outcome = Outcome::New;
+        return result;
+    }
+
+    const juce::Image baselineImage = juce::ImageFileFormat::loadFrom(baseline).convertedToFormat(juce::Image::ARGB);
+    const double percent = percentPixelsDiffering(baselineImage, rendered);
+    result.percentDifferent = percent < 0.0 ? 100.0 : percent;
+    result.outcome = result.percentDifferent > failThresholdPercent ? Outcome::Fail : Outcome::Pass;
+
+    if (writeDetails && result.outcome == Outcome::Fail)
+    {
+        const juce::Image overlay = buildDiffOverlay(baselineImage, rendered);
+        juce::PNGImageFormat png;
+        juce::File dof = diffOverlayFile(entry);
+        dof.deleteFile();
+        std::unique_ptr<juce::FileOutputStream> stream(dof.createOutputStream());
+        if (stream != nullptr)
+            png.writeImageToStream(overlay, *stream);
+        result.diffOverlayFile = dof;
+    }
+
+    return result;
+}
+
+//==============================================================================
+
+std::vector<ScreenshotTestRunner::Result> ScreenshotTestRunner::runAll(const juce::String& onlyKeyName, const bool writeDetails)
+{
+    std::vector<Result> results;
+    for (const auto& entry : entries)
+    {
+        if (onlyKeyName.isNotEmpty() && entry.keyName != onlyKeyName)
+            continue;
+        results.push_back(diffEntry(entry, writeDetails));
+    }
+    return results;
+}
+
+bool ScreenshotTestRunner::approve(const juce::String& keyName)
+{
+    for (const auto& entry : entries)
+    {
+        if (entry.keyName != keyName)
+            continue;
+
+        const juce::Image rendered = renderEntry(entry);
+        screenshotDir(entry).createDirectory();
+        juce::File baseline = baselineFile(entry);
+        baseline.deleteFile();
+        std::unique_ptr<juce::FileOutputStream> stream(baseline.createOutputStream());
+        if (stream == nullptr)
+            return false;
+        juce::PNGImageFormat png;
+        return png.writeImageToStream(rendered, *stream);
+    }
+    return false;
+}

@@ -53,7 +53,8 @@ Addictive/
 │   ├── launch_host_debug.py             # Builds Addictive_VST3 (Debug) and opens AudioPluginHost with the plugin loaded
 │   ├── launch_standalone_debug.py       # Builds Addictive_Standalone (Debug) and launches the exe directly
 │   ├── build_release_vst3.py            # Builds Addictive_VST3 (Release) and reports the output path
-│   └── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
+│   ├── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
+│   └── run_screenshot_tests.py          # Builds Addictive_Tests (Debug) and runs its screenshot subcommand
 │
 ├── src/                                 # All C++ source; CMake globs recursively — drop a file here and it builds automatically
 │   ├── PluginProcessor.h / .cpp         # JUCE AudioProcessor; owns ParameterRegistry and OvertoneEngine
@@ -123,7 +124,8 @@ Addictive/
 │   │       └── TuningComponent          # Five TextLabelDraggableComponents for octave, semitone, cent, coarse pitch, frequency offset
 │   │
 │   └── Tests/                           # Addictive_Tests console app; excluded from Addictive's own source glob
-│       ├── Main.cpp                     # Entry point; unittest subcommand implemented, nulltest/screenshot land here later
+│       ├── Main.cpp                     # Entry point; unittest/screenshot subcommands implemented, nulltest lands here later
+│       ├── ScreenshotTestRunner         # Idle-state UI screenshot regression harness -- renders every ConfigKeys::XxxType component key headlessly, diffs against tests/screenshots/ baselines
 │       └── UnitTests/                   # One juce::UnitTest subclass per system under test, self-registering
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
@@ -133,7 +135,8 @@ Addictive/
 │           └── UserSettingsManagerTests # Missing-file default behaviour and valid-file override
 │
 └── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)
-    ├── bin/                              # Addictive_Tests.exe fixed build output (RUNTIME_OUTPUT_DIRECTORY, gitignored)
+    ├── bin/                              # Addictive_Tests.exe build output (RUNTIME_OUTPUT_DIRECTORY, gitignored; lands flat or under a <Config>/ subfolder depending on the build dir's generator -- see docs/lessons.md)
     ├── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile)
-    └── settings/                         # JSON UserSettings fixtures (UserSettingsManager::load)
+    ├── settings/                         # JSON UserSettings fixtures (UserSettingsManager::load)
+    └── screenshots/                      # Idle-state baseline PNGs, one folder per component type: <ComponentType>/<KeyName>_idle.png
 ```

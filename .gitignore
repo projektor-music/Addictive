@@ -3,6 +3,7 @@ Builds/
 cmake-build*/
 build/
 /VST3 Release/
+/Addictive_Tests Debug/
 *.sln
 *.vcxproj*
 *.xcodeproj

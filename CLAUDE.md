@@ -15,7 +15,8 @@ My strongest languages are JavaScript, Python, Java, C, and C#. My C++ experienc
 ## How we work together
 
 General constraints:
-- Do not compile the project or run any scripts to compile the project, instead ask me to compile for you. Automated compile checks are not needed.
+- Do not compile the project or run any scripts to compile the project, instead ask me to compile for you. Automated compile checks are not needed. Exception: the testing-system's own wrapper scripts (`run_pluginval.py`, `run_screenshot_tests.py`, and future `run_unit_tests.py`/`run_null_tests.py`) are themselves the deliverable of `docs/plans/2026-07-04_testing-system.md` — "agent invokable" is the whole point, so running those specifically (to verify they work, or as part of the screenshot-baseline workflow below) is in scope without asking first.
+- Before starting work on any UI/UX-related component code, run `python scripts/run_screenshot_tests.py --details` to capture a fresh "before" baseline for comparison, if one doesn't already look current — the screenshot regression system (`docs/plans/2026-07-04_testing-system.md` §6) won't catch bugs that predate its first-ever baseline for a given key.
 - Stay focused on the question at hand, don't leap forward. If you are missing key information for a task, prompt me instead of making an assumption. Prefer the structured clarifying-question tool over guessing — this applies to small uncertainties mid-task, not just at the start of one. Getting a quick answer beats reverse-engineering my intent from context that isn't there.
 - When you ask a clarifying question, wait for my actual answer — never treat a timeout as a signal to proceed with the recommended/default option. I may just be reading slowly or thinking it through. If a question genuinely goes unanswered for a long time, it's fine to pause other work rather than silently picking an option for me.
 - For a genuinely large design decision or refactor plan, use the `grilling` skill (`/grill-me`) or `grill-with-docs` (same idea, streams the Q&A into a doc live) rather than a single round of questions — walk the decision tree one branch at a time.
@@ -120,8 +121,18 @@ CLion 2026.1 (JetBrains). Project settings live in [`.idea/`](.idea/) (CMake pro
 
 CMake 3.22+, targeting Visual Studio 17 2022 / MSVC. Two build directories exist:
 
-- `cmake-build-debug/` — Ninja debug build (CLion default).
-- `cmake-build-debug-visual-studio/` — Visual Studio generator, used by the debug launch script.
+- `cmake-build-debug/` — CLion's default debug build dir.
+- `cmake-build-debug-visual-studio/` — used by the debug launch script.
+
+Both are currently configured with the Visual Studio 17 2022 generator (confirmed via each dir's
+`CMakeCache.txt` `CMAKE_GENERATOR` entry, 2026-07-05) — a multi-config generator, not Ninja. This
+matters for two things: (1) it never produces `compile_commands.json` (VS ignores
+`CMAKE_EXPORT_COMPILE_COMMANDS`; only Ninja/Makefile generators honor it), so
+`check_warnings.py`'s "prefer `cmake-build-debug/compile_commands.json`" fast path never actually
+triggers today — flagged as a latent inefficiency, not fixed here (see `docs/lessons.md`); (2) any
+CMake target relying on a single `RUNTIME_OUTPUT_DIRECTORY` (no per-config override) gets a
+`/$<CONFIG>/` subfolder appended automatically for these dirs — see `docs/lessons.md` for the
+concrete case this caused (`Addictive_Tests`'s output path).
 
 Key CMake behaviours to know:
 - **Source discovery is automatic.** Any `.cpp` or `.h` dropped anywhere under `src/` is picked up by `file(GLOB_RECURSE ...)` on the next CMake configure — no manual file listing.
@@ -161,6 +172,7 @@ All scripts are Python 3 (`.py`) and live in [`scripts/`](scripts/). Run with `p
 | [`launch_standalone_debug.py`](scripts/launch_standalone_debug.py) | Builds `Addictive_Standalone` (Debug) and launches the standalone exe directly. |
 | [`build_release_vst3.py`](scripts/build_release_vst3.py) | Runs a Release CMake build of `Addictive_VST3` and reports the output path. |
 | [`run_pluginval.py`](scripts/run_pluginval.py) | Builds `Addictive_VST3` (Release, reusing `build_release_vst3.py`) and runs Tracktion's `pluginval` (strictness level 5) against it. Requires `pluginval` on PATH — not bundled with this project; see [pluginval releases](https://github.com/Tracktion/pluginval/releases). |
+| [`run_screenshot_tests.py`](scripts/run_screenshot_tests.py) | Builds `Addictive_Tests` (Debug, own dedicated build dir) and runs its `screenshot` subcommand — headless idle-state UI regression against baselines in `tests/screenshots/`. Accepts `--key <name>`, `--details`, `--approve <name>`. |
 | [`check_warnings.py`](scripts/check_warnings.py) | Runs `clang-tidy` on C++ files changed since `main`, then calls `claude --print` to judge each warning and write a dated fix plan to `docs/clang tidy check/`. Accepts `--since <ref>` (default: `main`). |
 
 ---
