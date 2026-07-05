@@ -63,7 +63,12 @@ file(GLOB_RECURSE BINARY_RESOURCES CONFIGURE_DEPENDS
 
 if(BINARY_RESOURCES)
     juce_add_binary_data(BinaryData SOURCES ${BINARY_RESOURCES})
-    target_link_libraries(Addictive PRIVATE BinaryData)
+    # PUBLIC, not PRIVATE: Addictive_Tests links Addictive directly and needs BinaryData's
+    # INTERFACE include directory (where the generated BinaryData.h lives) forwarded to it —
+    # same reasoning as the module linkage below. JUCE_TARGET_HAS_BINARY_DATA itself already
+    # reaches Addictive_Tests either way, via juce_add_plugin's own compile-definition
+    # re-export mechanism, but that mechanism doesn't cover include directories.
+    target_link_libraries(Addictive PUBLIC BinaryData)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -116,8 +121,14 @@ juce_add_console_app(Addictive_Tests)
 
 juce_generate_juce_header(Addictive_Tests)
 
-target_sources(Addictive_Tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/Tests/Main.cpp")
+# Auto-globbed like every other src/ folder — drop a .cpp/.h anywhere under src/Tests/
+# (e.g. src/Tests/UnitTests/) and it's picked up on the next configure.
+file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/Tests/*.cpp")
+file(GLOB_RECURSE TEST_HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/Tests/*.h")
+
+target_sources(Addictive_Tests PRIVATE ${TEST_SOURCES} ${TEST_HEADERS})
 target_include_directories(Addictive_Tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/src/Tests FILES ${TEST_SOURCES} ${TEST_HEADERS})
 target_link_libraries(Addictive_Tests PRIVATE Addictive)
 
 # Fixed, build-dir-independent output path so the agent-integration wrapper scripts

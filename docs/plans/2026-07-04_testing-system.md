@@ -19,16 +19,20 @@ testing, and one more system worth adding (`pluginval`). It also folds in `docs/
 
 ## Status
 
-- **Last completed**: §3 — `UserSettingsManager`. `src/Core/Settings/UserSettings.h` (new, small
-  struct) and `UserSettingsManager.h`/`.cpp` (new, singleton matching `ColorManager`/`ConfigFactory`'s
-  pattern, `load(file)` takes its path as a parameter), plus `tests/settings/` fixture folder;
-  compile-verified and committed (2026-07-05). Not yet wired into `PluginProcessor`'s constructor —
-  not one of this step's checkboxes, and nothing reads `oversamplingFactor` for real DSP yet either.
-  Before this: §2 (the Serializer — `PresetSerializer`, real `getStateInformation`/
-  `setStateInformation`) and §10 (the CMake split) were completed the same session; see §2/§10 for
-  the `copyState()`-non-`const` and `AddictiveCore`-was-unworkable discoveries respectively.
-- **Next**: §4 — System 1 (JUCE `UnitTest`), per build order (§11).
-- **Drift/blockers**: None known. One follow-up doc change remains, tracked separately, not a
+- **Last completed**: §4 — System 1 (JUCE `UnitTest`). `src/Tests/UnitTests/` (new, 6 test files:
+  `ColorManagerTests`, `ConfigFactoryTests`, `CordicTests`, `StateColorConfigTests`,
+  `PresetSerializerTests`, `UserSettingsManagerTests`) and `src/Tests/Main.cpp`'s `unittest
+  [--filter <name>]` subcommand (via a `CapturingUnitTestRunner` overriding `logMessage()`);
+  compile-verified and run (2026-07-05). Caught a real bug on its first run — `Cordic::cos()`'s
+  sign error in QII/QIV, flagged in Known Issues below, deliberately not fixed as part of this
+  plan. Also fixed a gap from §10: `CMakeLists.txt` had hardcoded only `Main.cpp` for
+  `Addictive_Tests` instead of auto-globbing `src/Tests/`, and `BinaryData` was still linked
+  `PRIVATE` on `Addictive` (compile definitions reached `Addictive_Tests` through a JUCE-internal
+  re-export regardless, but its include directory didn't) — both fixed, see §10's corrected text.
+  Before this: §2 (the Serializer) and §3 (`UserSettingsManager`) were completed the same session.
+- **Next**: §7 — System 4 (`pluginval`), per build order (§11).
+- **Drift/blockers**: None known beyond the `Cordic::cos()` bug tracked in Known Issues. One
+  follow-up doc change remains, tracked separately, not a
   blocker: `CLAUDE.md` needs a new workflow line — run the screenshot-test tool before starting work
   on any UI/UX-related code, to capture a fresh "before" baseline for comparison (see §6). Held off
   until the tool actually exists, so `CLAUDE.md` doesn't reference a not-yet-built binary.
@@ -173,21 +177,24 @@ JUCE ships `juce::UnitTest`/`juce::UnitTestRunner` in `juce_core` — already li
 dependency, and the idiomatic JUCE way to do this (matches the project's existing "stay
 JUCE-native before reaching for a third-party library" pattern).
 
-- [ ] Add a new `src/Tests/UnitTests/` folder (auto-globbed like every other `src/` folder) holding
+- [x] Add a new `src/Tests/UnitTests/` folder (auto-globbed like every other `src/` folder) holding
   one `UnitTest` subclass per system under test — e.g. `ColorManagerTests.cpp`,
   `ConfigFactoryTests.cpp`, `CordicTests.cpp`, `PresetSerializerTests.cpp`,
   `UserSettingsManagerTests.cpp`. Each self-registers via JUCE's static-instance pattern
   (`static ColorManagerTests colorManagerTests;`), so no manual test registry to maintain.
-- [ ] Good early candidates, since they're pure logic with no JUCE `Component`/audio-thread
+  `StateColorConfigTests.cpp` added too, testing the fallback chain directly against
+  hand-constructed instances rather than through `ConfigFactory`.
+- [x] Good early candidates, since they're pure logic with no JUCE `Component`/audio-thread
   involvement: `ColorManager`/`FontManager` key resolution, `ConfigFactory`'s 14 get/set pairs
   round-tripping, `Cordic`'s trig approximation accuracy against `std::sin`/`std::cos`,
   `StateColorConfig`'s fallback chain, and — now that they exist — `PresetSerializer`'s round-trip
   (save then load reproduces identical APVTS state, both packed and plain-XML paths) and
-  `UserSettingsManager`'s load/default-value behavior.
-- [ ] Runs inside `Addictive_Tests.exe`'s `unittest` subcommand (§8) — `juce::UnitTestRunner` needs
+  `UserSettingsManager`'s load/default-value behavior. First real run immediately caught a genuine
+  bug — see `Cordic::cos()`'s sign error in Known Issues below.
+- [x] Runs inside `Addictive_Tests.exe`'s `unittest` subcommand (§8) — `juce::UnitTestRunner` needs
   a `main()` that constructs it, calls `runAllTests()`, and turns pass/fail into a real process exit
   code (JUCE's runner doesn't do this for you by default).
-- [ ] Output format for the agent layer: JUCE's `UnitTestRunner` logs via `logMessage()` — capture
+- [x] Output format for the agent layer: JUCE's `UnitTestRunner` logs via `logMessage()` — capture
   that into a string buffer instead of `std::cout`, so the wrapper script gets clean structured
   text (test name, pass/fail, failure message) to hand to Claude on a failure.
 
@@ -453,14 +460,19 @@ produces exactly the "shared code" static library the original sketch wanted —
 named `Addictive`. `Addictive_Tests` links directly against that existing target instead of a new
 intermediate one:
 
-- `Addictive`'s module linkage (`juce::juce_audio_basics`, `juce_dsp`, etc., in the
-  `target_link_libraries(Addictive ...)` block) changes from `PRIVATE` to `PUBLIC`, so
-  `Addictive_Tests` — by linking `Addictive` — correctly inherits the module-availability compile
-  definitions its *own* `juce_generate_juce_header(Addictive_Tests)` call needs to generate a
-  correct header. (`PRIVATE` vs. `PUBLIC` makes no difference to the actual VST3/Standalone link
-  step, since CMake always forwards a static library's link dependencies transitively regardless of
-  visibility — this only affects whether *usage requirements*, like these compile definitions,
-  propagate to whatever links `Addictive`.)
+- `Addictive`'s module linkage (`juce::juce_audio_basics`, `juce_dsp`, etc., **and** `BinaryData` —
+  in the `target_link_libraries(Addictive ...)` blocks) changes from `PRIVATE` to `PUBLIC`.
+  **Sharpened after the first compile attempt caught a gap**: `juce_add_plugin` already re-exports
+  its own effective compile *definitions* as an `INTERFACE` property regardless of a dependency's
+  visibility — so `JUCE_TARGET_HAS_BINARY_DATA=1` reached `Addictive_Tests` even while `BinaryData`
+  was still `PRIVATE`. But there's no equivalent re-export for *include directories*: `Addictive_Tests`
+  still couldn't find the generated `BinaryData.h` itself, failing with "Cannot open include file"
+  despite the `#if JUCE_TARGET_HAS_BINARY_DATA` guard around the `#include` correctly evaluating
+  true. `BinaryData` needed the same `PRIVATE`→`PUBLIC` flip as the plain JUCE modules for its
+  include directory to actually reach `Addictive_Tests`. (`PRIVATE` vs. `PUBLIC` makes no difference
+  to the actual VST3/Standalone link step either way, since CMake always forwards a static library's
+  link dependencies transitively regardless of visibility — only compilation of a second target
+  that links `Addictive` directly is affected.)
 - `createPluginFilter()` (moved to `PluginEntry.cpp`, see below) ends up compiled into
   `Addictive_Tests.exe` too, since it links the whole `Addictive` static lib — but harmlessly
   unused: nothing else in `Addictive_Tests` defines it, and it never links a plugin-client format
@@ -484,10 +496,13 @@ refactor minimal — both stay in `Addictive`, unchanged.
   into `Addictive_Tests.exe` too, harmlessly unused) but still worth doing for clarity: a reader
   immediately sees this file's only job is the plugin entry point.
 - [x] `CMakeLists.txt`'s source glob for `Addictive` excludes `src/Tests/**`.
-- [x] `Addictive`'s module linkage switches from `PRIVATE` to `PUBLIC`.
-- [x] New `Addictive_Tests` console target (`juce_add_console_app`), sources limited to
-  `src/Tests/Main.cpp` (not the shared glob), links `Addictive` `PRIVATE`, and calls its own
-  `juce_generate_juce_header(Addictive_Tests)`.
+- [x] `Addictive`'s module linkage (JUCE modules **and** `BinaryData`) switches from `PRIVATE` to
+  `PUBLIC` — see the corrected explanation above; the `BinaryData` half of this was missed on the
+  first pass and only caught once §4 actually tried to compile `Addictive_Tests`.
+- [x] New `Addictive_Tests` console target (`juce_add_console_app`), sources auto-globbed from
+  `src/Tests/*.cpp`/`*.h` (own glob, separate from `Addictive`'s — matches the "auto-globbed like
+  every other `src/` folder" convention §4 relies on for `src/Tests/UnitTests/`), links `Addictive`
+  `PRIVATE`, and calls its own `juce_generate_juce_header(Addictive_Tests)`.
 - [x] `Addictive_Tests`'s `RUNTIME_OUTPUT_DIRECTORY` target property is set to
   `${CMAKE_SOURCE_DIR}/tests/bin` — an absolute, project-root-relative path, so the compiled exe
   always lands at the same fixed location (`tests/bin/Addictive_Tests.exe`) no matter which build
@@ -507,7 +522,7 @@ them:
 2. [x] §2 — the Serializer (`PresetSerializer`, both container flavors, plus the real
    `getStateInformation`/`setStateInformation` implementation).
 3. [x] §3 — `UserSettingsManager`.
-4. [ ] §4 — System 1 (JUCE `UnitTest`) — proves the console-app target and subcommand dispatch work
+4. [x] §4 — System 1 (JUCE `UnitTest`) — proves the console-app target and subcommand dispatch work
    at all, and immediately has real, non-trivial things to test (the Serializer's round-trip,
    `UserSettingsManager`'s load/default behavior) rather than starting on thin ground.
 5. [ ] §7 — System 4 (`pluginval`) — nearly free once `build_release_vst3.py` already works; do it
@@ -545,3 +560,13 @@ Flagged during this grilling session:
 - `CLAUDE.md` still needs a new workflow line: run `Addictive_Tests.exe screenshot` to capture a
   fresh baseline before starting work on any UI/UX-related code (§6) — held off until the tool
   actually exists.
+- **`Cordic::cos()` has a real sign bug in quadrants II and IV**, caught by `CordicTests.cpp` (§4)
+  on its first real run — 14/64 test points failed, all sign-flipped (matching magnitude, opposite
+  sign), all at angles in `(pi/2, pi)` or `(3pi/2, 2pi)`. Root cause: `reduceAngleForCordic`'s
+  `sign` field is derived from **sine's** per-quadrant sign (positive in QI/QII, negative in
+  QIII/QIV) and applied identically to both `Cordic::sin()` and `Cordic::cos()` — correct for `sin`
+  in all four quadrants, and correct for `cos` in QI/QIII (where `cos`'s sign happens to coincide
+  with `sin`'s), but **wrong for `cos` in QII/QIV** (`cos` is negative in QII and positive in QIV —
+  the opposite of `sin`'s sign there). `Cordic::cos()` needs its own quadrant-sign derivation, not
+  the shared one `reduceAngleForCordic` currently returns. Not fixed here — flagged per instruction
+  to avoid derailing the testing-system plan itself; pick up as its own small fix next.

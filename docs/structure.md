@@ -122,7 +122,14 @@ Addictive/
 │   │       └── TuningComponent          # Five TextLabelDraggableComponents for octave, semitone, cent, coarse pitch, frequency offset
 │   │
 │   └── Tests/                           # Addictive_Tests console app; excluded from Addictive's own source glob
-│       └── Main.cpp                     # Entry point; subcommand dispatch (unittest/nulltest/screenshot) lands here later
+│       ├── Main.cpp                     # Entry point; unittest subcommand implemented, nulltest/screenshot land here later
+│       └── UnitTests/                   # One juce::UnitTest subclass per system under test, self-registering
+│           ├── ColorManagerTests        # set/get round-trip for one key
+│           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
+│           ├── CordicTests              # sin/cos vs std::sin/std::cos across [0, 2*pi) -- currently exposes a real Cordic::cos() sign bug (see plan's Known Issues)
+│           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor
+│           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)
+│           └── UserSettingsManagerTests # Missing-file default behaviour and valid-file override
 │
 └── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)
     ├── bin/                              # Addictive_Tests.exe fixed build output (RUNTIME_OUTPUT_DIRECTORY, gitignored)

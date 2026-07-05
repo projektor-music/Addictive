@@ -38,18 +38,40 @@ patterns identified from the codebase's own established precedent:
   target must link the *existing* `juce_add_plugin`-created shared-code target directly instead
   (see `Addictive_Tests` linking `Addictive` in `CMakeLists.txt`, and the discovery process in
   `docs/plans/2026-07-04_testing-system.md` §10).
-- **A `juce_add_plugin` target's own module linkage (`target_link_libraries`) should be `PUBLIC`,
-  not `PRIVATE`, whenever another `juce_add_*` target links it directly** (as opposed to only being
-  consumed by JUCE's own auto-generated per-format wrapper executables). `PRIVATE` blocks usage
-  requirements — like the module-availability compile definitions `juce_generate_juce_header` needs
-  — from reaching that second target's own header generation. This makes no difference to the
-  actual plugin-format link step either way, since CMake always forwards a static library's link
-  dependencies transitively regardless of visibility.
+- **A `juce_add_plugin` target's own dependencies (`target_link_libraries`) should be `PUBLIC`, not
+  `PRIVATE`, whenever another `juce_add_*` target links it directly** (as opposed to only being
+  consumed by JUCE's own auto-generated per-format wrapper executables) — **specifically for their
+  `INTERFACE_INCLUDE_DIRECTORIES`.** `juce_add_plugin` already re-exports its own effective compile
+  *definitions* as an `INTERFACE` property regardless of how a dependency was linked (so e.g.
+  `JUCE_TARGET_HAS_BINARY_DATA=1` reaches a second target either way) — but plain include
+  directories get no equivalent re-export, so a `PRIVATE`-linked dependency's generated headers
+  (e.g. `BinaryData`'s generated `BinaryData.h`) won't resolve for that second target even though
+  the matching `#if JUCE_TARGET_HAS_BINARY_DATA` guard around the `#include` evaluates true. Bit
+  us in practice: `BinaryData` stayed `PRIVATE` on `Addictive` when the rest of its module list was
+  flipped to `PUBLIC`, and `Addictive_Tests` failed with "Cannot open include file: 'BinaryData.h'"
+  despite the guard macro being correctly defined. This makes no difference to the actual
+  plugin-format link step either way, since CMake always forwards a static library's link
+  dependencies transitively regardless of visibility — only compilation of a *second* target that
+  links the shared-code target is affected.
 - **Any new folder under `src/` that shouldn't ship inside the actual plugin binary** (e.g.
   `src/Tests/`, holding the `Addictive_Tests` console app's own sources) **must be explicitly
   excluded from `Addictive`'s source glob** in `CMakeLists.txt` (`list(FILTER ... EXCLUDE REGEX ...)`)
   — the glob-everything-under-`src/` convention otherwise pulls it straight into the shipping VST3/
-  Standalone binary.
+  Standalone binary. `Addictive_Tests`'s own `target_sources` glob (`src/Tests/*.cpp`/`*.h`) must be
+  kept in sync with this exclusion whenever either one changes.
+
+## Testing (`src/Tests/`)
+
+- **One `juce::UnitTest` subclass per system under test**, under `src/Tests/UnitTests/`, named
+  `<SystemName>Tests` and self-registering via a `static <SystemName>Tests <camelCaseName>;` at
+  file scope — no manual test registry to maintain. `UnitTest`'s constructor takes a category
+  string as its second argument; established so far: `"Core"` for non-graphical engine logic,
+  `"Graphics"` for UI-adjacent config/style logic. Keep new test files consistent with whichever
+  category the system under test itself belongs to.
+- **A test touching a process-wide singleton (`ColorManager`, `ConfigFactory`,
+  `UserSettingsManager`, ...) must restore the original value before returning** — these singletons
+  persist for the lifetime of the `Addictive_Tests` process, so a value left mutated by one test
+  leaks into every test (or real usage) that runs after it in the same process.
 
 ---
 
