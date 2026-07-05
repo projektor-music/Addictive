@@ -1119,3 +1119,105 @@ config architecture" → "Shared widget shape, not independent near-duplicates")
 vision-level gap (a global key/scale concept) became a new row in `plugin-vision.md` §17. The original
 research text is preserved verbatim at
 `docs_old/plans/2026-07-04_interface-component-inventory-appendix.md` for historical reference.
+
+---
+
+## Session Findings — Testing-System Implementation & Screenshot/Font Review (2026-07-05)
+
+Not an autonomous research pass like A/B/C above — these are bugs and open questions surfaced directly
+while implementing and using `docs_old/plans/2026-07-04_testing-system.md` (now closed/archived), plus
+two items the developer flagged directly after reviewing the new screenshot baselines. Recorded here,
+not fixed, per the same "flag rather than derail" precedent the rest of this appendix already follows.
+
+### D.1 — `Cordic::cos()` has a real sign bug in quadrants II and IV
+
+**File/line**: `src/Core/Util/Cordic.cpp:22-27` (`Cordic::cos()`), root cause in
+`reduceAngleForCordic()` (`Cordic.cpp:29-59`).
+
+Caught by `CordicTests.cpp` (`src/Tests/UnitTests/CordicTests.cpp`) on its first real run — 14/64 test
+points failed, all sign-flipped (matching magnitude, opposite sign), all at angles in `(pi/2, pi)`
+(Quadrant II) or `(3pi/2, 2pi)` (Quadrant IV). **Root cause**: `reduceAngleForCordic`'s `r.sign` field
+(`Cordic.cpp:37,43,49,55`) is derived from **sine's** per-quadrant sign (positive in QI/QII, negative in
+QIII/QIV) and applied identically to both `Cordic::sin()` (`Cordic.cpp:15-20`) and `Cordic::cos()`
+(`Cordic.cpp:22-27`) — correct for `sin` in all four quadrants, and correct for `cos` in QI/QIII (where
+`cos`'s sign happens to coincide with `sin`'s), but **wrong for `cos` in QII/QIV** (`cos` is negative in
+QII and positive in QIV — the opposite of `sin`'s sign there). `Cordic::cos()` needs its own
+quadrant-sign derivation, not the shared one `reduceAngleForCordic` currently returns. Not fixed —
+flagged to avoid derailing the testing-system plan when it was found; pick up as its own small fix.
+
+### D.2 — `OvertoneEngine`'s default-preset output regularly exceeds +/-1.0
+
+**File/line**: `src/Generators/OvertoneGenerator/OvertoneEngine.cpp` (`readSample()`/`noteOn()`);
+default harmonic volumes from `ParameterConfigs::harmonicVolumeDefault()` (`ParameterConfigs.h:25-28`,
+`0.67f / (index + 1)` per harmonic, summed across all 512).
+
+Caught while calibrating the null-testing system's (§5) first baselines (2026-07-05): the default
+preset's raw float render peaks around `1.23` — comfortably past full scale. This is a DSP
+gain-staging matter (the engine itself, or a future limiter/normalize stage), not a testing-harness
+bug — the harness itself was fixed to store baselines as 32-bit float WAV specifically so it stops
+silently clipping this against its will (16-bit int WAV storage was hard-clipping the baseline to
++/-1.0, causing every fresh render to "fail" against the clipped baseline by a small but fully
+deterministic amount — see `docs/lessons.md`, 2026-07-05). Not fixed here; pick up as its own task —
+worth deciding whether this is intentional headroom-for-mixing behavior or wants a limiter/normalize
+stage before it reaches the DAW.
+
+### D.3 — `cmake --build <dir> --target <name>` against the Visual Studio generator can silently skip newly added source files
+
+**File/line**: `scripts/build_debug_tests.py` (`build()`), discovered while adding
+`src/Tests/NullTestRunner.cpp`/`.h`.
+
+Building a single target directly (rather than the whole `.sln`) bypasses the `ZERO_CHECK` target that
+would otherwise notice `file(GLOB_RECURSE ... CONFIGURE_DEPENDS)` picked up a newly added `.cpp`/`.h`
+under `src/Tests/` and reconfigure automatically — the stale project file keeps building the old source
+list, producing an unresolved-external linker error rather than a missing-file error. Fixed in
+`scripts/build_debug_tests.py` (always reconfigures before building); also recorded in
+`docs/conventions.md` ("Testing" section) and `docs/lessons.md` (2026-07-05) so it isn't rediscovered
+the same way in a different script later.
+
+### D.4 — Components that rely on a parent's background fill render with no visible background when screenshotted standalone
+
+Flagged by the developer after reviewing the new screenshot baselines (`tests/screenshots/`, §6).
+Confirmed by direct source read: `HeaderComponent::paint()` (`HeaderComponent.cpp:56-91`) draws only
+outline lines, decorative bars, and title text — no `fillAll`/`fillRect` background call anywhere in
+it. Same for `TextLabelStaticComponent::paint()` (`TextLabelStaticComponent.cpp:34-44`) — font/colour
+setup and `drawText` only. By contrast, `PanelComponent::paint()` (`PanelComponent.cpp:41-53`),
+`ButtonTextComponent`/`ButtonIconComponent`/`MenuItemComponent`/`MenuDropdownComponent::paint()` all
+call `fillAll`/`fillRect` first.
+
+**Not yet determined whether this is a real gap or working as designed** — in real usage,
+`HeaderComponent` is always a child of a `PanelComponent` that already fills the shared background
+underneath it, so a header never needs its own fill. `ScreenshotTestRunner` renders each key
+standalone (§6's own registration table constructs e.g. `HeaderComponent` directly, no parent panel
+underneath), so components in this "relies on parent fill" category show a transparent/blank backdrop
+in their baseline PNG — which may just be an artifact of testing a child component out of its normal
+composition context, or may be worth deciding that the screenshot harness should snapshot these
+against a representative parent-coloured backdrop for a more readable baseline. Needs a decision, not
+a code read — which of `ConfigKeys.md`'s per-key entries are genuinely meant to be self-filling
+containers vs. transparent overlays isn't written down anywhere today.
+
+### D.5 — All fonts appear visually identical across differing `FontManager::Type` configs
+
+Flagged by the developer directly, verbatim intent preserved: **check whether there's an issue getting
+fonts from `FontManager` — trace how font information flows from a component's config through to
+`FontManager` before it reaches the screen, and check whether any fallback path is silently
+triggering** (font-not-found, a config/key mismatch, etc.). `FontManager` (`FontManager.h:30-37`)
+defines 5 types (`Main`, `Header`, `Header_italic`, `Small`, `Icon`), each config (`ButtonTextConfig`,
+`HeaderConfig`, `TextLabelStaticConfig`, etc.) carries its own `FontManager::Type` field, and every
+component's `paint()` resolves it via `FontManager::getInstance().get(config.getFont())...` — but the
+observed symptom (every rendered label/button visually shows the same typeface regardless of which
+`Type` its config actually names) suggests either `FontManager::loadFonts()` isn't correctly loading
+distinct typefaces per `Type` (e.g. several `Type` entries silently mapping to the same underlying
+`juce::Font`/`BinaryData` resource), or every lookup is hitting the same fallback path. Not
+investigated yet — flagged for a dedicated look at `FontManager.cpp`'s `loadFonts()` implementation
+next to `res/Fonts/` and the `BinaryData::*` font resources it should be loading from.
+
+### D.6 — `UserSettingsManager` should be rechecked against `docs/conventions.md`
+
+Flagged by the developer directly: recheck `src/Core/Settings/UserSettingsManager.h`/`.cpp` against
+the conventions this project has settled since it was written (2026-07-04/05, during the testing-system
+plan) — it may not fully match the established singleton/manager patterns (`ColorManager`,
+`FontManager`, `ConfigFactory`) or may reveal a real ambiguity worth resolving via a `/grill-me`
+session rather than a quick fix. Not investigated yet — flagged for a dedicated look, cross-referencing
+`conventions.md`'s "Single owning collection per object type" section and the class's own current
+`load()`-takes-a-path design (already documented as a deliberate departure from the other managers'
+hardcoded-location pattern, see `docs_old/plans/2026-07-04_testing-system.md` §3).
