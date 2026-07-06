@@ -12,16 +12,16 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Managers/ColorManager.h"
-
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/BoxSliderHorizontalConfig.h"
+
+#include "Graphics/Components/BaseInteractiveSliderComponent.h"
 
 //==============================================================================
 /*
 */
 
-class BoxSliderHorizontalComponent  : public juce::Slider
+class BoxSliderHorizontalComponent  : public BaseInteractiveSliderComponent
 {
 public:
     // A horizontal box slider. Style (horizontal, no text box) and drag behaviour (relative
@@ -29,6 +29,8 @@ public:
     // caller still supplies the value range, since horizontal sliders vary (zoom, slope, ...).
     explicit BoxSliderHorizontalComponent(ConfigKeys::BoxSliderHorizontalType key);
     ~BoxSliderHorizontalComponent() override;
+
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;

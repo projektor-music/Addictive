@@ -12,16 +12,16 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Managers/ColorManager.h"
-
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/BoxSliderVerticalConfig.h"
+
+#include "Graphics/Components/BaseInteractiveSliderComponent.h"
 
 //==============================================================================
 /*
 */
 
-class BoxSliderVerticalComponent  : public juce::Slider
+class BoxSliderVerticalComponent  : public BaseInteractiveSliderComponent
 {
 public:
     // A vertical 0..1 box slider. Style (vertical, no text box, 0..1 range, linear skew) and
@@ -29,6 +29,8 @@ public:
     // are all set up here, so callers only supply the config key.
     explicit BoxSliderVerticalComponent(ConfigKeys::BoxSliderVerticalType key);
     ~BoxSliderVerticalComponent() override;
+
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;

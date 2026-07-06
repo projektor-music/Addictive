@@ -12,7 +12,6 @@
 #include "BoxSliderHorizontalComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
-#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -35,7 +34,7 @@ BoxSliderHorizontalComponent::~BoxSliderHorizontalComponent()
 
 void BoxSliderHorizontalComponent::mouseDown(const juce::MouseEvent& e)
 {
-    juce::Slider::mouseDown(e);   // fires onDragStart / begins the drag gesture
+    BaseInteractiveSliderComponent::mouseDown(e);   // chains to juce::Slider::mouseDown -- fires onDragStart / begins the drag gesture
     lastDragPos = e.position;
     dragProportion = valueToProportionOfLength(getValue());
 }
@@ -60,16 +59,12 @@ void BoxSliderHorizontalComponent::paint (juce::Graphics& g)
     double val = (getValue() - getMinimum()) / (getMaximum() - getMinimum());
     val = juce::jlimit(0.0, 1.0, val);
 
-    const auto& background   = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
-    const auto& outline      = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
-    const auto& valueDisplay = ConfigFactory::getInstance().getStateColorConfig(config.getValueDisplayKey());
+    g.fillAll (resolveColor(config.getBackgroundKey()));   // clear the background
 
-    g.fillAll (ColorManager::getInstance().get(background.getBase()));   // clear the background
-
-    g.setColour (ColorManager::getInstance().get(outline.getBase()));
+    g.setColour (resolveColor(config.getOutlineKey()));
     g.drawRect (getLocalBounds(), 1);   // draw an outline around the component
 
-    g.setColour (ColorManager::getInstance().get(valueDisplay.getBase()));
+    g.setColour (resolveColor(config.getValueDisplayKey()));
 
     juce::Rectangle bounds = getLocalBounds().reduced(1);
     g.fillRect(bounds.removeFromLeft(int(getWidth() * val)));

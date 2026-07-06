@@ -40,6 +40,11 @@ public:
     BaseInteractiveSliderComponent() = default;
     ~BaseInteractiveSliderComponent() override;
 
+    // Same contract as BaseComponent::isResizable() -- forwards to the concrete component's own
+    // config field. Declared here too since this class stands outside the BaseComponent hierarchy
+    // entirely (see the class comment above).
+    [[nodiscard]] virtual bool isResizable() const = 0;
+
     void mouseDown  (const juce::MouseEvent&) override;
     void mouseUp    (const juce::MouseEvent&) override;
     void mouseEnter (const juce::MouseEvent&) override final;

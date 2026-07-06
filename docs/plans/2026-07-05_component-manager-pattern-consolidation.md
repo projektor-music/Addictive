@@ -41,26 +41,24 @@ here for convenience — don't treat this plan as the source of truth for them, 
 this plan's scope — remaining open items are explicitly named future work (see "Known issues /
 what's next").
 
-- **Last completed**: Chapter 4 (2026-07-06) — `ButtonTextComponent`, `ButtonIconComponent`,
-  `MenuItemComponent`, `MenuDropdownComponent` all now derive `BaseInteractiveComponent`; each
-  deleted its own duplicated `resolveColor()`/`currentState()`/`State` enum/`hovering`/`pressed`/
-  `onClick`/four mouse overrides. `MenuDropdownComponent` wires `onClick = [this]{ toggle(); };` in
-  its constructor instead of overriding `mouseUp`.
-  A grilling session first resolved `TextLabelDraggableComponent`'s open design question (see the
-  session notes folded into Chapter 4's text above): it derives `BaseInteractiveComponent` but
-  leaves `mouseDown`/`mouseUp`/`mouseEnter`/`mouseExit` untouched (inherited `final`), doing the
-  entire drag gesture through a rewritten `mouseDrag` (reading `e.getMouseDownPosition()`, a local
-  `dragging` bool for lazy gesture-start capture, `enableUnboundedMouseMovement`, and
-  `ModifierKeys::getCurrentModifiersRealtime().isCtrlDown()` for Ctrl fine-adjustment) plus
-  `mouseDoubleClick`; the constructor wires the inherited `onClick` (fired by the base's final
-  `mouseUp`) as the "gesture ended" hook calling `parameter.endChangeGesture()`. The Select-state
-  color mapping needed no new code — the base's own `pressed` tracking already spans the exact
-  drag duration. Hit one compile error along the way (ctor-parameter/member-field shadowing on
-  `parameter` inside a `[this]` lambda — fixed with an explicit `this->parameter`) and one new
-  `C4244` warning (int→float narrowing on the `dy` calculation — fixed with an explicit cast).
+- **Last completed**: Chapter 5 (2026-07-06) — `BoxSliderVerticalComponent`/
+  `BoxSliderHorizontalComponent` now derive `BaseInteractiveSliderComponent` (inserted between them
+  and `juce::Slider`, not instead of it). Each `mouseDown` now chains to
+  `BaseInteractiveSliderComponent::mouseDown(e)` instead of `juce::Slider::mouseDown(e)` directly;
+  `mouseDrag` needed no change. Each `paint()` switched from manually resolving `.getBase()` on raw
+  `StateColorConfig` lookups to `resolveColor(config.getXxxKey())`, gaining the same opt-in
+  hover/select behavior `TextLabelDraggableComponent` got in Chapter 4. Confirmed `HarmonicEditor.cpp`
+  compiles unchanged against the new base, as the plan expected.
+  **Found and fixed one real gap along the way** (mechanical, not a new design question): unlike
+  `BaseComponent`/`BaseViewportComponent`, `BaseInteractiveSliderComponent` never actually declared
+  the `isResizable()` pure virtual — a Chapter-1 oversight. Added
+  `[[nodiscard]] virtual bool isResizable() const = 0;` to `BaseInteractiveSliderComponent.h`, then
+  both box sliders override it from their existing config field, same as every other migrated
+  component.
   **Verified**: `python scripts/run_screenshot_tests.py --details` built `Addictive_Tests` cleanly
   with no new warnings and all 24 existing screenshot baselines pass at 0.00% differing.
-- **Next**: Chapter 5 (migrate the box sliders onto `BaseInteractiveSliderComponent`).
+- **Next**: Chapter 6 (`isResizable()` rollout confirmation + first attempt at the space-distribution
+  mechanism — explicitly allowed to land partial).
 - **Drift/blockers**: None.
 
 ---
@@ -343,17 +341,22 @@ This is a smaller change than it might first look: `BaseInteractiveSliderCompone
 keeps working completely unchanged, since all of that is still inherited `Slider` API further up the
 same chain. Nothing about `HarmonicEditor.cpp` needs to change.
 
-- [ ] `BoxSliderVerticalComponent`, `BoxSliderHorizontalComponent` : public
+- [x] `BoxSliderVerticalComponent`, `BoxSliderHorizontalComponent` : public
   `BaseInteractiveSliderComponent` (was `public juce::Slider`). Each keeps its own `mouseDown`/
   `mouseDrag` overrides (the actual drag-value math is unique per axis, and isn't part of what's
   being shared here), but `mouseDown` now chains to `BaseInteractiveSliderComponent::mouseDown(e)`
   instead of `juce::Slider::mouseDown(e)` directly (which itself still chains to
   `juce::Slider::mouseDown(e)` — see Chapter 1). Neither needs a `mouseDrag` change beyond this.
-- [ ] Each `paint()` switches from manually resolving `.getBase()` on each `StateColorConfig` to
+- [x] Each `paint()` switches from manually resolving `.getBase()` on each `StateColorConfig` to
   `resolveColor(config.getXxxKey())`, gaining the same opt-in hover/select behavior
   `TextLabelDraggableComponent` gets in Chapter 4.
-- [ ] Confirm `HarmonicEditor.cpp` compiles unchanged against the new base — this is a verification
-  step, not expected to need edits.
+- [x] Confirm `HarmonicEditor.cpp` compiles unchanged against the new base — this is a verification
+  step, not expected to need edits. **Confirmed** — rebuilt clean with zero edits to that file.
+- [x] **Found during implementation (mechanical fix, not a new design question)**:
+  `BaseInteractiveSliderComponent` never actually declared the `isResizable()` pure virtual, unlike
+  `BaseComponent`/`BaseViewportComponent` — a plain Chapter-1 oversight. Added
+  `[[nodiscard]] virtual bool isResizable() const = 0;` to `BaseInteractiveSliderComponent.h`; both
+  box sliders now override it from their existing config field like every other migrated component.
 
 ---
 
