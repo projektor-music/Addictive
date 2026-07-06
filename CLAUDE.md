@@ -79,11 +79,11 @@ When asked to continue an existing plan — including right after a context rese
 
 #### Plan & overview lifecycle
 
-- **There is always at most one active plan** (occasionally two, transiently — see the cap below) — whatever's currently in `docs/plans/`. Keep track of which one is "the plan" across a conversation; if more than one exists, the one most recently touched is active unless I say otherwise.
+- **There is always at most one active plan** (occasionally two, transiently — see the cap below) — whatever's currently in `docs/plans/`. Keep track of which one is "the plan" across a conversation; if more than one exists, the one most recently touched is active unless I say otherwise — except a plan whose own Status section already reads as finished/closed is never "the plan" regardless of recency, since finished plans now stay in `docs/plans/` until I manually move them (see below).
 - **When I ask to add something to "the plan" without naming one, add it to the active plan** — don't create a new file unless I explicitly ask for a new plan.
-- **Cap: 1–2 plans in `docs/plans/` at a time.** A second may exist transiently (starting a new plan before the first wraps up), but don't let more than two accumulate.
-- **On finishing a plan**: move its file to the matching path under `docs_old/plans/` (same as the existing `docs_old/` convention). Its "Known issues" section is the first input to whatever plan comes next.
-- **Overviews are managed less strictly** — I move a stale one to `docs_old/overviews/` manually, myself; don't do this automatically the way you do for a finished plan.
+- **Cap: 1–2 plans in `docs/plans/` at a time.** A second may exist transiently (starting a new plan before the first wraps up), but don't let more than two *active* ones accumulate. A finished plan sitting in `docs/plans/` awaiting my own manual review (see below) doesn't count against this cap.
+- **On finishing a plan**: never move its file out of `docs/plans/` — not to `docs_old/plans/`, not anywhere else. Leave it in place. I review finished plans myself and move them manually, once I've used the finished plan to help write whatever comes next. Its "Known issues" section is the first input to that next plan either way.
+- **Overviews are managed less strictly** — I move a stale one to `docs_old/overviews/` manually, myself, the same hands-off way I now handle finished plans too — don't do either automatically.
 - **Plans and overviews are only created when I ask for one** — don't spawn either proactively, even if a task seems plan-shaped. (This is different from `lessons.md`/`conventions.md`/`glossary.md`/`structure.md`, which you keep current automatically per "Documentation maintenance" above.)
 
 Once the automated testing system exists (see `docs/plans/2026-07-04_testing-system.md`), a plan's checkboxes should fold testing in too — e.g. a step touching runtime behavior isn't checked off until its relevant test suite (unit tests, a null-testing case, a screenshot baseline) actually passes, not just when the code is written.
@@ -216,6 +216,6 @@ docs/
 - Plans → `docs/plans/YYYY-MM-DD_short-name.md`
 - Overviews / reviews → `docs/overviews/YYYY-MM-DD_description.md`
 
-Lifecycle rules for both (which plan is "active," the 1–2 cap, moving a finished plan to
-`docs_old/plans/`, and the looser manual handling of overviews) are covered in "Planning sessions"
-above — this section is just the naming/location convention.
+Lifecycle rules for both (which plan is "active," the 1–2 cap, and the manual, developer-driven
+handling of both finished plans and stale overviews) are covered in "Planning sessions" above — this
+section is just the naming/location convention.
