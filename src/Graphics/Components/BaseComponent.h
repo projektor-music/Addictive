@@ -9,6 +9,8 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <optional>
+#include <vector>
 
 //==============================================================================
 /*
@@ -35,9 +37,34 @@ public:
     // Forwards to the concrete component's own config field (every config already carries the
     // resizable flag). A parent's own resized() consults this to decide layout -- this class
     // never uses it to touch its own bounds; see conventions.md's "a base class exposes a query"
-    // rule. The actual space-distribution algorithm a parent applies on top of this answer is a
-    // separate, larger design question -- see docs/plans/2026-07-05_component-manager-pattern-consolidation.md.
+    // rule.
     [[nodiscard]] virtual bool isResizable() const = 0;
+
+    // The pixel size a non-resizable component keeps regardless of any subsequent resize --
+    // consulted by layoutRow() below for children where isResizable() is false. Defaults to
+    // memoizing whatever size this component is first observed at (its creation-time size) and
+    // returning that forever after; a component constructed via its own config's explicit fixed
+    // width/height (setSize(config.getFixedWidth(), config.getFixedHeight()) in its own
+    // constructor) therefore needs no override at all, since its first-observed size already IS
+    // that constant. Meaningless for a resizable component (layoutRow() never calls it for one).
+    [[nodiscard]] virtual int getFixedWidth() const;
+    [[nodiscard]] virtual int getFixedHeight() const;
+
+    // Lays `children` out along `direction`'s main axis within `bounds`, via juce::FlexBox: a
+    // resizable child gets flexGrow = flexShrink = 1 (splits whatever space is left evenly among
+    // every resizable sibling, stretches to fill the cross axis); a non-resizable child keeps its
+    // own getFixedWidth()/getFixedHeight() on BOTH axes -- frozen regardless of bounds, centered
+    // on the cross axis rather than stretched. Override for a different distribution strategy
+    // (e.g. weighted growth instead of the even split every resizable child gets here by default).
+    // See docs/conventions.md's "layoutRow" entry and
+    // docs/plans/2026-07-05_component-manager-pattern-consolidation.md Chapter 6 for the full
+    // design reasoning (including why this lives here rather than as a free function).
+    virtual void layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
+                           juce::FlexBox::Direction direction = juce::FlexBox::Direction::row);
+
+private:
+    mutable std::optional<int> frozenWidth;
+    mutable std::optional<int> frozenHeight;
 
     JUCE_DECLARE_NON_COPYABLE (BaseComponent)
 };

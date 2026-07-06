@@ -90,7 +90,7 @@ Addictive/
 │   │
 │   ├── Graphics/
 │   │   ├── Components/                  # Reusable low-level UI building blocks. Base classes live at this root; concrete components sit in a subfolder mirroring the base-class hierarchy (folder-mirrors-inheritance convention)
-│   │   │   ├── BaseComponent            # Universal root of every Components/ widget; isResizable() query, no other behavior yet (keyboard-focus/accessibility deferred)
+│   │   │   ├── BaseComponent            # Universal root of every Components/ widget; isResizable() query, getFixedWidth()/getFixedHeight() (memoize creation-time size by default), and layoutRow() (FlexBox-backed row/column distribution) -- keyboard-focus/accessibility still deferred
 │   │   │   ├── BaseInteractiveComponent # : BaseComponent. Shared hover/press tracking, onClick, resolveColor() for the "interactive" family (buttons, menu items/dropdown, drag labels)
 │   │   │   ├── BaseInteractiveSliderComponent # : juce::Slider (standalone sibling of BaseInteractiveComponent -- can't share one branch, see docs/lessons.md). Same family, for Slider-dependent widgets (the box sliders)
 │   │   │   ├── BaseViewportComponent    # : juce::Viewport (standalone sibling, same diamond-inheritance reason as BaseInteractiveSliderComponent). isResizable() query only, no shared behavior beyond that
@@ -138,6 +138,7 @@ Addictive/
 │       ├── ScreenshotTestRunner         # Idle-state UI screenshot regression harness -- renders every ConfigKeys::XxxType component key headlessly, diffs against tests/screenshots/ baselines
 │       ├── NullTestRunner              # Audio rendering regression harness -- renders a JSON test case through a real AddictiveAudioProcessor, diffs against tests/audio/baselines/ WAVs
 │       └── UnitTests/                   # One juce::UnitTest subclass per system under test, self-registering
+│           ├── BaseComponentLayoutRowTests # Proves layoutRow() against synthetic children (no production consumer exists yet)
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
 │           ├── CordicTests              # sin/cos vs std::sin/std::cos across [0, 2*pi) -- currently exposes a real Cordic::cos() sign bug (see plan's Known Issues)

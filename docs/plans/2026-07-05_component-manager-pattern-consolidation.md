@@ -41,24 +41,21 @@ here for convenience — don't treat this plan as the source of truth for them, 
 this plan's scope — remaining open items are explicitly named future work (see "Known issues /
 what's next").
 
-- **Last completed**: Chapter 5 (2026-07-06) — `BoxSliderVerticalComponent`/
-  `BoxSliderHorizontalComponent` now derive `BaseInteractiveSliderComponent` (inserted between them
-  and `juce::Slider`, not instead of it). Each `mouseDown` now chains to
-  `BaseInteractiveSliderComponent::mouseDown(e)` instead of `juce::Slider::mouseDown(e)` directly;
-  `mouseDrag` needed no change. Each `paint()` switched from manually resolving `.getBase()` on raw
-  `StateColorConfig` lookups to `resolveColor(config.getXxxKey())`, gaining the same opt-in
-  hover/select behavior `TextLabelDraggableComponent` got in Chapter 4. Confirmed `HarmonicEditor.cpp`
-  compiles unchanged against the new base, as the plan expected.
-  **Found and fixed one real gap along the way** (mechanical, not a new design question): unlike
-  `BaseComponent`/`BaseViewportComponent`, `BaseInteractiveSliderComponent` never actually declared
-  the `isResizable()` pure virtual — a Chapter-1 oversight. Added
-  `[[nodiscard]] virtual bool isResizable() const = 0;` to `BaseInteractiveSliderComponent.h`, then
-  both box sliders override it from their existing config field, same as every other migrated
-  component.
-  **Verified**: `python scripts/run_screenshot_tests.py --details` built `Addictive_Tests` cleanly
-  with no new warnings and all 24 existing screenshot baselines pass at 0.00% differing.
-- **Next**: Chapter 6 (`isResizable()` rollout confirmation + first attempt at the space-distribution
-  mechanism — explicitly allowed to land partial).
+- **Last completed**: Chapter 6 (2026-07-06) — the space-distribution mechanism, resolved by a
+  design discussion before any code was written (see Chapter 6's own text above for the full
+  reasoning). `BaseComponent` gained `getFixedWidth()`/`getFixedHeight()` (default: memoize
+  creation-time size) and `layoutRow()` (a `virtual` method wrapping `juce::FlexBox` — resizable
+  children get even `flexGrow`/`flexShrink`, non-resizable children freeze on both axes, centered on
+  the cross axis). No production component consumes it yet (confirmed no genuine mixed
+  resizable/fixed sibling-row case exists in the codebase today) — proven instead by a new unit
+  test, `BaseComponentLayoutRowTests.cpp`, against the exact 3-panel scenario from the design
+  discussion. `docs/conventions.md` and `docs/structure.md` updated.
+  **Verified**: `python scripts/run_screenshot_tests.py --details` built cleanly, all 24 screenshot
+  baselines pass at 0.00% differing; `Addictive_Tests.exe unittest --filter "BaseComponent::layoutRow"`
+  passes; full `unittest` run confirms no new failures (pre-existing, already-documented
+  `CordicTests` failures are unrelated to this work).
+- **Next**: Chapter 7 (`UserSettingsManager`/`UserSettingsImporter` split) — the last chapter of
+  this plan.
 - **Drift/blockers**: None.
 
 ---
@@ -369,16 +366,60 @@ no concrete multi-sibling case in the codebase yet to design it against. Per the
 attempt it this sprint, but it's explicitly allowed to land partial — whatever's left becomes the
 **next plan's leading item** regardless of how far this gets.
 
-- [ ] Confirm every migrated component's config already exposes `isResizable()` (most already do via
+- [x] Confirm every migrated component's config already exposes `isResizable()` (most already do via
   the existing `resizable` flag — `conventions.md`'s "Standardized behavioral config fields" section).
-  Add it wherever a touched config is missing it.
-- [ ] Attempt a first-cut shared layout-distribution helper (e.g. a free function or small static
-  utility a parent's `resized()` can call, given an ordered list of children + which are resizable,
-  to split remaining space) — no fixed shape prescribed here; this is genuinely open, per the
-  grilling session's own conclusion that no real case exists yet to design it against.
-- [ ] Whatever isn't finished here gets written up in this plan's own Known Issues below before this
+  Add it wherever a touched config is missing it. **Confirmed** — every config touched by Chapters
+  3–5 already had `isResizable()`; the one real gap found (`BaseInteractiveSliderComponent` never
+  declaring the pure virtual at all) was fixed in Chapter 5, not deferred here.
+- [x] Attempt a first-cut shared layout-distribution helper.
+
+  **Resolved by a design discussion (2026-07-06)**, before any code was written — see the developer's
+  own worked example (3 panels in a row, middle one non-resizable, doubling the plugin's width) and
+  the resulting decisions, now the settled design (see `docs/conventions.md`'s `BaseComponent::layoutRow()`
+  entry for the canonical writeup):
+  - JUCE already ships almost exactly this behavior via `juce::FlexBox`/`FlexItem`
+    (`flexGrow`/`flexShrink` = 0 + an explicit size == "ignore container rescaling," confirmed
+    directly against `lib/JUCE/modules/juce_gui_basics/layout/juce_FlexBox.h`/`juce_FlexItem.h`) — no
+    need to hand-roll the distribution math.
+  - `BaseComponent::layoutRow(children, bounds, direction)` is a `virtual` method (not a free
+    function) with a default implementation wrapping `juce::FlexBox`, so a component needing a
+    different distribution strategy can override it — this is what makes "the base class does the
+    work, subclasses override when needed" true, while still keeping the already-settled
+    "base class exposes a mechanism, a parent's own `resized()` calls it" shape (`isResizable()`'s
+    own convention) rather than `BaseComponent` silently hijacking `resized()` itself.
+  - A non-resizable child freezes on **both** axes (width and height), centered on the cross axis
+    (`FlexItem::AlignSelf::center`) rather than stretched — confirmed explicitly, since JUCE's
+    default cross-axis behavior (`AlignItems::stretch`) would otherwise still resize a "frozen"
+    component's height even though its width stayed fixed.
+  - `getFixedWidth()`/`getFixedHeight()` default to **memoizing whatever size a component is first
+    observed at** (its creation-time size), not re-reading `getWidth()`/`getHeight()` live each call.
+    This means a component that's genuinely meant to be fixed-size needs **no override at all**, as
+    long as its own constructor sets that exact size up front (e.g. via new config fields) — its
+    first-observed size already **is** the constant `layoutRow()` needs. New explicit config fields
+    (`getFixedWidth()`/`getFixedHeight()` on a config, only meaningful when `resizable == false`) are
+    the intended long-term source for genuinely fixed components — confirmed as the preferred
+    direction over "just freeze whatever getWidth() happens to be" as the *sole* mechanism, though no
+    config actually needed the new fields yet since no production component consumes `layoutRow()`
+    this chapter (see below). Units may deviate from the config-field convention later (constant
+    members on the unit itself, for units meant to *never* resize) — explicitly out of focus for now.
+  - **Scope for this chapter, confirmed directly**: build and prove the mechanism only — no existing
+    component has a genuine mixed resizable/fixed sibling-row layout today (`OvertoneComponent`'s
+    tuning/waveform/harmonic-editor split uses fixed fractions, not `isResizable()`; `TuningComponent`
+    is a `Unit`, out of scope until `BaseUnit` exists). Wiring a real consumer is deferred (see Known
+    Issues below), not attempted this chapter.
+  - Implemented: `BaseComponent::getFixedWidth()`/`getFixedHeight()`/`layoutRow()`
+    (`src/Graphics/Components/BaseComponent.h`/`.cpp`), proven by a new unit test,
+    `src/Tests/UnitTests/BaseComponentLayoutRowTests.cpp`, exercising the exact 3-panel scenario from
+    the design discussion (initial 1/3-each split, then doubling the container width — confirms the
+    fixed middle panel's width/height never change and it stays exactly centered both times).
+    **Verified**: `Addictive_Tests.exe unittest --filter "BaseComponent::layoutRow"` passes; the full
+    `unittest` subcommand also run, confirming this addition introduces no new failures (14
+    pre-existing `CordicTests` failures unrelated to this work — already documented in
+    `docs/structure.md`'s `CordicTests` entry from a prior session, not something this chapter
+    touched or is responsible for fixing).
+- [x] Whatever isn't finished here gets written up in this plan's own Known Issues below before this
   plan closes, so the next plan starts from a concrete "here's what exists, here's what's missing"
-  rather than from zero.
+  rather than from zero. **Done** — see Known Issues.
 
 ---
 
@@ -411,9 +452,22 @@ attempt it this sprint, but it's explicitly allowed to land partial — whatever
 
 ## Known issues / what's next
 
-- **The space-distribution algorithm (Chapter 6) may land partial.** Whatever's left when this plan
-  closes becomes the leading item of the next plan, regardless of how far Chapter 6 gets — this was
-  agreed going in, not a sign anything went wrong.
+- **`BaseComponent::layoutRow()` has no production consumer yet.** The mechanism (Chapter 6) is built
+  and proven against synthetic children (`BaseComponentLayoutRowTests.cpp`), but no current component
+  has a genuine mixed resizable/fixed sibling-row layout to wire it up against. Candidate for the
+  next real case: retrofitting `OvertoneComponent`'s tuning/waveform/harmonic-editor split (currently
+  fixed fractions, not `isResizable()`) — though `TuningComponent` would need pulling forward from
+  its own deferred `BaseUnit` migration first, since it isn't a `BaseComponent` descendant yet.
+- **Per-child weighting isn't supported by `layoutRow()`.** Every resizable sibling currently gets
+  equal `flexGrow` (an even split) — no proportional-share config field exists yet. Add one if a real
+  case ever needs unequal resizable shares.
+- **`layoutRow()` only accepts `BaseComponent*` children.** `BaseInteractiveSliderComponent` and
+  `BaseViewportComponent` (the two sibling bases that don't derive `BaseComponent`) can't appear in a
+  `layoutRow()` list today — out of scope for this attempt, per the design discussion.
+- **The explicit `getFixedWidth()`/`getFixedHeight()` config-field convention isn't wired up
+  anywhere yet.** No config has these new fields — `layoutRow()`'s default (memoize creation-time
+  size) is all that exists today. Add the convention to a config once a real component actually needs
+  to be a deliberately-fixed-size row/column member (see the "no production consumer" item above).
 - **`Units`/`BaseUnit` migration is deliberately out of scope**, carved out entirely during grilling.
   Flagged as an **immediate follow-up plan** once this one closes: `BaseUnit : public BaseComponent`
   needs designing (default-size-from-config being its main job, per `TuningConfig`/
