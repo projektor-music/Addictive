@@ -18,11 +18,13 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/TextLabelStaticConfig.h"
 
+#include "Graphics/Components/BaseComponent.h"
+
 //==============================================================================
 /*
 */
 
-class TextLabelStaticComponent  : public juce::Component
+class TextLabelStaticComponent  : public BaseComponent
 {
 public:
     // A non-interactive text label (e.g. a field descriptor). The text is per-instance content
@@ -31,6 +33,8 @@ public:
     ~TextLabelStaticComponent() override;
 
     void setText(const juce::String& newText);
+
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
     void paint (juce::Graphics&) override;
     void resized() override;

@@ -28,7 +28,7 @@
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/General/ViewportHorizontalComponent.h"
+#include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Units/TuningComponent.h"

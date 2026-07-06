@@ -15,15 +15,19 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
 
+#include "Graphics/Components/BaseViewportComponent.h"
+
 //==============================================================================
 /*
 */
 
-class ViewportHorizontalComponent  : public juce::Viewport
+class ViewportHorizontalComponent  : public BaseViewportComponent
 {
 public:
     explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key);
     ~ViewportHorizontalComponent() override;
+
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
     void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 

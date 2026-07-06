@@ -16,6 +16,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/PanelConfig.h"
 
+#include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/General/HeaderComponent.h"
 
@@ -26,7 +27,7 @@
 /*
 */
 
-class PanelComponent  : public juce::Component
+class PanelComponent  : public BaseComponent
 {
 public:
     explicit PanelComponent(ConfigKeys::PanelType key);
@@ -34,6 +35,8 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
     void close();
     void minimize();

@@ -41,20 +41,20 @@ here for convenience — don't treat this plan as the source of truth for them, 
 this plan's scope — remaining open items are explicitly named future work (see "Known issues /
 what's next").
 
-- **Last completed**: Chapter 2 (2026-07-06) — moved the 11 concrete components into
-  `Components/General/`, `Components/Interactive/`, `Components/InteractiveSlider/` via `git mv`
-  (base classes stay flat at `Components/` root, per the folder-mirrors-inheritance convention),
-  and fixed every affected `#include` path — both cross-references among the moved files
-  (`PanelComponent.h`→`HeaderComponent.h`/`ButtonTextComponent.h`, `HeaderComponent.h`→
-  `ButtonTextComponent.h`, `MenuDropdownComponent.h`→`MenuItemComponent.h`) and external callers
-  (`PluginEditor.h`, `ScreenshotTestRunner.cpp`, `OvertoneComponent.h`, `PresetBrowserComponent.h`,
-  `TuningComponent.h`, `HarmonicEditor.h`/`.cpp`). Each moved `.cpp`'s own same-directory include of
-  its `.h` (e.g. `#include "PanelComponent.h"`) needed no change. `docs/structure.md` updated to
-  match. **Verified**: `python scripts/run_screenshot_tests.py --details` built `Addictive_Tests`
-  cleanly and all 24 existing screenshot baselines pass at 0.00% differing — zero visual
-  regressions, as expected for a pure file-move.
-- **Next**: Chapter 3 (migrate `PanelComponent` and its `General/` siblings onto `BaseComponent`).
-- **Drift/blockers**: None.
+- **Last completed**: Chapter 3 (2026-07-06) — `PanelComponent` and `HeaderComponent` now derive
+  `BaseComponent`; `TextLabelStaticComponent` too. `ViewportHorizontalComponent` needed a new
+  standalone sibling base instead (`BaseViewportComponent : public juce::Viewport`) — raised with the
+  developer mid-implementation once it was confirmed `juce::Viewport` has the same non-virtual
+  `Component` diamond that `juce::Slider` has (`juce_Viewport.h:53`); resolved the same way Chapter 1
+  resolved it for sliders. `ViewportHorizontalComponent` moved from `Components/General/` to its own
+  `Components/Viewport/` folder to keep the folder-mirrors-inheritance convention accurate.
+  `docs/conventions.md`, `docs/structure.md`, and `docs/lessons.md` all updated; this plan's own
+  "Files to be touched" and Chapter 3 text updated to record the deviation. **Verified**:
+  `python scripts/run_screenshot_tests.py --details` built `Addictive_Tests` cleanly and all 24
+  existing screenshot baselines pass at 0.00% differing.
+- **Next**: Chapter 4 (migrate the four `resolveColor()` components + `TextLabelDraggableComponent`
+  onto `BaseInteractiveComponent`).
+- **Drift/blockers**: None beyond the `BaseViewportComponent` addition already resolved above.
 
 ---
 
@@ -64,15 +64,23 @@ what's next").
 - `src/Graphics/Components/BaseComponent.h`/`.cpp`
 - `src/Graphics/Components/BaseInteractiveComponent.h`/`.cpp`
 - `src/Graphics/Components/BaseInteractiveSliderComponent.h`/`.cpp`
+- `src/Graphics/Components/BaseViewportComponent.h`/`.cpp` — **not originally scoped**; added during
+  Chapter 3 when `ViewportHorizontalComponent : public BaseComponent` turned out to hit the exact
+  same `juce::Component`-diamond problem `BaseInteractiveSliderComponent` was built to avoid, just via
+  `juce::Viewport` instead of `juce::Slider` (confirmed directly against `juce_Viewport.h:53`; see
+  `docs/lessons.md`). A third standalone sibling base, decided with the developer rather than guessed.
 - `src/Core/Importers/UserSettingsImporter.h`/`.cpp`
 
 **Moved (folder reorganization, `Components/` only — see conventions.md):**
 - → `src/Graphics/Components/General/`: `PanelComponent`, `HeaderComponent`,
-  `TextLabelStaticComponent`, `ViewportHorizontalComponent`
+  `TextLabelStaticComponent`
 - → `src/Graphics/Components/Interactive/`: `ButtonTextComponent`, `ButtonIconComponent`,
   `MenuItemComponent`, `MenuDropdownComponent`, `TextLabelDraggableComponent`
 - → `src/Graphics/Components/InteractiveSlider/`: `BoxSliderVerticalComponent`,
   `BoxSliderHorizontalComponent`
+- → `src/Graphics/Components/Viewport/`: `ViewportHorizontalComponent` — moved here in Chapter 3,
+  not Chapter 2, once `BaseViewportComponent` was decided (originally landed in `General/` per this
+  plan's original Chapter 2 text, which assumed it would end up a plain `BaseComponent` descendant).
 - `src/Core/Settings/UserSettingsManager.h`/`.cpp` → `src/Core/Managers/UserSettingsManager.h`/`.cpp`
   (and trimmed, see Chapter 6)
 
@@ -247,10 +255,22 @@ don't need hover/press-driven color resolution — they're the components confir
 of the interactive family — so they derive from plain `BaseComponent`, gaining only the
 `isResizable()` contract.
 
-- [ ] `PanelComponent : public BaseComponent` (was `public juce::Component`). Override
+**Deviation found during implementation**: `ViewportHorizontalComponent` derives `juce::Viewport`,
+not `juce::Component` directly — and `juce::Viewport : public Component` non-virtually
+(`juce_Viewport.h:53`), so it hits the identical multiple-inheritance diamond `BaseInteractiveSliderComponent`
+was built to avoid for `juce::Slider`. Raised with the developer rather than assumed; resolved by
+adding a third standalone sibling base, `BaseViewportComponent : public juce::Viewport` (own
+`isResizable()` contract, no shared behavior with `BaseComponent`'s other descendants), and giving it
+its own `Components/Viewport/` folder per the folder-mirrors-inheritance convention (a family of one
+still gets its own folder, matching every other branch). `docs/conventions.md` and `docs/structure.md`
+updated to record this as a known branch, not just a one-off exception.
+
+- [x] `PanelComponent : public BaseComponent` (was `public juce::Component`). Override
   `isResizable()` to return `config.isResizable()` (already a field on `PanelConfig`).
-  `OvertoneComponent`'s existing subclass relationship to `PanelComponent` is unaffected.
-- [ ] `HeaderComponent`, `TextLabelStaticComponent`, `ViewportHorizontalComponent` — same pattern,
+  `OvertoneComponent`'s existing subclass relationship to `PanelComponent` is unaffected (confirmed:
+  it derives `PanelComponent` + `juce::AudioProcessorValueTreeState::Listener`, no Component-diamond risk).
+- [x] `HeaderComponent`, `TextLabelStaticComponent` — same pattern (plain `BaseComponent`).
+  `ViewportHorizontalComponent : public BaseViewportComponent` instead (see deviation above), still
   each overriding `isResizable()` from their own already-existing config field.
 
 ---

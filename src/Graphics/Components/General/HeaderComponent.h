@@ -15,6 +15,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/HeaderConfig.h"
 
+#include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 
@@ -22,7 +23,7 @@
 /*
 */
 
-class HeaderComponent  : public juce::Component
+class HeaderComponent  : public BaseComponent
 {
 public:
     explicit HeaderComponent(ConfigKeys::HeaderType key);
@@ -32,6 +33,8 @@ public:
     std::function<void()> onMinimize;
 
     int getHeaderHeight() const;
+
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
     // Floating is owned by the parent PanelComponent and pushed in; the header is
     // not its source of truth, so it is set, not configured. The header's own top
