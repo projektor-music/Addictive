@@ -330,3 +330,86 @@ chapter individually.
   during Chapter 3 (see that chapter's own "genuinely optional stretch scope" note) — if not done
   here, worth revisiting once resizing behavior across the whole top-level header row is looked at
   again.
+
+---
+
+## Independent research findings (AFK session, not yet incorporated — grill on these)
+
+Done solo while the developer was away, by reading the actual source this plan's chapters reference
+rather than re-deriving from memory. Nothing below has been folded into the chapters/decisions above
+yet — flagging for the next grilling pass, since a couple of these change what a chapter's checkboxes
+should actually say.
+
+1. **`TuningComponent::defaultWidth`/`defaultHeight` are not actually unused — correct the plan's own
+   wording.** "What changed during grilling" and Chapter 1 both describe them as "currently unused."
+   Confirmed false: `ScreenshotTestRunner.cpp:175` already reads
+   `TuningComponent::defaultWidth`/`defaultHeight` directly as the render dimensions for
+   `TuningComponent`'s own standalone screenshot-test entry. This is good news, not bad — it confirms
+   200×60 is already the de facto reference size for `TuningComponent`, exactly what Chapter 1 intends
+   to formalize into `TuningConfig`'s new fixed-size fields — the plan text just needs to stop calling
+   them unused.
+
+2. **The screenshot-test harness itself doesn't respect (and structurally can't prove) fixed-size
+   behavior.** `ScreenshotTestRunner::renderEntry()` unconditionally calls
+   `component->setSize(entry.width, entry.height)` after construction, for *every* registered entry —
+   it doesn't consult `isResizable()` and never will unless changed itself. Harmless for
+   `TuningComponent`'s existing entry (its declared dimensions already match), but worth knowing:
+   screenshot regression can't be the thing that proves "I stay fixed regardless of what I'm handed" —
+   that already only lives in `BaseComponentLayoutRowTests.cpp` plus this plan's own manual-check step
+   (Chapter 4). Not a blocker, just a correction to what "verify via screenshot regression" can
+   actually mean for this plan's chapters.
+
+3. **Neither `OvertoneComponent` nor `HarmonicEditor` has any screenshot-test registry entry today**
+   (confirmed: zero matches for either name in `ScreenshotTestRunner.cpp`). This means Chapter 3's
+   actual core deliverable — "`TuningComponent`'s box stays fixed-size inside `OvertoneComponent`'s
+   row instead of scaling with it" — currently has **zero automated visual coverage**, and Chapter 3's
+   own text ("this chapter will change baselines") is wrong: there's no existing baseline to change.
+   `TuningComponent`'s own standalone entry is unaffected by this change (it constructs
+   `TuningComponent` directly, never through `OvertoneComponent`'s layout). **Worth grilling**: should
+   Chapter 3 add a new screenshot-test entry (for `OvertoneComponent`, or at minimum the new
+   `TuningPanelComponent`) so this plan's actual fix gets real automated coverage, instead of relying
+   on manual verification alone for the one thing this whole plan exists to fix visually?
+
+4. **`PanelConfig` has zero size fields today — Chapter 2's "add fixed-size fields to its own new
+   `PanelConfig` entry" undersells the actual change.** Confirmed by reading `PanelConfig.h` in full:
+   unlike `TuningConfig`/`PresetBrowserConfig` (each dedicated to one component type), `PanelConfig` is
+   genuinely shared infrastructure — the exact same C++ class backs `MainPanel`, `TabPanel`,
+   `OscillatorPanel`, `ModulationPanel`, and every other panel in the app, just with different data
+   instances. Adding fixed-size fields to `PanelConfig` itself touches the shared class every existing
+   panel's construction call site uses, not something scoped to just the one new wrapping panel.
+   **Worth grilling**: does `PanelConfig` gain new optional fixed-size fields (every other panel just
+   passes irrelevant defaults), or does the new `TuningPanelComponent` get its fixed dimensions some
+   other way — e.g. hardcoded C++ constants directly on the class, mirroring `TuningComponent.h`'s own
+   current `defaultWidth`/`defaultHeight` pattern, sidestepping `PanelConfig` entirely?
+
+5. **Factual correction to Chapter 2**: it cites "matching `OvertoneComponent`'s own `TabPanel`-style
+   headerless config precedent" — this is wrong. `OvertoneComponent` is constructed with
+   `ConfigKeys::OscillatorPanel` (confirmed in `ConfigFactory.cpp`), which pairs with `OscillatorHeader`
+   (has a header) and `resizable = true` — `OvertoneComponent` itself is neither headerless nor fixed.
+   The headerless `TabPanel` config is a sibling, unrelated panel type (used for the four tab-content
+   panels + the settings panel directly in `PluginEditor.cpp`), not anything `OvertoneComponent` uses.
+   The new wrapping panel being headerless is still correct — it just needs the right citation (the
+   `TabPanel` config entry itself, or the general `headerKey: std::nullopt` mechanism `PanelConfig`
+   already supports), not a false attribution to `OvertoneComponent`.
+
+6. **`TODO.txt` (a primary source, checked directly rather than only via the architecture snapshot's
+   inference of it) uses more specific language than "`minimizeDirection`."** Line 15:
+   *"minimizeToBottom on panelComponent (true for modulationPanel)"* — a boolean flag, not a general
+   direction enum. The architecture snapshot's "`minimizeDirection`" wording is that document's own
+   generalization, not `TODO.txt`'s actual phrasing. Doesn't change anything for *this* plan (still
+   entirely deferred), but the Known Issues entry above should probably cite `TODO.txt`'s precise
+   wording directly, so whichever future plan picks this up starts from the primary source's language
+   rather than a paraphrase of a paraphrase.
+
+7. **An unrelated loose end on the same component this plan migrates, worth a footnote, not a scope
+   change**: `TODO.txt` line 17 — *"attach tuningComponent parameters to the actual overtoneEngine"* —
+   a separate, already-known outstanding item (`TuningComponent`'s parameters aren't fully wired to a
+   real overtone engine yet). Pure DSP/parameter-wiring, not layout — this plan doesn't touch it, but
+   worth knowing it exists on the same class before poking around inside `TuningComponent` for Chapter 1.
+
+8. **`docs/glossary.md`'s existing "Unit" definition already agrees with the no-`BaseUnit` decision,
+   no correction needed.** It defines a Unit as built "by composing several `Graphics/Components/`
+   widgets into one named UI section, rather than being a primitive itself" — consistent with this
+   plan leaving `TuningComponent`/`PresetBrowserComponent`'s own internal composition untouched.
+   Checked to make sure "no `BaseUnit`" wasn't quietly contradicting already-defined project
+   vocabulary — it isn't.
