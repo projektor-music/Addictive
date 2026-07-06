@@ -12,7 +12,6 @@
 #include "MenuItemComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
-#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -26,30 +25,6 @@ MenuItemComponent::MenuItemComponent(ConfigKeys::MenuItemType key, const juce::S
 MenuItemComponent::~MenuItemComponent()
 {
 }
-
-juce::Colour MenuItemComponent::resolveColor(ConfigKeys::StateColorType key) const
-{
-    const auto& stateColors = ConfigFactory::getInstance().getStateColorConfig(key);
-    switch (currentState())
-    {
-        case State::Select: return ColorManager::getInstance().get(stateColors.getSelect());
-        case State::Hover:  return ColorManager::getInstance().get(stateColors.getHover());
-        default:            return ColorManager::getInstance().get(stateColors.getBase());
-    }
-}
-
-void MenuItemComponent::mouseDown(const juce::MouseEvent& event) { pressed = true; repaint(); }
-
-void MenuItemComponent::mouseUp(const juce::MouseEvent& event)
-{
-    pressed = false;
-    if (onClick)
-        onClick();
-    repaint();
-}
-
-void MenuItemComponent::mouseEnter(const juce::MouseEvent& event) { hovering = true; repaint(); }
-void MenuItemComponent::mouseExit(const juce::MouseEvent& event)  { hovering = false; repaint(); }
 
 void MenuItemComponent::paint (juce::Graphics& g)
 {

@@ -12,7 +12,6 @@
 #include "ButtonIconComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
-#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -26,30 +25,6 @@ ButtonIconComponent::ButtonIconComponent(ConfigKeys::ButtonIconType key, const j
 ButtonIconComponent::~ButtonIconComponent()
 {
 }
-
-juce::Colour ButtonIconComponent::resolveColor(ConfigKeys::StateColorType key) const
-{
-    const auto& stateColors = ConfigFactory::getInstance().getStateColorConfig(key);
-    switch (currentState())
-    {
-        case State::Select: return ColorManager::getInstance().get(stateColors.getSelect());
-        case State::Hover:  return ColorManager::getInstance().get(stateColors.getHover());
-        default:            return ColorManager::getInstance().get(stateColors.getBase());
-    }
-}
-
-void ButtonIconComponent::mouseDown(const juce::MouseEvent& event) { pressed = true; repaint(); }
-
-void ButtonIconComponent::mouseUp(const juce::MouseEvent& event)
-{
-    pressed = false;
-    if (onClick)
-        onClick();
-    repaint();
-}
-
-void ButtonIconComponent::mouseEnter(const juce::MouseEvent& event) { hovering = true; repaint(); }
-void ButtonIconComponent::mouseExit(const juce::MouseEvent& event)  { hovering = false; repaint(); }
 
 void ButtonIconComponent::paint (juce::Graphics& g)
 {

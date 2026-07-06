@@ -12,7 +12,6 @@
 #include "ButtonTextComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
-#include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
@@ -26,30 +25,6 @@ ButtonTextComponent::ButtonTextComponent(ConfigKeys::ButtonTextType key, const s
 ButtonTextComponent::~ButtonTextComponent()
 {
 }
-
-juce::Colour ButtonTextComponent::resolveColor(ConfigKeys::StateColorType key) const
-{
-    const auto& stateColors = ConfigFactory::getInstance().getStateColorConfig(key);
-    switch (currentState())
-    {
-        case State::Select: return ColorManager::getInstance().get(stateColors.getSelect());
-        case State::Hover:  return ColorManager::getInstance().get(stateColors.getHover());
-        default:            return ColorManager::getInstance().get(stateColors.getBase());
-    }
-}
-
-void ButtonTextComponent::mouseDown(const juce::MouseEvent& event) { pressed = true; repaint(); }
-
-void ButtonTextComponent::mouseUp(const juce::MouseEvent& event)
-{
-    pressed = false;
-    if (onClick)
-        onClick();
-    repaint();
-}
-
-void ButtonTextComponent::mouseEnter(const juce::MouseEvent& event) { hovering = true; repaint(); }
-void ButtonTextComponent::mouseExit(const juce::MouseEvent& event)  { hovering = false; repaint(); }
 
 void ButtonTextComponent::paint (juce::Graphics& g)
 {

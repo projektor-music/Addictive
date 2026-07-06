@@ -114,6 +114,8 @@ MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, s
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
 
+    onClick = [this] { toggle(); };
+
     list = std::make_unique<ListHolder>(config);
     list->rebuildRows(this->items, [this](int index) { selectItem(index); });
 }
@@ -188,29 +190,6 @@ void MenuDropdownComponent::updateListBounds()
     juce::Rectangle<int> localListArea(0, getHeight(), getWidth(), list->getPreferredHeight());
     list->setBounds(top->getLocalArea(this, localListArea));
 }
-
-juce::Colour MenuDropdownComponent::resolveColor(ConfigKeys::StateColorType key) const
-{
-    const auto& stateColors = ConfigFactory::getInstance().getStateColorConfig(key);
-    switch (currentState())
-    {
-        case State::Select: return ColorManager::getInstance().get(stateColors.getSelect());
-        case State::Hover:  return ColorManager::getInstance().get(stateColors.getHover());
-        default:            return ColorManager::getInstance().get(stateColors.getBase());
-    }
-}
-
-void MenuDropdownComponent::mouseDown(const juce::MouseEvent& event) { pressed = true; repaint(); }
-
-void MenuDropdownComponent::mouseUp(const juce::MouseEvent& event)
-{
-    pressed = false;
-    toggle();
-    repaint();
-}
-
-void MenuDropdownComponent::mouseEnter(const juce::MouseEvent& event) { hovering = true; repaint(); }
-void MenuDropdownComponent::mouseExit(const juce::MouseEvent& event)  { hovering = false; repaint(); }
 
 void MenuDropdownComponent::paint(juce::Graphics& g)
 {

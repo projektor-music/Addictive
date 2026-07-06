@@ -17,13 +17,14 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/MenuDropdownConfig.h"
 
+#include "Graphics/Components/BaseInteractiveComponent.h"
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
 
 //==============================================================================
 /*
 */
 
-class MenuDropdownComponent  : public juce::Component
+class MenuDropdownComponent  : public BaseInteractiveComponent
 {
 public:
     // items is per-instance content (e.g. placeholder preset names); initialSelectedIndex
@@ -43,10 +44,7 @@ public:
     void open();
     void close();
 
-    void mouseDown(const juce::MouseEvent& event) override;
-    void mouseUp(const juce::MouseEvent& event) override;
-    void mouseEnter(const juce::MouseEvent& event) override;
-    void mouseExit(const juce::MouseEvent& event) override;
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -105,13 +103,6 @@ private:
     std::vector<juce::String> items;
     int selectedIndex;
     bool opened = false;
-
-    bool hovering = false;
-    bool pressed = false;
-
-    enum class State { Base, Hover, Select };
-    [[nodiscard]] State currentState() const { return pressed ? State::Select : (hovering ? State::Hover : State::Base); }
-    [[nodiscard]] juce::Colour resolveColor(ConfigKeys::StateColorType key) const;
 
     std::unique_ptr<ListHolder> list;
     OutsideClickWatcher outsideClickWatcher;

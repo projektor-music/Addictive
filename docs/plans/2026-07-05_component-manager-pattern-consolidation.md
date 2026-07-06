@@ -41,20 +41,27 @@ here for convenience — don't treat this plan as the source of truth for them, 
 this plan's scope — remaining open items are explicitly named future work (see "Known issues /
 what's next").
 
-- **Last completed**: Chapter 3 (2026-07-06) — `PanelComponent` and `HeaderComponent` now derive
-  `BaseComponent`; `TextLabelStaticComponent` too. `ViewportHorizontalComponent` needed a new
-  standalone sibling base instead (`BaseViewportComponent : public juce::Viewport`) — raised with the
-  developer mid-implementation once it was confirmed `juce::Viewport` has the same non-virtual
-  `Component` diamond that `juce::Slider` has (`juce_Viewport.h:53`); resolved the same way Chapter 1
-  resolved it for sliders. `ViewportHorizontalComponent` moved from `Components/General/` to its own
-  `Components/Viewport/` folder to keep the folder-mirrors-inheritance convention accurate.
-  `docs/conventions.md`, `docs/structure.md`, and `docs/lessons.md` all updated; this plan's own
-  "Files to be touched" and Chapter 3 text updated to record the deviation. **Verified**:
-  `python scripts/run_screenshot_tests.py --details` built `Addictive_Tests` cleanly and all 24
-  existing screenshot baselines pass at 0.00% differing.
-- **Next**: Chapter 4 (migrate the four `resolveColor()` components + `TextLabelDraggableComponent`
-  onto `BaseInteractiveComponent`).
-- **Drift/blockers**: None beyond the `BaseViewportComponent` addition already resolved above.
+- **Last completed**: Chapter 4 (2026-07-06) — `ButtonTextComponent`, `ButtonIconComponent`,
+  `MenuItemComponent`, `MenuDropdownComponent` all now derive `BaseInteractiveComponent`; each
+  deleted its own duplicated `resolveColor()`/`currentState()`/`State` enum/`hovering`/`pressed`/
+  `onClick`/four mouse overrides. `MenuDropdownComponent` wires `onClick = [this]{ toggle(); };` in
+  its constructor instead of overriding `mouseUp`.
+  A grilling session first resolved `TextLabelDraggableComponent`'s open design question (see the
+  session notes folded into Chapter 4's text above): it derives `BaseInteractiveComponent` but
+  leaves `mouseDown`/`mouseUp`/`mouseEnter`/`mouseExit` untouched (inherited `final`), doing the
+  entire drag gesture through a rewritten `mouseDrag` (reading `e.getMouseDownPosition()`, a local
+  `dragging` bool for lazy gesture-start capture, `enableUnboundedMouseMovement`, and
+  `ModifierKeys::getCurrentModifiersRealtime().isCtrlDown()` for Ctrl fine-adjustment) plus
+  `mouseDoubleClick`; the constructor wires the inherited `onClick` (fired by the base's final
+  `mouseUp`) as the "gesture ended" hook calling `parameter.endChangeGesture()`. The Select-state
+  color mapping needed no new code — the base's own `pressed` tracking already spans the exact
+  drag duration. Hit one compile error along the way (ctor-parameter/member-field shadowing on
+  `parameter` inside a `[this]` lambda — fixed with an explicit `this->parameter`) and one new
+  `C4244` warning (int→float narrowing on the `dy` calculation — fixed with an explicit cast).
+  **Verified**: `python scripts/run_screenshot_tests.py --details` built `Addictive_Tests` cleanly
+  with no new warnings and all 24 existing screenshot baselines pass at 0.00% differing.
+- **Next**: Chapter 5 (migrate the box sliders onto `BaseInteractiveSliderComponent`).
+- **Drift/blockers**: None.
 
 ---
 
@@ -282,35 +289,48 @@ as a side effect, gives `TextLabelDraggableComponent` the hover feedback
 `future-architecture-snapshot.md` already flagged as "a planned addition, not a deliberate
 omission."
 
-- [ ] `ButtonTextComponent`, `ButtonIconComponent`, `MenuItemComponent` : public
+- [x] `ButtonTextComponent`, `ButtonIconComponent`, `MenuItemComponent` : public
   `BaseInteractiveComponent` (was `public juce::Component`). Delete each one's own `resolveColor()`,
   `currentState()`, private `State` enum, `hovering`/`pressed` fields, `onClick` member, and all four
   mouse-event overrides — all now inherited. Constructors keep assigning `onClick` externally exactly
   as callers do today (the member itself just now lives one class up).
-- [ ] `MenuDropdownComponent` — same, **plus**: replace its `mouseUp` override (which called
+- [x] `MenuDropdownComponent` — same, **plus**: replace its `mouseUp` override (which called
   `toggle()`) with wiring `onClick = [this]{ toggle(); };` in the constructor instead, so it also
   drops its own mouse-event overrides entirely.
-- [ ] `TextLabelDraggableComponent : public BaseInteractiveComponent` (was `public juce::Component`).
-  This one needs care since it isn't a pure click widget — it still needs its own `mouseDown`/
-  `mouseDrag`/`mouseUp`/`mouseDoubleClick` for the drag gesture itself, so it can't use the fully
-  `final` base handlers as-is (see the note in Chapter 1 — decide during implementation whether
-  `BaseInteractiveComponent`'s handlers need to stop being `final` to accommodate this, or whether
-  `TextLabelDraggableComponent` tracks its own `pressed`-equivalent locally and calls `resolveColor()`
-  directly without going through the base's `mouseDown`/`mouseUp` at all; the latter is simpler and
-  keeps `BaseInteractiveComponent`'s handlers `final` for its four actually-simple descendants).
-  While rewriting this component's interaction handling anyway, fold in the two related fixes
-  already flagged for it:
-  - Map "actively being dragged" onto `pressed` → `Select` (per the grilling decision — reuse the
-    existing vocabulary, no new `StateColorConfig::State` value).
-  - Call `event.source.enableUnboundedMouseMovement(true)` in `mouseDown` (disable in `mouseUp`) —
-    fixes the confirmed, reachable bug where a full-range drag needs 2,000px of physical mouse travel
-    (B.4).
-  - Read `ModifierKeys::getCurrentModifiersRealtime().isCtrlDown()` in `mouseDrag` for finer
-    sensitivity, matching the box sliders' existing Ctrl-quarter-speed convention (a confirmed gap
-    against `conventions.md`'s modifier-key rule, not a deliberate exception).
+- [x] `TextLabelDraggableComponent : public BaseInteractiveComponent` (was `public juce::Component`).
+
+  **Resolved by grilling session (2026-07-06)**, replacing the "decide during implementation" note
+  this bullet originally carried: `mouseDown`/`mouseUp`/`mouseEnter`/`mouseExit` stay untouched —
+  this component does **not** override any of them, leaving `BaseInteractiveComponent`'s `final`
+  versions to run as inherited (matching that class's own doc comment, which already described this
+  design: "tracks its own dragging state separately rather than overriding these"). Concretely:
+  - Drop the `dragStartY` member entirely. `mouseDrag` reads `e.getMouseDownPosition().y` instead
+    (confirmed to exist at `juce_MouseEvent.h:220`) — no `mouseDown` override needed to capture it.
+  - Add a local `bool dragging = false;` member. `mouseDrag`'s first call in a fresh gesture
+    (`if (!dragging)`) captures `dragStartValue = parameter.getValue()` and calls
+    `parameter.beginChangeGesture()`, then sets `dragging = true`. Every subsequent call in the same
+    gesture just does the value-update math.
+  - Wire `onClick = [this]{ parameter.endChangeGesture(); dragging = false; };` in the constructor —
+    reusing the base's final `mouseUp` (which calls `onClick` unconditionally) as the "gesture ended"
+    hook, the same trick this chapter already uses for `MenuDropdownComponent::toggle()`.
+  - `mouseDoubleClick` is untouched by the base either way, so it keeps overriding it directly
+    (reset-to-default logic unchanged).
+  - **The Select-state mapping needs no new code.** The base's private `pressed` is already `true`
+    for the entire mouseDown→mouseUp span — exactly the drag duration — since its final `mouseDown`/
+    `mouseUp` still run automatically. This satisfies "map actively-dragged onto `Select`" for free.
+  - Fold in, in the same rewritten `mouseDrag`: call `event.source.enableUnboundedMouseMovement(true)`
+    on the first-call branch (disable it inside the `onClick` end-of-gesture callback) — fixes the
+    confirmed, reachable bug where a full-range drag needs 2,000px of physical mouse travel (B.4) —
+    and read `ModifierKeys::getCurrentModifiersRealtime().isCtrlDown()` for finer sensitivity,
+    matching the box sliders' existing Ctrl-quarter-speed convention (a confirmed gap against
+    `conventions.md`'s modifier-key rule, not a deliberate exception).
   - Its `paint()` switches from manually calling `ColorManager::getInstance().get(background.getBase())`
     etc. to `resolveColor(config.getBackgroundKey())` etc., so it actually benefits from hover/select
     if a config ever populates those roles (falls back to base exactly as today if not).
+  - No edit needed to `BaseInteractiveComponent.h`'s doc comment — confirmed it already describes
+    this design accurately. All of the above, plus the `ButtonText`/`ButtonIcon`/`MenuItem`/
+    `MenuDropdown` migrations above, land in **one commit** (agreed during grilling — the bug fixes
+    ride on the same rewritten `mouseDrag` body the base-class swap itself has to touch anyway).
 
 ---
 

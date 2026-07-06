@@ -12,16 +12,17 @@
 
 #include <JuceHeader.h>
 #include "Core/Managers/FontManager.h"
-#include "Core/Managers/ColorManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/ButtonIconConfig.h"
+
+#include "Graphics/Components/BaseInteractiveComponent.h"
 
 //==============================================================================
 /*
 */
 
-class ButtonIconComponent  : public juce::Component
+class ButtonIconComponent  : public BaseInteractiveComponent
 {
 public:
     // icon is a single glyph from the FontManager::Icon (Phosphor) typeface's private-use-area
@@ -30,12 +31,7 @@ public:
     ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon);
     ~ButtonIconComponent() override;
 
-    std::function<void()> onClick;
-
-    void mouseDown(const juce::MouseEvent& event) override;
-    void mouseUp(const juce::MouseEvent& event) override;
-    void mouseEnter(const juce::MouseEvent& event) override;
-    void mouseExit(const juce::MouseEvent& event) override;
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -43,13 +39,6 @@ public:
 private:
     const ButtonIconConfig& config;
     juce::String icon;
-
-    bool hovering = false;
-    bool pressed = false;
-
-    enum class State { Base, Hover, Select };
-    [[nodiscard]] State currentState() const { return pressed ? State::Select : (hovering ? State::Hover : State::Base); }
-    [[nodiscard]] juce::Colour resolveColor(ConfigKeys::StateColorType key) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ButtonIconComponent)
 };
