@@ -15,7 +15,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/HeaderConfig.h"
 
-#include "Graphics/Components/ButtonTextComponent.h"
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 
 //==============================================================================

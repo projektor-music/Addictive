@@ -13,8 +13,8 @@
 
 
 
-#include "Graphics/Components/ButtonTextComponent.h"
-#include "Graphics/Components/PanelComponent.h"
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Core/Util/Constants.h"

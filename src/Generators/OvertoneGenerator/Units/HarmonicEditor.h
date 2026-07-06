@@ -19,8 +19,8 @@
 
 #include "Core/Util/Constants.h"
 
-#include "Graphics/Components/PanelComponent.h"
-#include "Graphics/Components/ViewportHorizontalComponent.h"
+#include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/General/ViewportHorizontalComponent.h"
 
 //==============================================================================
 /*

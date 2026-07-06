@@ -41,18 +41,19 @@ here for convenience — don't treat this plan as the source of truth for them, 
 this plan's scope — remaining open items are explicitly named future work (see "Known issues /
 what's next").
 
-- **Last completed**: Chapter 1 (2026-07-05) — created `BaseComponent`, `BaseInteractiveComponent`,
-  `BaseInteractiveSliderComponent` (`src/Graphics/Components/`), and added
-  `StateColorConfig::getColor(std::optional<State>)`. **Verified**: `python scripts/run_screenshot_tests.py`
-  built `Addictive_Tests` cleanly (all three new files compiled with zero errors) and all 24
-  existing screenshot baselines pass at 0.00% differing — zero visual regressions, as expected
-  since nothing yet derives from the new classes. (An initial build attempt via CLion's
-  `cmake-build-debug-visual-studio` configuration hit an unrelated stale-build-directory linker
-  error on `ScreenshotTestRunner`/`NullTestRunner` — pre-existing, matching `docs/lessons.md`'s D.3
-  entry, not caused by this chapter; resolved by building through the dedicated, always-reconfigured
-  path instead.)
-- **Next**: Chapter 2 (folder reorganization: `Components/General/`, `Interactive/`,
-  `InteractiveSlider/`), then Chapters 3–5 (the actual migrations).
+- **Last completed**: Chapter 2 (2026-07-06) — moved the 11 concrete components into
+  `Components/General/`, `Components/Interactive/`, `Components/InteractiveSlider/` via `git mv`
+  (base classes stay flat at `Components/` root, per the folder-mirrors-inheritance convention),
+  and fixed every affected `#include` path — both cross-references among the moved files
+  (`PanelComponent.h`→`HeaderComponent.h`/`ButtonTextComponent.h`, `HeaderComponent.h`→
+  `ButtonTextComponent.h`, `MenuDropdownComponent.h`→`MenuItemComponent.h`) and external callers
+  (`PluginEditor.h`, `ScreenshotTestRunner.cpp`, `OvertoneComponent.h`, `PresetBrowserComponent.h`,
+  `TuningComponent.h`, `HarmonicEditor.h`/`.cpp`). Each moved `.cpp`'s own same-directory include of
+  its `.h` (e.g. `#include "PanelComponent.h"`) needed no change. `docs/structure.md` updated to
+  match. **Verified**: `python scripts/run_screenshot_tests.py --details` built `Addictive_Tests`
+  cleanly and all 24 existing screenshot baselines pass at 0.00% differing — zero visual
+  regressions, as expected for a pure file-move.
+- **Next**: Chapter 3 (migrate `PanelComponent` and its `General/` siblings onto `BaseComponent`).
 - **Drift/blockers**: None.
 
 ---
@@ -229,10 +230,10 @@ recorded in `conventions.md`). Do this **before** Chapters 3–5 touch each file
 base-class-swap diffs land on files already at their final path rather than being tangled with a
 simultaneous move.
 
-- [ ] Create `src/Graphics/Components/General/`, `Interactive/`, `InteractiveSlider/`.
-- [ ] Move the 11 files listed in "Files to be touched" into their matching subfolder (`git mv`, so
+- [x] Create `src/Graphics/Components/General/`, `Interactive/`, `InteractiveSlider/`.
+- [x] Move the 11 files listed in "Files to be touched" into their matching subfolder (`git mv`, so
   history follows).
-- [ ] Sweep every `#include "Graphics/Components/<Name>.h"` across `src/` and update to the new
+- [x] Sweep every `#include "Graphics/Components/<Name>.h"` across `src/` and update to the new
   subfolder path. Do this file-by-file rather than a blind find/replace — a few of these files
   `#include` each other (e.g. `PanelComponent.h` includes `ButtonTextComponent.h` and
   `HeaderComponent.h`, which will now cross the `General/`→`Interactive/` folder boundary).

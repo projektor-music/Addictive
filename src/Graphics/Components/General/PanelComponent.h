@@ -16,8 +16,8 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/PanelConfig.h"
 
-#include "Graphics/Components/ButtonTextComponent.h"
-#include "Graphics/Components/HeaderComponent.h"
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/General/HeaderComponent.h"
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"

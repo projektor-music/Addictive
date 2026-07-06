@@ -16,9 +16,9 @@
 
 #include "Graphics/Units/TuningComponent.h"
 
-#include "Graphics/Components/ViewportHorizontalComponent.h"
-#include "Graphics/Components/PanelComponent.h"
-#include "Graphics/Components/TextLabelDraggableComponent.h"
+#include "Graphics/Components/General/ViewportHorizontalComponent.h"
+#include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterRegistry.h"

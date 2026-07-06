@@ -17,8 +17,8 @@
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
-#include "Graphics/Components/TextLabelDraggableComponent.h"
-#include "Graphics/Components/TextLabelStaticComponent.h"
+#include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
+#include "Graphics/Components/General/TextLabelStaticComponent.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Units/TuningConfig.h"

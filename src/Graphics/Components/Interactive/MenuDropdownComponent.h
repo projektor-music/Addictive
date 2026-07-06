@@ -17,7 +17,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/MenuDropdownConfig.h"
 
-#include "Graphics/Components/MenuItemComponent.h"
+#include "Graphics/Components/Interactive/MenuItemComponent.h"
 
 //==============================================================================
 /*

@@ -89,21 +89,24 @@ Addictive/
 │   │           └── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase
 │   │
 │   ├── Graphics/
-│   │   ├── Components/                  # Reusable low-level UI building blocks (named primary-function-first, alphabetical)
+│   │   ├── Components/                  # Reusable low-level UI building blocks. Base classes live at this root; concrete components sit in a subfolder mirroring the base-class hierarchy (folder-mirrors-inheritance convention)
 │   │   │   ├── BaseComponent            # Universal root of every Components/ widget; isResizable() query, no other behavior yet (keyboard-focus/accessibility deferred)
 │   │   │   ├── BaseInteractiveComponent # : BaseComponent. Shared hover/press tracking, onClick, resolveColor() for the "interactive" family (buttons, menu items/dropdown, drag labels)
 │   │   │   ├── BaseInteractiveSliderComponent # : juce::Slider (standalone sibling of BaseInteractiveComponent -- can't share one branch, see docs/lessons.md). Same family, for Slider-dependent widgets (the box sliders)
-│   │   │   ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
-│   │   │   ├── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
-│   │   │   ├── ButtonIconComponent      # Clickable icon-glyph button (FontManager::Icon); same colour-state model as ButtonTextComponent
-│   │   │   ├── ButtonTextComponent      # Clickable text-label button with hover/click colour states and an onClick callback
-│   │   │   ├── HeaderComponent          # Panel header strip: title, decorative bars, optional close/minimize buttons and preset browser
-│   │   │   ├── MenuDropdownComponent    # Click-to-open trigger showing selected text; opens a reparented MenuItemComponent list on click, closes on outside click or selection
-│   │   │   ├── MenuItemComponent        # One row in an opened MenuDropdownComponent's list; hover/clicked colour states, label + index are ctor args
-│   │   │   ├── PanelComponent           # General-purpose container; optionally hosts a HeaderComponent as its top strip
-│   │   │   ├── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
-│   │   │   ├── TextLabelStaticComponent # Non-interactive text label (e.g. field descriptors); text is a ctor arg
-│   │   │   └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
+│   │   │   ├── General/                 # : BaseComponent directly -- no hover/press interaction state
+│   │   │   │   ├── HeaderComponent      # Panel header strip: title, decorative bars, optional close/minimize buttons and preset browser
+│   │   │   │   ├── PanelComponent       # General-purpose container; optionally hosts a HeaderComponent as its top strip
+│   │   │   │   ├── TextLabelStaticComponent # Non-interactive text label (e.g. field descriptors); text is a ctor arg
+│   │   │   │   └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
+│   │   │   ├── Interactive/             # : BaseInteractiveComponent
+│   │   │   │   ├── ButtonIconComponent  # Clickable icon-glyph button (FontManager::Icon); same colour-state model as ButtonTextComponent
+│   │   │   │   ├── ButtonTextComponent  # Clickable text-label button with hover/click colour states and an onClick callback
+│   │   │   │   ├── MenuDropdownComponent # Click-to-open trigger showing selected text; opens a reparented MenuItemComponent list on click, closes on outside click or selection
+│   │   │   │   ├── MenuItemComponent    # One row in an opened MenuDropdownComponent's list; hover/clicked colour states, label + index are ctor args
+│   │   │   │   └── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
+│   │   │   └── InteractiveSlider/       # : BaseInteractiveSliderComponent
+│   │   │       ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
+│   │   │       └── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
 │   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
 │   │   │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys, plus the cross-cutting StateColorType enum; configs hold child keys, breaking the ConfigFactory cycle
 │   │   │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root

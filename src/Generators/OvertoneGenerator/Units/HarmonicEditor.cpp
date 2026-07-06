@@ -12,8 +12,8 @@
 #include "HarmonicEditor.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
-#include "Graphics/Components/BoxSliderVerticalComponent.h"
-#include "Graphics/Components/BoxSliderHorizontalComponent.h"
+#include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
+#include "Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h"
 
 //==============================================================================
 
