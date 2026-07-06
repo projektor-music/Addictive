@@ -65,18 +65,19 @@ Addictive/
 │   │
 │   ├── Core/                            # Non-graphical engine code
 │   │   ├── Importers/
-│   │   │   └── GraphicsImporter         # Parses skin JSON and populates ColorManager
+│   │   │   ├── GraphicsImporter         # Parses skin JSON and populates ColorManager
+│   │   │   └── UserSettingsImporter     # Parses UserSettings JSON, pushes values onto UserSettingsManager via its per-field setters
 │   │   ├── Managers/                    # Singletons accessed via getInstance()
 │   │   │   ├── ColorManager             # Maps ColorManager::Type → juce::Colour; values set by GraphicsImporter
-│   │   │   └── FontManager              # Maps FontManager::Type → juce::Font; loads .otf from BinaryData (incl. FontManager::Icon → Icon.otf)
+│   │   │   ├── FontManager              # Maps FontManager::Type → juce::Font; loads .otf from BinaryData (incl. FontManager::Icon → Icon.otf)
+│   │   │   └── UserSettingsManager      # Singleton owning one UserSettings; vends + stores only, never parses a file itself (that's UserSettingsImporter's job); one setter per UserSettings field
 │   │   ├── Parameters/
 │   │   │   ├── ParameterConfigs.h       # Compile-time string IDs and defaults for all APVTS parameters
 │   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters
 │   │   ├── Serialization/
 │   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for an APVTS's state
 │   │   ├── Settings/
-│   │   │   ├── UserSettings.h           # Small struct of user-scoped preferences (e.g. oversamplingFactor); not preset content
-│   │   │   └── UserSettingsManager      # Singleton owning one UserSettings; load(file) takes its path as a parameter rather than hardcoding one
+│   │   │   └── UserSettings.h           # Small struct of user-scoped preferences (e.g. oversamplingFactor); not preset content
 │   │   └── Util/
 │   │       ├── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
 │   │       └── Cordic                   # CORDIC algorithm for fast fixed-point trigonometric approximation
@@ -149,7 +150,7 @@ Addictive/
 └── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)
     ├── bin/                              # Addictive_Tests.exe build output (RUNTIME_OUTPUT_DIRECTORY, gitignored; lands flat or under a <Config>/ subfolder depending on the build dir's generator -- see docs/lessons.md)
     ├── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile); init_overtone.xml is a default-state OvertoneGenerator preset
-    ├── settings/                         # JSON UserSettings fixtures (UserSettingsManager::load); default.json (1x) and high_oversampling.json (8x)
+    ├── settings/                         # JSON UserSettings fixtures (UserSettingsImporter::load); default.json (1x) and high_oversampling.json (8x)
     ├── screenshots/                      # Idle-state baseline PNGs, one folder per component type: <ComponentType>/<KeyName>_idle.png
     └── audio/                            # Null-test-case JSON files (e.g. overtone_tests.json) plus baselines/ -- 32-bit float WAVs, one per case, referenced by each case's "baseline" field
 ```

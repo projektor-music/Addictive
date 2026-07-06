@@ -1,6 +1,7 @@
 #include <JuceHeader.h>
 
-#include "Core/Settings/UserSettingsManager.h"
+#include "Core/Importers/UserSettingsImporter.h"
+#include "Core/Managers/UserSettingsManager.h"
 
 //==============================================================================
 
@@ -17,7 +18,7 @@ public:
                                           .getChildFile("UserSettingsManagerTests_missing.json");
             missingFile.deleteFile();
 
-            expect(!UserSettingsManager::getInstance().load(missingFile), "load() should report failure for a missing file");
+            expect(!UserSettingsImporter::load(missingFile), "load() should report failure for a missing file");
             expectEquals(UserSettingsManager::getInstance().getSettings().oversamplingFactor, 1,
                          "oversamplingFactor should stay at its default when the file is missing");
         }
@@ -27,7 +28,7 @@ public:
             const auto file = juce::File::createTempFile(".json");
             file.replaceWithText("{ \"oversamplingFactor\": 4 }");
 
-            expect(UserSettingsManager::getInstance().load(file), "load() should report success for a valid file");
+            expect(UserSettingsImporter::load(file), "load() should report success for a valid file");
             expectEquals(UserSettingsManager::getInstance().getSettings().oversamplingFactor, 4);
 
             file.deleteFile();
@@ -35,7 +36,7 @@ public:
             // Restore the default so this singleton's state doesn't leak into later tests.
             const auto resetFile = juce::File::createTempFile(".json");
             resetFile.replaceWithText("{ \"oversamplingFactor\": 1 }");
-            UserSettingsManager::getInstance().load(resetFile);
+            UserSettingsImporter::load(resetFile);
             resetFile.deleteFile();
         }
     }

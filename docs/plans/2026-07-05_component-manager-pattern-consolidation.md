@@ -41,21 +41,25 @@ here for convenience — don't treat this plan as the source of truth for them, 
 this plan's scope — remaining open items are explicitly named future work (see "Known issues /
 what's next").
 
-- **Last completed**: Chapter 6 (2026-07-06) — the space-distribution mechanism, resolved by a
-  design discussion before any code was written (see Chapter 6's own text above for the full
-  reasoning). `BaseComponent` gained `getFixedWidth()`/`getFixedHeight()` (default: memoize
-  creation-time size) and `layoutRow()` (a `virtual` method wrapping `juce::FlexBox` — resizable
-  children get even `flexGrow`/`flexShrink`, non-resizable children freeze on both axes, centered on
-  the cross axis). No production component consumes it yet (confirmed no genuine mixed
-  resizable/fixed sibling-row case exists in the codebase today) — proven instead by a new unit
-  test, `BaseComponentLayoutRowTests.cpp`, against the exact 3-panel scenario from the design
-  discussion. `docs/conventions.md` and `docs/structure.md` updated.
+- **Last completed**: Chapter 7 (2026-07-06) — **this was the plan's last chapter; the plan is now
+  closed.** Created `UserSettingsImporter` (`src/Core/Importers/`), trimmed `UserSettingsManager`
+  (moved to `src/Core/Managers/`) down to `getInstance()`/`getSettings()`/one setter per field, and
+  updated both call sites (`UserSettingsManagerTests.cpp`, `NullTestRunner.cpp`) to call
+  `UserSettingsImporter::load(file)` instead of a `load()` method on the Manager.
+  **Developer overrode this chapter's original design** before implementation: per-field setters
+  (`setOversamplingFactor(int)`, matching `ColorManager::set()`'s shape) instead of the plan's
+  original single `setSettings(const UserSettings&)` call — `UserSettings` is expected to grow, and
+  a uniform setter-per-field design was preferred for future expandability over what the original
+  plan judged locally simplest. See Chapter 7's own text above for the full reasoning.
   **Verified**: `python scripts/run_screenshot_tests.py --details` built cleanly, all 24 screenshot
-  baselines pass at 0.00% differing; `Addictive_Tests.exe unittest --filter "BaseComponent::layoutRow"`
-  passes; full `unittest` run confirms no new failures (pre-existing, already-documented
-  `CordicTests` failures are unrelated to this work).
-- **Next**: Chapter 7 (`UserSettingsManager`/`UserSettingsImporter` split) — the last chapter of
-  this plan.
+  baselines pass; `Addictive_Tests.exe unittest --filter "UserSettingsManager"` passes;
+  `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` passes both cases
+  (including the 8x-oversampling one, confirming the settings-loading path works end-to-end through
+  the new Importer); full `unittest` run confirms no new failures beyond the pre-existing,
+  already-documented `CordicTests` sign bug.
+- **Next**: None — this plan is complete. See "Known issues / what's next" below for what carries
+  into the next plan (the `layoutRow()` production-consumer gap, `Units`/`BaseUnit` migration,
+  keyboard-focus/accessibility, and the other flagged items).
 - **Drift/blockers**: None.
 
 ---
@@ -425,28 +429,37 @@ attempt it this sprint, but it's explicitly allowed to land partial — whatever
 
 ## 7. `UserSettingsManager` / `UserSettingsImporter` split
 
-- [ ] Create `src/Core/Importers/UserSettingsImporter.h`/`.cpp` — static method(s) only, mirroring
+**Overridden by the developer (2026-07-06), replacing this chapter's original per-field-vs-single-call
+choice.** The plan as originally written picked one `setSettings(const UserSettings&)` call over
+per-field setters, on the reasoning that `UserSettings` was "small enough" not to need
+`GraphicsImporter`/`ColorManager::set()`'s per-key shape. Overruled: `UserSettings` is expected to
+grow, and a uniform setter-per-field design (matching `ColorManager::set()`'s shape — the Importer
+calls one manager setter per value it finds, not one bulk call) is preferred for future
+expandability over what was locally simplest today. Concretely: `UserSettingsManager` keeps one
+setter per `UserSettings` field (currently just `setOversamplingFactor(int)`) instead of a single
+`setSettings(const UserSettings&)`; adding a new preference later means adding one field + one
+setter + one Importer call, exactly parallel to how `ColorManager`/`GraphicsImporter` already scale.
+
+- [x] Create `src/Core/Importers/UserSettingsImporter.h`/`.cpp` — static method(s) only, mirroring
   `GraphicsImporter`'s shape:
   ```cpp
   class UserSettingsImporter
   {
   public:
-      static bool load(const juce::File& file);   // parses JSON, on success calls
-                                                    // UserSettingsManager::getInstance().setSettings(...)
+      static bool load(const juce::File& file);   // parses JSON, on success calls one
+                                                    // UserSettingsManager setter per field found
+                                                    // (UserSettingsManager::getInstance().setOversamplingFactor(...), etc.)
   };
   ```
-  `UserSettings` is small enough (currently one field, `oversamplingFactor`) that the Importer builds
-  one local `UserSettings` value from the parsed JSON and hands it to the Manager in a single call,
-  rather than per-field setters the way `GraphicsImporter` calls `ColorManager::set()` once per color
-  (that per-key shape suits `ColorManager`'s many-entries map; `UserSettings` is one small struct, so
-  one `setSettings()` call is the simpler match).
-- [ ] Trim `UserSettingsManager` down to `getInstance()`, `getSettings()`, and a new
-  `setSettings(const UserSettings&)` — delete its `load()` method and its `juce::JSON`/file-reading
-  body entirely (that logic moves to the new Importer, verbatim in spirit).
-- [ ] Move `UserSettingsManager.h`/`.cpp` to `src/Core/Managers/`. `UserSettings.h` stays in
+- [x] Trim `UserSettingsManager` down to `getInstance()`, `getSettings()`, and one setter per
+  `UserSettings` field (`setOversamplingFactor(int)` today) — delete its `load()` method and its
+  `juce::JSON`/file-reading body entirely (that logic moves to the new Importer, verbatim in
+  spirit, but calling the new per-field setter(s) instead of assigning `settings` directly).
+- [x] Move `UserSettingsManager.h`/`.cpp` to `src/Core/Managers/`. `UserSettings.h` stays in
   `src/Core/Settings/`.
-- [ ] Update `src/Tests/UnitTests/UserSettingsManagerTests.cpp` (and any other call site) to call
-  `UserSettingsImporter::load(file)` directly instead of `UserSettingsManager::getInstance().load(file)`.
+- [x] Update `src/Tests/UnitTests/UserSettingsManagerTests.cpp` **and** `src/Tests/NullTestRunner.cpp`
+  (both current call sites of `UserSettingsManager::getInstance().load(...)`, confirmed via a
+  project-wide search) to call `UserSettingsImporter::load(file)` directly instead.
 
 ---
 

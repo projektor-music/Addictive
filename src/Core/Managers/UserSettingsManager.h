@@ -15,11 +15,15 @@
 //==============================================================================
 /*
     Single owning manager for UserSettings (matching ColorManager/FontManager/ConfigFactory's
-    existing singleton pattern), JSON-backed. Unlike those managers, load() takes the file path
-    to read as a parameter rather than hardcoding a location internally: the real plugin passes
-    the user's Documents/Addictive/ settings file at startup, while the test harness passes
-    whatever fixture path a given test case names under tests/settings/*.json. Same class
-    either way — only the caller-supplied path differs.
+    existing singleton pattern) -- vends and stores, never parses a file itself; that's
+    UserSettingsImporter's job (see Core/Importers/UserSettingsImporter.h), matching the
+    Manager/Importer split ColorManager/GraphicsImporter already established.
+
+    One setter per UserSettings field (setOversamplingFactor() today), not a single bulk
+    setSettings(const UserSettings&) -- matching ColorManager::set()'s per-key shape, since
+    UserSettings is expected to grow and a uniform setter-per-field design scales the same way
+    regardless of how many preferences eventually exist. Add a new field here alongside its own
+    setter as UserSettings grows.
 */
 class UserSettingsManager
 {
@@ -29,11 +33,9 @@ public:
     UserSettingsManager(const UserSettingsManager&) = delete;
     UserSettingsManager& operator=(const UserSettingsManager&) = delete;
 
-    // Missing or unparseable files are not an error: settings simply stay at their defaults,
-    // matching a fresh install that hasn't saved any preferences yet.
-    bool load(const juce::File& file);
-
     const UserSettings& getSettings() const;
+
+    void setOversamplingFactor(int value);
 
 private:
     UserSettingsManager() = default;
