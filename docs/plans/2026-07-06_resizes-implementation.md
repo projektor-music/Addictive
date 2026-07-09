@@ -101,19 +101,20 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-09): **Chapter 2 complete** (single commit, per the developer's
-  direction). New `TuningPanelComponent` (headerless, fixed 200×120, invisible — Transparent
-  background/border via five new `TuningPanel_*` StateColorType roles reusing existing
-  `ColorManager` types); `PanelConfig` gained optional trailing `fixedWidth`/`fixedHeight`;
-  `PanelComponent` gained the config-or-memoized `getFixedWidth()`/`getFixedHeight()` overrides
-  (so future fixed panels need only a config entry); `HarmonicEditor : public BaseComponent`
-  (unconditionally resizable); `OvertoneComponent` owns `tuningPanel` and hands it the full
-  tuning slice (panel splits internally — same on-screen result). See the checkbox notes in
-  Chapter 2 for the small implementation deviations. Verified: 24/24 screenshots at 0.00% diff,
-  `ConfigFactory`/`BaseComponent` suites pass, both null tests at 0.000000 RMS.
-- **Next**: Chapter 3 — wire `OvertoneComponent::resized()` onto `layoutRow()` (drops the
-  `OvertoneLayout` fractions), new `TuningPanelComponent` screenshot registry entry + baseline
-  approval, and the optional stretch-scope decision.
+- **Last completed** (2026-07-09): **Chapter 3 complete — `layoutRow()` has its first production
+  consumer.** `OvertoneComponent::resized()` now calls `layoutRow({ tuningPanel, harmonicEditor })`
+  on its top row; the `OvertoneLayout` fraction struct is deleted. New `TuningPanelComponent`
+  screenshot entry rendered through a `FixedSizeHarness` (real `layoutRow()` pass inside 400×240,
+  see the checkbox note) — baseline visually confirmed and approved; suite now 25/25. Optional
+  stretch scope (tab/header row retrofit) decided: skipped — both rows mix in
+  non-`BaseComponent` children, stays a Known Issues item. Null tests 0.000000 RMS. **Real-app
+  layout intentionally changed**: the tuning panel is now fixed 200×120 (was ~1/7 of row width)
+  and `HarmonicEditor` absorbs the old empty waveform-viewer gap — worth an eyeball via
+  `launch_standalone_debug.py` when convenient. Chapters 1–2 done earlier the same day.
+- **Next**: Chapter 4 — merge `Manager`/`Importer`/`Settings` (new `JsonFileLoader`, absorb
+  `GraphicsImporter` into `ColorManager` and `UserSettingsImporter`/`UserSettings.h` into
+  `UserSettingsManager`, delete `src/Core/Importers/` + `src/Core/Settings/`, rewrite the
+  conventions entry).
 - **Drift/blockers**: None.
 
 ---
@@ -315,7 +316,7 @@ a resizable/fixed distribution problem).
 
 This is the chapter that actually replaces hand-written fraction math with the real mechanism.
 
-- [ ] Replace `OvertoneComponent::resized()`'s current fraction-based split
+- [x] Replace `OvertoneComponent::resized()`'s current fraction-based split
   (`tuningWidthFraction`/`waveformWidthFraction`, the commented-out waveform viewer line) with:
   ```cpp
   auto top = bounds.removeFromTop((bounds.getHeight() / 5) * 3);
@@ -325,25 +326,34 @@ This is the chapter that actually replaces hand-written fraction math with the r
   only one resizable child (`HarmonicEditor`) in the real current row, `layoutRow()`'s even-split
   default already does the right thing (100% of the leftover space to the one resizable sibling).
   The commented-out waveform-viewer line stays commented out — not built yet, no change to that.
-- [ ] Add a new `ScreenshotTestRunner.cpp` registry entry for `TuningPanelComponent` (standalone,
+- [x] Add a new `ScreenshotTestRunner.cpp` registry entry for `TuningPanelComponent` (standalone,
   sized larger than its fixed size so the test actually exercises the fixed-size behavior — e.g.
   render it inside bounds double its configured width/height). Neither `OvertoneComponent` nor
   `HarmonicEditor` has any registry entry today, and `TuningComponent`'s own existing standalone
   entry is unaffected by this chapter (it constructs `TuningComponent` directly, never through
   `OvertoneComponent`'s layout) — without this new entry, this chapter's actual fix (`TuningComponent`
   staying fixed-size inside a resizable row instead of scaling with it) would have zero automated
-  visual coverage.
-- [ ] Verify via screenshot regression — this chapter creates a **new** baseline (for the
+  visual coverage. **Implementation note (2026-07-09):** since `renderEntry()` force-`setSize()`s
+  every entry, the entry wraps the panel in a small `FixedSizeHarness` (anonymous namespace in
+  `ScreenshotTestRunner.cpp`): a resizable `BaseComponent` whose `resized()` runs a real
+  `layoutRow()` pass, so the panel genuinely keeps its 200×120 inside the 400×240 canvas rather
+  than being stretched by the runner.
+- [x] Verify via screenshot regression — this chapter creates a **new** baseline (for the
   `TuningPanelComponent` entry just added), it does not change an existing one — there was no prior
   baseline covering this behavior. Approve the new baseline (`--approve`) once the rendering is
-  visually confirmed correct.
-- [ ] **Genuinely optional stretch scope** (see the plan's own "Files to be touched" note): decide
+  visually confirmed correct. **Done 2026-07-09: render visually confirmed (panel frozen at
+  200×120 inside 400×240, left-aligned/cross-axis-centered, tuning box in the top half, reserved
+  slot empty below), baseline approved, full suite 25/25; `BaseComponent` unit tests and both null
+  tests pass.**
+- [x] **Genuinely optional stretch scope** (see the plan's own "Files to be touched" note): decide
   whether to also retrofit `PluginEditor.cpp`'s tab row and/or `HeaderComponent.cpp`'s header row to
   use a real `layoutRow()` call for `PresetBrowserComponent`, replacing their current independent
   hand-written `presetBrowserConfig.getWidth()` reads. Not required for this plan to be complete —
   `PresetBrowserComponent` already becoming a real `BaseComponent` (Chapter 1) is the actual ask;
   wiring its two real call sites onto the general mechanism is a nice-to-have, not a checkbox this
-  plan is blocked on.
+  plan is blocked on. **Decided 2026-07-09: skipped.** Both rows mix `BaseComponent` children with
+  non-`BaseComponent` ones (tab buttons, header close/minimize buttons), so a real `layoutRow()`
+  retrofit isn't a drop-in swap there; stays covered by the existing Known Issues bullet.
 
 ---
 

@@ -33,11 +33,35 @@
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Units/TuningComponent.h"
 
+#include "Generators/OvertoneGenerator/TuningPanelComponent.h"
+
 namespace
 {
     // Phosphor (regular) private-use-area codepoint reused as representative icon content --
     // matches PresetBrowserComponent's own menu-icon glyph (see res/Fonts/Icon.otf).
     constexpr juce::juce_wchar iconList = 0xE2F0;
+
+    // Renders a fixed-size component through a real layoutRow() pass inside larger bounds.
+    // renderEntry() force-setSize()s every entry regardless of isResizable(), so registering a
+    // fixed-size component directly would just stretch it; wrapped in this harness, the child
+    // keeps its own getFixedWidth()/getFixedHeight() and a mis-sizing bug shows up as a visual
+    // diff. An indirect proof -- see the resizes plan's Known Issues for the runner growing
+    // isResizable()-aware rendering as a future testing-infrastructure step.
+    class FixedSizeHarness : public BaseComponent
+    {
+    public:
+        explicit FixedSizeHarness(std::unique_ptr<BaseComponent> childToWrap)
+            : child(std::move(childToWrap))
+        {
+            addAndMakeVisible(child.get());
+        }
+
+        [[nodiscard]] bool isResizable() const override { return true; }
+        void resized() override { layoutRow({ child.get() }, getLocalBounds()); }
+
+    private:
+        std::unique_ptr<BaseComponent> child;
+    };
 
     // Any single channel differing by more than this (out of 255) counts the pixel as
     // differing -- tolerates anti-aliasing/font-hinting noise at edges. Placeholder threshold,
@@ -175,6 +199,14 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "TuningComponent", "TuningComponent", factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth(), factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedHeight(),
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry); } });
+
+    // Rendered inside bounds double its configured 200x120 fixed size, via FixedSizeHarness (see
+    // above): the panel must stay 200x120 -- left-aligned on the row's main axis, centered on the
+    // cross axis -- with TuningComponent in its top half and the reserved scale/key-lock slot
+    // empty below. This entry is the automated coverage for the resizes plan's actual fix.
+    entries.push_back({ "TuningPanelComponent", "TuningPanelComponent", 400, 240,
+        [&registry]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry)); } });
 }
 
 //==============================================================================

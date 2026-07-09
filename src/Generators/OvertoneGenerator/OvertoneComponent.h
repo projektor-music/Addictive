@@ -45,14 +45,6 @@ public:
     ParameterRegistry& registry;
 
 private:
-    struct OvertoneLayout
-    {
-        float tuningWidthFraction = 1.0f / 7.0f;  // 1 of 7 tab-units
-        float waveformWidthFraction = 2.0f / 7.0f;  // 2 of 7 tab-units
-        // harmonic editor implicitly gets the remaining 4/7
-    };
-    static constexpr OvertoneLayout layout = { 1.0f / 7.0f, 2.0f / 7.0f };
-
     std::unique_ptr<HarmonicEditor> harmonicEditor;
     std::unique_ptr<TuningPanelComponent> tuningPanel;
 
