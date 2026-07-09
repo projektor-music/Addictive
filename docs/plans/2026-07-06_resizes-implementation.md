@@ -101,15 +101,19 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-09): **Chapter 1 complete.** Final step: `PresetBrowserComponent :
-  public BaseComponent`, same pattern as `TuningComponent` (three inline contract overrides
-  forwarding to `PresetBrowserConfig`, `applyFixedSizeFromConfig()` at the end of the constructor,
-  mirrored human-doc updated — that doc was already current on the removed-`registry` history, no
-  drift found). Verified: screenshot suite 24/24 at 0.00% diff, `BaseComponent` unit tests pass.
-  Whole chapter done across one session, one commit per checkbox group.
-- **Next**: Chapter 2 — the `TuningPanelComponent` wrapping panel (new `PanelComponent` subclass in
-  `src/Generators/OvertoneGenerator/`, `PanelConfig`'s optional `fixedWidth`/`fixedHeight` fields,
-  `HarmonicEditor : public BaseComponent`, `OvertoneComponent` owning the panel).
+- **Last completed** (2026-07-09): **Chapter 2 complete** (single commit, per the developer's
+  direction). New `TuningPanelComponent` (headerless, fixed 200×120, invisible — Transparent
+  background/border via five new `TuningPanel_*` StateColorType roles reusing existing
+  `ColorManager` types); `PanelConfig` gained optional trailing `fixedWidth`/`fixedHeight`;
+  `PanelComponent` gained the config-or-memoized `getFixedWidth()`/`getFixedHeight()` overrides
+  (so future fixed panels need only a config entry); `HarmonicEditor : public BaseComponent`
+  (unconditionally resizable); `OvertoneComponent` owns `tuningPanel` and hands it the full
+  tuning slice (panel splits internally — same on-screen result). See the checkbox notes in
+  Chapter 2 for the small implementation deviations. Verified: 24/24 screenshots at 0.00% diff,
+  `ConfigFactory`/`BaseComponent` suites pass, both null tests at 0.000000 RMS.
+- **Next**: Chapter 3 — wire `OvertoneComponent::resized()` onto `layoutRow()` (drops the
+  `OvertoneLayout` fractions), new `TuningPanelComponent` screenshot registry entry + baseline
+  approval, and the optional stretch-scope decision.
 - **Drift/blockers**: None.
 
 ---
@@ -265,7 +269,7 @@ top/bottom split itself, via ordinary hand-written `resized()` — the same shap
 subclasses already use for their own layout, not `layoutRow()` (this is a fixed internal split, not
 a resizable/fixed distribution problem).
 
-- [ ] Create the new subclass (working name `TuningPanelComponent`; adjust if a better name turns up)
+- [x] Create the new subclass (working name `TuningPanelComponent`; adjust if a better name turns up)
   in `src/Generators/OvertoneGenerator/` — `: public PanelComponent`, headerless (matching the
   `TabPanel` config entry's headerless precedent — `OvertoneComponent` itself is a poor citation
   here: it's constructed with `ConfigKeys::OscillatorPanel`, which has a header and is resizable, so
@@ -274,21 +278,36 @@ a resizable/fixed distribution problem).
   placeholder — literally empty space is fine for now, per "attempt it this sprint, allowed to land
   partial" precedent from the just-closed plan). `resized()` replicates today's exact 50/50 split
   verbatim (`getLocalBounds()` top half → tuning, bottom half → reserved).
-- [ ] Override `isResizable()` on the new panel — `false` — and pass explicit `fixedWidth`/
+- [x] Override `isResizable()` on the new panel — `false` — and pass explicit `fixedWidth`/
   `fixedHeight` values to its own new `PanelConfig` entry in `ConfigFactory.cpp`, using the new
   optional trailing fields added to `PanelConfig` itself (width/height large enough to comfortably
   fit both `TuningComponent` and the future scale slot — concrete numbers decided during
   implementation, not prescribed here). These fields are new to `PanelConfig` — today it has zero
   size fields, and all 6 existing panel entries pass `resizes=true`, so `TuningPanelComponent` is the
   first fixed-size panel and no existing call site needs updating.
-- [ ] `HarmonicEditor : public BaseComponent` (was `public juce::Component`) — the other
+  **Implementation notes (2026-07-09):** no override needed on the subclass at all —
+  `PanelComponent::isResizable()` already forwards to the config (which passes `resizes=false`),
+  and the `getFixedWidth()`/`getFixedHeight()` overrides went on `PanelComponent` itself
+  (config value when present, `BaseComponent`'s memoizing default otherwise), so any future fixed
+  panel only needs a config entry. Fixed size chosen: **200×120** (`TuningComponent`'s 200×60 top
+  half + equal reserved bottom half). New `ConfigKeys::TuningPanel` key plus five `TuningPanel_*`
+  StateColorType roles — Background/OutlineMain point at `ColorManager::Transparent` (pure layout
+  wrapper: parent's background shows through, `PanelComponent::paint()` skips the border), the
+  other three mirror the sibling panels' standard roles. Reuses existing `ColorManager::Type`
+  values only, so no `ColorManager`/skin-JSON surface was touched.
+- [x] `HarmonicEditor : public BaseComponent` (was `public juce::Component`) — the other
   `layoutRow()` participant in this same row. Override `isResizable()` to return `true`
   unconditionally (it's meant to flex and fill whatever space is left).
-- [ ] `OvertoneComponent` — replace its `tuningComponent` member with a `tuningPanel` member
+- [x] `OvertoneComponent` — replace its `tuningComponent` member with a `tuningPanel` member
   (`std::unique_ptr<TuningPanelComponent>`), constructed and added as a child in place of today's
-  direct `TuningComponent` construction.
-- [ ] Verify via screenshot regression — this chapter should also still be visually inert (the new
+  direct `TuningComponent` construction. (`resized()` now hands the panel the **full** tuning
+  slice — the panel does the 50/50 split internally, so `TuningComponent` lands in the same
+  top-half rect as before; the fraction math itself is untouched until Chapter 3.)
+- [x] Verify via screenshot regression — this chapter should also still be visually inert (the new
   panel isn't wired into `OvertoneComponent::resized()`'s actual layout yet — that's Chapter 3).
+  **Confirmed 2026-07-09: 24/24 at 0.00% diff; `ConfigFactory`/`BaseComponent` unit suites pass;
+  both null tests pass at 0.000000 RMS diff (Chapter 2 touched `OvertoneComponent`, which sits in
+  the audio path's editor).**
 
 ---
 

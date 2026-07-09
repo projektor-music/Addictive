@@ -158,6 +158,19 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(TuningComponent_Outline,
         StateColorConfig(ColorManager::Foreground_2));
 
+    // Background/OutlineMain are Transparent: the tuning wrapping panel is a pure layout wrapper,
+    // so the hosting panel's own background shows through and no border is drawn.
+    stateColorConfigs.emplace(TuningPanel_Background,
+        StateColorConfig(ColorManager::Transparent));
+    stateColorConfigs.emplace(TuningPanel_OutlineMain,
+        StateColorConfig(ColorManager::Transparent));
+    stateColorConfigs.emplace(TuningPanel_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(TuningPanel_Selected,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(TuningPanel_BackgroundHover,
+        StateColorConfig(ColorManager::Background_3));
+
     stateColorConfigs.emplace(TuningTextLabelDraggable_Background,
         StateColorConfig(ColorManager::Textfield));
     stateColorConfigs.emplace(TuningTextLabelDraggable_Outline,
@@ -241,6 +254,13 @@ ConfigFactory::ConfigFactory()
         PanelConfig(std::nullopt,
                     TabPanel_Background, TabPanel_OutlineMain, TabPanel_OutlineAccent,
                     TabPanel_Selected, TabPanel_BackgroundHover, true));
+
+    // The first fixed-size panel: 200x120 = TuningComponent's fixed 200x60 (top half) plus the
+    // equal reserved bottom half for the future scale/key-lock component.
+    panelConfigs.emplace(TuningPanel,
+        PanelConfig(std::nullopt,
+                    TuningPanel_Background, TuningPanel_OutlineMain, TuningPanel_OutlineAccent,
+                    TuningPanel_Selected, TuningPanel_BackgroundHover, false, 200, 120));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,

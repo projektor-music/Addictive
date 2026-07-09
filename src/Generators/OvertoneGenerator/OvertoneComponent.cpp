@@ -17,9 +17,9 @@ OvertoneComponent::OvertoneComponent(ConfigKeys::PanelType key, ParameterRegistr
     : PanelComponent(key), registry(registry)
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(registry);
-    tuningComponent = std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry);
+    tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry);
     addAndMakeVisible(harmonicEditor.get());
-    addAndMakeVisible(tuningComponent.get());
+    addAndMakeVisible(tuningPanel.get());
 }
 
 OvertoneComponent::~OvertoneComponent()
@@ -47,7 +47,9 @@ void OvertoneComponent::resized()
     auto waveformArea = top.removeFromRight(total * layout.waveformWidthFraction);
     auto editorArea = top;
 
-    tuningComponent->setBounds(tuningArea.removeFromTop(tuningArea.getHeight() / 2));
+    // The panel owns the 50/50 tuning/scale-slot split internally, so it gets the full slice --
+    // TuningComponent still lands in the same top-half rect as before.
+    tuningPanel->setBounds(tuningArea);
     harmonicEditor->setBounds(editorArea);
     // waveformViewer->setBounds(waveformArea);  // TODO
 

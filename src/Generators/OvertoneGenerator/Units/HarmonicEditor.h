@@ -19,6 +19,7 @@
 
 #include "Core/Util/Constants.h"
 
+#include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 
@@ -26,7 +27,7 @@
 /*
 */
 
-class HarmonicEditor : public juce::Component,
+class HarmonicEditor : public BaseComponent,
     public juce::AudioProcessorValueTreeState::Listener
 {
 public:
@@ -36,6 +37,10 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     void parameterChanged(const juce::String& paramID, float newValue) override;
+
+    // Meant to flex and fill whatever space its row leaves over -- unconditionally
+    // resizable, no config field backing this (unlike the fixed-size components).
+    [[nodiscard]] bool isResizable() const override { return true; }
 
 private:
     struct Layout

@@ -14,8 +14,6 @@
 
 #include "Graphics/Configs/ConfigKeys.h"
 
-#include "Graphics/Units/TuningComponent.h"
-
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
@@ -27,6 +25,7 @@
 #include "Core/Util/Constants.h"
 
 #include "Units/HarmonicEditor.h"
+#include "TuningPanelComponent.h"
 
 //==============================================================================
 /*
@@ -55,7 +54,7 @@ private:
     static constexpr OvertoneLayout layout = { 1.0f / 7.0f, 2.0f / 7.0f };
 
     std::unique_ptr<HarmonicEditor> harmonicEditor;
-    std::unique_ptr<TuningComponent> tuningComponent;
+    std::unique_ptr<TuningPanelComponent> tuningPanel;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OvertoneComponent)
 };

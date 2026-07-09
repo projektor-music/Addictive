@@ -38,6 +38,14 @@ public:
 
     [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
 
+    // Config-declared fixed size when present; otherwise BaseComponent's memoizing
+    // first-observed-size default. Lives here rather than on each fixed subclass so any
+    // future fixed panel only needs its PanelConfig entry to carry fixedWidth/fixedHeight.
+    [[nodiscard]] int getFixedWidth() const override
+    { return config.getFixedWidth().has_value() ? *config.getFixedWidth() : BaseComponent::getFixedWidth(); }
+    [[nodiscard]] int getFixedHeight() const override
+    { return config.getFixedHeight().has_value() ? *config.getFixedHeight() : BaseComponent::getFixedHeight(); }
+
     void close();
     void minimize();
 

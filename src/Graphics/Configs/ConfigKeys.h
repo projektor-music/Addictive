@@ -101,6 +101,7 @@ namespace ConfigKeys
         ModulationPanel,                // The bottom modulation panel
         OscillatorPanel,                // The panel for the overtone component
         TabPanel,                       // The GENERATE/MIX/EFFECT/ASSIGN tab panels
+        TuningPanel,                    // The headerless fixed-size panel wrapping TuningComponent + the future scale/key-lock slot
     };
 
     //Shared
@@ -163,6 +164,11 @@ namespace ConfigKeys
         TabPanel_Selected,                             // Selected-state color passed down to the tab panels' children
         TabPanel_BackgroundHover,                      // Hover background color passed down to the tab panels' children
         TuningComponent_Outline,                       // The tuning unit's own surrounding box outline color
+        TuningPanel_Background,                        // The tuning wrapping panel's fill color (Transparent -- pure layout wrapper, the parent panel shows through)
+        TuningPanel_OutlineMain,                       // The tuning wrapping panel's border color (Transparent -- PanelComponent skips the border)
+        TuningPanel_OutlineAccent,                     // The tuning wrapping panel's accent color
+        TuningPanel_Selected,                          // Selected-state color passed down to the tuning wrapping panel's children
+        TuningPanel_BackgroundHover,                   // Hover background color passed down to the tuning wrapping panel's children
         // Colour is identical across the general key and both variants (rule 9), so all three
         // TextLabelDraggableType keys share one role each rather than getting their own.
         TuningTextLabelDraggable_Background,          // Shared field fill color for every tuning draggable text label
