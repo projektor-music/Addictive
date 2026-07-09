@@ -172,7 +172,7 @@ void ScreenshotTestRunner::registerEntries()
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain); } });
 
-    entries.push_back({ "TuningComponent", "TuningComponent", TuningComponent::defaultWidth, TuningComponent::defaultHeight,
+    entries.push_back({ "TuningComponent", "TuningComponent", factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth(), factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedHeight(),
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry); } });
 }

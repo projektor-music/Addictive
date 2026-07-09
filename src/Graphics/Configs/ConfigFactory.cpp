@@ -269,7 +269,7 @@ ConfigFactory::ConfigFactory()
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,
-                     TuningTextLabelStatic, TuningComponent_Outline, false));
+                     TuningTextLabelStatic, TuningComponent_Outline, 200, 60, false));
 }
 
 ConfigFactory& ConfigFactory::getInstance()

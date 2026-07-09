@@ -36,9 +36,6 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int defaultWidth = 200;
-    static constexpr int defaultHeight = 60;
-
 private:
     const TuningConfig& config;
 	ParameterRegistry& registry;

@@ -176,7 +176,8 @@ public:
             const auto original = factory.getTuningConfig(key);
             const TuningConfig modified(original.getWholeFieldKey(), original.getWholeFieldOctaveKey(),
                                           original.getDecimalFieldKey(), original.getDescriptorKey(),
-                                          original.getOutlineKey(), !original.isResizable());
+                                          original.getOutlineKey(), original.getFixedWidth(),
+                                          original.getFixedHeight(), !original.isResizable());
             factory.setTuningConfig(key, modified);
             expect(factory.getTuningConfig(key).isResizable() == !original.isResizable());
             factory.setTuningConfig(key, original);

@@ -101,16 +101,18 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-09): Chapter 1, first two checkboxes — `BaseComponent::applyFixedSizeFromConfig()`
-  (protected helper, must be called from concrete constructor bodies) and the `BaseComponent.h`
-  doc-comment fix (no more `BaseUnit`; `conventions.md`'s two stale `BaseUnit` references fixed in
-  the same pass). Verified: full screenshot suite 0.00% diff, `unittest --filter "BaseComponent"`
-  passes. Session also closed the previous session's open ends (committed the re-grill, the
-  2026-07-08 plan + vision note, the docs_old move; incorporated the §7 annotations into Known
-  Issues/Chapter 6; gitignored `.new`/`.diff` test artifacts).
-- **Next**: Chapter 1, third checkbox — `TuningConfig` fixed-width/fixed-height fields replacing
-  `TuningComponent`'s `defaultWidth`/`defaultHeight` constants (plus the paired
-  `ScreenshotTestRunner.cpp:175` call-site update in the checkbox after it).
+- **Last completed** (2026-07-09): Chapter 1, checkboxes 3–4 — `TuningConfig` gained
+  `fixedWidth`/`fixedHeight` (constructor params before `resizes`, matching `PresetBrowserConfig`'s
+  size-before-resizes order; factory passes 200/60, the exact values the removed
+  `TuningComponent::defaultWidth`/`defaultHeight` constants carried), and
+  `ScreenshotTestRunner.cpp:175` now reads the config instead of the constants.
+  `ConfigFactoryTests.cpp`'s `TuningConfig` round-trip constructor call updated too (not named by
+  the plan — found by grepping for constructor call sites). Verified: screenshot suite 0.00% diff,
+  `ConfigFactory`/`BaseComponent` unit tests pass. Earlier same session: checkboxes 1–2
+  (`applyFixedSizeFromConfig()` + doc-comment/`conventions.md` `BaseUnit` cleanup) and closing the
+  previous session's open ends (see git log 2026-07-09).
+- **Next**: Chapter 1, fifth checkbox — `PresetBrowserConfig` gains `getFixedHeight()` alongside the
+  existing `getWidth()` (rename judgment call left to that step).
 - **Drift/blockers**: None.
 
 ---
@@ -218,13 +220,13 @@ something sets that size explicitly, before the first `layoutRow()` call ever re
   once `BaseUnit` exists"; there is no `BaseUnit`, update to reflect `Units/` classes deriving
   `BaseComponent` directly. (Also fixed `docs/conventions.md`'s two stale `BaseUnit` references in
   the same pass, and documented `applyFixedSizeFromConfig()` under the `layoutRow()` entry there.)
-- [ ] `TuningConfig` — add `getFixedWidth()`/`getFixedHeight()` (int), replacing
+- [x] `TuningConfig` — add `getFixedWidth()`/`getFixedHeight()` (int), replacing
   `TuningComponent.h`'s `static constexpr int defaultWidth = 200`/`defaultHeight = 60` constants as
   the actual source of these values. Per the design principle above: these are absolute pixel
   constants, not derived from anything at runtime. **Note**: these constants are not actually unused
   today — `ScreenshotTestRunner.cpp:175` reads `TuningComponent::defaultWidth`/`defaultHeight`
   directly to size `TuningComponent`'s own standalone screenshot-test entry — see the next checkbox.
-- [ ] `src/Tests/ScreenshotTestRunner.cpp:175` — update the `TuningComponent` registry entry to read
+- [x] `src/Tests/ScreenshotTestRunner.cpp:175` — update the `TuningComponent` registry entry to read
   `factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth()`/`getFixedHeight()` instead
   of the now-removed static constants, matching the `PresetBrowserComponent` entries just above it
   (lines 168–173) which already read their size from the factory.
@@ -471,6 +473,11 @@ chapter individually.
 
 ## Known issues / what's next
 
+- **The full `unittest` run (no `--filter`) is permanently red**: the known, pre-existing
+  `Cordic::cos()` sign bug (14 failures; `Cordic` is unused production-side — see the 2026-07-08
+  overtone-engine plan, Chapter 1) means "run all unit tests" can't serve as a green/red
+  verification signal. Until Cordic is fixed or its suite is excluded, per-suite `--filter` runs are
+  the reliable check — noticed 2026-07-09 while verifying Chapter 1.
 - **`floating`/`minimizeToBottom`/detach panel behavior** — the other half of `plugin-vision.md` §16
   priority 5, deliberately out of scope for this plan (see "What changed during grilling"). Has a
   confirmed concrete bug already identified: `PanelComponent::minimize()` always anchors to the header

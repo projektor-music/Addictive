@@ -32,6 +32,10 @@
     @param decimalFieldKey     Key for the fractional (coarse pitch) field.
     @param descriptorKey       Key for the static descriptor labels naming each field.
     @param outlineKey          Key for the colour of the box the TuningComponent draws around itself.
+    @param fixedWidth          Pixel width the unit keeps while non-resizable — an absolute constant
+                               authored against the 1300x700 default (100%) reference, never derived
+                               from the window's actual size at runtime.
+    @param fixedHeight         Pixel height, same rule as fixedWidth.
     @param resizes             Whether the unit rescales with its parent (true) or keeps a fixed shape (false).
 */
 class TuningConfig
@@ -43,14 +47,18 @@ public:
         @param decimalFieldKey     Key for the fractional (coarse pitch) field.
         @param descriptorKey       Key for the static descriptor labels naming each field.
         @param outlineKey          Key for the colour of the box the TuningComponent draws around itself.
+        @param fixedWidth          Pixel width the unit keeps while non-resizable — an absolute constant
+                                   authored against the 1300x700 default (100%) reference, never derived
+                                   from the window's actual size at runtime.
+        @param fixedHeight         Pixel height, same rule as fixedWidth.
         @param resizes             Whether the unit rescales with its parent (true) or keeps a fixed shape (false).
     */
     TuningConfig(ConfigKeys::TextLabelDraggableType wholeFieldKey, ConfigKeys::TextLabelDraggableType wholeFieldOctaveKey,
                  ConfigKeys::TextLabelDraggableType decimalFieldKey, ConfigKeys::TextLabelStaticType descriptorKey,
-                 ConfigKeys::StateColorType outlineKey, bool resizes)
+                 ConfigKeys::StateColorType outlineKey, int fixedWidth, int fixedHeight, bool resizes)
         : wholeFieldKey(wholeFieldKey), wholeFieldOctaveKey(wholeFieldOctaveKey),
           decimalFieldKey(decimalFieldKey), descriptorKey(descriptorKey),
-          outlineKey(outlineKey), resizable(resizes)
+          outlineKey(outlineKey), fixedWidth(fixedWidth), fixedHeight(fixedHeight), resizable(resizes)
     {
     }
 
@@ -59,6 +67,8 @@ public:
     [[nodiscard]] ConfigKeys::TextLabelDraggableType getDecimalFieldKey()     const { return decimalFieldKey; }
     [[nodiscard]] ConfigKeys::TextLabelStaticType    getDescriptorKey()       const { return descriptorKey; }
     [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()                  const { return outlineKey; }
+    [[nodiscard]] int getFixedWidth()                                         const { return fixedWidth; }
+    [[nodiscard]] int getFixedHeight()                                        const { return fixedHeight; }
     [[nodiscard]] bool isResizable()                                          const { return resizable; }
 
 private:
@@ -67,5 +77,7 @@ private:
     ConfigKeys::TextLabelDraggableType decimalFieldKey;
     ConfigKeys::TextLabelStaticType    descriptorKey;
     ConfigKeys::StateColorType outlineKey;
+    int fixedWidth;
+    int fixedHeight;
     bool resizable;
 };
