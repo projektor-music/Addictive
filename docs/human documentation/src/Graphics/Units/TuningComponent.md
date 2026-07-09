@@ -16,15 +16,17 @@ Composes five `TextLabelDraggableComponent`/`TextLabelStaticComponent` pairs (oc
 
 **All internal layout math (`middleRatio`, `gap`, `middleGap`, `widthDivideRatio`) is hardcoded, deliberately kept out of `TuningConfig`.** This is the concrete example behind `_module.md`'s "internal layout stays internal" boundary — colors/fonts/sizes belong in config, but a Unit's own child-arrangement math was explicitly decided not to become config-editable, to avoid the added complexity of positional editing via config for no clear current need.
 
+**Derives `BaseComponent` directly (2026-07-09, resizes plan Chapter 1) — there is deliberately no `BaseUnit` intermediate.** The migration gives the unit the shared `isResizable()`/fixed-size contract so it can participate in `layoutRow()`-managed rows: the old `static constexpr defaultWidth/defaultHeight` host hints moved into `TuningConfig` as `fixedWidth`/`fixedHeight` (absolute pixel constants authored against the 1300×700 reference), the three `BaseComponent` queries forward to the config, and the constructor ends with `applyFixedSizeFromConfig()` so the fixed size is established before any parent's `layoutRow()` first reads it. Deliberately says nothing about how the unit composes its own children — the `Units/` composition-vs-inheritance question stays open (see the resizes plan's Known Issues).
+
 ## Reference
 
 Every member of `TuningComponent`, one line each:
 
-- `TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry)` — mandatory registry reference; resolves the octave/semitone/cent/coarsePitch/frequencyOffset parameters and builds all ten child components.
+- `TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry)` — mandatory registry reference; resolves the octave/semitone/cent/coarsePitch/frequencyOffset parameters and builds all ten child components; ends with `applyFixedSizeFromConfig()` (must come after the children exist — `setSize()` fires `resized()` immediately).
 - `~TuningComponent() override` — empty; default member teardown.
 - `void paint(juce::Graphics&) override` — draws one outline around the whole unit (`config.getOutlineKey()`) — the one visual element this Unit draws itself, beyond composing children.
 - `void resized() override` — splits the unit into two halves via `middleRatio`, delegates to `drawLeftComponent()`/`drawRightComponent()`.
-- `static constexpr int defaultWidth = 200`, `defaultHeight = 60` — static layout hints for hosts sizing this Unit.
+- `isResizable()` / `getFixedWidth()` / `getFixedHeight()` `const override` — the `BaseComponent` contract, each a one-line forward to the matching `TuningConfig` field (these replaced the old `static constexpr defaultWidth/defaultHeight` host hints, 2026-07-09).
 - `const TuningConfig& config` *(private)* — resolved style/key data.
 - `ParameterRegistry& registry` *(private)* — mandatory, immediately consumed (contrast with `PresetBrowserComponent`'s unused optional pointer).
 - `std::unique_ptr<TextLabelDraggableComponent> octave`, `semitone`, `cent`, `coarsePitch`, `frequencyOffset` *(private)* — the five bound-parameter fields.

@@ -45,6 +45,8 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
     addAndMakeVisible(centLabel.get());
     addAndMakeVisible(coarsePitchLabel.get());
     addAndMakeVisible(frequencyOffsetLabel.get());
+
+    applyFixedSizeFromConfig();
 }
 
 TuningComponent::~TuningComponent()

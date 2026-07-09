@@ -17,6 +17,7 @@
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
+#include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 
@@ -27,7 +28,7 @@
 /*
 */
 
-class TuningComponent  : public juce::Component
+class TuningComponent  : public BaseComponent
 {
 public:
     TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry);
@@ -35,6 +36,10 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
+    [[nodiscard]] int getFixedWidth() const override { return config.getFixedWidth(); }
+    [[nodiscard]] int getFixedHeight() const override { return config.getFixedHeight(); }
 
 private:
     const TuningConfig& config;

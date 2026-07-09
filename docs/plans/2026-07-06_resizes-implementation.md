@@ -101,17 +101,14 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-09): Chapter 1, checkbox 5 — `PresetBrowserConfig` gained `fixedHeight`
-  (28 at both factory entries) and its `getWidth()` was renamed `getFixedWidth()` (judgment call:
-  uniform `getFixed*` naming won; 6 call sites updated — ScreenshotTestRunner ×2, PluginEditor,
-  HeaderComponent ×2, ConfigFactoryTests). Mirrored human-doc
-  (`docs/human documentation/.../PresetBrowserConfig.md`) updated in the same pass. Verified:
-  screenshot suite 24/24 at 0.00% diff, `ConfigFactory` unit tests pass. Earlier same session:
-  checkboxes 1–4 (`applyFixedSizeFromConfig()`, doc-comment/`BaseUnit` cleanup, `TuningConfig`
-  fixed-size fields + runner call-site) and closing the previous session's open ends.
-- **Next**: Chapter 1, sixth checkbox — `TuningComponent : public BaseComponent` with
-  `isResizable()`/`getFixedWidth()`/`getFixedHeight()` overrides and the
-  `applyFixedSizeFromConfig()` constructor call.
+- **Last completed** (2026-07-09): Chapter 1, checkbox 6 — `TuningComponent : public BaseComponent`,
+  with the three contract overrides forwarding to `TuningConfig` (inline in the header, matching
+  `PanelComponent`'s idiom) and `applyFixedSizeFromConfig()` at the end of the constructor (after
+  all children exist — `setSize()` fires `resized()` immediately). Mirrored human-doc updated.
+  Verified: screenshot suite 24/24 at 0.00% diff, `BaseComponent` unit tests pass. Earlier same
+  session: checkboxes 1–5 and closing the previous session's open ends.
+- **Next**: Chapter 1, seventh (final) checkbox — `PresetBrowserComponent : public BaseComponent`,
+  same pattern; then the chapter's closing verification note.
 - **Drift/blockers**: None.
 
 ---
@@ -237,10 +234,11 @@ something sets that size explicitly, before the first `layoutRow()` call ever re
   checkboxes add; only 6 call sites). `fixedHeight = 28` at both factory entries — the value the
   screenshot harness had been hardcoding per-entry, and the nominal height of both real host rows.
   Constructor order: sizes before `verticalOffset`/`resizes`. Mirrored human-doc updated.
-- [ ] `TuningComponent : public BaseComponent` (was `public juce::Component`). Override
+- [x] `TuningComponent : public BaseComponent` (was `public juce::Component`). Override
   `isResizable()` (forwards to `config.isResizable()`, already `false`) and
   `getFixedWidth()`/`getFixedHeight()` (forward to the new config fields). Call
-  `applyFixedSizeFromConfig()` at the end of the constructor.
+  `applyFixedSizeFromConfig()` at the end of the constructor. (Overrides defined inline in the
+  header, matching `PanelComponent`'s idiom; mirrored human-doc updated.)
 - [ ] `PresetBrowserComponent : public BaseComponent` (was `public juce::Component`). Same pattern.
 - [ ] Verify via screenshot regression (`python scripts/run_screenshot_tests.py --details`) — this
   chapter alone should be visually inert (no layout code changed yet, just base classes + inert
