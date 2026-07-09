@@ -9,13 +9,18 @@ actually two separate follow-ups — they're the same piece of work.
 
 **Re-grilled 2026-07-07**, second pass: folded in the "Independent research findings" section an AFK
 session had appended (all 8 items resolved, now incorporated into Chapters 1–3 and Known Issues
-below rather than living in their own section), and added an entirely new Chapter 4 at the
+below rather than living in their own section), and added an entirely new Manager-merge chapter (now Chapter 5) at the
 developer's request — merging `UserSettingsManager`/`UserSettingsImporter` and
 `ColorManager`/`GraphicsImporter` back into single Manager classes responsible for their own file
 loading (and, for `UserSettingsManager`, saving), reverting the Manager/Importer split the
-immediately-preceding plan had just established. See Chapter 4's own reasoning paragraph for why.
-This pushed the original Chapter 4 (persist editor size) to Chapter 5 and Chapter 5 (doc touch-ups)
-to Chapter 6.
+immediately-preceding plan had just established. See that chapter's own reasoning paragraph for why.
+This pushed the original persist-editor-size chapter and the doc touch-ups chapter each one slot down.
+
+**Amended 2026-07-09**, after Chapters 1–3 shipped: implementing Chapter 3 exposed two visual
+defects in the live mechanism (see the new Chapter 4), so a starvation/shrink-behavior chapter was
+inserted as Chapter 4 — pending its own grill session — pushing the Manager merge to Chapter 5,
+persist-editor-size to Chapter 6, doc touch-ups to Chapter 7, and the macro-considerations research
+pass to Chapter 8 (its §-references updated to §8.x throughout).
 
 **This is also the next item on the project's own documented priority stack.** `plugin-vision.md`
 §16's Development Priority Stack has five items; priorities 1–4 (logging window, preset
@@ -75,7 +80,7 @@ Issues below).
   wrapping panel, `OvertoneComponent`'s real current row becomes exactly two children — the wrapping
   panel (fixed) and `HarmonicEditor` (resizable) — with only one resizable sibling, nothing to split
   unevenly. Unequal weighting only becomes relevant once a waveform viewer (today commented out,
-  unbuilt) exists alongside `HarmonicEditor`. Chapter 5 below adds one line to
+  unbuilt) exists alongside `HarmonicEditor`. Chapter 7 below adds one line to
   `docs/overviews/2026-07-04_future-architecture-snapshot.md` recording this as a future option.
 - **A new feature, added early per the developer's own catch**: persisting the editor's last window
   size in `UserSettings`, instead of always resetting to `Constants::width`/`height` on reopen. Real
@@ -111,11 +116,16 @@ this plan's scope — remaining open items are named future work (see "Known iss
   layout intentionally changed**: the tuning panel is now fixed 200×120 (was ~1/7 of row width)
   and `HarmonicEditor` absorbs the old empty waveform-viewer gap — worth an eyeball via
   `launch_standalone_debug.py` when convenient. Chapters 1–2 done earlier the same day.
-- **Next**: Chapter 4 — merge `Manager`/`Importer`/`Settings` (new `JsonFileLoader`, absorb
-  `GraphicsImporter` into `ColorManager` and `UserSettingsImporter`/`UserSettings.h` into
-  `UserSettingsManager`, delete `src/Core/Importers/` + `src/Core/Settings/`, rewrite the
-  conventions entry).
-- **Drift/blockers**: None.
+- **Next**: **Chapter 4 (new, inserted 2026-07-09) — a `/grill-me` session on fixed-size
+  starvation/shrink behavior.** Chapter 3 going live exposed two visual defects (cross-axis-centering
+  drift above spawn height; permanent disappearance below it — see Chapter 4's diagnosis). The
+  developer is thinking the candidate systems over and will start the grill session in a future
+  session — do **not** implement Chapter 4's candidate systems before that happens. Chapter 4's one
+  no-fork checkbox (the `updateChildVisibility()` one-way-hide fix) is implementable independently.
+  The Manager merge is now Chapter 5, persist-editor-size Chapter 6, doc touch-ups Chapter 7, macro
+  research Chapter 8.
+- **Drift/blockers**: The two Chapter 4 bugs are live in the real app (layout only — tests all
+  green); acceptable until Chapter 4 lands, since the editor opens at the fixed default size.
 
 ---
 
@@ -127,9 +137,9 @@ this plan's scope — remaining open items are named future work (see "Known iss
   (`src/Generators/OvertoneGenerator/TuningPanelComponent.h`/`.cpp`; adjust the name/path if a better
   one turns up during implementation).
 - `src/Core/FileHandling/JsonFileLoader.h`/`.cpp` — new shared stateless JSON-file-parsing helper
-  (Chapter 4), used internally by both merged Managers' `load()`.
+  (Chapter 5), used internally by both merged Managers' `load()`.
 
-**Deleted files (Chapter 4):**
+**Deleted files (Chapter 5, Manager merge):**
 - `src/Core/Importers/GraphicsImporter.h`/`.cpp` — absorbed into `ColorManager`.
 - `src/Core/Importers/UserSettingsImporter.h`/`.cpp` — absorbed into `UserSettingsManager`.
 - `src/Core/Settings/UserSettings.h` — dissolved into `UserSettingsManager`'s own private fields.
@@ -159,27 +169,27 @@ this plan's scope — remaining open items are named future work (see "Known iss
 - `src/Tests/ScreenshotTestRunner.cpp` — `TuningComponent` entry reads `TuningConfig`'s new
   `getFixedWidth()`/`getFixedHeight()` instead of the removed static constants (Chapter 1); new
   `TuningPanelComponent` registry entry (Chapter 3); `#include "Core/Importers/GraphicsImporter.h"`
-  → `"Core/Managers/ColorManager.h"` (Chapter 4).
+  → `"Core/Managers/ColorManager.h"` (Chapter 5).
 - `src/Core/Managers/ColorManager.h`/`.cpp` — absorbs `GraphicsImporter`'s `load()`/`loadFromString()`/
-  `save()` as instance methods, using the new `JsonFileLoader` helper internally (Chapter 4).
+  `save()` as instance methods, using the new `JsonFileLoader` helper internally (Chapter 5).
 - `src/Core/Managers/UserSettingsManager.h`/`.cpp` — absorbs `UserSettingsImporter`'s `load()` and
   `UserSettings.h`'s fields (dissolved into private fields + one getter/setter pair per field,
   matching `ColorManager::get(Type)`/`set(Type)`'s shape); gains `save()`; gains
-  `getEditorWidth()`/`setEditorWidth()`/`getEditorHeight()`/`setEditorHeight()` (Chapter 5).
+  `getEditorWidth()`/`setEditorWidth()`/`getEditorHeight()`/`setEditorHeight()` (Chapter 6).
 - `src/Tests/NullTestRunner.cpp` — `UserSettingsImporter::load(...)` →
-  `UserSettingsManager::getInstance().load(...)` (Chapter 4).
+  `UserSettingsManager::getInstance().load(...)` (Chapter 5).
 - `src/Tests/UnitTests/UserSettingsManagerTests.cpp` — same call-site swap; `getSettings().oversamplingFactor`
-  → `getOversamplingFactor()` (Chapter 4).
+  → `getOversamplingFactor()` (Chapter 5).
 - `src/PluginEditor.h`/`.cpp` — `GraphicsImporter::loadFromString(...)` →
-  `ColorManager::getInstance().loadFromString(...)` (Chapter 4); real
+  `ColorManager::getInstance().loadFromString(...)` (Chapter 5); real
   `UserSettingsManager::getInstance().load()` call at startup; `setSize()` uses the loaded values
-  instead of always `Constants::width`/`height`; a save hook on resize (Chapter 5).
+  instead of always `Constants::width`/`height`; a save hook on resize (Chapter 6).
 - `docs/overviews/2026-07-04_future-architecture-snapshot.md` — one line recording per-child
   `layoutRow()` weighting as a future option (per the developer's request, not this plan's own Known
   Issues).
 - `docs/conventions.md` — `layoutRow()`'s entry updated once a real consumer exists (currently
   written entirely in the abstract, against synthetic test children); the "A Manager owns and vends;
-  it never parses a file itself" entry rewritten to the opposite rule (Chapter 4).
+  it never parses a file itself" entry rewritten to the opposite rule (Chapter 5).
 - `docs/structure.md` — updated at each restpoint as `src/Core/FileHandling/` is created and
   `src/Core/Importers/`/`src/Core/Settings/` are removed, per the normal workflow, not edited
   speculatively now.
@@ -197,10 +207,10 @@ this plan's scope — remaining open items are named future work (see "Known iss
   (`docs/overviews/2026-07-04_future-architecture-snapshot.md` line ~1539).
 - Per-child weighting for `layoutRow()` (recorded in the architecture snapshot instead, per above).
 - `FontManager` — already loads its own data (embedded `BinaryData` typefaces, not an external user
-  file) with no separate Importer to begin with; already matches Chapter 4's target shape, needs no
+  file) with no separate Importer to begin with; already matches Chapter 5's target shape, needs no
   change.
 - `PresetSerializer` (`src/Core/Serialization/`) — a different, unrelated save/load pattern for preset
-  content, not a Manager/Importer pair; out of scope for Chapter 4.
+  content, not a Manager/Importer pair; out of scope for Chapter 5.
 
 ---
 
@@ -357,7 +367,79 @@ This is the chapter that actually replaces hand-written fraction math with the r
 
 ---
 
-## 4. Merge `Manager`/`Importer`/`Settings` — Managers own their own file loading
+## 4. Fixed-size starvation & shrink behavior — GRILL SESSION PENDING
+
+**Inserted 2026-07-09, immediately after Chapters 1–3 shipped. No implementation checkboxes yet
+beyond the one no-fork bug fix below — the rest of this chapter is the prepared input for a
+`/grill-me` session the developer wants time to think about first. A future session should NOT
+start implementing candidate systems from this chapter until that grill session has happened.**
+
+Wiring `layoutRow()`'s first production consumer (Chapter 3) exposed two visual defects the same
+day, both reproduced by resizing the standalone build's window height:
+
+1. **Drift (height above spawn): the tuning panel floats to the vertical center of its row.**
+   Root cause confirmed: `layoutRow()` gives every non-resizable child `withAlignSelf(center)` on
+   the cross axis — the documented default ("centered on the cross axis rather than stretched").
+   So this is intentional *at the mechanism level* but unexamined at this call site — the plan
+   wrapped `TuningComponent` in `TuningPanelComponent` specifically to protect it from cross-axis
+   centering, and the wrapper itself is still subject to it. A counterweight component in the
+   bottom half would **not** fix this: the bottom half is inside the panel; it's the whole panel
+   being centered within the row.
+2. **Disappearance (height below spawn): the tuning panel vanishes and never returns.** Two
+   interacting causes, both confirmed in code:
+   - When the row's height drops below the panel's fixed 120, FlexBox centering splits the
+     overflow both ways — the panel's top edge lands *above* `getContentTop()`.
+   - `PanelComponent::updateChildVisibility()` then hides it as "inside the header," and the
+     routine (non-force) pass deliberately skips already-hidden children
+     (`if (!force && !child->isVisible()) continue;`) — so no later resize ever re-shows it, even
+     after the geometry becomes valid again. This second cause is a **latent bug independent of
+     `layoutRow()`**: any child that ever transiently lands above the content top is permanently
+     swallowed.
+
+**Candidate systems to grill** (complementary, not competing — both may be wanted long-term):
+
+- **A — authored downscale breakpoints.** A fixed-size component steps down to lower authored
+  scale constants (e.g. 75%, 50% of its reference size) when its allotted space is smaller than
+  its fixed size. Respects the absolute-constants principle (the steps are themselves authored
+  constants, not live proportions). Implementation caveat: fonts/internal layout don't shrink with
+  bounds — the JUCE-native route is `setTransform(AffineTransform::scale(...))` so the component
+  keeps its logical 200×120 and renders scaled, text included.
+- **B — per-axis resizes.** Fixedness per dimension, derived from which of `fixedWidth`/
+  `fixedHeight` is set (if a config sets `fixedHeight` only, height is fixed and width flexes,
+  and vice versa; both set = today's fully-fixed; neither = fully resizable). For the tuning panel
+  specifically (fixed width 200, flexible height) this would eliminate *both* symptoms at once —
+  a stretching child gets stretch semantics on the cross axis, so no centering drift and no upward
+  overflow. Costs: `TuningConfig`/`PresetBrowserConfig`'s fixed fields (mandatory ints, added in
+  Chapter 1) would need optional-izing, and B alone still doesn't answer what happens when the
+  *fixed* axis is starved — which is where A comes back in.
+- **C — a minimum editor size** (`setResizeLimits()` on the editor), below which no row can starve
+  its fixed children. Cheap interim guard regardless of A/B; pairs naturally with Chapter 6's
+  persist-window-size work (a restored size must also be clamped to the same limits).
+
+**Open questions for the grill session** (the decision tree, one branch at a time):
+
+- B now with A later, A only, or C as a stopgap and defer both?
+- Under B, what does a fixed-width/flex-height `TuningPanelComponent` do with its *internal*
+  hand-written 50/50 split — does `TuningComponent` anchor at its fixed 60px top with the scale
+  slot absorbing the rest, or does the 50/50 proportion hold?
+- Under A, where do the scale steps live (per-config? global constants?) and what triggers a step —
+  allotted-space thresholds, or window-size breakpoints?
+- Cross-axis default itself: should `layoutRow()`'s fixed children be top/left-anchored
+  (`flex-start`) instead of centered, independent of A/B? (Smallest possible fix for symptom 1.)
+- Does `minimumHeight` interact with `plugin-vision.md` line 114's "aspect-ratio locking considered
+  fallback" note?
+
+**The one no-fork fix, implementable regardless of the grill outcome:**
+
+- [ ] Fix `PanelComponent::updateChildVisibility()`'s one-way hide: children hidden *by the panel's
+  own visibility pass* must be re-evaluated (and re-shown) on later passes when their bounds become
+  valid again, without resurrecting children hidden externally (the original reason for the
+  `!force && !isVisible()` guard — e.g. inactive tab panels). Likely shape: the panel tracks which
+  children it hid itself (a small set), rather than inferring from current visibility.
+
+---
+
+## 5. Merge `Manager`/`Importer`/`Settings` — Managers own their own file loading
 
 **Reverses a deliberate, documented convention** (`docs/conventions.md`: "A Manager owns and vends;
 it never parses a file itself"), established by the immediately-preceding plan
@@ -375,8 +457,8 @@ merges each Manager/Importer pair back into one class, and folds `UserSettings.h
 the shared JSON-parsing boilerplate — as its own small helper rather than duplicating it per Manager.
 
 This chapter has **no dependency on Chapters 1–3** (the `BaseComponent`/`layoutRow()` work) — it's
-placed here, immediately before Chapter 5, specifically because Chapter 5 (persist editor size) was
-about to build a brand-new `UserSettingsExporter` from scratch; after this chapter, Chapter 5 instead
+placed here, immediately before Chapter 6, specifically because Chapter 6 (persist editor size) was
+about to build a brand-new `UserSettingsExporter` from scratch; after this chapter, Chapter 6 instead
 extends `UserSettingsManager::save()`, built here.
 
 **Scope**: applies to all three existing Managers (`ColorManager`, `FontManager`,
@@ -447,7 +529,7 @@ turns out to need no change at all (see below).
 
 ---
 
-## 5. Persist the editor's last window size in `UserSettingsManager`
+## 6. Persist the editor's last window size in `UserSettingsManager`
 
 Confirmed wanted during grilling, added early specifically because of the design principle it
 demands (see "What changed during grilling" above): every `resizable = false` component's fixed
@@ -459,12 +541,12 @@ already satisfies this; this chapter doesn't need to re-derive it, only avoid vi
 Real scope, discovered during the first grilling pass: `UserSettingsManager` currently has **zero**
 production call sites — `PluginEditor.cpp` never references it; only the test harness
 (`NullTestRunner.cpp`) does. This chapter is therefore the first real wiring of user settings into
-actual plugin startup, not just two new fields. Chapter 4 already built `UserSettingsManager::load()`/
+actual plugin startup, not just two new fields. Chapter 5 already built `UserSettingsManager::load()`/
 `save()` as general mechanisms — this chapter only adds the two new fields and calls them.
 
 - [ ] `UserSettingsManager` — add `editorWidth`/`editorHeight` (int) private fields, defaulting to
   `Constants::width`/`Constants::height`, plus `getEditorWidth()`/`setEditorWidth(int)`/
-  `getEditorHeight()`/`setEditorHeight(int)`, matching the per-field getter/setter shape Chapter 4
+  `getEditorHeight()`/`setEditorHeight(int)`, matching the per-field getter/setter shape Chapter 5
   established.
 - [ ] Wire `UserSettingsManager::getInstance().load(file)` into `AddictiveAudioProcessorEditor`'s real
   constructor, reading from the real user-facing settings file path (exact path — e.g.
@@ -485,17 +567,17 @@ actual plugin startup, not just two new fields. Chapter 4 already built `UserSet
 
 ---
 
-## 6. Documentation touch-ups
+## 7. Documentation touch-ups
 
 Small, low-risk doc edits that fall out of the decisions above — grouped into their own chapter
-since none of them depend on Chapters 1–5 landing first, and none warrant their own commit-sized
+since none of them depend on Chapters 1–6 landing first, and none warrant their own commit-sized
 chapter individually.
 
 - [ ] `docs/overviews/2026-07-04_future-architecture-snapshot.md` — add one line recording per-child
   `layoutRow()` weighting as a future option, per the developer's explicit request that this live in
   a longer-term document rather than this plan's own Known Issues section.
 - [ ] `docs/overviews/2026-07-04_future-architecture-snapshot.md` — also record the accumulating
-  per-instance-optional `PanelConfig` field pattern (§7.3: `fixedWidth`/`fixedHeight` apply to 1 of 7
+  per-instance-optional `PanelConfig` field pattern (§8.3: `fixedWidth`/`fixedHeight` apply to 1 of 7
   panel instances; `floating`, `minimizeToBottom`, and the modulation-arc overlay's "questionable
   fit" `resizable` are heading the same way) as a watch-item, per the developer's annotation asking
   for it in a longer-term document.
@@ -525,7 +607,7 @@ chapter individually.
   this plan's narrow `BaseComponent` migration for `TuningComponent`/`PresetBrowserComponent` doesn't
   touch or resolve it, only gives both components the shared `isResizable()`/fixed-size contract.
 - **Per-child weighting for `layoutRow()`** — recorded in
-  `docs/overviews/2026-07-04_future-architecture-snapshot.md` (Chapter 6 of this plan), not repeated
+  `docs/overviews/2026-07-04_future-architecture-snapshot.md` (Chapter 7 of this plan), not repeated
   here, per the developer's own request. Relevant once a waveform viewer is built alongside
   `HarmonicEditor` in `OvertoneComponent`'s row.
 - **`layoutRow()`'s `docs/conventions.md` entry still describes a mechanism proven only against
@@ -542,7 +624,7 @@ chapter individually.
   plan, just worth knowing before poking around inside `TuningComponent`. (Since designed — not
   implemented — in its own reference document,
   `docs/plans/2026-07-08_overtone-engine-performance-and-pitch-modulation.md`.)
-- **`ScreenshotTestRunner` can't directly assert fixed-size behavior** (from §7.3, incorporated per
+- **`ScreenshotTestRunner` can't directly assert fixed-size behavior** (from §8.3, incorporated per
   the developer's annotation there): `renderEntry()` force-`setSize()`s every registered entry
   regardless of `isResizable()`, so Chapter 3's coverage is indirect (render inside oversized bounds,
   rely on the visual diff). A future testing-infrastructure step should make the runner
@@ -551,7 +633,7 @@ chapter individually.
   the untested-nesting gap (next bullet), these are the two biggest current blind spots in the
   screenshot harness.
 - **`layoutRow()` nesting is unproven, and the wrap-in-a-`PanelComponent` pattern deserves its own
-  grill session before it's repeated** (from §7.2/§7.3, incorporated per the developer's annotations
+  grill session before it's repeated** (from §8.2/§8.3, incorporated per the developer's annotations
   there). Nothing exercises "a `layoutRow()`'d row whose own child is itself `layoutRow()`'d" — likely
   works mechanically (a wrapping panel is just another `BaseComponent*`, and FlexBox itself nests
   fine), but the untested seams are: a nested child whose own fixed size exceeds the space its parent
@@ -565,11 +647,11 @@ chapter individually.
 
 ---
 
-## 7. Macro considerations — where this plan leaves the UI architecture, and what still needs deciding
+## 8. Macro considerations — where this plan leaves the UI architecture, and what still needs deciding
 
 **Not an implementation chapter — no checkboxes below.** This is a research pass requested
 2026-07-07, answering a fixed set of architectural questions before more UI surface area gets built
-on top of Chapters 1–6. Sources consulted: `docs/plugin-vision.md` (full), `docs/conventions.md`
+on top of Chapters 1–7. Sources consulted: `docs/plugin-vision.md` (full), `docs/conventions.md`
 (full), `docs/glossary.md` (full), `TODO.txt` (full), `docs/overviews/2026-07-04_future-architecture-snapshot.md`
 §§2, 3, 5 and the Patcher (§1.5)/modulation-display (§1.8) component inventories, the current
 `BaseComponent.h`/`PanelComponent.h` source, and the pinned `lib/JUCE` (JUCE 8) submodule directly —
@@ -577,7 +659,7 @@ confirmed by grep, not recalled from training memory, which parts of JUCE 8 the 
 uses (`FlexBox`, nothing else) versus what's available but unused (`WebBrowserComponent`/
 `WebSliderRelay` family, `ComponentAnimator`, `AccessibilityHandler`, `juce_opengl`, `Grid`).
 
-### 7.1 Does this plan fully implement `resizes`? If not, what state does it leave it in?
+### 8.1 Does this plan fully implement `resizes`? If not, what state does it leave it in?
 
 **No — this plan gives `resizes` exactly one real production consumer, not a rollout.** Before this
 plan, `isResizable()`/`layoutRow()` existed only as a mechanism proven against synthetic test
@@ -600,7 +682,7 @@ vision doc's UI actually needs**, and this plan doesn't claim to touch the other
 | 2D grid | Mixer Matrix (§2, rows=oscillators × columns=buses), Mod Matrix (§6.4) | **None.** `juce::Grid` exists in the pinned JUCE 8 and is entirely unused in `src/` today. |
 | Freeform pan/zoom canvas | Effects Patcher (§6.3) — nodes at arbitrary positions, cables between them | **None.** Confirmed in the architecture snapshot: JUCE's own `AudioPluginHost` reference (`GraphEditorPanel.h`) doesn't even have pan/zoom; the "always keyboard-targetable regardless of zoom" requirement is called out as genuinely new work with no existing primitive. |
 | Reorderable, horizontally-scrolling strip | Modulator panel (§6.5) — drag-to-reorder cards, horizontal scroll when full | **None.** `ViewportHorizontalComponent` remaps 1D scroll but has no reorder/drag-drop logic. |
-| Floating/draggable/detachable window | Panel `floating`/detach (the *other* half of vision §16 priority 5, explicitly out of scope here) | **None** — see §7.6 below. |
+| Floating/draggable/detachable window | Panel `floating`/detach (the *other* half of vision §16 priority 5, explicitly out of scope here) | **None** — see §8.6 below. |
 
 So the honest state after this plan: `resizes` is proven correct, has a real (if singular) production
 example, and the *pattern* for wiring a new row onto it is now demonstrated end-to-end (config field →
@@ -611,7 +693,7 @@ shortfall of — vision §16 priority 5's own framing ("do while component count
 intent was always to prove the mechanism early and cheaply, not to finish the whole layout system in
 one pass.
 
-### 7.2 Expected workflow from a designer/programmer perspective — benefits and limitations
+### 8.2 Expected workflow from a designer/programmer perspective — benefits and limitations
 
 **Today's actual workflow is code-and-recompile, not visual layout.** A programmer adding a row picks
 `resizable = true`/`false` per child in that child's config constructor call
@@ -643,13 +725,13 @@ one-person team versus a hypothetical team with a dedicated UI person.
   production consumer) — decouples "does the algorithm work" from "does this specific panel look
   right," a good separation for a solo developer without a design team to eyeball every change.
 
-**Limitations** (beyond the five-paradigm gap in §7.1):
+**Limitations** (beyond the five-paradigm gap in §8.1):
 - **No per-child weighting** — every resizable sibling gets an equal split, no proportional-share
   field yet (already a named Known Issue, deferred to the architecture snapshot per the developer's
   own request).
 - **`layoutRow()` only accepts `BaseComponent*` children** — `BaseInteractiveSliderComponent`/
   `BaseViewportComponent` descendants (sliders, viewports) can't sit directly in a row; they'd need
-  the same wrapping-panel trick this plan already uses for `TuningComponent` (see §7.3).
+  the same wrapping-panel trick this plan already uses for `TuningComponent` (see §8.3).
 - **No fractional/percentage-based fixed sizing.** (IMPORTANT!!!) A fixed child's size is an absolute pixel constant
   "authored against the 1300×700 default (100%) reference" — a deliberate, well-reasoned
   anti-scaling-bug decision (see "What changed during grilling" above), but it means a
@@ -663,7 +745,7 @@ one-person team versus a hypothetical team with a dedicated UI person.
   this plan doesn't exercise "a `layoutRow()`'d row whose own child is itself `layoutRow()`'d." Likely works
   mechanically (a wrapping panel is just another `BaseComponent*`), but nobody has built that case yet.
 
-### 7.3 Are there parts of the plan that make implementation in the current codebase awkward?
+### 8.3 Are there parts of the plan that make implementation in the current codebase awkward?
 
 - **The `TuningPanelComponent` wrapper is a workaround, not a clean fit.** *(Marked as a future grill
   session in Known Issues, 2026-07-09.)* `layoutRow()` has no
@@ -681,7 +763,7 @@ one-person team versus a hypothetical team with a dedicated UI person.
   base per `conventions.md`), but it's an accumulating pattern — `floating`, `minimizeDirection`, and
   the modulation-arc overlay's own already-flagged "questionable fit" `resizable` field (architecture
   snapshot §1.8) are all heading toward the same shape. Worth watching, not blocking. *(Now a
-  Chapter 6 checkbox — gets recorded in the architecture snapshot alongside the weighting note,
+  Chapter 7 checkbox — gets recorded in the architecture snapshot alongside the weighting note,
   2026-07-09.)*
 - **The screenshot harness can't directly assert fixed-size behavior.** (this together with no test of nested components is a big limitation currently, take note) `ScreenshotTestRunner`
   force-`setSize()`s every registered entry regardless of `isResizable()` (confirmed this session).
@@ -690,14 +772,14 @@ one-person team versus a hypothetical team with a dedicated UI person.
   assertion the way `BaseComponentLayoutRowTests.cpp` already is. A more direct test would need
   `ScreenshotTestRunner` itself to grow `isResizable()`-aware rendering — a real testing-infrastructure
   gap this plan runs into, not one it fixes. *(Added to Known Issues, 2026-07-09.)*
-- **Chapter 4 is scope-adjacent, not scope-related.** The Manager/Importer merge is architecturally
-  unrelated to resizing — it's in this plan purely because it blocks Chapter 5's persistence feature.
+- **Chapter 5 is scope-adjacent, not scope-related.** The Manager/Importer merge is architecturally
+  unrelated to resizing — it's in this plan purely because it blocks Chapter 6's persistence feature.
   Bundling a moderately large, unrelated refactor (reverting a convention the immediately-preceding
   plan had just established) into a plan named and vision-justified around `resizes` is a real
   scope-cohesion cost: anyone (including a future context-reset session) resuming this plan cold has
   to hold two largely independent stories in mind at once. (the former plan is largely irrelevant, unless documentation still specifies the old system and needs updating, in which case they will get access to docs_old)
 
-### 7.4 The macro question — is JUCE-hand-rolled the right long-term UI foundation, or should this change while it's still cheap to?
+### 8.4 The macro question — is JUCE-hand-rolled the right long-term UI foundation, or should this change while it's still cheap to?
 
 **This is the question worth the most weight, and the honest answer is: worth a dedicated prototype
 before the component count grows much further — not decidable from documentation alone, and not
@@ -767,7 +849,7 @@ before that work starts, while the component count is still low enough that a pi
 more force, since UI-framework choice is far more expensive to reverse later than a layout mechanism
 is). Not something to decide inside this plan. (pick up basic patcher as a first step demo of the interface on it's own page, a single entry called "effect" (with 4 macro parameters on the patcher window itself & a small section with either an icon or analyzer, not sure yet.), inputs & outputs, cables, zoom ability, keyboard targeting)
 
-### 7.5 Does the current UI design introduce long-term issues? Is it performant? Flexible enough?
+### 8.5 Does the current UI design introduce long-term issues? Is it performant? Flexible enough?
 
 **Performance — untested, and the future workload looks materially different from today's.** Every
 component in this codebase renders via immediate-mode `juce::Graphics::paint()`, full software
@@ -784,7 +866,7 @@ pinned JUCE, neither adopted) before the patcher/mod-matrix/modulation-arc work 
 not a confirmed problem today. `layoutRow()`/`FlexBox` itself is pure layout math and not a
 performance concern on its own.
 
-**Flexibility** — see §7.1's five-paradigm table: `layoutRow()` covers one of at least five distinct
+**Flexibility** — see §8.1's five-paradigm table: `layoutRow()` covers one of at least five distinct
 positioning needs the vision doc's own component inventory requires. The Config/Manager/Factory
 system underneath it (not `layoutRow()` specifically) has scaled cleanly to every *ordinary* widget
 built so far — the open flexibility question is entirely about the exotic, non-panel-shaped UIs
@@ -807,7 +889,7 @@ work starts — architecture-snapshot §1.8 already named the shared-mixin *shap
 **Long-term issues**:
 - Authoring overhead scales linearly with component count (config + factory entry + key enum +
   screenshot test per widget, ~70 more component types named in the vision inventory) — a real,
-  compounding cost of the current architecture regardless of which way §7.4 resolves.
+  compounding cost of the current architecture regardless of which way §8.4 resolves.
 - **No accessibility/keyboard-focus implementation exists anywhere** — confirmed zero
   `setWantsKeyboardFocus`/`AccessibilityHandler` usage in `src/`, and `BaseComponent.h`'s own doc
   comment states this is deliberately deferred. Vision §14 requires this as a hard constraint ("all
@@ -815,7 +897,7 @@ work starts — architecture-snapshot §1.8 already named the shared-mixin *shap
   keyboard-targetable regardless of zoom"), not a nice-to-have. The longer this stays deferred, the
   more of the ~15 components already built need retrofitting rather than being born with it.
 
-### 7.6 Macro level — how does the current design accommodate floating, minimizeDirection, detach, keyboard-selection highlight, and modulation indication?
+### 8.6 Macro level — how does the current design accommodate floating, minimizeDirection, detach, keyboard-selection highlight, and modulation indication?
 
 - **`floating`.** `PanelComponent::floating` already exists as component state per the established
   config-vs-state convention (state that varies per-instance lives on the component, pushed down via
@@ -841,7 +923,7 @@ work starts — architecture-snapshot §1.8 already named the shared-mixin *shap
   `PanelComponent::close()`'s existing "avoid the host's window chrome" branch already assumes
   something about host windowing that needs revisiting once detach is actually designed.
 - **Highlight (keyboard-selection ring).** Nothing exists yet — this is the accessibility gap named
-  in §7.5. In JUCE terms this is normally `Component::hasKeyboardFocus()` plus a ring drawn in
+  in §8.5. In JUCE terms this is normally `Component::hasKeyboardFocus()` plus a ring drawn in
   `paint()`, or a `FocusTraverser`-driven outline. Every existing interactive family already funnels
   color resolution through `BaseInteractiveComponent::resolveColor()`/`currentState()` (hover/press),
   so a keyboard-focus indicator is architecturally the same *shape* of problem — but
@@ -852,7 +934,7 @@ work starts — architecture-snapshot §1.8 already named the shared-mixin *shap
   need a focus ring too, even though they aren't part of the interactive family at all today.
 - **Modulation indication visuals.** The most already-designed item on paper (§1.8's
   `ModulationArcOverlay`/`ModulationDepthPopupComponent`/`ModRangeVisualizerComponent`) but, per
-  §7.5, the wiring mechanism into every family's `paint()` is the single biggest cross-cutting gap
+  §8.5, the wiring mechanism into every family's `paint()` is the single biggest cross-cutting gap
   among everything asked in this question — every other item above is scoped to one family or is a
   new field on one config; this one has to reach into all of them at once.
 
