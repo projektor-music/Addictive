@@ -101,9 +101,16 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed**: N/A — implementation not yet started.
-- **Next**: Chapter 1 (`TuningComponent`/`PresetBrowserComponent` → `BaseComponent`, `BaseComponent`'s
-  new fixed-size-application helper, config field additions).
+- **Last completed** (2026-07-09): Chapter 1, first two checkboxes — `BaseComponent::applyFixedSizeFromConfig()`
+  (protected helper, must be called from concrete constructor bodies) and the `BaseComponent.h`
+  doc-comment fix (no more `BaseUnit`; `conventions.md`'s two stale `BaseUnit` references fixed in
+  the same pass). Verified: full screenshot suite 0.00% diff, `unittest --filter "BaseComponent"`
+  passes. Session also closed the previous session's open ends (committed the re-grill, the
+  2026-07-08 plan + vision note, the docs_old move; incorporated the §7 annotations into Known
+  Issues/Chapter 6; gitignored `.new`/`.diff` test artifacts).
+- **Next**: Chapter 1, third checkbox — `TuningConfig` fixed-width/fixed-height fields replacing
+  `TuningComponent`'s `defaultWidth`/`defaultHeight` constants (plus the paired
+  `ScreenshotTestRunner.cpp:175` call-site update in the checkbox after it).
 - **Drift/blockers**: None.
 
 ---
@@ -201,15 +208,16 @@ loop on Chapter 6 of the just-closed plan: `getFixedWidth()`/`getFixedHeight()` 
 *whatever size a component is first observed at* — which only equals the intended constant if
 something sets that size explicitly, before the first `layoutRow()` call ever reads it.
 
-- [ ] Add a small helper to `BaseComponent` — e.g. `void applyFixedSizeFromConfig()` — that calls
+- [x] Add a small helper to `BaseComponent` — e.g. `void applyFixedSizeFromConfig()` — that calls
   `setSize(getFixedWidth(), getFixedHeight())` if `!isResizable()`. **Must be called from each
   concrete class's own constructor body** (not from `BaseComponent`'s constructor) — calling a
   virtual method from a base class's own constructor dispatches to the base's implementation only,
   not a not-yet-constructed derived override, so this only works safely once the derived class's own
   constructor body is executing.
-- [ ] Update `BaseComponent.h`'s doc comment — it currently reads "...every `Graphics/Units/` widget
+- [x] Update `BaseComponent.h`'s doc comment — it currently reads "...every `Graphics/Units/` widget
   once `BaseUnit` exists"; there is no `BaseUnit`, update to reflect `Units/` classes deriving
-  `BaseComponent` directly.
+  `BaseComponent` directly. (Also fixed `docs/conventions.md`'s two stale `BaseUnit` references in
+  the same pass, and documented `applyFixedSizeFromConfig()` under the `layoutRow()` entry there.)
 - [ ] `TuningConfig` — add `getFixedWidth()`/`getFixedHeight()` (int), replacing
   `TuningComponent.h`'s `static constexpr int defaultWidth = 200`/`defaultHeight = 60` constants as
   the actual source of these values. Per the design principle above: these are absolute pixel

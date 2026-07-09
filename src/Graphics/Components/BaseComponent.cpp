@@ -28,6 +28,12 @@ int BaseComponent::getFixedHeight() const
     return *frozenHeight;
 }
 
+void BaseComponent::applyFixedSizeFromConfig()
+{
+    if (!isResizable())
+        setSize(getFixedWidth(), getFixedHeight());
+}
+
 void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
                               juce::FlexBox::Direction direction)
 {

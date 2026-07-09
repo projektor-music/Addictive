@@ -14,8 +14,11 @@
 
 //==============================================================================
 /*
-    Universal root of every Graphics/Components/ widget in the plugin (and, transitively, every
-    Graphics/Units/ widget once BaseUnit exists). Every concrete component derives from this --
+    Universal root of every Graphics/Components/ widget in the plugin, and of Graphics/Units/
+    widgets too, which derive it directly (there is deliberately no intermediate BaseUnit class --
+    it would add nothing beyond what this class already provides; see
+    docs/plans/2026-07-06_resizes-implementation.md, "What changed during grilling"). Every
+    concrete component derives from this --
     either directly, or via one of the family-specific bases beneath it
     (BaseInteractiveComponent; BaseInteractiveSliderComponent instead derives juce::Slider
     directly and stands outside this hierarchy -- see docs/conventions.md's "Component family /
@@ -61,6 +64,18 @@ public:
     // design reasoning (including why this lives here rather than as a free function).
     virtual void layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
                            juce::FlexBox::Direction direction = juce::FlexBox::Direction::row);
+
+protected:
+    // Applies the config-declared fixed size (setSize(getFixedWidth(), getFixedHeight())) if
+    // !isResizable(); no-op for a resizable component. MUST be called from the end of each
+    // concrete class's own constructor body, never from a base constructor: a virtual call during
+    // a base's construction dispatches to the base's implementation, not the derived override, so
+    // isResizable()/getFixedWidth()/getFixedHeight() only resolve correctly once the derived
+    // class's own constructor is executing. Guarantees the fixed size is established before any
+    // parent's layoutRow() first reads it -- without this, the default memoizing
+    // getFixedWidth()/getFixedHeight() would freeze whatever size the component happened to have
+    // at first read (0x0 unless something set it explicitly).
+    void applyFixedSizeFromConfig();
 
 private:
     mutable std::optional<int> frozenWidth;
