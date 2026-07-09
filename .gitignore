@@ -37,6 +37,12 @@ Docs/.canvas/
 # Addictive_Tests build output (fixed RUNTIME_OUTPUT_DIRECTORY, see CMakeLists.txt)
 tests/bin/
 
+# Transient test artifacts: new renders / diff overlays written next to baselines
+# by ScreenshotTestRunner (--details / on mismatch) and NullTestRunner (--details)
+tests/**/*.new.png
+tests/**/*.new.wav
+tests/**/*.diff.png
+
 #others
 *.zip
 *.pdn
