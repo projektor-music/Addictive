@@ -450,6 +450,11 @@ chapter individually.
 - [ ] `docs/overviews/2026-07-04_future-architecture-snapshot.md` — add one line recording per-child
   `layoutRow()` weighting as a future option, per the developer's explicit request that this live in
   a longer-term document rather than this plan's own Known Issues section.
+- [ ] `docs/overviews/2026-07-04_future-architecture-snapshot.md` — also record the accumulating
+  per-instance-optional `PanelConfig` field pattern (§7.3: `fixedWidth`/`fixedHeight` apply to 1 of 7
+  panel instances; `floating`, `minimizeToBottom`, and the modulation-arc overlay's "questionable
+  fit" `resizable` are heading the same way) as a watch-item, per the developer's annotation asking
+  for it in a longer-term document.
 - [ ] `docs/conventions.md` — once Chapters 1–3 land, update `layoutRow()`'s entry (written during
   the just-closed plan entirely in the abstract, proven only against synthetic test children) to
   reference its first real production consumer.
@@ -485,7 +490,29 @@ chapter individually.
 - **`TuningComponent`'s parameters aren't fully wired to a real overtone engine yet** (`TODO.txt` line
   17: *"attach tuningComponent parameters to the actual overtoneEngine"*) — a separate, already-known,
   pure DSP/parameter-wiring gap on the same class Chapter 1 migrates. Not layout, not touched by this
-  plan, just worth knowing before poking around inside `TuningComponent`.
+  plan, just worth knowing before poking around inside `TuningComponent`. (Since designed — not
+  implemented — in its own reference document,
+  `docs/plans/2026-07-08_overtone-engine-performance-and-pitch-modulation.md`.)
+- **`ScreenshotTestRunner` can't directly assert fixed-size behavior** (from §7.3, incorporated per
+  the developer's annotation there): `renderEntry()` force-`setSize()`s every registered entry
+  regardless of `isResizable()`, so Chapter 3's coverage is indirect (render inside oversized bounds,
+  rely on the visual diff). A future testing-infrastructure step should make the runner
+  `isResizable()`-aware — e.g. render fixed-size entries inside larger bounds through a real
+  `layoutRow()` pass so mis-sizing fails as a direct assertion, not just a pixel diff. Together with
+  the untested-nesting gap (next bullet), these are the two biggest current blind spots in the
+  screenshot harness.
+- **`layoutRow()` nesting is unproven, and the wrap-in-a-`PanelComponent` pattern deserves its own
+  grill session before it's repeated** (from §7.2/§7.3, incorporated per the developer's annotations
+  there). Nothing exercises "a `layoutRow()`'d row whose own child is itself `layoutRow()`'d" — likely
+  works mechanically (a wrapping panel is just another `BaseComponent*`, and FlexBox itself nests
+  fine), but the untested seams are: a nested child whose own fixed size exceeds the space its parent
+  row allots it (clip? overflow? undefined today), and `PanelComponent`'s "call the base `resized()`
+  last" convention interacting with a nested `layoutRow()` call inside the derived `resized()`.
+  Future cases that will plausibly need nesting are already named in the vision doc (oscillator lanes
+  — each a row — stacked inside a scrolling column; modulator cards composing internal sub-rows).
+  Once a second wrapper of the `TuningPanelComponent` shape appears, grill whether `layoutRow()`
+  should learn "opaque row member with internal layout" as a first-class concept instead of spawning
+  a new panel subclass per case.
 
 ---
 
@@ -581,16 +608,16 @@ one-person team versus a hypothetical team with a dedicated UI person.
   1300×700, and stays literally oversized relative to everything else well below it — no
   clamp-to-a-fraction-of-parent escape valve exists. Untested at extreme aspect ratios (screenshot
   tests render at fixed declared sizes, not across the actual free-resize range).
-- **Nesting is unproven.** (IDK the implications of this, might there be future cases where this functionality 
-  is needed? and if so what kind of bugs may it introduce?) `TuningPanelComponent` (Chapter 2) is a row member 
+- **Nesting is unproven.** *(Developer's question here — future cases? what bugs? — answered in the
+  Known Issues bullet this got incorporated into, 2026-07-09.)* `TuningPanelComponent` (Chapter 2) is a row member 
   that does its *own* hand-written internal top/bottom split rather than a nested `layoutRow()` call — so even
   this plan doesn't exercise "a `layoutRow()`'d row whose own child is itself `layoutRow()`'d." Likely works
   mechanically (a wrapping panel is just another `BaseComponent*`), but nobody has built that case yet.
 
 ### 7.3 Are there parts of the plan that make implementation in the current codebase awkward?
 
-- **The `TuningPanelComponent` wrapper is a workaround, not a clean fit.** (Mark as future grill 
-  session as to implement) `layoutRow()` has no
+- **The `TuningPanelComponent` wrapper is a workaround, not a clean fit.** *(Marked as a future grill
+  session in Known Issues, 2026-07-09.)* `layoutRow()` has no
   concept of "let this child keep an internal split while still being one opaque row member" — so
   the plan has to invent an entirely new `PanelComponent` subclass, a new `PanelConfig` fixed-size
   field pair, a new `ConfigFactory` entry, and a new screenshot-test entry, purely to give
@@ -604,14 +631,16 @@ one-person team versus a hypothetical team with a dedicated UI person.
   already ships on every config, and configs deliberately accept per-config duplication over a shared
   base per `conventions.md`), but it's an accumulating pattern — `floating`, `minimizeDirection`, and
   the modulation-arc overlay's own already-flagged "questionable fit" `resizable` field (architecture
-  snapshot §1.8) are all heading toward the same shape. Worth watching, not blocking. (I agree mark this also somewhere in a more long term document)
+  snapshot §1.8) are all heading toward the same shape. Worth watching, not blocking. *(Now a
+  Chapter 6 checkbox — gets recorded in the architecture snapshot alongside the weighting note,
+  2026-07-09.)*
 - **The screenshot harness can't directly assert fixed-size behavior.** (this together with no test of nested components is a big limitation currently, take note) `ScreenshotTestRunner`
   force-`setSize()`s every registered entry regardless of `isResizable()` (confirmed this session).
   Chapter 3 works around this by rendering `TuningPanelComponent` inside bounds larger than its fixed
   size, so a mis-sizing bug would show up as a visual diff — an indirect proof, not a direct
   assertion the way `BaseComponentLayoutRowTests.cpp` already is. A more direct test would need
   `ScreenshotTestRunner` itself to grow `isResizable()`-aware rendering — a real testing-infrastructure
-  gap this plan runs into, not one it fixes. (agree, next time you read this add this to the plan.)
+  gap this plan runs into, not one it fixes. *(Added to Known Issues, 2026-07-09.)*
 - **Chapter 4 is scope-adjacent, not scope-related.** The Manager/Importer merge is architecturally
   unrelated to resizing — it's in this plan purely because it blocks Chapter 5's persistence feature.
   Bundling a moderately large, unrelated refactor (reverting a convention the immediately-preceding
