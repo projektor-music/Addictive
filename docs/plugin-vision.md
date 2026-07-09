@@ -13,6 +13,8 @@ Addictive is a PhasePlant-style configurable synthesiser whose primary different
 
 The plugin does not aim to out-engineer established DSP teams. It aims to out-design them on workflow.
 
+**Sound customization and granular control are a high development priority** — the workflow goal above is about *reaching* a sound fast, not about limiting how deep a user can go once they're there. `TuningComponent`'s five separate pitch parameters (octave/semitone/cent/coarsePitch/frequencyOffset, rather than one combined detune control) are a concrete existing example of this: granular, layered control is preferred over a simpler unified knob even where it costs more UI surface and implementation complexity. See `docs/plans/2026-07-08_overtone-engine-performance-and-pitch-modulation.md` for where this directly shapes a design decision (live, per-parameter pitch modulation instead of a coarser combined approach).
+
 **LOCKED.** Name: **Addictive**. GUID and internal identifiers: set once, never changed.
 
 ---
