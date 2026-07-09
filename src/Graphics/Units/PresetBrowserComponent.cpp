@@ -42,6 +42,8 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
         std::vector<juce::String>{ "Default", "Preset 1", "Preset 2" });
     addAndMakeVisible(presetDropdown.get());
     presetDropdown->onSelect = [this](int index) { if (onPresetSelected) onPresetSelected(index); };
+
+    applyFixedSizeFromConfig();
 }
 
 PresetBrowserComponent::~PresetBrowserComponent()

@@ -16,6 +16,7 @@
 
 #include "Graphics/Configs/ConfigKeys.h"
 
+#include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 
@@ -23,7 +24,7 @@
 /*
 */
 
-class PresetBrowserComponent  : public juce::Component
+class PresetBrowserComponent  : public BaseComponent
 {
 public:
     explicit PresetBrowserComponent(ConfigKeys::PresetType type);
@@ -36,6 +37,10 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
+    [[nodiscard]] int getFixedWidth() const override { return config.getFixedWidth(); }
+    [[nodiscard]] int getFixedHeight() const override { return config.getFixedHeight(); }
 
 private:
     const PresetBrowserConfig& config;

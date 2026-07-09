@@ -16,16 +16,19 @@ A back/forward/menu icon-button cluster plus a preset-name dropdown, composed fr
 
 **`paint()` is empty — matches `PresetBrowserConfig` holding no colours of its own.** This Unit draws nothing itself; its entire visual identity comes from its composed children.
 
+**Derives `BaseComponent` directly (2026-07-09, resizes plan Chapter 1) — there is deliberately no `BaseUnit` intermediate.** Same migration as `TuningComponent`'s, same reasoning (see `TuningComponent.md`): the shared `isResizable()`/fixed-size contract, three one-line forwards to `PresetBrowserConfig`'s `fixedWidth`/`fixedHeight`/`resizable` fields, and `applyFixedSizeFromConfig()` at the end of the constructor. Its two real host call sites (`PluginEditor`'s tab row, `HeaderComponent`'s header row) still do their own hand-written `getFixedWidth()` reads rather than a `layoutRow()` call — retrofitting them is the resizes plan's explicitly optional stretch scope, not part of the migration.
+
 ## Reference
 
 Every member of `PresetBrowserComponent`, one line each:
 
-- `explicit PresetBrowserComponent(ConfigKeys::PresetType type)` — see Design reasoning re: the removed `registry` parameter; builds back/forward/menu `ButtonIconComponent`s and the preset `MenuDropdownComponent`.
+- `explicit PresetBrowserComponent(ConfigKeys::PresetType type)` — see Design reasoning re: the removed `registry` parameter; builds back/forward/menu `ButtonIconComponent`s and the preset `MenuDropdownComponent`; ends with `applyFixedSizeFromConfig()` (after the children exist — `setSize()` fires `resized()` immediately).
 - `~PresetBrowserComponent() override` — empty; default member teardown.
 - `std::function<void()> onBack`, `onForward`, `onMenu` — forwarded from the composed `ButtonIconComponent`s' `onClick`.
 - `std::function<void(int)> onPresetSelected` — forwarded from the composed `MenuDropdownComponent`'s `onSelect`.
 - `void paint(juce::Graphics&) override` — empty; this Unit draws nothing itself (see Design reasoning).
 - `void resized() override` — lays out back/forward on the left, menu on the right, the preset dropdown filling the remaining space.
+- `isResizable()` / `getFixedWidth()` / `getFixedHeight()` `const override` — the `BaseComponent` contract, each a one-line forward to the matching `PresetBrowserConfig` field (added 2026-07-09, resizes plan Chapter 1).
 - `const PresetBrowserConfig& config` *(private)* — resolved style data.
 - `std::unique_ptr<ButtonIconComponent> backButton`, `forwardButton`, `menuButton` *(private)* — the three icon buttons; back/forward/menu glyphs (`0xE138`, `0xE13A`, `0xE2F0`) are hardcoded Phosphor codepoint literals at construction — the `IconManager` candidate fix applies here too.
 - `std::unique_ptr<MenuDropdownComponent> presetDropdown` *(private)* — the preset-name dropdown.

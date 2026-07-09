@@ -101,14 +101,15 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-09): Chapter 1, checkbox 6 — `TuningComponent : public BaseComponent`,
-  with the three contract overrides forwarding to `TuningConfig` (inline in the header, matching
-  `PanelComponent`'s idiom) and `applyFixedSizeFromConfig()` at the end of the constructor (after
-  all children exist — `setSize()` fires `resized()` immediately). Mirrored human-doc updated.
-  Verified: screenshot suite 24/24 at 0.00% diff, `BaseComponent` unit tests pass. Earlier same
-  session: checkboxes 1–5 and closing the previous session's open ends.
-- **Next**: Chapter 1, seventh (final) checkbox — `PresetBrowserComponent : public BaseComponent`,
-  same pattern; then the chapter's closing verification note.
+- **Last completed** (2026-07-09): **Chapter 1 complete.** Final step: `PresetBrowserComponent :
+  public BaseComponent`, same pattern as `TuningComponent` (three inline contract overrides
+  forwarding to `PresetBrowserConfig`, `applyFixedSizeFromConfig()` at the end of the constructor,
+  mirrored human-doc updated — that doc was already current on the removed-`registry` history, no
+  drift found). Verified: screenshot suite 24/24 at 0.00% diff, `BaseComponent` unit tests pass.
+  Whole chapter done across one session, one commit per checkbox group.
+- **Next**: Chapter 2 — the `TuningPanelComponent` wrapping panel (new `PanelComponent` subclass in
+  `src/Generators/OvertoneGenerator/`, `PanelConfig`'s optional `fixedWidth`/`fixedHeight` fields,
+  `HarmonicEditor : public BaseComponent`, `OvertoneComponent` owning the panel).
 - **Drift/blockers**: None.
 
 ---
@@ -239,10 +240,13 @@ something sets that size explicitly, before the first `layoutRow()` call ever re
   `getFixedWidth()`/`getFixedHeight()` (forward to the new config fields). Call
   `applyFixedSizeFromConfig()` at the end of the constructor. (Overrides defined inline in the
   header, matching `PanelComponent`'s idiom; mirrored human-doc updated.)
-- [ ] `PresetBrowserComponent : public BaseComponent` (was `public juce::Component`). Same pattern.
-- [ ] Verify via screenshot regression (`python scripts/run_screenshot_tests.py --details`) — this
+- [x] `PresetBrowserComponent : public BaseComponent` (was `public juce::Component`). Same pattern.
+  (Mirrored human-doc updated; its two host call sites keep their hand-written `getFixedWidth()`
+  reads — the optional stretch scope stays optional, per Chapter 3's note.)
+- [x] Verify via screenshot regression (`python scripts/run_screenshot_tests.py --details`) — this
   chapter alone should be visually inert (no layout code changed yet, just base classes + inert
-  fixed-size overrides). **Note**: `ScreenshotTestRunner::renderEntry()` unconditionally calls
+  fixed-size overrides). **Confirmed 2026-07-09: run after every step of this chapter, 24/24 at
+  0.00% diff each time.** **Note**: `ScreenshotTestRunner::renderEntry()` unconditionally calls
   `setSize(entry.width, entry.height)` for every entry regardless of `isResizable()`, so screenshot
   regression can confirm this chapter didn't change anything, but structurally can't prove
   fixed-size *behavior* on its own — that's what `BaseComponentLayoutRowTests.cpp` and Chapter 3's
