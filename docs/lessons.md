@@ -134,3 +134,6 @@ A class cannot cleanly multiple-inherit from two different juce::Component-roote
 
 ### 2026-07-06 · #juce,inheritance,components · src/Graphics/Components/BaseViewportComponent.h,src/Graphics/Components/Viewport/ViewportHorizontalComponent.h
 juce::Viewport hits the same Component-diamond multiple-inheritance problem as juce::Slider: Viewport : public Component non-virtually (juce_Viewport.h:53), so a component can't derive both BaseComponent and juce::Viewport. Same fix as BaseInteractiveSliderComponent -- a standalone sibling base (BaseViewportComponent : public juce::Viewport) instead of a shared BaseComponent descendant.
+
+### 2026-07-09 · #testing,screenshot,nulltest,git · src/Tests/ScreenshotTestRunner.cpp,src/Tests/NullTestRunner.cpp,.gitignore
+Both test runners write <name>.new.png/.new.wav next to baselines whenever --details is passed, even when the test PASSES (ScreenshotTestRunner.cpp ~292, NullTestRunner.cpp ~243). A pile of untracked .new files therefore does NOT imply pending failures - compare bytes to the baseline before assuming a regression. Now gitignored (tests/**/*.new.*, *.diff.png).
