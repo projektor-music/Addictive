@@ -165,10 +165,10 @@ void ScreenshotTestRunner::registerEntries()
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<ViewportHorizontalComponent>(ConfigKeys::HarmonicViewportHorizontal); } });
 
-    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponent", factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getWidth(), 28,
+    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponent", factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedWidth(), factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedHeight(),
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponent); } });
-    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponentMain", factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getWidth(), 28,
+    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponentMain", factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getFixedWidth(), factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getFixedHeight(),
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain); } });
 

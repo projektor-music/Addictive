@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Units/PresetBrowserConfig.h`](../../../../../../src/Graphics/Configs/Units/PresetBrowserConfig.h).
-- [`../Components/HeaderConfig.md`](../Components/HeaderConfig.md) — this config follows the same two patterns `HeaderConfig` established: parent-holds-child-key for its buttons/dropdown, and child-describes-its-own-layout-fit (`width`/`verticalOffset`) for whatever hosts it.
+- [`../Components/HeaderConfig.md`](../Components/HeaderConfig.md) — this config follows the same two patterns `HeaderConfig` established: parent-holds-child-key for its buttons/dropdown, and child-describes-its-own-layout-fit (`fixedWidth`/`fixedHeight`/`verticalOffset`) for whatever hosts it.
 - [`../../Units/PresetBrowserComponent.md`](../../Units/PresetBrowserComponent.md) — the component this styles.
 - [`TuningConfig.md`](TuningConfig.md) — the sibling Unit config with a colour field of its own; this file is the purely-compositional contrasting case.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
@@ -19,14 +19,16 @@ Style/layout data for `PresetBrowserComponent`: the shared icon-button key for i
 
 Every member of `PresetBrowserConfig`, one line each:
 
-- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, width, verticalOffset, resizes)` — constructs the value object.
+- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, verticalOffset, resizes)` — constructs the value object.
 - `getButtonIconKey() const` — returns `buttonIconKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
 - `getMenuDropdownKey() const` — returns `menuDropdownKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
-- `getWidth() const` — returns `width`; the unit's own layout-fit description for whatever hosts it.
+- `getFixedWidth() const` — returns `fixedWidth`; the unit's own layout-fit description for whatever hosts it. Renamed from `getWidth()` 2026-07-09 (resizes plan, Chapter 1) to pair with the new `getFixedHeight()` and match the `isResizable()`-paired naming `TuningConfig`/`BaseComponent` use — both values are absolute pixel constants authored against the 1300×700 reference, never derived from the live window size.
+- `getFixedHeight() const` — returns `fixedHeight`; added 2026-07-09 (resizes plan, Chapter 1) — this config had `width` but no `height`, a known documented inconsistency. Set to 28 at both `ConfigFactory.cpp` call sites, the value the screenshot harness had been hardcoding per-entry and the nominal height of both real host rows (tab row, header row).
 - `getVerticalOffset() const` — returns `verticalOffset`; symmetric top/bottom inset within the host's area.
-- `isResizable() const` — returns `resizable`; added 2026-07-04 (`docs/plans/2026-07-04_state-color-config-refactor.md` Phase 3.3) — this config had been missing the `resizable`/`isResizable()` field every other config carries, an isolated omission now fixed to match `TuningConfig`'s shape. Both `ConfigFactory.cpp` call sites currently pass `false`, matching `TuningConfig`'s own unconsumed-groundwork default; nothing reads it yet.
+- `isResizable() const` — returns `resizable`; added 2026-07-04 (`docs/plans/2026-07-04_state-color-config-refactor.md` Phase 3.3) — this config had been missing the `resizable`/`isResizable()` field every other config carries, an isolated omission now fixed to match `TuningConfig`'s shape. Both `ConfigFactory.cpp` call sites currently pass `false`, matching `TuningConfig`'s own unconsumed-groundwork default; nothing reads it yet — its first real consumer is `PresetBrowserComponent`'s `BaseComponent` migration, the next step of the active resizes plan (Chapter 1).
 - `buttonIconKey` *(private)* — shared style key for the back/forward/menu buttons.
 - `menuDropdownKey` *(private)* — style key for the preset-name dropdown.
-- `width` *(private)* — fixed pixel width the browser occupies within its host.
+- `fixedWidth` *(private)* — fixed pixel width the browser occupies within its host.
+- `fixedHeight` *(private)* — fixed pixel height the browser keeps while non-resizable.
 - `verticalOffset` *(private)* — symmetric top/bottom inset in pixels.
 - `resizable` *(private)* — the shared `resizes` flag; see `isResizable()` above.

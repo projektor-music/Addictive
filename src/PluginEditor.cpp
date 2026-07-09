@@ -133,7 +133,7 @@ void AddictiveAudioProcessorEditor::resized()
     matrixTabButton->setBounds(tabrow.removeFromLeft(80));
 
     const auto& presetBrowserConfig = ConfigFactory::getInstance().getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent);
-    auto presetBrowserArea = tabrow.removeFromRight(presetBrowserConfig.getWidth());
+    auto presetBrowserArea = tabrow.removeFromRight(presetBrowserConfig.getFixedWidth());
     presetBrowserArea.reduce(0, presetBrowserConfig.getVerticalOffset());
     presetBrowser->setBounds(presetBrowserArea);
 

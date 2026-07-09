@@ -101,18 +101,17 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-09): Chapter 1, checkboxes 3–4 — `TuningConfig` gained
-  `fixedWidth`/`fixedHeight` (constructor params before `resizes`, matching `PresetBrowserConfig`'s
-  size-before-resizes order; factory passes 200/60, the exact values the removed
-  `TuningComponent::defaultWidth`/`defaultHeight` constants carried), and
-  `ScreenshotTestRunner.cpp:175` now reads the config instead of the constants.
-  `ConfigFactoryTests.cpp`'s `TuningConfig` round-trip constructor call updated too (not named by
-  the plan — found by grepping for constructor call sites). Verified: screenshot suite 0.00% diff,
-  `ConfigFactory`/`BaseComponent` unit tests pass. Earlier same session: checkboxes 1–2
-  (`applyFixedSizeFromConfig()` + doc-comment/`conventions.md` `BaseUnit` cleanup) and closing the
-  previous session's open ends (see git log 2026-07-09).
-- **Next**: Chapter 1, fifth checkbox — `PresetBrowserConfig` gains `getFixedHeight()` alongside the
-  existing `getWidth()` (rename judgment call left to that step).
+- **Last completed** (2026-07-09): Chapter 1, checkbox 5 — `PresetBrowserConfig` gained `fixedHeight`
+  (28 at both factory entries) and its `getWidth()` was renamed `getFixedWidth()` (judgment call:
+  uniform `getFixed*` naming won; 6 call sites updated — ScreenshotTestRunner ×2, PluginEditor,
+  HeaderComponent ×2, ConfigFactoryTests). Mirrored human-doc
+  (`docs/human documentation/.../PresetBrowserConfig.md`) updated in the same pass. Verified:
+  screenshot suite 24/24 at 0.00% diff, `ConfigFactory` unit tests pass. Earlier same session:
+  checkboxes 1–4 (`applyFixedSizeFromConfig()`, doc-comment/`BaseUnit` cleanup, `TuningConfig`
+  fixed-size fields + runner call-site) and closing the previous session's open ends.
+- **Next**: Chapter 1, sixth checkbox — `TuningComponent : public BaseComponent` with
+  `isResizable()`/`getFixedWidth()`/`getFixedHeight()` overrides and the
+  `applyFixedSizeFromConfig()` constructor call.
 - **Drift/blockers**: None.
 
 ---
@@ -230,10 +229,14 @@ something sets that size explicitly, before the first `layoutRow()` call ever re
   `factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth()`/`getFixedHeight()` instead
   of the now-removed static constants, matching the `PresetBrowserComponent` entries just above it
   (lines 168–173) which already read their size from the factory.
-- [ ] `PresetBrowserConfig` — add `getFixedHeight()` (int) alongside the existing `getWidth()` (keep
+- [x] `PresetBrowserConfig` — add `getFixedHeight()` (int) alongside the existing `getWidth()` (keep
   `getWidth()`'s name as-is rather than renaming to `getFixedWidth()` — deciding whether to rename
   for consistency with the new `isResizable()`-paired naming convention, or leave it, is a small
-  judgment call during implementation, not prescribed here).
+  judgment call during implementation, not prescribed here). **Decided: renamed to `getFixedWidth()`**
+  (uniform with `TuningConfig`/`BaseComponent`'s `getFixed*` naming and the overrides the next
+  checkboxes add; only 6 call sites). `fixedHeight = 28` at both factory entries — the value the
+  screenshot harness had been hardcoding per-entry, and the nominal height of both real host rows.
+  Constructor order: sizes before `verticalOffset`/`resizes`. Mirrored human-doc updated.
 - [ ] `TuningComponent : public BaseComponent` (was `public juce::Component`). Override
   `isResizable()` (forwards to `config.isResizable()`, already `false`) and
   `getFixedWidth()`/`getFixedHeight()` (forward to the new config fields). Call

@@ -21,13 +21,17 @@
     buttons, and a MenuDropdownType key for the preset-name dropdown — the same
     parent-holds-child-key pattern HeaderConfig uses for its close/minimize buttons.
 
-    width and verticalOffset describe how the browser wants to be measured by whatever hosts it
-    (HeaderComponent, PluginEditor's tab row, ...) — the same "child owns its own layout-fit
-    description" pattern HeaderConfig's textOffset/textHeight use for PanelComponent to read.
+    fixedWidth/fixedHeight and verticalOffset describe how the browser wants to be measured by
+    whatever hosts it (HeaderComponent, PluginEditor's tab row, ...) — the same "child owns its own
+    layout-fit description" pattern HeaderConfig's textOffset/textHeight use for PanelComponent to
+    read. Both fixed sizes are absolute pixel constants authored against the 1300x700 default
+    (100%) reference, never derived from the window's actual size at runtime.
 
     @param buttonIconKey   Key for the shared back/forward/menu icon button style.
     @param menuDropdownKey Key for the preset-name dropdown shown between the buttons.
-    @param width           Fixed pixel width the browser occupies within its host.
+    @param fixedWidth      Fixed pixel width the browser occupies within its host.
+    @param fixedHeight     Fixed pixel height the browser keeps while non-resizable (hosts may
+                            still inset it further via verticalOffset).
     @param verticalOffset  Inset applied symmetrically to the top and bottom of the browser's
                             area within its host, so it doesn't fill the host's full height.
     @param resizes         Whether the unit rescales with its parent (true) or keeps a fixed shape (false).
@@ -38,28 +42,32 @@ public:
     /**
         @param buttonIconKey   Key for the shared back/forward/menu icon button style.
         @param menuDropdownKey Key for the preset-name dropdown shown between the buttons.
-        @param width           Fixed pixel width the browser occupies within its host.
+        @param fixedWidth      Fixed pixel width the browser occupies within its host.
+        @param fixedHeight     Fixed pixel height the browser keeps while non-resizable (hosts may
+                                still inset it further via verticalOffset).
         @param verticalOffset  Inset applied symmetrically to the top and bottom of the browser's
                                 area within its host, so it doesn't fill the host's full height.
         @param resizes         Whether the unit rescales with its parent (true) or keeps a fixed shape (false).
     */
     PresetBrowserConfig(ConfigKeys::ButtonIconType buttonIconKey, ConfigKeys::MenuDropdownType menuDropdownKey,
-                         int width, int verticalOffset, bool resizes)
+                         int fixedWidth, int fixedHeight, int verticalOffset, bool resizes)
         : buttonIconKey(buttonIconKey), menuDropdownKey(menuDropdownKey),
-          width(width), verticalOffset(verticalOffset), resizable(resizes)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), verticalOffset(verticalOffset), resizable(resizes)
     {
     }
 
     [[nodiscard]] ConfigKeys::ButtonIconType   getButtonIconKey()   const { return buttonIconKey; }
     [[nodiscard]] ConfigKeys::MenuDropdownType getMenuDropdownKey() const { return menuDropdownKey; }
-    [[nodiscard]] int getWidth()                                   const { return width; }
+    [[nodiscard]] int getFixedWidth()                              const { return fixedWidth; }
+    [[nodiscard]] int getFixedHeight()                             const { return fixedHeight; }
     [[nodiscard]] int getVerticalOffset()                          const { return verticalOffset; }
     [[nodiscard]] bool isResizable()                               const { return resizable; }
 
 private:
     ConfigKeys::ButtonIconType   buttonIconKey;
     ConfigKeys::MenuDropdownType menuDropdownKey;
-    int width;
+    int fixedWidth;
+    int fixedHeight;
     int verticalOffset;
     bool resizable;
 };

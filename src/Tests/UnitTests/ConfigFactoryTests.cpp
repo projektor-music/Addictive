@@ -163,8 +163,8 @@ public:
             const auto key = ConfigKeys::PresetBrowserComponent;
             const auto original = factory.getPresetBrowserConfig(key);
             const PresetBrowserConfig modified(original.getButtonIconKey(), original.getMenuDropdownKey(),
-                                                 original.getWidth(), original.getVerticalOffset(),
-                                                 !original.isResizable());
+                                                 original.getFixedWidth(), original.getFixedHeight(),
+                                                 original.getVerticalOffset(), !original.isResizable());
             factory.setPresetBrowserConfig(key, modified);
             expect(factory.getPresetBrowserConfig(key).isResizable() == !original.isResizable());
             factory.setPresetBrowserConfig(key, original);
