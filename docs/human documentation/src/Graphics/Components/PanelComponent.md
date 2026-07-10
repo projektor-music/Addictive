@@ -20,6 +20,8 @@ The base container widget for the plugin's panelled UI: draws background/outline
 
 **Cleanup done during this documentation pass (2026-07-04):** removed a large commented-out constructor in `PanelComponent.h` that predated the key/`ConfigFactory` system (it took a flat list of bools/colours/strings directly — the literal fossil of the "plain components with setters" era described in `src/Graphics/_module.md`), and three unused private fields (`characterMultiplier`, `barrierMultiplier`, `headerBaseline`) that were never read anywhere. Both were confirmed dead, not groundwork, before removal.
 
+**`updateChildVisibility()`'s routine-resize guard used to be a permanent one-way hide (fixed 2026-07-10, resizes plan §4.1).** The original guard (`if (!force && !child->isVisible()) continue;`) couldn't distinguish "hidden by external logic" (an inactive tab — must stay hidden through a routine resize) from "hidden by this panel's own previous pass" (a child transiently starved above `getContentTop()` — should come back once its bounds are valid again). Both looked identical from `isVisible()` alone, so a transient starvation permanently swallowed the child: it never returned even after later resizes made its bounds valid again. Fixed by tracking the distinction directly rather than inferring it — `childrenHiddenBySelf` (a `std::set<juce::Component*>`) records which children *this panel* set invisible; those are always re-evaluated on the next pass regardless of the `force` guard, while children never in that set (externally hidden) still get skipped exactly as before.
+
 ## Open questions / friction with Plugin-vision
 
 - **`close()`'s "avoid the host's window chrome" branch may be obsolete.** Needs revisiting once it's confirmed which hosts actually require a native host window around the plugin editor — if none can be avoided, the `DocumentWindow`/standalone-quit special-casing in `close()` may be simplifiable to a plain `removeChildComponent` + delete path.
@@ -45,4 +47,5 @@ Every member of `PanelComponent`, one line each:
 - `bool floating` *(private)* — current floating state; source of truth pushed to the header.
 - `std::unique_ptr<HeaderComponent> header` *(private)* — built only if `config.hasHeader()`.
 - `int headerStripHeight() const` *(private)* — resolves `HeaderConfig::getHeight()` via `ConfigFactory`, or 0 when headerless.
-- `void updateChildVisibility(bool force = false)` *(private)* — shows/hides children based on whether they sit below `getContentTop()` and whether the panel is minimized; `force` re-applies even to already-hidden children.
+- `void updateChildVisibility(bool force = false)` *(private)* — shows/hides children based on whether they sit below `getContentTop()` and whether the panel is minimized; `force` re-applies even to already-hidden children; a child in `childrenHiddenBySelf` is always re-evaluated regardless of `force` (see Design reasoning).
+- `std::set<juce::Component*> childrenHiddenBySelf` *(private)* — children this panel's own `updateChildVisibility()` pass hid, kept in sync (`erase` on show, `insert` on hide) so a transient starvation doesn't hide a child forever.

@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 #include <string.h>
+#include <set>
 
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/PanelConfig.h"
@@ -77,10 +78,17 @@ private:
     int headerStripHeight() const;
 
     // force = true applies visibility authoritatively (used by minimize/restore, an
-    // explicit action); force = false leaves already-hidden children alone, so a
-    // routine resize doesn't resurrect children hidden by external logic (e.g. inactive
-    // tab panels managed by their parent).
+    // explicit action); force = false leaves already-hidden children alone unless this
+    // panel is the one that hid them (childrenHiddenBySelf), so a routine resize doesn't
+    // resurrect children hidden by external logic (e.g. inactive tab panels managed by
+    // their parent) but does re-show a child this panel itself starved on an earlier pass
+    // once its bounds become valid again.
     void updateChildVisibility(bool force = false);
+
+    // Children this panel's own updateChildVisibility() pass has hidden (as opposed to
+    // hidden by external logic) — re-evaluated on every pass regardless of the `force`
+    // guard above, so a transient starvation never permanently swallows a child.
+    std::set<juce::Component*> childrenHiddenBySelf;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PanelComponent)
 };

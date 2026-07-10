@@ -81,14 +81,23 @@ void PanelComponent::updateChildVisibility(bool force)
     {
         if (child == header.get())   // the header manages its own visibility
             continue;
-        // Unless forced, don't resurrect children hidden elsewhere (e.g. inactive tabs).
-        if (!force && !child->isVisible())
+
+        bool selfHidden = childrenHiddenBySelf.count(child) > 0;
+        // Unless forced, don't resurrect children hidden elsewhere (e.g. inactive tabs) —
+        // but a child this panel hid itself is always re-evaluated, so a transient
+        // starvation doesn't hide it forever.
+        if (!force && !child->isVisible() && !selfHidden)
             continue;
 
         // Update child visibility based on if the bounds fall within the header height.
         bool shouldBeVisible = !minimized && child->getY() >= lowerY;
         child->setVisible(shouldBeVisible);
         child->setInterceptsMouseClicks(shouldBeVisible, shouldBeVisible);
+
+        if (shouldBeVisible)
+            childrenHiddenBySelf.erase(child);
+        else
+            childrenHiddenBySelf.insert(child);
     }
 }
 

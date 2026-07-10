@@ -114,17 +114,17 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-10): **Chapter 4's grill session held and resolved — no code
-  changed.** Chapter 4 rewritten from "GRILL SESSION PENDING" into three implementation
-  sub-chapters (§4.1 visibility fix → §4.2 per-axis resizes → §4.3 downscale steps) with a full
-  decisions record at its top. Candidate C found already built (`setResizeLimits`,
-  `PluginEditor.cpp:79`); its one missing piece (clamping a restored window size — a programmatic
-  `setSize()` bypasses the constrainer) became a Chapter 6 checkbox. Chapters 1–3 shipped
-  2026-07-09.
-- **Next**: implement **§4.1** (the `updateChildVisibility()` one-way-hide fix — one commit), then
-  **§4.2**. §4.2 must land before §4.3 (A's step selection reads B's per-axis fixed values).
-- **Drift/blockers**: The two Chapter 4 bugs remain live in the real app (layout only — tests all
-  green) until §4.1–4.2 land; acceptable since the editor opens at the fixed default size.
+- **Last completed** (2026-07-10): **§4.1 shipped.** `PanelComponent::updateChildVisibility()`'s
+  one-way hide fixed via a `childrenHiddenBySelf` tracking set; new
+  `src/Tests/UnitTests/PanelComponentTests.cpp` covers the hide→re-show round trip and confirms
+  externally-hidden children still stay hidden through a routine resize. `--filter PanelComponent`
+  green, screenshot suite 25/25 at 0.00% diff, manual standalone check confirmed by the developer.
+- **Next**: implement **§4.2** (per-axis resizes). §4.2 must land before §4.3 (A's step selection
+  reads B's per-axis fixed values).
+- **Drift/blockers**: Symptom 2 (permanent disappearance) from Chapter 4's original diagnosis is
+  now fixed by §4.1. Symptom 1 (cross-axis centering drift) is still live until §4.2 lands (the
+  cross-axis-alignment rule is part of that sub-chapter, not this one) — acceptable since the
+  editor opens at the fixed default size.
 
 ---
 
@@ -497,15 +497,24 @@ Independent of everything above — a latent `PanelComponent` bug any caller can
 trustworthy: without it, a single transient starvation during a live drag permanently swallows the
 panel and masks whether B's geometry is actually correct.
 
-- [ ] Fix `PanelComponent::updateChildVisibility()`'s one-way hide: children hidden *by the panel's
+- [x] Fix `PanelComponent::updateChildVisibility()`'s one-way hide: children hidden *by the panel's
   own visibility pass* must be re-evaluated (and re-shown) on later passes when their bounds become
   valid again, without resurrecting children hidden externally (the original reason for the
   `!force && !isVisible()` guard — e.g. inactive tab panels). Likely shape: the panel tracks which
   children it hid itself (a small set), rather than inferring from current visibility.
-- [ ] Verify: unit-test the hide→re-show round trip if practical within the existing unit-test
+  **Done 2026-07-10:** added `std::set<juce::Component*> childrenHiddenBySelf` to `PanelComponent`;
+  `updateChildVisibility()` now re-evaluates a child whenever it's in that set, regardless of the
+  `force` guard, and keeps the set in sync (`erase` on show, `insert` on hide).
+- [x] Verify: unit-test the hide→re-show round trip if practical within the existing unit-test
   surface; otherwise a manual check via `launch_standalone_debug.py` (shrink below spawn height,
   grow back — the panel must return) plus the standard screenshot suite (idle states — should be
-  visually inert).
+  visually inert). **Done 2026-07-10:** new `src/Tests/UnitTests/PanelComponentTests.cpp` — two
+  cases (self-hidden child round-trips visible→hidden→visible on a routine, non-forced resize;
+  externally-hidden child stays hidden through a routine resize). `--filter PanelComponent` green;
+  full `unittest` run green apart from the pre-existing, already-documented `Cordic::cos` sign bug
+  (see Known Issues below — unrelated, not caused by this change). Screenshot suite 25/25 at 0.00%
+  diff. Manual `launch_standalone_debug.py` pass confirmed by the developer: the panel returns once
+  height allows it again.
 
 ### 4.2 B — per-axis resizes
 

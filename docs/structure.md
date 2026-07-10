@@ -144,6 +144,7 @@ Addictive/
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
 │           ├── CordicTests              # sin/cos vs std::sin/std::cos across [0, 2*pi) -- currently exposes a real Cordic::cos() sign bug (see plan's Known Issues)
+│           ├── PanelComponentTests      # updateChildVisibility() hide/re-show round trip (self-hidden vs externally-hidden children)
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor
 │           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)
 │           └── UserSettingsManagerTests # Missing-file default behaviour and valid-file override
