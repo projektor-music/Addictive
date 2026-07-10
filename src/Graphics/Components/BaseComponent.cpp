@@ -8,6 +8,8 @@
 
 #include "BaseComponent.h"
 
+#include "Core/Util/Constants.h"
+
 //==============================================================================
 
 BaseComponent::~BaseComponent()
@@ -27,6 +29,25 @@ std::optional<int> BaseComponent::getFixedHeight() const
 void BaseComponent::applyFixedSizeFromConfig()
 {
     setSize(getFixedWidth().value_or(getWidth()), getFixedHeight().value_or(getHeight()));
+}
+
+float BaseComponent::selectScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
+                                     juce::Rectangle<int> allotted)
+{
+    const auto fits = [&](float step)
+    {
+        if (fixedWidth.has_value() && (float) *fixedWidth * step > (float) allotted.getWidth())
+            return false;
+        if (fixedHeight.has_value() && (float) *fixedHeight * step > (float) allotted.getHeight())
+            return false;
+        return true;
+    };
+
+    for (auto it = Constants::componentScaleSteps.rbegin(); it != Constants::componentScaleSteps.rend(); ++it)
+        if (fits(*it))
+            return *it;
+
+    return Constants::componentScaleSteps.front();
 }
 
 void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,

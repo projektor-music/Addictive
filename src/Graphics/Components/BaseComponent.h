@@ -78,6 +78,18 @@ protected:
     // fixed axis is established before any parent's layoutRow() first reads it.
     void applyFixedSizeFromConfig();
 
+    // Starved-fixed-axis scale-step selection (resizes plan §4.3): given a child's authored fixed
+    // size(s) -- std::nullopt for a flexing axis, which never constrains the choice -- and the
+    // rectangle allotted to it, returns the largest step from Constants::componentScaleSteps such
+    // that every present fixed axis fits (step * fixed <= allotted's corresponding dimension).
+    // Falls through to the ladder's smallest step if nothing fits (the caller then clips at the
+    // far edge -- never auto-hides). A component with no fixed axis at all always returns 1.0f.
+    // Pure/stateless -- no hysteresis, safe to call fresh on every layout pass. Shared so
+    // hand-written resized() code (e.g. TuningPanelComponent's interim split) can starve-protect
+    // its own children the same way layoutRow() does.
+    [[nodiscard]] static float selectScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
+                                                juce::Rectangle<int> allotted);
+
 private:
     JUCE_DECLARE_NON_COPYABLE (BaseComponent)
 };

@@ -114,21 +114,29 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-10): **§4.2 shipped (pending the developer's manual standalone
-  confirmation).** `BaseComponent`'s fixed-size API reworked to per-axis `std::optional<int>`;
-  `layoutRow()` rewritten per-axis with the new `fixedChildAlignment` parameter; all 13 configs
-  migrated off the `resizes` bool; `ConfigFactory.cpp`'s 24 constructions updated; the `TuningPanel`
-  entry now `fixedWidth=200, fixedHeight=std::nullopt` (the actual behavior change); every affected
-  component/test/doc updated to match. Full `unittest` green (apart from the pre-existing Cordic
-  bug), screenshot suite 25/25 (`TuningPanelComponent` baseline re-approved after visual
-  confirmation), both null tests 0.000000 RMS.
-- **Next**: the developer's own manual `launch_standalone_debug.py` pass for §4.2 (resize through
-  and below spawn height — the tuning panel must neither drift nor vanish), then commit and move
-  on to **§4.3** (authored downscale scale steps). §4.3 depends on §4.2's per-axis fixed values.
+- **Last completed** (2026-07-10): **§4.3's first commit-sized chunk** (per that section's own
+  "Commit sizing" note): `Constants::componentScaleSteps` ladder added; `setTransform` semantics
+  verified against the vendored JUCE header and recorded inline at that checkbox; new
+  `BaseComponent::selectScaleStep()` protected static helper (pure, stateless, ladder-driven);
+  six new unit tests for it in `BaseComponentLayoutRowTests.cpp`. `unittest --filter BaseComponent`
+  green, full `unittest` green apart from the pre-existing Cordic bug, screenshot suite 25/25 at
+  0.00% diff (this chunk doesn't touch any rendering path yet).
+- **Next**: §4.3's second commit-sized chunk — `layoutRow()` actually applying the step
+  (`setTransform` + logical-bounds compensation), `TuningPanelComponent`'s interim split becoming
+  a real consumer of the helper, then the full verify list (unit/screenshot/null tests + the
+  developer's manual `launch_standalone_debug.py` pass) and the doc touch-ups checkbox. §4.2's own
+  manual standalone confirmation was completed by the developer before this session started (see
+  the top-of-plan commit log — §4.2 is already committed).
 - **Drift/blockers**: none currently known. Both Chapter 4 symptoms from the original diagnosis
   are now fixed (symptom 2 by §4.1, symptom 1 by §4.2's `flexStart` default + the tuning row's
   fixed-width/flex-height split) — §4.3 is graceful-degradation coverage for cases B can't reach,
-  not a fix for either original symptom.
+  not a fix for either original symptom. One implementation judgment call made this session, not
+  spelled out verbatim by the plan text: `layoutRow()`'s per-child "allotted" rectangle (fed to
+  `selectScaleStep()`) is simply the whole `bounds` rect passed into that `layoutRow()` call —
+  not reduced by other fixed siblings' claims — since every real call site today has at most one
+  fixed-axis child per row, and the plan's own A×B contract paragraph describes exactly this
+  bounds-in/step-out shape. Flagged here in case a future multi-fixed-sibling row needs the more
+  elaborate subtraction version.
 
 ---
 
@@ -655,21 +663,40 @@ proportions shrink coherently. Steps are authored constants — a rendered size 
 `config constant × authored step`, never a live proportion — preserving the plan's
 absolute-constants principle in its strongest form.
 
-- [ ] `Constants.h`: the authored ladder — e.g.
+- [x] `Constants.h`: the authored ladder — e.g.
   `constexpr std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f };`
   The doc comment must state: downscale-only; a future user-facing global-zoom feature gets its
   **own separate list** (the 1.5/2.0 values live there, deliberately not here) that would set the
-  *base* scale A steps down from.
-- [ ] Verify `setTransform` semantics against the vendored
+  *base* scale A steps down from. **Done 2026-07-10** — added exactly as specced, plus a doc
+  comment covering the auto-upscale-is-circular reasoning.
+- [x] Verify `setTransform` semantics against the vendored
   `lib/JUCE/modules/juce_gui_basics/components/juce_Component.h` doc block **before** writing the
   application code (anchor point, bounds-vs-transform interaction, mouse-coordinate handling) —
   per CLAUDE.md's "read the header, don't recall" rule. Record what's found as an implementation
-  note here.
-- [ ] Step-selection helper on `BaseComponent` (small, `protected static`, unit-testable): given a
+  note here. **Done 2026-07-10 — findings:** `Component::setTransform()`'s doc block
+  (`juce_Component.h:606-623`) confirms: the transform "warps" the component's position *relative
+  to the component's parent's top-left origin*, and is applied to whatever rectangle `setBounds()`
+  holds — i.e. `AffineTransform::scale(s)` (a pure scale about the origin, no translation) maps a
+  component's logical `(x, y, w, h)` to an on-screen footprint of `(x·s, y·s, w·s, h·s)`. This
+  means both position *and* size scale together, not just size — so to land a scaled child's
+  on-screen footprint exactly on a target rect `R` (the slot flexbox/hand-written code intends for
+  it), the logical bounds passed to `setBounds()` must be `R` **divided by `s` on all four
+  components** (`x/s, y/s, w/s, h/s`), not `R` itself. This is the "logical bounds sized so the
+  transformed footprint occupies the layout slot" mechanism the next two checkboxes implement.
+  Coordinate-conversion warning also noted (`getLocalPoint`/`getLocalArea` must be used near a
+  transformed component, never manual coordinate arithmetic) — not directly exercised by this
+  chapter's layout-only code, but relevant if mouse-handling code is ever added inside a scaled
+  component.
+- [x] Step-selection helper on `BaseComponent` (small, `protected static`, unit-testable): given a
   child's authored fixed size(s) and an allotted rectangle, return the largest ladder step `s`
   such that every **fixed** axis fits (`s × fixed ≤ allotted`); flex axes never constrain the
   choice; clamp at the smallest step when nothing fits (the child then clips at the far edge —
-  never auto-hide).
+  never auto-hide). **Done 2026-07-10** — `BaseComponent::selectScaleStep(std::optional<int>
+  fixedWidth, std::optional<int> fixedHeight, juce::Rectangle<int> allotted)`, iterates
+  `Constants::componentScaleSteps` from the largest step down, returns the first step where every
+  present fixed axis fits within `allotted`'s corresponding dimension; falls through to the
+  smallest step (ladder floor) if none fit. A component with no fixed axis at all trivially always
+  returns `1.0f` (nothing to constrain the choice).
 - [ ] `layoutRow()` applies the step: for a child with `s < 1.0`,
   `setTransform(AffineTransform::scale(s))` + logical bounds sized so the transformed footprint
   occupies the layout slot — fixed axes at their authored constants, flex axes compensated

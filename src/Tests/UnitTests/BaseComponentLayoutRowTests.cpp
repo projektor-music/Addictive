@@ -16,6 +16,14 @@ namespace
         [[nodiscard]] std::optional<int> getFixedWidth() const override { return fixedWidthValue; }
         [[nodiscard]] std::optional<int> getFixedHeight() const override { return fixedHeightValue; }
 
+        // selectScaleStep() is protected on BaseComponent -- forward it publicly so the test body
+        // below can call it without needing an instance to derive from.
+        static float callSelectScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
+                                          juce::Rectangle<int> allotted)
+        {
+            return selectScaleStep(fixedWidth, fixedHeight, allotted);
+        }
+
     private:
         std::optional<int> fixedWidthValue;
         std::optional<int> fixedHeightValue;
@@ -131,6 +139,43 @@ public:
             expectEquals(left.getX(), 0);
             expectEquals(middle.getX(), 250);
             expectEquals(right.getX(), 350);
+        }
+
+        beginTest("selectScaleStep(): fits at 1.0 when the allotted space is generous");
+        {
+            expectEquals(TestRowComponent::callSelectScaleStep(200, 60, { 0, 0, 200, 60 }), 1.0f,
+                         "exact fit still counts as fitting");
+            expectEquals(TestRowComponent::callSelectScaleStep(200, 60, { 0, 0, 1000, 1000 }), 1.0f);
+        }
+
+        beginTest("selectScaleStep(): steps down to the largest ladder rung that fits");
+        {
+            // fixedHeight=60; 0.7 * 60 = 42 <= 45; 0.8 * 60 = 48 > 45.
+            expectEquals(TestRowComponent::callSelectScaleStep(std::nullopt, 60, { 0, 0, 1000, 45 }), 0.7f);
+        }
+
+        beginTest("selectScaleStep(): clamps at the ladder floor when nothing fits");
+        {
+            expectEquals(TestRowComponent::callSelectScaleStep(200, std::nullopt, { 0, 0, 10, 1000 }), 0.5f,
+                         "even the smallest step doesn't fit -- clamp, don't go below the ladder floor");
+        }
+
+        beginTest("selectScaleStep(): a flex axis never constrains the choice");
+        {
+            // Width is flex (nullopt); only the fixed height axis is checked, and it comfortably fits.
+            expectEquals(TestRowComponent::callSelectScaleStep(std::nullopt, 60, { 0, 0, 1, 60 }), 1.0f);
+        }
+
+        beginTest("selectScaleStep(): a component with no fixed axis at all always returns 1.0");
+        {
+            expectEquals(TestRowComponent::callSelectScaleStep(std::nullopt, std::nullopt, { 0, 0, 0, 0 }), 1.0f);
+        }
+
+        beginTest("selectScaleStep(): both axes fixed -- the more constrained axis picks the step");
+        {
+            // Width: 0.9 * 200 = 180 <= 190 fits, 1.0 * 200 = 200 > 190 doesn't.
+            // Height: 60 fits at 1.0 easily (allotted 1000). Width is the binding constraint.
+            expectEquals(TestRowComponent::callSelectScaleStep(200, 60, { 0, 0, 190, 1000 }), 0.9f);
         }
     }
 };
