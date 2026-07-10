@@ -29,12 +29,28 @@ TuningPanelComponent::~TuningPanelComponent()
 void TuningPanelComponent::resized()
 {
     auto bounds = getLocalBounds();
-    // Interim split (resizes plan §4.2): anchor TuningComponent at its own authored fixed height,
-    // reading it from the component itself rather than a literal, so it stays correct if that
-    // constant ever changes. Starve-protection for when the panel's height drops below this is
-    // future work (§4.3's downscale steps). The remainder -- whatever the panel's now-flexible
-    // height leaves over -- stays reserved for the future scale/key-lock component.
-    tuningComponent->setBounds(bounds.removeFromTop(*tuningComponent->getFixedHeight()));
+
+    // Interim split (resizes plan §4.2/§4.3): anchor TuningComponent at its own authored fixed
+    // size, reading it from the component itself rather than a literal, so it stays correct if
+    // those constants ever change. Starve-protects via the shared step-selection helper when the
+    // panel's height drops below the tuning constant -- the same mechanism layoutRow() uses for
+    // its own children, applied here by hand since this is a fixed internal split, not a
+    // layoutRow() row. The remainder -- whatever the panel's now-flexible height leaves over --
+    // stays reserved for the future scale/key-lock component (none left over once starved).
+    const auto fixedWidth = tuningComponent->getFixedWidth();
+    const auto fixedHeight = tuningComponent->getFixedHeight();
+    const float step = selectScaleStep(fixedWidth, fixedHeight, bounds);
+
+    if (step >= 1.0f)
+    {
+        tuningComponent->setTransform(juce::AffineTransform());
+        tuningComponent->setBounds(bounds.removeFromTop(*fixedHeight));
+    }
+    else
+    {
+        tuningComponent->setBounds(0, 0, *fixedWidth, *fixedHeight);
+        tuningComponent->setTransform(juce::AffineTransform::scale(step));
+    }
 
     // Base layout (child-visibility pass) must run AFTER our children are positioned.
     PanelComponent::resized();

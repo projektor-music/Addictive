@@ -64,6 +64,14 @@ public:
     // flexible sibling gets here by default). See docs/conventions.md's "layoutRow" entry and
     // docs/plans/2026-07-05_component-manager-pattern-consolidation.md Chapter 6 for the full
     // design reasoning (including why this lives here rather than as a free function).
+    //
+    // Starved-fixed-axis downscale (resizes plan §4.3): if a child's fixed axis doesn't fit this
+    // row's bounds, selectScaleStep() picks the largest ladder step that does, and the child is
+    // rendered via a uniform AffineTransform::scale() at that step -- its own logical size/bounds
+    // stay at the authored fixed constant(s) (with any flexing axis compensated so the
+    // transformed footprint still fills its slot exactly); only the on-screen footprint shrinks.
+    // A child that fits at 1.0 has any previous transform cleared. Recomputed statelessly on
+    // every call -- no hysteresis.
     virtual void layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
                            juce::FlexBox::Direction direction = juce::FlexBox::Direction::row,
                            juce::FlexItem::AlignSelf fixedChildAlignment = juce::FlexItem::AlignSelf::flexStart);

@@ -201,6 +201,17 @@ void ScreenshotTestRunner::registerEntries()
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry); } });
 
+    // Starved-fixed-axis downscale steps (resizes plan §4.3). Rendered via FixedSizeHarness (a
+    // real layoutRow() pass) inside a 140x100 canvas -- narrower than TuningComponent's authored
+    // 200px fixed width, so layoutRow() must step down. Chosen so the binding constraint is exact:
+    // 0.7 * 200 == 140 fits, 0.8 * 200 == 160 doesn't, so this entry pins the step at exactly 0.7
+    // (mid-ladder, not the floor) -- visually, TuningComponent renders at its normal internal
+    // layout (logically still 200x60) uniformly scaled down to a 140x42 footprint, anchored at the
+    // harness's top-left.
+    entries.push_back({ "TuningComponent", "TuningComponent_Starved", 140, 100,
+        [&registry]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<FixedSizeHarness>(std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry)); } });
+
     // Rendered inside a 400x240 canvas via FixedSizeHarness (see above). Per-axis resizes
     // (resizes plan §4.2): the panel's width stays fixed at 200 -- left-aligned on the row's main
     // axis -- while its height now flexes and stretches to fill the full 240 cross-axis extent,

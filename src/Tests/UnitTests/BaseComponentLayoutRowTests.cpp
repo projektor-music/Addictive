@@ -1,5 +1,7 @@
 #include <JuceHeader.h>
 
+#include <cmath>
+
 #include "Graphics/Components/BaseComponent.h"
 
 //==============================================================================
@@ -176,6 +178,71 @@ public:
             // Width: 0.9 * 200 = 180 <= 190 fits, 1.0 * 200 = 200 > 190 doesn't.
             // Height: 60 fits at 1.0 easily (allotted 1000). Width is the binding constraint.
             expectEquals(TestRowComponent::callSelectScaleStep(200, 60, { 0, 0, 190, 1000 }), 0.9f);
+        }
+
+        beginTest("layoutRow(): a fixed child that fits gets no transform");
+        {
+            TestRowComponent left(std::nullopt, std::nullopt);
+            TestRowComponent middle(100, 50);
+            const std::vector<BaseComponent*> children { &left, &middle };
+
+            left.layoutRow(children, { 0, 0, 300, 50 });
+            expect(middle.getTransform().isIdentity(), "fits at step 1.0 -- no scaling applied");
+        }
+
+        beginTest("layoutRow(): a starved fixed child is scaled down, logical bounds compensated");
+        {
+            TestRowComponent middle(200, 60);   // fixed width and height, like TuningComponent's own config
+            const std::vector<BaseComponent*> children { &middle };
+
+            // Row bounds narrower than the fixed width: 0.7 * 200 == 140 fits, 0.8 * 200 == 160
+            // doesn't -- pins the step at exactly 0.7.
+            middle.layoutRow(children, { 0, 0, 140, 100 });
+
+            expectEquals(middle.getWidth(), 200, "logical width stays at the authored fixed constant");
+            expectEquals(middle.getHeight(), 60, "logical height stays at the authored fixed constant");
+            expect(!middle.getTransform().isIdentity(), "a step < 1.0 must apply a scale transform");
+            expectWithinAbsoluteError(std::sqrt(std::abs(middle.getTransform().getDeterminant())), 0.7f, 0.0001f);
+
+            const auto footprint = middle.getBoundsInParent();
+            expectEquals(footprint.getWidth(), 140, "on-screen footprint == authored width * step (200 * 0.7)");
+            expectEquals(footprint.getHeight(), 42, "on-screen footprint == authored height * step (60 * 0.7)");
+        }
+
+        beginTest("layoutRow(): a previously-starved child recovers to identity once it fits again");
+        {
+            TestRowComponent middle(200, 60);
+            const std::vector<BaseComponent*> children { &middle };
+
+            middle.layoutRow(children, { 0, 0, 140, 100 });
+            expect(!middle.getTransform().isIdentity(), "starved on the first pass");
+
+            middle.layoutRow(children, { 0, 0, 300, 100 });
+            expect(middle.getTransform().isIdentity(), "no hysteresis -- recomputed statelessly, fits again at 1.0");
+            expectEquals(middle.getWidth(), 200);
+            expectEquals(middle.getHeight(), 60);
+        }
+
+        beginTest("layoutRow(): a flex axis on a partially-fixed starved child is compensated (allotted / step)");
+        {
+            // Mirrors TuningPanelComponent's own shape: fixed width, flex height. Row bounds
+            // narrower than the fixed width forces a step; the flex (height) axis must still end
+            // up rendering at the row's full cross-axis extent despite the transform. Cross-axis
+            // height chosen (63) so 63 / 0.7 == 90 lands exactly on an integer -- avoids an
+            // unrelated +/-1px rounding artifact from double-rounding a non-exact division, which
+            // is expected/harmless in general but would make this assertion flaky to pick fixed
+            // numbers for.
+            TestRowComponent middle(200, std::nullopt);
+            const std::vector<BaseComponent*> children { &middle };
+
+            middle.layoutRow(children, { 0, 0, 140, 63 });   // 0.7 * 200 == 140 -- same pinned step
+
+            expectEquals(middle.getWidth(), 200, "fixed axis: logical size stays at the authored constant");
+            expectWithinAbsoluteError(std::sqrt(std::abs(middle.getTransform().getDeterminant())), 0.7f, 0.0001f);
+
+            const auto footprint = middle.getBoundsInParent();
+            expectEquals(footprint.getWidth(), 140);
+            expectEquals(footprint.getHeight(), 63, "flex axis footprint still fills the row's full cross extent");
         }
     }
 };

@@ -114,29 +114,29 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-10): **§4.3's first commit-sized chunk** (per that section's own
-  "Commit sizing" note): `Constants::componentScaleSteps` ladder added; `setTransform` semantics
-  verified against the vendored JUCE header and recorded inline at that checkbox; new
-  `BaseComponent::selectScaleStep()` protected static helper (pure, stateless, ladder-driven);
-  six new unit tests for it in `BaseComponentLayoutRowTests.cpp`. `unittest --filter BaseComponent`
-  green, full `unittest` green apart from the pre-existing Cordic bug, screenshot suite 25/25 at
-  0.00% diff (this chunk doesn't touch any rendering path yet).
-- **Next**: §4.3's second commit-sized chunk — `layoutRow()` actually applying the step
-  (`setTransform` + logical-bounds compensation), `TuningPanelComponent`'s interim split becoming
-  a real consumer of the helper, then the full verify list (unit/screenshot/null tests + the
-  developer's manual `launch_standalone_debug.py` pass) and the doc touch-ups checkbox. §4.2's own
-  manual standalone confirmation was completed by the developer before this session started (see
-  the top-of-plan commit log — §4.2 is already committed).
-- **Drift/blockers**: none currently known. Both Chapter 4 symptoms from the original diagnosis
-  are now fixed (symptom 2 by §4.1, symptom 1 by §4.2's `flexStart` default + the tuning row's
-  fixed-width/flex-height split) — §4.3 is graceful-degradation coverage for cases B can't reach,
-  not a fix for either original symptom. One implementation judgment call made this session, not
-  spelled out verbatim by the plan text: `layoutRow()`'s per-child "allotted" rectangle (fed to
-  `selectScaleStep()`) is simply the whole `bounds` rect passed into that `layoutRow()` call —
-  not reduced by other fixed siblings' claims — since every real call site today has at most one
-  fixed-axis child per row, and the plan's own A×B contract paragraph describes exactly this
-  bounds-in/step-out shape. Flagged here in case a future multi-fixed-sibling row needs the more
-  elaborate subtraction version.
+- **Last completed** (2026-07-10): **§4.3 fully implemented** across both its commit-sized chunks
+  (per that section's own "Commit sizing" note): `Constants::componentScaleSteps` ladder;
+  `setTransform` semantics verified against the vendored JUCE header; `BaseComponent::selectScaleStep()`;
+  `layoutRow()` applying the chosen step via `setTransform` + compensated logical bounds;
+  `TuningPanelComponent::resized()` starve-protecting `TuningComponent` via the same helper; new
+  unit tests (10 total across both chunks) and a new screenshot entry
+  (`TuningComponent::TuningComponent_Starved`, pinned at exactly step 0.7, visually confirmed and
+  approved). Full `unittest` green apart from the pre-existing Cordic bug, screenshot suite 26/26 at
+  0.00% diff, both null tests 0.000000 RMS.
+- **Next**: the developer's own manual `launch_standalone_debug.py` pass for §4.3 (today's real UI
+  barely triggers A per the decisions record, so this is mostly a sanity check nothing regressed),
+  then commit and move on to **Chapter 5** (Manager/Importer/Settings merge) — no dependency on
+  Chapters 1–4, so it's ready to start independent of that manual pass if preferred.
+- **Drift/blockers**: none currently known. Both Chapter 4 symptoms from the original diagnosis are
+  now fixed (symptom 2 by §4.1, symptom 1 by §4.2's `flexStart` default + the tuning row's
+  fixed-width/flex-height split); §4.3 adds graceful-degradation coverage for cases B can't reach.
+  One implementation judgment call made this session, not spelled out verbatim by the plan text:
+  `layoutRow()`'s per-child "allotted" rectangle (fed to `selectScaleStep()`) is simply the whole
+  `bounds` rect passed into that `layoutRow()` call — not reduced by other fixed siblings' claims —
+  since every real call site today has at most one fixed-axis child per row, and the plan's own
+  A×B contract paragraph describes exactly this bounds-in/step-out shape. Flagged here (and in
+  §4.3's own checkbox) in case a future multi-fixed-sibling row needs the more elaborate
+  subtraction version.
 
 ---
 
@@ -697,19 +697,47 @@ absolute-constants principle in its strongest form.
   present fixed axis fits within `allotted`'s corresponding dimension; falls through to the
   smallest step (ladder floor) if none fit. A component with no fixed axis at all trivially always
   returns `1.0f` (nothing to constrain the choice).
-- [ ] `layoutRow()` applies the step: for a child with `s < 1.0`,
+- [x] `layoutRow()` applies the step: for a child with `s < 1.0`,
   `setTransform(AffineTransform::scale(s))` + logical bounds sized so the transformed footprint
   occupies the layout slot — fixed axes at their authored constants, flex axes compensated
   (allotted ÷ s). Children back at `s = 1.0` get their transform reset. Stateless: recomputed
-  every pass, no hysteresis.
-- [ ] Hand-written consumer: `TuningPanelComponent`'s interim split starve-protects
+  every pass, no hysteresis. **Done 2026-07-10** — one `steps` vector computed alongside the
+  existing per-child `FlexItem` construction loop (each fixed axis's requested size multiplied by
+  its own child's step *before* handing it to `FlexBox`, so siblings see the correctly-reduced
+  footprint, not the unscaled authored size); a second pass after `performLayout()` reads back
+  each child's actual assigned bounds (its footprint) and, for any step `< 1.0`, rewrites it to the
+  compensated logical bounds described above before calling `setTransform()`. A step `>= 1.0`
+  explicitly clears the transform (`AffineTransform()`) every pass, so a child that stops being
+  starved recovers automatically with no leftover state.
+- [x] Hand-written consumer: `TuningPanelComponent`'s interim split starve-protects
   `TuningComponent` via the same helper when the panel's height drops below the tuning constant.
-- [ ] Verify: unit tests for the step-selection helper (fits-at-1.0, mid-ladder, below-ladder
+  **Done 2026-07-10** — `TuningPanelComponent::resized()` now calls `selectScaleStep()` against its
+  own `getLocalBounds()` before deciding how to place `tuningComponent`: at `step >= 1.0` it's the
+  original `bounds.removeFromTop(*fixedHeight)` (transform explicitly cleared); below that, there's
+  no room left over for the future scale/key-lock slot anyway, so `tuningComponent` is given the
+  panel's full area at its authored 200×60 logical size, scaled down uniformly.
+- [x] Verify: unit tests for the step-selection helper (fits-at-1.0, mid-ladder, below-ladder
   clamp, flex-axis-never-constrains); new screenshot entries rendering a starved slot through a
   real `layoutRow()` pass (`FixedSizeHarness`-style) so a mid-ladder step (e.g. 0.7) has a visual
-  baseline; null tests; manual standalone pass.
-- [ ] Docs: `docs/conventions.md` — new scale-step entry (trigger, ladder location, owner, the A×B
-  contract); `docs/glossary.md` — "scale step"/"ladder"; mirrored human docs updated.
+  baseline; null tests; manual standalone pass. **Done 2026-07-10**, apart from the manual pass:
+  6 new `selectScaleStep()` unit tests (commit 1) plus 4 new `layoutRow()`-application tests
+  (fits-at-1.0 clears transform, starved-both-axes-fixed scales+compensates position, no-hysteresis
+  recovery, starved-partially-fixed flex-axis compensation) — `unittest --filter BaseComponent`
+  green. New screenshot entry `TuningComponent::TuningComponent_Starved` (140×100 canvas via
+  `FixedSizeHarness`, pins the step at exactly 0.7 since `0.7 × 200 == 140`) — visually confirmed
+  (same internal layout as the normal `TuningComponent` baseline, uniformly scaled down,
+  anchored top-left) and approved; full suite 26/26 at 0.00% diff. Both null tests 0.000000 RMS.
+  **Manual `launch_standalone_debug.py` pass still outstanding** — needs the developer to confirm
+  live (today's real UI barely triggers A per the decisions record, so this is mostly a sanity
+  check that nothing regressed, not a scenario expected to visibly exercise a scale step).
+- [x] Docs: `docs/conventions.md` — new scale-step entry (trigger, ladder location, owner, the A×B
+  contract); `docs/glossary.md` — "scale step"/"ladder"; mirrored human docs updated. **Done
+  2026-07-10** — added under the `layoutRow()` entry in `conventions.md` (its natural home, since
+  the step mechanism only activates through `layoutRow()` or an equivalent hand-written consumer);
+  new glossary entry cross-linking "Per-axis fixedness". No `BaseComponent.md`/
+  `TuningPanelComponent.md`/`Constants.md` mirrored human docs exist yet (the human-doc process
+  hasn't reached any of them) — consistent with §4.2's own precedent, not created speculatively
+  here.
 
 ---
 
