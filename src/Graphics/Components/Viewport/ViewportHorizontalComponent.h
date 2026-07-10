@@ -27,7 +27,12 @@ public:
     explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key);
     ~ViewportHorizontalComponent() override;
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
+    // Duplicated derivation, not forwarded: ViewportHorizontalConfig no longer carries its own
+    // isResizable() (the two per-axis optionals are the single source of truth), and this class
+    // stands outside the BaseComponent hierarchy so it can't share BaseComponent's own derived
+    // isResizable() -- see docs/conventions.md's "Component family / base-class structure".
+    [[nodiscard]] bool isResizable() const override
+    { return !config.getFixedWidth().has_value() && !config.getFixedHeight().has_value(); }
 
     void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 

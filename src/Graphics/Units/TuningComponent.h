@@ -37,9 +37,8 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-    [[nodiscard]] int getFixedWidth() const override { return config.getFixedWidth(); }
-    [[nodiscard]] int getFixedHeight() const override { return config.getFixedHeight(); }
+    [[nodiscard]] std::optional<int> getFixedWidth() const override { return config.getFixedWidth(); }
+    [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
 private:
     const TuningConfig& config;

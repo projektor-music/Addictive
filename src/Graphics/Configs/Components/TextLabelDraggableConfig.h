@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -32,8 +34,9 @@
     @param valueDisplayKey  Key for the displayed value text colour.
     @param font             Font used for the displayed value text.
     @param decimalPlaces    Number of decimal places shown for the value.
-    @param resizes          Whether the label rescales with its parent (true) or keeps a fixed shape (false).
     @param sensitivity      Value change per pixel of vertical drag.
+    @param fixedWidth       Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
+    @param fixedHeight      Pixel height, same rule as fixedWidth.
 */
 class TextLabelDraggableConfig
 {
@@ -44,14 +47,16 @@ public:
         @param valueDisplayKey  Key for the displayed value text colour.
         @param font             Font used for the displayed value text.
         @param decimalPlaces    Number of decimal places shown for the value.
-        @param resizes          Whether the label rescales with its parent (true) or keeps a fixed shape (false).
         @param sensitivity      Value change per pixel of vertical drag.
+        @param fixedWidth       Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
+        @param fixedHeight      Pixel height, same rule as fixedWidth.
     */
     TextLabelDraggableConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                              ConfigKeys::StateColorType valueDisplayKey, FontManager::Type font,
-                             int decimalPlaces, bool resizes, float sensitivity)
+                             int decimalPlaces, float sensitivity,
+                             std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey), font(font),
-          decimalPlaces(decimalPlaces), resizable(resizes), sensitivity(sensitivity)
+          decimalPlaces(decimalPlaces), sensitivity(sensitivity), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
@@ -60,8 +65,9 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getValueDisplayKey() const { return valueDisplayKey; }
     [[nodiscard]] FontManager::Type  getFont()         const { return font; }
     [[nodiscard]] int  getDecimalPlaces()              const { return decimalPlaces; }
-    [[nodiscard]] bool isResizable()                   const { return resizable; }
     [[nodiscard]] float getSensitivity()               const { return sensitivity; }
+    [[nodiscard]] std::optional<int> getFixedWidth()   const { return fixedWidth; }
+    [[nodiscard]] std::optional<int> getFixedHeight()  const { return fixedHeight; }
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -69,6 +75,7 @@ private:
     ConfigKeys::StateColorType valueDisplayKey;
     FontManager::Type  font;
     int  decimalPlaces;
-    bool resizable;
     float sensitivity;
+    std::optional<int> fixedWidth;
+    std::optional<int> fixedHeight;
 };

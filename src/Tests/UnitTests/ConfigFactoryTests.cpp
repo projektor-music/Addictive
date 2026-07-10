@@ -1,4 +1,5 @@
 #include <JuceHeader.h>
+#include <optional>
 
 #include "Graphics/Configs/ConfigFactory.h"
 
@@ -8,6 +9,11 @@
     copy with one field flipped, set() it, get() it back and check the flip stuck, then set()
     the original back — ConfigFactory is a process-wide singleton, so leaving a flipped value
     behind would leak into whatever runs next (other tests, or real usage in this process).
+
+    Since the per-axis resizes rework (resizes plan §4.2), the flipped field for every config
+    except StateColorConfig is fixedWidth: toggled between std::nullopt and a sentinel value not
+    used by any real config entry, so the round trip is meaningful regardless of whether the
+    entry under test starts out flexible or already fixed on that axis.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -17,17 +23,19 @@ public:
     void runTest() override
     {
         auto& factory = ConfigFactory::getInstance();
+        constexpr int sentinelFixedWidth = 999;
 
         beginTest("BoxSliderHorizontalConfig");
         {
             const auto key = ConfigKeys::ControlBoxSliderHorizontal;
             const auto original = factory.getBoxSliderHorizontalConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const BoxSliderHorizontalConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
                                                        original.getValueDisplayKey(), original.isModulatable(),
                                                        original.isReverseValue(), original.getDragSensitivity(),
-                                                       !original.isResizable());
+                                                       flippedWidth, original.getFixedHeight());
             factory.setBoxSliderHorizontalConfig(key, modified);
-            expect(factory.getBoxSliderHorizontalConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getBoxSliderHorizontalConfig(key).getFixedWidth() == flippedWidth);
             factory.setBoxSliderHorizontalConfig(key, original);
         }
 
@@ -35,12 +43,13 @@ public:
         {
             const auto key = ConfigKeys::HarmonicBoxSliderVertical;
             const auto original = factory.getBoxSliderVerticalConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const BoxSliderVerticalConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
                                                      original.getValueDisplayKey(), original.isModulatable(),
                                                      original.isReverseValue(), original.getDragSensitivity(),
-                                                     !original.isResizable());
+                                                     flippedWidth, original.getFixedHeight());
             factory.setBoxSliderVerticalConfig(key, modified);
-            expect(factory.getBoxSliderVerticalConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getBoxSliderVerticalConfig(key).getFixedWidth() == flippedWidth);
             factory.setBoxSliderVerticalConfig(key, original);
         }
 
@@ -48,11 +57,12 @@ public:
         {
             const auto key = ConfigKeys::PresetBrowserButtonIcon;
             const auto original = factory.getButtonIconConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const ButtonIconConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getIconKey(),
                                               original.getFont(), original.getOutlineWidth(), original.getOutlineRounding(),
-                                              !original.isResizable());
+                                              flippedWidth, original.getFixedHeight());
             factory.setButtonIconConfig(key, modified);
-            expect(factory.getButtonIconConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getButtonIconConfig(key).getFixedWidth() == flippedWidth);
             factory.setButtonIconConfig(key, original);
         }
 
@@ -60,11 +70,12 @@ public:
         {
             const auto key = ConfigKeys::CloseButton;
             const auto original = factory.getButtonTextConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const ButtonTextConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getTextKey(),
                                               original.getFont(), original.getOutlineWidth(), original.getOutlineRounding(),
-                                              !original.isResizable());
+                                              flippedWidth, original.getFixedHeight());
             factory.setButtonTextConfig(key, modified);
-            expect(factory.getButtonTextConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getButtonTextConfig(key).getFixedWidth() == flippedWidth);
             factory.setButtonTextConfig(key, original);
         }
 
@@ -72,15 +83,16 @@ public:
         {
             const auto key = ConfigKeys::OscillatorHeader;
             const auto original = factory.getHeaderConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const HeaderConfig modified(
                 original.hasCloseButton() ? std::optional(original.getCloseButtonKey()) : std::nullopt,
                 original.hasMinimizeButton() ? std::optional(original.getMinimizeButtonKey()) : std::nullopt,
                 original.hasPresetBrowser() ? std::optional(original.getPresetBrowserKey()) : std::nullopt,
                 original.getName(), original.getTextKey(), original.getOutlineMainKey(), original.getOutlineAccentKey(),
                 original.isItalic(), original.getTextHeight(), original.getTextOffset(), original.getHeight(),
-                !original.isResizable());
+                flippedWidth, original.getFixedHeight());
             factory.setHeaderConfig(key, modified);
-            expect(factory.getHeaderConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getHeaderConfig(key).getFixedWidth() == flippedWidth);
             factory.setHeaderConfig(key, original);
         }
 
@@ -88,13 +100,14 @@ public:
         {
             const auto key = ConfigKeys::PresetBrowserMenuDropdown;
             const auto original = factory.getMenuDropdownConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const MenuDropdownConfig modified(original.getItemKey(), original.getBackgroundKey(), original.getOutlineKey(),
                                                 original.getTextKey(), original.getFont(), original.getOutlineWidth(),
                                                 original.getOutlineRounding(), original.getTextOffset(),
                                                 original.getListBackgroundKey(), original.getListOutlineKey(),
-                                                !original.isResizable());
+                                                flippedWidth, original.getFixedHeight());
             factory.setMenuDropdownConfig(key, modified);
-            expect(factory.getMenuDropdownConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getMenuDropdownConfig(key).getFixedWidth() == flippedWidth);
             factory.setMenuDropdownConfig(key, original);
         }
 
@@ -102,11 +115,13 @@ public:
         {
             const auto key = ConfigKeys::PresetBrowserMenuItem;
             const auto original = factory.getMenuItemConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const MenuItemConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getTextKey(),
                                             original.getFont(), original.getTextHeight(), original.getTextOffset(),
-                                            original.getOutlineWidth(), original.getRowHeight(), !original.isResizable());
+                                            original.getOutlineWidth(), original.getRowHeight(),
+                                            flippedWidth, original.getFixedHeight());
             factory.setMenuItemConfig(key, modified);
-            expect(factory.getMenuItemConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getMenuItemConfig(key).getFixedWidth() == flippedWidth);
             factory.setMenuItemConfig(key, original);
         }
 
@@ -114,12 +129,13 @@ public:
         {
             const auto key = ConfigKeys::MainPanel;
             const auto original = factory.getPanelConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const PanelConfig modified(original.hasHeader() ? std::optional(original.getHeaderKey()) : std::nullopt,
                                          original.getBackgroundKey(), original.getOutlineMainKey(),
                                          original.getOutlineAccentKey(), original.getSelectedKey(),
-                                         original.getBackgroundHoverKey(), !original.isResizable());
+                                         original.getBackgroundHoverKey(), flippedWidth, original.getFixedHeight());
             factory.setPanelConfig(key, modified);
-            expect(factory.getPanelConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getPanelConfig(key).getFixedWidth() == flippedWidth);
             factory.setPanelConfig(key, original);
         }
 
@@ -127,12 +143,13 @@ public:
         {
             const auto key = ConfigKeys::TuningTextLabelDraggable;
             const auto original = factory.getTextLabelDraggableConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const TextLabelDraggableConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
                                                       original.getValueDisplayKey(), original.getFont(),
-                                                      original.getDecimalPlaces(), !original.isResizable(),
-                                                      original.getSensitivity());
+                                                      original.getDecimalPlaces(), original.getSensitivity(),
+                                                      flippedWidth, original.getFixedHeight());
             factory.setTextLabelDraggableConfig(key, modified);
-            expect(factory.getTextLabelDraggableConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getTextLabelDraggableConfig(key).getFixedWidth() == flippedWidth);
             factory.setTextLabelDraggableConfig(key, original);
         }
 
@@ -140,11 +157,12 @@ public:
         {
             const auto key = ConfigKeys::TuningTextLabelStatic;
             const auto original = factory.getTextLabelStaticConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const TextLabelStaticConfig modified(original.getTextKey(), original.getFont(), original.getTextHeight(),
                                                    original.isItalic(), original.getJustification(),
-                                                   !original.isResizable());
+                                                   flippedWidth, original.getFixedHeight());
             factory.setTextLabelStaticConfig(key, modified);
-            expect(factory.getTextLabelStaticConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getTextLabelStaticConfig(key).getFixedWidth() == flippedWidth);
             factory.setTextLabelStaticConfig(key, original);
         }
 
@@ -152,9 +170,10 @@ public:
         {
             const auto key = ConfigKeys::HarmonicViewportHorizontal;
             const auto original = factory.getViewportHorizontalConfig(key);
-            const ViewportHorizontalConfig modified(!original.isResizable());
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
+            const ViewportHorizontalConfig modified(flippedWidth, original.getFixedHeight());
             factory.setViewportHorizontalConfig(key, modified);
-            expect(factory.getViewportHorizontalConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getViewportHorizontalConfig(key).getFixedWidth() == flippedWidth);
             factory.setViewportHorizontalConfig(key, original);
         }
 
@@ -162,11 +181,11 @@ public:
         {
             const auto key = ConfigKeys::PresetBrowserComponent;
             const auto original = factory.getPresetBrowserConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const PresetBrowserConfig modified(original.getButtonIconKey(), original.getMenuDropdownKey(),
-                                                 original.getFixedWidth(), original.getFixedHeight(),
-                                                 original.getVerticalOffset(), !original.isResizable());
+                                                 flippedWidth, original.getFixedHeight(), original.getVerticalOffset());
             factory.setPresetBrowserConfig(key, modified);
-            expect(factory.getPresetBrowserConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getPresetBrowserConfig(key).getFixedWidth() == flippedWidth);
             factory.setPresetBrowserConfig(key, original);
         }
 
@@ -174,12 +193,12 @@ public:
         {
             const auto key = ConfigKeys::TuningComponent;
             const auto original = factory.getTuningConfig(key);
+            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const TuningConfig modified(original.getWholeFieldKey(), original.getWholeFieldOctaveKey(),
                                           original.getDecimalFieldKey(), original.getDescriptorKey(),
-                                          original.getOutlineKey(), original.getFixedWidth(),
-                                          original.getFixedHeight(), !original.isResizable());
+                                          original.getOutlineKey(), flippedWidth, original.getFixedHeight());
             factory.setTuningConfig(key, modified);
-            expect(factory.getTuningConfig(key).isResizable() == !original.isResizable());
+            expect(factory.getTuningConfig(key).getFixedWidth() == flippedWidth);
             factory.setTuningConfig(key, original);
         }
 

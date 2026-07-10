@@ -31,8 +31,6 @@ public:
     ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon);
     ~ButtonIconComponent() override;
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

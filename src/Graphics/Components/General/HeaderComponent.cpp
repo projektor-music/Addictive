@@ -107,8 +107,8 @@ void HeaderComponent::resized()
     if (config.hasPresetBrowser())
     {
         const auto& presetConfig = ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey());
-        x -= presetConfig.getFixedWidth();
-        juce::Rectangle<int> area(x, 0, presetConfig.getFixedWidth(), sz);
+        x -= *presetConfig.getFixedWidth();
+        juce::Rectangle<int> area(x, 0, *presetConfig.getFixedWidth(), sz);
         area.reduce(0, presetConfig.getVerticalOffset());
         presetBrowser->setBounds(area);
     }
@@ -121,7 +121,7 @@ int HeaderComponent::rightReservedWidth() const
     if (config.hasCloseButton())    width += sz + 2;
     if (config.hasMinimizeButton()) width += sz + 2;
     if (config.hasPresetBrowser())
-        width += ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey()).getFixedWidth() + 2;
+        width += *ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey()).getFixedWidth() + 2;
     return width;
 }
 

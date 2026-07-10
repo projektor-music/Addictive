@@ -38,9 +38,9 @@ public:
     void resized() override;
     void parameterChanged(const juce::String& paramID, float newValue) override;
 
-    // Meant to flex and fill whatever space its row leaves over -- unconditionally
-    // resizable, no config field backing this (unlike the fixed-size components).
-    [[nodiscard]] bool isResizable() const override { return true; }
+    // Meant to flex and fill whatever space its row leaves over -- no config field backing a
+    // fixed size, so BaseComponent's default getFixedWidth()/getFixedHeight() (std::nullopt on
+    // both axes) already makes this unconditionally resizable; no override needed.
 
 private:
     struct Layout

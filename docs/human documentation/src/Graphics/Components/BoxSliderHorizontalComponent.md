@@ -6,7 +6,7 @@
 - [`TextLabelDraggableComponent.md`](TextLabelDraggableComponent.md) — the sibling "drag to change a value" widget that takes the opposite implementation approach (manual reimplementation instead of building on `juce::Slider`); also the one **missing** the Ctrl-for-finer-control behavior this component implements correctly — worth using this file as the reference when fixing that gap there.
 - [`BoxSliderVerticalComponent.md`](BoxSliderVerticalComponent.md) — the vertical sibling this mirrors almost field-for-field.
 - [`../Configs/Components/BoxSliderHorizontalConfig.md`](../Configs/Components/BoxSliderHorizontalConfig.md) — the config this component styles from.
-- [`docs/conventions.md`](../../../../conventions.md) → "Modifier keys — consistent meaning across every control" and `resizes` flag — this component is a correct, working example of both conventions.
+- [`docs/conventions.md`](../../../../conventions.md) → "Modifier keys — consistent meaning across every control" and "Per-axis fixed size" — this component is a correct, working example of both conventions.
 
 ## Role
 A horizontal box slider — a `juce::Slider` styled as a filled box rather than JUCE's default track/thumb — with drag sensitivity and Ctrl-for-fine-adjustment built in; the caller supplies the value range since horizontal sliders vary in what they represent (zoom, slope, etc.).
@@ -17,7 +17,7 @@ A horizontal box slider — a `juce::Slider` styled as a filled box rather than 
 
 **Correctly implements the project's Ctrl-for-finer-control convention.** `mouseDrag()` reads `e.mods.isCtrlDown()` fresh on every event and scales `config.getDragSensitivity()` by 4x when held, accumulating in unsnapped 0..1 proportion space (`dragProportion`) specifically so toggling Ctrl mid-drag changes speed seamlessly without a value jump. This is a correct, working reference implementation of the convention documented in `conventions.md` — `TextLabelDraggableComponent` is missing this entirely (see that file's Open questions).
 
-**`modulatable` and `reverseValue` are unread groundwork, same pattern as `resizable`.** Neither field is consumed by `paint()` today (the value bar always fills left-to-right, no modulation affordance is drawn) — confirmed as deliberate groundwork ahead of the future modulation-display and reversed/bipolar-slider use cases, not an oversight.
+**`modulatable` and `reverseValue` are unread groundwork, same pattern as the per-axis fixed-size fields.** Neither field is consumed by `paint()` today (the value bar always fills left-to-right, no modulation affordance is drawn) — confirmed as deliberate groundwork ahead of the future modulation-display and reversed/bipolar-slider use cases, not an oversight.
 
 ## Reference
 

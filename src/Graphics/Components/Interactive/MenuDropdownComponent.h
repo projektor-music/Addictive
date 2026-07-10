@@ -44,8 +44,6 @@ public:
     void open();
     void close();
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-
     void paint (juce::Graphics&) override;
     void resized() override;
     void moved() override;   // keeps the open list positioned correctly if the trigger itself moves

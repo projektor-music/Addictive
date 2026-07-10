@@ -28,8 +28,6 @@ public:
     ButtonTextComponent(ConfigKeys::ButtonTextType key, const std::string& label);
     ~ButtonTextComponent() override;
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

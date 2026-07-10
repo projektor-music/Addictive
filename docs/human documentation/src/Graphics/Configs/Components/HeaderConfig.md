@@ -12,13 +12,13 @@ Visual style data for `HeaderComponent`: optional close/minimize/preset-browser 
 
 ## Design reasoning
 
-**`textHeight` doesn't drive the title's rendered font size — `getHeaderHeight()` does. This is the concrete example that motivated a new general convention.** `HeaderComponent::paint()` sets the title font via `.withHeight(getHeaderHeight())` (i.e. `config.getHeight()`, the header's own total pixel height), not `config.getTextHeight()`. `textHeight` only affects the `drawText()` bounding rectangle's height, which barely matters visually given top-left justification and no wrapping. **Confirmed as a real gap, not intentional design** — and specifically flagged as something worth doing *correctly and consistently* rather than patched here in isolation: this is now the motivating example for `docs/conventions.md`'s "Standardized behavioral config fields" convention. The fix direction is for a `textHeight`-equivalent field to drive actual font-size scaling identically across every text-rendering config in `Graphics/` — `HeaderConfig`, `ButtonTextConfig`, `ButtonIconConfig`, `MenuDropdownConfig`, `TextLabelDraggableConfig` (all currently hardcoding or misusing font size, see `_module.md`) — the same way `resizable`/`isResizable()` is already standardized across every rendered-element config, rather than each file inventing its own font-sizing behavior independently.
+**`textHeight` doesn't drive the title's rendered font size — `getHeaderHeight()` does. This is the concrete example that motivated a new general convention.** `HeaderComponent::paint()` sets the title font via `.withHeight(getHeaderHeight())` (i.e. `config.getHeight()`, the header's own total pixel height), not `config.getTextHeight()`. `textHeight` only affects the `drawText()` bounding rectangle's height, which barely matters visually given top-left justification and no wrapping. **Confirmed as a real gap, not intentional design** — and specifically flagged as something worth doing *correctly and consistently* rather than patched here in isolation: this is now the motivating example for `docs/conventions.md`'s "Standardized behavioral config fields" convention. The fix direction is for a `textHeight`-equivalent field to drive actual font-size scaling identically across every text-rendering config in `Graphics/` — `HeaderConfig`, `ButtonTextConfig`, `ButtonIconConfig`, `MenuDropdownConfig`, `TextLabelDraggableConfig` (all currently hardcoding or misusing font size, see `_module.md`) — the same way the per-axis fixed-size fields are already standardized across every rendered-element config, rather than each file inventing its own font-sizing behavior independently.
 
 ## Reference
 
 Every member of `HeaderConfig`, one line each:
 
-- `HeaderConfig(closeButtonKey, minimizeButtonKey, presetBrowserKey, name, textKey, outlineMainKey, outlineAccentKey, isItalic, textHeight, textOffset, height, resizes)` — constructs the value object.
+- `HeaderConfig(closeButtonKey, minimizeButtonKey, presetBrowserKey, name, textKey, outlineMainKey, outlineAccentKey, isItalic, textHeight, textOffset, height, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `hasCloseButton() const` — returns whether `closeButtonKey` has a value.
 - `hasMinimizeButton() const` — returns whether `minimizeButtonKey` has a value.
 - `hasPresetBrowser() const` — returns whether `presetBrowserKey` has a value.
@@ -33,7 +33,8 @@ Every member of `HeaderConfig`, one line each:
 - `getTextHeight() const` — returns `textHeight`; see Design reasoning, currently only affects the `drawText()` box, not font size.
 - `getTextOffset() const` — returns `textOffset`, the title's left x-offset.
 - `getHeight() const` — returns `height`; the single authoritative header size both `PanelComponent` and `HeaderComponent` read; see `HeaderComponent.md`.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes); independent of `height` above (this class's own `layoutRow()`-facing per-axis contract), currently unconsumed by any header call site.
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `closeButtonKey`, `minimizeButtonKey`, `presetBrowserKey` *(private)* — all `std::optional`, presence-means-shown.
 - `name` *(private)* — the title string.
 - `textKey`, `outlineMainKey`, `outlineAccentKey` *(private)* — single-state `StateColorType` roles.
@@ -41,4 +42,4 @@ Every member of `HeaderConfig`, one line each:
 - `textHeight` *(private)* — see Design reasoning.
 - `textOffset` *(private)* — title's left x-offset in pixels.
 - `height` *(private)* — the header's fixed total height.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

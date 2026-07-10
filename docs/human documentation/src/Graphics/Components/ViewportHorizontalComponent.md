@@ -3,7 +3,7 @@
 ## Related docs
 - **Source**: [`src/Graphics/Components/ViewportHorizontalComponent.h`](../../../../../src/Graphics/Components/ViewportHorizontalComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/ViewportHorizontalComponent.cpp).
 - [`_module.md`](_module.md) — the framing note on accumulating input/behavior hardcodes (this file's remap + scroll amount) until a unified accessibility/input pass, rather than fixing them one at a time.
-- [`../Configs/Components/ViewportHorizontalConfig.md`](../Configs/Components/ViewportHorizontalConfig.md) — the config this component styles from (currently only the shared `resizable` flag).
+- [`../Configs/Components/ViewportHorizontalConfig.md`](../Configs/Components/ViewportHorizontalConfig.md) — the config this component styles from (currently only the shared per-axis fixed-size fields).
 - [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../overviews/2026-07-04_future-architecture-snapshot.md) — notes this component already remaps vertical scroll to horizontal, making it a strong existing-component fit for future horizontally-scrolling panels.
 
 ## Role
@@ -19,7 +19,8 @@ A `juce::Viewport` that remaps plain vertical mouse-wheel input to horizontal sc
 
 Every member of `ViewportHorizontalComponent`, one line each:
 
-- `explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key)` — resolves `ViewportHorizontalConfig`, which currently carries only the shared `resizable` flag (no colour styling of its own; a viewport has no visible chrome beyond its scrolled content).
+- `explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key)` — resolves `ViewportHorizontalConfig`, which currently carries only the shared per-axis fixed-size fields (no colour styling of its own; a viewport has no visible chrome beyond its scrolled content).
 - `~ViewportHorizontalComponent() override` — empty; default member teardown.
+- `bool isResizable() const override` — duplicated derivation (`!config.getFixedWidth().has_value() && !config.getFixedHeight().has_value()`), not forwarded: this class stands outside the `BaseComponent` hierarchy (derives `BaseViewportComponent : public juce::Viewport`), so it can't share `BaseComponent`'s own derived `isResizable()`.
 - `void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override` — remaps `wheel.deltaY` to horizontal `setViewPosition()`, scaled by a local hardcoded `scrollAmount` (150.0f); no-op if nothing is set as the viewed component.
 - `const ViewportHorizontalConfig& config` *(private)* — resolved style/behaviour data.

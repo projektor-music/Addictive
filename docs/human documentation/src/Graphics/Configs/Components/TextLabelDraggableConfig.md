@@ -19,16 +19,17 @@ Visual style data for `TextLabelDraggableComponent`: background/outline/value-di
 
 Every member of `TextLabelDraggableConfig`, one line each:
 
-- `TextLabelDraggableConfig(backgroundKey, outlineKey, valueDisplayKey, font, decimalPlaces, resizes, sensitivity)` — constructs the value object.
+- `TextLabelDraggableConfig(backgroundKey, outlineKey, valueDisplayKey, font, decimalPlaces, sensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `getBackgroundKey() const` — returns `backgroundKey`, a single-state `StateColorType` role.
 - `getOutlineKey() const` — returns `outlineKey`, a single-state `StateColorType` role.
 - `getValueDisplayKey() const` — returns `valueDisplayKey`, a single-state `StateColorType` role (no hover/select; matches the component having no hover feedback today).
 - `getFont() const` — returns `font`; typeface only, no rendered-size field.
 - `getDecimalPlaces() const` — returns `decimalPlaces`; correctly config-driven display precision.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `getSensitivity() const` — returns `sensitivity`; value change per pixel of vertical drag, correctly config-driven.
 - `backgroundKey`, `outlineKey`, `valueDisplayKey` *(private)* — single-state `StateColorType` roles.
 - `font` *(private)* — the value-text typeface.
 - `decimalPlaces` *(private)* — display precision.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
 - `sensitivity` *(private)* — value change per pixel of vertical drag.

@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -33,7 +35,8 @@
     @param font            Icon font the glyph is drawn with (FontManager::Icon).
     @param outlineWidth    Outline stroke width in pixels.
     @param outlineRounding Corner radius of the rounded outline in pixels.
-    @param resizes         Whether the button rescales with its parent (true) or keeps a fixed shape (false).
+    @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.
+    @param fixedHeight     Pixel height, same rule as fixedWidth.
 */
 class ButtonIconConfig
 {
@@ -45,13 +48,15 @@ public:
         @param font            Icon font the glyph is drawn with (FontManager::Icon).
         @param outlineWidth    Outline stroke width in pixels.
         @param outlineRounding Corner radius of the rounded outline in pixels.
-        @param resizes         Whether the button rescales with its parent (true) or keeps a fixed shape (false).
+        @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.
+        @param fixedHeight     Pixel height, same rule as fixedWidth.
     */
     ButtonIconConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                       ConfigKeys::StateColorType iconKey, FontManager::Type font,
-                      float outlineWidth, float outlineRounding, bool resizes)
+                      float outlineWidth, float outlineRounding,
+                      std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), iconKey(iconKey), font(font),
-          outlineWidth(outlineWidth), outlineRounding(outlineRounding), resizable(resizes)
+          outlineWidth(outlineWidth), outlineRounding(outlineRounding), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
@@ -61,7 +66,8 @@ public:
     [[nodiscard]] FontManager::Type  getFont()              const { return font; }
     [[nodiscard]] float getOutlineWidth()                   const { return outlineWidth; }
     [[nodiscard]] float getOutlineRounding()                const { return outlineRounding; }
-    [[nodiscard]] bool  isResizable()                       const { return resizable; }
+    [[nodiscard]] std::optional<int> getFixedWidth()        const { return fixedWidth; }
+    [[nodiscard]] std::optional<int> getFixedHeight()       const { return fixedHeight; }
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -70,5 +76,6 @@ private:
     FontManager::Type  font;
     float outlineWidth;
     float outlineRounding;
-    bool  resizable;
+    std::optional<int> fixedWidth;
+    std::optional<int> fixedHeight;
 };

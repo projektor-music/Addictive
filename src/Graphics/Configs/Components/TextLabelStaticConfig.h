@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -31,7 +33,8 @@
     @param textHeight    Font height in pixels.
     @param isItalic      When true, the font is italicised.
     @param justification How the text is aligned within the component's bounds.
-    @param resizes       Whether the label rescales with its parent (true) or keeps a fixed shape (false).
+    @param fixedWidth    Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
+    @param fixedHeight   Pixel height, same rule as fixedWidth.
 */
 class TextLabelStaticConfig
 {
@@ -42,12 +45,14 @@ public:
         @param textHeight    Font height in pixels.
         @param isItalic      When true, the font is italicised.
         @param justification How the text is aligned within the component's bounds.
-        @param resizes       Whether the label rescales with its parent (true) or keeps a fixed shape (false).
+        @param fixedWidth    Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
+        @param fixedHeight   Pixel height, same rule as fixedWidth.
     */
     TextLabelStaticConfig(ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
-                          bool isItalic, juce::Justification justification, bool resizes)
+                          bool isItalic, juce::Justification justification,
+                          std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : textKey(textKey), font(font), textHeight(textHeight), italic(isItalic),
-          justification(justification), resizable(resizes)
+          justification(justification), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
@@ -56,7 +61,8 @@ public:
     [[nodiscard]] int                  getTextHeight()    const { return textHeight; }
     [[nodiscard]] bool                 isItalic()         const { return italic; }
     [[nodiscard]] juce::Justification  getJustification() const { return justification; }
-    [[nodiscard]] bool                 isResizable()      const { return resizable; }
+    [[nodiscard]] std::optional<int>   getFixedWidth()    const { return fixedWidth; }
+    [[nodiscard]] std::optional<int>   getFixedHeight()   const { return fixedHeight; }
 
 private:
     ConfigKeys::StateColorType textKey;
@@ -64,5 +70,6 @@ private:
     int                 textHeight;
     bool                italic;
     juce::Justification justification;
-    bool                resizable;
+    std::optional<int>  fixedWidth;
+    std::optional<int>  fixedHeight;
 };

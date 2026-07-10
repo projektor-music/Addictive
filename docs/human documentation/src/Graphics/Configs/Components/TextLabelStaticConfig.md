@@ -17,16 +17,17 @@ Visual style data for `TextLabelStaticComponent`: text colour, font, size, itali
 
 Every member of `TextLabelStaticConfig`, one line each:
 
-- `TextLabelStaticConfig(textKey, font, textHeight, isItalic, justification, resizes)` — constructs the value object.
+- `TextLabelStaticConfig(textKey, font, textHeight, isItalic, justification, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `getTextKey() const` — returns `textKey`, a single-state `StateColorType` role (no hover/select, non-interactive widget).
 - `getFont() const` — returns `font`; correctly consumed by `TextLabelStaticComponent::paint()`.
 - `getTextHeight() const` — returns `textHeight`; correctly consumed by `paint()` — the reference example for the font-size standardization effort.
 - `isItalic() const` — returns `italic`; correctly consumed.
 - `getJustification() const` — returns `justification`; correctly consumed.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `textKey` *(private)* — single-state `StateColorType` role.
 - `font` *(private)* — the label typeface.
 - `textHeight` *(private)* — font height in pixels.
 - `italic` *(private)* — whether the font renders italicised.
 - `justification` *(private)* — text alignment within the component's bounds.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

@@ -114,17 +114,21 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-10): **§4.1 shipped.** `PanelComponent::updateChildVisibility()`'s
-  one-way hide fixed via a `childrenHiddenBySelf` tracking set; new
-  `src/Tests/UnitTests/PanelComponentTests.cpp` covers the hide→re-show round trip and confirms
-  externally-hidden children still stay hidden through a routine resize. `--filter PanelComponent`
-  green, screenshot suite 25/25 at 0.00% diff, manual standalone check confirmed by the developer.
-- **Next**: implement **§4.2** (per-axis resizes). §4.2 must land before §4.3 (A's step selection
-  reads B's per-axis fixed values).
-- **Drift/blockers**: Symptom 2 (permanent disappearance) from Chapter 4's original diagnosis is
-  now fixed by §4.1. Symptom 1 (cross-axis centering drift) is still live until §4.2 lands (the
-  cross-axis-alignment rule is part of that sub-chapter, not this one) — acceptable since the
-  editor opens at the fixed default size.
+- **Last completed** (2026-07-10): **§4.2 shipped (pending the developer's manual standalone
+  confirmation).** `BaseComponent`'s fixed-size API reworked to per-axis `std::optional<int>`;
+  `layoutRow()` rewritten per-axis with the new `fixedChildAlignment` parameter; all 13 configs
+  migrated off the `resizes` bool; `ConfigFactory.cpp`'s 24 constructions updated; the `TuningPanel`
+  entry now `fixedWidth=200, fixedHeight=std::nullopt` (the actual behavior change); every affected
+  component/test/doc updated to match. Full `unittest` green (apart from the pre-existing Cordic
+  bug), screenshot suite 25/25 (`TuningPanelComponent` baseline re-approved after visual
+  confirmation), both null tests 0.000000 RMS.
+- **Next**: the developer's own manual `launch_standalone_debug.py` pass for §4.2 (resize through
+  and below spawn height — the tuning panel must neither drift nor vanish), then commit and move
+  on to **§4.3** (authored downscale scale steps). §4.3 depends on §4.2's per-axis fixed values.
+- **Drift/blockers**: none currently known. Both Chapter 4 symptoms from the original diagnosis
+  are now fixed (symptom 2 by §4.1, symptom 1 by §4.2's `flexStart` default + the tuning row's
+  fixed-width/flex-height split) — §4.3 is graceful-degradation coverage for cases B can't reach,
+  not a fix for either original symptom.
 
 ---
 
@@ -215,6 +219,17 @@ this plan's scope — remaining open items are named future work (see "Known iss
   starved-slot entries; optional-dereference on config size reads (§4.2–4.3).
 - `src/PluginEditor.cpp` and `src/Graphics/Components/General/HeaderComponent.cpp` — their
   hand-written `presetBrowserConfig.getFixedWidth()` reads dereference the new optional (§4.2).
+- **Not originally listed here (a gap in this plan, found during §4.2 implementation):**
+  `src/Tests/UnitTests/ConfigFactoryTests.cpp` — all 13 non-`StateColorConfig` round-trip blocks
+  rewritten to flip `fixedWidth` instead of the now-deleted `isResizable()` (§4.2). Also, 7 more
+  `BaseComponent`-hierarchy classes beyond the ones named in this plan needed their `isResizable()`
+  override deleted outright once the virtual went non-virtual: `HeaderComponent`,
+  `TextLabelStaticComponent`, `ButtonIconComponent`, `ButtonTextComponent`, `MenuDropdownComponent`,
+  `TextLabelDraggableComponent`, `MenuItemComponent` — plus `ScreenshotTestRunner.cpp`'s own
+  `FixedSizeHarness` (§4.2). And `BoxSliderHorizontalComponent`/`BoxSliderVerticalComponent`/
+  `ViewportHorizontalComponent` (outside the `BaseComponent` hierarchy, so unaffected by that
+  virtual removal) needed their `isResizable()` override body rewritten to duplicate the
+  derivation locally, since `config.isResizable()` no longer exists (§4.2).
 
 **Possibly touched (see Chapter 3's own note — decide during implementation, not prescribed here):**
 - `src/PluginEditor.cpp` (tab row) and `src/Graphics/Components/General/HeaderComponent.cpp`
@@ -527,7 +542,7 @@ declaration, component forwards it, parent layout consults it), with the config 
 component virtual sharing one type (`std::optional<int>`) end-to-end so illegal states ("fixed but
 no size") are unrepresentable.
 
-- [ ] `BaseComponent` API rework:
+- [x] `BaseComponent` API rework:
   - `getFixedWidth()`/`getFixedHeight()` → `virtual std::optional<int> ... const`; default
     implementation returns `std::nullopt` (axis flexes). Delete the `frozenWidth`/`frozenHeight`
     members and the memoizing bodies.
@@ -540,7 +555,15 @@ no size") are unrepresentable.
   - Rewrite the header doc comments: the memoizing-default paragraph and
     `applyFixedSizeFromConfig()`'s rationale both describe machinery this step removes (the
     virtual-dispatch warning about base-constructor calls stays true and stays).
-- [ ] `layoutRow()` rewrite — per-axis `FlexItem` construction, four cases (row direction shown;
+  - **Done 2026-07-10.** One nuance beyond the checkbox text: `BaseViewportComponent`/
+    `BaseInteractiveSliderComponent` (the two sibling bases outside the `BaseComponent`
+    hierarchy) each still declare their own `isResizable()` pure virtual, untouched by this
+    rework — so `ViewportHorizontalComponent`/`BoxSliderHorizontalComponent`/
+    `BoxSliderVerticalComponent`'s own overrides (which forwarded `config.isResizable()`) needed
+    a manual fix, not an automatic one: rewritten to duplicate the one-line derivation locally
+    (`!config.getFixedWidth().has_value() && !config.getFixedHeight().has_value()`), matching the
+    existing "each duplicates a small amount of bookkeeping" pattern for these two families.
+- [x] `layoutRow()` rewrite — per-axis `FlexItem` construction, four cases (row direction shown;
   column direction mirrors width↔height):
 
   | main axis | cross axis | FlexItem |
@@ -552,7 +575,10 @@ no size") are unrepresentable.
 
   New trailing parameter:
   `juce::FlexItem::AlignSelf fixedChildAlignment = juce::FlexItem::AlignSelf::flexStart`.
-- [ ] All 13 configs: delete `bool resizes`/the `resizable` member and add/retype the two
+  **Done 2026-07-10** — implemented as one per-axis computation (main/cross fixed-or-flex) rather
+  than four literal branches; verified against all four table rows in
+  `BaseComponentLayoutRowTests.cpp`.
+- [x] All 13 configs: delete `bool resizes`/the `resizable` member and add/retype the two
   optionals:
   - Retype existing fields: `TuningConfig` (`int` → `std::optional<int>`, values stay 200/60),
     `PresetBrowserConfig` (same, stays effectively fully fixed), `PanelConfig` (already
@@ -565,30 +591,59 @@ no size") are unrepresentable.
   - Bespoke size fields (`HeaderConfig::height`, `MenuItemConfig::rowHeight`, …) are **left
     alone** this pass — candidates for later unification onto `fixedHeight`, noted in Known
     Issues, not churned here.
-- [ ] `ConfigFactory.cpp` audit: every construction updated. Map each current `resizes=false` call
+  - **Done 2026-07-10.** The config classes' own `isResizable()` accessor was deleted entirely
+    (not just the field) — the two optionals are the sole source of truth, nothing besides that
+    accessor ever consumed it outside component overrides that are also deleted this chapter.
+    `TextLabelDraggableConfig`'s `resizes` param sat mid-list (before `sensitivity`, not last) —
+    removed from the middle rather than the end, with the two new optionals appended after
+    `sensitivity`.
+- [x] `ConfigFactory.cpp` audit: every construction updated. Map each current `resizes=false` call
   site onto explicit optionals; `resizes=true` sites drop the argument. Known mappings:
   `TuningConfig` → both set (200/60); `PresetBrowserConfig` → both set; the `TuningPanel`
   `PanelConfig` entry → `fixedWidth=200`, `fixedHeight=std::nullopt` — **this one line is the
-  behavior change the whole of B exists for.**
-- [ ] Component cleanup: `TuningComponent`/`PresetBrowserComponent`/`PanelComponent` forward the
+  behavior change the whole of B exists for.** **Done 2026-07-10**, all 24 constructions updated
+  (verified by full rebuild).
+- [x] Component cleanup: `TuningComponent`/`PresetBrowserComponent`/`PanelComponent` forward the
   config optionals from their `getFixedWidth()`/`getFixedHeight()` overrides; `HarmonicEditor`'s
   `isResizable()` override is deleted outright (the all-`nullopt` default already means fully
   resizable). Hand-written config-size reads (`PluginEditor.cpp` tab row, `HeaderComponent.cpp`
   header row, `ScreenshotTestRunner.cpp`'s factory reads) dereference the now-optional getters
-  explicitly (`*`/`.value()` — the values are known set at those sites).
-- [ ] `TuningPanelComponent::resized()`: replace the 50/50 split with
+  explicitly (`*`/`.value()` — the values are known set at those sites). **Done 2026-07-10** — also
+  had to delete the now-illegal `isResizable()` overrides on 7 more `BaseComponent`-hierarchy
+  classes that weren't named by this bullet but were mechanically forced by the virtual becoming
+  non-virtual (`HeaderComponent`, `TextLabelStaticComponent`, `ButtonIconComponent`,
+  `ButtonTextComponent`, `MenuDropdownComponent`, `TextLabelDraggableComponent`,
+  `MenuItemComponent`, plus `ScreenshotTestRunner.cpp`'s `FixedSizeHarness`) — none of these ever
+  had a real `layoutRow()` consumer, so falling back to the fully-resizable default is behaviorally
+  inert. `ConfigFactoryTests.cpp` (not originally in this plan's "Files to be touched" list — a
+  gap in the plan, not a scope decision) needed a full rewrite of its 13 non-`StateColorConfig`
+  round-trip blocks: each now flips `fixedWidth` between `std::nullopt` and a sentinel `999`
+  instead of flipping `isResizable()`, since that accessor no longer exists.
+- [x] `TuningPanelComponent::resized()`: replace the 50/50 split with
   `bounds.removeFromTop(<tuning config fixedHeight>)` for `TuningComponent`, remainder reserved
   for the future scale slot (see the decisions record for the eventual three-member column).
-- [ ] Verify: `BaseComponentLayoutRowTests.cpp` rewritten for the new API (the four table cases,
+  **Done 2026-07-10** — reads `*tuningComponent->getFixedHeight()` (not a `ConfigFactory` lookup),
+  since the component itself already forwards the config value.
+- [x] Verify: `BaseComponentLayoutRowTests.cpp` rewritten for the new API (the four table cases,
   the alignment parameter, derived `isResizable()`); screenshot suite — the `TuningPanelComponent`
   entry's baseline **changes deliberately** (flex height now stretches to the harness's 240;
   re-approve after visual confirmation), everything else inert; null tests 0.000000 RMS; manual
   `launch_standalone_debug.py` pass — resize through and below spawn height, the tuning panel must
-  neither drift nor vanish.
-- [ ] Docs: `docs/conventions.md` — rewrite the `resizes`-flag and `layoutRow()` entries onto the
+  neither drift nor vanish. **Done 2026-07-10:** full `unittest` run green apart from the
+  pre-existing Cordic bug (`BaseComponent::layoutRow` 5/5, `ConfigFactory` 14/14, `PanelComponent`
+  2/2); screenshot suite 25/25 — `TuningPanelComponent` re-approved after visual confirmation
+  (200 wide × stretched to the full 240 harness height, `TuningComponent` anchored at its fixed 60
+  at the top, everything else 0.00% diff); both null tests 0.000000 RMS. **Manual standalone pass
+  still outstanding** — needs the developer to run `launch_standalone_debug.py` and confirm live.
+- [x] Docs: `docs/conventions.md` — rewrite the `resizes`-flag and `layoutRow()` entries onto the
   per-axis model (including the alignment parameter); `docs/glossary.md` — "per-axis fixedness";
   mirrored human docs for `BaseComponent` and the config family; `docs/structure.md` unaffected
-  (no files added/removed by §4.2).
+  (no files added/removed by §4.2). **Done 2026-07-10** — no `BaseComponent.md` exists yet (the
+  human-doc process hasn't reached it; not created speculatively here), so its own design
+  reasoning stays in `conventions.md` only. Updated the 13 config docs' Reference sections, plus
+  `PanelComponent.md`/`TuningComponent.md`/`PresetBrowserComponent.md`/
+  `ViewportHorizontalComponent.md`/`BoxSliderHorizontalComponent.md`/`StateColorConfig.md`/
+  `Components/_module.md` wherever they referenced the old `resizable`/`isResizable()` field.
 
 ### 4.3 A — authored downscale scale steps
 

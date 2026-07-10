@@ -42,8 +42,9 @@ void OvertoneComponent::resized()
 
     auto top = bounds.removeFromTop((bounds.getHeight() / 5) * 3);
 
-    // The tuning panel keeps its fixed size (isResizable() == false); HarmonicEditor flexes to
-    // fill everything left over. The future waveform viewer joins this row once it exists.
+    // The tuning panel keeps a fixed width (200px) but flexes on height, stretching to fill the
+    // row's cross axis; HarmonicEditor flexes on both axes, filling everything left over. The
+    // future waveform viewer joins this row once it exists.
     layoutRow({ tuningPanel.get(), harmonicEditor.get() }, top);
 
     // Base layout (header bounds + child-visibility pass) must run AFTER our children

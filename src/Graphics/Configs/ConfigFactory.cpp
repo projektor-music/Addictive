@@ -183,113 +183,114 @@ ConfigFactory::ConfigFactory()
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
-                                  ControlBoxSliderHorizontal_ValueDisplay, false, false, 150, true));
+                                  ControlBoxSliderHorizontal_ValueDisplay, false, false, 150));
 
     boxSliderVerticalConfigs.emplace(HarmonicBoxSliderVertical,
         BoxSliderVerticalConfig(HarmonicBoxSliderVertical_Background, HarmonicBoxSliderVertical_Outline,
-                                HarmonicBoxSliderVertical_ValueDisplay, false, false, 75, true));
+                                HarmonicBoxSliderVertical_ValueDisplay, false, false, 75));
 
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
-                         FontManager::Icon, 2.0f, 4.0f, true));
+                         FontManager::Icon, 2.0f, 4.0f));
 
     buttonTextConfigs.emplace(CloseButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 2.0f, 4.0f, true));
+                         FontManager::Small, 2.0f, 4.0f));
 
     buttonTextConfigs.emplace(MinimizeButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 2.0f, 4.0f, true));
+                         FontManager::Small, 2.0f, 4.0f));
 
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
-                         FontManager::Main, 2.0f, 4.0f, true));
+                         FontManager::Main, 2.0f, 4.0f));
 
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
-                     false, 11, 5, 20, true));
+                     false, 11, 5, 20));
 
     headerConfigs.emplace(OscillatorHeader,
         HeaderConfig(CloseButton, MinimizeButton, PresetBrowserComponent,
                      "OvertoneGenerator", OscillatorHeader_Text, OscillatorHeader_OutlineMain, OscillatorHeader_OutlineAccent,
-                     false, 11, 5, 20, true));
+                     false, 11, 5, 20));
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
         MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
-                       FontManager::Main, 13, 6, 1.0f, 22, true));
+                       FontManager::Main, 13, 6, 1.0f, 22));
 
     menuDropdownConfigs.emplace(PresetBrowserMenuDropdown,
         MenuDropdownConfig(PresetBrowserMenuItem,
                             PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
                             FontManager::Main, 2.0f, 4.0f, 6,
-                            PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline, true));
+                            PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline));
 
     panelConfigs.emplace(HarmonicBorderPanel,
         PanelConfig(std::nullopt,
                     HarmonicBorderPanel_Background, HarmonicBorderPanel_OutlineMain, HarmonicBorderPanel_OutlineAccent,
-                    HarmonicBorderPanel_Selected, HarmonicBorderPanel_BackgroundHover, true));
+                    HarmonicBorderPanel_Selected, HarmonicBorderPanel_BackgroundHover));
 
     panelConfigs.emplace(HarmonicContentPanel,
         PanelConfig(std::nullopt,
                     HarmonicContentPanel_Background, HarmonicContentPanel_OutlineMain, HarmonicContentPanel_OutlineAccent,
-                    HarmonicContentPanel_Selected, HarmonicContentPanel_BackgroundHover, true));
+                    HarmonicContentPanel_Selected, HarmonicContentPanel_BackgroundHover));
 
     panelConfigs.emplace(MainPanel,
         PanelConfig(std::nullopt,
                     MainPanel_Background, MainPanel_OutlineMain, MainPanel_OutlineAccent,
-                    MainPanel_Selected, MainPanel_BackgroundHover, true));
+                    MainPanel_Selected, MainPanel_BackgroundHover));
 
     panelConfigs.emplace(ModulationPanel,
         PanelConfig(ModulationHeader,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
-                    ModulationPanel_Selected, ModulationPanel_BackgroundHover, true));
+                    ModulationPanel_Selected, ModulationPanel_BackgroundHover));
 
     panelConfigs.emplace(OscillatorPanel,
         PanelConfig(OscillatorHeader,
                     OscillatorPanel_Background, OscillatorPanel_OutlineMain, OscillatorPanel_OutlineAccent,
-                    OscillatorPanel_Selected, OscillatorPanel_BackgroundHover, true));
+                    OscillatorPanel_Selected, OscillatorPanel_BackgroundHover));
 
     panelConfigs.emplace(TabPanel,
         PanelConfig(std::nullopt,
                     TabPanel_Background, TabPanel_OutlineMain, TabPanel_OutlineAccent,
-                    TabPanel_Selected, TabPanel_BackgroundHover, true));
+                    TabPanel_Selected, TabPanel_BackgroundHover));
 
-    // The first fixed-size panel: 200x120 = TuningComponent's fixed 200x60 (top half) plus the
-    // equal reserved bottom half for the future scale/key-lock component.
+    // The first fixed-size panel: width fixed at TuningComponent's own 200 (its 50/50 top half),
+    // height flexes so the panel stretches to fill its row's cross axis instead of being centered
+    // or starved (settled 2026-07-10, resizes plan §4.2 -- the behavior change B exists for).
     panelConfigs.emplace(TuningPanel,
         PanelConfig(std::nullopt,
                     TuningPanel_Background, TuningPanel_OutlineMain, TuningPanel_OutlineAccent,
-                    TuningPanel_Selected, TuningPanel_BackgroundHover, false, 200, 120));
+                    TuningPanel_Selected, TuningPanel_BackgroundHover, 200, std::nullopt));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 0, true, 0.0005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 0, 0.0005f));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_CoarsePitch,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 2, true, 0.0005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 2, 0.0005f));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_Octave,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 0, true, 0.00002f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 0, 0.00002f));
 
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,
-                              juce::Justification::centredLeft, true));
+                              juce::Justification::centredLeft));
 
     viewportHorizontalConfigs.emplace(HarmonicViewportHorizontal,
-        ViewportHorizontalConfig(true));
+        ViewportHorizontalConfig());
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2, false));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2));
 
     presetBrowserConfigs.emplace(PresetBrowserComponentMain,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, 0, false));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, 0));
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,
-                     TuningTextLabelStatic, TuningComponent_Outline, 200, 60, false));
+                     TuningTextLabelStatic, TuningComponent_Outline, 200, 60));
 }
 
 ConfigFactory& ConfigFactory::getInstance()

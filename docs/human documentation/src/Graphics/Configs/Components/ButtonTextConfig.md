@@ -20,15 +20,16 @@ Visual style data for `ButtonTextComponent`: background/outline/text colour role
 
 Every member of `ButtonTextConfig`, one line each:
 
-- `ButtonTextConfig(backgroundKey, outlineKey, textKey, font, outlineWidth, outlineRounding, resizes)` — constructs the value object.
+- `ButtonTextConfig(backgroundKey, outlineKey, textKey, font, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `getBackgroundKey() const` — returns `backgroundKey`, a `StateColorType` role (base + `Hover`/`Select` today).
 - `getOutlineKey() const` — returns `outlineKey`, a `StateColorType` role.
 - `getTextKey() const` — returns `textKey`, a `StateColorType` role.
 - `getFont() const` — returns `font`; typeface only, no field for rendered size (see Design reasoning).
 - `getOutlineWidth() const` — returns `outlineWidth`; correctly config-driven border geometry.
 - `getOutlineRounding() const` — returns `outlineRounding`; correctly config-driven border geometry.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `backgroundKey`, `outlineKey`, `textKey` *(private)* — `StateColorType` roles.
 - `font` *(private)* — the label typeface.
 - `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

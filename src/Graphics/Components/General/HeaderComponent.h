@@ -34,8 +34,6 @@ public:
 
     int getHeaderHeight() const;
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-
     // Floating is owned by the parent PanelComponent and pushed in; the header is
     // not its source of truth, so it is set, not configured. The header's own top
     // edge is an unconditional visual (see paint()), not pushed state.

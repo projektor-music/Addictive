@@ -42,8 +42,6 @@ public:
     TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter);
     ~TextLabelDraggableComponent() override;
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

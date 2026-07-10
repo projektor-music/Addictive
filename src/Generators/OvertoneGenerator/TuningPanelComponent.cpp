@@ -29,8 +29,12 @@ TuningPanelComponent::~TuningPanelComponent()
 void TuningPanelComponent::resized()
 {
     auto bounds = getLocalBounds();
-    tuningComponent->setBounds(bounds.removeFromTop(bounds.getHeight() / 2));
-    // The remaining bottom half stays reserved for the future scale/key-lock component.
+    // Interim split (resizes plan §4.2): anchor TuningComponent at its own authored fixed height,
+    // reading it from the component itself rather than a literal, so it stays correct if that
+    // constant ever changes. Starve-protection for when the panel's height drops below this is
+    // future work (§4.3's downscale steps). The remainder -- whatever the panel's now-flexible
+    // height leaves over -- stays reserved for the future scale/key-lock component.
+    tuningComponent->setBounds(bounds.removeFromTop(*tuningComponent->getFixedHeight()));
 
     // Base layout (child-visibility pass) must run AFTER our children are positioned.
     PanelComponent::resized();

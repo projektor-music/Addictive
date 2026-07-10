@@ -17,7 +17,7 @@ Visual style data for `PanelComponent`: an optional header key, and the panel's 
 
 Every member of `PanelConfig`, one line each:
 
-- `PanelConfig(headerKey, backgroundKey, outlineMainKey, outlineAccentKey, selectedKey, backgroundHoverKey, resizes)` — constructs the value object.
+- `PanelConfig(headerKey, backgroundKey, outlineMainKey, outlineAccentKey, selectedKey, backgroundHoverKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `hasHeader() const` — returns whether `headerKey` has a value.
 - `getHeaderKey() const` — dereferences `headerKey`; caller must guard with `hasHeader()` first.
 - `getBackgroundKey() const` — returns `backgroundKey`; consumed by `PanelComponent::paint()` today.
@@ -25,8 +25,9 @@ Every member of `PanelConfig`, one line each:
 - `getOutlineAccentKey() const` — returns `outlineAccentKey`; unused, see Design reasoning.
 - `getSelectedKey() const` — returns `selectedKey`; unused, see Design reasoning.
 - `getBackgroundHoverKey() const` — returns `backgroundHoverKey`; unused, see Design reasoning.
-- `isResizable() const` — returns `resizable`; groundwork, not yet consumed by `resized()` (see `conventions.md`'s `resizes` flag).
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes); consumed by `PanelComponent::getFixedWidth()` (see `conventions.md`'s "Per-axis fixed size"). `TuningPanel`'s own entry is the one real fixed-width/flex-height panel today.
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `headerKey` *(private)* — `std::optional<ConfigKeys::HeaderType>`; presence means "build a header," absence means headerless.
 - `backgroundKey`, `outlineMainKey` *(private)* — the two colour keys actually consumed by `PanelComponent::paint()` today.
 - `outlineAccentKey`, `selectedKey`, `backgroundHoverKey` *(private)* — unused, see Design reasoning.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

@@ -20,7 +20,7 @@ Visual style data for `MenuItemComponent` rows: colours (shared with `MenuDropdo
 
 Every member of `MenuItemConfig`, one line each:
 
-- `MenuItemConfig(backgroundKey, outlineKey, textKey, font, textHeight, textOffset, outlineWidth, rowHeight, resizes)` — constructs the value object.
+- `MenuItemConfig(backgroundKey, outlineKey, textKey, font, textHeight, textOffset, outlineWidth, rowHeight, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `getBackgroundKey() const` — returns `backgroundKey`; `StateColorType` role, shared with `MenuDropdownConfig`'s trigger.
 - `getOutlineKey() const` — returns `outlineKey`; `StateColorType` role, shared with `MenuDropdownConfig`'s trigger.
 - `getTextKey() const` — returns `textKey`; `StateColorType` role, shared with `MenuDropdownConfig`'s trigger.
@@ -29,11 +29,12 @@ Every member of `MenuItemConfig`, one line each:
 - `getTextOffset() const` — returns `textOffset`, the label's left x-offset.
 - `getOutlineWidth() const` — returns `outlineWidth`; reused as bottom-divider thickness, not a rounded-rect stroke (rows tile edge-to-edge).
 - `getRowHeight() const` — returns `rowHeight`; drives the owning `ListHolder`'s total height.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site, independent of `rowHeight` above).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `backgroundKey`, `outlineKey`, `textKey` *(private)* — `StateColorType` roles.
 - `font` *(private)* — the row-label typeface.
 - `textHeight` *(private)* — row-label font height.
 - `textOffset` *(private)* — row-label's left x-offset.
 - `outlineWidth` *(private)* — bottom-divider thickness.
 - `rowHeight` *(private)* — fixed pixel height of one row.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

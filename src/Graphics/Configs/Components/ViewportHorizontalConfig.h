@@ -10,29 +10,35 @@
 
 #pragma once
 
+#include <optional>
+
 //==============================================================================
 
 /**
     Style/behaviour data for a ViewportHorizontalComponent.
 
     The viewport has no colour styling of its own; this config currently carries only the
-    shared resizes flag, ready for the fixed-vs-flexible layout pass.
+    per-axis fixed size.
 
-    @param resizes Whether the viewport rescales with its parent (true) or keeps a fixed shape (false).
+    @param fixedWidth  Pixel width the viewport keeps on that axis, or std::nullopt if that axis flexes.
+    @param fixedHeight Pixel height, same rule as fixedWidth.
 */
 class ViewportHorizontalConfig
 {
 public:
     /**
-        @param resizes Whether the viewport rescales with its parent (true) or keeps a fixed shape (false).
+        @param fixedWidth  Pixel width the viewport keeps on that axis, or std::nullopt if that axis flexes.
+        @param fixedHeight Pixel height, same rule as fixedWidth.
     */
-    explicit ViewportHorizontalConfig(bool resizes)
-        : resizable(resizes)
+    explicit ViewportHorizontalConfig(std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+        : fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
-    [[nodiscard]] bool isResizable() const { return resizable; }
+    [[nodiscard]] std::optional<int> getFixedWidth()  const { return fixedWidth; }
+    [[nodiscard]] std::optional<int> getFixedHeight() const { return fixedHeight; }
 
 private:
-    bool resizable;
+    std::optional<int> fixedWidth;
+    std::optional<int> fixedHeight;
 };

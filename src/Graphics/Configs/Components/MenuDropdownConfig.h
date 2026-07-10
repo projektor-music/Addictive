@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -41,7 +43,8 @@
     @param textOffset        Left x-offset of the selected text in pixels.
     @param listBackgroundKey Key for the fill colour behind the opened row list panel.
     @param listOutlineKey    Key for the border colour around the opened row list panel.
-    @param resizes           Whether the trigger rescales with its parent (true) or keeps a fixed shape (false).
+    @param fixedWidth        Pixel width the trigger keeps on that axis, or std::nullopt if that axis flexes.
+    @param fixedHeight       Pixel height, same rule as fixedWidth.
 */
 class MenuDropdownConfig
 {
@@ -57,18 +60,20 @@ public:
         @param textOffset        Left x-offset of the selected text in pixels.
         @param listBackgroundKey Key for the fill colour behind the opened row list panel.
         @param listOutlineKey    Key for the border colour around the opened row list panel.
-        @param resizes           Whether the trigger rescales with its parent (true) or keeps a fixed shape (false).
+        @param fixedWidth        Pixel width the trigger keeps on that axis, or std::nullopt if that axis flexes.
+        @param fixedHeight       Pixel height, same rule as fixedWidth.
     */
     MenuDropdownConfig(ConfigKeys::MenuItemType itemKey,
                        ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                        ConfigKeys::StateColorType textKey, FontManager::Type font,
                        float outlineWidth, float outlineRounding, int textOffset,
                        ConfigKeys::StateColorType listBackgroundKey, ConfigKeys::StateColorType listOutlineKey,
-                       bool resizes)
+                       std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : itemKey(itemKey),
           backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding), textOffset(textOffset),
-          listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey), resizable(resizes)
+          listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey),
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
@@ -82,7 +87,8 @@ public:
     [[nodiscard]] int   getTextOffset()                         const { return textOffset; }
     [[nodiscard]] ConfigKeys::StateColorType getListBackgroundKey() const { return listBackgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType getListOutlineKey()    const { return listOutlineKey; }
-    [[nodiscard]] bool  isResizable()                           const { return resizable; }
+    [[nodiscard]] std::optional<int> getFixedWidth()            const { return fixedWidth; }
+    [[nodiscard]] std::optional<int> getFixedHeight()           const { return fixedHeight; }
 
 private:
     ConfigKeys::MenuItemType itemKey;
@@ -95,5 +101,6 @@ private:
     int   textOffset;
     ConfigKeys::StateColorType listBackgroundKey;
     ConfigKeys::StateColorType listOutlineKey;
-    bool  resizable;
+    std::optional<int> fixedWidth;
+    std::optional<int> fixedHeight;
 };

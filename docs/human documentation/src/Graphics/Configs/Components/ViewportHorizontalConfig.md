@@ -6,7 +6,7 @@
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role
-Carries only the shared `resizable` flag for `ViewportHorizontalComponent`.
+Carries only the shared per-axis fixed-size fields for `ViewportHorizontalComponent`.
 
 ## Design reasoning
 
@@ -16,6 +16,7 @@ No colour or layout fields exist because a viewport has no visible chrome of its
 
 Every member of `ViewportHorizontalConfig`, one line each:
 
-- `explicit ViewportHorizontalConfig(bool resizes)` — constructs the value object.
-- `isResizable() const` — returns `resizable`; groundwork, not yet consumed by `resized()`.
-- `resizable` *(private)* — the only field.
+- `explicit ViewportHorizontalConfig(std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)` — constructs the value object.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes); groundwork, not yet consumed by `resized()`.
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
+- `fixedWidth`, `fixedHeight` *(private)* — the only fields (resizes plan §4.2).

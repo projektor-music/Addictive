@@ -17,15 +17,16 @@ No differences from `BoxSliderHorizontalConfig` at the config level — see that
 
 Every member of `BoxSliderVerticalConfig`, one line each — identical shape to `BoxSliderHorizontalConfig`:
 
-- `BoxSliderVerticalConfig(backgroundKey, outlineKey, valueDisplayKey, modulatable, reverseValue, dragSensitivity, resizes)` — constructs the value object.
+- `BoxSliderVerticalConfig(backgroundKey, outlineKey, valueDisplayKey, modulatable, reverseValue, dragSensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `getBackgroundKey() const` — returns `backgroundKey`.
 - `getOutlineKey() const` — returns `outlineKey`.
 - `getValueDisplayKey() const` — returns `valueDisplayKey`.
 - `isModulatable() const` — returns `modulatable`; unread today, confirmed groundwork.
 - `isReverseValue() const` — returns `reverseValue`; unread today, confirmed groundwork.
 - `getDragSensitivity() const` — returns `dragSensitivity`.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `backgroundKey`, `outlineKey`, `valueDisplayKey` *(private)* — single-state `StateColorType` roles.
 - `modulatable`, `reverseValue` *(private)* — groundwork, unread.
 - `dragSensitivity` *(private)* — pixels of drag for the full range.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

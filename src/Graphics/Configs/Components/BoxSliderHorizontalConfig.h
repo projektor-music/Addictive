@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
@@ -29,7 +31,8 @@
     @param modulatable     Whether the slider shows its modulation affordance.
     @param reverseValue    Whether the value bar fills from the opposite end.
     @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
-    @param resizes         Whether the slider rescales with its parent (true) or keeps a fixed shape (false).
+    @param fixedWidth      Pixel width the slider keeps on that axis, or std::nullopt if that axis flexes.
+    @param fixedHeight     Pixel height, same rule as fixedWidth.
 */
 class BoxSliderHorizontalConfig
 {
@@ -41,13 +44,16 @@ public:
         @param modulatable     Whether the slider shows its modulation affordance.
         @param reverseValue    Whether the value bar fills from the opposite end.
         @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
-        @param resizes         Whether the slider rescales with its parent (true) or keeps a fixed shape (false).
+        @param fixedWidth      Pixel width the slider keeps on that axis, or std::nullopt if that axis flexes.
+        @param fixedHeight     Pixel height, same rule as fixedWidth.
     */
     BoxSliderHorizontalConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                               ConfigKeys::StateColorType valueDisplayKey,
-                              bool modulatable, bool reverseValue, int dragSensitivity, bool resizes)
+                              bool modulatable, bool reverseValue, int dragSensitivity,
+                              std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey),
-          modulatable(modulatable), reverseValue(reverseValue), dragSensitivity(dragSensitivity), resizable(resizes)
+          modulatable(modulatable), reverseValue(reverseValue), dragSensitivity(dragSensitivity),
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
@@ -57,7 +63,8 @@ public:
     [[nodiscard]] bool isModulatable()                 const { return modulatable; }
     [[nodiscard]] bool isReverseValue()                const { return reverseValue; }
     [[nodiscard]] int  getDragSensitivity()            const { return dragSensitivity; }
-    [[nodiscard]] bool isResizable()                   const { return resizable; }
+    [[nodiscard]] std::optional<int> getFixedWidth()   const { return fixedWidth; }
+    [[nodiscard]] std::optional<int> getFixedHeight()  const { return fixedHeight; }
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -66,5 +73,6 @@ private:
     bool modulatable;
     bool reverseValue;
     int  dragSensitivity;
-    bool resizable;
+    std::optional<int> fixedWidth;
+    std::optional<int> fixedHeight;
 };

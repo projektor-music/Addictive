@@ -37,15 +37,11 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-
-    // Config-declared fixed size when present; otherwise BaseComponent's memoizing
-    // first-observed-size default. Lives here rather than on each fixed subclass so any
-    // future fixed panel only needs its PanelConfig entry to carry fixedWidth/fixedHeight.
-    [[nodiscard]] int getFixedWidth() const override
-    { return config.getFixedWidth().has_value() ? *config.getFixedWidth() : BaseComponent::getFixedWidth(); }
-    [[nodiscard]] int getFixedHeight() const override
-    { return config.getFixedHeight().has_value() ? *config.getFixedHeight() : BaseComponent::getFixedHeight(); }
+    // Forwards PanelConfig's own per-axis optionals verbatim -- std::nullopt (that axis flexes)
+    // forwards through just as cleanly as a real value, so any future fixed panel only needs its
+    // PanelConfig entry to carry fixedWidth/fixedHeight, no override needed here beyond this pair.
+    [[nodiscard]] std::optional<int> getFixedWidth() const override { return config.getFixedWidth(); }
+    [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
     void close();
     void minimize();

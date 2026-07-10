@@ -14,29 +14,26 @@ BaseComponent::~BaseComponent()
 {
 }
 
-int BaseComponent::getFixedWidth() const
+std::optional<int> BaseComponent::getFixedWidth() const
 {
-    if (!frozenWidth.has_value())
-        frozenWidth = getWidth();
-    return *frozenWidth;
+    return std::nullopt;
 }
 
-int BaseComponent::getFixedHeight() const
+std::optional<int> BaseComponent::getFixedHeight() const
 {
-    if (!frozenHeight.has_value())
-        frozenHeight = getHeight();
-    return *frozenHeight;
+    return std::nullopt;
 }
 
 void BaseComponent::applyFixedSizeFromConfig()
 {
-    if (!isResizable())
-        setSize(getFixedWidth(), getFixedHeight());
+    setSize(getFixedWidth().value_or(getWidth()), getFixedHeight().value_or(getHeight()));
 }
 
 void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
-                              juce::FlexBox::Direction direction)
+                              juce::FlexBox::Direction direction, juce::FlexItem::AlignSelf fixedChildAlignment)
 {
+    const bool isRow = direction == juce::FlexBox::Direction::row || direction == juce::FlexBox::Direction::rowReverse;
+
     juce::FlexBox flexBox;
     flexBox.flexDirection = direction;
 
@@ -44,17 +41,27 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
     {
         juce::FlexItem item(*child);
 
-        if (child->isResizable())
+        const std::optional<int> fixedWidth = child->getFixedWidth();
+        const std::optional<int> fixedHeight = child->getFixedHeight();
+        const std::optional<int> fixedMain  = isRow ? fixedWidth  : fixedHeight;
+        const std::optional<int> fixedCross = isRow ? fixedHeight : fixedWidth;
+
+        if (fixedMain.has_value())
         {
-            item = item.withFlex(1.0f, 1.0f);
+            item = item.withFlex(0.0f, 0.0f);
+            item = isRow ? item.withWidth((float) *fixedMain) : item.withHeight((float) *fixedMain);
         }
         else
         {
-            item = item.withFlex(0.0f, 0.0f)
-                       .withWidth((float) child->getFixedWidth())
-                       .withHeight((float) child->getFixedHeight())
-                       .withAlignSelf(juce::FlexItem::AlignSelf::center);
+            item = item.withFlex(1.0f, 1.0f);
         }
+
+        if (fixedCross.has_value())
+        {
+            item = isRow ? item.withHeight((float) *fixedCross) : item.withWidth((float) *fixedCross);
+            item = item.withAlignSelf(fixedChildAlignment);
+        }
+        // A flex cross axis stretches to fill by FlexBox's own default -- nothing to set.
 
         flexBox.items.add(item);
     }

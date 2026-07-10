@@ -56,7 +56,8 @@ namespace
             addAndMakeVisible(child.get());
         }
 
-        [[nodiscard]] bool isResizable() const override { return true; }
+        // No getFixedWidth()/getFixedHeight() override -- BaseComponent's std::nullopt default on
+        // both axes already makes this unconditionally resizable.
         void resized() override { layoutRow({ child.get() }, getLocalBounds()); }
 
     private:
@@ -189,21 +190,23 @@ void ScreenshotTestRunner::registerEntries()
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<ViewportHorizontalComponent>(ConfigKeys::HarmonicViewportHorizontal); } });
 
-    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponent", factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedWidth(), factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedHeight(),
+    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponent", *factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedWidth(), *factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedHeight(),
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponent); } });
-    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponentMain", factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getFixedWidth(), factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getFixedHeight(),
+    entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponentMain", *factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getFixedWidth(), *factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getFixedHeight(),
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain); } });
 
-    entries.push_back({ "TuningComponent", "TuningComponent", factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth(), factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedHeight(),
+    entries.push_back({ "TuningComponent", "TuningComponent", *factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth(), *factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedHeight(),
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry); } });
 
-    // Rendered inside bounds double its configured 200x120 fixed size, via FixedSizeHarness (see
-    // above): the panel must stay 200x120 -- left-aligned on the row's main axis, centered on the
-    // cross axis -- with TuningComponent in its top half and the reserved scale/key-lock slot
-    // empty below. This entry is the automated coverage for the resizes plan's actual fix.
+    // Rendered inside a 400x240 canvas via FixedSizeHarness (see above). Per-axis resizes
+    // (resizes plan §4.2): the panel's width stays fixed at 200 -- left-aligned on the row's main
+    // axis -- while its height now flexes and stretches to fill the full 240 cross-axis extent,
+    // rather than staying frozen at 120 and centering. TuningComponent anchors to its own fixed
+    // 60px height at the panel's top; the remaining (now much taller) reserved scale/key-lock slot
+    // stays empty below it. This entry is the automated coverage for the resizes plan's actual fix.
     entries.push_back({ "TuningPanelComponent", "TuningPanelComponent", 400, 240,
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry)); } });

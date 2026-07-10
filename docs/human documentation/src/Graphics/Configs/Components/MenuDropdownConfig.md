@@ -20,7 +20,7 @@ Visual style data for `MenuDropdownComponent`'s trigger and its opened list pane
 
 Every member of `MenuDropdownConfig`, one line each:
 
-- `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, outlineWidth, outlineRounding, textOffset, listBackgroundKey, listOutlineKey, resizes)` — constructs the value object.
+- `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, outlineWidth, outlineRounding, textOffset, listBackgroundKey, listOutlineKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `getItemKey() const` — returns `itemKey`, the `MenuItemType` every row is built from.
 - `getBackgroundKey() const` — returns `backgroundKey`; shared with `MenuItemConfig` via `PresetBrowserMenu_*` keys.
 - `getOutlineKey() const` — returns `outlineKey`; shared with `MenuItemConfig` via `PresetBrowserMenu_*` keys.
@@ -31,11 +31,12 @@ Every member of `MenuDropdownConfig`, one line each:
 - `getTextOffset() const` — returns `textOffset`, the selected text's left x-offset.
 - `getListBackgroundKey() const` — returns `listBackgroundKey`; no `MenuItemConfig` equivalent, this config's own key.
 - `getListOutlineKey() const` — returns `listOutlineKey`; no `MenuItemConfig` equivalent, this config's own key.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `itemKey` *(private)* — the `MenuItemType` key for rows.
 - `backgroundKey`, `outlineKey`, `textKey` *(private)* — `StateColorType` roles, shared with `MenuItemConfig`.
 - `font` *(private)* — the selected-text typeface.
 - `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
 - `textOffset` *(private)* — selected text's left x-offset.
 - `listBackgroundKey`, `listOutlineKey` *(private)* — the opened list panel's own colour keys.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

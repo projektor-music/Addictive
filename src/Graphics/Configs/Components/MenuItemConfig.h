@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -36,7 +38,9 @@
     @param textOffset    Left x-offset of the label text in pixels.
     @param outlineWidth  Bottom divider line thickness in pixels.
     @param rowHeight     Fixed pixel height of one row; drives the list container's total height.
-    @param resizes       Whether the row rescales with its parent (true) or keeps a fixed shape (false).
+    @param fixedWidth    Pixel width the row keeps on that axis, or std::nullopt if that axis flexes.
+    @param fixedHeight   Pixel height, same rule as fixedWidth. Independent of rowHeight above (which
+                          drives layout math the list container reads; this is layoutRow()'s own contract).
 */
 class MenuItemConfig
 {
@@ -50,14 +54,16 @@ public:
         @param textOffset    Left x-offset of the label text in pixels.
         @param outlineWidth  Bottom divider line thickness in pixels.
         @param rowHeight     Fixed pixel height of one row; drives the list container's total height.
-        @param resizes       Whether the row rescales with its parent (true) or keeps a fixed shape (false).
+        @param fixedWidth    Pixel width the row keeps on that axis, or std::nullopt if that axis flexes.
+        @param fixedHeight   Pixel height, same rule as fixedWidth.
     */
     MenuItemConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                    ConfigKeys::StateColorType textKey, FontManager::Type font,
-                   int textHeight, int textOffset, float outlineWidth, int rowHeight, bool resizes)
+                   int textHeight, int textOffset, float outlineWidth, int rowHeight,
+                   std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font),
           textHeight(textHeight), textOffset(textOffset), outlineWidth(outlineWidth),
-          rowHeight(rowHeight), resizable(resizes)
+          rowHeight(rowHeight), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
@@ -69,7 +75,8 @@ public:
     [[nodiscard]] int   getTextOffset()                     const { return textOffset; }
     [[nodiscard]] float getOutlineWidth()                   const { return outlineWidth; }
     [[nodiscard]] int   getRowHeight()                      const { return rowHeight; }
-    [[nodiscard]] bool  isResizable()                       const { return resizable; }
+    [[nodiscard]] std::optional<int> getFixedWidth()        const { return fixedWidth; }
+    [[nodiscard]] std::optional<int> getFixedHeight()       const { return fixedHeight; }
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -80,5 +87,6 @@ private:
     int   textOffset;
     float outlineWidth;
     int   rowHeight;
-    bool  resizable;
+    std::optional<int> fixedWidth;
+    std::optional<int> fixedHeight;
 };

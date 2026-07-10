@@ -34,8 +34,6 @@ public:
 
     void setText(const juce::String& newText);
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

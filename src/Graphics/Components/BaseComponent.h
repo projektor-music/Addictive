@@ -37,49 +37,47 @@ public:
     BaseComponent() = default;
     ~BaseComponent() override;
 
-    // Forwards to the concrete component's own config field (every config already carries the
-    // resizable flag). A parent's own resized() consults this to decide layout -- this class
-    // never uses it to touch its own bounds; see conventions.md's "a base class exposes a query"
-    // rule.
-    [[nodiscard]] virtual bool isResizable() const = 0;
+    // Per-axis fixed size (settled 2026-07-10, resizes plan §4.2): std::nullopt means that axis
+    // flexes; a value means the component keeps exactly that many pixels on that axis regardless
+    // of its container's bounds. Default implementation returns std::nullopt on both axes (fully
+    // resizable) -- a concrete component overrides one or both to forward its own config's fixed
+    // fields (e.g. `return config.getFixedWidth();`), sharing the same std::optional<int> type
+    // end-to-end so "fixed but no size" is unrepresentable. Meaningless to call directly for
+    // layout decisions -- consult isResizable() below, or read both and branch per-axis as
+    // layoutRow() does.
+    [[nodiscard]] virtual std::optional<int> getFixedWidth() const;
+    [[nodiscard]] virtual std::optional<int> getFixedHeight() const;
 
-    // The pixel size a non-resizable component keeps regardless of any subsequent resize --
-    // consulted by layoutRow() below for children where isResizable() is false. Defaults to
-    // memoizing whatever size this component is first observed at (its creation-time size) and
-    // returning that forever after; a component constructed via its own config's explicit fixed
-    // width/height (setSize(config.getFixedWidth(), config.getFixedHeight()) in its own
-    // constructor) therefore needs no override at all, since its first-observed size already IS
-    // that constant. Meaningless for a resizable component (layoutRow() never calls it for one).
-    [[nodiscard]] virtual int getFixedWidth() const;
-    [[nodiscard]] virtual int getFixedHeight() const;
+    // Derived, not overridable: true iff both axes flex. A parent's own resized() consults this
+    // (or the per-axis getters directly) to decide layout -- this class never uses it to touch
+    // its own bounds; see conventions.md's "a base class exposes a query" rule.
+    [[nodiscard]] bool isResizable() const { return !getFixedWidth().has_value() && !getFixedHeight().has_value(); }
 
-    // Lays `children` out along `direction`'s main axis within `bounds`, via juce::FlexBox: a
-    // resizable child gets flexGrow = flexShrink = 1 (splits whatever space is left evenly among
-    // every resizable sibling, stretches to fill the cross axis); a non-resizable child keeps its
-    // own getFixedWidth()/getFixedHeight() on BOTH axes -- frozen regardless of bounds, centered
-    // on the cross axis rather than stretched. Override for a different distribution strategy
-    // (e.g. weighted growth instead of the even split every resizable child gets here by default).
-    // See docs/conventions.md's "layoutRow" entry and
+    // Lays `children` out along `direction`'s main axis within `bounds`, via juce::FlexBox, per
+    // axis: a flex axis gets flexGrow = flexShrink = 1 (splits whatever space is left evenly
+    // among every flexible sibling on that axis); a fixed axis keeps the component's own
+    // getFixedWidth()/getFixedHeight() regardless of bounds. A child fixed only on the cross axis
+    // is aligned via `fixedChildAlignment` (defaults to flexStart -- top in a row, left in a
+    // column) rather than stretched; a child flexible on the cross axis always stretches to fill
+    // it (FlexBox's own default), and `fixedChildAlignment` is meaningless for it. Override for a
+    // different distribution strategy (e.g. weighted growth instead of the even split every
+    // flexible sibling gets here by default). See docs/conventions.md's "layoutRow" entry and
     // docs/plans/2026-07-05_component-manager-pattern-consolidation.md Chapter 6 for the full
     // design reasoning (including why this lives here rather than as a free function).
     virtual void layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
-                           juce::FlexBox::Direction direction = juce::FlexBox::Direction::row);
+                           juce::FlexBox::Direction direction = juce::FlexBox::Direction::row,
+                           juce::FlexItem::AlignSelf fixedChildAlignment = juce::FlexItem::AlignSelf::flexStart);
 
 protected:
-    // Applies the config-declared fixed size (setSize(getFixedWidth(), getFixedHeight())) if
-    // !isResizable(); no-op for a resizable component. MUST be called from the end of each
-    // concrete class's own constructor body, never from a base constructor: a virtual call during
-    // a base's construction dispatches to the base's implementation, not the derived override, so
-    // isResizable()/getFixedWidth()/getFixedHeight() only resolve correctly once the derived
-    // class's own constructor is executing. Guarantees the fixed size is established before any
-    // parent's layoutRow() first reads it -- without this, the default memoizing
-    // getFixedWidth()/getFixedHeight() would freeze whatever size the component happened to have
-    // at first read (0x0 unless something set it explicitly).
+    // Applies the config-declared fixed size, per axis (setSize(getFixedWidth().value_or(getWidth()),
+    // getFixedHeight().value_or(getHeight()))) -- a flexing axis keeps whatever size the component
+    // already has. MUST be called from the end of each concrete class's own constructor body,
+    // never from a base constructor: a virtual call during a base's construction dispatches to
+    // the base's implementation, not the derived override, so getFixedWidth()/getFixedHeight()
+    // only resolve correctly once the derived class's own constructor is executing. Guarantees a
+    // fixed axis is established before any parent's layoutRow() first reads it.
     void applyFixedSizeFromConfig();
 
 private:
-    mutable std::optional<int> frozenWidth;
-    mutable std::optional<int> frozenHeight;
-
     JUCE_DECLARE_NON_COPYABLE (BaseComponent)
 };

@@ -19,15 +19,16 @@ Same reasoning as `ButtonTextConfig`: no font-size field exists (see that file a
 
 Every member of `ButtonIconConfig`, one line each:
 
-- `ButtonIconConfig(backgroundKey, outlineKey, iconKey, font, outlineWidth, outlineRounding, resizes)` — constructs the value object.
+- `ButtonIconConfig(backgroundKey, outlineKey, iconKey, font, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `getBackgroundKey() const` — returns `backgroundKey`, a `StateColorType` role.
 - `getOutlineKey() const` — returns `outlineKey`, a `StateColorType` role.
 - `getIconKey() const` — returns `iconKey`, a `StateColorType` role.
 - `getFont() const` — returns `font`, the icon typeface (`FontManager::Icon`); no rendered-size field, same gap as `ButtonTextConfig`.
 - `getOutlineWidth() const` — returns `outlineWidth`; correctly config-driven border geometry.
 - `getOutlineRounding() const` — returns `outlineRounding`; correctly config-driven border geometry.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `backgroundKey`, `outlineKey`, `iconKey` *(private)* — `StateColorType` roles.
 - `font` *(private)* — the icon typeface.
 - `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

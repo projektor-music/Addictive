@@ -32,8 +32,6 @@ public:
 
     [[nodiscard]] int getIndex() const { return index; }
 
-    [[nodiscard]] bool isResizable() const override { return config.isResizable(); }
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

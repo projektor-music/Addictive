@@ -39,7 +39,9 @@
     close/minimize buttons and preset browser) read, so the two can never drift out of sync.
     It is deliberately independent of textHeight/textOffset (which describe the title glyph and
     its left inset, not the component's own size) — a header with room to spare above/below its
-    text is a valid, common case.
+    text is a valid, common case. It is also independent of fixedWidth/fixedHeight below (this
+    class's own layoutRow()-facing per-axis fixed size, currently unconsumed by any header call
+    site — see docs/conventions.md's "resizes flag" entry).
 
     @param closeButtonKey    Optional key for the close button; without it, no close button is shown.
     @param minimizeButtonKey Optional key for the minimize button; without it, no minimize button is shown.
@@ -52,7 +54,8 @@
     @param textHeight        Height of the title text in pixels.
     @param textOffset        Left x-offset of the title text in pixels.
     @param height            Fixed total height of the header component itself, in pixels.
-    @param resizes           Whether the header rescales with its parent (true) or keeps a fixed shape (false).
+    @param fixedWidth        Pixel width the header keeps on that axis, or std::nullopt if that axis flexes.
+    @param fixedHeight       Pixel height, same rule as fixedWidth.
 */
 class HeaderConfig
 {
@@ -69,15 +72,18 @@ public:
         @param textHeight        Height of the title text in pixels.
         @param textOffset        Left x-offset of the title text in pixels.
         @param height            Fixed total height of the header component itself, in pixels.
-        @param resizes           Whether the header rescales with its parent (true) or keeps a fixed shape (false).
+        @param fixedWidth        Pixel width the header keeps on that axis, or std::nullopt if that axis flexes.
+        @param fixedHeight       Pixel height, same rule as fixedWidth.
     */
     HeaderConfig(std::optional<ConfigKeys::ButtonTextType> closeButtonKey, std::optional<ConfigKeys::ButtonTextType> minimizeButtonKey,
                  std::optional<ConfigKeys::PresetType> presetBrowserKey,
                  juce::String name, ConfigKeys::StateColorType textKey, ConfigKeys::StateColorType outlineMainKey,
-                 ConfigKeys::StateColorType outlineAccentKey, bool isItalic, int textHeight, int textOffset, int height, bool resizes)
+                 ConfigKeys::StateColorType outlineAccentKey, bool isItalic, int textHeight, int textOffset, int height,
+                 std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : closeButtonKey(closeButtonKey), minimizeButtonKey(minimizeButtonKey), presetBrowserKey(presetBrowserKey),
           name(std::move(name)), textKey(textKey), outlineMainKey(outlineMainKey), outlineAccentKey(outlineAccentKey),
-          italic(isItalic), textHeight(textHeight), textOffset(textOffset), height(height), resizable(resizes)
+          italic(isItalic), textHeight(textHeight), textOffset(textOffset), height(height),
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
@@ -95,7 +101,8 @@ public:
     [[nodiscard]] int  getTextHeight()                       const { return textHeight; }
     [[nodiscard]] int  getTextOffset()                       const { return textOffset; }
     [[nodiscard]] int  getHeight()                           const { return height; }
-    [[nodiscard]] bool isResizable()                         const { return resizable; }
+    [[nodiscard]] std::optional<int> getFixedWidth()         const { return fixedWidth; }
+    [[nodiscard]] std::optional<int> getFixedHeight()        const { return fixedHeight; }
 
 private:
     std::optional<ConfigKeys::ButtonTextType> closeButtonKey;
@@ -109,5 +116,6 @@ private:
     int textHeight;
     int textOffset;
     int height;
-    bool resizable;
+    std::optional<int> fixedWidth;
+    std::optional<int> fixedHeight;
 };

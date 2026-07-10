@@ -38,6 +38,7 @@ Every member of `PanelComponent`, one line each:
 - `void resized() override` — sizes the header (if present) to the full width and `headerStripHeight()`, then calls `updateChildVisibility()`.
 - `void close()` — see Design reasoning above for the host-aware branching.
 - `void minimize()` — toggles between full height and header-strip-only height; see Open questions for the headerless gap.
+- `std::optional<int> getFixedWidth() const override` / `getFixedHeight() const override` — forward `PanelConfig`'s own per-axis optionals verbatim (resizes plan §4.2); `std::nullopt` forwards through just as cleanly as a real value, so any future fixed panel needs only its `PanelConfig` entry, not an override here. `TuningPanel`'s entry (`fixedWidth = 200`, `fixedHeight = std::nullopt`) is the one real case: fixed width, flexible height, so the panel stretches to fill its row's cross axis instead of centering or starving. No `isResizable()` override — `BaseComponent::isResizable()` is non-virtual, derived from these two.
 - `bool isFloating() const` / `void setFloating(bool shouldFloat)` *(`isFloating` inline)* — panel is the source of truth; `setFloating` pushes the value down to its header.
 - `int getContentTop() const` *(protected)* — header strip height + `lowerOffset`; subclasses must lay out their own children starting here (see `conventions.md`).
 - `const PanelConfig& config` *(protected)* — resolved style data.

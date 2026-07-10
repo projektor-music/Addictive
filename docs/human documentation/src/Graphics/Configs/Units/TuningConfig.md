@@ -20,14 +20,15 @@ Style/layout data for `TuningComponent`: four child keys for its draggable/stati
 
 Every member of `TuningConfig`, one line each:
 
-- `TuningConfig(wholeFieldKey, wholeFieldOctaveKey, decimalFieldKey, descriptorKey, outlineKey, resizes)` — constructs the value object.
+- `TuningConfig(wholeFieldKey, wholeFieldOctaveKey, decimalFieldKey, descriptorKey, outlineKey, fixedWidth, fixedHeight)` — constructs the value object.
 - `getWholeFieldKey() const` — returns `wholeFieldKey`, for the general whole-number tuning fields.
 - `getWholeFieldOctaveKey() const` — returns `wholeFieldOctaveKey`, for the octave field (finer sensitivity).
 - `getDecimalFieldKey() const` — returns `decimalFieldKey`, for the fractional coarse-pitch field.
 - `getDescriptorKey() const` — returns `descriptorKey`, the `TextLabelStaticType` key shared by every descriptor label.
 - `getOutlineKey() const` — returns `outlineKey`, the unit's own box outline colour.
-- `isResizable() const` — returns `resizable`.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::optional<int>`, since resizes plan §4.2 — was a plain `int`); always set to `200` at the one real call site, an absolute constant authored against the 1300x700 reference, consumed by `TuningComponent::getFixedWidth()`.
+- `getFixedHeight() const` — returns `fixedHeight`, same rule; always set to `60`. `TuningPanelComponent`'s interim internal split reads this directly (`*tuningComponent->getFixedHeight()`) rather than a literal.
 - `wholeFieldKey`, `wholeFieldOctaveKey`, `decimalFieldKey` *(private)* — `TextLabelDraggableType` keys for the three field variants.
 - `descriptorKey` *(private)* — `TextLabelStaticType` key shared by every descriptor label.
 - `outlineKey` *(private)* — the unit's own box outline colour.
-- `resizable` *(private)* — the shared `resizes` flag.
+- `fixedWidth`, `fixedHeight` *(private)* — `std::optional<int>`, this unit's per-axis fixed size.
