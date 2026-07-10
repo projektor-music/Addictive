@@ -22,6 +22,14 @@ inserted as Chapter 4 — pending its own grill session — pushing the Manager 
 persist-editor-size to Chapter 6, doc touch-ups to Chapter 7, and the macro-considerations research
 pass to Chapter 8 (its §-references updated to §8.x throughout).
 
+**Grilled a third time 2026-07-10**, scoped to Chapter 4 only: the pending starvation/shrink grill
+session happened. Both candidate systems are in — B (per-axis resizes) and A (authored downscale
+steps), in that order, after the standalone visibility fix — while candidate C was discovered to
+already exist in code (`setResizeLimits` at `PluginEditor.cpp:79`), leaving only a
+restored-window-size clamp, which moved to Chapter 6 as a new checkbox. Chapter 4 is rewritten from
+"GRILL SESSION PENDING" into implementation sub-chapters §4.1–4.3 with a full decisions record at
+its top.
+
 **This is also the next item on the project's own documented priority stack.** `plugin-vision.md`
 §16's Development Priority Stack has five items; priorities 1–4 (logging window, preset
 serialization, null testing, configurable constants) are already fully built in this codebase.
@@ -106,26 +114,17 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-09): **Chapter 3 complete — `layoutRow()` has its first production
-  consumer.** `OvertoneComponent::resized()` now calls `layoutRow({ tuningPanel, harmonicEditor })`
-  on its top row; the `OvertoneLayout` fraction struct is deleted. New `TuningPanelComponent`
-  screenshot entry rendered through a `FixedSizeHarness` (real `layoutRow()` pass inside 400×240,
-  see the checkbox note) — baseline visually confirmed and approved; suite now 25/25. Optional
-  stretch scope (tab/header row retrofit) decided: skipped — both rows mix in
-  non-`BaseComponent` children, stays a Known Issues item. Null tests 0.000000 RMS. **Real-app
-  layout intentionally changed**: the tuning panel is now fixed 200×120 (was ~1/7 of row width)
-  and `HarmonicEditor` absorbs the old empty waveform-viewer gap — worth an eyeball via
-  `launch_standalone_debug.py` when convenient. Chapters 1–2 done earlier the same day.
-- **Next**: **Chapter 4 (new, inserted 2026-07-09) — a `/grill-me` session on fixed-size
-  starvation/shrink behavior.** Chapter 3 going live exposed two visual defects (cross-axis-centering
-  drift above spawn height; permanent disappearance below it — see Chapter 4's diagnosis). The
-  developer is thinking the candidate systems over and will start the grill session in a future
-  session — do **not** implement Chapter 4's candidate systems before that happens. Chapter 4's one
-  no-fork checkbox (the `updateChildVisibility()` one-way-hide fix) is implementable independently.
-  The Manager merge is now Chapter 5, persist-editor-size Chapter 6, doc touch-ups Chapter 7, macro
-  research Chapter 8.
-- **Drift/blockers**: The two Chapter 4 bugs are live in the real app (layout only — tests all
-  green); acceptable until Chapter 4 lands, since the editor opens at the fixed default size.
+- **Last completed** (2026-07-10): **Chapter 4's grill session held and resolved — no code
+  changed.** Chapter 4 rewritten from "GRILL SESSION PENDING" into three implementation
+  sub-chapters (§4.1 visibility fix → §4.2 per-axis resizes → §4.3 downscale steps) with a full
+  decisions record at its top. Candidate C found already built (`setResizeLimits`,
+  `PluginEditor.cpp:79`); its one missing piece (clamping a restored window size — a programmatic
+  `setSize()` bypasses the constrainer) became a Chapter 6 checkbox. Chapters 1–3 shipped
+  2026-07-09.
+- **Next**: implement **§4.1** (the `updateChildVisibility()` one-way-hide fix — one commit), then
+  **§4.2**. §4.2 must land before §4.3 (A's step selection reads B's per-axis fixed values).
+- **Drift/blockers**: The two Chapter 4 bugs remain live in the real app (layout only — tests all
+  green) until §4.1–4.2 land; acceptable since the editor opens at the fixed default size.
 
 ---
 
@@ -193,6 +192,29 @@ this plan's scope — remaining open items are named future work (see "Known iss
 - `docs/structure.md` — updated at each restpoint as `src/Core/FileHandling/` is created and
   `src/Core/Importers/`/`src/Core/Settings/` are removed, per the normal workflow, not edited
   speculatively now.
+
+**Added by Chapter 4's grill outcome (2026-07-10):**
+- `src/Core/Util/Constants.h` — the authored scale-step ladder (§4.3).
+- `src/Graphics/Components/BaseComponent.h`/`.cpp` — scope grows well beyond the earlier entry:
+  per-axis optional getters, derived non-virtual `isResizable()`, memoizing default deleted,
+  `layoutRow()` per-axis rewrite + alignment parameter + step application, step-selection helper
+  (§4.2–4.3).
+- All 13 config headers under `src/Graphics/Configs/` — `bool resizes` deleted, per-axis
+  `std::optional<int>` fixed fields (§4.2).
+- `src/Graphics/Configs/ConfigFactory.cpp` — every construction updated; the `TuningPanel` entry
+  becomes `fixedWidth=200, fixedHeight=std::nullopt` (§4.2).
+- `src/Graphics/Components/PanelComponent.h`/`.cpp` — §4.1's self-hidden-children bookkeeping;
+  optional-forwarding overrides (§4.2).
+- `src/Generators/OvertoneGenerator/Units/HarmonicEditor.h` — `isResizable()` override deleted
+  (§4.2).
+- `src/Generators/OvertoneGenerator/TuningPanelComponent.cpp` — internal split anchored at the
+  tuning constant; interim starve-protection via the shared helper (§4.2–4.3).
+- `src/Tests/UnitTests/BaseComponentLayoutRowTests.cpp` — rewritten for the per-axis API; new
+  step-selection coverage (§4.2–4.3).
+- `src/Tests/ScreenshotTestRunner.cpp` — `TuningPanelComponent` baseline re-approval; new
+  starved-slot entries; optional-dereference on config size reads (§4.2–4.3).
+- `src/PluginEditor.cpp` and `src/Graphics/Components/General/HeaderComponent.cpp` — their
+  hand-written `presetBrowserConfig.getFixedWidth()` reads dereference the new optional (§4.2).
 
 **Possibly touched (see Chapter 3's own note — decide during implementation, not prescribed here):**
 - `src/PluginEditor.cpp` (tab row) and `src/Graphics/Components/General/HeaderComponent.cpp`
@@ -367,12 +389,79 @@ This is the chapter that actually replaces hand-written fraction math with the r
 
 ---
 
-## 4. Fixed-size starvation & shrink behavior — GRILL SESSION PENDING
+## 4. Fixed-size starvation & shrink behavior — grilled 2026-07-10
 
-**Inserted 2026-07-09, immediately after Chapters 1–3 shipped. No implementation checkboxes yet
-beyond the one no-fork bug fix below — the rest of this chapter is the prepared input for a
-`/grill-me` session the developer wants time to think about first. A future session should NOT
-start implementing candidate systems from this chapter until that grill session has happened.**
+**Inserted 2026-07-09 immediately after Chapters 1–3 shipped; grilled 2026-07-10 — now
+implementable.** Outcome in one line: **build both candidate systems** — B (per-axis resizes,
+§4.2) then A (authored downscale steps, §4.3) — after the standalone visibility bug fix (§4.1).
+Candidate C turned out to **already exist**: `PluginEditor.cpp:79` has called
+`setResizeLimits(650, 350, 2600, 1400)` (via `Constants.h:22-25`, 50%–200% of the 1300×700
+reference) all along — this chapter's original C bullet just didn't know it. The one genuinely
+missing C piece: a *programmatic* `setSize()` bypasses the resize constrainer (vendored
+`juce_AudioProcessorEditor.h:164`: "A direct call to setBounds() will bypass any constraint
+checks"), so Chapter 6's restored persisted size needs an explicit clamp — that checkbox moved to
+Chapter 6. The 50%/200% values themselves stay untouched: the floor is a UX choice, not a
+no-starvation guarantee (deriving it from component fixed sizes would couple `Constants.h` to
+component internals — and would make A dead code for window-driven resizes).
+
+**Decisions record (2026-07-10 grill, decision tree walked one branch at a time):**
+
+- **Scope**: A and B both implemented, in this chapter; C's remaining clamp → Chapter 6.
+- **`resizes` bool**: deleted from all 13 config classes. Two `std::optional<int>` fields
+  (`fixedWidth`/`fixedHeight`) become the single source of truth per axis: value = fixed at that
+  many px (authored against the 1300×700 reference, per the plan-wide absolute-constants
+  principle), `std::nullopt` = that axis flexes. Both set = today's fully-fixed; both `nullopt` =
+  fully resizable. The bool was speculative scaffolding for exactly this pass
+  (`ViewportHorizontalConfig.h:19` says so verbatim: "ready for the fixed-vs-flexible layout
+  pass").
+- **`BaseComponent` API**: optional-returning virtuals (`virtual std::optional<int>
+  getFixedWidth() const`, same for height; default `std::nullopt`); `isResizable()` becomes a
+  derived **non-virtual** convenience (`!getFixedWidth() && !getFixedHeight()`); the memoizing
+  `frozenWidth`/`frozenHeight` mechanism is deleted — "fixed but size unspecified" is no longer
+  representable (that loophole is what `applyFixedSizeFromConfig()` existed to paper over).
+- **Cross-axis rule**: fixed-cross-axis children anchor `flexStart` (top in a row, left in a
+  column), replacing `withAlignSelf(center)` — starvation can then only clip the far edge, never
+  push a child up into the header zone, so symptom 2's geometric trigger becomes unreachable
+  through `layoutRow()`. A per-call alignment parameter is added now (developer's call,
+  growth-room over minimal): trailing `juce::FlexItem::AlignSelf fixedChildAlignment =
+  juce::FlexItem::AlignSelf::flexStart`, applied only to fixed-cross-axis children (a resizable
+  cross axis always stretches; aligning a stretching child is meaningless).
+- **`TuningPanelComponent` internal split**: `TuningComponent` anchors at its authored 200×60 at
+  the panel top (interim: hand-written `removeFromTop()` reading the config constant, not a
+  literal). Endgame once the scale/key-lock component is built: a **column-direction
+  `layoutRow()`** of [tuning (fixed) → scale (fixed) → invisible resizable spacer] — both real
+  components keep authored sizes, the spacer absorbs surplus height. The spacer is a natural
+  future reusable class (`SpacerComponent : BaseComponent`, resizable, paints nothing) — noted in
+  Known Issues, not built now.
+- **A's trigger**: allotted space (local and compositional — a component starved inside a small
+  row of a large window scales correctly; window-size breakpoints can't see that case), recomputed
+  statelessly on every layout pass, no hysteresis.
+- **A's ladder**: one global authored list in `Constants.h` — `{0.5f, 0.6f, 0.7f, 0.8f, 0.9f,
+  1.0f}` — shared by every fixed component (lockstep degradation of starved siblings, zero
+  per-component authoring cost). Downscale only: the developer's 1.5/2.0 values are **reserved for
+  a future, separate global-zoom list** and deliberately not authored here (auto-upscale under an
+  allotted-space rule is circular — flex siblings would shrink to feed fixed ones). A per-config
+  ladder override is noted as a future seam, not built.
+- **Below the ladder**: clamp at 0.5 and clip at the far edge. Near-unreachable but real: fixed
+  siblings eat constant pixels, so flexible remainders shrink faster than the window — at the
+  350px floor the overtone area is ≈294/644 ≈ 45.6% of its reference allotment, already below
+  0.5. Never auto-hide (disappearing UI reads as a bug — symptom 2's lesson).
+- **A's owner**: `layoutRow()` computes the step and applies it (`setTransform` + logical
+  bounds); the step-selection math is a small shared `BaseComponent` helper so hand-written
+  `resized()` code can starve-protect its own children too (`TuningPanelComponent`'s interim split
+  is the first consumer). Rendering route: uniform `AffineTransform::scale(s)` — the component
+  keeps its logical authored size; text and child layout scale with it.
+- **A×B contract**: the uniform step is chosen by **starved fixed axes only** (flex axes never
+  trigger a step — absorbing is their job); a flex axis then gets compensated logical size
+  (allotted ÷ s) so the transformed footprint still fills its slot exactly. Honest consequence:
+  with B in place, today's UI barely triggers A (the tuning panel's flex height is what used to
+  starve) — A is spec'd and tested against synthetic starvation, and protects panel-internal
+  fixed children and future rows.
+- **`plugin-vision.md` line 114's aspect-ratio-locking fallback**: no interaction — A+B *is* the
+  "preferred solution" that note hoped the `resizes` flag system would be; the fallback stays
+  unused.
+
+**Original defect diagnosis (kept for context — still the motivating evidence):**
 
 Wiring `layoutRow()`'s first production consumer (Chapter 3) exposed two visual defects the same
 day, both reproduced by resizing the standalone build's window height:
@@ -396,46 +485,140 @@ day, both reproduced by resizing the standalone build's window height:
      `layoutRow()`**: any child that ever transiently lands above the content top is permanently
      swallowed.
 
-**Candidate systems to grill** (complementary, not competing — both may be wanted long-term):
+**Commit sizing** (per the favor-smaller-commits rule): §4.1 is one commit. §4.2 is realistically
+one larger commit — retyping the `BaseComponent` virtuals ripples through every override, config,
+and `ConfigFactory` call site atomically; a smaller split doesn't compile. §4.3 splits into two
+(ladder + helper + unit tests, then the `layoutRow()` application + screenshot coverage).
 
-- **A — authored downscale breakpoints.** A fixed-size component steps down to lower authored
-  scale constants (e.g. 75%, 50% of its reference size) when its allotted space is smaller than
-  its fixed size. Respects the absolute-constants principle (the steps are themselves authored
-  constants, not live proportions). Implementation caveat: fonts/internal layout don't shrink with
-  bounds — the JUCE-native route is `setTransform(AffineTransform::scale(...))` so the component
-  keeps its logical 200×120 and renders scaled, text included.
-- **B — per-axis resizes.** Fixedness per dimension, derived from which of `fixedWidth`/
-  `fixedHeight` is set (if a config sets `fixedHeight` only, height is fixed and width flexes,
-  and vice versa; both set = today's fully-fixed; neither = fully resizable). For the tuning panel
-  specifically (fixed width 200, flexible height) this would eliminate *both* symptoms at once —
-  a stretching child gets stretch semantics on the cross axis, so no centering drift and no upward
-  overflow. Costs: `TuningConfig`/`PresetBrowserConfig`'s fixed fields (mandatory ints, added in
-  Chapter 1) would need optional-izing, and B alone still doesn't answer what happens when the
-  *fixed* axis is starved — which is where A comes back in.
-- **C — a minimum editor size** (`setResizeLimits()` on the editor), below which no row can starve
-  its fixed children. Cheap interim guard regardless of A/B; pairs naturally with Chapter 6's
-  persist-window-size work (a restored size must also be clamped to the same limits).
+### 4.1 The no-fork visibility fix
 
-**Open questions for the grill session** (the decision tree, one branch at a time):
-
-- B now with A later, A only, or C as a stopgap and defer both?
-- Under B, what does a fixed-width/flex-height `TuningPanelComponent` do with its *internal*
-  hand-written 50/50 split — does `TuningComponent` anchor at its fixed 60px top with the scale
-  slot absorbing the rest, or does the 50/50 proportion hold?
-- Under A, where do the scale steps live (per-config? global constants?) and what triggers a step —
-  allotted-space thresholds, or window-size breakpoints?
-- Cross-axis default itself: should `layoutRow()`'s fixed children be top/left-anchored
-  (`flex-start`) instead of centered, independent of A/B? (Smallest possible fix for symptom 1.)
-- Does `minimumHeight` interact with `plugin-vision.md` line 114's "aspect-ratio locking considered
-  fallback" note?
-
-**The one no-fork fix, implementable regardless of the grill outcome:**
+Independent of everything above — a latent `PanelComponent` bug any caller can trigger, not a
+`layoutRow()` design question. It goes first because it also makes §4.2's manual verification
+trustworthy: without it, a single transient starvation during a live drag permanently swallows the
+panel and masks whether B's geometry is actually correct.
 
 - [ ] Fix `PanelComponent::updateChildVisibility()`'s one-way hide: children hidden *by the panel's
   own visibility pass* must be re-evaluated (and re-shown) on later passes when their bounds become
   valid again, without resurrecting children hidden externally (the original reason for the
   `!force && !isVisible()` guard — e.g. inactive tab panels). Likely shape: the panel tracks which
   children it hid itself (a small set), rather than inferring from current visibility.
+- [ ] Verify: unit-test the hide→re-show round trip if practical within the existing unit-test
+  surface; otherwise a manual check via `launch_standalone_debug.py` (shrink below spawn height,
+  grow back — the panel must return) plus the standard screenshot suite (idle states — should be
+  visually inert).
+
+### 4.2 B — per-axis resizes
+
+Fixedness becomes a per-axis property derived from which optional fixed-size fields a config sets.
+This is the structurally correct fix for the tuning row: the wrapping panel genuinely wants
+fixed-width/flex-height semantics — a flex-height child stretches on the cross axis, so both
+symptom 1 (centering drift) and symptom 2 (starvation overflow) vanish at this call site with no
+special-casing. Design pattern: the same config-driven contract as before (config carries the
+declaration, component forwards it, parent layout consults it), with the config field and the
+component virtual sharing one type (`std::optional<int>`) end-to-end so illegal states ("fixed but
+no size") are unrepresentable.
+
+- [ ] `BaseComponent` API rework:
+  - `getFixedWidth()`/`getFixedHeight()` → `virtual std::optional<int> ... const`; default
+    implementation returns `std::nullopt` (axis flexes). Delete the `frozenWidth`/`frozenHeight`
+    members and the memoizing bodies.
+  - `isResizable()` → **non-virtual**, derived:
+    `!getFixedWidth().has_value() && !getFixedHeight().has_value()`. Every existing override
+    (components forwarding config `resizable`) is deleted — the compiler finds them all once the
+    virtual disappears.
+  - `applyFixedSizeFromConfig()` → per-axis:
+    `setSize(getFixedWidth().value_or(getWidth()), getFixedHeight().value_or(getHeight()))`.
+  - Rewrite the header doc comments: the memoizing-default paragraph and
+    `applyFixedSizeFromConfig()`'s rationale both describe machinery this step removes (the
+    virtual-dispatch warning about base-constructor calls stays true and stays).
+- [ ] `layoutRow()` rewrite — per-axis `FlexItem` construction, four cases (row direction shown;
+  column direction mirrors width↔height):
+
+  | main axis | cross axis | FlexItem |
+  |---|---|---|
+  | flex | flex | `withFlex(1,1)` (unchanged) |
+  | fixed | flex | `withFlex(0,0).withWidth(w)` — cross axis stretches (FlexBox default) |
+  | flex | fixed | `withFlex(1,1).withHeight(h).withAlignSelf(fixedChildAlignment)` |
+  | fixed | fixed | `withFlex(0,0).withWidth(w).withHeight(h).withAlignSelf(fixedChildAlignment)` |
+
+  New trailing parameter:
+  `juce::FlexItem::AlignSelf fixedChildAlignment = juce::FlexItem::AlignSelf::flexStart`.
+- [ ] All 13 configs: delete `bool resizes`/the `resizable` member and add/retype the two
+  optionals:
+  - Retype existing fields: `TuningConfig` (`int` → `std::optional<int>`, values stay 200/60),
+    `PresetBrowserConfig` (same, stays effectively fully fixed), `PanelConfig` (already
+    `std::optional<int>` — just loses the bool).
+  - The other 10 (`BoxSliderVerticalConfig`, `BoxSliderHorizontalConfig`, `ButtonTextConfig`,
+    `ButtonIconConfig`, `ViewportHorizontalConfig`, `TextLabelDraggableConfig`,
+    `TextLabelStaticConfig`, `MenuDropdownConfig`, `HeaderConfig`, `MenuItemConfig`): drop the
+    bool; add trailing `std::optional<int> fixedWidth = std::nullopt, fixedHeight = std::nullopt`
+    so today's `resizes=true` call sites just drop an argument.
+  - Bespoke size fields (`HeaderConfig::height`, `MenuItemConfig::rowHeight`, …) are **left
+    alone** this pass — candidates for later unification onto `fixedHeight`, noted in Known
+    Issues, not churned here.
+- [ ] `ConfigFactory.cpp` audit: every construction updated. Map each current `resizes=false` call
+  site onto explicit optionals; `resizes=true` sites drop the argument. Known mappings:
+  `TuningConfig` → both set (200/60); `PresetBrowserConfig` → both set; the `TuningPanel`
+  `PanelConfig` entry → `fixedWidth=200`, `fixedHeight=std::nullopt` — **this one line is the
+  behavior change the whole of B exists for.**
+- [ ] Component cleanup: `TuningComponent`/`PresetBrowserComponent`/`PanelComponent` forward the
+  config optionals from their `getFixedWidth()`/`getFixedHeight()` overrides; `HarmonicEditor`'s
+  `isResizable()` override is deleted outright (the all-`nullopt` default already means fully
+  resizable). Hand-written config-size reads (`PluginEditor.cpp` tab row, `HeaderComponent.cpp`
+  header row, `ScreenshotTestRunner.cpp`'s factory reads) dereference the now-optional getters
+  explicitly (`*`/`.value()` — the values are known set at those sites).
+- [ ] `TuningPanelComponent::resized()`: replace the 50/50 split with
+  `bounds.removeFromTop(<tuning config fixedHeight>)` for `TuningComponent`, remainder reserved
+  for the future scale slot (see the decisions record for the eventual three-member column).
+- [ ] Verify: `BaseComponentLayoutRowTests.cpp` rewritten for the new API (the four table cases,
+  the alignment parameter, derived `isResizable()`); screenshot suite — the `TuningPanelComponent`
+  entry's baseline **changes deliberately** (flex height now stretches to the harness's 240;
+  re-approve after visual confirmation), everything else inert; null tests 0.000000 RMS; manual
+  `launch_standalone_debug.py` pass — resize through and below spawn height, the tuning panel must
+  neither drift nor vanish.
+- [ ] Docs: `docs/conventions.md` — rewrite the `resizes`-flag and `layoutRow()` entries onto the
+  per-axis model (including the alignment parameter); `docs/glossary.md` — "per-axis fixedness";
+  mirrored human docs for `BaseComponent` and the config family; `docs/structure.md` unaffected
+  (no files added/removed by §4.2).
+
+### 4.3 A — authored downscale scale steps
+
+Graceful degradation for the cases B can't absorb: a component's *fixed* axis starved by its
+allotted space (panel-internal fixed children behind hand-written splits; future nested rows; any
+fully-fixed child in a shrinking row). A starved fixed component steps down to the largest
+authored scale that fits, rendered via a uniform `setTransform` scale so text and internal
+proportions shrink coherently. Steps are authored constants — a rendered size is always
+`config constant × authored step`, never a live proportion — preserving the plan's
+absolute-constants principle in its strongest form.
+
+- [ ] `Constants.h`: the authored ladder — e.g.
+  `constexpr std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f };`
+  The doc comment must state: downscale-only; a future user-facing global-zoom feature gets its
+  **own separate list** (the 1.5/2.0 values live there, deliberately not here) that would set the
+  *base* scale A steps down from.
+- [ ] Verify `setTransform` semantics against the vendored
+  `lib/JUCE/modules/juce_gui_basics/components/juce_Component.h` doc block **before** writing the
+  application code (anchor point, bounds-vs-transform interaction, mouse-coordinate handling) —
+  per CLAUDE.md's "read the header, don't recall" rule. Record what's found as an implementation
+  note here.
+- [ ] Step-selection helper on `BaseComponent` (small, `protected static`, unit-testable): given a
+  child's authored fixed size(s) and an allotted rectangle, return the largest ladder step `s`
+  such that every **fixed** axis fits (`s × fixed ≤ allotted`); flex axes never constrain the
+  choice; clamp at the smallest step when nothing fits (the child then clips at the far edge —
+  never auto-hide).
+- [ ] `layoutRow()` applies the step: for a child with `s < 1.0`,
+  `setTransform(AffineTransform::scale(s))` + logical bounds sized so the transformed footprint
+  occupies the layout slot — fixed axes at their authored constants, flex axes compensated
+  (allotted ÷ s). Children back at `s = 1.0` get their transform reset. Stateless: recomputed
+  every pass, no hysteresis.
+- [ ] Hand-written consumer: `TuningPanelComponent`'s interim split starve-protects
+  `TuningComponent` via the same helper when the panel's height drops below the tuning constant.
+- [ ] Verify: unit tests for the step-selection helper (fits-at-1.0, mid-ladder, below-ladder
+  clamp, flex-axis-never-constrains); new screenshot entries rendering a starved slot through a
+  real `layoutRow()` pass (`FixedSizeHarness`-style) so a mid-ladder step (e.g. 0.7) has a visual
+  baseline; null tests; manual standalone pass.
+- [ ] Docs: `docs/conventions.md` — new scale-step entry (trigger, ladder location, owner, the A×B
+  contract); `docs/glossary.md` — "scale step"/"ladder"; mirrored human docs updated.
 
 ---
 
@@ -553,6 +736,12 @@ actual plugin startup, not just two new fields. Chapter 5 already built `UserSet
   `juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Addictive/settings.json")`
   — decided during implementation). `setSize()` uses the loaded `getEditorWidth()`/`getEditorHeight()`
   instead of always `Constants::width`/`Constants::height`.
+- [ ] Clamp the restored size before applying it (added 2026-07-10, out of Chapter 4's grill — this
+  was candidate C's only genuinely missing piece): a programmatic `setSize()` **bypasses** the
+  resize constrainer (vendored `juce_AudioProcessorEditor.h:164` — only user drags are
+  constrained), so a hand-edited/corrupted `settings.json`, or a size saved on a larger monitor,
+  would otherwise open the editor outside `Constants::minWidth/minHeight`–`maxWidth/maxHeight`.
+  Clamp explicitly against those constants (or route through `setBoundsConstrained()`).
 - [ ] Add a save hook — `AddictiveAudioProcessorEditor::resized()` calls
   `UserSettingsManager::getInstance().save(file)` with the editor's current size stored first via the
   setters above. **Decide during implementation**: JUCE's `resized()` fires continuously during a live
@@ -632,6 +821,14 @@ chapter individually.
   `layoutRow()` pass so mis-sizing fails as a direct assertion, not just a pixel diff. Together with
   the untested-nesting gap (next bullet), these are the two biggest current blind spots in the
   screenshot harness.
+- **Bespoke config size fields (`HeaderConfig::height`, `MenuItemConfig::rowHeight`) overlap
+  conceptually with §4.2's per-axis `fixedHeight`** but were deliberately left untouched in that
+  pass — candidates for unification onto the optional fixed fields whenever those components'
+  layout is next worked on.
+- **`SpacerComponent`** — an invisible, fully-resizable `BaseComponent` used as layout slack —
+  becomes worth building as a small reusable class the moment `TuningPanelComponent`'s internal
+  column converts to `layoutRow()` (tuning fixed → scale fixed → spacer), per Chapter 4's
+  decisions record. Any future "fixed children + slack" column wants the same thing.
 - **`layoutRow()` nesting is unproven, and the wrap-in-a-`PanelComponent` pattern deserves its own
   grill session before it's repeated** (from §8.2/§8.3, incorporated per the developer's annotations
   there). Nothing exercises "a `layoutRow()`'d row whose own child is itself `layoutRow()`'d" — likely

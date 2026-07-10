@@ -137,3 +137,6 @@ juce::Viewport hits the same Component-diamond multiple-inheritance problem as j
 
 ### 2026-07-09 · #testing,screenshot,nulltest,git · src/Tests/ScreenshotTestRunner.cpp,src/Tests/NullTestRunner.cpp,.gitignore
 Both test runners write <name>.new.png/.new.wav next to baselines whenever --details is passed, even when the test PASSES (ScreenshotTestRunner.cpp ~292, NullTestRunner.cpp ~243). A pile of untracked .new files therefore does NOT imply pending failures - compare bytes to the baseline before assuming a regression. Now gitignored (tests/**/*.new.*, *.diff.png).
+
+### 2026-07-10 · #juce,ui,window-resize · src/PluginEditor.cpp
+AudioProcessorEditor::setResizeLimits() only constrains USER drags - a programmatic setSize()/setBounds() bypasses the constrainer entirely (stated verbatim in the vendored juce_AudioProcessorEditor.h:164). Any restored/persisted window size must be clamped explicitly against Constants::min*/max* or routed through setBoundsConstrained(). Discovered during the 2026-07-10 Chapter 4 grill session of the resizes plan, where candidate C (minimum editor size) turned out to already exist at PluginEditor.cpp:79.
