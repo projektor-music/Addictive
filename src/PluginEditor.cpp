@@ -19,7 +19,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     FontManager::getInstance();
     ColorManager::getInstance();
 
-    GraphicsImporter::loadFromString(
+    ColorManager::getInstance().loadFromString(
         juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
 
     mainPanel = std::make_unique<PanelComponent>(ConfigKeys::MainPanel);

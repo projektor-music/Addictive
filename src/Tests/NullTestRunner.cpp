@@ -15,7 +15,7 @@
 
 #include "PluginProcessor.h"
 #include "Core/Serialization/PresetSerializer.h"
-#include "Core/Importers/UserSettingsImporter.h"
+#include "Core/Managers/UserSettingsManager.h"
 
 namespace
 {
@@ -70,7 +70,7 @@ juce::AudioBuffer<float> NullTestRunner::render(const TestCase& testCase)
     auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
     PresetSerializer::loadXmlFile(apvts, testCase.preset);
-    UserSettingsImporter::load(testCase.settings);
+    UserSettingsManager::getInstance().load(testCase.settings);
 
     processor.prepareToPlay(testCase.sampleRate, renderBlockSize);
 

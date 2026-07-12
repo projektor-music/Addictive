@@ -114,29 +114,30 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-10): **§4.3 fully implemented** across both its commit-sized chunks
-  (per that section's own "Commit sizing" note): `Constants::componentScaleSteps` ladder;
-  `setTransform` semantics verified against the vendored JUCE header; `BaseComponent::selectScaleStep()`;
-  `layoutRow()` applying the chosen step via `setTransform` + compensated logical bounds;
-  `TuningPanelComponent::resized()` starve-protecting `TuningComponent` via the same helper; new
-  unit tests (10 total across both chunks) and a new screenshot entry
-  (`TuningComponent::TuningComponent_Starved`, pinned at exactly step 0.7, visually confirmed and
-  approved). Full `unittest` green apart from the pre-existing Cordic bug, screenshot suite 26/26 at
-  0.00% diff, both null tests 0.000000 RMS.
-- **Next**: the developer's own manual `launch_standalone_debug.py` pass for §4.3 (today's real UI
-  barely triggers A per the decisions record, so this is mostly a sanity check nothing regressed),
-  then commit and move on to **Chapter 5** (Manager/Importer/Settings merge) — no dependency on
-  Chapters 1–4, so it's ready to start independent of that manual pass if preferred.
-- **Drift/blockers**: none currently known. Both Chapter 4 symptoms from the original diagnosis are
-  now fixed (symptom 2 by §4.1, symptom 1 by §4.2's `flexStart` default + the tuning row's
-  fixed-width/flex-height split); §4.3 adds graceful-degradation coverage for cases B can't reach.
-  One implementation judgment call made this session, not spelled out verbatim by the plan text:
-  `layoutRow()`'s per-child "allotted" rectangle (fed to `selectScaleStep()`) is simply the whole
-  `bounds` rect passed into that `layoutRow()` call — not reduced by other fixed siblings' claims —
-  since every real call site today has at most one fixed-axis child per row, and the plan's own
-  A×B contract paragraph describes exactly this bounds-in/step-out shape. Flagged here (and in
-  §4.3's own checkbox) in case a future multi-fixed-sibling row needs the more elaborate
-  subtraction version.
+- **Last completed** (2026-07-12): **Chapter 5 fully implemented** — new stateless
+  `Core/FileHandling/JsonFileLoader` helper; `ColorManager` and `UserSettingsManager` each absorbed
+  their matching Importer's `load()`/`loadFromString()` body as instance methods and gained `save()`
+  (`UserSettingsManager::save()` is genuinely new infrastructure — the first real settings
+  save-to-disk mechanism in this codebase); `UserSettings.h` dissolved into
+  `UserSettingsManager`'s own `oversamplingFactor` field + getter/setter; `GraphicsImporter`,
+  `UserSettingsImporter`, `UserSettings.h`, and the now-empty `Core/Importers/`/`Core/Settings/`
+  folders deleted; all four call sites (`PluginEditor.h`/`.cpp`, `ScreenshotTestRunner.cpp`,
+  `NullTestRunner.cpp`, `UserSettingsManagerTests.cpp`) updated; `docs/conventions.md`'s
+  Manager/Importer-split rule rewritten to its opposite; `docs/structure.md` updated (new
+  `FileHandling/` entry, `Importers/`/`Settings/` removed, two stray `UserSettingsImporter`
+  mentions elsewhere in the file fixed too). Full rebuild clean, screenshot suite 26/26 at 0.00%
+  diff, both null tests 0.000000 RMS, `--filter "ColorManager"`/`--filter "UserSettingsManager"`
+  both green.
+- **Next**: the developer's own review/commit of Chapter 5, then **Chapter 6** (persist the
+  editor's last window size in `UserSettingsManager`) — it explicitly builds on Chapter 5's new
+  `load()`/`save()` rather than the originally-planned standalone `UserSettingsExporter`.
+- **Drift/blockers**: none currently known. Chapter 5 matched the plan's own drift check exactly —
+  no files had moved or changed shape since the plan was written. One naming judgment call made
+  this session, not prescribed verbatim by the plan text: `ColorManager::load()`/`loadFromString()`
+  share their Graphics/Colours-parsing body via a small private `applyGraphicsObject(const
+  juce::var&)` helper rather than duplicating the loop in both — keeps the two entry points from
+  diverging, consistent with the chapter's own goal of not letting a new colour key touch more
+  places than it has to.
 
 ---
 
@@ -767,7 +768,7 @@ extends `UserSettingsManager::save()`, built here.
 `UserSettingsManager`) for consistency, per the developer's explicit direction — though `FontManager`
 turns out to need no change at all (see below).
 
-- [ ] Create `src/Core/FileHandling/JsonFileLoader.h`/`.cpp` — a small stateless static helper, no
+- [x] Create `src/Core/FileHandling/JsonFileLoader.h`/`.cpp` — a small stateless static helper, no
   `getInstance()`, no held state, doing only the generic "read → parse → validate it's a JSON object"
   boilerplate that today is near-identically duplicated between `GraphicsImporter::load()`/
   `loadFromString()` and `UserSettingsImporter::load()`:
@@ -783,16 +784,21 @@ turns out to need no change at all (see below).
   ```
   Each Manager's own `load()` calls this, then does its own field-populating logic and its own
   failure logging (log-message wording stays Manager-specific — e.g. `"ColorManager: ..."` vs.
-  `"UserSettingsManager: ..."` — so the helper itself doesn't log).
-- [ ] `ColorManager` — add instance methods `load(const juce::File&)`, `loadFromString(const
+  `"UserSettingsManager: ..."` — so the helper itself doesn't log). **Done 2026-07-12** — implemented
+  exactly as specced.
+- [x] `ColorManager` — add instance methods `load(const juce::File&)`, `loadFromString(const
   juce::String&)`, `save(const juce::File&)`, absorbing `GraphicsImporter`'s current bodies verbatim
   (the `stringToColourType` map moves into `ColorManager.cpp`), calling `JsonFileLoader::loadObject()`/
   `parseObject()` instead of hand-rolling the file/parse checks. `save()`'s signature normalizes to
   `juce::File` (was `juce::String filePath` on `GraphicsImporter::save()`), matching `load()` — it
   stays an unimplemented stub (`return true`) exactly as today; implementing real skin-saving is not
-  in scope here.
-- [ ] Delete `src/Core/Importers/GraphicsImporter.h`/`.cpp`.
-- [ ] `UserSettingsManager` — fold in `UserSettings.h`'s field(s) as private members directly (no
+  in scope here. **Done 2026-07-12** — `load()`/`loadFromString()` share their Graphics/Colours
+  parsing body via a small private `applyGraphicsObject(const juce::var&)` helper (not prescribed
+  verbatim by this checkbox, but keeps the two entry points from duplicating the colour-map-building
+  loop); the `Type` enum's stale "remember to add it to .cpp and GraphicsImporter :)" comment updated
+  to point at the constructor + `loadFromString()`'s map instead.
+- [x] Delete `src/Core/Importers/GraphicsImporter.h`/`.cpp`. **Done 2026-07-12.**
+- [x] `UserSettingsManager` — fold in `UserSettings.h`'s field(s) as private members directly (no
   nested/relocated struct — dissolves into `ColorManager`'s own per-key shape). For today's one field:
   delete `UserSettings settings;` and `getSettings()`; add `int oversamplingFactor = 1;` plus
   `getOversamplingFactor() const`/`setOversamplingFactor(int)`. Add an instance method
@@ -801,13 +807,18 @@ turns out to need no change at all (see below).
   settings, writing every field out as JSON (`juce::DynamicObject` → `JSON::toString()` → file write).
   No existing precedent to follow (`GraphicsImporter::save()` was, and remains, an unimplemented
   stub) — this is genuinely new infrastructure, now built once on the Manager rather than as a
-  separate Exporter class.
-- [ ] Delete `src/Core/Importers/UserSettingsImporter.h`/`.cpp` and `src/Core/Settings/UserSettings.h`.
-- [ ] Delete the now-empty `src/Core/Importers/` and `src/Core/Settings/` folders.
-- [ ] `FontManager` — confirm no change needed: it already loads its own data (`loadFonts()`, reading
+  separate Exporter class. **Done 2026-07-12** — `save()` builds a `juce::DynamicObject`, sets
+  `oversamplingFactor` on it, and writes `JSON::toString()` via `file.replaceWithText()`.
+- [x] Delete `src/Core/Importers/UserSettingsImporter.h`/`.cpp` and `src/Core/Settings/UserSettings.h`.
+  **Done 2026-07-12.**
+- [x] Delete the now-empty `src/Core/Importers/` and `src/Core/Settings/` folders. **Done
+  2026-07-12** — both folders were empty once their last file was `git rm`'d, so no extra step was
+  needed.
+- [x] `FontManager` — confirm no change needed: it already loads its own data (`loadFonts()`, reading
   embedded `BinaryData` typefaces, not an external user file) directly on the Manager, with no
-  separate Importer to begin with. Already matches this chapter's target shape.
-- [ ] Update call sites:
+  separate Importer to begin with. Already matches this chapter's target shape. **Confirmed
+  2026-07-12** — untouched.
+- [x] Update call sites:
   - `src/PluginEditor.h`/`.cpp` — `GraphicsImporter::loadFromString(...)` →
     `ColorManager::getInstance().loadFromString(...)`; drop the `#include "Core/Importers/GraphicsImporter.h"`.
   - `src/Tests/ScreenshotTestRunner.cpp` — same include/call-site swap.
@@ -817,17 +828,27 @@ turns out to need no change at all (see below).
   - `src/Tests/UnitTests/UserSettingsManagerTests.cpp` — same call-site swap; both
     `getSettings().oversamplingFactor` reads become `getOversamplingFactor()`; drop the Importer
     include.
-- [ ] `docs/conventions.md` — rewrite "A Manager owns and vends; it never parses a file itself" to the
+  **Done 2026-07-12** — all four updated; verified via grep that no `GraphicsImporter`/
+  `UserSettingsImporter`/`Core/Settings/UserSettings.h`/`getSettings()` references remain anywhere
+  under `src/`. `PluginEditor.h`'s dropped include isn't replaced with a direct `ColorManager.h`
+  include — `ColorManager::getInstance()` already compiled there before this chapter via the existing
+  transitive chain (`PluginEditor.h` → `PanelComponent.h` → `Core/Managers/ColorManager.h`), matching
+  that file's own pre-existing reliance on the same chain one line above.
+- [x] `docs/conventions.md` — rewrite "A Manager owns and vends; it never parses a file itself" to the
   opposite: a Manager owns, vends, **and** loads/saves its own file format, optionally via the shared
   `Core/FileHandling/JsonFileLoader` helper for the generic parse-boilerplate. Note this as the
   current rule for any *future* file-backed Manager too (superseding the "e.g. a future `IconManager`"
-  framing the old rule used, if that example is still present).
-- [ ] `docs/structure.md` — reflect `src/Core/FileHandling/` (new) and the removal of
-  `src/Core/Importers/`/`src/Core/Settings/`.
-- [ ] Verify: rebuild, `Addictive_Tests.exe unittest --filter "ColorManager"` and `--filter
+  framing the old rule used, if that example is still present). **Done 2026-07-12.**
+- [x] `docs/structure.md` — reflect `src/Core/FileHandling/` (new) and the removal of
+  `src/Core/Importers/`/`src/Core/Settings/`. **Done 2026-07-12** — also fixed two stray
+  `UserSettingsImporter` mentions elsewhere in the file (the `UserSettingsManager` bullet's own
+  description, and the `tests/settings/` fixture-folder comment).
+- [x] Verify: rebuild, `Addictive_Tests.exe unittest --filter "ColorManager"` and `--filter
   "UserSettingsManager"` pass; `python scripts/run_screenshot_tests.py --details` (should be visually
   inert — purely structural); `python scripts/run_null_tests.py tests/audio/overtone_tests.json
-  --details` (exercises `UserSettingsManager::load()` through `NullTestRunner.cpp`).
+  --details` (exercises `UserSettingsManager::load()` through `NullTestRunner.cpp`). **Done
+  2026-07-12** — full rebuild clean; screenshot suite 26/26 at 0.00% diff; both null tests 0.000000
+  RMS diff; `--filter "ColorManager"` and `--filter "UserSettingsManager"` both green.
 
 ---
 

@@ -18,7 +18,6 @@
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Core/Util/Constants.h"
-#include "Core/Importers/GraphicsImporter.h"
 
 #include "Generators/OvertoneGenerator/OvertoneComponent.h"
 

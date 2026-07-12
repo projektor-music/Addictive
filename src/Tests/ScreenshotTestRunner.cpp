@@ -12,7 +12,6 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
-#include "Core/Importers/GraphicsImporter.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 
@@ -76,11 +75,11 @@ namespace
 ScreenshotTestRunner::ScreenshotTestRunner()
 {
     // Same bootstrap order PluginEditor's constructor uses -- FontManager/ColorManager must
-    // exist and GraphicsImporter must have loaded the default skin before any component that
-    // reads colours/fonts is constructed.
+    // exist and ColorManager must have loaded the default skin before any component that reads
+    // colours/fonts is constructed.
     FontManager::getInstance();
     ColorManager::getInstance();
-    GraphicsImporter::loadFromString(
+    ColorManager::getInstance().loadFromString(
         juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
 
     processor = std::make_unique<AddictiveAudioProcessor>();

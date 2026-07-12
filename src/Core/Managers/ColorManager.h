@@ -25,7 +25,7 @@ public:
     ColorManager(const ColorManager&) = delete;
     ColorManager& operator=(const ColorManager&) = delete;
 
-    enum Type // remember to add it to .cpp and GraphicsImporter :)
+    enum Type // remember to add it to the constructor and loadFromString()'s colour-name map :)
     {
         Background_1,
         Background_2,
@@ -48,8 +48,19 @@ public:
     juce::Colour get(Type type);
     void set(Type type, juce::Colour color);
 
+    // when the pluginEditor is created it automatically loads the default skin from embedded
+    // binary data (works in all build configs and when deployed because it will be embedded in
+    // the actual plugin file). For user-installed custom skins, call load(juce::File) with the
+    // skin path. Missing/unparseable input leaves the colour map untouched.
+    bool load(const juce::File& file);
+    bool loadFromString(const juce::String& jsonText);
+    // Unimplemented stub -- skin-saving isn't built yet.
+    bool save(const juce::File& file);
+
 private:
     ColorManager();
+
+    bool applyGraphicsObject(const juce::var& data);
 
     std::map<Type, juce::Colour> colorMap;
 };
