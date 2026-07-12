@@ -95,8 +95,25 @@ protected:
     // Pure/stateless -- no hysteresis, safe to call fresh on every layout pass. Shared so
     // hand-written resized() code (e.g. TuningPanelComponent's interim split) can starve-protect
     // its own children the same way layoutRow() does.
+    //
+    // This is a purely *local* check (this one component against its own allotted space) --
+    // combine with the editor-wide GlobalScaleManager via effectiveScaleStep() below wherever a
+    // step is actually being applied to a render, rather than calling this directly.
     [[nodiscard]] static float selectScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
                                                 juce::Rectangle<int> allotted);
+
+    // Combines the local allotted-space check above with the plugin-wide downscale step derived
+    // from how far the editor's *overall* size has shrunk relative to its 1300x700 reference
+    // (GlobalScaleManager, resizes plan follow-up, 2026-07-12) -- whichever is smaller wins,
+    // since either constraint should be able to force a smaller rendering. A component with no
+    // fixed axis at all is never touched, regardless of the global scale: it's meant to flex and
+    // fill whatever space it's given, not shrink uniformly like an authored-constant-sized one.
+    // This is what layoutRow() and hand-written starve-protection code (e.g.
+    // TuningPanelComponent) should actually call when deciding what to render at -- selectScaleStep()
+    // above stays a pure, local-only building block, directly unit-tested against synthetic
+    // rectangles.
+    [[nodiscard]] static float effectiveScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
+                                                   juce::Rectangle<int> allotted);
 
 private:
     JUCE_DECLARE_NON_COPYABLE (BaseComponent)

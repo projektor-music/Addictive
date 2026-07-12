@@ -41,7 +41,7 @@ float TuningPanelComponent::outerWidthClaimStep() const
     if (getHeight() <= 0)
         return 1.0f;
 
-    return selectScaleStep(std::nullopt, tuningComponent->getFixedHeight(), getLocalBounds());
+    return effectiveScaleStep(std::nullopt, tuningComponent->getFixedHeight(), getLocalBounds());
 }
 
 std::optional<int> TuningPanelComponent::getFixedWidth() const
@@ -71,7 +71,7 @@ void TuningPanelComponent::resized()
     // the future scale/key-lock component (none left over once starved).
     const auto fixedWidth = tuningComponent->getFixedWidth();
     const auto fixedHeight = tuningComponent->getFixedHeight();
-    const float step = selectScaleStep(fixedWidth, fixedHeight, bounds);
+    const float step = effectiveScaleStep(fixedWidth, fixedHeight, bounds);
 
     if (step >= 1.0f)
     {

@@ -11,6 +11,7 @@
 
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Managers/UserSettingsManager.h"
+#include "Core/Managers/GlobalScaleManager.h"
 
 //==============================================================================
 
@@ -135,6 +136,12 @@ void AddictiveAudioProcessorEditor::paint(juce::Graphics& g)
 
 void AddictiveAudioProcessorEditor::resized()
 {
+    // Must run before any child layout below: every fixed-axis component's own step computation
+    // (BaseComponent::effectiveScaleStep()) reads GlobalScaleManager::getScale() as part of
+    // deciding what to render at, so it needs to already reflect *this* pass's size before the
+    // cascade of child resized() calls that setBounds() below triggers.
+    GlobalScaleManager::getInstance().updateFromEditorSize(getWidth(), getHeight());
+
     juce::Rectangle bounds = getLocalBounds();
     mainPanel->setBounds(bounds);
 

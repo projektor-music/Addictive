@@ -69,6 +69,7 @@ Addictive/
 │   │   ├── Managers/                    # Singletons accessed via getInstance()
 │   │   │   ├── ColorManager             # Maps ColorManager::Type → juce::Colour; loads/saves its own skin-JSON format directly (load()/loadFromString()/save())
 │   │   │   ├── FontManager              # Maps FontManager::Type → juce::Font; loads .otf from BinaryData (incl. FontManager::Icon → Icon.otf)
+│   │   │   ├── GlobalScaleManager       # Owns the single editor-wide downscale step (min of width/height ratio to the 1300x700 reference, snapped to the scale-step ladder); updated once per PluginEditor::resized()
 │   │   │   └── UserSettingsManager      # Singleton owning user-scoped preferences (e.g. oversamplingFactor) directly as private fields; loads/saves its own JSON format directly (load()/save()); one getter/setter pair per field
 │   │   ├── Parameters/
 │   │   │   ├── ParameterConfigs.h       # Compile-time string IDs and defaults for all APVTS parameters
@@ -141,9 +142,11 @@ Addictive/
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
 │           ├── CordicTests              # sin/cos vs std::sin/std::cos across [0, 2*pi) -- currently exposes a real Cordic::cos() sign bug (see plan's Known Issues)
+│           ├── GlobalScaleManagerTests  # Editor-width/height ratio → snapped scale-step ladder rung, including the floor clamp
 │           ├── PanelComponentTests      # updateChildVisibility() hide/re-show round trip (self-hidden vs externally-hidden children)
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor
 │           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)
+│           ├── TuningPanelComponentTests # getFixedWidth() propagation, both-axes internal starvation, and the global-scale composition, via real TuningPanelComponent/OvertoneComponent instances
 │           └── UserSettingsManagerTests # Missing-file default behaviour and valid-file override
 │
 └── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)

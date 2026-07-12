@@ -8,8 +8,10 @@
 
 #include "BaseComponent.h"
 
+#include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Util/Constants.h"
 
+#include <algorithm>
 #include <cmath>
 
 //==============================================================================
@@ -50,6 +52,15 @@ float BaseComponent::selectScaleStep(std::optional<int> fixedWidth, std::optiona
             return *it;
 
     return Constants::componentScaleSteps.front();
+}
+
+float BaseComponent::effectiveScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
+                                        juce::Rectangle<int> allotted)
+{
+    if (!fixedWidth.has_value() && !fixedHeight.has_value())
+        return 1.0f;
+
+    return std::min(selectScaleStep(fixedWidth, fixedHeight, allotted), GlobalScaleManager::getInstance().getScale());
 }
 
 void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
@@ -109,7 +120,7 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
                 allotted.setHeight(mainAllowance);
         }
 
-        const float step = selectScaleStep(fixedWidth, fixedHeight, allotted);
+        const float step = effectiveScaleStep(fixedWidth, fixedHeight, allotted);
         steps.push_back(step);
 
         if (fixedMain.has_value())

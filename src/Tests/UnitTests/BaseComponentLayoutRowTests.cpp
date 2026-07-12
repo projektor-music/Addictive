@@ -3,6 +3,8 @@
 #include <cmath>
 
 #include "Graphics/Components/BaseComponent.h"
+#include "Core/Managers/GlobalScaleManager.h"
+#include "Core/Util/Constants.h"
 
 //==============================================================================
 namespace
@@ -18,12 +20,18 @@ namespace
         [[nodiscard]] std::optional<int> getFixedWidth() const override { return fixedWidthValue; }
         [[nodiscard]] std::optional<int> getFixedHeight() const override { return fixedHeightValue; }
 
-        // selectScaleStep() is protected on BaseComponent -- forward it publicly so the test body
-        // below can call it without needing an instance to derive from.
+        // selectScaleStep()/effectiveScaleStep() are protected on BaseComponent -- forward them
+        // publicly so the test body below can call them without needing an instance to derive from.
         static float callSelectScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
                                           juce::Rectangle<int> allotted)
         {
             return selectScaleStep(fixedWidth, fixedHeight, allotted);
+        }
+
+        static float callEffectiveScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
+                                             juce::Rectangle<int> allotted)
+        {
+            return effectiveScaleStep(fixedWidth, fixedHeight, allotted);
         }
 
     private:
@@ -178,6 +186,52 @@ public:
             // Width: 0.9 * 200 = 180 <= 190 fits, 1.0 * 200 = 200 > 190 doesn't.
             // Height: 60 fits at 1.0 easily (allotted 1000). Width is the binding constraint.
             expectEquals(TestRowComponent::callSelectScaleStep(200, 60, { 0, 0, 190, 1000 }), 0.9f);
+        }
+
+        beginTest("effectiveScaleStep(): matches selectScaleStep() when the global scale is 1.0 (default)");
+        {
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+
+            expectEquals(TestRowComponent::callEffectiveScaleStep(200, 60, { 0, 0, 1000, 1000 }), 1.0f);
+            expectEquals(TestRowComponent::callEffectiveScaleStep(std::nullopt, 60, { 0, 0, 1000, 45 }), 0.7f);
+        }
+
+        beginTest("effectiveScaleStep(): the global scale can force a smaller step even when local space is generous");
+        {
+            // width ratio 0.7 (910 / 1300), height ratio 1.0 -- global scale pins at 0.7.
+            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
+
+            // Locally this child fits at 1.0 (allotted is enormous) -- the global scale is the
+            // only thing constraining it.
+            expectEquals(TestRowComponent::callEffectiveScaleStep(200, 60, { 0, 0, 100000, 100000 }), 0.7f);
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+        }
+
+        beginTest("effectiveScaleStep(): the smaller of local and global always wins");
+        {
+            // Global scale pinned at 0.9 (1170 / 1300 width ratio).
+            GlobalScaleManager::getInstance().updateFromEditorSize(1170, Constants::height);
+
+            // Locally starved harder than the global scale (allotted forces 0.7) -- local wins.
+            expectEquals(TestRowComponent::callEffectiveScaleStep(std::nullopt, 60, { 0, 0, 1000, 45 }), 0.7f,
+                         "local starvation is more severe than the global scale -- local step wins");
+
+            // Locally comfortable (fits at 1.0) -- global wins.
+            expectEquals(TestRowComponent::callEffectiveScaleStep(200, 60, { 0, 0, 1000, 1000 }), 0.9f,
+                         "nothing local constrains it -- the global scale wins");
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+        }
+
+        beginTest("effectiveScaleStep(): a component with no fixed axis is never touched by the global scale");
+        {
+            GlobalScaleManager::getInstance().updateFromEditorSize(100, 100);   // global scale floored at 0.5
+
+            expectEquals(TestRowComponent::callEffectiveScaleStep(std::nullopt, std::nullopt, { 0, 0, 0, 0 }), 1.0f,
+                         "nothing fixed to preserve proportion on -- always 1.0 regardless of the global scale");
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }
 
         beginTest("layoutRow(): a fixed child that fits gets no transform");

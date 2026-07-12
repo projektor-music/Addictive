@@ -2,6 +2,8 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
+#include "Core/Managers/GlobalScaleManager.h"
+#include "Core/Util/Constants.h"
 #include "PluginProcessor.h"
 #include "Generators/OvertoneGenerator/TuningPanelComponent.h"
 #include "Generators/OvertoneGenerator/OvertoneComponent.h"
@@ -90,6 +92,33 @@ public:
                 expectEquals(harmonicFootprint.getX(), tuningFootprint.getRight(),
                              "harmonicEditor must start exactly where tuningPanel's shrunk footprint ends -- no dead zone");
             }
+        }
+
+        beginTest("the global (editor-wide) scale reaches TuningComponent even when local row space is generous");
+        {
+            // width ratio 0.7 (910 / 1300), height ratio 1.0 -- global scale pins at 0.7. This is
+            // the scenario the app's own resize limits can't reach locally (tuningPanel's 200px +
+            // outputSectionPanel's 150px always comfortably fit the row at every reachable window
+            // width -- see the resizes plan's own diagnostic finding), but the global scale must
+            // still apply since it tracks the *editor's* overall size, not any one row's local
+            // contention.
+            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
+
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
+            panel.setSize(200, 240);   // plenty of *local* room on both axes -- only the global scale should bind
+
+            auto* tuning = dynamic_cast<TuningComponent*>(panel.getChildren()[0]);
+            expect(tuning != nullptr, "TuningComponent not found as panel's first child");
+
+            if (tuning != nullptr)
+            {
+                const auto footprint = tuning->getBoundsInParent();
+                expectEquals(footprint.getWidth(), 140, "0.7 * 200 == 140, driven by the global scale alone");
+                expectEquals(footprint.getHeight(), 42, "uniform scale: 0.7 * 60 == 42");
+            }
+
+            // Restore the default so this singleton's state doesn't leak into later tests.
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }
     }
 };
