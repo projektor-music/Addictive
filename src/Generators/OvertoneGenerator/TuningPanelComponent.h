@@ -52,10 +52,13 @@ public:
 private:
     std::unique_ptr<TuningComponent> tuningComponent;
 
-    // Shared by getFixedWidth() and resized() so both agree on exactly how starved
-    // TuningComponent currently is against this panel's own bounds. Pure/stateless, matching
-    // selectScaleStep()'s own no-hysteresis contract.
-    [[nodiscard]] float currentInternalStep() const;
+    // Used only by getFixedWidth(), ahead of the outer row ever assigning this panel a width for
+    // the current pass -- so it can only react to height (this panel's own current height is
+    // real, externally-established information; its own current *width* is exactly what
+    // getFixedWidth() is computing, so checking width here would be circular). A height of 0
+    // (no real size yet) means "no constraint known", not maximal starvation. resized() below
+    // does its own, more complete both-axes check once width is also known for this pass.
+    [[nodiscard]] float outerWidthClaimStep() const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TuningPanelComponent)
 };

@@ -6,6 +6,7 @@
 #include "Generators/OvertoneGenerator/TuningPanelComponent.h"
 #include "Generators/OvertoneGenerator/OvertoneComponent.h"
 #include "Generators/OvertoneGenerator/Units/HarmonicEditor.h"
+#include "Graphics/Units/TuningComponent.h"
 
 //==============================================================================
 
@@ -37,6 +38,23 @@ public:
 
             // 0.5 * 60 == 30 fits, 0.6 * 60 == 36 doesn't -- pins the step at exactly 0.5.
             expectEquals(*panel.getFixedWidth(), 100, "200 * 0.5 == 100");
+        }
+
+        beginTest("resized(): TuningComponent also scale-steps down when this panel's own WIDTH is starved");
+        {
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
+            panel.setSize(140, 240);   // width below TuningComponent's fixed 200px; height comfortable
+
+            auto* tuning = dynamic_cast<TuningComponent*>(panel.getChildren()[0]);
+            expect(tuning != nullptr, "TuningComponent not found as panel's first child");
+
+            if (tuning != nullptr)
+            {
+                const auto footprint = tuning->getBoundsInParent();
+                // 0.7 * 200 == 140 fits, 0.8 * 200 == 160 doesn't -- pins the step at exactly 0.7.
+                expectEquals(footprint.getWidth(), 140, "TuningComponent's own footprint must shrink to fit the panel's narrower width");
+                expectEquals(footprint.getHeight(), 42, "uniform scale: height shrinks by the same 0.7 step (0.7 * 60 == 42)");
+            }
         }
 
         beginTest("OvertoneComponent: harmonicEditor absorbs exactly the width tuningPanel's own starvation freed");

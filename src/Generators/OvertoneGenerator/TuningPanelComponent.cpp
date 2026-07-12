@@ -28,7 +28,7 @@ TuningPanelComponent::~TuningPanelComponent()
 {
 }
 
-float TuningPanelComponent::currentInternalStep() const
+float TuningPanelComponent::outerWidthClaimStep() const
 {
     // Height only, deliberately -- height is this panel's own flex/cross axis, established
     // externally (by the outer row) before this is ever called, so it's real information to
@@ -50,7 +50,7 @@ std::optional<int> TuningPanelComponent::getFixedWidth() const
     if (!configWidth.has_value())
         return configWidth;
 
-    return (int) std::round((float) *configWidth * currentInternalStep());
+    return (int) std::round((float) *configWidth * outerWidthClaimStep());
 }
 
 void TuningPanelComponent::resized()
@@ -59,14 +59,19 @@ void TuningPanelComponent::resized()
 
     // Interim split (resizes plan §4.2/§4.3): anchor TuningComponent at its own authored fixed
     // size, reading it from the component itself rather than a literal, so it stays correct if
-    // those constants ever change. Starve-protects via the shared step-selection helper when the
-    // panel's height drops below the tuning constant -- the same mechanism layoutRow() uses for
-    // its own children, applied here by hand since this is a fixed internal split, not a
-    // layoutRow() row. The remainder -- whatever the panel's now-flexible height leaves over --
-    // stays reserved for the future scale/key-lock component (none left over once starved).
+    // those constants ever change. Starve-protects via the shared step-selection helper when
+    // either of this panel's own axes leaves too little room for TuningComponent's authored size
+    // -- width, if the outer row itself gave this panel less than it asked for (a narrow row, or
+    // the multi-fixed-sibling contention layoutRow() accounts for), or height, if the row's cross
+    // axis stretch came up short. Both axes are checked against this panel's own bounds, unlike
+    // getFixedWidth()'s necessarily height-only estimate above (this method isn't computing its
+    // own width, so checking it here isn't circular). Same mechanism layoutRow() uses for its own
+    // children, applied here by hand since this is a fixed internal split, not a layoutRow() row.
+    // The remainder -- whatever the panel's now-flexible height leaves over -- stays reserved for
+    // the future scale/key-lock component (none left over once starved).
     const auto fixedWidth = tuningComponent->getFixedWidth();
     const auto fixedHeight = tuningComponent->getFixedHeight();
-    const float step = currentInternalStep();
+    const float step = selectScaleStep(fixedWidth, fixedHeight, bounds);
 
     if (step >= 1.0f)
     {
