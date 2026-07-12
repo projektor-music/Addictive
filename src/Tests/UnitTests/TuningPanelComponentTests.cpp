@@ -1,0 +1,79 @@
+#include <JuceHeader.h>
+
+#include "Core/Managers/ColorManager.h"
+#include "Core/Managers/FontManager.h"
+#include "PluginProcessor.h"
+#include "Generators/OvertoneGenerator/TuningPanelComponent.h"
+#include "Generators/OvertoneGenerator/OvertoneComponent.h"
+#include "Generators/OvertoneGenerator/Units/HarmonicEditor.h"
+
+//==============================================================================
+
+class TuningPanelComponentTests  : public juce::UnitTest
+{
+public:
+    TuningPanelComponentTests() : juce::UnitTest("TuningPanelComponent", "Graphics") {}
+
+    void runTest() override
+    {
+        FontManager::getInstance();
+        ColorManager::getInstance();
+        ColorManager::getInstance().loadFromString(juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
+
+        AddictiveAudioProcessor processor;
+
+        beginTest("getFixedWidth() reports the plain authored width when height comfortably fits");
+        {
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
+            panel.setSize(200, 240);   // plenty of height for TuningComponent's own 60px
+
+            expectEquals(*panel.getFixedWidth(), 200);
+        }
+
+        beginTest("getFixedWidth() shrinks in step with TuningComponent's own internal starvation");
+        {
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
+            panel.setSize(200, 30);   // below TuningComponent's fixed 60px height -- forces a step
+
+            // 0.5 * 60 == 30 fits, 0.6 * 60 == 36 doesn't -- pins the step at exactly 0.5.
+            expectEquals(*panel.getFixedWidth(), 100, "200 * 0.5 == 100");
+        }
+
+        beginTest("OvertoneComponent: harmonicEditor absorbs exactly the width tuningPanel's own starvation freed");
+        {
+            OvertoneComponent overtone(ConfigKeys::OscillatorPanel, processor.getParameterRegistry());
+
+            // First pass establishes tuningPanel's own height at a value too short for
+            // TuningComponent's fixed 60px (getFixedWidth() is one pass behind by design -- see
+            // TuningPanelComponent.h's own doc comment -- so this needs two resize passes at the
+            // same short height for the width claim to have caught up).
+            overtone.setBounds(0, 0, 1200, 80);
+            overtone.setBounds(0, 0, 1201, 80);   // trivially different size to force a second real pass
+
+            TuningPanelComponent* tuningPanel = nullptr;
+            HarmonicEditor* harmonicEditor = nullptr;
+            for (auto* child : overtone.getChildren())
+            {
+                if (auto* asTuningPanel = dynamic_cast<TuningPanelComponent*>(child))
+                    tuningPanel = asTuningPanel;
+                else if (auto* asHarmonicEditor = dynamic_cast<HarmonicEditor*>(child))
+                    harmonicEditor = asHarmonicEditor;
+            }
+
+            expect(tuningPanel != nullptr, "tuningPanel not found among OvertoneComponent's children");
+            expect(harmonicEditor != nullptr, "harmonicEditor not found among OvertoneComponent's children");
+
+            if (tuningPanel != nullptr && harmonicEditor != nullptr)
+            {
+                const auto tuningFootprint = tuningPanel->getBoundsInParent();
+                const auto harmonicFootprint = harmonicEditor->getBoundsInParent();
+
+                expect(tuningFootprint.getWidth() < 200, "tuningPanel's own row claim must have shrunk below its authored 200px");
+                expectEquals(harmonicFootprint.getX(), tuningFootprint.getRight(),
+                             "harmonicEditor must start exactly where tuningPanel's shrunk footprint ends -- no dead zone");
+            }
+        }
+    }
+};
+
+static TuningPanelComponentTests tuningPanelComponentTests;

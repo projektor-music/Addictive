@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "TuningPanelComponent.h"
 
+#include <cmath>
+
 //==============================================================================
 
 TuningPanelComponent::TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry)
@@ -26,6 +28,31 @@ TuningPanelComponent::~TuningPanelComponent()
 {
 }
 
+float TuningPanelComponent::currentInternalStep() const
+{
+    // Height only, deliberately -- height is this panel's own flex/cross axis, established
+    // externally (by the outer row) before this is ever called, so it's real information to
+    // react to. Width is exactly what getFixedWidth() is computing below, so checking width
+    // against our own current width would be circular. A height of 0 means this panel hasn't
+    // been given a real size by its parent yet (e.g. the applyFixedSizeFromConfig() call inside
+    // our own constructor, or the first layoutRow() pass querying getFixedWidth() before flexbox
+    // has assigned anything) -- treat that as "no constraint known yet", not as maximal
+    // starvation, otherwise the very first layout pass would wrongly floor the step to 0.5.
+    if (getHeight() <= 0)
+        return 1.0f;
+
+    return selectScaleStep(std::nullopt, tuningComponent->getFixedHeight(), getLocalBounds());
+}
+
+std::optional<int> TuningPanelComponent::getFixedWidth() const
+{
+    const auto configWidth = PanelComponent::getFixedWidth();
+    if (!configWidth.has_value())
+        return configWidth;
+
+    return (int) std::round((float) *configWidth * currentInternalStep());
+}
+
 void TuningPanelComponent::resized()
 {
     auto bounds = getLocalBounds();
@@ -39,7 +66,7 @@ void TuningPanelComponent::resized()
     // stays reserved for the future scale/key-lock component (none left over once starved).
     const auto fixedWidth = tuningComponent->getFixedWidth();
     const auto fixedHeight = tuningComponent->getFixedHeight();
-    const float step = selectScaleStep(fixedWidth, fixedHeight, bounds);
+    const float step = currentInternalStep();
 
     if (step >= 1.0f)
     {
