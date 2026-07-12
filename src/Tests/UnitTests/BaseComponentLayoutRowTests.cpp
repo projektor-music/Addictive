@@ -244,6 +244,56 @@ public:
             expectEquals(footprint.getWidth(), 140);
             expectEquals(footprint.getHeight(), 63, "flex axis footprint still fills the row's full cross extent");
         }
+
+        beginTest("layoutRow(): a starved fixed sibling's flex neighbor absorbs exactly the freed space");
+        {
+            // Sanity-checks the single-fixed-sibling case still behaves once a real flex
+            // neighbor (nonzero remaining width, not squeezed to 0) is in the picture -- the
+            // multi-fixed-sibling test below is what this fix was actually for.
+            TestRowComponent fixedChild(200, std::nullopt);
+            TestRowComponent flexChild(std::nullopt, std::nullopt);
+            const std::vector<BaseComponent*> children { &fixedChild, &flexChild };
+
+            fixedChild.layoutRow(children, { 0, 0, 175, 100 });   // 0.8 * 200 == 160 fits, 0.9 * 200 == 180 doesn't
+            const auto fixedFootprint = fixedChild.getBoundsInParent();
+            const auto flexFootprint = flexChild.getBoundsInParent();
+
+            expectEquals(fixedFootprint.getWidth(), 160, "fixed sibling steps to 0.8 (0.8 * 200 == 160)");
+            expectEquals(flexFootprint.getX(), fixedFootprint.getRight(),
+                         "the flex sibling must start exactly where the shrunk fixed sibling's footprint ends");
+            expectEquals(flexFootprint.getWidth(), 15, "flex sibling absorbs everything the shrunk fixed sibling freed up (175 - 160)");
+        }
+
+        beginTest("layoutRow(): multiple fixed-axis siblings account for each other's claim when starved "
+                   "(regression -- previously each checked its own fit against the whole row alone, so neither "
+                   "shrank to make room for the other, and their combined demand could overflow the row while "
+                   "the flexible siblings between them were squeezed toward zero)");
+        {
+            // Mirrors OvertoneComponent's real row: two fixed-width panels (tuningPanel 200,
+            // outputSectionPanel 150) with two flexible ones between them (harmonicEditor,
+            // waveformDisplayPanel) -- the exact shape that surfaced this bug in the live UI.
+            TestRowComponent tuning(200, std::nullopt);
+            TestRowComponent harmonic(std::nullopt, std::nullopt);
+            TestRowComponent waveform(std::nullopt, std::nullopt);
+            TestRowComponent output(150, std::nullopt);
+            const std::vector<BaseComponent*> children { &tuning, &harmonic, &waveform, &output };
+
+            for (int rowWidth : { 300, 180 })
+            {
+                tuning.layoutRow(children, { 0, 0, rowWidth, 100 });
+                const auto t = tuning.getBoundsInParent();
+                const auto h = harmonic.getBoundsInParent();
+                const auto w = waveform.getBoundsInParent();
+                const auto o = output.getBoundsInParent();
+
+                const juce::String context = " (rowWidth=" + juce::String(rowWidth) + ")";
+                expectEquals(t.getX(), 0, "the row starts at 0" + context);
+                expectEquals(h.getX(), t.getRight(), "harmonic must start exactly where tuning's footprint ends" + context);
+                expectEquals(w.getX(), h.getRight(), "waveform must start exactly where harmonic's footprint ends" + context);
+                expectEquals(o.getX(), w.getRight(), "output must start exactly where waveform's footprint ends" + context);
+                expectEquals(o.getRight(), rowWidth, "the row must exactly fill its bounds, never overflow" + context);
+            }
+        }
     }
 };
 

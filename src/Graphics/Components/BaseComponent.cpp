@@ -60,11 +60,26 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
     juce::FlexBox flexBox;
     flexBox.flexDirection = direction;
 
+    // Every other fixed-main-axis sibling's own unscaled claim, summed once up front, so a child
+    // sharing its row with other fixed-axis siblings shrinks against what's actually left for it
+    // -- not against the whole row alone (a follow-up fix, 2026-07-12: with a single fixed-axis
+    // child per row, checking its own size against the whole `bounds` was equivalent to checking
+    // against its real fair share, since nothing else was competing for the same main-axis space.
+    // Once a second fixed-axis sibling joined the same row, each one kept fitting independently
+    // against the full row width, so neither shrank to make room for the other -- their combined
+    // demand could overflow the row while the flexible siblings between them were squeezed toward
+    // zero. This was flagged as a known limitation, not fixed, when §4.3 was implemented -- see
+    // this file's own git history / docs/plans/2026-07-06_resizes-implementation.md.)
+    int totalFixedMain = 0;
+    for (auto* sibling : children)
+    {
+        const std::optional<int> siblingFixedMain = isRow ? sibling->getFixedWidth() : sibling->getFixedHeight();
+        if (siblingFixedMain.has_value())
+            totalFixedMain += *siblingFixedMain;
+    }
+
     // Starved-fixed-axis downscale steps (resizes plan §4.3), one per child, indices aligned with
-    // `children`/`flexBox.items`. Selected against this row's own `bounds` -- every real call site
-    // today has at most one fixed-axis child per row, so `bounds` itself (rather than bounds minus
-    // other fixed siblings' claims) is the relevant "allotted" rectangle; see this chapter's Status
-    // note for the fuller reasoning. A child with no fixed axis always steps at 1.0.
+    // `children`/`flexBox.items`. A child with no fixed axis always steps at 1.0.
     std::vector<float> steps;
     steps.reserve(children.size());
 
@@ -77,7 +92,24 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
         const std::optional<int> fixedMain  = isRow ? fixedWidth  : fixedHeight;
         const std::optional<int> fixedCross = isRow ? fixedHeight : fixedWidth;
 
-        const float step = selectScaleStep(fixedWidth, fixedHeight, bounds);
+        // This child's own fair-share ceiling: the row's main-axis space minus every *other*
+        // fixed-main sibling's own unscaled claim (this child's own claim is excluded from the
+        // subtraction, so a lone fixed child in an otherwise-flexible row sees the same `bounds`
+        // it always has -- existing single-fixed-sibling behavior is unchanged). The cross axis
+        // isn't shared the same way (every child gets its own independent cross-axis slot via
+        // stretch or its own fixed value), so it's left as `bounds` unmodified.
+        juce::Rectangle<int> allotted = bounds;
+        if (fixedMain.has_value())
+        {
+            const int otherFixedMain = totalFixedMain - *fixedMain;
+            const int mainAllowance = juce::jmax(0, (isRow ? bounds.getWidth() : bounds.getHeight()) - otherFixedMain);
+            if (isRow)
+                allotted.setWidth(mainAllowance);
+            else
+                allotted.setHeight(mainAllowance);
+        }
+
+        const float step = selectScaleStep(fixedWidth, fixedHeight, allotted);
         steps.push_back(step);
 
         if (fixedMain.has_value())
