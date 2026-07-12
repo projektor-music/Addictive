@@ -10,8 +10,16 @@
 #include "PluginEditor.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Core/Managers/UserSettingsManager.h"
 
 //==============================================================================
+
+juce::File AddictiveAudioProcessorEditor::getSettingsFile()
+{
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+        .getChildFile("Addictive")
+        .getChildFile("settings.json");
+}
 
 AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProcessor& p)
     : AudioProcessorEditor(&p), audioProcessor(p)
@@ -21,6 +29,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     ColorManager::getInstance().loadFromString(
         juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
+
+    UserSettingsManager::getInstance().load(getSettingsFile());
 
     mainPanel = std::make_unique<PanelComponent>(ConfigKeys::MainPanel);
 
@@ -74,7 +84,14 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             matrixPanel.get()->setVisible(true);
         };
 
-    setSize(Constants::width, Constants::height);
+    // A programmatic setSize() bypasses the resize constrainer set up below (only user drags are
+    // constrained), so a hand-edited/corrupted settings.json, or a size saved on a larger
+    // monitor, could otherwise open the editor outside these limits -- clamp explicitly.
+    auto& userSettings = UserSettingsManager::getInstance();
+    const int restoredWidth = juce::jlimit(Constants::minWidth, Constants::maxWidth, userSettings.getEditorWidth());
+    const int restoredHeight = juce::jlimit(Constants::minHeight, Constants::maxHeight, userSettings.getEditorHeight());
+
+    setSize(restoredWidth, restoredHeight);
     setResizable(true, true);
     setResizeLimits(Constants::minWidth, Constants::minHeight, Constants::maxWidth, Constants::maxHeight);
 
@@ -149,4 +166,13 @@ void AddictiveAudioProcessorEditor::resized()
     testGenerator->setBounds(5, 25, generatePanel.get()->getBounds().getWidth() - 100, generatePanel.get()->getBounds().getHeight() - 150);
 
     modulatorPanel->setBounds(0, modulatorBoundryY + 2, bounds.getWidth(), (bounds.getHeight() * (1 - modulatorDividerPercentage)) - 2);
+
+    // JUCE has no clean "resize gesture ended" callback, so this saves on every resized() call --
+    // including continuously during a live drag. Deliberate: settings.json is tiny, and correctness
+    // (never losing the latest size on a crash/host-kill mid-drag) was judged worth the repeated
+    // small writes. Revisit with a debounce if this turns out to be a real cost.
+    auto& userSettings = UserSettingsManager::getInstance();
+    userSettings.setEditorWidth(getWidth());
+    userSettings.setEditorHeight(getHeight());
+    userSettings.save(getSettingsFile());
 }

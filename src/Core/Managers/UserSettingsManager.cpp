@@ -28,6 +28,26 @@ void UserSettingsManager::setOversamplingFactor(int value)
     oversamplingFactor = value;
 }
 
+int UserSettingsManager::getEditorWidth() const
+{
+    return editorWidth;
+}
+
+void UserSettingsManager::setEditorWidth(int value)
+{
+    editorWidth = value;
+}
+
+int UserSettingsManager::getEditorHeight() const
+{
+    return editorHeight;
+}
+
+void UserSettingsManager::setEditorHeight(int value)
+{
+    editorHeight = value;
+}
+
 bool UserSettingsManager::load(const juce::File& file)
 {
     auto data = JsonFileLoader::loadObject(file);
@@ -40,14 +60,22 @@ bool UserSettingsManager::load(const juce::File& file)
     }
 
     oversamplingFactor = static_cast<int>(data->getProperty("oversamplingFactor", oversamplingFactor));
+    editorWidth = static_cast<int>(data->getProperty("editorWidth", editorWidth));
+    editorHeight = static_cast<int>(data->getProperty("editorHeight", editorHeight));
 
     return true;
 }
 
 bool UserSettingsManager::save(const juce::File& file) const
 {
+    // A fresh install has no settings folder yet -- create it rather than requiring every caller
+    // to know that. No-op (and harmless) if the folder already exists.
+    file.getParentDirectory().createDirectory();
+
     auto* obj = new juce::DynamicObject();
     obj->setProperty("oversamplingFactor", oversamplingFactor);
+    obj->setProperty("editorWidth", editorWidth);
+    obj->setProperty("editorHeight", editorHeight);
 
     return file.replaceWithText(juce::JSON::toString(juce::var(obj)));
 }

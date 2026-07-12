@@ -10,6 +10,8 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Util/Constants.h"
+
 //==============================================================================
 /*
     Single owning manager for user-scoped preferences (matching ColorManager/FontManager/
@@ -22,10 +24,11 @@
     to the user, not something a preset should carry (a sound can be deliberately authored around
     a specific oversampling setting, but the setting itself lives here).
 
-    One getter/setter pair per preference field (oversamplingFactor today), not a single bulk
-    struct -- matching ColorManager::get(Type)/set(Type)'s per-key shape, since preferences are
-    expected to grow and a uniform per-field design scales the same way regardless of how many
-    eventually exist. Add a new field here alongside its own getter/setter as preferences grow.
+    One getter/setter pair per preference field (oversamplingFactor, editorWidth, editorHeight
+    today), not a single bulk struct -- matching ColorManager::get(Type)/set(Type)'s per-key
+    shape, since preferences are expected to grow and a uniform per-field design scales the same
+    way regardless of how many eventually exist. Add a new field here alongside its own
+    getter/setter as preferences grow.
 */
 class UserSettingsManager
 {
@@ -38,6 +41,14 @@ public:
     int getOversamplingFactor() const;
     void setOversamplingFactor(int value);
 
+    // Defaults to the 1300x700 reference size -- restoring a persisted size is this field's own
+    // job (see PluginEditor's constructor), not this Manager's; a fresh install with no saved
+    // settings file should still open at the documented default.
+    int getEditorWidth() const;
+    void setEditorWidth(int value);
+    int getEditorHeight() const;
+    void setEditorHeight(int value);
+
     // Missing or unparseable files are not an error: settings simply stay at their current
     // values, matching a fresh install that hasn't saved any preferences yet.
     bool load(const juce::File& file);
@@ -47,4 +58,6 @@ private:
     UserSettingsManager() = default;
 
     int oversamplingFactor = 1;
+    int editorWidth = Constants::width;
+    int editorHeight = Constants::height;
 };

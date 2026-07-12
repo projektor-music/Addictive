@@ -60,6 +60,10 @@ private:
 
     std::unique_ptr<OvertoneComponent>  testGenerator;
 
+    // Shared by the constructor's initial load() and resized()'s save() so both agree on where
+    // user-scoped settings (editor window size, oversampling factor) live on disk.
+    static juce::File getSettingsFile();
+
     void initialize();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)

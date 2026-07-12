@@ -38,6 +38,36 @@ public:
             UserSettingsManager::getInstance().load(resetFile);
             resetFile.deleteFile();
         }
+
+        beginTest("save() then load() round-trips every field, including editor size");
+        {
+            const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                                   .getChildFile("UserSettingsManagerTests_roundtrip.json");
+            file.deleteFile();
+
+            auto& manager = UserSettingsManager::getInstance();
+            manager.setOversamplingFactor(8);
+            manager.setEditorWidth(1600);
+            manager.setEditorHeight(900);
+
+            expect(manager.save(file), "save() should report success");
+
+            manager.setOversamplingFactor(1);
+            manager.setEditorWidth(1300);
+            manager.setEditorHeight(700);
+
+            expect(manager.load(file), "load() should report success for the file just saved");
+            expectEquals(manager.getOversamplingFactor(), 8);
+            expectEquals(manager.getEditorWidth(), 1600);
+            expectEquals(manager.getEditorHeight(), 900);
+
+            file.deleteFile();
+
+            // Restore the defaults so this singleton's state doesn't leak into later tests.
+            manager.setOversamplingFactor(1);
+            manager.setEditorWidth(1300);
+            manager.setEditorHeight(700);
+        }
     }
 };
 

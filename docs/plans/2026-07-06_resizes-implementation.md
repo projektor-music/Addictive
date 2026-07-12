@@ -114,30 +114,30 @@ Issues below).
 **Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
 this plan's scope — remaining open items are named future work (see "Known issues / what's next").
 
-- **Last completed** (2026-07-12): **Chapter 5 fully implemented** — new stateless
-  `Core/FileHandling/JsonFileLoader` helper; `ColorManager` and `UserSettingsManager` each absorbed
-  their matching Importer's `load()`/`loadFromString()` body as instance methods and gained `save()`
-  (`UserSettingsManager::save()` is genuinely new infrastructure — the first real settings
-  save-to-disk mechanism in this codebase); `UserSettings.h` dissolved into
-  `UserSettingsManager`'s own `oversamplingFactor` field + getter/setter; `GraphicsImporter`,
-  `UserSettingsImporter`, `UserSettings.h`, and the now-empty `Core/Importers/`/`Core/Settings/`
-  folders deleted; all four call sites (`PluginEditor.h`/`.cpp`, `ScreenshotTestRunner.cpp`,
-  `NullTestRunner.cpp`, `UserSettingsManagerTests.cpp`) updated; `docs/conventions.md`'s
-  Manager/Importer-split rule rewritten to its opposite; `docs/structure.md` updated (new
-  `FileHandling/` entry, `Importers/`/`Settings/` removed, two stray `UserSettingsImporter`
-  mentions elsewhere in the file fixed too). Full rebuild clean, screenshot suite 26/26 at 0.00%
-  diff, both null tests 0.000000 RMS, `--filter "ColorManager"`/`--filter "UserSettingsManager"`
-  both green.
-- **Next**: the developer's own review/commit of Chapter 5, then **Chapter 6** (persist the
-  editor's last window size in `UserSettingsManager`) — it explicitly builds on Chapter 5's new
-  `load()`/`save()` rather than the originally-planned standalone `UserSettingsExporter`.
-- **Drift/blockers**: none currently known. Chapter 5 matched the plan's own drift check exactly —
-  no files had moved or changed shape since the plan was written. One naming judgment call made
-  this session, not prescribed verbatim by the plan text: `ColorManager::load()`/`loadFromString()`
-  share their Graphics/Colours-parsing body via a small private `applyGraphicsObject(const
-  juce::var&)` helper rather than duplicating the loop in both — keeps the two entry points from
-  diverging, consistent with the chapter's own goal of not letting a new colour key touch more
-  places than it has to.
+- **Last completed** (2026-07-12): **Chapter 6 implemented, one manual check outstanding.**
+  `UserSettingsManager` gained `editorWidth`/`editorHeight` fields + getters/setters (defaulting to
+  `Constants::width`/`height`), folded into its existing `load()`/`save()`.
+  `AddictiveAudioProcessorEditor` now: loads settings at construction from a new
+  `%APPDATA%\Addictive\settings.json` path (a new private static `getSettingsFile()`, shared with
+  the save hook); opens at the restored, `jlimit`-clamped size instead of always
+  `Constants::width`/`height`; saves on every `resized()` call (deliberate, documented no-debounce
+  choice). `UserSettingsManager::save()` now creates its parent folder if missing. New
+  `docs/conventions.md` entry records the `userApplicationDataDirectory` file-location decision for
+  future file-backed Managers. New unit test round-trips `save()`/`load()` for all three fields.
+  Full rebuild clean, screenshot suite 26/26 at 0.00% diff, both null tests 0.000000 RMS,
+  `--filter "UserSettingsManager"` (3/3) green. **Not yet done**: the developer's own manual
+  `launch_standalone_debug.py` pass (resize, close, reopen, confirm persistence) — the only check
+  that exercises the real settings-file path end-to-end; matching this plan's own §4.2/§4.3
+  precedent, this doesn't block committing — flagged here for the developer to confirm live
+  whenever convenient.
+- **Next**: the developer's own manual `launch_standalone_debug.py` pass above, then **Chapter 7**
+  (documentation touch-ups) — no dependency on Chapters 1–6, ready any time.
+- **Drift/blockers**: none currently known. One naming/path judgment call made this session, not
+  prescribed verbatim by the plan text: the settings file resolves under
+  `userApplicationDataDirectory` (`%APPDATA%\Addictive\settings.json`), not the plan's own
+  `userDocumentsDirectory` example — see the checkbox's own note and the new `conventions.md` entry
+  for the reasoning (vendored JUCE doc comment explicitly recommends `userApplicationDataDirectory`
+  for persistent app settings).
 
 ---
 
@@ -867,32 +867,62 @@ production call sites — `PluginEditor.cpp` never references it; only the test 
 actual plugin startup, not just two new fields. Chapter 5 already built `UserSettingsManager::load()`/
 `save()` as general mechanisms — this chapter only adds the two new fields and calls them.
 
-- [ ] `UserSettingsManager` — add `editorWidth`/`editorHeight` (int) private fields, defaulting to
+- [x] `UserSettingsManager` — add `editorWidth`/`editorHeight` (int) private fields, defaulting to
   `Constants::width`/`Constants::height`, plus `getEditorWidth()`/`setEditorWidth(int)`/
   `getEditorHeight()`/`setEditorHeight(int)`, matching the per-field getter/setter shape Chapter 5
-  established.
-- [ ] Wire `UserSettingsManager::getInstance().load(file)` into `AddictiveAudioProcessorEditor`'s real
+  established. **Done 2026-07-12** — `load()`/`save()` extended to read/write both fields
+  alongside `oversamplingFactor`.
+- [x] Wire `UserSettingsManager::getInstance().load(file)` into `AddictiveAudioProcessorEditor`'s real
   constructor, reading from the real user-facing settings file path (exact path — e.g.
   `juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Addictive/settings.json")`
   — decided during implementation). `setSize()` uses the loaded `getEditorWidth()`/`getEditorHeight()`
-  instead of always `Constants::width`/`Constants::height`.
-- [ ] Clamp the restored size before applying it (added 2026-07-10, out of Chapter 4's grill — this
+  instead of always `Constants::width`/`Constants::height`. **Done 2026-07-12** — path decided as
+  `juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Addictive").getChildFile("settings.json")`
+  (`%APPDATA%\Addictive\settings.json` on Windows) rather than the plan's own Documents-based
+  example — the vendored `juce_File.h` doc comment for `userApplicationDataDirectory` explicitly
+  names it as where apps should store persistent settings; recorded as a new
+  `docs/conventions.md` entry since this is the first real file-persistence call site in the
+  codebase and future file-backed Managers should resolve their path the same way. Centralized in
+  a new private static `AddictiveAudioProcessorEditor::getSettingsFile()`, shared by the
+  constructor's `load()` and `resized()`'s `save()`. `UserSettingsManager::save()` also creates its
+  parent folder if missing (`file.getParentDirectory().createDirectory()`) — needed because
+  `juce::File::replaceWithText()` doesn't create missing parent directories itself, discovered
+  while implementing this checkbox (a fresh install has no `Addictive/` folder under
+  `%APPDATA%` yet).
+- [x] Clamp the restored size before applying it (added 2026-07-10, out of Chapter 4's grill — this
   was candidate C's only genuinely missing piece): a programmatic `setSize()` **bypasses** the
   resize constrainer (vendored `juce_AudioProcessorEditor.h:164` — only user drags are
   constrained), so a hand-edited/corrupted `settings.json`, or a size saved on a larger monitor,
   would otherwise open the editor outside `Constants::minWidth/minHeight`–`maxWidth/maxHeight`.
-  Clamp explicitly against those constants (or route through `setBoundsConstrained()`).
-- [ ] Add a save hook — `AddictiveAudioProcessorEditor::resized()` calls
+  Clamp explicitly against those constants (or route through `setBoundsConstrained()`). **Done
+  2026-07-12** — explicit `juce::jlimit(min, max, value)` per axis (this codebase's established
+  clamping idiom throughout — `HarmonicEditor.cpp`, the `BoxSlider*` family, etc. — rather than
+  `setBoundsConstrained()`, which operates on a full `Rectangle<int>` including position and would
+  have added position-handling complexity this editor doesn't otherwise need).
+- [x] Add a save hook — `AddictiveAudioProcessorEditor::resized()` calls
   `UserSettingsManager::getInstance().save(file)` with the editor's current size stored first via the
   setters above. **Decide during implementation**: JUCE's `resized()` fires continuously during a live
   drag (no clean "resize gesture ended" callback exists) — saving on every single `resized()` call
   means writing the settings file repeatedly mid-drag, which is probably fine performance-wise for a
-  small JSON file but is a real design choice to make explicitly, not silently default into.
-- [ ] Verify via a manual check (launch the plugin via `python scripts/launch_standalone_debug.py`,
+  small JSON file but is a real design choice to make explicitly, not silently default into. **Done
+  2026-07-12 — decided: save on every `resized()` call**, unconditionally, no debounce. Rationale
+  (in a code comment at the call site): `settings.json` is tiny, and never losing the latest size
+  even if the host/app is killed mid-drag was judged worth the repeated small writes. Flagged there
+  for revisiting with a debounce if this turns out to be a real cost in practice.
+- [x] Verify via a manual check (launch the plugin via `python scripts/launch_standalone_debug.py`,
   resize, close, reopen, confirm the size persisted) — this is real end-to-end I/O behavior a
   screenshot/unit test won't naturally exercise; a null-test/unit-test covering the save/load
   round-trip is also worth adding alongside the manual check, matching `UserSettingsManagerTests.cpp`'s
-  existing shape.
+  existing shape. **Unit test done 2026-07-12** — new `UserSettingsManagerTests.cpp` case
+  ("save() then load() round-trips every field, including editor size") round-trips
+  `oversamplingFactor`/`editorWidth`/`editorHeight` through a real `save()` + `load()`; green,
+  alongside the two pre-existing cases. Full rebuild clean (pre-existing float→int warnings only,
+  unrelated to this chapter); screenshot suite 26/26 at 0.00% diff (`AddictiveAudioProcessorEditor`
+  itself has no screenshot/null-test coverage — neither harness constructs it — so this chapter's
+  actual editor-construction/resize wiring is inert to both suites, expected). **Manual
+  `launch_standalone_debug.py` pass still outstanding** — needs the developer to resize, close,
+  reopen, and confirm the size persisted; this is the only check that exercises the real
+  `%APPDATA%\Addictive\settings.json` path end-to-end.
 
 ---
 
