@@ -111,33 +111,32 @@ Issues below).
 
 ## Status
 
-**Fully grilled (twice), ready for implementation.** Nothing below is an open design question within
-this plan's scope — remaining open items are named future work (see "Known issues / what's next").
+**All implementation chapters (1–7) complete as of 2026-07-12.** Chapter 8 is a research pass with
+no checkboxes of its own. Nothing below is an open design question within this plan's scope —
+remaining open items are named future work (see "Known issues / what's next"), plus one outstanding
+manual check on Chapter 6 (see below).
 
-- **Last completed** (2026-07-12): **Chapter 6 implemented, one manual check outstanding.**
-  `UserSettingsManager` gained `editorWidth`/`editorHeight` fields + getters/setters (defaulting to
-  `Constants::width`/`height`), folded into its existing `load()`/`save()`.
-  `AddictiveAudioProcessorEditor` now: loads settings at construction from a new
-  `%APPDATA%\Addictive\settings.json` path (a new private static `getSettingsFile()`, shared with
-  the save hook); opens at the restored, `jlimit`-clamped size instead of always
-  `Constants::width`/`height`; saves on every `resized()` call (deliberate, documented no-debounce
-  choice). `UserSettingsManager::save()` now creates its parent folder if missing. New
-  `docs/conventions.md` entry records the `userApplicationDataDirectory` file-location decision for
-  future file-backed Managers. New unit test round-trips `save()`/`load()` for all three fields.
-  Full rebuild clean, screenshot suite 26/26 at 0.00% diff, both null tests 0.000000 RMS,
-  `--filter "UserSettingsManager"` (3/3) green. **Not yet done**: the developer's own manual
-  `launch_standalone_debug.py` pass (resize, close, reopen, confirm persistence) — the only check
-  that exercises the real settings-file path end-to-end; matching this plan's own §4.2/§4.3
-  precedent, this doesn't block committing — flagged here for the developer to confirm live
-  whenever convenient.
-- **Next**: the developer's own manual `launch_standalone_debug.py` pass above, then **Chapter 7**
-  (documentation touch-ups) — no dependency on Chapters 1–6, ready any time.
-- **Drift/blockers**: none currently known. One naming/path judgment call made this session, not
-  prescribed verbatim by the plan text: the settings file resolves under
-  `userApplicationDataDirectory` (`%APPDATA%\Addictive\settings.json`), not the plan's own
-  `userDocumentsDirectory` example — see the checkbox's own note and the new `conventions.md` entry
-  for the reasoning (vendored JUCE doc comment explicitly recommends `userApplicationDataDirectory`
-  for persistent app settings).
+- **Last completed** (2026-07-12): **Chapter 7 (documentation touch-ups) fully implemented** — all
+  three checkboxes done. Two new watch-item bullets appended to
+  `docs/overviews/2026-07-04_future-architecture-snapshot.md` §5 (per-child `layoutRow()`
+  weighting; `PanelConfig`'s accumulating per-instance-optional fields), each with a provenance
+  note since they came from this plan's later grilling rather than the 2026-07-04 session §5 is
+  titled after. The third checkbox (`docs/conventions.md`'s `layoutRow()` entry referencing its
+  first production consumer) turned out to already be satisfied — §4.2's own "Docs" checkbox
+  (2026-07-10) had already added that "First production consumer" bullet as part of its own
+  per-axis-model rewrite; verified current and accurate, no edit needed.
+- **Chapter 6 status** (2026-07-12, implemented and committed — see that chapter's own checkboxes):
+  one manual check remains outstanding — the developer's own `launch_standalone_debug.py` pass
+  (resize, close, reopen, confirm the size persisted via the real
+  `%APPDATA%\Addictive\settings.json` path). Matching this plan's own §4.2/§4.3 precedent, this
+  didn't block committing Chapter 6's code; still worth confirming live whenever convenient.
+- **Next**: this was the last chapter with unchecked boxes — every chapter 1–7 is now fully
+  checked. Remaining work is entirely in "Known issues / what's next" (future plans) plus the
+  Chapter 6 manual check above. Developer review of Chapter 7's doc-only diff, then this plan is
+  ready to be marked closed (per `CLAUDE.md`'s plan-lifecycle rules, the developer moves a finished
+  plan out of `docs/plans/` manually once its Known Issues have been used to help shape whatever
+  comes next).
+- **Drift/blockers**: none currently known.
 
 ---
 
@@ -932,17 +931,24 @@ Small, low-risk doc edits that fall out of the decisions above — grouped into 
 since none of them depend on Chapters 1–6 landing first, and none warrant their own commit-sized
 chapter individually.
 
-- [ ] `docs/overviews/2026-07-04_future-architecture-snapshot.md` — add one line recording per-child
+- [x] `docs/overviews/2026-07-04_future-architecture-snapshot.md` — add one line recording per-child
   `layoutRow()` weighting as a future option, per the developer's explicit request that this live in
-  a longer-term document rather than this plan's own Known Issues section.
-- [ ] `docs/overviews/2026-07-04_future-architecture-snapshot.md` — also record the accumulating
+  a longer-term document rather than this plan's own Known Issues section. **Done 2026-07-12.**
+- [x] `docs/overviews/2026-07-04_future-architecture-snapshot.md` — also record the accumulating
   per-instance-optional `PanelConfig` field pattern (§8.3: `fixedWidth`/`fixedHeight` apply to 1 of 7
   panel instances; `floating`, `minimizeToBottom`, and the modulation-arc overlay's "questionable
   fit" `resizable` are heading the same way) as a watch-item, per the developer's annotation asking
-  for it in a longer-term document.
-- [ ] `docs/conventions.md` — once Chapters 1–3 land, update `layoutRow()`'s entry (written during
+  for it in a longer-term document. **Done 2026-07-12** — both new bullets appended to the end of
+  §5, with a short provenance note distinguishing them from that section's original 2026-07-04
+  grilling session (§5's own title names that session specifically) since the developer asked for
+  these two to live here despite coming from this plan's later grilling instead.
+- [x] `docs/conventions.md` — once Chapters 1–3 land, update `layoutRow()`'s entry (written during
   the just-closed plan entirely in the abstract, proven only against synthetic test children) to
-  reference its first real production consumer.
+  reference its first real production consumer. **Already done** — this fell out of §4.2's own
+  "Docs" checkbox (2026-07-10), which rewrote the whole `layoutRow()` entry onto the per-axis model
+  and already added a "First production consumer: `OvertoneComponent`'s `[tuningPanel,
+  harmonicEditor]` row" bullet in the same pass. Verified current and accurate — no further edit
+  needed.
 
 ---
 

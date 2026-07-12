@@ -1577,3 +1577,25 @@ the two items from that same session that already had a decision made are implem
   paradigm eventually needs a fourth top-level category (see the tentative `Graphics/Patcher/` in
   §4's tree, itself just a guess). Left open rather than answered: the patcher sits far down the dev
   priority stack and no design work has happened on it yet.
+
+**Two further watch-items below, added 2026-07-09/12 out of the `resizes` implementation plan's own
+grilling (`docs/plans/2026-07-06_resizes-implementation.md`, Chapter 7) rather than the 2026-07-04
+session this section is titled after — the developer asked for both to live here, as future-facing
+items, rather than in that plan's own (session-scoped) Known Issues section:**
+
+- **`layoutRow()` has no per-child weighting — every resizable sibling gets an even split.**
+  Confirmed unnecessary for the resizes plan's own real row (`OvertoneComponent`'s
+  `TuningPanelComponent` + `HarmonicEditor` — only one resizable sibling today, nothing to split
+  unevenly), but relevant the moment a second resizable sibling joins that row — concretely, once
+  the currently-commented-out waveform viewer is built alongside `HarmonicEditor`. A proportional
+  per-child weight (`layoutRow()` accepting an optional weight per child, defaulting to an even
+  split) is the natural shape once that's needed — not designed yet.
+- **`PanelConfig` is accumulating per-instance-optional fields that most panel instances don't
+  use.** The resizes plan's `fixedWidth`/`fixedHeight` optional fields apply to 1 of the 7 panel
+  instances that exist after that plan lands; the other 6 pass `std::nullopt`. Consistent with
+  existing precedent (`resizable` itself already ships on every config, and configs deliberately
+  accept per-config duplication over a shared base per `docs/conventions.md`), but `floating`,
+  `minimizeDirection`, and the modulation-arc overlay's own already-flagged "questionable fit"
+  `resizable` field (§1.8 above) are all heading toward the same shape. Worth watching for whether
+  `PanelConfig` eventually wants a different pattern (e.g. a small variant/behavior-bundle type)
+  rather than an ever-growing flat field list — not blocking anything today.
