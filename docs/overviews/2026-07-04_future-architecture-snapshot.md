@@ -1584,18 +1584,26 @@ session this section is titled after — the developer asked for both to live he
 items, rather than in that plan's own (session-scoped) Known Issues section:**
 
 - **`layoutRow()` has no per-child weighting — every resizable sibling gets an even split.**
-  Confirmed unnecessary for the resizes plan's own real row (`OvertoneComponent`'s
-  `TuningPanelComponent` + `HarmonicEditor` — only one resizable sibling today, nothing to split
-  unevenly), but relevant the moment a second resizable sibling joins that row — concretely, once
-  the currently-commented-out waveform viewer is built alongside `HarmonicEditor`. A proportional
-  per-child weight (`layoutRow()` accepting an optional weight per child, defaulting to an even
-  split) is the natural shape once that's needed — not designed yet.
+  Confirmed unnecessary for the resizes plan's own real row when this was first written
+  (`OvertoneComponent`'s `TuningPanelComponent` + `HarmonicEditor` — only one resizable sibling,
+  nothing to split unevenly), but the row now (as of a 2026-07-12 follow-up exercising the resize
+  system's own behavior) has a *second* resizable sibling: `waveformDisplayPanel`, an outline-only
+  dummy placeholder standing in for the eventual real waveform viewer, sitting between
+  `TuningPanelComponent` and a new fixed-width dummy `outputSectionPanel`. Both dummies are
+  explicitly throwaway visual scaffolding (transparent background, outline-only, no real content)
+  — not the real future widgets — but the even-split behavior they exercise is real: today
+  `HarmonicEditor` and `waveformDisplayPanel` split whatever's left 50/50, which is almost
+  certainly wrong once a real waveform viewer replaces the dummy (it very likely wants a smaller,
+  fixed-ish share next to the much larger harmonic editor grid). A proportional per-child weight
+  (`layoutRow()` accepting an optional weight per child, defaulting to an even split) is the
+  natural shape once that's needed — not designed yet, but no longer purely hypothetical.
 - **`PanelConfig` is accumulating per-instance-optional fields that most panel instances don't
-  use.** The resizes plan's `fixedWidth`/`fixedHeight` optional fields apply to 1 of the 7 panel
-  instances that exist after that plan lands; the other 6 pass `std::nullopt`. Consistent with
-  existing precedent (`resizable` itself already ships on every config, and configs deliberately
-  accept per-config duplication over a shared base per `docs/conventions.md`), but `floating`,
-  `minimizeDirection`, and the modulation-arc overlay's own already-flagged "questionable fit"
-  `resizable` field (§1.8 above) are all heading toward the same shape. Worth watching for whether
+  use.** The resizes plan's `fixedWidth`/`fixedHeight` optional fields apply to 2 of the panel
+  instances that exist today (`TuningPanel`, and the new dummy `OutputSectionPanel` mentioned
+  above); most others still pass `std::nullopt`. Consistent with existing precedent (`resizable`
+  itself already ships on every config, and configs deliberately accept per-config duplication
+  over a shared base per `docs/conventions.md`), but `floating`, `minimizeDirection`, and the
+  modulation-arc overlay's own already-flagged "questionable fit" `resizable` field (§1.8 above)
+  are all heading toward the same shape. Worth watching for whether
   `PanelConfig` eventually wants a different pattern (e.g. a small variant/behavior-bundle type)
   rather than an ever-growing flat field list — not blocking anything today.

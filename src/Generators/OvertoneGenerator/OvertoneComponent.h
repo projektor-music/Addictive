@@ -48,5 +48,13 @@ private:
     std::unique_ptr<HarmonicEditor> harmonicEditor;
     std::unique_ptr<TuningPanelComponent> tuningPanel;
 
+    // Dummy placeholders exercising layoutRow() with a mix of fixed/flex row members beyond the
+    // tuning/harmonic-editor pair -- outline-only, no real content yet (resizes plan test,
+    // 2026-07-12). Stand in for the waveform viewer (resizable) and output section (fixed-width)
+    // this row's own fraction-math predecessor had reserved space for before the resizes plan
+    // (see the removed OvertoneLayout::waveformWidthFraction field).
+    std::unique_ptr<PanelComponent> waveformDisplayPanel;
+    std::unique_ptr<PanelComponent> outputSectionPanel;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OvertoneComponent)
 };

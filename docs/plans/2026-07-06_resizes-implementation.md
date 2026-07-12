@@ -116,26 +116,52 @@ no checkboxes of its own. Nothing below is an open design question within this p
 remaining open items are named future work (see "Known issues / what's next"), plus one outstanding
 manual check on Chapter 6 (see below).
 
-- **Last completed** (2026-07-12): **Chapter 7 (documentation touch-ups) fully implemented** — all
-  three checkboxes done. Two new watch-item bullets appended to
-  `docs/overviews/2026-07-04_future-architecture-snapshot.md` §5 (per-child `layoutRow()`
-  weighting; `PanelConfig`'s accumulating per-instance-optional fields), each with a provenance
-  note since they came from this plan's later grilling rather than the 2026-07-04 session §5 is
-  titled after. The third checkbox (`docs/conventions.md`'s `layoutRow()` entry referencing its
-  first production consumer) turned out to already be satisfied — §4.2's own "Docs" checkbox
-  (2026-07-10) had already added that "First production consumer" bullet as part of its own
-  per-axis-model rewrite; verified current and accurate, no edit needed.
-- **Chapter 6 status** (2026-07-12, implemented and committed — see that chapter's own checkboxes):
-  one manual check remains outstanding — the developer's own `launch_standalone_debug.py` pass
-  (resize, close, reopen, confirm the size persisted via the real
-  `%APPDATA%\Addictive\settings.json` path). Matching this plan's own §4.2/§4.3 precedent, this
-  didn't block committing Chapter 6's code; still worth confirming live whenever convenient.
-- **Next**: this was the last chapter with unchecked boxes — every chapter 1–7 is now fully
-  checked. Remaining work is entirely in "Known issues / what's next" (future plans) plus the
-  Chapter 6 manual check above. Developer review of Chapter 7's doc-only diff, then this plan is
-  ready to be marked closed (per `CLAUDE.md`'s plan-lifecycle rules, the developer moves a finished
-  plan out of `docs/plans/` manually once its Known Issues have been used to help shape whatever
-  comes next).
+- **All 7 chapters' checkboxes complete since 2026-07-12** (see the earlier bullet this replaces,
+  now folded in below). One manual check on Chapter 6 remains outstanding — the developer's own
+  `launch_standalone_debug.py` pass confirming a resized-then-reopened editor restores its saved
+  size via `%APPDATA%\Addictive\settings.json`. Not blocking, matching this plan's own §4.2/§4.3
+  precedent.
+- **Post-completion follow-up (2026-07-12, same day, driven by the developer manually exercising
+  the finished mechanism live rather than a new plan chapter):** three real bugs found and fixed
+  in quick succession, each caught by actually running the standalone build, not just by
+  automated tests:
+  1. **Multiple fixed-axis siblings sharing one row didn't account for each other's claim** —
+     flagged as a known limitation when §4.3 shipped ("revisit if a future row ever has more than
+     one fixed-axis child"), and hit for real the moment a second fixed-width sibling
+     (`outputSectionPanel`, added as dummy test scaffolding alongside `waveformDisplayPanel` — see
+     below) joined `tuningPanel` in `OvertoneComponent`'s row. Fixed by having each fixed child's
+     `selectScaleStep()` check reduce its allotted rect by every *other* fixed sibling's own claim.
+  2. **`TuningPanelComponent` propagated its own local starvation step outward through
+     `getFixedWidth()`, which then compounded with its own parent's `layoutRow()` applying a
+     *second* step on top of that already-shrunk value** — reported directly by the developer as
+     "shrinks to ~0.2x, not the expected 0.5x floor." Root-caused to two independent transform
+     application points multiplying together. Fixed by **removing the entire local
+     (per-row/per-panel allotted-space) starvation mechanism** (`selectScaleStep()`/
+     `effectiveScaleStep()`, and `layoutRow()`'s multi-sibling accounting from fix #1 above — moot
+     once local checking doesn't exist at all) and keeping only the single, editor-wide
+     `GlobalScaleManager` step introduced along the way (see next bullet), applied at exactly one
+     point per component. `TuningPanelComponent` no longer computes any step of its own; whatever
+     transform its own parent applies to it cascades to `TuningComponent` automatically.
+  3. Along the way, added the **global (editor-wide) downscale step** itself — the developer's own
+     explicit spec: `min(editorWidth/1300, editorHeight/700)`, snapped to the existing
+     `Constants::componentScaleSteps` ladder, applied uniformly to every fixed-axis component
+     regardless of its own local row's space. This was a deliberate simplification/course-correction
+     from this plan's own original §4.3 design (which was purely local/compositional) — the
+     developer confirmed during this follow-up that a single global trigger is what they actually
+     want, at least until individually-locally-resizable elements exist that need their own
+     separate reasoning.
+  Also added, at the developer's own request, two outline-only **dummy placeholder panels**
+  (`waveformDisplayPanel`, `outputSectionPanel`) in `OvertoneComponent`'s row specifically to
+  exercise the resize system with more than the original two row members — this is what surfaced
+  bugs #1 and #2 above; both dummies are explicitly throwaway visual scaffolding, not the real
+  future widgets. Confirmed working live via `launch_standalone_debug.py` (both width and height
+  now correctly crimp every fixed-axis component, no compounding) before this final round of
+  fixes was committed. See `docs/conventions.md`'s "Global (editor-wide) downscale step" and "no
+  local... starvation check anymore" entries, and three `docs/lessons.md` entries dated
+  2026-07-12, for the full record.
+- **Next**: the developer's own manual Chapter 6 check above; otherwise this plan is functionally
+  done, including the follow-up work above. Ready to be marked closed and moved out of
+  `docs/plans/` whenever the developer reviews it (per `CLAUDE.md`'s plan-lifecycle rules).
 - **Drift/blockers**: none currently known.
 
 ---

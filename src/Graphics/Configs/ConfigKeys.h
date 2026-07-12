@@ -100,8 +100,10 @@ namespace ConfigKeys
         MainPanel,                      // The root container panel that hosts everything
         ModulationPanel,                // The bottom modulation panel
         OscillatorPanel,                // The panel for the overtone component
+        OutputSectionPanel,             // Dummy placeholder for the future oscillator output section -- fixed-width, outline-only (resizes plan test)
         TabPanel,                       // The GENERATE/MIX/EFFECT/ASSIGN tab panels
         TuningPanel,                    // The headerless fixed-size panel wrapping TuningComponent + the future scale/key-lock slot
+        WaveformDisplayPanel,           // Dummy placeholder for the future waveform viewer -- fully resizable, outline-only (resizes plan test)
     };
 
     //Shared
@@ -147,6 +149,11 @@ namespace ConfigKeys
         OscillatorPanel_OutlineAccent,                 // The overtone (oscillator) panel's accent color
         OscillatorPanel_Selected,                      // Selected-state color passed down to the oscillator panel's children
         OscillatorPanel_BackgroundHover,               // Hover background color passed down to the oscillator panel's children
+        OutputSectionPanel_Background,                 // Dummy output-section panel fill color (Transparent -- outline-only test placeholder)
+        OutputSectionPanel_OutlineMain,                 // Dummy output-section panel border color
+        OutputSectionPanel_OutlineAccent,               // Dummy output-section panel accent color
+        OutputSectionPanel_Selected,                    // Selected-state color passed down to the dummy output-section panel's children
+        OutputSectionPanel_BackgroundHover,             // Hover background color passed down to the dummy output-section panel's children
         PresetBrowserButtonIcon_Background,          // The preset browser's back/forward/menu icon buttons fill color
         PresetBrowserButtonIcon_Outline,             // The preset browser's back/forward/menu icon buttons outline color
         PresetBrowserButtonIcon_Icon,                // The preset browser's back/forward/menu icon buttons glyph color
@@ -175,6 +182,11 @@ namespace ConfigKeys
         TuningTextLabelDraggable_Outline,             // Shared field outline color for every tuning draggable text label
         TuningTextLabelDraggable_ValueDisplay,        // Shared value-text color for every tuning draggable text label
         TuningTextLabelStatic_Text,                    // Shared descriptor-label text color naming each tuning field
+        WaveformDisplayPanel_Background,                // Dummy waveform-display panel fill color (Transparent -- outline-only test placeholder)
+        WaveformDisplayPanel_OutlineMain,               // Dummy waveform-display panel border color
+        WaveformDisplayPanel_OutlineAccent,             // Dummy waveform-display panel accent color
+        WaveformDisplayPanel_Selected,                  // Selected-state color passed down to the dummy waveform-display panel's children
+        WaveformDisplayPanel_BackgroundHover,           // Hover background color passed down to the dummy waveform-display panel's children
     };
 
     enum TextLabelDraggableType
