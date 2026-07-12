@@ -20,24 +20,19 @@ namespace
         [[nodiscard]] std::optional<int> getFixedWidth() const override { return fixedWidthValue; }
         [[nodiscard]] std::optional<int> getFixedHeight() const override { return fixedHeightValue; }
 
-        // selectScaleStep()/effectiveScaleStep() are protected on BaseComponent -- forward them
-        // publicly so the test body below can call them without needing an instance to derive from.
-        static float callSelectScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
-                                          juce::Rectangle<int> allotted)
-        {
-            return selectScaleStep(fixedWidth, fixedHeight, allotted);
-        }
-
-        static float callEffectiveScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
-                                             juce::Rectangle<int> allotted)
-        {
-            return effectiveScaleStep(fixedWidth, fixedHeight, allotted);
-        }
-
     private:
         std::optional<int> fixedWidthValue;
         std::optional<int> fixedHeightValue;
     };
+
+    // width/1300 == 0.7 exactly, height stays at the 700 reference -- a convenience shared by
+    // every starvation test below, since the global step is now the sole trigger.
+    constexpr int editorWidthForStep0_7 = 910;
+
+    // width/1300 == 0.55 -- between the 0.5 and 0.6 ladder rungs, snaps down to exactly 0.5.
+    // Used instead of editorWidthForStep0_7 wherever a test needs guaranteed-exact pixel
+    // arithmetic (0.5 is an exact IEEE754 float value; 0.7 is not -- see that test's own comment).
+    constexpr int editorWidthForStep0_5 = 715;
 }
 
 class BaseComponentLayoutRowTests  : public juce::UnitTest
@@ -151,107 +146,39 @@ public:
             expectEquals(right.getX(), 350);
         }
 
-        beginTest("selectScaleStep(): fits at 1.0 when the allotted space is generous");
-        {
-            expectEquals(TestRowComponent::callSelectScaleStep(200, 60, { 0, 0, 200, 60 }), 1.0f,
-                         "exact fit still counts as fitting");
-            expectEquals(TestRowComponent::callSelectScaleStep(200, 60, { 0, 0, 1000, 1000 }), 1.0f);
-        }
-
-        beginTest("selectScaleStep(): steps down to the largest ladder rung that fits");
-        {
-            // fixedHeight=60; 0.7 * 60 = 42 <= 45; 0.8 * 60 = 48 > 45.
-            expectEquals(TestRowComponent::callSelectScaleStep(std::nullopt, 60, { 0, 0, 1000, 45 }), 0.7f);
-        }
-
-        beginTest("selectScaleStep(): clamps at the ladder floor when nothing fits");
-        {
-            expectEquals(TestRowComponent::callSelectScaleStep(200, std::nullopt, { 0, 0, 10, 1000 }), 0.5f,
-                         "even the smallest step doesn't fit -- clamp, don't go below the ladder floor");
-        }
-
-        beginTest("selectScaleStep(): a flex axis never constrains the choice");
-        {
-            // Width is flex (nullopt); only the fixed height axis is checked, and it comfortably fits.
-            expectEquals(TestRowComponent::callSelectScaleStep(std::nullopt, 60, { 0, 0, 1, 60 }), 1.0f);
-        }
-
-        beginTest("selectScaleStep(): a component with no fixed axis at all always returns 1.0");
-        {
-            expectEquals(TestRowComponent::callSelectScaleStep(std::nullopt, std::nullopt, { 0, 0, 0, 0 }), 1.0f);
-        }
-
-        beginTest("selectScaleStep(): both axes fixed -- the more constrained axis picks the step");
-        {
-            // Width: 0.9 * 200 = 180 <= 190 fits, 1.0 * 200 = 200 > 190 doesn't.
-            // Height: 60 fits at 1.0 easily (allotted 1000). Width is the binding constraint.
-            expectEquals(TestRowComponent::callSelectScaleStep(200, 60, { 0, 0, 190, 1000 }), 0.9f);
-        }
-
-        beginTest("effectiveScaleStep(): matches selectScaleStep() when the global scale is 1.0 (default)");
-        {
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
-
-            expectEquals(TestRowComponent::callEffectiveScaleStep(200, 60, { 0, 0, 1000, 1000 }), 1.0f);
-            expectEquals(TestRowComponent::callEffectiveScaleStep(std::nullopt, 60, { 0, 0, 1000, 45 }), 0.7f);
-        }
-
-        beginTest("effectiveScaleStep(): the global scale can force a smaller step even when local space is generous");
-        {
-            // width ratio 0.7 (910 / 1300), height ratio 1.0 -- global scale pins at 0.7.
-            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
-
-            // Locally this child fits at 1.0 (allotted is enormous) -- the global scale is the
-            // only thing constraining it.
-            expectEquals(TestRowComponent::callEffectiveScaleStep(200, 60, { 0, 0, 100000, 100000 }), 0.7f);
-
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
-        }
-
-        beginTest("effectiveScaleStep(): the smaller of local and global always wins");
-        {
-            // Global scale pinned at 0.9 (1170 / 1300 width ratio).
-            GlobalScaleManager::getInstance().updateFromEditorSize(1170, Constants::height);
-
-            // Locally starved harder than the global scale (allotted forces 0.7) -- local wins.
-            expectEquals(TestRowComponent::callEffectiveScaleStep(std::nullopt, 60, { 0, 0, 1000, 45 }), 0.7f,
-                         "local starvation is more severe than the global scale -- local step wins");
-
-            // Locally comfortable (fits at 1.0) -- global wins.
-            expectEquals(TestRowComponent::callEffectiveScaleStep(200, 60, { 0, 0, 1000, 1000 }), 0.9f,
-                         "nothing local constrains it -- the global scale wins");
-
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
-        }
-
-        beginTest("effectiveScaleStep(): a component with no fixed axis is never touched by the global scale");
-        {
-            GlobalScaleManager::getInstance().updateFromEditorSize(100, 100);   // global scale floored at 0.5
-
-            expectEquals(TestRowComponent::callEffectiveScaleStep(std::nullopt, std::nullopt, { 0, 0, 0, 0 }), 1.0f,
-                         "nothing fixed to preserve proportion on -- always 1.0 regardless of the global scale");
-
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
-        }
-
-        beginTest("layoutRow(): a fixed child that fits gets no transform");
+        beginTest("layoutRow(): a fixed child fits at the default global step (1.0) -- no transform");
         {
             TestRowComponent left(std::nullopt, std::nullopt);
             TestRowComponent middle(100, 50);
             const std::vector<BaseComponent*> children { &left, &middle };
 
             left.layoutRow(children, { 0, 0, 300, 50 });
-            expect(middle.getTransform().isIdentity(), "fits at step 1.0 -- no scaling applied");
+            expect(middle.getTransform().isIdentity(), "global step is 1.0 by default -- no scaling applied");
         }
 
-        beginTest("layoutRow(): a starved fixed child is scaled down, logical bounds compensated");
+        beginTest("layoutRow(): a fully-flexible child is never touched by the global step");
         {
+            GlobalScaleManager::getInstance().updateFromEditorSize(100, 100);   // global step floored at 0.5
+
+            TestRowComponent onlyChild(std::nullopt, std::nullopt);
+            const std::vector<BaseComponent*> children { &onlyChild };
+
+            onlyChild.layoutRow(children, { 0, 0, 300, 50 });
+
+            expect(onlyChild.getTransform().isIdentity(), "no fixed axis -- never scaled, regardless of the global step");
+            expectEquals(onlyChild.getWidth(), 300, "fills the whole row, same as any flex-only child would");
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+        }
+
+        beginTest("layoutRow(): a fixed child is scaled down by the global step, logical bounds compensated");
+        {
+            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
+
             TestRowComponent middle(200, 60);   // fixed width and height, like TuningComponent's own config
             const std::vector<BaseComponent*> children { &middle };
 
-            // Row bounds narrower than the fixed width: 0.7 * 200 == 140 fits, 0.8 * 200 == 160
-            // doesn't -- pins the step at exactly 0.7.
-            middle.layoutRow(children, { 0, 0, 140, 100 });
+            middle.layoutRow(children, { 0, 0, 1000, 1000 });   // generous local space -- only the global step binds
 
             expectEquals(middle.getWidth(), 200, "logical width stays at the authored fixed constant");
             expectEquals(middle.getHeight(), 60, "logical height stays at the authored fixed constant");
@@ -259,37 +186,41 @@ public:
             expectWithinAbsoluteError(std::sqrt(std::abs(middle.getTransform().getDeterminant())), 0.7f, 0.0001f);
 
             const auto footprint = middle.getBoundsInParent();
-            expectEquals(footprint.getWidth(), 140, "on-screen footprint == authored width * step (200 * 0.7)");
-            expectEquals(footprint.getHeight(), 42, "on-screen footprint == authored height * step (60 * 0.7)");
+            expectEquals(footprint.getWidth(), 140, "on-screen footprint == authored width * global step (200 * 0.7)");
+            expectEquals(footprint.getHeight(), 42, "on-screen footprint == authored height * global step (60 * 0.7)");
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }
 
-        beginTest("layoutRow(): a previously-starved child recovers to identity once it fits again");
+        beginTest("layoutRow(): a previously-starved child recovers to identity once the global step returns to 1.0");
         {
             TestRowComponent middle(200, 60);
             const std::vector<BaseComponent*> children { &middle };
 
-            middle.layoutRow(children, { 0, 0, 140, 100 });
+            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
+            middle.layoutRow(children, { 0, 0, 1000, 1000 });
             expect(!middle.getTransform().isIdentity(), "starved on the first pass");
 
-            middle.layoutRow(children, { 0, 0, 300, 100 });
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            middle.layoutRow(children, { 0, 0, 1000, 1000 });
             expect(middle.getTransform().isIdentity(), "no hysteresis -- recomputed statelessly, fits again at 1.0");
             expectEquals(middle.getWidth(), 200);
             expectEquals(middle.getHeight(), 60);
         }
 
-        beginTest("layoutRow(): a flex axis on a partially-fixed starved child is compensated (allotted / step)");
+        beginTest("layoutRow(): a flex axis on a partially-fixed child is compensated when the global step shrinks it");
         {
-            // Mirrors TuningPanelComponent's own shape: fixed width, flex height. Row bounds
-            // narrower than the fixed width forces a step; the flex (height) axis must still end
-            // up rendering at the row's full cross-axis extent despite the transform. Cross-axis
+            // Mirrors TuningPanelComponent's own shape: fixed width, flex height. Cross-axis
             // height chosen (63) so 63 / 0.7 == 90 lands exactly on an integer -- avoids an
             // unrelated +/-1px rounding artifact from double-rounding a non-exact division, which
             // is expected/harmless in general but would make this assertion flaky to pick fixed
             // numbers for.
+            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
+
             TestRowComponent middle(200, std::nullopt);
             const std::vector<BaseComponent*> children { &middle };
 
-            middle.layoutRow(children, { 0, 0, 140, 63 });   // 0.7 * 200 == 140 -- same pinned step
+            middle.layoutRow(children, { 0, 0, 1000, 63 });
 
             expectEquals(middle.getWidth(), 200, "fixed axis: logical size stays at the authored constant");
             expectWithinAbsoluteError(std::sqrt(std::abs(middle.getTransform().getDeterminant())), 0.7f, 0.0001f);
@@ -297,56 +228,71 @@ public:
             const auto footprint = middle.getBoundsInParent();
             expectEquals(footprint.getWidth(), 140);
             expectEquals(footprint.getHeight(), 63, "flex axis footprint still fills the row's full cross extent");
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }
 
-        beginTest("layoutRow(): a starved fixed sibling's flex neighbor absorbs exactly the freed space");
+        beginTest("layoutRow(): a fixed sibling shrunk by the global step -- its flex neighbor absorbs exactly the freed space");
         {
-            // Sanity-checks the single-fixed-sibling case still behaves once a real flex
-            // neighbor (nonzero remaining width, not squeezed to 0) is in the picture -- the
-            // multi-fixed-sibling test below is what this fix was actually for.
+            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
+
             TestRowComponent fixedChild(200, std::nullopt);
             TestRowComponent flexChild(std::nullopt, std::nullopt);
             const std::vector<BaseComponent*> children { &fixedChild, &flexChild };
 
-            fixedChild.layoutRow(children, { 0, 0, 175, 100 });   // 0.8 * 200 == 160 fits, 0.9 * 200 == 180 doesn't
+            fixedChild.layoutRow(children, { 0, 0, 300, 100 });
             const auto fixedFootprint = fixedChild.getBoundsInParent();
             const auto flexFootprint = flexChild.getBoundsInParent();
 
-            expectEquals(fixedFootprint.getWidth(), 160, "fixed sibling steps to 0.8 (0.8 * 200 == 160)");
+            expectEquals(fixedFootprint.getWidth(), 140, "fixed sibling renders at 0.7 * 200 == 140");
             expectEquals(flexFootprint.getX(), fixedFootprint.getRight(),
                          "the flex sibling must start exactly where the shrunk fixed sibling's footprint ends");
-            expectEquals(flexFootprint.getWidth(), 15, "flex sibling absorbs everything the shrunk fixed sibling freed up (175 - 160)");
+            expectEquals(flexFootprint.getWidth(), 160, "flex sibling absorbs everything the shrunk fixed sibling freed up (300 - 140)");
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }
 
-        beginTest("layoutRow(): multiple fixed-axis siblings account for each other's claim when starved "
-                   "(regression -- previously each checked its own fit against the whole row alone, so neither "
-                   "shrank to make room for the other, and their combined demand could overflow the row while "
-                   "the flexible siblings between them were squeezed toward zero)");
+        beginTest("layoutRow(): multiple fixed-axis siblings all shrink by the exact same global step");
         {
             // Mirrors OvertoneComponent's real row: two fixed-width panels (tuningPanel 200,
             // outputSectionPanel 150) with two flexible ones between them (harmonicEditor,
-            // waveformDisplayPanel) -- the exact shape that surfaced this bug in the live UI.
+            // waveformDisplayPanel). Global step 0.5 chosen deliberately (rather than 0.7, used
+            // elsewhere in this file): 0.5 is exactly representable in IEEE754 float, so every
+            // multiplication against it is exact -- 0.7 is not (e.g. 150 * 0.7f lands one float
+            // ULP below 105, and FlexBox's own internal rounding of that can go either way,
+            // which is an accepted, harmless +/-1px artifact elsewhere but would make the exact
+            // pixel assertions below flaky). Global step 0.5: tuning -> 100, output -> 75,
+            // remaining 705 - 100 - 75 == 530 split evenly (265 each) between the two flex
+            // children -- row width chosen so that split lands on an integer too. No per-child
+            // local accounting is needed for this to come out contiguous and overflow-free:
+            // every fixed sibling uses the same single global step, so FlexBox's own
+            // remainder-distribution handles the rest exactly as it already does for a lone
+            // fixed child.
+            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_5, Constants::height);
+
             TestRowComponent tuning(200, std::nullopt);
             TestRowComponent harmonic(std::nullopt, std::nullopt);
             TestRowComponent waveform(std::nullopt, std::nullopt);
             TestRowComponent output(150, std::nullopt);
             const std::vector<BaseComponent*> children { &tuning, &harmonic, &waveform, &output };
 
-            for (int rowWidth : { 300, 180 })
-            {
-                tuning.layoutRow(children, { 0, 0, rowWidth, 100 });
-                const auto t = tuning.getBoundsInParent();
-                const auto h = harmonic.getBoundsInParent();
-                const auto w = waveform.getBoundsInParent();
-                const auto o = output.getBoundsInParent();
+            tuning.layoutRow(children, { 0, 0, 705, 100 });
 
-                const juce::String context = " (rowWidth=" + juce::String(rowWidth) + ")";
-                expectEquals(t.getX(), 0, "the row starts at 0" + context);
-                expectEquals(h.getX(), t.getRight(), "harmonic must start exactly where tuning's footprint ends" + context);
-                expectEquals(w.getX(), h.getRight(), "waveform must start exactly where harmonic's footprint ends" + context);
-                expectEquals(o.getX(), w.getRight(), "output must start exactly where waveform's footprint ends" + context);
-                expectEquals(o.getRight(), rowWidth, "the row must exactly fill its bounds, never overflow" + context);
-            }
+            const auto t = tuning.getBoundsInParent();
+            const auto h = harmonic.getBoundsInParent();
+            const auto w = waveform.getBoundsInParent();
+            const auto o = output.getBoundsInParent();
+
+            expectEquals(t.getX(), 0, "the row starts at 0");
+            expectEquals(t.getWidth(), 100, "tuning: 0.5 * 200 == 100");
+            expectEquals(o.getWidth(), 75, "output: 0.5 * 150 == 75");
+            expectEquals(h.getX(), t.getRight(), "harmonic must start exactly where tuning's footprint ends");
+            expectEquals(w.getX(), h.getRight(), "waveform must start exactly where harmonic's footprint ends");
+            expectEquals(o.getX(), w.getRight(), "output must start exactly where waveform's footprint ends");
+            expectEquals(o.getRight(), 705, "the row must exactly fill its bounds, never overflow");
+            expectEquals(h.getWidth(), w.getWidth(), "the two flex siblings split whatever's left evenly");
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }
     }
 };

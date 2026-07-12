@@ -12,6 +12,7 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
+#include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 
@@ -200,16 +201,22 @@ void ScreenshotTestRunner::registerEntries()
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry); } });
 
-    // Starved-fixed-axis downscale steps (resizes plan §4.3). Rendered via FixedSizeHarness (a
-    // real layoutRow() pass) inside a 140x100 canvas -- narrower than TuningComponent's authored
-    // 200px fixed width, so layoutRow() must step down. Chosen so the binding constraint is exact:
-    // 0.7 * 200 == 140 fits, 0.8 * 200 == 160 doesn't, so this entry pins the step at exactly 0.7
-    // (mid-ladder, not the floor) -- visually, TuningComponent renders at its normal internal
-    // layout (logically still 200x60) uniformly scaled down to a 140x42 footprint, anchored at the
-    // harness's top-left.
+    // Global downscale step (resizes plan §4.3, simplified 2026-07-12). Rendered via
+    // FixedSizeHarness (a real layoutRow() pass) inside a 140x100 canvas, with
+    // GlobalScaleManager forced to exactly 0.7 (910/1300 width ratio) before construction --
+    // layoutRow() applies that single global step uniformly to every fixed-axis child, so
+    // TuningComponent (fixedWidth 200) renders at 0.7 * 200 == 140 regardless of the canvas
+    // narrowness itself (only the *global* scale drives this now, not local allotted-space
+    // competition -- see BaseComponent::layoutRow()'s own doc comment). Canvas chosen to exactly
+    // match that footprint (140 wide) so the render isn't clipped or padded. Visually,
+    // TuningComponent renders at its normal internal layout (logically still 200x60) uniformly
+    // scaled down to a 140x42 footprint, anchored at the harness's top-left.
     entries.push_back({ "TuningComponent", "TuningComponent_Starved", 140, 100,
         [&registry]() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<FixedSizeHarness>(std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry)); } });
+        {
+            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
+            return std::make_unique<FixedSizeHarness>(std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry));
+        } });
 
     // Rendered inside a 400x240 canvas via FixedSizeHarness (see above). Per-axis resizes
     // (resizes plan §4.2): the panel's width stays fixed at 200 -- left-aligned on the row's main
@@ -226,6 +233,11 @@ void ScreenshotTestRunner::registerEntries()
 
 juce::Image ScreenshotTestRunner::renderEntry(const Entry& entry)
 {
+    // Reset to the 1300x700 reference (global step 1.0) before every entry, so a previous
+    // entry's own build() lambda setting GlobalScaleManager to exercise the global downscale
+    // step (e.g. TuningComponent_Starved below) can never leak into the next one.
+    GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+
     auto component = entry.build();
     component->setSize(entry.width, entry.height);
     juce::Image image = component->createComponentSnapshot(component->getLocalBounds());

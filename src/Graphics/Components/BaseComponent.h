@@ -65,13 +65,20 @@ public:
     // docs/plans/2026-07-05_component-manager-pattern-consolidation.md Chapter 6 for the full
     // design reasoning (including why this lives here rather than as a free function).
     //
-    // Starved-fixed-axis downscale (resizes plan §4.3): if a child's fixed axis doesn't fit this
-    // row's bounds, selectScaleStep() picks the largest ladder step that does, and the child is
-    // rendered via a uniform AffineTransform::scale() at that step -- its own logical size/bounds
-    // stay at the authored fixed constant(s) (with any flexing axis compensated so the
-    // transformed footprint still fills its slot exactly); only the on-screen footprint shrinks.
-    // A child that fits at 1.0 has any previous transform cleared. Recomputed statelessly on
-    // every call -- no hysteresis.
+    // Global downscale (resizes plan §4.3, simplified 2026-07-12): every fixed-axis child is
+    // rendered at GlobalScaleManager::getInstance().getScale() -- the single editor-wide step
+    // derived from how far the editor's overall size has shrunk relative to its 1300x700
+    // reference -- via a uniform AffineTransform::scale(). A child's own logical size/bounds stay
+    // at its authored fixed constant(s) (with any flexing axis compensated so the transformed
+    // footprint still fills its slot exactly); only the on-screen footprint shrinks. A child with
+    // no fixed axis at all, or when the global scale is 1.0, has any previous transform cleared.
+    // Recomputed statelessly on every call -- no hysteresis. (An earlier version of this also
+    // scale-stepped a child *locally*, against just its own row's allotted space -- removed
+    // 2026-07-12: a wrapping panel that propagated its own local step outward via getFixedWidth()
+    // could then get scaled *again* by its own parent's layoutRow() treating that already-shrunk
+    // value as authoritative, compounding two steps multiplicatively into a far smaller final
+    // scale than either step alone. The global-only model has exactly one transform application
+    // point per component, so this class of bug can't recur.)
     virtual void layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
                            juce::FlexBox::Direction direction = juce::FlexBox::Direction::row,
                            juce::FlexItem::AlignSelf fixedChildAlignment = juce::FlexItem::AlignSelf::flexStart);
@@ -85,35 +92,6 @@ protected:
     // only resolve correctly once the derived class's own constructor is executing. Guarantees a
     // fixed axis is established before any parent's layoutRow() first reads it.
     void applyFixedSizeFromConfig();
-
-    // Starved-fixed-axis scale-step selection (resizes plan §4.3): given a child's authored fixed
-    // size(s) -- std::nullopt for a flexing axis, which never constrains the choice -- and the
-    // rectangle allotted to it, returns the largest step from Constants::componentScaleSteps such
-    // that every present fixed axis fits (step * fixed <= allotted's corresponding dimension).
-    // Falls through to the ladder's smallest step if nothing fits (the caller then clips at the
-    // far edge -- never auto-hides). A component with no fixed axis at all always returns 1.0f.
-    // Pure/stateless -- no hysteresis, safe to call fresh on every layout pass. Shared so
-    // hand-written resized() code (e.g. TuningPanelComponent's interim split) can starve-protect
-    // its own children the same way layoutRow() does.
-    //
-    // This is a purely *local* check (this one component against its own allotted space) --
-    // combine with the editor-wide GlobalScaleManager via effectiveScaleStep() below wherever a
-    // step is actually being applied to a render, rather than calling this directly.
-    [[nodiscard]] static float selectScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
-                                                juce::Rectangle<int> allotted);
-
-    // Combines the local allotted-space check above with the plugin-wide downscale step derived
-    // from how far the editor's *overall* size has shrunk relative to its 1300x700 reference
-    // (GlobalScaleManager, resizes plan follow-up, 2026-07-12) -- whichever is smaller wins,
-    // since either constraint should be able to force a smaller rendering. A component with no
-    // fixed axis at all is never touched, regardless of the global scale: it's meant to flex and
-    // fill whatever space it's given, not shrink uniformly like an authored-constant-sized one.
-    // This is what layoutRow() and hand-written starve-protection code (e.g.
-    // TuningPanelComponent) should actually call when deciding what to render at -- selectScaleStep()
-    // above stays a pure, local-only building block, directly unit-tested against synthetic
-    // rectangles.
-    [[nodiscard]] static float effectiveScaleStep(std::optional<int> fixedWidth, std::optional<int> fixedHeight,
-                                                   juce::Rectangle<int> allotted);
 
 private:
     JUCE_DECLARE_NON_COPYABLE (BaseComponent)

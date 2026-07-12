@@ -8,7 +8,10 @@
 #include "Generators/OvertoneGenerator/TuningPanelComponent.h"
 #include "Generators/OvertoneGenerator/OvertoneComponent.h"
 #include "Generators/OvertoneGenerator/Units/HarmonicEditor.h"
+#include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Units/TuningComponent.h"
+
+#include <cmath>
 
 //==============================================================================
 
@@ -25,50 +28,80 @@ public:
 
         AddictiveAudioProcessor processor;
 
-        beginTest("getFixedWidth() reports the plain authored width when height comfortably fits");
+        beginTest("getFixedWidth() is a plain passthrough of the config's authored constant, regardless of this panel's own size");
         {
             TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
-            panel.setSize(200, 240);   // plenty of height for TuningComponent's own 60px
 
-            expectEquals(*panel.getFixedWidth(), 200);
+            panel.setSize(200, 240);
+            expectEquals(*panel.getFixedWidth(), 200, "unaffected by a comfortable size");
+
+            panel.setSize(50, 10);
+            expectEquals(*panel.getFixedWidth(), 200, "unaffected even when the panel itself is tiny -- no internal "
+                         "starvation logic left to react to it (2026-07-12 simplification)");
         }
 
-        beginTest("getFixedWidth() shrinks in step with TuningComponent's own internal starvation");
+        beginTest("resized(): TuningComponent never carries a transform of its own, regardless of this panel's own current size");
         {
+            // The key invariant that prevents the earlier compounding-transform bug: this panel
+            // must never apply any scaling of its own -- resized() only ever calls plain
+            // setBounds() on TuningComponent, never setTransform(). Whatever global step this
+            // panel's own *parent* layoutRow() call eventually applies to the panel as a whole
+            // cascades down to TuningComponent automatically (a JUCE transform affects everything
+            // painted inside a component), so a second transform here would compound. (Width/
+            // position aren't asserted here -- resized()'s plain removeFromTop() naturally
+            // mirrors whatever width this panel *currently* has, which is only ever its authored
+            // 200 in the real production path, i.e. once actually sized by a real layoutRow()
+            // call -- see the next test.)
             TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
-            panel.setSize(200, 30);   // below TuningComponent's fixed 60px height -- forces a step
 
-            // 0.5 * 60 == 30 fits, 0.6 * 60 == 36 doesn't -- pins the step at exactly 0.5.
-            expectEquals(*panel.getFixedWidth(), 100, "200 * 0.5 == 100");
-        }
-
-        beginTest("resized(): TuningComponent also scale-steps down when this panel's own WIDTH is starved");
-        {
-            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
-            panel.setSize(140, 240);   // width below TuningComponent's fixed 200px; height comfortable
-
-            auto* tuning = dynamic_cast<TuningComponent*>(panel.getChildren()[0]);
-            expect(tuning != nullptr, "TuningComponent not found as panel's first child");
-
-            if (tuning != nullptr)
+            for (auto size : { juce::Point<int>(200, 240), juce::Point<int>(50, 10), juce::Point<int>(500, 500) })
             {
-                const auto footprint = tuning->getBoundsInParent();
-                // 0.7 * 200 == 140 fits, 0.8 * 200 == 160 doesn't -- pins the step at exactly 0.7.
-                expectEquals(footprint.getWidth(), 140, "TuningComponent's own footprint must shrink to fit the panel's narrower width");
-                expectEquals(footprint.getHeight(), 42, "uniform scale: height shrinks by the same 0.7 step (0.7 * 60 == 42)");
+                panel.setSize(size.x, size.y);
+
+                auto* tuning = dynamic_cast<TuningComponent*>(panel.getChildren()[0]);
+                expect(tuning != nullptr, "TuningComponent not found as panel's first child");
+                if (tuning != nullptr)
+                    expect(tuning->getTransform().isIdentity(), "TuningComponent must never carry its own transform");
             }
         }
 
-        beginTest("OvertoneComponent: harmonicEditor absorbs exactly the width tuningPanel's own starvation freed");
+        beginTest("as a real layoutRow() row member, the global step scales the whole panel -- TuningComponent cascades with it");
         {
-            OvertoneComponent overtone(ConfigKeys::OscillatorPanel, processor.getParameterRegistry());
+            // Confirms the cascade actually works end to end: TuningPanelComponent itself gets
+            // exactly one transform (applied by its parent's layoutRow() call, same as any other
+            // fixed-axis component), and TuningComponent inside it -- carrying no transform of
+            // its own -- visually shrinks along with it purely because JUCE applies a
+            // component's transform to everything painted inside it. This is what closes off the
+            // earlier double-scaling bug: there is exactly one transform application point.
+            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);   // 0.7
 
-            // First pass establishes tuningPanel's own height at a value too short for
-            // TuningComponent's fixed 60px (getFixedWidth() is one pass behind by design -- see
-            // TuningPanelComponent.h's own doc comment -- so this needs two resize passes at the
-            // same short height for the width claim to have caught up).
-            overtone.setBounds(0, 0, 1200, 80);
-            overtone.setBounds(0, 0, 1201, 80);   // trivially different size to force a second real pass
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
+            const std::vector<BaseComponent*> children { &panel };
+            panel.layoutRow(children, { 0, 0, 1000, 1000 });
+
+            expectWithinAbsoluteError(std::sqrt(std::abs(panel.getTransform().getDeterminant())), 0.7f, 0.0001f,
+                                       "the panel itself must carry exactly one 0.7 transform");
+
+            auto* tuning = dynamic_cast<TuningComponent*>(panel.getChildren()[0]);
+            expect(tuning != nullptr, "TuningComponent not found as panel's first child");
+            if (tuning != nullptr)
+            {
+                expect(tuning->getTransform().isIdentity(),
+                       "TuningComponent itself must still carry no transform -- it inherits the panel's, not its own on top");
+
+                const auto panelFootprint = panel.getBoundsInParent();
+                expectEquals(panelFootprint.getWidth(), 140, "panel footprint: 0.7 * 200 == 140 -- not compounded further");
+            }
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+        }
+
+        beginTest("OvertoneComponent: harmonicEditor absorbs exactly the width tuningPanel's global-step shrink freed");
+        {
+            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);   // 0.7
+
+            OvertoneComponent overtone(ConfigKeys::OscillatorPanel, processor.getParameterRegistry());
+            overtone.setBounds(0, 0, 1200, 400);
 
             TuningPanelComponent* tuningPanel = nullptr;
             HarmonicEditor* harmonicEditor = nullptr;
@@ -88,36 +121,11 @@ public:
                 const auto tuningFootprint = tuningPanel->getBoundsInParent();
                 const auto harmonicFootprint = harmonicEditor->getBoundsInParent();
 
-                expect(tuningFootprint.getWidth() < 200, "tuningPanel's own row claim must have shrunk below its authored 200px");
+                expectEquals(tuningFootprint.getWidth(), 140, "tuningPanel's own row footprint: 0.7 * 200 == 140");
                 expectEquals(harmonicFootprint.getX(), tuningFootprint.getRight(),
                              "harmonicEditor must start exactly where tuningPanel's shrunk footprint ends -- no dead zone");
             }
-        }
 
-        beginTest("the global (editor-wide) scale reaches TuningComponent even when local row space is generous");
-        {
-            // width ratio 0.7 (910 / 1300), height ratio 1.0 -- global scale pins at 0.7. This is
-            // the scenario the app's own resize limits can't reach locally (tuningPanel's 200px +
-            // outputSectionPanel's 150px always comfortably fit the row at every reachable window
-            // width -- see the resizes plan's own diagnostic finding), but the global scale must
-            // still apply since it tracks the *editor's* overall size, not any one row's local
-            // contention.
-            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
-
-            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
-            panel.setSize(200, 240);   // plenty of *local* room on both axes -- only the global scale should bind
-
-            auto* tuning = dynamic_cast<TuningComponent*>(panel.getChildren()[0]);
-            expect(tuning != nullptr, "TuningComponent not found as panel's first child");
-
-            if (tuning != nullptr)
-            {
-                const auto footprint = tuning->getBoundsInParent();
-                expectEquals(footprint.getWidth(), 140, "0.7 * 200 == 140, driven by the global scale alone");
-                expectEquals(footprint.getHeight(), 42, "uniform scale: 0.7 * 60 == 42");
-            }
-
-            // Restore the default so this singleton's state doesn't leak into later tests.
             GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }
     }
