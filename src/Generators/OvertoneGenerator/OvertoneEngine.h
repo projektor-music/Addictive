@@ -44,6 +44,9 @@ private:
         double frequency = 0.0;
         bool isActive = false;
 
+        int activeHarmonicCount = 0;
+        std::uint64_t noteOnSequence = 0;
+
         std::array<float, Constants::harmonicAmount> volumes{};
         std::array<float, Constants::harmonicAmount> phases{};
 
@@ -53,9 +56,13 @@ private:
         std::array<double, Constants::harmonicAmount> secondLastSample{};
     };
 
+    ActiveNote& allocateNote(int noteNumber);
+
     ParameterRegistry& registry;
 
     std::vector<ActiveNote> activeNotes;
+
+    std::uint64_t nextNoteOnSequence = 0;
 
     double sampleRate = 44100.0;
 };

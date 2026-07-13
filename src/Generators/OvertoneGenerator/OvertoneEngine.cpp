@@ -10,6 +10,8 @@
 
 #include "OvertoneEngine.h"
 
+#include <algorithm>
+
 //==============================================================================
 
 OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
@@ -23,15 +25,30 @@ OvertoneEngine::~OvertoneEngine()
 
 }
 
-void OvertoneEngine::prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes)
+void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, int maxNotes)
 {
     this->sampleRate = sampleRate;
-    activeNotes.reserve(maxNotes);
+    activeNotes.assign(maxNotes, ActiveNote{});
 }
 
 void OvertoneEngine::clear()
 {
-    activeNotes.clear();
+    for (auto& note : activeNotes)
+        note = ActiveNote{};
+}
+
+OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
+{
+    juce::ignoreUnused(noteNumber);
+
+    for (auto& note : activeNotes)
+        if (!note.isActive)
+            return note;
+
+    // All voices in use: steal the oldest-triggered one.
+    auto oldest = std::min_element(activeNotes.begin(), activeNotes.end(),
+        [](const ActiveNote& a, const ActiveNote& b) { return a.noteOnSequence < b.noteOnSequence; });
+    return *oldest;
 }
 
 // generates a fully mono signal, should be mapped to all channels of the output buffer
@@ -69,11 +86,13 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 {
     juce::ignoreUnused(velocity);
 
-    ActiveNote note;
+    ActiveNote& note = allocateNote(noteNumber);
+    note = ActiveNote{};
 
     note.midiNote = noteNumber;
     note.frequency = juce::MidiMessage::getMidiNoteInHertz(noteNumber);
     note.isActive = true;
+    note.noteOnSequence = nextNoteOnSequence++;
 
     for (int harmonicIndex = 0; harmonicIndex < Constants::harmonicAmount; ++harmonicIndex)
     {
@@ -94,8 +113,6 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
             note.secondLastSample[harmonicIndex] = std::sin(phaseRadians - angularFrequency);
         }
     }
-
-    activeNotes.push_back(note);
 }
 
 void OvertoneEngine::noteOff(int noteNumber)
