@@ -27,6 +27,8 @@ public:
 
 	float getParameterValue(const juce::String& parameterName) const;
 
+    std::atomic<float>* getRawParameterPointer(const juce::String& parameterName) const;
+
     juce::AudioProcessorValueTreeState& getAudioProcessorValueTreeState();
 
 private:

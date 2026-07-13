@@ -37,6 +37,11 @@ float ParameterRegistry::getParameterValue(const juce::String& parameterName) co
     return apvts.getRawParameterValue(parameterName)->load();
 }
 
+std::atomic<float>* ParameterRegistry::getRawParameterPointer(const juce::String& parameterName) const
+{
+    return apvts.getRawParameterValue(parameterName);
+}
+
 
 juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createParameterLayout()
 {

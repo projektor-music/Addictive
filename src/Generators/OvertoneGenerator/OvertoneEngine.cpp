@@ -17,7 +17,11 @@
 OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
     : registry(registry)
 {
-
+    tuningParams.octave          = registry.getRawParameterPointer(ParameterConfigs::octaveID);
+    tuningParams.semitone        = registry.getRawParameterPointer(ParameterConfigs::semitoneID);
+    tuningParams.cent            = registry.getRawParameterPointer(ParameterConfigs::centID);
+    tuningParams.coarsePitch     = registry.getRawParameterPointer(ParameterConfigs::coarsePitchID);
+    tuningParams.frequencyOffset = registry.getRawParameterPointer(ParameterConfigs::frequencyOffsetID);
 }
 
 OvertoneEngine::~OvertoneEngine()

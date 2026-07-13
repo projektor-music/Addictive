@@ -58,6 +58,16 @@ private:
 
     ActiveNote& allocateNote(int noteNumber);
 
+    struct TuningParameterPointers
+    {
+        std::atomic<float>* octave = nullptr;
+        std::atomic<float>* semitone = nullptr;
+        std::atomic<float>* cent = nullptr;
+        std::atomic<float>* coarsePitch = nullptr;
+        std::atomic<float>* frequencyOffset = nullptr;
+    };
+    TuningParameterPointers tuningParams;
+
     ParameterRegistry& registry;
 
     std::vector<ActiveNote> activeNotes;

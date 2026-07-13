@@ -21,12 +21,15 @@ the switch directly into `ParameterConfigs.h`, matching its existing flat-inline
 
 ## Status
 
-Chapter 0 done and committed. `activeNotes` is now a fixed-size pool (`assign()`'d once in
-`prepareToPlay()`), `allocateNote()` reuses free slots or steals the oldest-triggered active note, and
-`clear()` resets in place instead of emptying the vector. Verified via
+Chapters 0–1 done and committed. Chapter 0: `activeNotes` is now a fixed-size pool (`assign()`'d once
+in `prepareToPlay()`), `allocateNote()` reuses free slots or steals the oldest-triggered active note,
+and `clear()` resets in place instead of emptying the vector. Verified via
 `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` — both baselines render
-bit-identical (RMS diff 0.000000), confirming this was pool mechanics only. Next: Chapter 1 (cached
-parameter-pointer reads).
+bit-identical (RMS diff 0.000000), confirming this was pool mechanics only. Chapter 1:
+`ParameterRegistry::getRawParameterPointer()` added, and `OvertoneEngine` now caches the 5 tuning
+parameters' atomic pointers in its constructor (`TuningParameterPointers tuningParams`) — nothing
+reads through them yet, so no test run was needed for this step per the plan. Next: Chapter 2
+(pitch-combination formula & note-on correctness).
 
 ## Decisions made during scoping (for context, not re-litigated here)
 
@@ -136,13 +139,13 @@ Today, every parameter read goes through `ParameterRegistry::getParameterValue()
 note-on (rare), but this plan is about to read the 5 tuning parameters every sample or every N
 samples, so the string lookup needs to happen once, not per-read (research doc §1.1).
 
-- [ ] In `ParameterRegistry.h`/`.cpp`, add:
+- [x] In `ParameterRegistry.h`/`.cpp`, add:
   ```cpp
   std::atomic<float>* getRawParameterPointer(const juce::String& parameterName) const;
   ```
   implemented as `return apvts.getRawParameterValue(parameterName);` — same underlying JUCE call as
   today, just exposing the pointer instead of immediately dereferencing it, so a caller can cache it.
-- [ ] In `OvertoneEngine.h`, add:
+- [x] In `OvertoneEngine.h`, add:
   ```cpp
   struct TuningParameterPointers
   {
@@ -154,7 +157,7 @@ samples, so the string lookup needs to happen once, not per-read (research doc �
   };
   TuningParameterPointers tuningParams;
   ```
-- [ ] Resolve all 5 pointers once in `OvertoneEngine`'s constructor (safe: `PluginProcessor`'s member
+- [x] Resolve all 5 pointers once in `OvertoneEngine`'s constructor (safe: `PluginProcessor`'s member
   order constructs `registry` before `overtoneEngine`, so the APVTS layout already exists):
   ```cpp
   OvertoneEngine::OvertoneEngine(ParameterRegistry& registryRef)
@@ -167,9 +170,9 @@ samples, so the string lookup needs to happen once, not per-read (research doc �
       tuningParams.frequencyOffset = registry.getRawParameterPointer(ParameterConfigs::frequencyOffsetID);
   }
   ```
-- [ ] **Verify**: compiles; no behavior change yet (nothing reads through these pointers until
+- [x] **Verify**: compiles; no behavior change yet (nothing reads through these pointers until
   Chapter 2). No test run needed for this step alone.
-- [ ] Commit: "Cache atomic pointers for the 5 tuning parameters instead of per-read string lookup".
+- [x] Commit: "Cache atomic pointers for the 5 tuning parameters instead of per-read string lookup".
 
 ---
 
