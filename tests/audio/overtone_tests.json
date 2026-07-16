@@ -19,6 +19,16 @@
       "sampleRate": 44100,
       "diffWindowSize": 512,
       "baseline": "tests/audio/baselines/A4_1sec_8x.wav"
+    },
+    {
+      "name": "C4, non-default tuning (octave/semitone/cent/coarsePitch/frequencyOffset all active)",
+      "preset": "tests/presets/tuned_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/C4_tuned_2sec.wav"
     }
   ]
 }

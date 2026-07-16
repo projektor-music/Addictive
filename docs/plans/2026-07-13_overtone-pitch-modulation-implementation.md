@@ -1014,12 +1014,12 @@ The existing two null-test cases (`overtone_tests.json`) only exercise default t
 parameters at 0/0/0/0.0/0), so they regression-test "unchanged behavior" but not "the formula is
 actually correct." This closes that gap.
 
-- [ ] Author a new preset fixture with non-default tuning — e.g. `octave=+1, semitone=+7, cent=+50,
+- [x] Author a new preset fixture with non-default tuning — e.g. `octave=+1, semitone=+7, cent=+50,
   coarsePitch=+3.5, frequencyOffset=+100` — following the existing `tests/presets/init_overtone.xml`
   format (`PresetSerializer::saveXmlFile`/`loadXmlFile`). Use
   `python scripts/run_null_tests.py --write-default-preset <path>` as a starting fixture, then hand-edit
   the tuning parameter values in the written XML.
-- [ ] Add a new entry to `tests/audio/overtone_tests.json` referencing that preset, e.g.:
+- [x] Add a new entry to `tests/audio/overtone_tests.json` referencing that preset, e.g.:
   ```json
   {
     "name": "C4, non-default tuning (octave/semitone/cent/coarsePitch/frequencyOffset all active)",
@@ -1032,11 +1032,19 @@ actually correct." This closes that gap.
     "baseline": "tests/audio/baselines/C4_tuned_2sec.wav"
   }
   ```
-- [ ] Generate and manually sanity-check the first render (compute the expected frequency by hand
+- [x] Generate and manually sanity-check the first render (compute the expected frequency by hand
   from §computeTunedFrequency's formula and confirm the rendered fundamental matches, e.g. via a
   spectrum view or the `--details` worst-window output) before approving it as the baseline —
-  approving an unreviewed render would bake in a bug as if it were "correct," permanently.
-- [ ] Once confirmed correct: `python scripts/run_null_tests.py tests/audio/overtone_tests.json
+  approving an unreviewed render would bake in a bug as if it were "correct," permanently. **Drift
+  note**: since §6.2, `computeTunedFrequency()` only covers octave/semitone/cent/coarsePitch —
+  `frequencyOffset` is added per-harmonic afterward, so the sanity check used both parts:
+  `computeTunedFrequency(60)` with octave=1/semitone=7/cent=50/coarsePitch=3.5 gives a fundamental of
+  ≈987.77Hz (B5, exactly 23 semitones above C4 — 12+7+0.5+3.5), then harmonic 0's actual frequency is
+  987.77 + 100 = 1087.77Hz. An FFT of the rendered baseline found its dominant peak at 1087.43Hz and a
+  second cluster at ≈2077Hz (matching harmonic 1: 2×987.77+100 = 2075.54Hz) — both within one FFT bin's
+  resolution (~5.4Hz at N=8192, sr=44100) of the hand-computed values, confirming the per-harmonic
+  additive-offset formula is correct, not silently collapsed back to a plain harmonic series.
+- [x] Once confirmed correct: `python scripts/run_null_tests.py tests/audio/overtone_tests.json
   --approve <index>` to write the baseline.
 - [ ] Commit: "Add a non-default-tuning null-test case and baseline".
 
