@@ -33,26 +33,22 @@ state to the new shared `retuneHarmonics()` helper; `computeActiveHarmonicCount(
 replace the per-sample Nyquist recompute in `readSample()`. Verified via
 `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` — both baselines still
 render bit-identical (RMS diff 0.000000), confirming `computeTunedFrequency()` correctly reduces to
-plain `getMidiNoteInHertz()` at default tuning. Chapter 5's code (dirty-check, `retuneAllActiveNotes()`,
-the `SampleAccurate`/`Periodic` dispatch in `processBlock()`) is written and passes the same regression
-check. Chapter 6 went through three rounds of manual testing, each surfacing real bugs that got
-root-caused and fixed in turn. Landed: §6.1 (amplitude/phase-recovery patch in `retuneHarmonics()`), §6.2
-(`frequencyOffset` moved to per-harmonic), §6.3 (octave drag-sensitivity constant corrected), §6.4
-(`frequencyOffset` aliasing around 0 Hz made toggleable via `ParameterConfigs::
-frequencyOffsetAliasingEnabled`, defaulting to `false`/silence per the developer's explicit early-dev
-call — **confirmed working** by the developer), and §6.6 (exact live phase-accumulator for reactivation,
-tracked for all 512 harmonics regardless of activity). §6.5's original approximate reactivation fix
-**shipped, was tested via a 3-bar static/sweep/static MIDI clip, and was found insufficient** — harmonics
-that left and returned during a wide `coarsePitch` sweep landed at phases uncorrelated with the rest,
-audible as the sawtooth turning noisy/dispersed. §6.6 replaced it with the exact alternative that was
-originally deferred; kept in the plan as a record of what didn't work and why. The §6.1 "harmonic returns
-after crossing back below Nyquist" symptom was confirmed via spectrum analyzer to be the same bug as §6.1
-itself, not independent — resolved by that fix. **All code checkboxes for Chapters 5–6 are done,
-including §6.6. None of it is committed yet** — remaining manual checks: §6.1 (amplitude staying constant
-while sweeping `coarsePitch`), §6.2 (`frequencyOffset` sounding inharmonic), §6.3 (octave slider feel),
-§6.6 (re-run the exact 3-bar sweep clip that surfaced the bug — bar 3 should be a clean sawtooth again),
-and the Chapter 5 functional check (pitch glide with no click under both strategies). Next: developer
-manual-tests the remainder, then Chapters 5–6 commit together as one unit, then Chapter 7 (new test
+plain `getMidiNoteInHertz()` at default tuning.
+
+**Chapters 5–6 are done and committed together as one unit (`8cbc7dd`).** Chapter 5 wired
+`PitchUpdateStrategy` (`SampleAccurate`/`Periodic`) live retuning. Chapter 6 went through three rounds of
+manual testing, each surfacing real bugs that got root-caused and fixed in turn: §6.1 (amplitude/phase-
+recovery patch in `retuneHarmonics()`, replacing the unsound "coefficient-swap-only" assumption), §6.2
+(`frequencyOffset` moved to per-harmonic instead of per-note), §6.3 (octave drag-sensitivity constant
+corrected, tuned by feel to `0.005f`), §6.4 (`frequencyOffset` aliasing around 0 Hz made an explicit
+opt-in via `frequencyOffsetAliasingEnabled`, defaulting to `false`), and §6.6 (exact live phase-
+accumulator for harmonic reactivation, tracked for all 512 harmonics regardless of activity). §6.5's
+original approximate reactivation fix shipped, was tested against a real pitch-bend sweep, and was found
+insufficient — kept in the plan as a record of what didn't work and why; §6.6 replaced it. A further bug
+(frequencyOffset causing large peak-level swings, up to +13dB observed) was investigated empirically
+(static-offset renders showed RMS flat across every case, peak varying non-monotonically) and classified
+as intentional/inherent behavior — logged in Known Issues for the planned output normalizer to handle,
+not fixed here. All manual verification is confirmed by the developer. Next: Chapter 7 (new test
 coverage for non-default tuning).
 
 ## Decisions made during scoping (for context, not re-litigated here)
@@ -1007,8 +1003,8 @@ use (confirmed broken without it) outweighs this cost until profiling says other
   confirmed as §6.1's bug, not independent) is resolved. All confirmed by the developer. A further bug
   (peak-level swings from `frequencyOffset`) was found, investigated empirically, and classified as
   intentional/inherent behavior — see the matching Known Issues entry; no code change from it.
-- [ ] Commit: "Fix amplitude drift on retune, make frequencyOffset per-harmonic and toggleable-aliasing,
-  restore reactivation phase via a live accumulator, and fix octave drag sensitivity".
+- [x] Commit: combined with Chapter 5 into one commit, "Add live sample/periodic retuning and fix five
+  correctness bugs found testing it" (`8cbc7dd`).
 
 ---
 
