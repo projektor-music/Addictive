@@ -48,8 +48,20 @@ insufficient — kept in the plan as a record of what didn't work and why; §6.6
 (frequencyOffset causing large peak-level swings, up to +13dB observed) was investigated empirically
 (static-offset renders showed RMS flat across every case, peak varying non-monotonically) and classified
 as intentional/inherent behavior — logged in Known Issues for the planned output normalizer to handle,
-not fixed here. All manual verification is confirmed by the developer. Next: Chapter 7 (new test
-coverage for non-default tuning).
+not fixed here. All manual verification is confirmed by the developer.
+
+**Chapter 7 is done and committed (`c910561`).** Added `tests/presets/tuned_overtone.xml` (octave=+1,
+semitone=+7, cent=+50, coarsePitch=+3.5, frequencyOffset=+100) and a matching `overtone_tests.json`
+entry/baseline. Sanity-checked via FFT before approving: dominant peak at 1087.43Hz matches the
+hand-computed harmonic-0 frequency (987.77Hz fundamental from `computeTunedFrequency()` + 100Hz
+`frequencyOffset` applied per-harmonic) to within one FFT bin; a second peak cluster at ≈2077Hz matches
+harmonic 1. Confirms the offset isn't silently collapsing back to a plain harmonic series.
+
+**Plan complete — every checkbox across Chapters 0–7 and the Documentation updates section is checked.**
+`docs/conventions.md`, `docs/glossary.md` (5 new terms), and `docs/lessons.md` (5 entries, expanded from
+the originally-planned 2 once the full extent of Chapter 6's debugging was known) are updated;
+`TODO.txt` line 17 is deleted. This plan is ready for the developer's own manual review/archival per
+`CLAUDE.md`'s plan-lifecycle rules (never auto-moved to `docs_old/plans/`).
 
 ## Decisions made during scoping (for context, not re-litigated here)
 
@@ -1046,33 +1058,39 @@ actually correct." This closes that gap.
   additive-offset formula is correct, not silently collapsed back to a plain harmonic series.
 - [x] Once confirmed correct: `python scripts/run_null_tests.py tests/audio/overtone_tests.json
   --approve <index>` to write the baseline.
-- [ ] Commit: "Add a non-default-tuning null-test case and baseline".
+- [x] Commit: "Add a non-default-tuning null-test case and baseline" (`c910561`).
 
 ---
 
 ## Documentation updates (do alongside the chapter that motivates each one)
 
-- [ ] `docs/conventions.md` — add a note (near the existing Manager/Factory `getInstance()` entry)
+- [x] `docs/conventions.md` — add a note (near the existing Manager/Factory `getInstance()` entry)
   that a **flat inline switch in the relevant `*Configs.h`** (this plan's
   `ParameterConfigs::pitchUpdateStrategy`) is the preferred pattern for a small, closed set of
   dev-facing behavior options — reserve the Manager/singleton pattern for cases needing per-key
   runtime registration, not a fixed handful of engine-wide constants.
-- [ ] `docs/glossary.md` — add:
+- [x] `docs/glossary.md` — add:
   - **`activeHarmonicCount`** — the count of harmonics below Nyquist for a note's current frequency;
     recomputed only on retune, never per-sample.
   - **`PitchUpdateStrategy`** — which cadence the engine uses to push a newly-read tuned frequency
     into a sounding note's DSP state (`SampleAccurate` vs `Periodic`).
   - **Read cost vs. apply cost** — reading a parameter (cached atomic pointer) is ~free; *applying* it
     to DSP state (here, `retuneHarmonics()`'s `cos()` calls) is the actual cost center.
-- [ ] `docs/lessons.md` (via `scripts/manage_lessons.py`) — two entries worth capturing once this is
-  implemented and working:
+- [x] `docs/lessons.md` (via `scripts/manage_lessons.py`) — five entries captured, expanded from the
+  original two once the full extent of Chapter 6's debugging was known:
   1. Harmonic volume/phase were being read *conditionally* (gated by the same Nyquist check as the
      expensive coefficient math) — harmless when frequency never changed post-note-on, but a silent
      mute bug waiting for retuning to expose it.
-  2. A harmonic re-entering the active range after having left it must be treated as a fresh
-     activation (phase re-derived from `phases[h]`), not a coefficient-only swap — its old recursion
-     state is stale, not paused.
-- [ ] `TODO.txt` — delete line 17 once Chapter 7 is verified.
+  2. A coefficient-only swap does not preserve amplitude even for a continuously-active harmonic (not
+     just on reactivation) — the deeper, more general finding behind §6.1, superseding the plan's
+     original narrower framing of this lesson.
+  3. An elapsed-time-since-note-on phase approximation for reactivation breaks under real modulation,
+     since it has no record of the actual frequency path taken while dormant (§6.5 → §6.6).
+  4. A "got louder" report isn't automatically an amplitude bug — check RMS vs. peak separately before
+     assuming energy is being manufactured (the `frequencyOffset` peak-swing investigation).
+  5. A draggable control's sensitivity constant must scale *inversely* with its parameter's range to
+     keep per-step drag distance consistent — the octave slider bug (§6.3).
+- [x] `TODO.txt` — delete line 17 once Chapter 7 is verified.
 
 ---
 
