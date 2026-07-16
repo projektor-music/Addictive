@@ -315,7 +315,7 @@ ConfigFactory::ConfigFactory()
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_Octave,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 0, 0.00002f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 0, 0.005f));
 
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,

@@ -72,4 +72,12 @@ namespace ParameterConfigs
     inline int frequencyOffsetMax = 10000;
     inline int frequencyOffsetDefault = 0;
 
+    enum class PitchUpdateStrategy { SampleAccurate, Periodic };
+
+    inline PitchUpdateStrategy pitchUpdateStrategy = PitchUpdateStrategy::SampleAccurate;
+    inline int pitchRetunePeriodSamples = 64; // Periodic only; independent of host buffer size
+
+    inline bool frequencyOffsetAliasingEnabled = false; // true: let harmonics with non-positive frequency
+                                                          // fold back and play at their positive mirror instead
+
 }

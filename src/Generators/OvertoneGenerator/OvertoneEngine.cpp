@@ -47,55 +47,129 @@ double OvertoneEngine::computeTunedFrequency(int midiNote) const
 {
     const double baseFrequency = juce::MidiMessage::getMidiNoteInHertz(midiNote);
 
-    const int   octave          = roundToInt(tuningParams.octave->load());
-    const int   semitone        = roundToInt(tuningParams.semitone->load());
-    const int   cent            = roundToInt(tuningParams.cent->load());
-    const float coarsePitch     = tuningParams.coarsePitch->load();
-    const int   frequencyOffset = roundToInt(tuningParams.frequencyOffset->load());
+    const int   octave      = roundToInt(tuningParams.octave->load());
+    const int   semitone    = roundToInt(tuningParams.semitone->load());
+    const int   cent        = roundToInt(tuningParams.cent->load());
+    const float coarsePitch = tuningParams.coarsePitch->load();
 
     const double totalSemitones = (octave * 12) + semitone + (cent / 100.0) + coarsePitch;
     const double frequencyRatio = std::pow(2.0, totalSemitones / 12.0);
 
-    return (baseFrequency * frequencyRatio) + frequencyOffset;
+    return baseFrequency * frequencyRatio;
 }
 
-int OvertoneEngine::computeActiveHarmonicCount(double frequency) const
+int OvertoneEngine::computeActiveHarmonicCount(double fundamentalFrequency) const
 {
+    const int frequencyOffset = roundToInt(tuningParams.frequencyOffset->load());
+
     int count = 0;
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        if (frequency * (h + 1) < sampleRate / 2.0)
+        const double harmonicFrequency = fundamentalFrequency * (h + 1) + frequencyOffset;
+
+        if (harmonicFrequency < sampleRate / 2.0)
             count = h + 1;
         else
-            break; // harmonicFrequency is monotonic in h -- safe to stop here
+            break; // still monotonic in h -- a constant additive offset doesn't change that
     }
     return count;
 }
 
-void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFrequency)
+void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFrequency)
 {
-    const int newActiveHarmonicCount = computeActiveHarmonicCount(newFrequency);
+    // Advance every harmonic's live phase accumulator by however long it's been since the last
+    // retune, using the frequency that was ACTUALLY in effect during that interval (note.frequency
+    // / note.frequencyOffsetAtLastRetune, not yet overwritten below) -- cheap arithmetic only, no
+    // trig, so a currently-dormant harmonic's accumulator still tracks its true frequency path.
+    const double elapsedSamples = (double) note.samplesSinceLastRetune;
+    if (elapsedSamples > 0.0)
+    {
+        for (int h = 0; h < Constants::harmonicAmount; ++h)
+        {
+            const double oldHarmonicFrequency = note.frequency * (h + 1) + note.frequencyOffsetAtLastRetune;
+            const double oldAngularFrequency  = juce::MathConstants<double>::twoPi * oldHarmonicFrequency / sampleRate;
+            note.phaseAccumulator[h] = std::fmod(note.phaseAccumulator[h] + oldAngularFrequency * elapsedSamples,
+                                                  juce::MathConstants<double>::twoPi);
+        }
+    }
+
+    const int frequencyOffset        = roundToInt(tuningParams.frequencyOffset->load());
+    const int newActiveHarmonicCount = computeActiveHarmonicCount(newFundamentalFrequency);
     const int previouslyActiveCount  = note.activeHarmonicCount;
 
     for (int h = 0; h < newActiveHarmonicCount; ++h)
     {
-        const double harmonicFrequency = newFrequency * (h + 1);
-        const double angularFrequency  = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
+        const double harmonicFrequency = newFundamentalFrequency * (h + 1) + frequencyOffset;
+        const bool isAudibleNow = ParameterConfigs::frequencyOffsetAliasingEnabled || harmonicFrequency > 0.0;
 
-        note.recurrenceCoefficients[h] = 2.0 * std::cos(angularFrequency);
+        const double angularFrequency = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
+        const double cosNew = std::cos(angularFrequency);
 
-        if (h >= previouslyActiveCount)
+        const bool wasActiveLastRetune = (h < previouslyActiveCount) && note.harmonicIsAudible[h];
+
+        if (!isAudibleNow)
         {
-            // Newly active this retune (or a brand-new note) -- no recursion running yet.
-            const double phaseRadians = juce::MathConstants<double>::twoPi * note.phases[h];
+            // Silenced (frequencyOffsetAliasingEnabled == false, frequency <= 0): zero state so
+            // it contributes nothing -- a fixed point of the recurrence (2cos(theta)*0 - 0 == 0),
+            // so this costs nothing extra in readSample() and needs no per-sample branch there.
+            note.lastSample[h] = 0.0;
+            note.secondLastSample[h] = 0.0;
+        }
+        else if (!wasActiveLastRetune)
+        {
+            // Newly active: read the live-tracked accumulator instead of guessing from elapsed
+            // note-on time -- correct even though this harmonic may have been dormant, since it
+            // was advanced above along its real frequency path.
+            const double phaseRadians = juce::MathConstants<double>::twoPi * note.phases[h] + note.phaseAccumulator[h];
             note.lastSample[h]       = std::sin(phaseRadians);
             note.secondLastSample[h] = std::sin(phaseRadians - angularFrequency);
         }
-        // else: already running -- coefficient swap only, recursion continues untouched.
+        else
+        {
+            // Already running: recover this harmonic's true current amplitude/phase from its
+            // existing state and the OUTGOING angle (still encoded in recurrenceCoefficients[h],
+            // not yet overwritten), then rebuild secondLastSample for the new angle. lastSample
+            // itself is untouched -- click-free -- and amplitude is recovered exactly, not
+            // forced, so it can no longer drift.
+            const double cosOld = note.recurrenceCoefficients[h] * 0.5;
+            const double sinOld = std::sqrt(std::max(0.0, 1.0 - cosOld * cosOld)); // theta in (0,pi)
+            const double sinNew = std::sin(angularFrequency);
+
+            const double x = note.lastSample[h];                              // amplitude * sin(phase)
+            const double y = (x * cosOld - note.secondLastSample[h]) / sinOld; // amplitude * cos(phase)
+
+            note.secondLastSample[h] = x * cosNew - y * sinNew;
+        }
+
+        note.recurrenceCoefficients[h] = 2.0 * cosNew;
+        note.harmonicIsAudible[h] = isAudibleNow;
     }
 
-    note.frequency           = newFrequency;
-    note.activeHarmonicCount = newActiveHarmonicCount;
+    note.frequency                   = newFundamentalFrequency;
+    note.activeHarmonicCount         = newActiveHarmonicCount;
+    note.frequencyOffsetAtLastRetune = (double) frequencyOffset;
+    note.samplesSinceLastRetune      = 0;
+}
+
+bool OvertoneEngine::tuningParametersChanged()
+{
+    const std::array<float, 5> current {
+        tuningParams.octave->load(), tuningParams.semitone->load(), tuningParams.cent->load(),
+        tuningParams.coarsePitch->load(), tuningParams.frequencyOffset->load()
+    };
+
+    if (current == lastSeenTuningValues)
+        return false;
+
+    lastSeenTuningValues = current;
+    return true;
+}
+
+void OvertoneEngine::retuneAllActiveNotes()
+{
+    for (auto& note : activeNotes)
+        if (note.isActive)
+            retuneHarmonics(note, computeTunedFrequency(note.midiNote));
 }
 
 OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
@@ -134,6 +208,23 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
             }
 
             ++midiIterator;
+        }
+
+        switch (ParameterConfigs::pitchUpdateStrategy)
+        {
+            case ParameterConfigs::PitchUpdateStrategy::SampleAccurate:
+                if (tuningParametersChanged())
+                    retuneAllActiveNotes();
+                break;
+
+            case ParameterConfigs::PitchUpdateStrategy::Periodic:
+                if (++samplesSinceLastPeriodicRetune >= ParameterConfigs::pitchRetunePeriodSamples)
+                {
+                    samplesSinceLastPeriodicRetune = 0;
+                    if (tuningParametersChanged())
+                        retuneAllActiveNotes();
+                }
+                break;
         }
 
         float output = readSample();
@@ -191,6 +282,7 @@ double OvertoneEngine::readSample()
         }
 
         output += noteOut;
+        ++note.samplesSinceLastRetune;
     }
 
     return output;
