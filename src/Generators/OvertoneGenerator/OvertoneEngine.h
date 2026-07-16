@@ -58,6 +58,10 @@ private:
 
     ActiveNote& allocateNote(int noteNumber);
 
+    double computeTunedFrequency(int midiNote) const;
+    int computeActiveHarmonicCount(double frequency) const;
+    void retuneHarmonics(ActiveNote& note, double newFrequency);
+
     struct TuningParameterPointers
     {
         std::atomic<float>* octave = nullptr;

@@ -21,15 +21,19 @@ the switch directly into `ParameterConfigs.h`, matching its existing flat-inline
 
 ## Status
 
-Chapters 0–1 done and committed. Chapter 0: `activeNotes` is now a fixed-size pool (`assign()`'d once
+Chapters 0–4 done and committed. Chapter 0: `activeNotes` is now a fixed-size pool (`assign()`'d once
 in `prepareToPlay()`), `allocateNote()` reuses free slots or steals the oldest-triggered active note,
-and `clear()` resets in place instead of emptying the vector. Verified via
-`python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` — both baselines render
-bit-identical (RMS diff 0.000000), confirming this was pool mechanics only. Chapter 1:
+and `clear()` resets in place instead of emptying the vector. Chapter 1:
 `ParameterRegistry::getRawParameterPointer()` added, and `OvertoneEngine` now caches the 5 tuning
-parameters' atomic pointers in its constructor (`TuningParameterPointers tuningParams`) — nothing
-reads through them yet, so no test run was needed for this step per the plan. Next: Chapter 2
-(pitch-combination formula & note-on correctness).
+parameters' atomic pointers in its constructor (`TuningParameterPointers tuningParams`). Chapters 2–4
+(implemented and committed together, per the plan's own note that they're one functional unit):
+`computeTunedFrequency()` implements the pitch-combination formula reading the cached pointers;
+`noteOn()` now reads volume/phase unconditionally for all harmonics and delegates frequency-dependent
+state to the new shared `retuneHarmonics()` helper; `computeActiveHarmonicCount()`/`activeHarmonicCount`
+replace the per-sample Nyquist recompute in `readSample()`. Verified via
+`python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` — both baselines still
+render bit-identical (RMS diff 0.000000), confirming `computeTunedFrequency()` correctly reduces to
+plain `getMidiNoteInHertz()` at default tuning. Next: Chapter 5 (live retuning via `PitchUpdateStrategy`).
 
 ## Decisions made during scoping (for context, not re-litigated here)
 
@@ -186,12 +190,12 @@ that harmonic's `volumes[h]`/`phases[h]` would still be sitting at their zero-in
 silently mute, regardless of what the user set on the harmonic editor. Decoupling "read the cheap
 per-harmonic UI values" from "compute the expensive recurrence state" fixes this pre-emptively.
 
-- [ ] Add a small rounding helper (int-typed APVTS params come back as float from
+- [x] Add a small rounding helper (int-typed APVTS params come back as float from
   `getRawParameterValue`, exact but worth rounding defensively):
   ```cpp
   static int roundToInt(float value) { return static_cast<int>(std::lround(value)); }
   ```
-- [ ] Add `double OvertoneEngine::computeTunedFrequency(int midiNote) const`, reading the cached
+- [x] Add `double OvertoneEngine::computeTunedFrequency(int midiNote) const`, reading the cached
   pointers directly (matches research doc §3.1's formula exactly):
   ```cpp
   double OvertoneEngine::computeTunedFrequency(int midiNote) const
@@ -210,7 +214,7 @@ per-harmonic UI values" from "compute the expensive recurrence state" fixes this
       return (baseFrequency * frequencyRatio) + frequencyOffset;
   }
   ```
-- [ ] Rewrite `noteOn()`'s body (continuing from Chapter 0's pool allocation) to read volume/phase
+- [x] Rewrite `noteOn()`'s body (continuing from Chapter 0's pool allocation) to read volume/phase
   unconditionally for all 512 harmonics, then delegate frequency-dependent state entirely to
   `retuneHarmonics()` (built next in Chapter 4 — this step can stub it as a direct port of today's
   loop if implemented before Chapter 4, but the two are small enough to do together):
@@ -234,9 +238,9 @@ per-harmonic UI values" from "compute the expensive recurrence state" fixes this
       retuneHarmonics(note, computeTunedFrequency(noteNumber));
   }
   ```
-- [ ] **Verify**: this step depends on Chapter 4's `retuneHarmonics()` existing, so verification
+- [x] **Verify**: this step depends on Chapter 4's `retuneHarmonics()` existing, so verification
   happens together with Chapter 4's checkpoint — don't run tests on this step in isolation.
-- [ ] Commit alongside Chapter 4 (same functional unit — see Chapter 4's own commit checkbox).
+- [x] Commit alongside Chapter 4 (same functional unit — see Chapter 4's own commit checkbox).
 
 ---
 
@@ -248,7 +252,7 @@ note's frequency changes. This is free to fix now, has zero design risk, and rem
 per-sample branch in the hot loop (research doc §1.3/Chapter 4 — also what makes the loop SIMD-ready
 later, though SIMD itself is out of scope here).
 
-- [ ] Add a private helper:
+- [x] Add a private helper:
   ```cpp
   int OvertoneEngine::computeActiveHarmonicCount(double frequency) const
   {
@@ -263,7 +267,7 @@ later, though SIMD itself is out of scope here).
       return count;
   }
   ```
-- [ ] Simplify `readSample()` to bound itself on `note.activeHarmonicCount` with no per-sample
+- [x] Simplify `readSample()` to bound itself on `note.activeHarmonicCount` with no per-sample
   recompute:
   ```cpp
   double OvertoneEngine::readSample()
@@ -291,9 +295,9 @@ later, though SIMD itself is out of scope here).
       return output;
   }
   ```
-- [ ] `activeHarmonicCount` itself is only ever written by `retuneHarmonics()` (Chapter 4) — nothing
+- [x] `activeHarmonicCount` itself is only ever written by `retuneHarmonics()` (Chapter 4) — nothing
   to wire here yet beyond the helper and the simplified read loop.
-- [ ] **Verify**: together with Chapter 4 (see that chapter's checkpoint) — `activeHarmonicCount`
+- [x] **Verify**: together with Chapter 4 (see that chapter's checkpoint) — `activeHarmonicCount`
   isn't populated by anything until `retuneHarmonics()` exists.
 
 ---
@@ -313,7 +317,7 @@ they're still zero) or a discontinuity (if they're frozen from a previous activa
 crossing from inactive → active must have its phase state *freshly derived* from `phases[h]`, exactly
 like today's `noteOn()` does — never just coefficient-swapped.
 
-- [ ] Add the shared helper:
+- [x] Add the shared helper:
   ```cpp
   void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFrequency)
   {
@@ -344,15 +348,15 @@ like today's `noteOn()` does — never just coefficient-swapped.
   Harmonics that drop *out* of range (frequency moved up) need no cleanup — `readSample()` already
   stops reading past `activeHarmonicCount`, and if that harmonic re-enters range later, the
   `h >= previouslyActiveCount` branch above re-initializes it fresh rather than trusting old state.
-- [ ] Wire `noteOn()` (Chapter 2) to call this — a brand-new note has `activeHarmonicCount == 0` by
+- [x] Wire `noteOn()` (Chapter 2) to call this — a brand-new note has `activeHarmonicCount == 0` by
   construction (`ActiveNote{}` default), so every harmonic below Nyquist is correctly treated as
   "newly active," matching today's note-on behavior exactly.
-- [ ] **Verify**: run `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details`.
+- [x] **Verify**: run `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details`.
   With all 5 tuning parameters at their defaults (0/0/0/0.0/0), `computeTunedFrequency()` reduces to
   exactly `juce::MidiMessage::getMidiNoteInHertz(midiNote)` — the existing baselines should render
   bit-identical. If they don't, stop and diagnose before continuing; this is the regression check for
   everything above.
-- [ ] Commit: "Wire the 5 tuning parameters into note-on frequency via a shared retune helper" (covers
+- [x] Commit: "Wire the 5 tuning parameters into note-on frequency via a shared retune helper" (covers
   Chapters 2–4 together — they're one functional unit and don't split cleanly).
 
 ---

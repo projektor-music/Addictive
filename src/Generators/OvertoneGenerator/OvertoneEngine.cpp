@@ -12,6 +12,8 @@
 
 #include <algorithm>
 
+static int roundToInt(float value) { return static_cast<int>(std::lround(value)); }
+
 //==============================================================================
 
 OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
@@ -39,6 +41,61 @@ void OvertoneEngine::clear()
 {
     for (auto& note : activeNotes)
         note = ActiveNote{};
+}
+
+double OvertoneEngine::computeTunedFrequency(int midiNote) const
+{
+    const double baseFrequency = juce::MidiMessage::getMidiNoteInHertz(midiNote);
+
+    const int   octave          = roundToInt(tuningParams.octave->load());
+    const int   semitone        = roundToInt(tuningParams.semitone->load());
+    const int   cent            = roundToInt(tuningParams.cent->load());
+    const float coarsePitch     = tuningParams.coarsePitch->load();
+    const int   frequencyOffset = roundToInt(tuningParams.frequencyOffset->load());
+
+    const double totalSemitones = (octave * 12) + semitone + (cent / 100.0) + coarsePitch;
+    const double frequencyRatio = std::pow(2.0, totalSemitones / 12.0);
+
+    return (baseFrequency * frequencyRatio) + frequencyOffset;
+}
+
+int OvertoneEngine::computeActiveHarmonicCount(double frequency) const
+{
+    int count = 0;
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
+    {
+        if (frequency * (h + 1) < sampleRate / 2.0)
+            count = h + 1;
+        else
+            break; // harmonicFrequency is monotonic in h -- safe to stop here
+    }
+    return count;
+}
+
+void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFrequency)
+{
+    const int newActiveHarmonicCount = computeActiveHarmonicCount(newFrequency);
+    const int previouslyActiveCount  = note.activeHarmonicCount;
+
+    for (int h = 0; h < newActiveHarmonicCount; ++h)
+    {
+        const double harmonicFrequency = newFrequency * (h + 1);
+        const double angularFrequency  = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
+
+        note.recurrenceCoefficients[h] = 2.0 * std::cos(angularFrequency);
+
+        if (h >= previouslyActiveCount)
+        {
+            // Newly active this retune (or a brand-new note) -- no recursion running yet.
+            const double phaseRadians = juce::MathConstants<double>::twoPi * note.phases[h];
+            note.lastSample[h]       = std::sin(phaseRadians);
+            note.secondLastSample[h] = std::sin(phaseRadians - angularFrequency);
+        }
+        // else: already running -- coefficient swap only, recursion continues untouched.
+    }
+
+    note.frequency           = newFrequency;
+    note.activeHarmonicCount = newActiveHarmonicCount;
 }
 
 OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
@@ -92,31 +149,17 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 
     ActiveNote& note = allocateNote(noteNumber);
     note = ActiveNote{};
-
     note.midiNote = noteNumber;
-    note.frequency = juce::MidiMessage::getMidiNoteInHertz(noteNumber);
     note.isActive = true;
     note.noteOnSequence = nextNoteOnSequence++;
 
-    for (int harmonicIndex = 0; harmonicIndex < Constants::harmonicAmount; ++harmonicIndex)
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        double harmonicFrequency = note.frequency * (harmonicIndex + 1);
-
-        if (harmonicFrequency < sampleRate / 2.0)
-        {
-            note.volumes[harmonicIndex] = registry.getParameterValue(ParameterConfigs::harmonicVolumeID(harmonicIndex));
-            note.phases[harmonicIndex] = registry.getParameterValue(ParameterConfigs::harmonicPhaseID(harmonicIndex));
-
-            double angularFrequency = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
-
-            note.recurrenceCoefficients[harmonicIndex] = 2.0 * std::cos(angularFrequency);
-
-            double phaseRadians = juce::MathConstants<double>::twoPi * note.phases[harmonicIndex];
-
-            note.lastSample[harmonicIndex] = std::sin(phaseRadians);
-            note.secondLastSample[harmonicIndex] = std::sin(phaseRadians - angularFrequency);
-        }
+        note.volumes[h] = registry.getParameterValue(ParameterConfigs::harmonicVolumeID(h));
+        note.phases[h]  = registry.getParameterValue(ParameterConfigs::harmonicPhaseID(h));
     }
+
+    retuneHarmonics(note, computeTunedFrequency(noteNumber));
 }
 
 void OvertoneEngine::noteOff(int noteNumber)
@@ -139,20 +182,12 @@ double OvertoneEngine::readSample()
 
         double noteOut = 0.0;
 
-        for (int harmonicIndex = 0;harmonicIndex < Constants::harmonicAmount; ++harmonicIndex)
+        for (int h = 0; h < note.activeHarmonicCount; ++h)
         {
-            double harmonicFrequency = note.frequency * (harmonicIndex + 1);
-
-            if (harmonicFrequency < sampleRate / 2.0)
-            {
-                double y = note.recurrenceCoefficients[harmonicIndex] * note.lastSample[harmonicIndex] - note.secondLastSample[harmonicIndex];
-
-                note.secondLastSample[harmonicIndex] = note.lastSample[harmonicIndex];
-
-                note.lastSample[harmonicIndex] = y;
-
-                noteOut += y * note.volumes[harmonicIndex];
-            }
+            const double y = note.recurrenceCoefficients[h] * note.lastSample[h] - note.secondLastSample[h];
+            note.secondLastSample[h] = note.lastSample[h];
+            note.lastSample[h] = y;
+            noteOut += y * note.volumes[h];
         }
 
         output += noteOut;
