@@ -50,11 +50,12 @@ splits its mechanical standalone-comment cleanup from that grilling-gated decisi
 the developer widened Chapter 3's grilling scope further: it should also settle single-line `//` comment
 conventions (not just Doxygen block coverage), and explicitly include `src/Core/` and `OvertoneEngine` as
 named priorities rather than leaving "which non-Config classes" abstract. Nothing implemented
-yet in any other chapter. **Chapter 1 is now underway**: its first checkbox (`structure.md` drift check)
-is done — `src/`/`res/` matched exactly, three drifted entries fixed (see the ticked box in Chapter 1).
-Next step in Chapter 1 is the `conventions.md` end-to-end read + rule spot-check. The developer is still
-manually testing and expects to find more UI bugs — new findings should extend Chapter 6 with additional
-sub-sections rather than opening a new chapter.
+yet in any other chapter. **Chapter 1 is now underway** — two of six checkboxes done: (1) `structure.md`
+drift check (`src/`/`res/` matched exactly, three drifted entries fixed) and (2) `conventions.md` read +
+rule spot-check (all code-bound rules hold; one stale `ButtonComponent` example flagged for the
+Chapter 5 rename, not fixed — see the ticked box). Next step in Chapter 1 is the `glossary.md` coherency
+check. The developer is still manually testing and expects to find more UI bugs — new findings should
+extend Chapter 6 with additional sub-sections rather than opening a new chapter.
 
 ---
 
@@ -108,9 +109,16 @@ more of a drift/coherency check.
   layout; fix anything that's moved, been added, or been removed since the doc was last touched.
   *(Done 2026-07-17: `src/`/`res/` matched exactly. Added the three drifted entries — root `TODO.txt` +
   `skills-lock.json`, `scripts/check_warnings.py`, and `docs/conventions.md` + `docs/glossary.md`.)*
-- [ ] `docs/conventions.md`: read end-to-end; spot-check a sample of its more specific rules (e.g. the
+- [x] `docs/conventions.md`: read end-to-end; spot-check a sample of its more specific rules (e.g. the
   `ConfigKeys.h`/`ConfigFactory.cpp` alphabetical-ordering rules, the Doxygen documentation-style rule for
   configs) against the current code to confirm they still hold, not just that the prose reads sensibly.
+  *(Done 2026-07-17: all spot-checked rules hold against code — `ConfigKeys.h` enums alphabetical + no
+  blank lines in the `StateColorType` body; `ConfigFactory.cpp` maps alphabetical with the documented
+  `menuItem`-before-`menuDropdown` exception and blank-line-separated `stateColorConfigs` groups; the
+  two-spot `@param` Doxygen rule verified on `TextLabelDraggableConfig`/`TuningConfig`. **One stale nit
+  flagged, not fixed**: line 142 uses `ButtonComponent` as a content-vs-style example, but no such class
+  exists (it's `ButtonTextComponent`/`ButtonIconComponent`) — deferred because the intended name ties into
+  the pending `ButtonComponent → LabelButtonComponent` rename (Chapter 5 / `TODO.txt`).)*
 - [ ] `docs/glossary.md`: same coherency check — confirm every existing term still matches current usage,
   and that recently-added terms (e.g. the pitch-modulation plan's five: `activeHarmonicCount`,
   `PitchUpdateStrategy`, read-cost/apply-cost, etc.) are properly integrated rather than just appended.
