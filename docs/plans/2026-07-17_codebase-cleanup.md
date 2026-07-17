@@ -50,10 +50,11 @@ splits its mechanical standalone-comment cleanup from that grilling-gated decisi
 the developer widened Chapter 3's grilling scope further: it should also settle single-line `//` comment
 conventions (not just Doxygen block coverage), and explicitly include `src/Core/` and `OvertoneEngine` as
 named priorities rather than leaving "which non-Config classes" abstract. Nothing implemented
-yet in any chapter. Next step is picking which chapter to start with — Chapter 1 (root docs) is recommended
-first per the dependency reasoning in Context, but nothing has been started, so any chapter is a valid
-entry point. The developer is still manually testing and expects to find more UI bugs — new findings
-should extend Chapter 6 with additional sub-sections rather than opening a new chapter.
+yet in any other chapter. **Chapter 1 is now underway**: its first checkbox (`structure.md` drift check)
+is done — `src/`/`res/` matched exactly, three drifted entries fixed (see the ticked box in Chapter 1).
+Next step in Chapter 1 is the `conventions.md` end-to-end read + rule spot-check. The developer is still
+manually testing and expects to find more UI bugs — new findings should extend Chapter 6 with additional
+sub-sections rather than opening a new chapter.
 
 ---
 
@@ -103,8 +104,10 @@ against stale ground truth. `plugin-vision.md` is explicitly called out by the d
 needing expansion in places, via another grilling session, not just a read-through — the other three are
 more of a drift/coherency check.
 
-- [ ] `docs/structure.md`: diff the documented tree against the actual current `src/`/`scripts/`/`docs/`
+- [x] `docs/structure.md`: diff the documented tree against the actual current `src/`/`scripts/`/`docs/`
   layout; fix anything that's moved, been added, or been removed since the doc was last touched.
+  *(Done 2026-07-17: `src/`/`res/` matched exactly. Added the three drifted entries — root `TODO.txt` +
+  `skills-lock.json`, `scripts/check_warnings.py`, and `docs/conventions.md` + `docs/glossary.md`.)*
 - [ ] `docs/conventions.md`: read end-to-end; spot-check a sample of its more specific rules (e.g. the
   `ConfigKeys.h`/`ConfigFactory.cpp` alphabetical-ordering rules, the Doxygen documentation-style rule for
   configs) against the current code to confirm they still hold, not just that the prose reads sensibly.

@@ -14,9 +14,13 @@ Addictive/
 ├── LoadAddictive.filtergraph            # AudioPluginHost preset that loads the built VST3 for debug testing
 ├── Blank.filtergraph                    # Empty AudioPluginHost preset
 ├── README.md
+├── TODO.txt                             # Running scratch list of pending cleanup/feature items (e.g. ButtonComponent → LabelButtonComponent rename)
+├── skills-lock.json                     # Claude Code skills lockfile (pins installed agent-skill versions)
 │
 ├── docs/
 │   ├── structure.md                     # This file — single source of truth for project structure
+│   ├── conventions.md                   # Single source of truth for cross-cutting coding conventions across the whole plugin
+│   ├── glossary.md                      # Project-specific vocabulary (what "key", "co-located", etc. mean here)
 │   ├── lessons.md                       # Running log of discoveries and decisions; managed by manage_lessons.py
 │   ├── plugin-vision.md                 # Full architectural vision doc for the plugin
 │   ├── plans/                           # Implementation plans from Claude planning sessions (dated .md files)
@@ -54,6 +58,7 @@ Addictive/
 │   ├── launch_standalone_debug.py       # Builds Addictive_Standalone (Debug) and launches the exe directly
 │   ├── build_release_vst3.py            # Builds Addictive_VST3 (Release) and reports the output path
 │   ├── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
+│   ├── check_warnings.py                # Runs clang-tidy on C++ files changed since main, then has claude --print judge each warning into a dated fix plan under docs/clang tidy check/
 │   ├── build_debug_tests.py             # Shared helper: builds Addictive_Tests (Debug) and locates its exe; imported by run_screenshot_tests.py/run_null_tests.py
 │   ├── run_screenshot_tests.py          # Builds Addictive_Tests (Debug) and runs its screenshot subcommand
 │   └── run_null_tests.py                # Builds Addictive_Tests (Debug) and runs its nulltest subcommand
