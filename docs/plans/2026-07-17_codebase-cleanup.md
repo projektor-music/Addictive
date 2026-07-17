@@ -50,12 +50,14 @@ splits its mechanical standalone-comment cleanup from that grilling-gated decisi
 the developer widened Chapter 3's grilling scope further: it should also settle single-line `//` comment
 conventions (not just Doxygen block coverage), and explicitly include `src/Core/` and `OvertoneEngine` as
 named priorities rather than leaving "which non-Config classes" abstract. Nothing implemented
-yet in any other chapter. **Chapter 1 is now underway** — two of six checkboxes done: (1) `structure.md`
-drift check (`src/`/`res/` matched exactly, three drifted entries fixed) and (2) `conventions.md` read +
+yet in any other chapter. **Chapter 1 is now underway** — three of six checkboxes done: (1) `structure.md`
+drift check (`src/`/`res/` matched exactly, three drifted entries fixed), (2) `conventions.md` read +
 rule spot-check (all code-bound rules hold; one stale `ButtonComponent` example flagged for the
-Chapter 5 rename, not fixed — see the ticked box). Next step in Chapter 1 is the `glossary.md` coherency
-check. The developer is still manually testing and expects to find more UI bugs — new findings should
-extend Chapter 6 with additional sub-sections rather than opening a new chapter.
+Chapter 5 rename, not fixed), and (3) `glossary.md` coherency check (all terms match code, no edits
+needed). Next step in Chapter 1 is the `plugin-vision.md` end-to-end read — the one remaining coherency
+item that may warrant a grilling session for section expansion (per the checkbox's own note). The
+developer is still manually testing and expects to find more UI bugs — new findings should extend
+Chapter 6 with additional sub-sections rather than opening a new chapter.
 
 ---
 
@@ -119,9 +121,15 @@ more of a drift/coherency check.
   flagged, not fixed**: line 142 uses `ButtonComponent` as a content-vs-style example, but no such class
   exists (it's `ButtonTextComponent`/`ButtonIconComponent`) — deferred because the intended name ties into
   the pending `ButtonComponent → LabelButtonComponent` rename (Chapter 5 / `TODO.txt`).)*
-- [ ] `docs/glossary.md`: same coherency check — confirm every existing term still matches current usage,
+- [x] `docs/glossary.md`: same coherency check — confirm every existing term still matches current usage,
   and that recently-added terms (e.g. the pitch-modulation plan's five: `activeHarmonicCount`,
   `PitchUpdateStrategy`, read-cost/apply-cost, etc.) are properly integrated rather than just appended.
+  *(Done 2026-07-17: all terms match code. Pitch-mod five verified against `ParameterConfigs.h`
+  (`PitchUpdateStrategy { SampleAccurate, Periodic }`, `pitchRetunePeriodSamples = 64`) and
+  `OvertoneEngine.h` (`activeHarmonicCount`, `phaseAccumulator`, `lastSample`/`secondLastSample`,
+  `retuneHarmonics`, `readSample`, `frequencyOffsetAliasingEnabled`) — all present with the described
+  names/shapes, integrated as a thematic DSP cluster (not loosely appended). Older graphics terms
+  re-confirmed during the `conventions.md` check. No edits needed.)*
 - [ ] `docs/plugin-vision.md`: read end-to-end. Identify sections thin or uncertain enough to warrant a
   dedicated grilling session for more detail — candidates already visible from other docs: the Effects
   Patcher (explicitly marked **OPEN**), Mixer Matrix exact dimensions ("settled by testing"), and whichever
