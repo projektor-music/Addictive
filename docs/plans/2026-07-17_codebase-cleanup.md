@@ -14,7 +14,9 @@ stated order is preserved as the *content*, just resequenced):
 
 1. Root `docs/` coherency pass (structure/conventions/glossary/plugin-vision).
 2. Human Documentation: close out `src/Graphics/`, then write the rest of `src/`.
-3. Code documentation-comment (Doxygen) pass, including making comments standalone (no plan/doc refs).
+3. Code comment conventions (Doxygen blocks *and* single-line `//` comments), including making comments
+   standalone (no plan/doc refs) — needs a grilling session first to settle the actual convention,
+   explicitly covering `Core/` and `OvertoneEngine`, not just Graphics/Config classes.
 4. Constants & config centralization (the original carried-over item, broadened).
 5. General codebase cleanup (leftover, still intentionally under-scoped).
 6. Interface changes (placeholder — developer will dictate specifics later).
@@ -30,11 +32,28 @@ reported six concrete UI bugs, and root causes were traced for all of them (para
 preset folder/subfolder test data) turned out to depend on real unbuilt functionality (no folder scanning,
 no nested-menu UI, no list virtualization) rather than being pure data-authoring — flagged explicitly for
 the developer to decide whether it stays in this plan or splits out. Chapter 4.3 also got an initial
-candidate list for the graphics config-extraction audit (7 groups of hardcoded values found). Nothing
-implemented yet in any chapter. Next step is picking which chapter to start with — Chapter 1 (root docs)
-is recommended first per the dependency reasoning in Context, but nothing has been started, so any chapter
-is a valid entry point. The developer is still manually testing and expects to find more UI bugs — new
-findings should extend Chapter 6 with additional sub-sections rather than opening a new chapter.
+candidate list for the graphics config-extraction audit (7 groups of hardcoded values found). A sixth
+bug (6.5) was reported and root-caused the same session: `SampleAccurate` pitch retuning is capped at
+host-block granularity, traced conclusively to JUCE's own VST3 wrapper (not this plugin's code) —
+awaiting the developer's decision on accept-vs-bypass before any checkbox there can be worked. A seventh
+(6.6, small and self-contained by contrast) was found and root-caused right after: the tuning fields never
+refresh from external parameter changes (host automation, undo, a future preset load) because nothing
+calls `repaint()` outside their own drag handlers — `TextLabelDraggableComponent` itself already reads
+the live value fresh every paint. An eighth pair (6.7) surfaced two `HarmonicEditor` outline bugs, which
+prompted the developer to propose a standardized margin/padding config concept — scoped as new Chapter
+4.4, confirmed to genuinely help 6.7 and (if sequenced first) 6.2, but explicitly **not** a fix for 6.1
+(that's a width-allocation problem, not a spacing one) — flagged honestly rather than overclaimed. On a
+re-read of the whole plan, the developer also flagged that Chapter 3 needs a grilling session ahead of
+its coverage-standard work, for the same reason as 4.4: "which classes need a doc comment and what goes
+in it" is a codebase-wide convention decision, not something to default-guess file-by-file — Chapter 3 now
+splits its mechanical standalone-comment cleanup from that grilling-gated decision. On a follow-up note,
+the developer widened Chapter 3's grilling scope further: it should also settle single-line `//` comment
+conventions (not just Doxygen block coverage), and explicitly include `src/Core/` and `OvertoneEngine` as
+named priorities rather than leaving "which non-Config classes" abstract. Nothing implemented
+yet in any chapter. Next step is picking which chapter to start with — Chapter 1 (root docs) is recommended
+first per the dependency reasoning in Context, but nothing has been started, so any chapter is a valid
+entry point. The developer is still manually testing and expects to find more UI bugs — new findings
+should extend Chapter 6 with additional sub-sections rather than opening a new chapter.
 
 ---
 
@@ -67,6 +86,9 @@ concrete targets so far:
 - `src/Graphics/Units/PresetBrowserComponent.cpp`, `src/Graphics/Components/Interactive/
   MenuDropdownComponent.cpp`, `src/Core/Serialization/PresetSerializer.h/.cpp`, `tests/presets/**` —
   Chapter 6.4.
+- `lib/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.cpp` (vendored JUCE — read
+  only, not modified unless option (b) is chosen) — Chapter 6.5.
+- `src/Graphics/Components/Interactive/TextLabelDraggableComponent.h/.cpp` — Chapter 6.6.
 - Chapter 5's files are not yet known.
 
 ---
@@ -139,34 +161,66 @@ pitch-modulation plan's five-bug, three-round debugging arc.
 
 ---
 
-## Chapter 3 — Code documentation-comment (Doxygen) pass
+## Chapter 3 — Code comment conventions & documentation pass
 
 Separate from Chapter 2's markdown design-reasoning docs: this chapter is about the comments living in
-the source files themselves. A rough baseline count taken while planning this chapter: **51 header files
-under `src/`, only 15 contain any `/** */` block at all, 30 blocks total against 58 class/struct
-declarations** — confirming the developer's own read that coverage is thin. `docs/conventions.md` already
-mandates Doxygen `/** */` blocks (class + constructor, `@param` duplicated in both) for every `Config`
-class specifically — this chapter checks that existing rule is actually being followed, and decides
-whether/how far to extend a similar standard to non-Config classes (Components, Managers, engine classes).
+the source files themselves — **both** Doxygen `/** */` blocks **and** ordinary single-line `//`
+comments above/beside individual statements; the developer explicitly widened scope to cover the latter
+too (2026-07-17), not just block coverage. A rough baseline count taken while planning this chapter: **51
+header files under `src/`, only 15 contain any `/** */` block at all, 30 blocks total against 58
+class/struct declarations** — confirming the developer's own read that coverage is thin.
+`docs/conventions.md` already mandates Doxygen `/** */` blocks (class + constructor, `@param` duplicated
+in both) for every `Config` class specifically; the developer explicitly wants this extended to
+**`src/Core/`** (Managers, Parameters, Serialization, FileHandling, Util) and to **`OvertoneEngine` as a
+whole** — named concretely rather than left as an abstract "extend to non-Config classes" question, since
+those are the areas the developer actually wants covered next.
 
 The developer separately flagged that code comments should be **standalone** — a comment that only makes
 sense by opening a cited plan or doc file isn't documentation, it's a pointer. A full grep during planning
 found **7 files** with comments citing a `docs/plans/`/`docs/overviews/` path (listed in "Files to be
 touched" above) — each needs the actual reasoning restated inline, with the citation kept only as
 provenance (e.g. "(see `docs/plans/...` for the full discussion)"), never as the sole carrier of the
-comment's meaning.
+comment's meaning. These 7 hits are themselves single-line `//` comments, not Doxygen blocks — the
+concrete case that prompted the developer to want single-line comment conventions grilled too, not just
+block coverage.
+
+**Needs a grilling session before any of the standard-setting/coverage work starts** (flagged by the
+developer 2026-07-17, same reasoning as Chapter 4.4 — and, on a second pass, explicitly widened: "rigid
+conventions together before we dive in and actually apply comments to the code"). The
+plan/doc-reference rewrite below is mechanical — the 7 known hits just need rewriting regardless of what
+the session decides. Everything else needs a real, deliberately-settled, codebase-wide convention first,
+covering at minimum:
+- **Doxygen block coverage**: which classes/methods warrant a `/** */` block at all (every public class?
+  only non-obvious ones? per top-level folder?), what belongs in one per class *kind* (`Component` vs.
+  `Config` vs. `Manager` vs. an engine class like `OvertoneEngine` vs. a `Tests/` class), and whether
+  `docs/conventions.md`'s existing Config-only two-spot `@param` duplication rule (class + constructor,
+  for CLion's Quick Documentation/parameter-info popups) extends past Config or needs a lighter variant
+  elsewhere.
+- **Single-line `//` comments**: when one is warranted at all versus when it shouldn't exist — `CLAUDE.md`
+  already sets a baseline philosophy for this project generally ("default to no comments; only add one
+  when the WHY is non-obvious — a hidden constraint, a subtle invariant, a workaround for a specific bug,
+  behavior that would surprise a reader"; never explain WHAT well-named code already shows) — this
+  session's job is sharpening that general house rule into concrete, checkable per-situation guidance for
+  *this* codebase specifically: above a statement vs. trailing on the same line, how long is too long
+  before it should become a `/** */` block instead, and — the concrete case that surfaced this whole
+  question — never citing an external plan/doc path as the comment's only carrier of meaning (see the
+  standalone-comment finding above).
+- Record the settled outcome in `docs/conventions.md` once decided — that's the artifact the rest of this
+  chapter (and every future new file) works against, not a one-off decision re-litigated per session.
 
 - [ ] Re-run the plan/doc-reference grep (`docs/plans|docs/overviews|docs/human documentation|
   docs/plugin-vision|TODO\.txt` across `src/`) to catch anything added since this plan was written, then
-  rewrite each hit so the comment is self-contained.
-- [ ] Produce a per-top-level-folder checklist of classes/methods currently missing a `/** */` block,
-  starting from the 51-header/15-documented baseline above.
+  rewrite each hit so the comment is self-contained. (No grilling needed for this part — purely mechanical.)
+- [ ] **Grilling session**: settle both halves of the convention above (Doxygen block coverage/content
+  per class kind, including `Core/` and `OvertoneEngine` explicitly; single-line `//` comment placement
+  and when one is warranted at all) and record the outcome in `docs/conventions.md`.
+- [ ] Produce a per-top-level-folder checklist of classes/methods currently missing a `/** */` block per
+  the now-settled standard, starting from the 51-header/15-documented baseline taken during planning —
+  `src/Core/` and `src/Generators/OvertoneGenerator/` (`OvertoneEngine` especially) are the developer's
+  named priorities, so checklist those first regardless of which folder order Chapter 2 ends up using.
 - [ ] Cross-check existing `/** */` blocks against current code behavior for staleness — expect heavy
   overlap with whatever Chapter 2's per-file grilling turns up, so do this alongside/after Chapter 2
   rather than as a fully separate investigation from scratch.
-- [ ] Decide (and record in `docs/conventions.md`) whether the Config class's two-spot `@param`
-  duplication rule extends to non-Config classes, or whether a lighter single-block convention is enough
-  for those.
 - [ ] Fill the gaps found, prioritizing whichever files Chapter 2 already touched (the design-reasoning
   interview naturally surfaces the same "why" a code comment wants).
 - [ ] Commit per top-level folder, matching Chapter 2's granularity.
@@ -253,9 +307,56 @@ still needs to decide which of these are actually worth centralizing vs. left as
 - **`PresetBrowserComponent.cpp:59`'s `gap = 2`** — same pattern, config resolved in the constructor but
   spacing hardcoded in `resized()`.
 
+### 4.4 — Standardized margin/padding config fields (new, proposed by the developer 2026-07-17)
+
+The developer's own framing, prompted by Chapter 6.7's outline bugs: several of Chapter 6's UI bugs trace
+back to hardcoded, ad-hoc spacing/inset literals scattered per-file (`HarmonicEditor.cpp`'s `.reduced(1)`
+duplicating `PanelComponent`'s hardcoded outline width; `TuningComponent.cpp`'s local `gap`/`middleGap`
+constants; `PresetBrowserComponent.cpp`'s local `gap`) rather than a shared, config-driven concept —
+proposing a standardized margin/padding field (or field pair) the way `fixedWidth`/`fixedHeight` already
+standardized per-axis sizing (`docs/conventions.md`'s "Per-axis fixed size" entry). This is a genuine
+config-architecture decision spanning potentially every config, not a one-off bug fix, so the field
+shape itself needs deciding before writing implementation checkboxes — flagged as a candidate for a
+proper design pass (grilling session) rather than guessed at here, per `CLAUDE.md`'s guidance for
+genuinely large design decisions. `docs/conventions.md` already has a live thread this slots into: its
+"Standardized behavioral config fields" note names `textHeight`-style fields (font size vs. layout box)
+as "the next concrete candidate" for this treatment — margin/padding is a second, closely-related
+candidate surfaced the same way.
+
+**What this would fix, confirmed:**
+- 6.7's `.reduced(1)` duplication and the border-vs-content-panel structural issue — a shared inset
+  concept is exactly what's missing there.
+- 6.2's coarsePitch/frequencyOffset text clipping — *if* the fix is reframed as "derive the rendered
+  font height from the box's own height minus a config-driven padding" rather than a flat hardcoded
+  `textHeight` constant, a padding field makes the box self-consistently sized for its text regardless of
+  future box-height changes, rather than needing the two numbers kept in sync by hand. This would
+  supersede 6.2's simpler "add a flat `textHeight` field" fix if 4.4 lands first — worth sequencing 4.4
+  before revisiting 6.2's implementation, not after.
+
+**What this would *not* fix, to be direct about scope**: 6.1's Zoom/Slope label truncation is a
+**width-allocation** problem (a fixed proportional fraction of the control bar's width with no
+measured-text floor) — padding/margin doesn't create more room for a box that's already sized too small
+in the first place; that bug needs its own fix (measured-text-based minimum width) regardless of whether
+4.4 happens.
+
+- [ ] Scope the actual field(s) with the developer (a grilling session is likely the right tool, given
+  this affects the general config pattern): single `padding` (uniform on all sides) vs. per-side
+  (`paddingTop`/`Right`/`Bottom`/`Left`) vs. axis-pair (`paddingHorizontal`/`Vertical`, mirroring the
+  existing `fixedWidth`/`fixedHeight` axis-pair precedent); whether it's a universal field on every
+  config (like `fixedWidth`/`fixedHeight`) or opt-in per config; naming and getter shape consistent with
+  the existing bool-getter/field-naming conventions.
+- [ ] Decide whether this also subsumes "margin" (space *outside* a component, between it and its
+  siblings/parent) as a distinct concept from "padding" (space *inside*, between a component's own bounds
+  and its content) or whether one field/concept covers both for this codebase's actual needs so far.
+- [ ] Once scoped: add the field(s) to `PanelConfig` first (directly motivated by 6.7), then decide which
+  other configs need it based on Chapter 4.3's candidate list (`TuningConfig`, `TextLabelDraggableConfig`,
+  `PresetBrowserConfig` are the clearest next candidates, all already flagged there for unrelated hardcoded
+  spacing).
+- [ ] Revisit 6.2's implementation once this lands, per the "supersedes" note above.
+
 ### Chapter 4 wrap-up
 
-- [ ] Commit (likely one commit per sub-section — 4.1/4.2/4.3 are independently reviewable units).
+- [ ] Commit (likely one commit per sub-section — 4.1/4.2/4.3/4.4 are independently reviewable units).
 
 ---
 
@@ -434,11 +535,154 @@ one.
   hitching/frame drops, not just "it doesn't crash" — this is exactly the scenario the missing
   virtualization would make slow.
 
+### 6.5 — `SampleAccurate` pitch updates are capped at host-block granularity (JUCE constraint, not a local bug)
+
+Different in kind from 6.1–6.4: not a fixable local bug, a JUCE/VST3 architectural ceiling. The developer
+found via DAW automation (a live sweep on a tuning parameter) that pitch retuning visibly happens in
+discrete steps that look aligned to the host's buffer size, not every sample or even every
+`pitchRetunePeriodSamples` (64) — undermining the whole point of the pitch-modulation plan's
+`SampleAccurate` strategy for the one case (host automation) that currently drives these parameters at
+all.
+
+**Root cause, confirmed from the vendored JUCE source itself** (`lib/JUCE/modules/
+juce_audio_plugin_client/juce_audio_plugin_client_VST3.cpp`), not inferred: `processParameterChanges()`
+(lines 3615-3660) takes **only the last point** in each parameter's per-block automation queue —
+```cpp
+if (const auto change = getPointFromQueue (paramQueue, numPoints - 1))   // line 3653
+{
+    if (auto* param = comPluginInstance->getParamForVSTParamID (vstParamID))
+        setValueAndNotifyIfChanged (*param, (float) change->value);
+}
+```
+— and applies it exactly once, at the very top of `process()` (line 3710), *before* the entire block is
+rendered (`processAudio<float>(data)`, line 3730). This holds regardless of how many distinct automation
+points the host itself queued for that block — every point except the last is silently discarded, never
+exposed to `AudioProcessor` subclass code at all. So the APVTS atomic tuning parameters — read every
+sample by `OvertoneEngine`'s dirty-check — physically cannot change value more than once per host
+`processBlock` call when driven by host automation. `SampleAccurate`'s per-sample check and `Periodic`'s
+64-sample cadence are both already finer-grained than anything that could ever arrive; the ceiling sits
+entirely upstream of `OvertoneEngine::processBlock()`, in JUCE's own VST3 wrapper. `retuneHarmonics()`/
+`tuningParametersChanged()` are doing everything correctly with the one value per block they're handed —
+this is not a defect in this plugin's own retuning code.
+
+- [ ] Independently confirm empirically: automate one **continuous** tuning parameter (`coarsePitch` is
+  cleanest — a continuous `AudioParameterFloat`, unlike the stepped `octave`/`semitone`/`cent`/
+  `frequencyOffset`) across a sustained held note, export a WAV, and run `analyze_pitch_steps.py`
+  (stdlib-only Python diagnostic written 2026-07-17, currently in the session scratchpad — move
+  somewhere durable if this proves useful beyond one-off diagnosis) to measure the sample-distance
+  between detected frequency steps. A tight cluster around the DAW's actual buffer-size setting confirms
+  the mechanism from an independent, empirical angle.
+- [ ] **Decide what to do about this** (needs the developer's direction, not a default pick):
+  - **(a) Accept as a documented JUCE/VST3Wrapper limitation.** `SampleAccurate` still has a real reason
+    to exist for any *future* per-sample-internal modulation source (an LFO/envelope writing to these
+    same parameters directly at audio rate, once `ModulationRouter` exists) — it just can't be exercised
+    by host automation alone today. Cheapest path; changes nothing in code.
+  - **(b) Bypass JUCE's default collapse and read `data.inputParameterChanges`'s multiple points
+    directly**, splitting/retuning within the block at each point's own `offsetSamples` instead of
+    trusting the single collapsed value. Would require customizing or forking the vendored VST3 wrapper
+    (JUCE's public `AudioProcessor` API never exposes the discarded intermediate points to plugin code
+    today) — a substantially bigger undertaking than anything else in this plan, likely deserving its own
+    dedicated plan rather than a Chapter 6 checkbox if chosen.
+- [ ] `docs/lessons.md`: capture this regardless of which path is chosen — "a `PitchUpdateStrategy`'s
+  cadence is capped by JUCE's VST3Wrapper collapsing a block's automation queue to its last point,
+  applied once before the block renders" is exactly the non-obvious-discovery shape `lessons.md` exists
+  for.
+- [ ] If (a) is chosen: add a note to `docs/conventions.md`'s existing `PitchUpdateStrategy` entry that
+  both strategies are host-automation-equivalent today, pending a genuine internal (non-host-driven)
+  modulation source.
+
+### 6.6 — Tuning fields don't refresh when their parameter changes externally (host automation, undo, future preset load)
+
+Small and contained — not another 6.5. `TextLabelDraggableComponent::paint()`
+(`TextLabelDraggableComponent.cpp:67-79`) already reads the live parameter value fresh on every
+repaint (`parameter.convertFrom0to1(parameter.getValue())`, line 74), so this isn't stale cached data —
+nothing ever *calls* `repaint()` when the value changes from outside the widget itself. `repaint()` is
+only invoked from `mouseDrag()`/`mouseDoubleClick()` (lines 56, 64) — i.e. only when the user drags or
+double-clicks that exact label. `TuningComponent` (the only current owner — five instances, for
+octave/semitone/cent/coarsePitch/frequencyOffset, `TuningComponent.cpp:25-29`) never registers any
+listener for these parameters at all. `HarmonicEditor` already shows the correct pattern for its own
+harmonic volume/phase sliders: it registers as `juce::AudioProcessorValueTreeState::Listener` and
+dispatches `juce::MessageManager::callAsync` in `parameterChanged()` to update on the message thread —
+`TuningComponent` never adopted the equivalent.
+
+**Recommended fix — put the listener on `TextLabelDraggableComponent` itself, not on `TuningComponent`.**
+It already holds a direct `juce::RangedAudioParameter&`, and JUCE parameters support listeners natively
+via `juce::AudioProcessorParameter::Listener` — a lighter, different mechanism than the APVTS-level
+`Listener` interface `HarmonicEditor` uses, needing no `ParameterRegistry`/APVTS dependency, so it stays
+a project-agnostic `Graphics/Components/` class. Fixing it here means every future consumer of this
+component gets correct automation-following behavior for free, instead of every owner needing to
+remember to wire it up individually — only one owner exists today, but this is the same
+shared-widget-over-owner-side-workaround default this project already uses elsewhere.
+
+- [ ] Have `TextLabelDraggableComponent` implement `juce::AudioProcessorParameter::Listener`; call
+  `parameter.addListener(this)` in its constructor and `parameter.removeListener(this)` in its destructor.
+- [ ] In `parameterValueChanged(int, float)`, dispatch `juce::MessageManager::callAsync` (matching
+  `HarmonicEditor`'s own pattern) to call `repaint()` on the message thread — guard the lambda with a
+  `juce::Component::SafePointer<TextLabelDraggableComponent>`, since the async hop can outlive the
+  component; worth checking whether `HarmonicEditor::parameterChanged`'s existing `[this, i, newValue]`
+  capture has the same latent risk while this is fresh in mind.
+- [ ] `parameterGestureChanged(int, bool)` needs no real implementation — an empty override satisfying
+  the interface's other pure virtual.
+- [ ] **Verify**: `python scripts/run_screenshot_tests.py --details` — no visual change expected (this is
+  a live-behavior fix; screenshot tests only cover the static/idle render).
+- [ ] **Verify — manual**: automate `coarsePitch` (or any tuning field) from a DAW/host and confirm the
+  on-screen value now updates continuously, instead of staying frozen at whatever it showed at plugin-open
+  or last manual drag.
+
+### 6.7 — `HarmonicEditor` outline/border doesn't cover its own control bar, and drops a pixel on scroll
+
+Two related outline bugs, both traced to the same structural cause: `HarmonicEditor` uses a
+`PanelComponent` (`harmonic_border_panel`) purely for its background+outline, but its bounds and its
+scrollable child's bounds were never set up to make that outline behave like a single, continuous frame
+around the whole widget.
+
+**(a) The border doesn't extend down over the zoom/slope control bar.** `HarmonicEditor::resized()`
+(`HarmonicEditor.cpp:46-56`) slices the control bar (`controlBarHeight=12`) and a gap (`controlGap=4`)
+off the *bottom* of `HarmonicEditor`'s own bounds **before** calling `repositionViewport(bounds)`, which
+then does `harmonic_border_panel->setBounds(viewportArea)` (`HarmonicEditor.cpp:255`) — so
+`harmonic_border_panel`'s own rectangle (and therefore its `PanelComponent::paint()`-drawn outline,
+`PanelComponent.cpp:41-53`) only ever covers the area *above* the control bar. The control bar itself is
+never inside any bordered region at all; it's laid out directly against `HarmonicEditor`'s own bare
+background.
+
+**(b) The outline appears to lose a pixel on the left once you scroll.** `harmonic_content_panel` — the
+component that actually scrolls inside `harmonic_viewport` — is *itself* a full `PanelComponent`
+(`HarmonicEditor.cpp:25`, `ConfigKeys::HarmonicContentPanel`), so it paints its **own** background +
+1px outline around its own bounds (0,0 to `harmonicSliderWidth * harmonicAmount` × visible height,
+`HarmonicEditor.cpp:257-259`) — redundant with `harmonic_border_panel`'s outer outline, since the content
+panel was never meant to be its own bordered element, just the scrollable content. At rest (scrolled to
+`x=0`, the viewport's default "anchored left" position), the content panel's own left-edge outline line
+sits immediately behind `harmonic_border_panel`'s `.reduced(1)`-inset viewport edge
+(`HarmonicEditor.cpp:256`) — close enough to read as one continuous frame. The moment you scroll away
+from `x=0`, that inner line scrolls out of view along with the rest of the content, while the *outer*
+border panel's own outline doesn't move at all (it's a sibling of the viewport, not affected by scroll
+position) — so what disappears is specifically the content panel's own redundant self-outline, not the
+real border. **This explanation is grounded in the component structure but not yet visually confirmed —
+worth a quick look at a screenshot/live render before committing to the fix below**, since I can't see
+actual pixels from source alone.
+
+- [ ] Restructure so `harmonic_border_panel` spans `HarmonicEditor`'s **full** bounds (control bar
+  included), with the viewport and the control bar both laid out as its children/content — rather than
+  slicing the control bar off *before* the border panel gets a rectangle at all.
+- [ ] Stop giving `harmonic_content_panel` its own background+outline — it's scrollable content, not a
+  bordered element in its own right; either use a plain `juce::Component` for it, or give
+  `PanelConfig`/`ConfigKeys::HarmonicContentPanel` a transparent/no-outline styling so nothing gets drawn
+  there redundantly.
+- [ ] **Verify**: `python scripts/run_screenshot_tests.py --details` for the idle-state layout, then a
+  manual scroll-drag check that the (now single, outer) border stays visually continuous throughout.
+
+**Connection to the developer's proposed margin/padding config system**: the `.reduced(1)` inset
+(`HarmonicEditor.cpp:256`) is a hardcoded literal duplicating `PanelComponent`'s own hardcoded outline
+width (`PanelComponent.cpp:51`, also flagged in Chapter 4.3's candidate list) rather than being derived
+from one shared value — exactly the kind of magic-number duplication a real padding/margin concept would
+centralize. See Chapter 4.4 below, which is where the actual field design for that system now lives
+(moved out of Chapter 6 since it's a config-architecture decision, not a one-off UI fix).
+
 ### Chapter 6 wrap-up
 
-- [ ] Commit per sub-section (6.1–6.4 are each independently reviewable and testable).
+- [ ] Commit per sub-section (6.1–6.7 are each independently reviewable and testable).
 - [ ] The developer expects to find more bugs during further testing — extend this chapter with new
-  sub-sections (6.5, 6.6, ...) as they come in, rather than opening a new chapter for each.
+  sub-sections (6.8, 6.9, ...) as they come in, rather than opening a new chapter for each.
 
 ---
 
