@@ -1,7 +1,39 @@
 # Addictive — Full Plugin Vision
 *Established 2026-07-02 via structured design grilling session*
 
-This document is the canonical reference for all architectural decisions about the Addictive plugin. Future planning sessions should treat decisions marked **LOCKED** as settled. Decisions marked **OPEN** need a dedicated research pass before implementation begins.
+This document is the canonical reference for all architectural decisions about the Addictive plugin. Future planning sessions should treat decisions marked **LOCKED** as settled — settled to build against, but not immune to revision if user testing shows a pattern to be ineffective; empirical user testing outranks a priori design commitment (§1). Decisions marked **OPEN** need a dedicated research pass before implementation begins.
+
+---
+
+## Index
+
+*Chapter map with grilling status. **✅ grilled** = settled via a dedicated grilling session with per-decision reasoning recorded (LOCKED). **◑ partial** = key sub-sections grilled/LOCKED, the rest still from the original vision. **⬜ not yet** = original-vision or staging material awaiting the reasoning-grill. The ◑ / ⬜ chapters are the targets of the upcoming "why behind each decision" grill pass.*
+
+| § | Chapter | Grilled |
+|---|---|---|
+| 1 | Core Identity | ✅ |
+| 2 | Roadmap (milestone staging) | ⬜ |
+| 3 | Signal Chain — Top-Level Architecture | ✅ |
+| 4 | Interface Layout | ◑ |
+| 5 | Oscillator Types | ✅ |
+| 6 | Modulation — Two Distinct Systems | ✅ |
+| 7 | Voice Model | ✅ |
+| 8 | Global Scale System | ✅ |
+| 9 | Manual System | ✅ |
+| 10 | Accessibility | ⬜ |
+| 11 | Preset System | ✅ |
+| 12 | Serialization | ✅ |
+| 13 | Skin / Config System | ✅ |
+| 14 | Command System (Logging Window) | ✅ |
+| 15 | Null Testing System | ✅ |
+| 16 | Parameter Pre-allocation Strategy | ✅ |
+| 17 | Section Separability | ✅ |
+| 18 | Oversampling | ⬜ |
+| 19 | Technical Constraints | ⬜ |
+| 20 | Development Priority Stack | ⬜ |
+| 21 | Demo Scope | ⬜ |
+| 22 | Backlog & Staging | ⬜ |
+| 23 | Open Questions | ⬜ |
 
 ---
 
@@ -9,17 +41,64 @@ This document is the canonical reference for all architectural decisions about t
 
 **"Design your own sound design."**
 
-Addictive is a PhasePlant-style configurable synthesiser whose primary differentiator is **UX**, not DSP. The goal is a faster path from blank canvas to finished preset than PhasePlant currently allows — through smart defaults, consistent modifier-key conventions, pre-populated starting points, and cherry-picked ergonomics from across the synth world.
+Addictive is a configurable synthesiser whose primary differentiator is **UX**, not DSP. The goal is the fastest possible path from blank canvas to finished preset — through smart defaults, consistent modifier-key conventions, pre-populated starting points, and cherry-picked ergonomics from across the synth world.
 
 The plugin does not aim to out-engineer established DSP teams. It aims to out-design them on workflow.
 
-**Sound customization and granular control are a high development priority** — the workflow goal above is about *reaching* a sound fast, not about limiting how deep a user can go once they're there. `TuningComponent`'s five separate pitch parameters (octave/semitone/cent/coarsePitch/frequencyOffset, rather than one combined detune control) are a concrete existing example of this: granular, layered control is preferred over a simpler unified knob even where it costs more UI surface and implementation complexity. See `docs/plans/2026-07-08_overtone-engine-performance-and-pitch-modulation.md` for where this directly shapes a design decision (live, per-parameter pitch modulation instead of a coarser combined approach).
+**Why UX is the bet, not DSP.** The differentiator that matters is **how fast the interface lets a user shape the sound they're imagining into something half-decent** — the *feeling of control* comes from that speed, not from how many parameters sit on screen. It is the axis a solo developer with deep *producer* domain knowledge can win on, where out-engineering an established DSP team is neither realistic nor the point. So the DSP is deliberately **"good enough," not best-in-class** — no reference-grade reverb, no FabFilter-depth EQ or compressor — because engine depth is explicitly not where the value lives. The value is workflow.
 
-**LOCKED.** Name: **Addictive**. GUID and internal identifiers: set once, never changed.
+**Sound customization and granular control are a high development priority** — the workflow goal above is about *reaching* a sound fast, not about limiting how deep a user can go once they're there. `TuningComponent`'s five separate pitch parameters (octave/semitone/cent/coarsePitch/frequencyOffset, rather than one combined detune control) are a concrete existing example of this: granular, layered control is preferred over a simpler unified knob even where it costs more UI surface and implementation complexity. The now-shipped **live, per-parameter pitch modulation** in the Overtone engine — each of those pitch parameters independently modulatable at audio rate, rather than a coarser combined-detune approach — is where this principle directly shaped a concrete DSP decision.
+
+**Depth is not removed, it is layered by access-cost.** A fast path and deep control coexist because an element's *placement* is weighed against **how often it is used × the expertise needed to use it well × how long it takes to reach** — frequent, low-expertise controls sit in the fast path; rare, expert controls are tucked deeper. The five pitch params and per-parameter modulation above are exactly this **reachable hidden depth**: available to whoever digs for it, never in the beginner's way. *These are factors to weigh, not a formula* — real placement is case-by-case design judgment validated by **a large amount of user testing** (a first-class commitment, later dovetailing with the manual system's harvest of real sound-design use-cases, §21 MAN14); there is deliberately no single rule that outputs where a control goes.
+
+**Every tier of user must be able to be effective** — a beginner never overwhelmed, an expert never limited. The mid-tier is unified by **"batch operations"**: randomization, presets (both §11), the global-scale broadcast (§8), and future kin — accelerators that set up or transform many things at once, the systems an intermediate user gets good at. *Soft pattern, not a guideline:* this loosely echoes the manual's three tiers (§21) — the visible interface + basic shortcuts (copy/paste/undo) ≈ Beginner; menus, complex effect modes/toggles, and the batch-op systems ≈ Intermediate; the console/command system (§14), the configurable-constants system (§16), and config-driven interface editing (§13) ≈ Expert. But the tiers describe *users*, not *locations*: a visible control a beginner underuses, an expert-only menu item, or a beginner comfortable enough to jump straight to the command window all break any hard map. Hence non-binding — intelligent design plus user testing, never a tier-to-location rule.
+
+**Accessibility is the same axis as workflow, not a separate compliance track.** Because the interface renders through a config/skin surface and is fully keyboard-targetable, access features fall out of the *same* design that makes the plugin fast and flexible — and each **doubles as a workflow win**: high-contrast is just a skin (the very surface an expert uses to re-theme, §13); full keyboard navigation serves a screen-reader user and a mouse-avoiding power user alike (§10); and the plugin actively seeks more such dual-purpose optimizations. This is the "every tier effective" principle extended from *expertise* to *ability*. Mechanics live in §10.
+
+**Adopt the industry-standard common language where it exists.** Where synths share an established convention — mono/legato/glide behavior, chord-capable defaults, standard MIDI mappings, common modifier keys — Addictive **follows it rather than reinventing**, acknowledging the vocabulary producers already know. This is the operational form of "cherry-picked ergonomics from across the synth world" above: it lowers the learning curve (every-tier-effective) and spends the plugin's originality budget on *workflow*, not on making users relearn basics they already own.
+
+**User testing is the ultimate arbiter — even over this document.** A large amount of user testing is a first-class commitment, not a finishing polish; where empirical evidence and a priori design disagree, the evidence wins, and no decision is too established to revisit. It is *why* placement is factors-not-a-formula (above), why several decisions defer their final form to testing, and how this doc's **LOCKED** markers should be read: settled to build against, revisable by evidence.
+
+**LOCKED.** Name: **Addictive**. GUID and internal identifiers: set once, never changed — a plugin's identity must stay byte-stable so DAW sessions and saved presets re-locate it across every future version (§22 applies this rule *per derived plugin*).
 
 ---
 
-## 2. Signal Chain — Top-Level Architecture
+## 2. Roadmap (milestone staging)
+
+*Date-less, milestone-based staging of the whole vision — the "where is this going" overview. This is a **summary that links down**: each milestone points to the detailed chapters that own it. Milestone tags are **indicative, not committed** (same caveat as §22) — they get sharpened by future grilling, not treated as a schedule. Two axes run in parallel: an **infrastructure track** (the dev-tooling/architecture systems of §20's priority stack) and a **feature track** (the audible plugin). The infra track front-loads because it unblocks everything after it.*
+
+### Demo — prove the architecture end-to-end
+The smallest slice that exercises config → serialization → command → regression baseline before any second oscillator type exists. Full detail in **§21**.
+- Global header + tab switcher + placeholder preset browser; OSC tab with **one** OvertoneGenerator lane, routing strip, stubbed "+" type picker; logging + command window; preset serialization; null-testing binary against ≥2 Overtone cases.
+- Scoped-down generator: a **single** harmonic-effect insert (not the full five) — see the demo/scope reconciliation flag in **§22.8**.
+
+### V1 — the first complete, shippable instrument
+The full signal chain playable end-to-end with the core feature set locked in this document.
+- **Infrastructure (§20):** logging + command window (P1), configurable constants (P4), and the `floating` half of P5 remain; P2 (preset serialization), P3 (null testing), and `resizes` already shipped.
+- **Oscillators (§5):** Overtone (with the per-oscillator harmonic-effects chain, §22.8), Wavetable (factory set + single-cycle import; multi-frame support lands late-V1), Basic (analog + noise).
+- **Signal chain (§3, §6.2, §4.2):** Mixer Matrix (8×16, FM/PM/AM/RM) + Output Mixer (8 buses).
+- **Effects Patcher (§4.3):** the frozen seven — reverb, delay, chorus/flanger, distortion/saturation, EQ, compression, filter. *(Granular delay/filter breakdown in §22.5 still needs reconciling against this seven-effect list.)*
+- **Modulation (§6.1, §4.4–§4.6, §22.6):** AHDSR, LFO, Remap; Mod-Matrix tab; persistent Modulator Panel.
+- **Cross-cutting locked systems:** Global Scale (12-TET, §8), Manual System (§9), Randomization (§11), voice model 1–32 (§7), preset system + version-gating (§11/§12), per-element oversampling (§18), built-in keyboard strip (§4.7).
+
+### V2 — deeper library, more modulation
+Broadens the effect and modulator libraries once the V1 frame is stable. From §22.5/§22.6's V2 tags.
+- **Effects:** LFO-shaper, bit-crusher, downsampler, ring-mod, basic spectral effects, glitch effects (buffer shuffler/repeater/pitcher, scale repeater), rhythmic trans-gate, main utilities (volume/pan/width/basic-filter/polarity/sample-delay), stereo-width generators.
+- **Modulators:** random-gater (seedable, trigger/gate/S&H), Note-information source.
+
+### post-V1 / later — stretch surface
+Larger systems and stretch-goal oscillator/effect/modulator types, deferred until the core proves out. From §5's stretch goals and §22.5/§22.6's post-V1 tags.
+- **Oscillators (§5):** Spectral, Sampler / Drum sampler, Glitch.
+- **Effects (§22.5):** tape-delay, patcher feedback-loop utilities (unlocks user-drawn cycles, §4.3), complex spectral/glitch, a deep filter module (own naming, deliberately not cloning existing lineups).
+- **Modulators (§22.6):** the Arpeggillator multi-output unit (§6.1.1), X/Y pad, math-expression remap, random-signals generator, random-pitcher.
+- **Analyzer effects** (audio-consuming, §4.3); **multi-out mode** (separate DAW outs, §4.3); **MPE** (§7); **real MIDI arpeggiator** (§6.1.1); **custom scales / microtonality** + Scala `.scl`/`.kbm` import (§8); **MIDI learn** (§19).
+
+### Cross-version architectural principle (not a milestone)
+**Section separability (§17)** runs *underneath* the whole roadmap: v1 and the next several stages ship **one** plugin, but no convention may be introduced that makes later carving the Generate / Mix / Effects sections into standalone plugins needlessly hard. "Prepare, don't build."
+
+---
+
+## 3. Signal Chain — Top-Level Architecture
 
 ```
 Oscillator Lanes (fixed 8 slots)
@@ -33,72 +112,21 @@ Effects Patcher (free-routing canvas)
 DAW output
 ```
 
+**Why this shape — freedom is local, structure is global.** The macro-topology is *fixed and staged*: the stage order can't be rewired and the lane count can't be exceeded; freedom is offered only *within* stages (the matrix cells, the effects canvas). Two independent reasons hold this:
+
+- **Staging is craft-alignment, not a beginner concession.** Good sound design *thinks in distinct steps* — shape the oscillator, then route/mix, then process — and compartmentalizing the work into stages makes patches easier to reason about and more effective to build (developer-workflow-validated), for every tier of user. The overwhelm a single all-at-once canvas causes a beginner is a bonus avoided, not the core reason. The signal-chain stages therefore *are* the interface tabs (§4): stage = compartment = tab, the same principle at the architecture and UI levels. The topology is *fixed* partly so the compartments stay predictable — a rewireable macro-order would break "OSC always precedes FX" as a reliable mental model and cost compartmentalization its value. (This principle has a concrete origin — see §5: it was born from abandoning a monolithic, all-on-one-panel additive design.)
+- **Boundedness (the fixed 8) is technical, in service of workflow.** The parameter pre-allocation model (§16) needs a fixed anchor to exist at all — that's the *primary* driver. It's worth imposing because of what it buys: the 1:1 tab↔stage mapping becomes an honest *communication device* (the interface visibly shows what's happening to the signal, and signals how automation works and where its limits are), and every parameter being pre-allocated means **automation is always live — no "right-click → enable automation" step**, a real friction removed. *8 is not welded to the param ceiling* — the model only requires *some* fixed maximum; 8 is a taste-chosen, `Constants.h`-driven bound (generous for the target sounds without bloating the matrix), growable across versions behind preset version-gating (§12).
+
+**The per-voice → global boundary is the sum into the Effects Patcher — not the Output Mixer.** Oscillators, Mixer Matrix, *and* Output Mixer are all **per-voice** (the voice system). The Mixer Matrix is per-voice *by necessity*: FM/PM feed back into the oscillators' own phase accumulators, which are per-voice state, so the matrix cannot be lifted out to a global stage. Only after the buses **sum** into the effects patcher are you *"just treating individual audio signals"* — no per-voice state left to preserve — which is exactly what *lets* the back half be free-routing and global (§4.3 voice model). So the front/back asymmetry is not an inconsistency but two different problems: **the front is structured because it is live per-voice state that must stay coherent and automatable; the back is free because it is plain post-mix audio.**
+
 - **Oscillator lanes:** fixed maximum of 8. Lane count and topology are not user-configurable. Each oscillator routes freely to any mixer input; multiple oscillators can sum into one mixer input.
-- **Mixer Matrix:** handles both audio-rate inter-oscillator modulation (FM, AM, RM, and other blend modes) and signal routing in one matrix UI. Rows = oscillators, columns = output buses. Each cell has a mode selector + depth control. Exact matrix dimensions (e.g. 8×4) settled by testing.
-- **Output Mixer:** simple per-bus strip — volume, pan, solo, mute. Simple intentionally; the effects patcher follows.
-- **Effects Patcher:** free-routing internally. Canvas-with-cables UI. Standard seven effects for v1 (reverb, delay, chorus/flanger, distortion/saturation, EQ, compression, filter). Much larger effects library long-term.
+- **Mixer Matrix:** an FL-Sytrus-style grid handling both audio-rate inter-oscillator modulation and osc→bus routing in one surface. **Rows = source oscillators.** **Columns split into two groups:** *oscillator-modulation* destinations (cell = a bipolar depth + an **FM/PM/AM/RM** mode) and *output-bus* destinations (cell = a bipolar level, no mode). Fixed **8 × (8 osc-mod + 8 output) = 8×16** for v1, the output-bus count driven by a single `Constants.h` value. Feedback and self-modulation are allowed, resolved by topological evaluation with a one-sample delay on cycle edges. Full detail in §6.2 / §4.2.
+- **Output Mixer:** the voice system's **final** per-bus stage — per-bus volume/pan/solo/mute **plus minimal per-voice processing**. It is *not* a pure level strip: because the oscillator front-end is (currently) mono, per-voice **unison / stereo width** is the concrete candidate to live here, applied before the buses sum into the effects patcher. *Both the mono-oscillator premise and the exact placement of unison are a lean, not settled — they point to §5's still-**OPEN** stereo/mono research item, not resolved here.*
+- **Effects Patcher:** free-routing internally. Canvas-with-cables UI. Standard seven effects for v1 (reverb, delay, chorus/flanger, distortion/saturation, EQ, compression, filter). Much larger effects library long-term. **Also the plugin's output/mixdown stage:** it receives the Output Mixer's per-bus outputs (one Audio In effect per bus), routes them through the effect graph, and sums to the single stereo DAW output. Processes the **summed mix globally**, not per-voice (§4.3 voice model, §6.1).
 
 ---
 
-## 3. Oscillator Types
-
-### Core (v1)
-| Type | Status | Notes |
-|---|---|---|
-| **Overtone** (additive/harmonic) | Exists — `OvertoneGenerator` | Most complex type; already the most developed |
-| **Wavetable** | Planned | Factory set (2048 curated wavecycles, existing product) + single-cycle WAV import. Late v1: multi-frame wavetable support (256 frames × 2048 or 4096 samples) with wavetable position parameter |
-| **Basic** (analog + noise combined) | Planned | Waveform selector (sine, tri, saw, square + PWM), noise blend, pitch controls, built-in filter (for character), waveshaper |
-
-### Stretch goals
-| Type | Notes |
-|---|---|
-| **Spectral** | TBD |
-| **Sampler / Drum sampler** | Possibly combined, possibly separate |
-| **Glitch** | Details TBD |
-
-### Shared oscillator elements (all types)
-Every oscillator lane exposes two **locked** components shared across type switches:
-- **Tuning component** — octave, coarse, fine (existing `TuningComponent`)
-- **Output / routing component** — feeds the mixer matrix; visible in the right-side routing strip on the OSC tab
-
-When the user switches an oscillator's type, the tuning and routing state is preserved (locked by default). Type-specific parameters reset to defaults.
-
-### Stereo / mono architecture — **OPEN (needs research)**
-Keeping oscillators mono until the output of the mixer matrix would reduce CPU and potentially allow higher voice limits. Stereo field control via panning in the output mixer. Risk: some sound design techniques (per-oscillator stereo spread, stereo wavetable scanning, stereo FM) may be foreclosed. Dedicated research pass required before committing.
-
----
-
-## 4. Modulation — Two Distinct Systems
-
-### 4.1 Modulation Panel (control-rate)
-Sources: AHDSR, LFO, step sequencer, arpeggiator (see §4.1.1).
-
-- **In oscillator / mixer section:** per-voice operation. Each modulation source has a toggle: *per-voice* (each voice runs its own modulation state) vs. *shared* (all voices use one state, unison/mono behaviour).
-- **In effects section:** global operation (not per-voice).
-- **Future:** possibly audio-rate sources added here later.
-
-#### 4.1.1 Arpeggillator (intentional mix up between arpeggiator & the Oscillator in LFO)
-Not a traditional MIDI arpeggiator. Treated as a **semi-intelligent LFO**:
-- Triggered either by MIDI note on/off (starts and stops), free running, or synced to DAW
-- Internally outputs three modulation signals: **gate** (rhythmic pattern) + **pitch offset** (stepped sequence) + **modulation signal** (traditional drawable LFO)
-- All three signals are freely assignable like any other modulation sources
-- A **quick-action shortcut** pre-wires them to master amplitude and master pitch for the classic arp feel or to the equivalent parameters of any of the active oscillators
-- Real MIDI arpeggiator (retriggers note events) is a stretch goal with its own separate panel
-
-### 4.2 Mixer Matrix (audio-rate)
-Audio-rate inter-oscillator modulation — FM, AM, RM, and other blend modes — handled inside the Mixer Matrix UI (§2). This is a separate domain from the Modulation Panel. The matrix handles both routing and audio-rate modulation in one interface.
-
----
-
-## 5. Voice Model
-
-- **Dynamic polyphony:** user-selectable 1–32 voices. **LOCKED.**
-- **Per-voice vs. shared toggle:** per modulation source, not global.
-- **MPE:** planned as a future layer on top of the polyphony system, not v1.
-
----
-
-## 6. Interface Layout
+## 4. Interface Layout
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -115,31 +143,100 @@ Audio-rate inter-oscillator modulation — FM, AM, RM, and other blend modes —
 
 **Base size: 1300 × 700. Freely resizable.** Aspect-ratio locking considered fallback if free resize creates layout problems; the `resizes` flag system is the preferred solution.
 
-### 6.1 OSC Tab
+### 4.1 OSC Tab
 - One oscillator fills most of the screen at a time
 - **Right strip:** routing visualisation showing which mixer inputs the oscillator feeds — **interactive** (reassignable from the strip, multi-destination allowed), not read-only
 - **Vertical scrolling** to move between oscillators
 - **"+" slot** at the bottom of the scroll list — clicking opens an inline type picker (Overtone / Wavetable / Basic); after picking, the new lane is added with locked defaults for tuning and routing
 - **Smart default on launch / init preset:** one OvertoneGenerator pre-wired to mixer input 1
 
-### 6.2 Mixer Tab
+### 4.2 Mixer Tab
 Two sections stacked vertically:
-- **Top:** FM/AM/RM routing matrix (see §2)
-- **Bottom:** Output Mixer (volume, pan, solo, mute per bus)
+- **Top:** the **Mixer Matrix** (§6.2) — the 8×16 Sytrus-style grid of osc→osc FM/PM/AM/RM modulation and osc→bus routing.
+- **Bottom:** Output Mixer (volume, pan, solo, mute per bus), **8 buses** driven by the single `Constants.h` bus value (§6.2 M6). Each bus feeds one **Audio In effect** in the Effects Patcher (§4.3), where the buses are ultimately summed to the single stereo DAW output.
 
-### 6.3 Effects Tab (Patcher)
-- Canvas-with-cables UI
-- **Adding nodes:** right-click canvas → context menu with search filter; dedicated "+" button for keyboard access
-- **Connections:** drag from output port to input port; drag cable end off port to delete
-- **Audio In / Audio Out nodes:** always present and anchored visibly — important for keyboard navigation
-- **Keyboard design principle:** every node must always be keyboard-targetable; zooming may be needed for complex patches; cable routing must handle zoom correctly
-- **Effect nodes:** standard panel format (header + preset browser + key parameters on face + small effect-specific visual analyzer). Expand to a larger window when full parameter set is needed.
-- **OPEN:** Detailed patcher design needs additional design passes before the architecture is locked.
+### 4.3 Effects Tab (Patcher) — **LOCKED**
+*Structural design settled 2026-07-17/18 via grilling. The full branch-by-branch record (22 branches) lives in `docs/plans/2026-07-17_codebase-cleanup.md` Chapter 1; this section is the canonical summary.*
 
-### 6.4 Mod Matrix Tab
+A free-routing canvas where **Effects** (boxes) are wired together with **cables**. It is also the plugin's **final output stage**: it receives the Output Mixer's buses, routes them through the effect graph, and sums down to the single stereo DAW output (§3).
+
+**Terminology (frozen — also in `docs/glossary.md`):**
+- **Effect** — the device/box placed on the canvas.
+- **Node** — a single input or output attachment point on an effect's edge (what a cable connects to). Nodes carry built-in per-cable functionality (gain/mute/solo, below). An effect declares its own nodes; users never add/remove them.
+- **Visualizer** — a *parameter-driven* diagram on an effect's face showing its inner workings (no audio input).
+- **Analyzer** — a dedicated *audio-consuming* effect (spectrum/scope/etc.), distinct from a Visualizer.
+
+#### Topology & channels
+- **DAG only for v1.** User-drawn feedback/cycles deferred post-v1. *Why:* audio feedback needs explicit delay/latency handling the graph-reconciliation path isn't ready for, so it's deferred rather than half-built (contrast the Mixer Matrix §6.2, which *does* allow cycles because its z⁻¹-on-cycle-edge model is scoped to fixed osc→osc links, not an open user-drawn canvas).
+- **Cables/nodes are stereo by default.** Mono handled via deferred **Split/Merge utility effects**. Every node carries a channel-format tag (v1 always `Stereo`); connection validity checks it.
+
+#### Audio In / Audio Out & the output/mixdown role
+- **One Audio In effect per output bus** (count driven by the output-bus constant, not hardcoded), and a **single stereo Audio Out**. Both always present, anchored, visible (keyboard nav).
+- The Audio In effects are fed by the Output Mixer's per-bus outputs (§4.2); Audio Out is where the graph sums to the **single stereo DAW output** — the mixdown stage of the whole signal chain (§3).
+- Future multi-out mode (Kontakt-style separate DAW outs) deferred post-v1.
+
+#### Connections & per-cable controls
+- **Multi-connection:** output nodes fan out to many inputs; input nodes **auto-sum** multiple incoming cables. **Max 8 cables per node** (bounds the pre-allocated per-cable params).
+- **Per-cable gain, two-point:** an **output volume** (source-node side) × an **input gain** (dest-node side); total cable gain = product. Edited in the node popup.
+- **Auto gain-compensation:** equal-power (−3 dB/doubling), applied at the input node, **default off**, **fixed at cable creation** (not live-toggleable per connection); recomputed across the set of compensated cables at a node; uncompensated cables pass at unity. *Why default-off and fixed-at-creation:* most patches want the raw summed level, not a silent auto-drop on every fan-in; and a live per-cable toggle would make the compensation set recompute unpredictably as the user wires, so it's decided once when the cable is drawn.
+
+#### Effect face, expand & the Visualizer
+- **Compact face** = `PanelComponent`/`HeaderComponent`, input nodes on the left, output nodes on the right; **fixed-size**; carries per-effect curated key params + a **Visualizer**. A **header pop-out button** opens the full parameter UI in a **floating window** (reuses the planned `floating` system). One effect, two presentations.
+- **Visualizer** — always present, a **parameter-driven** (no audio) diagram of the effect's inner workings (EQ response curve, compressor transfer diagram, distortion ±remap graph, filter response). Standardized *surface* (fixed footprint, config-driven frame) with **bespoke per-effect `paint()` content** (base class e.g. `EffectVisualizerComponent : BaseComponent`, same foundation as `HarmonicEditor`). Where no legible diagram exists (e.g. chorus — honest options are a shifting comb-filter notch response or an LFO/voice-offset view, but hard to read) the window shows a **static image** instead — never empty.
+- **OPEN:** utility effects (splitters) and **Analyzer** effects may use a different face layout — no key-params section, content rendered as large as possible. Leaning yes; decide when building.
+
+#### Analyzer effects (audio-consuming)
+- Real analytic tools placed inline (spectrum, oscilloscope, goniometer, LUFS). **Slot-free** (utility class — tap/pass-through, don't alter signal). **Post-v1** (v1's seven effects are all processors). Named here so they aren't conflated with the param-driven Visualizer.
+
+#### Canvas navigation & editing
+- **Nav:** drag-background pan; **scroll = zoom-to-cursor** (~25–200%) + zoom-to-fit/reset; new effect spawns at click-point (right-click) or centered+focused (`+`/keyboard). Free placement + optional grid snap + optional **auto-tidy** (topological L→R, never automatic).
+- **Editing:** copy/paste/cut/delete on standard shortcuts; **Ctrl+click toggles** multi-select; **marquee = Alt-drag** (conventions: Alt = alternate tool; Shift reserved for modulation).
+
+#### Keyboard model (modal)
+- *Effect-select mode* — arrows jump between effects spatially.
+- *Node-select mode* (dedicated shortcut) — cycles a node's in/out points; the **same shortcut arms a node as cable source** → returns to effect-select with an armed indicator → selecting a **target effect auto-attaches if exactly one valid node**, else one more node-select round on the target. Valid = format match + no cycle. Invalid target → **non-blocking auto-fading text popup** beside it.
+- Dedicated keyboard buttons for open-floating-window, add-effect, start-cable (`+` stays a mouse alt).
+- Selection **auto-pans/zooms** the canvas to keep the target visible (satisfies §10's "keyboard-targetable regardless of zoom").
+
+#### Node popup (unified surface — mouse-hover *or* node-select)
+- Per cable: **volume rotary + mute + solo + delete icon.** Sits on the node's side (inputs left / outputs right); keyboard enters via the arrow toward it, exits via the opposite arrow.
+
+#### Ports
+- Each effect **declares its own in/out nodes by functionality**; most are 1-in/1-out. **v1 compressor sidechain input** = the multi-input proof-of-concept. Users never add/remove nodes.
+
+#### Bypass / mute / solo
+- **Bypass = per effect** (declared primary in→out). Effects with no clean pass-through instead expose a **dedicated bypass output node** emitting the pure input iff bypass is on (splitter → stereo bypass out; future 8→4 mixer → bypass out).
+- **Mute = per cable** (silences it). **Solo = per cable, single-click globally exclusive** (≤1 soloed cable patch-wide; new solo clears old). Visual: greyed muted/silenced cables, highlighted soloed cable.
+
+#### Engine
+- Built on **`juce::AudioProcessorGraph`, wrapped behind our own interface** (verified against the vendored `juce_AudioProcessorGraph.h/.cpp`) — gives per-channel routing, auto-summing, and automatic latency compensation forwarded to the host. It carries no gain/mute/solo, so each cable gets a **zero-latency per-cable gain node** whose scalar = `outputVol × inputVol × (muted?0) × (solo?…)`.
+- **Our own domain model is authoritative; the graph is a derived render target reconciled from it.** All UI/keyboard queries (Tab order, valid-target/cycle checks, popups) run on our model; serialization saves our model.
+
+#### Parameter binding, automation & modulation tiers
+- Each **param-bearing effect claims 1 of 64** pre-allocated slots (§16, frozen naming); **utility effects (incl. Analyzers) are slot-free**; **64 = simultaneous param-bearing-effect cap** (accepted).
+- **Automatable + modulatable** (APVTS, the §16 budget): effect params, and — because the max-8-cables-per-node cap makes them bounded/pre-allocatable — **both per-cable input & output gains.**
+- **Modulatable-only** (internal domain state, *not* automatable): **bypass, mute, solo.** Booleans need threshold/gate semantics when modulated, and per-cable booleans across ≤8 cables/node would balloon the param budget; macros give indirect automation later. Creative payoff: modulating **solo** (globally exclusive) is a fast "throw the whole signal into just this one effect" gesture. The §6 modulation router must therefore be able to target internal domain state, not only APVTS.
+
+#### Voice model — one global chain on the summed signal
+- Unlike the oscillator/mixer sections (per-voice, §6.1), the **effects unit is a single shared instance processing the summed mix**, so its modulation is **global/per-note, not per-voice** (consistent with §6.1's "in effects section: global"). Overlapping notes share one effects chain and one set of modulation states.
+- **Accepted consequence:** a newly-triggered note's attack-driven modulation (e.g. boosting distortion drive) also colors a previous note's still-sounding tail. The deliberate trade-off for not instantiating a whole effects chain per voice.
+
+#### Modulation assignment on the canvas
+- Inherits §4.5/§4.6 wholesale — any modulatable target (compact-face key param, expanded-window param, per-cable gain, bypass/mute/solo) is a standard modulation target; the patcher invents no bespoke paradigm.
+- **OPEN (plugin-wide, not patcher-specific):** the assignment *gesture* — drag-and-drop vs. click-source-then-click-target — is deferred to the modulation-system design pass. Two canvas-specific wrinkles (low-zoom drop → auto-zoom/focus then pick a param; dragging pins a transient node/cable popup open so its controls become droppable) are contingent on that decision.
+
+#### Adding effects
+- **Right-click canvas → context menu** (spawn at click-point); **dedicated add-effect keyboard button** (spawn centered+focused). v1 ships a **flat list** (7 effects + utility effects), **no categories/search** — those arrive together when the library grows, built as an extension on the existing `MenuDropdownComponent` family (drop-in `MenuFolderComponent` + search field, shared with the preset-folder menu). Audio In/Out are not in the menu (auto-present).
+
+#### Serialization & presets
+- Three state layers — automatable params (APVTS), internal domain state (topology, cables + mute/solo/comp/bypass, slot→effect mapping), canvas layout (positions, pan/zoom) — all serialize into **one tree**: params via APVTS, the rest as an `<EffectsPatch>` child `ValueTree` under `apvts.state`. The existing `PresetSerializer` (§12) extends for free. On load: rebuild the authoritative domain model, then reconcile the graph from it.
+- **Whole-patch preset scope exists** — a tab-level "effects preset" replacing the entire effects system at once (nesting: **global ⊃ whole-patch ⊃ per-effect**). Obeys §11 scope rule: saves effects + params + cables + layout, but **not** modulation assignments or mixer routing (relational/global). On load the domain model **re-allocates free slots** (no absolute-slot assumptions) and drops modulation targeting the loaded effects.
+- **Canvas layout, context-split:** node positions always saved; pan/zoom restored *exactly* on global/session reload but **zoom-to-fit** when a portable effects preset is loaded into a live session. Per-effect presets carry no position.
+
+### 4.4 Mod Matrix Tab
 Serum-style modulation assignment matrix with **vertical modulation strips** (not horizontal) — modulation signal direction reads intuitively as up/down, real-time metering visible. Direct assignment and depth editing from this view.
 
-### 6.5 Modulator Panel (persistent, lower third)
+### 4.5 Modulator Panel (persistent, lower third)
 - Square card representations of each modulator
 - Key parameters visible on the card face
 - **Global ADSR card:** visually anchored, always present, no header, not reorderable — the pre-wired default
@@ -149,13 +246,13 @@ Serum-style modulation assignment matrix with **vertical modulation strips** (no
 - **Maximum:** 32 modulators
 - **Overflow:** clicking a card when full parameter set is needed opens a secondary floating window
 
-### 6.6 Modulation display on parameter controls
+### 4.6 Modulation display on parameter controls
 - Each parameter control shows **one modulation arc at a time** (the last-touched modulator)
 - **Global modulation focus state:** one active modulator drives which arc all controls display
 - Active modulator card highlighted to show the connection visually
 - **Editing popup** on click: mod depth as %, mod depth in parameter-native units (e.g. semitones for pitch), start point, end point
 
-### 6.7 Built-in Keyboard Strip (optional, below modulator panel)
+### 4.7 Built-in Keyboard Strip (optional, below modulator panel)
 - Note input with velocity from mouse Y position, aftertouch from hold + drag
 - Scale highlight (keys outside selected scale dimmed)
 - Adjacent control strip: pitch wheel (configurable range, standard MIDI pitch bend, default ±2 semitones), mod wheel (CC1 by default), glide, portamento, mono toggle, voice count, other global params
@@ -165,12 +262,181 @@ Serum-style modulation assignment matrix with **vertical modulation strips** (no
 
 ---
 
-## 7. Preset System
+## 5. Oscillator Types
+
+**Why this set, and why additive leads.** The three core types span the *three distinct ways a producer thinks about making a raw tone*, with minimal overlap: **Overtone/additive** builds the timbre up from individual harmonics (construct), **Wavetable** scans arbitrary waveshapes (morph), **Basic** shapes classic analog waveforms with a filter (subtract). That is a complete-enough palette for v1 without redundant types; Sampler/Spectral/Glitch are heavier or more niche and deferred (below).
+
+**Additive is the flagship, built first — and it is the origin of the whole staging model.** The project began as a pure-additive, everything-on-one-surface sound-design monster, motivated by a personal focus on **psytrance bass design**, where additive is the *ultimate theoretical answer*: full per-harmonic, sample-accurate phase and volume control is theoretically enough to synthesize a complete bass on its own (the one missing piece is a filter — see the multi-scope filter note below). But that monolithic design inherits the archetype's core failure — nearly every parameter crammed onto a single panel. Realizing additive *could not* carry the whole signal chain, and that sound design happens in **distinct stages**, is precisely what **birthed the compartmentalization principle (§3)** and the decision to give inter-oscillator modulation/morphing its *own* stage (the Mixer Matrix, §6.2) rather than fold it into the additive page. Additive-first also aligns with other locked decisions — exempt from oversampling (§13, partials computed directly) and naturally suited to microtuning (§8) — and, being the most demanding type, proves the parameter/modulation/UI foundations early.
+
+**Genre-general product, personally-motivated features.** The developer's own taste (psytrance; kick/percussion design) drives *some* type and feature choices, but the **product is genre-agnostic**: factory presets are deliberately *not* psy-specific, and the sound-design surface must enable every genre. Personal motivation seeds features; it never narrows the product.
+
+**Each oscillator is *one block*, and its complexity is calibrated for all three tiers.** Two principles govern the set:
+- **One block.** Processing on a generator's *own internal representation* lives *inside* it — Basic's built-in filter/waveshaper on its waveform, Overtone's harmonic-effects on per-harmonic phase/volume/frequency (§22.8). Processing on a generator's *output audio* belongs to a *stage* (mixer/effects), never bolted per-oscillator as an appended chain. This is why Basic's internal filter is fine while a per-oscillator external effects chain is not — that is what stages are for. *Basic carries both a filter and a waveshaper deliberately: distorting the **filtered** signal inside the oscillator emulates analog signal-path character (the filter→drive interaction) without leaving the block.*
+- **Right complexity for every tier (§1).** No oscillator should be *significantly* simpler than another; each must offer enough depth to reward a beginner, an intermediate, *and* an expert. A too-thin type fails the higher tiers — the concrete reason **Basic combines analog + noise**: separately each was too simple, and using both would burn two of the eight lanes (§3 lane budget). *Open detail (later): whether Basic sounds both at once or either-or.*
+
+**Filtering is multi-scope, by stage** — a filter appears at three granularities because filtering is useful at different scopes, not because it is one feature in one place:
+- **Internal to a generator** — Basic's built-in filter; Overtone's harmonic-domain filter insert (§22.8). Overtone's is a *bespoke* implementation and interface because it filters *harmonics*, not output audio.
+- **Per-voice at the Mixer/Output stage** — a *candidate* to supply the filter additive bass needs, alongside unison in the Output Mixer (§3); flagged, not settled.
+- **Global in the Effects Patcher** (§4.3). The **per-voice mixer filter and the global effects filter should share essentially one implementation** (the shared-widget-shape convention) — same filter, two scopes.
+
+**Toward a unified top/bottom oscillator structure (lean, needs study).** A standing idea is to give *every* oscillator type the same two-region shape: a **top = real tone shaping** (wavetable selection, Basic's waveform/noise, Overtone's harmonic editor) and a **bottom = an effects chain**. The bottom's *structure looks the same* across types even though its internals differ by *where* they act: Overtone's effects operate on the phase/volume/frequency **data fed into** the additive algorithm (harmonic-domain, pre-synthesis, §22.8); Basic's filter/waveshaper act on the oscillator's **output** (audio-domain, post-synthesis); Wavetable likely mirrors Basic. Standardizing the *layout* (not the internals) could pay off in workflow consistency, but the new genre-driven types (resonator, sine/kick) may make one shape hard to hold — so this is a **lean pending a workflow study**, not a commitment. **Scope: V1 ships 1–2 effects per oscillator as a proof-of-concept; V2 is an immediate upgrade** (more inserts). *(→ this generalizes §22.8's per-oscillator harmonic-effects chain across all types, and §22.8's "up to 5 inserts" figure needs reconciling with this 1–2-for-V1 staging when §22.8 is grilled.)*
+
+### Core (v1)
+| Type | Status | Notes |
+|---|---|---|
+| **Overtone** (additive/harmonic) | Exists — `OvertoneGenerator` | Most complex type; already the most developed |
+| **Wavetable** | Planned | Factory set (2048 curated wavecycles, existing product) + single-cycle WAV import. Late v1: multi-frame wavetable support (256 frames × 2048 or 4096 samples) with wavetable position parameter |
+| **Basic** (analog + noise combined) | Planned | Waveform selector (sine, tri, saw, square + PWM), noise blend, pitch controls, built-in filter (for character), waveshaper |
+
+### Stretch goals
+| Type | Notes |
+|---|---|
+| **Spectral** | TBD |
+| **Sampler / Drum sampler** | Possibly combined, possibly separate |
+| **Glitch** | Details TBD |
+| **Resonator percussion** (genre-driven) | Longer-term. Resonator-based percussive generator, **flexible in tonality**. Adds core-psy percussion capability; no technical specifics yet — design later. |
+| **Sine / kick shaper** (genre-driven) | Longer-term. Pitch-enveloped sine usable for kicks (a first-class psy need). *Design reference for later: Audija-style kick synthesis.* No technical specifics yet — design later. |
+
+### Shared oscillator elements (common across all types)
+Every oscillator lane carries components that are **common to every type**, so they persist unchanged across a type switch (they are not type-specific — nothing resets them):
+- **Tuning component** — octave, coarse, fine (existing `TuningComponent`)
+- **Output / routing component** — feeds the mixer matrix; visible in the right-side routing strip on the OSC tab
+- **(future) Scale component** — the reserved per-oscillator scale/key slot (§8)
+
+When the user switches an oscillator's type, these common components keep their state; **type-specific parameters reset to defaults.** *This "swap the engine, keep the wiring and tuning" behavior is a direct fast-path win (§1)* — audition the same musical part as additive vs. wavetable without re-tuning or re-patching — and mirrors the modular mental model (swap the module, the patch cables and pitch CV stay). The **lane is the stable compartment; the generator is swappable content** — the §3 "stable frame / free-within" pattern, recursive at the lane level.
+
+**Preservation vs. the lock — two different things.** The persistence above is *inherent* (these components are simply common to all types). Separately, the plugin's **general padlock** — the same always-visible lock icon introduced for randomization (R3, §11) — is a broader **"preserve this state across a mutating operation"** tool, where the operation is *randomize* today and *preset-load* in the future: one icon, one concept, multiple triggers. The shared lane components especially benefit from it, and it should be **manual-documented** as the easy way to hold parameters steady while changing other things (a batch-op-adjacent affordance, §1). *(→ widen §11's R3 lock description and the glossary lock entry from "randomization lock" to this general state-preservation lock.)* For a non-common component one *could* instead memorize-state-by-default, but likely no oscillator needs that.
+
+### Stereo / mono architecture — **OPEN (needs research)**
+Keeping oscillators **mono** until the output of the mixer matrix would reduce CPU and potentially allow higher voice limits; stereo field + width would then be applied at the Output Mixer (unison/width the concrete candidate, §3). *Current lean: mono is strongly favored* — but held OPEN deliberately, because committing needs the deeper implications worked out first, and because the **exact placement of unison** in the chain is itself unsettled. Risk to weigh: some techniques (per-oscillator stereo spread, stereo wavetable scanning, stereo FM) may be foreclosed. Dedicated research pass required before committing; §3's Output Mixer role depends on the outcome.
+
+---
+
+## 6. Modulation — Two Distinct Systems
+
+**Why two systems — a dual lens, both deliberately leaky.** The split into a control-rate Modulation Panel (§6.1) and the audio-rate Mixer Matrix (§6.2) is understood through two complementary framings, and each is knowingly broken a little where the creative payoff justifies the impurity (capability first, purity second):
+- **Technical (target-domain):** the Mixer Matrix modulates the *signal path itself* — its modulator *is* audio (an oscillator's output feeding another's phase, or a bus), so it lives inside the audio graph, is intrinsically per-voice, and feeds back (§3); the Modulation Panel modulates *addressable parameters* (any APVTS param or domain-state target) as a routing overlay beside the signal path. *Leak:* audio-rate parameter modulation — a panel-style source that targets a parameter but runs at audio rate.
+- **Conceptual (workflow phase):** the matrix is for **tone generation** (building the raw timbre via inter-oscillator modulation/morph); the panel is for **time-based flow-control** of how the sound evolves and its characteristics (envelopes, LFOs). *Leak:* that same audio-rate param-mod, too much fun to forbid and not fitting the tidy control-rate/time-flow box.
+
+Neither lens is a hard wall — both are useful ways to *understand* the split, and each is intentionally violated where capability is worth more than tidiness. Rate is a strong *correlate* of the division, not its definition — which is why the panel can host an audio-rate source without collapsing the two systems into one.
+
+### 6.1 Modulation Panel (control-rate)
+Sources: AHDSR, LFO, the Arpeggillator (§6.1.1), and the future random-gater (§22.6). *(The earlier standalone "step sequencer" source is superseded — sequencing now lives inside the Arpeggillator and the random-gater, per §22.6's reconciliation.)*
+
+- **Per-voice vs. shared is a *per-source* choice, not one global switch** — because a single patch routinely needs both scopes at once (a per-voice amp envelope *and* one shared filter LFO). That granularity is the §1 control priority applied to modulation *scope*, and it is cheap (each source already owns its state).
+  - **Per-voice is the universal default.** The ADSR-per-voice case is widespread, and the main global-movement need is met independently: an LFO's **free-running or host-synced** modes make every voice ride the same phase — a "sort of global LFO" — *without* needing shared scope. So global-LFO behavior comes from LFO *modes*, not from the scope toggle; no source needs shared-by-default.
+  - **The toggle's *surface* is undecided, leaning expert.** Whether it shows directly on the modulator or lives in the **constants system (§16)** as an expert-retunable default is open (needs implementation study). Current lean: constants/expert — a §1 tiered-depth move, since a granular control most users never touch belongs in the expert layer, not the modulator face.
+- **In the effects section, modulation is forced global** (not per-voice) — the effects unit is one shared instance on the summed mix (§4.3), so below the per-voice→global seam (§3) the per-voice choice cannot exist anyway.
+- **Future:** possibly audio-rate sources added here later — the "leak" the dual-lens above anticipates.
+
+#### 6.1.1 Arpeggillator (intentional mash-up of *arpeggiator* and the *LFO/oscillator*)
+Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs assignable modulation signals rather than retriggering note events.
+
+**Why a modulation source, not a note-retriggering arp.** It formalizes a real, powerful technique from before some synths shipped an arpeggiator (e.g. old Serum 1): using LFOs plus precise timing to drive **pitch and volume**, drawing slides and expressive envelopes by hand. The Arpeggillator makes that first-class, **centered on pitch sequencing** — that is the primary intent. Applying its outputs to *other* parameters is a **welcome bonus, not the driver** (filter-keytracking interactions, rhythmic filter chops, wavetable-position sweeps, …). Choosing a modulation-source design also sidesteps the heavy MIDI/voice-retriggering subsystem — so a **true MIDI arpeggiator** (which *does* retrigger note events) is a separate **stretch goal with its own panel**, for when note-retriggering is actually what you want.
+
+- **Triggering:** MIDI note on/off (start/stop), free-running, or host-synced.
+- **Four assignable outputs** (each a standard, freely-assignable modulation source): **gate** (sustained on/off rhythmic pattern), **trigger** (instantaneous per-step event — e.g. re-fire an envelope or S&H, distinct from the sustained gate), **pitch-offset** (the stepped melodic sequence), and **mod-signal** (a traditional drawable LFO).
+- **Usage pattern — a menu of common per-output assignments** for quick setup: one entry wires gate→master-amp + pitch-offset→master-pitch for the classic arpeggio feel; others offer different ready-made routings (fast-path/batch-op, §1).
+- **Internal direction (design-TBD — future grill):** roughly a **2-octave step-sequencer for writing melodies**, emitting the four signals above. The exact editing model isn't settled — deferred to a dedicated future grilling pass to land on something powerful *and* easy to use.
+
+### 6.2 Mixer Matrix (audio-rate) — **LOCKED**
+*Structural design settled 2026-07-18 via grilling (records M1–M7 in `docs/plans/2026-07-17_codebase-cleanup.md`). Modeled directly on FL Studio's Sytrus. A separate domain from the control-rate Modulation Panel (§6.1); it handles both audio-rate osc→osc modulation and osc→bus routing in one grid on the Mixer tab (§4.2).*
+
+**Model — combined source × (modulation + output) matrix (M1).** Rows = the 8 source oscillators. Columns split into **two groups**: *oscillator-modulation destinations* (src osc *i* → dest osc *j*) and *output-bus destinations* (src osc *i* → bus *k*). The two coexist as different column groups rather than being forced into one relationship — an osc-mod cell carries a depth + a mode, an output cell carries just a level. *Why Sytrus:* it's the developer's reference for this exact "one grid does both modulation and mixing" ergonomic, and its evaluation model (below) is proven.
+
+**Modes — FM / PM / AM / RM, four distinct labeled entries (M2).** *Why four, not the usual three:* the "classic FM" sound producers know (DX7 / Operator / Sytrus / FM8) is technically **phase modulation**, so the plugin ships **PM** and **true/linear FM** as separate modes rather than mislabeling PM as FM. To avoid confusing users who know only one name, the modes stay distinct clearly-labeled entries (never one hidden inside another), disambiguated through the **manual system** (§9): the dropdown shows the FM/PM/AM/RM labels; the explanatory prose ("PM = the classic 'FM' sound"; "FM = true through-zero, pitch-drifting") lives in the L1 manual entry, not an always-on inline gloss (MAN8). PM is ordered adjacent to FM. The modulator signal is the source oscillator's own audio output × cell depth (one output feeds both buses and modulation). Arrow keys cycle a selected cell's mode. *Rejected:* a single "FM" mode with a hidden PM/FM sub-toggle — too much hidden state for a load-bearing distinction. *Future modes (extensible dropdown, not v1):* through-zero FM, hard sync, phase distortion, wavefolding blends, spectral/vocoding morphs.
+
+**Feedback / self-modulation / evaluation order (M4).** Cycles and self-modulation are **allowed** — feedback FM is essential for sawtooth-ish/noisy timbres. Resolved the Sytrus/DX way: each sample, oscillators are evaluated in **topological order**; forward edges read the current sample's modulator, cycle-closing/self edges read the **previous** sample's stored output (a one-sample z⁻¹ delay), and self-feedback uses a 2-sample average (the DX7 trick) to tame instability. Evaluation order is recomputed only on a matrix topology change, not per-sample. *Implementation couplings flagged (DSP build-time, not design):* FM/PM reach into the destination oscillator's phase accumulator; AM/RM are post-output multiplies; additive-engine FM has a specific dense-spectrum interpretation to prototype at engine-build.
+
+**Cell depth — bipolar; depths automatable, modes domain-state (M5).** Both osc-mod and output cells are **bipolar** (a negative output level = polarity inversion / phase-cancellation, consistent with Sytrus). **Depths** (osc-mod amount and output level) are continuous and bounded → real **APVTS params, automatable + modulatable** (sweeping FM amount and crossfading routing are core sound design). The **FM/PM/AM/RM mode dropdown is domain state, NOT automatable** — a discrete structural choice, live mode-flipping is niche, and treating it as domain state halves the matrix's param count (the automatable-vs-modulatable-only split used for effect bypass and scale mode; see glossary "parameter tiers"). *Budget note:* an 8 × (8 + 8) matrix ≈ 128 depth params pre-allocated — a large block feeding §16's "verify DAW param-count limits" open item, which must account for the mixer alongside the effects.
+
+**Output-bus count — 8 for v1, one constant, constant-driven UI (M6).** M = **8 output buses** for v1 (the intermediary 4-bus step skipped). Final shape = **8×16**. A **single `Constants.h` value** authoritatively drives the matrix output columns, the Output Mixer strips (§4.2), and the Effects Patcher Audio-In effects (§4.3) — and all three UIs must **rebuild automatically when it changes** (constant-driven dynamic UI, a general principle: built now so these structural maxima stay tweakable, not just buses). *Accepted consequence:* presets are not retroactively version-compatible (§12 preset version-gating) — the trade for growing these maxima across versions.
+
+**Per-cell UI & keyboard (M7).** Each cell is a **compact bipolar control** (center-zero rotary or `BoxSlider` drag — the shared-widget-shape convention) with a **zero detent**; the knob **dims at 0 % / −∞ dB** so active routings pop out of the 128-cell grid. Osc-mod cells carry a small **mode indicator** (FM/PM/AM/RM letter + color); output cells are level-only. A group divider/tint separates the two column groups. Keyboard uses the **inward/outward** pattern (select a cell, move inward to adjust amount/mode, outward back to cell nav) — a recurring plugin-wide mechanic (cf. §4.3, glossary). *Density fallback:* 128 cells is dense; if it won't fit the tab legibly, host the matrix in a patcher-style scroll/zoom area rather than shrinking cells — fit-to-tab is first preference.
+
+---
+
+## 7. Voice Model
+
+- **Dynamic polyphony:** user-selectable 1–32 voices. **LOCKED.** *Why user-selectable + dynamic:* voice count is a fundamental **CPU ↔ polyphony ↔ behavior** trade-off the user must own (mono bass/lead, a few voices for CPU-light plucks, 32 for lush pads); voices are allocated on demand with voice-stealing, so a 3-note chord doesn't pay for 32. The **32 ceiling is a `Constants.h` value (§16) and a purely CPU/practical bound** — unlike lanes/slots, voice count does *not* feed the DAW parameter budget (params are per-slot, not per-voice), so it is freely tunable, not a param-model constraint.
+- **Default 8 voices, carried in the preset.** The init state is **8** because a modern synth is *expected to play chords on first open* (an industry norm); preset-browsing then overrides it, each preset optimized for its own voice count — including shipping **mono out of the gate**. So 8 is the first-open default, not a fixed global setting.
+- **Mono (voice = 1) is a first-class musical mode, not merely the floor.** It unlocks classic mono-synth behavior — **glide/portamento and legato** (the keyboard strip's mono toggle + glide/portamento controls, §4.7) — directly relevant to the psy-bass focus (§5). Addictive **follows the established mono/legato/glide module** other synths use rather than inventing one (the §1 "adopt the common language" principle applied).
+- **Per-voice vs. shared modulation** is a *per-source* choice, not a voice-model-global one — see §6.1 (per-voice default; shared, or free-run/host-sync LFO modes, for global movement).
+- **MPE:** planned as a future layer *on top of* the stable polyphony system, **not v1** — a significant per-note-expression subsystem, while standard MIDI + DAW automation covers v1; MPE is additive later, not a v1 rearchitecture.
+- **Voice count × unison** interacts with the OPEN unison-placement question (§5): whether "8 voices" means 8 notes or 8 note-slots that unison multiplies is unresolved — flagged there, not decided here.
+
+---
+
+## 8. Global Scale System — **LOCKED (S1–S5, 2026-07-18)**
+*Design settled via grilling (records S1–S5 in `docs/plans/2026-07-17_codebase-cleanup.md`). Resolves the former §23 "global key/scale concept" open item — a shared source of truth that multiple consumers (keyboard out-of-scale dimming §4.7, per-oscillator scale/key-lock, arp quantization, the scale-repeater effect, Random Pitcher) all need.*
+
+**Distributed ownership + a broadcast action, not global state (S1 — revised the "single global state" model).** There is **no continuous global scale *state*.** Each scale-related component **owns its own** user-facing settings (key, scale, mode, plus whatever else it needs). Scale components form a **family sharing a base parameter set** (at minimum key / scale / mode) with component-specific params layered on top (e.g. arp quantization's semitone/octave offset) — the same shared-base + extension shape used across the plugin. **"Global scale" = a one-shot broadcast *action*:** a global menu option **sets all active scale components** to a chosen combination of the shared base params at once, then each stays **independently editable** afterward — emulating a global scale while allowing per-component divergence (the intended usage pattern). *Why action-not-state:* it matches the intended workflow (set everything, then tweak individuals) without a persistent global widget, and stays consistent with the plugin's domain-state model. *Accepted consequence:* a scale component added *after* a broadcast doesn't auto-inherit it (there's no state to inherit) — the user re-broadcasts. *Rejected:* a single global observed scale-state every component reads — it would fight per-component divergence.
+
+**Broadcast action — global preset-menu home (S2).** Lives in the global header preset browser's menu (where global randomization lives too), as a "Broadcast Scale" submenu — no persistent global-scale widget (S1). A **single global action across the whole family** — no per-component-type targeting UI; the rare "only the oscillator tunings, not arp/keyboard" case is handled by editing those components individually (S1). **Per-param broadcasts** (key / scale / mode) are simple submenu selections (pick a value → it broadcasts), built on `MenuFolderComponent` with "don't close on select" so you can broadcast key→scale→mode in one visit. **"Set all"** doesn't resolve in the menu — it opens a **popup** with key + scale + mode selectors together and automatic keyboard focus (the recurring auto-focused-popup pattern).
+
+**Data model — non-automatable domain state (S3).** Each component's key/scale/mode is **non-automatable domain state**, serialized in the preset's domain-state ValueTree (like effects-patch internal state and randomization locks) — consistent with treating discrete/structural choices as domain state, and keeping §16's tight budget for actual sound params. Both the broadcast and per-component edits mutate domain state → covered by R7's "undo spans domain state." *Future additive promotion (not a rearchitecture):* specific components may later expose specific scale params as automatable — the concrete case is the **arp** needing automatable scale params to follow a user-established chord progression; scale-as-modulation-target is a future option too (treat like bypass — modulatable-only).
+
+**Scale content — interval-list, 12-TET for v1 (S4).** Scales are modeled as **interval lists (cents-based)**, not a hardcoded 12-TET table — so custom scales and microtonality drop in later with no data-model change (the additive Overtone engine is well-suited to microtuning, synthesizing partials directly). **v1: standard 12-TET scales only;** custom scales and microtonality deferred post-v1, and future custom-scale loading should use the standard **Scala `.scl`/`.kbm`** formats (as Serum does), not a bespoke one. A consumer queries the model ("is pitch X in-scale? nearest in-scale degree?"); what it does with the answer (dim / quantize / tune) stays per-consumer.
+
+**User model — orthogonal key/scale/mode with dual-labeled modes (S5).** **Key** = tonic pitch (C…B), *where*. **Scale** = parent **collection** (Diatonic default, Harmonic Minor, Melodic Minor, Major/Minor Pentatonic, Blues, Whole Tone, Chromatic), *which interval set*. **Mode** = **rotation** within the collection (which degree the tonic sits on), *which rotation*. These are genuinely orthogonal: "C major" = C·Diatonic·Mode 1; "D Dorian" = D·Diatonic·Mode 2; "A minor" = A·Diatonic·Mode 6. **Vocabulary bridge = dual-labeled Mode entries** — the Diatonic mode list reads **Major (Ionian)** · Dorian · Phrygian · Lydian · Mixolydian · **Minor (Aeolian)** · Locrian, so a scale-thinker picks "Major"/"Minor" and a mode-thinker picks "Dorian"/"Lydian" from the *same* control, each reading the label they know. *Why this over the industry-standard flat single-scale list (Serum/Ableton):* the flat list is simpler with zero overlap, but it discards the orthogonal 3-param structure and makes the S2 broadcast non-granular (you couldn't broadcast "just the rotation"). Scale is the "advanced" axis (beginners leave it on Diatonic). Mode is a **dependent list** repopulated by Scale (Diatonic 7 named; Harmonic/Melodic Minor 7 obscure → numbered; Pentatonic 5; Whole Tone/Chromatic effectively 1 → Mode disabled). *Broadcast edge:* if a broadcast "mode" doesn't fit a component's current scale, **no change** is applied to that component's mode (cleaner than silently clamping to something unrequested).
+
+*Related-but-separate open item:* the **A4 = 440 Hz tuning reference** (currently hardcoded via `juce::MidiMessage::getMidiNoteInHertz()`) is not covered by this scale pass — it stays open (§23).
+
+---
+
+## 9. Manual System — **LOCKED (MAN1–MAN15, 2026-07-18)**
+*Design settled via grilling (records MAN1–MAN15 in `docs/plans/2026-07-17_codebase-cleanup.md`). Two surfaces — an in-context **manual-mode tooltip** and a **full manual** — plus a three-tier expertise axis. Supersedes the earlier per-header manual-button design (see the reconciliation flags in MAN8/MAN11/MAN12; the `docs/conventions.md` reconciliation is already done).*
+
+**Single source, two presentations (MAN1).** One authored per-target "manual entry" holds all tiers; the tooltip renders the in-context target's entry, the full manual concatenates all entries. Matches the plugin's config→skin/command single-source pattern and the effects "one effect, two presentations" shape.
+
+**Hierarchical, component-tree-shaped (MAN2).** Each documentable component (anything owning a header) is a chapter with an **overview**; each parameter/control/sub-component is a **leaf** under it. The full manual is a depth-first walk. Maps 1:1 to the live component tree, the manual-mode click target, and the `docs/human documentation/` mirror.
+
+**Global expertise setting drives both surfaces (MAN3).** A single machine-wide **Beginner / Advanced / Expert** preference renders both tooltip and full manual at that level. The tooltip stays compact and carries an **escape link into the full manual** at the same spot. One control, no per-entry expand affordances.
+
+**Exclusive/replacement content bands, not cumulative (MAN4 — revised the cumulative recommendation).** Each level renders **only its own** band of text, not a superset. *Why:* experts don't want to wade through basics they know, and the Expert band is dense on its own (sound-design implications, example settings); the tooltip especially must stay limited to the selected level.
+
+**Monotonic coverage + content-driven highlighting (MAN5).** The **set of documented elements is non-decreasing with level.** L1 covers every obvious/face-level parameter (omits nothing obvious); higher levels **add** coverage of things a beginner isn't shown (dropdown-hidden options, deeper settings), and the **constants-altering system is Expert (L3) exclusive.** In manual mode at a given level, **only elements with content authored for that level highlight / are clickable.** Because coverage is monotonic, an Expert never finds an obvious param uncovered and a Beginner never sees a constants control — so no per-entry fallback is needed. **→ new `conventions.md` rule** (already recorded): higher levels must cover at least every element the levels below cover; constants are Expert-only. (Content per element still differs by level per MAN4.)
+
+**In-plugin Markdown canonical + generated PDF (MAN6 — settles the PDF-vs-`.md` open item).** Content authored as `.md` under `res/manual/**` (canonical single source), rendered **in-plugin** (full-manual viewer + tooltips). A **PDF is generated from the same `.md`** via offline dev tooling (a `scripts/` step, e.g. pandoc), so it's not separately maintained and the plugin binary carries **no runtime PDF dependency** (§19-friendly); the PDF ships as a static download. Consequence: the `.md` must stay clean/structured (headings, level sections, TOC) to generate well.
+
+**L3 = mathematical/algorithmic reasoning (MAN7).** L3 lets experts **reason about how the sound is formed internally, almost mathematically** — C++ excerpts welcome where they aid the explanation. Each internal **constant gets its own structured entry** (*limits* / *effect on inner functionality* / *resulting sound-design implication*). **→ flag:** when the configurable-constants system (§20 P4) is built, each constant should carry this doc metadata, and L3 sources from it. L3 may also link interface ↔ source, doubling as a **contributor-onboarding bridge** against the public repo — reinforcing §1's "seeing the code = deeper control over the sound." Authored as a **sibling to** `docs/human documentation/` (different audience: producer sonic-implications vs. dev design-rationale).
+
+**No always-on inline descriptor (MAN8).** The terse-most layer is L1; the FM/PM-style disambiguation lives in the **L1 manual entry** (via manual mode), not a permanent inline gloss. *Why:* most intermediate/expert users already know these distinctions, so a separate always-on descriptor system is too much complexity for too little gain. **→ reconciles the Mixer M2 wording (§6.2):** the dropdown shows the FM/PM/AM/RM *labels*; the explanatory prose moves fully into L1.
+
+**Machine-global default + optional per-preset override (MAN9/MAN10).** The expertise level is a **machine-global user preference** (user-settings tier, like skin choice), set once via the global header's menu; **presets don't carry it by default.** A preset *maker* may **opt in** to bake a level into a particular preset — applied as a **transient overlay while that preset is loaded** that **never mutates the machine-global default** (re-init, or a preset without the setting, snaps back). Communicated by a **non-blocking, fade-out + click-to-dismiss notification** reading **"current preset alters:"** + a `from → to` list, **positioned component-relative** (below the relevant component's preset-browser selected-preset display — a component preset → under that component; a global preset → under the global browser). *Generalizes:* this "current preset alters: [from→to]" pattern can report any preset-carried non-default meta-setting. **→ flag:** the planned bottom-right notification system (§22.7) also needs this component-anchored variant.
+
+**Manual mode = a single GLOBAL toggle; no per-header manual buttons (MAN11/MAN12 — revises the per-header convention).** One plugin-wide switch (global header) arms manual mode for the *entire* plugin. Headers carry **no** manual buttons at all; per-component "jump to my chapter" is served by the tooltip escape link (MAN3) and the per-component preset menu (MAN13). **→ supersedes** the old per-header manual-mode button in `conventions.md` §204-207, `TODO.txt`, and the future-architecture snapshot (the `conventions.md` reconciliation is done). Headers now carry: preset browser, randomize (folded into the preset menu, R2), menu button.
+
+**One `.md` per component, UI-tree-organized, keyed by stable identifiers (MAN13).** `res/manual/**` mirrors the **UI component tree** (tabs → components → sub-components), *not* the `src/` layout (the manual's organizing principle is what the user sees). Each file = component overview + per-control blocks with level-delimited subsections. **Keyed by reusing existing stable identifiers** (a control's `ConfigKeys.h` key / APVTS param name) as the manual **anchor**, so a clicked live control resolves to `res/manual/<component>.md#<controlKey>` at the current level — no new naming system, and drift becomes detectable (unmatched key = missing entry; orphan anchor = stale entry). **Access:** "open manual" is an entry in the preset-browser menu (R2's menu) — a **component's** menu opens **its** chapter, the **global** header's menu opens the **full** manual. **In-doc imagery:** files embed small interface screenshots. **→ flag:** extend the `res/` binary-resource pipeline (today `.otf`/`.json` only) to include image types for manual assets.
+
+**Phased, human-driven authoring (MAN14).** During development: author a **skeleton** (keyed stubs) and **capture inner-workings notes** while the code is fresh (raw L3 material, synergizing with `docs/human documentation/`). Factory-preset phase: **harvest sound-design use-cases** from preset-making into L1/L2 "settings to try." Final authoring: polished prose once **sound-designer feedback is in.** *Supporting tooling (recommended):* an automated **manual-coverage check** — an agent-invokable sibling to the screenshot/null suites — uses MAN13's keying + MAN5's monotonic coverage to flag missing/dead/coverage-violating entries as a test failure, keeping the skeleton honest through the long dev→final gap.
+
+**Manual mode intercepts — read-only exploration (MAN15).** While armed, controls **don't change value**; a click or keyboard-select surfaces the **tooltip** instead (a floating popup near the control, carrying the escape-into-full-manual link). Safe exploration, no accidental edits; exit manual mode (the one global toggle) to experiment.
+
+**Deferred/flagged:** full-manual **search** (deferred to the same `MenuFolderComponent` + search-field wave as the effects add-menu and preset folders); **localization** (a parallel `res/manual/<lang>/…` tree reusing the same anchors, with a generated PDF per language); **accessibility / screen-reader tie-in** (left separate for now — JUCE's built-in a11y supplies short labels; whether manual content ever feeds readback is undecided).
+
+---
+
+## 10. Accessibility
+
+| Feature | Approach |
+|---|---|
+| High contrast | Hardcoded skin loaded via the standard `skin.load` function |
+| Keyboard navigation | All parameter controls and panels keyboard-targetable; patcher keyboard routing is a far-future experiment |
+| Screen reader / readback | JUCE built-in accessibility API, used directly |
+
+**Design principle for the patcher:** every input & output node must always be visible & keyboard-targetable regardless of zoom level. This constrains the patcher layout and cable routing design.
+
+---
+
+## 11. Preset System
 
 ### Scope rule
 A component preset saves exactly what its own UI and audio code owns — nothing that crosses a boundary. Modulation assignments and mixer routing are relational and belong to the global scope only.
 
 This rule applies universally: oscillator presets, effect presets, and modulator presets all follow it.
+
+**Why ownership-based scope.** Two reasons converge: **portability** (a component preset must load into *any* lane/slot, so it cannot carry references to specific other components) and **undefined-behavior prevention** (a saved modulation whose required modulator type or target isn't present in the load context would break). Making each preset **self-contained to what its component owns** *solves a whole class of problems at once*, and the accepted cost — some relational data lost on granular saves — is worth it. Because the rule mirrors the plugin's other ownership hierarchies (§3/§5), the user can *understand* what a preset will and won't carry. **Accepted tradeoff:** a component preset is context-free — an oscillator preset won't remember an LFO that was on its pitch (relational → global only), consistent with R1.
 
 ### Global preset
 Saves the full plugin state: all lanes, mixer routing, effects patch, modulation assignments. Lives in the global header preset browser.
@@ -178,21 +444,47 @@ Saves the full plugin state: all lanes, mixer routing, effects patch, modulation
 ### Component presets
 Accessible from the header preset browser of each individual component (oscillator, effect, modulator). Portable — loading an oscillator preset into any lane works without broken references.
 
-### Randomization (OPEN — captured 2026-07-04, needs a full design pass)
-A randomize button is already planned per-header (`TODO.txt`), alongside the preset browser and manual buttons, but the actual randomization behavior was never designed beyond "there should be a button." Captured here so the idea isn't lost before that design pass happens:
+### Preset hierarchy — a modular three-tier system (component ⊂ section ⊂ global)
+The preset system is deliberately **modular**: three nested scopes, each a valid preset, while still handling the basic global case gracefully.
+- **Component presets** (oscillator, effect, modulator) — self-contained per the scope rule; portable into any matching slot.
+- **Section presets (Generate / Mix / Effects)** — a middle tier capturing a whole section's *intra-section* state, recovering relational data a component preset must drop (a Mix preset carries mixer routing; an Effects preset is §4.3's whole-patch effects preset, generalized to all three sections). **A section preset doubles as a standalone plugin's *global* preset** — which §22/SEP6 already guarantees byte-for-byte, so this tier is *free*, not new machinery.
+- **Global presets** — the full plugin state (all lanes, mixer routing, effects patch, modulation assignments); the simple, graceful default.
 
-- **Intelligent, mode-based randomization per component**, not a single flat "randomize everything" action. Candidate modes for a typical component: a blank randomize-all-parameters (respecting per-parameter locks that prevent specific parameters from being touched), and loading a random existing preset for that component.
-- **Locks**: some parameters should be lockable against randomization, so a user can randomize "around" values they've deliberately set.
-- **Component-specific randomization vocab for structurally different components.** A global modulator header, for example, needs richer modes than a simple oscillator: e.g. "replace all modulators randomly but keep assignments," "randomly reassign modulators (keep the modulators, shuffle what they're assigned to)," "randomize both modulators and assignments," "load random presets for all modulators," and "randomize all parameters (except locked)." The exact mode set is a candidate list, not a locked decision.
-- **Possible tie-in to parameter randomization "reach"**: a randomize-all-parameters mode may need a way to bound how far a randomization nudges each value from its current position, rather than always drawing from the full range — mechanism TBD.
-- **OPEN:** this needs its own full design pass (mode list per component type, UI for locks, how "nudge distance" would work if built) before any implementation. Not scheduled against the dev priority stack below yet.
+**The dream — author once, library flows (structure, not file-nesting).** Bigger presets do *not* embed smaller preset *files*; the section-partitioned tree (§8) is simply structured so components are **extractable**. So **factory content is authored once as globals, and component- (and section-) level content flows from it automatically** — and the same auto-extraction applies to *user* globals, letting a user build a **custom component library with zero manual organization** (a component's browser surfaces any global/section preset that uses that component type, duplicates numbered; user-content only).
+
+**Modulation in a section preset — self-contained, because modulation doesn't cross sections.** There are no cross-section *signal* modulations (an effects-section signal never modulates a mix parameter); modulation is either a shared **modulator** assigned to the section's params or intra-section signal routing (the Mixer Matrix stays within Generate/Mix). So a section preset can **save exactly the modulation it needs** and stay self-contained. *Practical lean (user-testing-dependent):* in the **main plugin** a section preset likely should **not** open/include modulators (the shared Modulation Panel is already present globally), whereas in the **standalone section plugins** it should (there the section preset *is* the global preset). The final pattern is to be settled by user testing.
+
+### Randomization — **LOCKED (R1–R7, 2026-07-18)**
+*Design settled via grilling (records R1–R7 in `docs/plans/2026-07-17_codebase-cleanup.md`), replacing the earlier "there should be a button" placeholder. This is the **randomize feature** — distinct from the "random" modulation sources (random gater / signals / pitcher, §22.6), which are separate modulation sources. R8 (the actual mode list per component type) is deferred until those components exist; the candidate lists live in §22.6 and below.*
+
+**Shared framework, per-component extension (R1).** Randomization is base functionality in a shared framework (mirroring `BaseComponent` + per-component specialization — the same "shared widget shape" convention used across the plugin), **not** bespoke per component. Every randomizable component gets **two universal base modes** free: (1) **randomize parameters** (sample the component's own params, respecting locks) and (2) **load a random preset** (from the component's own browser). **Component-specific modes layer on top**, declared per component type (e.g. the global modulator header's "reassign modulators / keep modulators / randomize both / load random presets for all"). The seam is a `Randomizer`-style contract: a component declares *what modes it offers* and *how each mutates its own owned state*. Every mode operates **only on what the component owns** (the §11 scope rule) — a component's randomize never touches modulation *assignments* (relational/global); only the modulator header's own modes may, since it owns them.
+
+**Triggered from the preset-browser menu, not a standalone button (R2 — revises the old per-header button).** Randomization folds into `PresetBrowserComponent`'s existing menu button, in a **"Randomization" subfolder.** *Why:* it's preset-adjacent (load-random-preset is a preset op; randomize-params yields a fresh unsaved state like a load does), it's mode-based so it needs a menu anyway, and it declutters the header by dropping a button. **Fast-repeat gesture** (the "smash randomize repeatedly" workflow) is solved by a dedicated pattern: clicking a randomization mode **does not close the menu**, so you can re-click it rapidly — a new opt-in "don't close on select" capability on `MenuItemComponent`. The subfolder makes randomization another consumer of the not-yet-built `MenuFolderComponent` (shared with the effects add-menu and preset folders).
+
+**Locks — per-component default + per-parameter override (R3).** Locks are **primarily per-sub-component** (e.g. `TuningComponent`, `HarmonicEditor`, planned `Output`/`Scale` components), with the boolean **owned by the parent** (`OvertoneComponent` owns its sub-components' locks). **Per-parameter overrides** exist for specific cases — purely-visual/non-sound params (zoom, slope) that would be strange to randomize, and future single-param needs (a filter locking its *type*). A lock is a **simple enable/disable toggle** — pure domain state, no automation/modulation/MIDI (only mouse + keyboard). Padlock icons are **always visible** (which itself signals keyboard-reachability — you can Tab to them), directly clickable, grey (`Foreground_*`) when unlocked and `Color_1` when locked. *Rejected:* a separate "lock mode" — always-visible padlocks are clearer and self-advertise keyboard access. *Layout implication:* every sub-component (and each individually-locked param) reserves space for an always-visible, keyboard-navigable padlock.
+
+**Reach — two modes, Randomize vs. Vary (R4).** **Randomize** draws each unlocked param fresh from its full range ("surprise me"); **Vary** nudges each a bounded distance from its current value ("explore around this"). For v1, **Vary is a submenu of discrete preset amounts** (a few `Constants.h`-backed % values), each using R2's "don't close on select" for rapid re-firing. *Deferred:* a continuous 0–100 % amount via a **slider embedded inside a menu item** — recorded as a third menu-system capability (host arbitrary child components in a menu item) alongside "don't close on select" and `MenuFolderComponent` nesting.
+
+**Intelligence — per-param distribution hints + a per-component `randomize()` override, no central engine (R5).** Each param carries a **distribution hint** declared alongside its range (the Chapter-4.1 parameter-property pattern): uniform (default), logarithmic/skewed (freq/time), discrete/choice (enums), or scale-snapped (pitch — gated on §8's global scale). Multi-param/context-aware correlation lives in a per-component **`randomize()` override** (this *is* R1's "how each mode mutates its own state" seam) — a virtual method defaulting to the independent per-param draw, with correlated logic added imperatively per component only where needed ("uniform is just the default body of the hook"). *v1 overrides:* the filter effect (draw filter type first → type-conditioned frequency distribution — high-pass draws lower, low-pass mid/high) and scale-snap where a scale component is active. *Accepted trade:* this intelligence is imperative per-component code, not a user-editable declarative DSL — rejected as a large system for speculative benefit.
+
+**Global/whole-plugin randomization — composition + a signal-flow validation/repair pass (R6).** The global header preset browser gets the same randomization menu. Whole-plugin randomize is **composition**: iterate every lane/effect/modulator and invoke *its own* `randomize()`, respecting all locks (per-component locks apply at lane/effect/modulator granularity too, owned by the global container). **Global-only relational modes** (shuffle modulation assignments, randomize mixer routing, "reassign modulators / keep modulators") can only live at global scope, since they act on relational state. Randomization is thus a **tree of calls/rules** (global → component → sub-component → param) with rules attachable at each level. **The global level runs a context-aware validation/repair pass after composing children** — the developer's key addition to combat chaos: **sonic** chaos (it sounds weird) is *accepted* (that's the point), but **structural/signal-flow invalidity** is *caught and repaired.* Checks: every effects-patcher path reaches an actual output; all oscillators route to the mixer; all mixer outputs are used; no single element fully silences the chain (gain-at-0 / mute / bypass killing the only path). Reuses branch-14's authoritative-domain-model connectivity/cycle-check; repair re-routes/un-silences as needed. A full "musically valid" validator is explicitly **not** built — validation is connectivity/signal-flow level only.
+
+**Undo & determinism (R7).** Every randomize invocation is **one atomic undo step** (roll → single Ctrl-Z → prior state → roll again; each "don't close on select" repeat is its own step, so you walk back through dice rolls one at a time). The undo transaction **spans both APVTS params and non-APVTS domain state** in one boundary (global randomize touches routing/assignments; overrides touch owned domain state) — otherwise undo half-reverts and desyncs the authoritative model from the graph. *Broader flag:* **any** domain-state-touching op needs this same APVTS-plus-domain-state coordination — carry it to the undo-architecture design. **No user-facing seed/determinism** (fresh each roll; a seed can be injected at the internal RNG boundary only if test reproducibility ever needs it). *Interface:* a **single global undo/redo button pair** in the header next to the preset browser, confirming a **plugin-wide single undo stack** (not per-component).
 
 ---
 
-## 8. Serialization
+## 12. Serialization
+
+**Organizing principle: format follows the consumer.** The format choices below are one principle, not three arbitrary calls — the format is chosen per *who reads/writes the file*, which is exactly why presets (machine-persisted → JUCE-native XML, packed to binary) and skins (human-authored → JSON) differ, and why that difference is *not* an inconsistency to reconcile. Test fixtures straddle: preset *data*, but plain-text XML so a developer can hand-author and git-diff them.
+
+*Format stays swappable behind the `PresetSerializer` boundary* (§8), but the only clear motivating benefit — usability for users who want to **AI-/code-generate** the files they consume — is a clear edge case, making it a very-late-stage option rather than a near-term goal.
+
+**User files live in the Documents folder, by industry standard** (the §1 "adopt the common language" principle applied to file location) — presets, skins, and other generated files sit where producers already expect a plugin's content.
+
+*Dream (aspirational, user-content only; detailed in §11):* a saved **global** preset could expose its embedded components as **local/component presets directly from the global file** — a component's browser also surfacing globals that use that component type (duplicate instances numbered), with no separate per-component save. The nested/section-partitioned tree (§8) already makes the data extractable; flagged for the §11 preset design.
 
 - **Presets:** JUCE's standard XML serialization, not JSON — decided during the testing-system
-  grilling session (`docs/plans/2026-07-04_testing-system.md` §2) once `getStateInformation`/
+  grilling session (`docs/plans/2026-07-04_testing-system.md` §3) once `getStateInformation`/
   `setStateInformation`'s natural, already-idiomatic mechanism (`apvts.copyState()`/`replaceState()`
   via `copyXmlToBinary`/`getXmlFromBinary`) turned out to be a better fit than inventing a JSON
   round-trip. Two container flavors of the same underlying data: **packed binary XML** for real
@@ -202,30 +494,58 @@ A randomize button is already planned per-header (`TODO.txt`), alongside the pre
   that originally motivated JSON here, just realized through XML instead).
 - **Release:** presets already use the binary-flavored path above at dev time; no format switch
   needed at release the way a separate dev/release split would imply.
-- **Test files:** the *test-case* JSON (`{tests: [...]}` — see §11) stays JSON; only the *preset*
+- **Test files:** the *test-case* JSON (`{tests: [...]}` — see §15) stays JSON; only the *preset*
   each test case references is XML (see above).
 - **Skin files:** JSON (same format, same validator)
-- **Command syntax** (see §10): dot-path config edits produce the same JSON a skin file would contain
+- **Command syntax** (see §14): dot-path config edits produce the same JSON a skin file would contain
 
 **Resolved (2026-07-05):** skins/commands staying JSON while presets use XML is fine as two separate,
-deliberate answers, not an inconsistency to reconcile — §9/§10 don't need changes. If a JSON-based
+deliberate answers, not an inconsistency to reconcile — §13/§14 don't need changes. If a JSON-based
 preset format is ever wanted later after all (e.g. to unify with the skin/command surface), the
-`PresetSerializer` (`docs/plans/2026-07-04_testing-system.md` §2) already exists specifically to
+`PresetSerializer` (`docs/plans/2026-07-04_testing-system.md` §3) already exists specifically to
 encapsulate the format behind its own interface — adding a third read/write pair alongside the
 packed-binary and plain-XML ones is additive, not a rearchitecture.
 
+**Version-gating (LOCKED 2026-07-18, Mixer M6).** Presets are **not** retroactively compatible across
+plugin versions. Each preset carries a **version stamp**, and loading a preset from a **newer** version
+than the running plugin is **blocked outright** rather than attempted (a newer preset may reference more
+buses/slots than this version pre-allocates → undefined). Accepted deliberately as the trade for being
+able to freely grow structural maximum-constants (bus/slot counts, §16) between versions. See glossary
+"Preset version-gating".
+
+**Section-partitioned tree (LOCKED 2026-07-18, SEP6).** The state tree is partitioned into per-section
+subtrees (`<Generator>` / `<Mixer>` / `<Effects>`) plus a shared `<Modulation>` subtree, each carrying
+section + version stamps. On load, a plugin reads the subtrees for the sections it compiles in and ignores
+the rest (modulation assignments targeting an absent section are dropped). This generalizes §4.3's
+`<EffectsPatch>` child-`ValueTree` to all sections, and makes a **derived plugin's global preset
+byte-identical to the main plugin's same-section preset** — cross-portable for free. Full rationale in §17
+(Section Separability).
+
 ---
 
-## 9. Skin / Config System
+## 13. Skin / Config System
+
+**Why expose the full config surface (not just colors) — three reasons stack, none of them "because it's free":**
+- **Developer convenience in later-stage interface design.** Retuning the interface through config — and *live*, via the command system (§14) — speeds up interface work as component count grows (a §16-priority-stack payoff).
+- **A real user-customization feature.** Users can make the plugin *their own* and influence look-and-feel more granularly than colors alone — a deliberate feature, not a side effect.
+- **Cheap given infrastructure being built anyway.** The command system is being built to alter configs (and eventually some `ParameterConfig` entries), and its **validator has to exist regardless**; once both exist, letting the *skin* system drive the same full surface is nearly free. Skin file, live commands, and high-contrast (§10) are thus **three consumers of one validated surface** (single-source, like §21 and effects' "one effect, two presentations") — authoring a skin ≡ typing commands, and high-contrast is just a specific skin.
+
+**Where the edges are (two honest limits):**
+- **Positioning/layout is *not* expected to be config-captured.** Sizes and style (colors, fonts, padding, icons, the `std::optional<int>` fixed sizes, layout flags) are in scope; *absolute component positioning / relayout is not* — layout stays computed by the layout system (parents' `resized()` + `layoutRow()`), because config-declared positions would bring too many edge cases and bugs for the benefit. Skins re-style; they do not re-architect the layout.
+- **OPEN — no clear "what goes where" map yet.** The boundaries between *hardcoded* values, *graphics configs* (skinnable), *`Constants.h`* (structural maxima), and *`ParameterConfig.h`* (parameter definitions) are not yet defined — needs a dedicated pass before these systems are built out.
 
 - Skins expose the **full config surface** — not just colors, but all config fields (sizes, padding, fonts, layout flags, icon sets)
-- The skin file format and the command system (§10) expose the **same surface** — authoring a skin manually produces the same result as typing commands live
+- The skin file format and the command system (§14) expose the **same surface** — authoring a skin manually produces the same result as typing commands live
 - A **shared validator** catches obviously broken values (negative sizes, missing required keys) and is applied to both skin file loading and command parsing. Reference: a Python validation project from the developer's workplace.
 - **High contrast mode** = a hardcoded skin loaded via the standard skin load function — not a separate system
 
 ---
 
-## 10. Command System (Logging Window)
+## 14. Command System (Logging Window)
+
+**Why a text console (favored, not fully locked).** The configurable-constants surface spans a wide range of value types and input styles — colors, sizes, floats, enums, strings, booleans, file paths. A **text console is the easiest single interface that covers all of them uniformly**, rather than building a bespoke GUI control per type; that breadth is the main reason it's favored. Other input methods were considered, so this is a **lean, not a hard lock** (revisable by user testing, per the intro). It is explicitly **expert-facing** — meant to let experts execute advanced functionality (the §1 Expert tier), not only a developer backdoor.
+
+**Why it's the developer's cockpit, and P1.** Logging and commands share one window because both are debugging tools: the **log** surfaces plugin activity/errors — critical *inside a DAW*, where attaching a debugger is awkward — while the **command input** drives changes and reads results back in the log. It is **priority 1 (§20)** because it unblocks everything downstream — live config editing (fast interface iteration), UI testing, DAW debugging — and it is the *live* front-end to the same config/skin surface skins author statically (§13), sharing that surface's **validator** as its guardrail (a real concern once shipped to experts).
 
 The logging window includes a text input for commands. Syntax:
 
@@ -249,12 +569,18 @@ test.render "tests/overtone_c4_2sec.json" (renders to hard coded folder, in the 
 
 ---
 
-## 11. Null Testing System
+## 15. Null Testing System
+
+**Why null testing, and what it is today.** Null testing is the **DSP regression safety net** — render audio from a fixed preset + note and compare against a stored baseline, catching *any* unintended change to the output automatically. It is the audio-domain twin of the screenshot regression tests — together a **two-axis (sound + look) regression system** that makes fearless engine refactoring possible for a long-term solo project (you cannot manually re-verify every sound after every refactor). It uses a **separate, batch-automated, agent-invocable C++ binary** (`Addictive_Tests.exe`, shared with the screenshot suite) rather than a Python tool *because it must exercise the real plugin DSP* — a reimplementation would test the wrong code.
+
+**Scope today: a proof-of-concept static parameter-analysis tool.** It currently validates static rendering, and the automated workflow the project has lately revolved around leans on it. **Hoped-for later:** testing effects on basic waveforms, and interactions with modulation. **Known automated-testing gaps (flagged, not short-term needs):** it does *not* exercise host automation being sent, nor future MIDI CC / MPE.
+
+**Settings/preset separation → modularity as a pattern to propagate.** Splitting the user-settings file (oversampling, etc.) from the preset lets tests **recombine different settings modularly** (and drives the `--all` matrix mode). This modular-separation approach is an explicit **goal for future systems to follow**, not just a test-harness detail.
 
 Separate binary from the plugin. Batch automated — runs all tests in sequence without manual intervention.
 
 **Test case format (JSON) — updated per the testing-system grilling session
-(`docs/plans/2026-07-04_testing-system.md` §5), see that plan for the full rationale:**
+(`docs/plans/2026-07-04_testing-system.md` §7), see that plan for the full rationale:**
 ```json
 {
   "tests": [
@@ -271,7 +597,7 @@ Separate binary from the plugin. Batch automated — runs all tests in sequence 
 }
 ```
 
-Each test now references a **plain-text XML preset** (not JSON — see §8) and a separate **JSON
+Each test now references a **plain-text XML preset** (not JSON — see §12) and a separate **JSON
 user-settings file** (oversampling factor and similar user-scoped, non-preset state), rather than
 one shared top-level `"preset"` field for the whole file. This also enables an `--all` bulk mode
 that matrix-expands every preset against every settings file, beyond hand-authored explicit cases.
@@ -281,7 +607,7 @@ testing-system plan) — not a separate Python-only tool.
 
 ---
 
-## 12. Parameter Pre-allocation Strategy
+## 16. Parameter Pre-allocation Strategy
 
 **Problem:** dynamic signal chains can't expose parameters to the DAW because the host needs parameter counts at plugin instantiation.
 
@@ -292,16 +618,45 @@ testing-system plan) — not a separate Python-only tool.
 
 All limits are driven by **single constants** defined in one place (`Constants.h`). Changing a constant propagates everywhere; nothing is hardcoded in multiple spots.
 
+**Why pre-allocate to maximum — and what it trades.** VST3 fixes a plugin's parameter count at instantiation, so *creating parameters on demand is simply not available* — pre-allocation is not the clever option, it is the only honest one for a dynamic signal chain. The payoff is large and singular: **every potential control is a real, always-live DAW parameter from launch — instantly automatable, with no per-parameter "enable automation" step** (the §3 workflow win). *Rejected alternatives:* a small **generic-assignable-macro** set (breaks §3's 1:1 tab↔param legibility and the every-control-automatable promise) and **exposing only active params** (fragile automation across topology/preset changes). *Explicit non-goal:* automation staying bound **across a preset switch** is **not** designed for — likely undefined behavior, handled at most by a **warning popup**, never an intelligent remapping system (the plugin's standing "simple + honest limitation over a clever system" pragmatism); the only mapping guarantee is stable **creation-order** naming (OPEN #2).
+
+**The maximums (8 / 32 / 64) are generous, `Constants.h`-driven, growable bounds** (§12 version-gating), sized so you would rarely max them in practice but with **headroom for advanced techniques** — complex effect stacks, and long modulator chains where modulators trigger or alter *other modulators'* parameters (meta-modulation, which the fully-composable modulation router allows). The 8-lane count is reasoned separately (§3).
+
 Inactive slots register parameters with the DAW but hide them from automation views until populated. (this last bit needs to be checked, I believe the parameter just registers once and is always visible to the DAW)
 
 **OPEN (research required before building):**
-1. DAW parameter count limits — verify that major DAWs (Ableton, Logic, Cubase) can handle the resulting parameter count
+1. DAW parameter count limits — the primary risk, along **two axes: host UX inconsistency *and* performance.** Many hosts handle large param counts differently (e.g. Ableton switches past ~200 params to a "move-the-knob-to-reveal" configure mode — *irrelevant here since the plugin exceeds ~200 regardless*, but illustrative of host-specific behavior outside our control); verify major DAWs (Ableton, Logic, Cubase) handle the full count **gracefully in both UX and performance.** The whole strategy's payoff is contingent on this holding.
 2. Per-slot parameter naming convention — stable unique names like `OSC1_Overtone_Harmonic3_Volume` need to be designed once and frozen
 3. Verify `ParameterRegistry` can scale to this model before building the full skeleton
 
 ---
 
-## 13. Oversampling
+## 17. Section Separability — **LOCKED (SEP1–SEP8, 2026-07-18)**
+*A cross-cutting architectural principle settled via grilling (records SEP1–SEP8 in `docs/plans/2026-07-17_codebase-cleanup.md`), emerging from Mixer M3. §19 today only says "VST3 only during active development" — this adds the principle that the three major sections must stay carvable into standalone plugins. Framing: **v1 and the next few stages do NOT build separate plugins**, but no convention may be introduced that makes delivering them later needlessly hard.*
+
+**Prepare, don't build (SEP1).** Separability is a binding *design principle*, not a scheduled product. The obligation is purely negative-plus-preparatory: don't foreclose it, and actively prepare a seam **when the relevant section is being built/refactored anyway** — nothing is paid speculatively (the future-proof-over-locally-simplest stance).
+
+**Products — three carvable plugins + shared modulation (SEP2).** **Generate, Mix, and Effects** each ship as a standalone plugin. Each derived plugin = **its one section tab + the shared Modulator Panel (§4.5) + the Mod-Matrix tab (§4.4)** (+ a possible shared global-settings page if the preset-menu blooms enough to warrant one). **Modulation is shared infrastructure present in every plugin, not a carvable section.**
+
+**Standalone mixer = AM/RM only, as its identity (SEP3 — resolves M3's FM/PM coupling).** FM/PM intrinsically reach into a destination oscillator's phase accumulator (§6.2 M2/M4), which a standalone mixer on external DAW audio can't provide. Accepted head-on: the mixer plugin offers **routing + AM/RM only**; FM/PM live solely in generator-bearing plugins. The matrix mode-set is a **compile-time definition per target** (full FM/PM/AM/RM vs. AM/RM-only), no runtime capability negotiation. FM/PM is thus the **archetypal severable cross-link** — a link that simply compiles out when the generator section is absent.
+
+**Composition — compile-time manifest, one shared core (SEP4).** One **shared core static library** (today's `Addictive` target grows into it) + N thin `juce_add_plugin` targets, each declaring a **compile-time section manifest** (main = all; FX = effects+shared; Synth = generate+mix+shared; Mixer = mix+shared). Per-target compile definitions gate tabs, mode-sets, param budget, and serialization schema — **no runtime section toggling, no code duplication.** *Bonus:* this sidesteps the VST3 synth-vs-effect category problem (`IS_SYNTH`/bus layout is fixed at plugin registration, so compile-time targets are the only clean answer anyway). *Open tension flagged for implementation time (not now):* if derived plugins link the full `Addictive` target they pull in all sections' compiled code, at odds with per-target subsetting — whether the core needs splitting into a genuinely section-less base is unresolvable until a second section exists.
+
+**Parameter budget — per-target subset, section-namespaced IDs (SEP5, refines §16).** `ParameterRegistry` **assembles its param list from the target's section manifest** (each compiled-in section contributes its own slot block) rather than from one hardcoded global list. **IDs are section-prefixed and identical across every target that contains that section** (an `FX3_…` slot means the same thing in the FX plugin and the main plugin) — which is what makes a section preset portable between them. Derived plugins expose only their own params to the DAW (no phantom slots); the **main plugin remains the superset** that actually stresses §16's DAW param-count limit.
+
+**Serialization — section-partitioned, ingest-what-you-understand (SEP6, refines §11/§12).** The state tree is partitioned into per-section subtrees (`<Generator>` / `<Mixer>` / `<Effects>`) + a `<Modulation>` subtree, each with section + version stamps (§12 version-gating). On load, a plugin reads the subtrees for sections it compiles in and ignores the rest; modulation assignments targeting an absent section are dropped (parallels §4.3's portable-effect-preset rule). **Consequence:** a derived plugin's *global* preset is byte-identical to the main plugin's same-section preset — cross-portable for free.
+
+**Section shape — minimal severable cross-links; formal `Section` interface deferred (SEP7).** The three sections are almost-independent, connected only by minimal cross-links that compile out cleanly when a section is absent (FM/PM is the archetype). **Rules binding from now:** (a) section-namespaced param IDs (SEP5); (b) each section serializes to its own subtree (SEP6); (c) **no section reads another's internals via ad-hoc reach-ins** — cross-links are explicit, named, compile-gated. The **formal C++ `Section` interface** (a uniform engine/UI/params/serialization/mod-targets abstraction) is **not built now**: designed from the single existing section it would almost certainly be the wrong shape — **extract it from two real examples when section #2 (mixer or effects) is built.**
+
+**Folder convention — flat per-tab folders (SEP8 → done in Chapter 5).** `src/` gains flat per-tab folders — `Generate/`, `Mix/`, `Effects/`, `Modulation/` — alongside shared `Core/`, `Graphics/`, `Tests/`. The carvable-vs-shared distinction lives in the compile manifest, not the tree (`Modulation/` looks like a section but is shared). Today's `src/Generators/OvertoneGenerator/` becomes **`src/Generate/Overtone/`**, with `Generate/` holding a subfolder per oscillator type. Section-specific configs relocate out of `Graphics/Configs/` into their owning section folder. **Timing: done now** (folded into Chapter 5 of the cleanup plan) while it's cheap — only the generator exists — so the mixer/effects sections are *born* into the right shape; the formal `Section` interface still waits for section #2.
+
+**Deferred/flagged (design-when-built):** per-target plugin identity (each new plugin gets its own permanent GUID + plugin code + product name — §1's "GUID set once" applies *per plugin* — and its own VST3 category + bus layout, e.g. the standalone mixer's N-external-inputs → M-bus-outputs layout); modulation in a standalone effects plugin is global-only (§6.1); shared singletons (`ColorManager` / `FontManager` / `ConfigFactory` / `GlobalScaleManager` / `UserSettingsManager`) are already section-agnostic shared core.
+
+**⚠ License reconciliation (unresolved — needs the developer's decision).** §19 reads "Open source: GPL v3," but JUCE's free tier requires **AGPLv3**. This is an outward-facing legal declaration, so it is **flagged rather than silently changed** — reconcile GPLv3-vs-AGPLv3 deliberately (per-plugin, since separable targets each ship under a license) before the open-source trigger.
+
+---
+
+## 18. Oversampling
 
 Per-element-type, user-selectable (1× / 2× / 4× / 8×/ 16x):
 - Each **oscillator type** that generates aliasing-prone waveforms (Basic, Wavetable) has its own oversampling setting
@@ -310,19 +665,7 @@ Per-element-type, user-selectable (1× / 2× / 4× / 8×/ 16x):
 
 ---
 
-## 14. Accessibility
-
-| Feature | Approach |
-|---|---|
-| High contrast | Hardcoded skin loaded via the standard `skin.load` function |
-| Keyboard navigation | All parameter controls and panels keyboard-targetable; patcher keyboard routing is a far-future experiment |
-| Screen reader / readback | JUCE built-in accessibility API, used directly |
-
-**Design principle for the patcher:** every input & output node must always be visible & keyboard-targetable regardless of zoom level. This constrains the patcher layout and cable routing design.
-
----
-
-## 15. Technical Constraints
+## 19. Technical Constraints
 
 - **Platform:** VST3 only during active development. Cross-platform code from day one — no Windows API calls; use JUCE cross-platform alternatives for all file I/O, dialogs, etc.
 - **Open source:** GPL v3, triggered when the null testing system is in place and the main vision is settled
@@ -332,7 +675,7 @@ Per-element-type, user-selectable (1× / 2× / 4× / 8×/ 16x):
 
 ---
 
-## 16. Development Priority Stack
+## 20. Development Priority Stack
 
 | Priority | System | Unblocks |
 |---|---|---|
@@ -342,23 +685,13 @@ Per-element-type, user-selectable (1× / 2× / 4× / 8×/ 16x):
 | 4 | **Configurable constants** | Dev convenience |
 | 5 | **`resizes` + `floating` implementation** | Stable layout at scale; do while component count is still low |
 
----
-
-## 17. Open Questions (dedicated research sessions needed)
-
-| Topic | Why it matters |
-|---|---|
-| Stereo/mono oscillator architecture | Foreclosing stereo sound design techniques vs. CPU gains |
-| DAW parameter count limits | Validates the pre-allocation strategy |
-| Per-slot parameter naming convention | Must be frozen before any automation is wired |
-| Effects patcher detailed design | Canvas behaviour, zoom handling, cable routing at scale |
-| Built-in keyboard + wheel behaviour | Research other plugins before finalising interaction model |
-| Real MIDI arpeggiator | Stretch goal — needs separate design if added |
-| Global key/scale concept | Needed independently by the built-in keyboard strip's out-of-scale dimming (§6.7) and the Random Pitcher modulator's scale lock (`TODO.txt`) — currently no shared source of truth for "the current musical scale/key" is described anywhere. Surfaced 2026-07-04 while distributing a granular interface-component inventory across this doc, the future-architecture overview, and the active `StateColorConfig` plan — two independent consumers needing the same data is the signal this belongs here as a named concept, not duplicated per-widget. |
+**Status (2026-07-18):** P2 (preset serialization), P3 (null testing), and the **`resizes`** half of P5 have
+shipped; the **`floating`** half of P5 is still open. **P1 (logging + command window)** and **P4
+(configurable constants)** remain — P4 is the subject of Chapter 4 of the active codebase-cleanup plan.
 
 ---
 
-## 18. Demo Scope
+## 21. Demo Scope
 
 To prove out the architecture and reach a testable baseline, a demo milestone should target:
 
@@ -369,3 +702,68 @@ To prove out the architecture and reach a testable baseline, a demo milestone sh
 5. **Null testing binary** — batch runner against at least two test cases for the OvertoneGenerator
 
 This demo establishes the config system, the serialization format, the command interface, and the first regression test baseline — all before any additional oscillator types are built.
+
+---
+
+## 22. Backlog & Staging (from `TODO.txt` — points to work out toward a roadmap)
+
+Captured 2026-07-18 by folding the developer's annotated `TODO.txt` into the vision so nothing is lost, written in the doc's terser style. **These are staging-ground items, not yet grilled/LOCKED** — each will be worked out one at a time, then fed into a dedicated roadmap document. Version tags (V1 / V2 / post-V1) are the developer's own from `TODO.txt` and are indicative, not committed. **⚠ marks a point that may conflict with the existing Demo (§21) / V1 scope and needs a clarification pass before it's settled.**
+
+### 22.1 Logging + command window — component inventory
+Fleshes out §14/§20 P1. The window needs (names provisional, to match convention later):
+- **TerminalTextDisplay** — shows log lines as they arrive, filling from top *or* bottom (config), single font/color for now (color only to flag a relevant config change).
+- **TypableTextField** — text input for sending commands (the §14 command syntax).
+- Reuses existing widgets: **MenuDropdown** (log-level selector), **MenuItem** (log levels), **IconButton** (send; Enter also sends). A **MenuFolder** isn't needed yet but may as well be built alongside.
+
+### 22.2 Header controls — confirmations + one new detail
+Mostly *confirms* the already-grilled manual (MAN1–MAN15) and randomization (R1–R7) decisions: preset browser present; **randomize and both manual controls are preset-menu items, not standalone header buttons** (matches R2 / MAN11–MAN13); the "3 menu controls" for the manual = manual-mode toggle + open-in-plugin-`.md`-manual + the generated-PDF path (MAN6). Presets stay **local to the owning component**. **New UI detail to fold into the manual writeup:** the manual-mode menu item acts as a **trigger/toggle state that does *not* close the menu** — click to flip on/off in place.
+
+### 22.3 Panel behaviors (extends §4.3 `floating`)
+- **`minimizeToBottom`** on `PanelComponent` (true for the Modulator Panel).
+- **Floating** — a panel becomes user-draggable anywhere over the interface (on top), and resizable.
+- **Detach to its own OS window** — a menu option, *only if* JUCE supports it cleanly (no hacks).
+
+### 22.4 Text-label component features
+- **`textScale`** on the draggable/static text-label configs — scales text anchored to one of 9 points by justification.
+- **9-point justification** option (leftTop … middleCenter … rightBottom). Ties into `conventions.md`'s open `textHeight`-field standardization candidate.
+
+### 22.5 Main effects library — long-term roadmap
+Extends §3's "much larger effects library long-term." **Complexity guide (not a hard cap):** aim ≥10 parameters per real effect; utility effects fewer; ~50 params as a soft ceiling for a very deep effect. Candidate set with the developer's version tags:
+- **V1:** timed-delay, sample-delay (may merge with timed-delay; multiple time modes — notes/frequency/note-length/sample/ms), a **basic** filter. ⚠ **Reconcile with §3's frozen "seven V1 effects" (reverb, delay, chorus/flanger, distortion/saturation, EQ, compression, filter):** the TODO's V1-tagged granular items must be mapped onto (or reconciled against) that seven-effect list — is "delay" one effect or two (timed + sample)?
+- **V2:** LFO-shaper (LFO editor over gain/width/pan/bass/mid/treble + a `bufferOffset` replay idea — maybe V3), bit-crusher, downsampler, ring-mod, basic spectral effects, glitch effects (buffer shuffler/repeater/pitcher, scale repeater), rhythmic trans-gate, main utilities (volume/pan/width/basic-filter/polarity/sample-delay), stereo-width generators.
+- **post-V1:** tape-delay, feedback-loop control utilities for the patcher, complex spectral/glitch effects, a deep filter module (flanger/phaser/comb/allpass/S&H/disperser-style — with the plugin's *own* naming, deliberately not cloning Serum's lineup).
+
+### 22.6 Modulator library — long-term roadmap
+Extends §6.1's source list. Candidate set with version tags:
+- **V1:** **AHDSR** (5-stage; note-length input for timing; ms default view except sustain in %; the global amp env is a near-identical copy but sustain in dB), **LFO** (loosely Serum-2, *without* random/S&H and without separate X/Y outputs), **Remap** (reshapes incoming modulation via an X/Y drawable curve, symmetric + asymmetric for bipolar).
+- **post-V1:** the Arp multi-output unit (the §6.1.1 Arpeggillator), X/Y pad (2 outputs, MIDI-CC assignable, itself modulatable), math-expression remap (1-in/1-out, possibly tabbed/stacked, sidechain/settable input), random-signals generator, random-pitcher (chord/scale-locked pitch across oscillators/voices).
+- **V2:** random-gater (seedable, 3 outputs: trigger/gate/S&H, multiple modes), Note-information source (pitch/gate/trigger/velocity, 3 CC slots, alt-signal, note-trigger S&H).
+- ⚠ **Reconcile with §6.1**, which currently names a standalone **step sequencer** as a control-rate source — the TODO list folds sequencing into the arp/random-gater instead and doesn't list a separate step sequencer.
+
+### 22.7 Notification system (bottom-right)
+A global bottom-right notification surface for **failures**: command failed, settings/preset/skin load failed, element limit reached. **Already partly grilled:** MAN10 added a *component-anchored* placement variant for the "current preset alters: [from→to]" case, so this system needs **both** a global bottom-right slot and a component-relative slot.
+
+### 22.8 OvertoneGenerator — detailed design + per-oscillator harmonic-effects chain
+Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces a per-oscillator *internal* effects chain that the §3 signal-chain diagram doesn't yet show** — distinct from the global Effects Patcher (§4.3), it operates *inside* the oscillator on the additive engine's per-harmonic **volume / phase / frequency**.
+- **Top panel — the base tone:** `TuningComponent` (+ a future scale/key component below it, the reserved `TuningPanelComponent` slot), `HarmonicEditor`, a **waveform display** (settings-derived preview before first playback / while editing with modulations zeroed; long-term a toggle to a real-time post-effects harmonic spectrum view), and a **per-oscillator output/volume module** (pre-routing).
+- **Lower panel — harmonic effects:** effects on individual harmonics' phase/volume/frequency. **Up to 5 inserts** (per the §16 "5-per-slot" convention) + a **reserved final slot** for basic controls (master phase, phase randomization, progressive per-note phase offset, user-selectable total harmonic count down from max). Chain laid **right→left then up into the two pitch components, with flow arrows**; empty inserts are the grey "+" dummy squares (the established add-effect pattern).
+- Each harmonic effect targets **volume / pitch / frequency** via 3 checkboxes (only applicable ones enabled; a single-target effect disables all 3 and names its target). Candidate harmonic effects: filter, phaser, flanger, disperser, **remap** (512-harmonic X-axis, editable Y curve, per-parameter 0–100% depth — a strong demo/V1 candidate), frequency-shifter (with per-harmonic progressive width offset), combs, random (mute / S&H), formant filter.
+- **Cross-oscillator idea:** consider giving *every* oscillator type the same top/bottom structure with insertable harmonic-effects (wavetable, sample-based, spectral) — basic shape/noise oscillators may not need it.
+- ⚠ **Demo/§21 reconciliation:** §21's demo lists only "one OvertoneGenerator lane, routing strip, +-slot." `TODO.txt` scopes the demo generator to a **single** harmonic-effect insert (vs. the full 5) plus the waveform display and output module — clarify how much of 19.8 is in the *demo* vs. deferred to V1/later, and whether the harmonic-effects chain (a whole new sub-system) belongs in the demo at all.
+- ⚠ **Performance flag (from `TODO.txt`):** user-insertable effects *within* user-insertable effects (nested) needs a performance assessment; also relevant to the §16 param budget (5 inserts × their params, pre-allocated).
+
+---
+
+## 23. Open Questions (dedicated research sessions needed)
+
+| Topic | Why it matters |
+|---|---|
+| Stereo/mono oscillator architecture | Foreclosing stereo sound design techniques vs. CPU gains |
+| DAW parameter count limits | Validates the pre-allocation strategy |
+| Per-slot parameter naming convention | Must be frozen before any automation is wired |
+| Built-in keyboard + wheel behaviour | Research other plugins before finalising interaction model |
+| Real MIDI arpeggiator | Stretch goal — needs separate design if added |
+| A4 tuning reference (440 Hz) | Currently hardcoded via `juce::MidiMessage::getMidiNoteInHertz()`; not covered by the §8 scale pass — a related-but-separate still-open item |
+
+*Resolved since this table was first written (moved out of "open"):* the **Effects patcher detailed design** is
+now LOCKED (§4.3), and the **global key/scale concept** is now the LOCKED **Global Scale System** (§8).

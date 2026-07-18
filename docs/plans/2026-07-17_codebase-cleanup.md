@@ -50,14 +50,119 @@ splits its mechanical standalone-comment cleanup from that grilling-gated decisi
 the developer widened Chapter 3's grilling scope further: it should also settle single-line `//` comment
 conventions (not just Doxygen block coverage), and explicitly include `src/Core/` and `OvertoneEngine` as
 named priorities rather than leaving "which non-Config classes" abstract. Nothing implemented
-yet in any other chapter. **Chapter 1 is now underway** — three of six checkboxes done: (1) `structure.md`
-drift check (`src/`/`res/` matched exactly, three drifted entries fixed), (2) `conventions.md` read +
-rule spot-check (all code-bound rules hold; one stale `ButtonComponent` example flagged for the
-Chapter 5 rename, not fixed), and (3) `glossary.md` coherency check (all terms match code, no edits
-needed). Next step in Chapter 1 is the `plugin-vision.md` end-to-end read — the one remaining coherency
-item that may warrant a grilling session for section expansion (per the checkbox's own note). The
-developer is still manually testing and expects to find more UI bugs — new findings should extend
-Chapter 6 with additional sub-sections rather than opening a new chapter.
+yet in any other chapter. **Chapter 1 is now underway** — three of six checkboxes fully done: (1)
+`structure.md` drift check (`src/`/`res/` matched exactly, three drifted entries fixed), (2)
+`conventions.md` read + rule spot-check (all code-bound rules hold; one stale `ButtonComponent` example
+flagged for the Chapter 5 rename, not fixed), and (3) `glossary.md` coherency check (all terms match code,
+no edits needed). The fourth checkbox (`plugin-vision.md`) is **partway**: the end-to-end read is done
+(two coherency-drift items found, to fix in the graduate-check checkbox), and the developer chose to grill
+the **Effects Patcher (§6.3)** for expansion. That grilling is now **COMPLETE — all 22 structural branches
+LOCKED and recorded verbatim under the `plugin-vision.md` checkbox in Chapter 1** (topology, cables/nodes,
+engine, param binding, keyboard model, mute/solo tier, serialization scope + whole-patch preset + canvas
+layout, flat add-effect menu, the Visualizer/Analyzer terminology split, canvas modulation assignment, and
+the effects-chain-is-one-global-summed-output voice model). The **Visualizer** and **Analyzer** terms were
+also added to `docs/glossary.md` this session. **§6.3 writeup DONE (2026-07-18):** all 22 branches folded
+into `plugin-vision.md §6.3` (now marked LOCKED, stale "nodes"/"analyzer" wording reconciled), with branch
+22's mixdown-stage point threaded into §2 and §6.2. **The `plugin-vision.md` checkbox is deliberately still
+UNticked** — the developer opted to run *all* remaining grilling candidates in one big vision-upgrade sweep
+before closing Chapter 1's `plugin-vision.md` checkbox (so future codebase work can lean on richer, settled
+design principles). Still owed before ticking: the two coherency-drift items (§1 stale plan ref, §16
+part-shipped priority stack) and the graduate-check checkbox. **Randomization (§7) grilling: core LOCKED
+(R1–R7, 2026-07-18)** — framework, preset-menu trigger, locks, reach, per-param+override intelligence,
+global composition+signal-flow validation, undo. R8 (per-component mode enumeration) deferred until those
+components exist; the §7 writeup is batched for the end of the sweep. **Global key/scale (§17) grilling: core LOCKED (S1–S5,
+2026-07-18)** — distributed-ownership + broadcast-action model, global preset-menu home, domain-state data
+model, interval-list scale content (12-TET v1), and the orthogonal key/scale/mode + dual-labeled-modes user
+pattern. **Mixer Matrix (§2/§4.2/§6.2) grilling: CORE LOCKED (M1–M7, 2026-07-18)** — Sytrus-style combined
+source×(osc-mod + output) 8×16 matrix; FM/PM/AM/RM mode set with descriptor/manual disambiguation;
+feedback/self-mod via topological order + z⁻¹ on cycle edges; bipolar cells (depths automatable, modes
+domain-state); 8 output buses via a single constant with auto-updating UI; compact bipolar-knob cells with
+hierarchical inward/outward keyboard nav. **Two NEW cross-cutting principles surfaced: (M3) ship
+generator/mixer/effects as separable plugins (sections self-contained where cheap); (M6) presets are not
+retroactively version-compatible — block loading newer-version presets, presets carry a version stamp (→
+§8). Also flagged: an "inward/outward" keyboard-nav pattern recurring across patcher + mixer.** **Manual system grilling:
+core LOCKED (MAN1–MAN15, 2026-07-18)** — single-source/two-presentation content model; hierarchical
+component-tree entries; global Beginner/Advanced/Expert setting driving both surfaces; exclusive content
+bands + monotonic coverage (constants Expert-only) as a new conventions rule; in-plugin Markdown canonical
++ generated PDF (settles the PDF-vs-md OPEN item); L3 = mathematical/constants-level reasoning; no always-on
+inline descriptor (FM/PM prose → L1); machine-global expertise default + optional transient per-preset
+override with a component-relative "current preset alters: [from→to]" notification; manual mode = single
+GLOBAL toggle (revises the per-header convention — reconcile conventions.md §204-207 / TODO.txt / future-arch
+snapshot); one .md per component keyed by config/param anchors, accessed via the preset menu, with embedded
+screenshots; phased human authoring (skeleton+notes during dev → harvest from preset-making → final after
+sound-designer feedback) with a recommended automated coverage check; manual mode intercepts (read-only).
+Full-manual search / localization / a11y tie-in flagged deferred. **Section separability (§15/§12/§8/§6,
+NEW from Mixer M3) grilling: CORE LOCKED (SEP1–SEP8, 2026-07-18)** — prepare-don't-build framing; three
+carvable plugins (generate/mix/effects) each carrying the shared modulation panel + Mod-Matrix tab;
+standalone mixer accepts AM/RM-only identity (FM/PM the archetypal severable, compile-out cross-link);
+compile-time section-manifest per target over one shared core lib; per-target param budget with
+section-namespaced stable IDs; section-partitioned "ingest-what-you-understand" serialization (derived
+plugin's global preset == main plugin's section preset); minimal severable cross-links with the formal
+`Section` C++ interface deferred to section #2; flat per-tab `src/` folders (`Generate/` with per-osc-type
+subfolders) done now in Chapter 5. **This was the LAST grilling candidate — the vision-upgrade grilling
+phase is now COMPLETE; only the batched writeups remain before the `plugin-vision.md` checkbox can close.**
+**New — Chapter 1 §1.2 added:** a `plugin-vision.md` "why" second pass (rationale/history
+enrichment), prompted by the developer noticing §6.3 captured *what* but not *why*; the pending §7/§17
+writeups should be written to that "why" standard from the start. **Post-grilling housekeeping done
+2026-07-18 (this session):** (a) **`conventions.md` clash-check vs. SEP1–SEP8** — no hard clash (SEP isn't
+binding on current code yet so it hasn't graduated into `conventions.md`); two forward-looking reconciliation
+flags recorded under the SEP record (the CMake shared-core constraint on SEP4, and the config-folder-layout
+reconciliation SEP8 will force). (b) **`TODO.txt` folded into `plugin-vision.md` as §19** (backlog/staging,
+in terser style, version tags preserved, demo/V1 conflicts marked ⚠) — to be worked out toward a roadmap
+doc. (c) **New Chapter 1 §1.1** — a `docs/overviews/` conflict pass (runs before the §1.2 why-pass, in a
+fresh context). (d) **`glossary.md`** gained the separability terms (Section, carvable-vs-shared, section
+manifest, severable cross-link, derived-vs-main plugin). (e) **Flag — the `ButtonComponent →
+LabelButtonComponent` rename is CANCELLED** (`TODO.txt` now marks it "[scratch this]"; the buttons already
+became `ButtonTextComponent`/`ButtonIconComponent`), so Chapter 5's rename item and the Chapter-1
+`conventions.md` stale-`ButtonComponent`-example note should be dropped/rewritten, not acted on — see
+Chapter 5. (f) **Comprehensive `conventions.md` + `glossary.md` pass across ALL grilled items done
+2026-07-18** (developer pulled it forward out of the batch, before closing session / the §1.1 overview task):
+`glossary.md` gained ~17 terms spanning every grilled area (Effect/Node/Cable/Utility-effect, authoritative
+domain model, the automatable-vs-modulatable-only param tiers, inward/outward keyboard nav, preset
+version-gating, Mixer Matrix + FM/PM/AM/RM, Randomize-vs-Vary + distribution hint + randomization lock,
+Key/Scale/Mode + scale broadcast, manual mode + expertise levels + monotonic coverage) on top of the
+already-added Visualizer/Analyzer/separability terms; `conventions.md` **reconciled** its stale "Manual &
+preset system (planned)" block (single global manual toggle, no per-header manual/randomize buttons, menu-hosted
+manual+randomize, three-tier expertise, monotonic coverage — **completes the MAN11/MAN12 conventions
+reconciliation**), added a **keyboard-navigation** direction (inward/outward + auto-pan/zoom + auto-focus
+popup) and the **Ctrl+click multi-select** note, and added a new **"Parameter, modulation & serialization
+architecture (planned)"** section (param tiers, authoritative domain model, section-partitioned serialization
++ version-gating, constant-driven dynamic UI, global-undo-spans-domain-state). **So `conventions.md`/
+`glossary.md` are now current for the whole sweep; only the `plugin-vision.md` section rewrites remain
+batched.** **§1.1 `docs/overviews/` conflict pass DONE 2026-07-18** — all three overviews checked against the
+post-sweep vision; conflicts/clarifications recorded as the §1.1 findings list (terminology reversal +
+randomize/mixer/patcher/folder-tree drift in the future-architecture snapshot; AGPL-vs-GPL, A.11-vs-R7, and
+§6.5-vs-branch-21 clarifications from the state-color appendix; the A4=440 tuning-reference flag from the perf
+roadmap). None of the three overviews is a wholesale retire candidate. These findings feed the §1.2 pass and
+the batched vision writeups.
+
+**BATCHED WRITEUP SWEEP DONE 2026-07-18 (this session)** — the developer re-scoped: fold *everything* from
+the completed grilling sessions into `plugin-vision.md` as one clean full sweep *before* starting the next
+chapter (a whole-document overview/clarification pass, which is where the "grilling"/"why" work on the
+still-**ungrilled** chapters happens). Folded in this session, all written to the §1.2 "why" standard
+(rationale + user-interaction + rejected-alternatives where non-obvious):
+- **§7 Randomization** rewritten from the OPEN stub → R1–R7 (with why).
+- **§20 Global Scale System** — NEW section, S1–S5 (the old §17 "global key/scale" open row removed; the
+  §17 "Effects patcher detailed design" open row also retired as resolved; A4=440 added as a still-open row).
+- **§4.2 Mixer Matrix** rewritten → M1–M7; §2 signal-chain bullet + §6.2 Mixer Tab updated to 8×16 / FM-PM-AM-RM.
+- **§21 Manual System** — NEW section, MAN1–MAN15 (incl. the MAN8 §4.2-descriptor reconciliation, the
+  MAN11/12 no-per-header-manual-button note).
+- **§22 Section Separability** — NEW section, SEP1–SEP8 (+ §12/§8/§7/§6/§2 touch-points; the B1 GPL-vs-AGPL
+  license reconciliation flagged **⚠ for the developer's decision**, not silently changed).
+- **§8 Serialization** — added preset version-gating (M6) + section-partitioned tree (SEP6).
+- **§6.3 why-retrofit** — light "why" clauses added to the DAG-only and auto-gain-comp spots.
+- **Coherency-drift fixes** — §1 stale plan-ref dropped (both the 07-08 and 07-13 plans are now in
+  `docs_old/`; replaced with a reference to the shipped feature); §16 priority-stack marked part-shipped.
+- **Glossary pointers** re-synced (scale §17→§20; version-gating "pending writeup" wording dropped).
+
+Chosen numbering strategy: **existing §§1–19 were NOT renumbered** (the plan/glossary reference them by
+number), so the three new locked systems append as §20/§21/§22 after the §19 backlog — ordering the
+developer can adjust in the next-chapter review if wanted. **The `plugin-vision.md` checkbox is still
+UNticked on purpose:** still owed before it closes = the **graduate-check** checkbox, the §1.2 "extend the
+why-pass across the rest of the doc" step, and the developer's own **whole-document overview/clarification
+pass (the next chapter)** — plus the developer wants to review this sweep first. The developer is still
+manually testing and expects to find more UI bugs — new findings should extend Chapter 6 with additional
+sub-sections rather than opening a new chapter.
 
 ---
 
@@ -93,7 +198,12 @@ concrete targets so far:
 - `lib/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.cpp` (vendored JUCE — read
   only, not modified unless option (b) is chosen) — Chapter 6.5.
 - `src/Graphics/Components/Interactive/TextLabelDraggableComponent.h/.cpp` — Chapter 6.6.
-- Chapter 5's files are not yet known.
+- Chapter 5.1 (section-folder convention, SEP8): rename `src/Generators/OvertoneGenerator/` →
+  `src/Generate/Overtone/` (+ all files' `#include` paths referencing it); relocate the generator's
+  section-specific config(s) out of `src/Graphics/Configs/` into `src/Generate/`; new folders `src/Mix/`,
+  `src/Effects/`, `src/Modulation/`; `docs/structure.md`, `docs/conventions.md`, `docs/glossary.md`, and
+  Chapter 2's path references updated. Remaining Chapter 5 files (naming drift, dead code, `TODO.txt`
+  leftovers) still TBD.
 
 ---
 
@@ -119,8 +229,9 @@ more of a drift/coherency check.
   `menuItem`-before-`menuDropdown` exception and blank-line-separated `stateColorConfigs` groups; the
   two-spot `@param` Doxygen rule verified on `TextLabelDraggableConfig`/`TuningConfig`. **One stale nit
   flagged, not fixed**: line 142 uses `ButtonComponent` as a content-vs-style example, but no such class
-  exists (it's `ButtonTextComponent`/`ButtonIconComponent`) — deferred because the intended name ties into
-  the pending `ButtonComponent → LabelButtonComponent` rename (Chapter 5 / `TODO.txt`).)*
+  exists (it's `ButtonTextComponent`/`ButtonIconComponent`). **Update 2026-07-18:** the once-intended
+  `ButtonComponent → LabelButtonComponent` rename is now **cancelled** (`TODO.txt` "[scratch this]"), so this
+  example should simply be rewritten to a real current class — folded into Chapter 5's cleanup checkbox.)*
 - [x] `docs/glossary.md`: same coherency check — confirm every existing term still matches current usage,
   and that recently-added terms (e.g. the pitch-modulation plan's five: `activeHarmonicCount`,
   `PitchUpdateStrategy`, read-cost/apply-cost, etc.) are properly integrated rather than just appended.
@@ -135,11 +246,888 @@ more of a drift/coherency check.
   Patcher (explicitly marked **OPEN**), Mixer Matrix exact dimensions ("settled by testing"), and whichever
   oscillator-engine sections the developer flags as most in need of depth. Run the grilling session(s) for
   whichever sections the developer confirms are worth expanding.
+  - *Read done 2026-07-17. Coherency drift found (to fix in the graduate-check checkbox below, since
+    editing `plugin-vision.md` there is already in scope): (1) `§1` line 16 points at
+    `docs/plans/2026-07-08_overtone-engine-performance-and-pitch-modulation.md`, now in `docs_old/plans/`
+    and superseded by the `2026-07-13` implementation plan — doubly stale; (2) `§16` priority stack is
+    part-shipped (P2 serialization, P3 null testing, P5 resizes all landed; P1 logging + P4 constants
+    remain). Grilling candidates presented; developer chose the **Effects Patcher (§6.3)** first.*
+  - **Future grilling candidates for `plugin-vision.md`** (the menu subsequent sessions pick from — this
+    checkbox's "run the grilling session(s) the developer confirms" clause covers running any of these;
+    Effects Patcher is the one currently in progress below):
+    - **Effects Patcher (§6.3 / §2)** — canvas-with-cables node/zoom design. *In progress (below).*
+    - **Randomization (§7)** — per-component randomize mode lists, parameter locks, and the "nudge
+      distance" bound; §7 explicitly asks for its own full design pass.
+    - **Global key/scale concept (§17)** — a named-but-undesigned shared source of truth two future
+      consumers already need (keyboard out-of-scale dimming §6.7; Random Pitcher scale-lock, `TODO.txt`).
+    - **Mixer Matrix mode set / dimensions (§2, lesser)** — exact dimensions are "settled by testing," but
+      the FM/AM/RM/blend-mode set and the per-cell mode+depth UI could be grilled.
+    - **Section separability (§15/§12/§8/§6, NEW from Mixer M3)** — generate/mix/effects as standalone
+      plugins. *Grilled last (SEP1–SEP8, below); the final candidate of the sweep.*
+    - **Manual system (§6/§7-adjacent, `TODO.txt`) — NEW, developer's seed idea (2026-07-17):** three
+      expertise levels for the manual (idea originated for the *non-interactive* manual, but may apply to
+      both the interactive manual-mode tooltips and the non-interactive manual):
+      - *Level 1 — general:* ~3 sentences on what an effect does; each parameter explained with traditional
+        use cases.
+      - *Level 2 — advanced:* unorthodox use cases; parameters in greater detail; interesting interplay
+        between setting combinations; suggested modulation setups to try.
+      - *Level 3 — deep/expert:* references the actual code to explain an effect's inner workings and their
+        implications; what each parameter achieves in the code; references the **constants system** to
+        describe the deep internals alterable through it, the implications of each on the resulting sound,
+        and their sound-design implications.
+      - *Timing:* late-stage feature — after all presets are made and feedback from that process is in.
+  - **Effects Patcher (§6.3) grilling — IN PROGRESS (started 2026-07-17, paused for the night). 14
+    structural branches LOCKED below; 4 smaller branches + the actual write-into-`§6.3` remain for the
+    next session.** Terminology settled this session: **Effect** = the device (box); **Node** = a single
+    input/output attachment point on an effect's edge (what a cable connects to); nodes carry built-in
+    per-cable functionality. (§6.3's own "Audio In/Out nodes" wording means Audio In/Out *effects*;
+    "utility nodes" Split/Merge/Gain are *utility effects* — reconcile when writing §6.3.)
+    - **1. Topology:** DAG only for v1; user-drawn feedback/cycles deferred post-v1.
+    - **2. Channel model:** cables/nodes stereo by default; mono via deferred **Split/Merge utility
+      effects**; every node carries a channel-format tag (v1 always `Stereo`), connection-validity checks it.
+    - **3. Audio In/Out:** one **Audio In effect per output bus** (count driven by the bus constant, not
+      hardcoded), single stereo **Audio Out**; future multi-out mode (Kontakt-style) deferred post-v1.
+    - **4. Multi-connection:** output nodes fan out to many inputs; input nodes **auto-sum** multiple cables.
+    - **5. Per-cable gain — two-point:** an **output volume** (source-node side) + an **input gain**
+      (dest-node side), both per-cable; edited via the node popup (below). Total cable gain = product.
+    - **6. Auto gain-compensation:** **equal-power (−3 dB/doubling)** applied at the input node, **default
+      off**, **fixed at cable-creation** (not live-toggleable per connection); recomputed across the set of
+      compensated cables at a node; uncompensated cables pass at unity.
+    - **7. Effect face vs. expand:** face = `PanelComponent`/`HeaderComponent`, nodes on left(in)/right(out),
+      **fixed-size** compact face (per-effect curated key params + small analyzer); a **header pop-out
+      button** opens the full UI in a **floating window** (reuses the planned `floating` system). One
+      effect, two presentations.
+    - **8. Canvas nav:** drag-background pan; **scroll = zoom-to-cursor** (~25–200%) + zoom-to-fit/reset;
+      new effect spawns at click-point (right-click menu) or centered+focused (`+`/keyboard); free
+      placement + optional grid snap + optional "auto-tidy" (topological L→R, never automatic).
+    - **9. Editing ops:** copy/paste/cut/delete on standard shortcuts; **Ctrl+click toggles** multi-select;
+      marquee deferred → should be **Alt-drag** (conventions.md: Alt = alternate tool; Shift is reserved
+      for modulation).
+    - **10. Keyboard model (modal):** *effect-select mode* — arrows jump between effects spatially;
+      *node-select mode* (dedicated shortcut) cycles a node's in/out points, and the **same shortcut arms a
+      node as cable source** → returns to effect-select with an armed indicator → selecting a **target
+      effect auto-attaches if exactly one valid node**, else one more node-select round on the target.
+      Valid = format match + no cycle. Invalid target → **non-blocking auto-fading text popup** beside it
+      (e.g. "no feedback loops allowed unfortunately"). Dedicated keyboard buttons for open-floating-window,
+      add-effect, start-cable (`+` stays as a mouse alt). Selection **auto-pans/zooms** the canvas to keep
+      the target visible (this is what satisfies §6.3's "keyboard-targetable regardless of zoom").
+    - **11. Node popup (the one unified surface, mouse-hover *or* node-select):** per cable → **volume
+      rotary + mute + solo + delete icon**. Sits on the node's side (inputs left / outputs right); keyboard
+      enters via the arrow toward it, exits via the opposite arrow.
+    - **12. Port topology:** each effect **declares its own in/out nodes by functionality**; most are
+      1-in/1-out; **v1 compressor sidechain input** = the multi-input proof-of-concept; users never
+      add/remove nodes.
+    - **13. Bypass/mute/solo:** **Bypass = per effect** (declared primary in→out); effects with no clean
+      pass-through instead expose a **dedicated bypass output node** emitting the pure input *iff* bypass is
+      on (splitter → stereo bypass out; future 8→4 mixer → bypass out). **Mute = per cable** (silences it).
+      **Solo = per cable, single-click globally exclusive** (≤1 soloed cable patch-wide; new solo clears
+      old). Visual: greyed muted/silenced cables, highlighted soloed cable.
+    - **14. Engine (verified against vendored `juce_AudioProcessorGraph.h/.cpp`):** build on
+      **`juce::AudioProcessorGraph`, wrapped behind our own interface** — it gives per-channel routing,
+      **auto-summing**, and **automatic latency compensation** (`DelayChannelOp`/`totalLatency`), forwarded
+      to the host. It carries **no** gain/mute/solo, so each cable gets a **zero-latency per-cable gain
+      node** whose scalar = `outputVol × inputVol × (muted?0) × (solo?…)`. **Our own domain model is
+      authoritative; the graph is a derived render target reconciled from it** — all UI/keyboard queries
+      (topological Tab order, valid-target/cycle checks, popups) run on our model; serialization saves our
+      model.
+    - **15. §12 param binding:** each **param-bearing effect claims 1 of 64** pre-allocated slots (frozen
+      naming); **utility effects are slot-free**; **64 = simultaneous param-bearing-effect cap** (accepted).
+      Two tiers: **DAW-automatable** (APVTS, the §12 budget) vs **internal modulatable-only** domain state.
+    - **16. Final points (2026-07-17, refines §12 binding):** **max 8 cables per node** (bounds the gain
+      count). Because of that cap, **per-cable input & output gains are BOTH modulatable and automatable**
+      (bounded → pre-allocatable) — supersedes the earlier "cable gains are modulatable-only." **Bypass
+      stays modulatable-but-NOT-automatable** (no param allocated; macros give indirect automation later; a
+      boolean target needs a threshold/gate semantic when modulated). *Consequences to carry forward:* this
+      materially grows the pre-allocated param count → feeds §12's "verify DAW param-count limits" OPEN
+      item; and the future modulation router (§4) must be able to target **internal domain state**
+      (bypass/mute/solo), not only APVTS params. *Mute/solo automatable-or-not: not settled — decide next
+      session.*
+    - **17. Mute/solo tier (settles the branch-16 loose end):** **mute and solo both follow bypass —
+      modulatable-but-NOT-automatable, no APVTS slot.** All three booleans (bypass/mute/solo) are internal
+      domain state, modulatable-only, with indirect automation via macros later; only the continuous
+      per-cable gains get the dual automatable+modulatable tier. Rationale: booleans need threshold/gate
+      semantics when modulated (same as bypass); per-cable mute+solo across ≤8 cables/node would balloon
+      the param budget for rarely-automated controls; solo's global-exclusivity invariant fights automation
+      (two lanes writing solo=on). The §4 modulation router already must reach internal domain state for
+      bypass, so this adds no new plumbing. *Creative note the developer flagged:* **modulating solo is
+      genuinely useful** — because solo is globally exclusive, a modulator hitting it becomes a fast "send
+      the whole signal into just this one effect" gesture, exactly the kind of thing modulation (not
+      automation) suits.
+    - **18. Serialization scope (three layers, one tree):** the patch has three state layers —
+      **automatable params** (the 64 slots: effect params + per-cable in/out gains, naturally APVTS),
+      **internal domain state** (topology, cables + their mute/solo/compensation/bypass, slot→effect
+      mapping — not APVTS), and **canvas layout** (node positions, pan/zoom — not APVTS). **All serialize
+      into a single tree:** the 64 slots via APVTS's normal parameter path, and a sibling `<EffectsPatch>`
+      child `ValueTree` under `apvts.state` (JUCE exposes it as a public, freely-extensible `ValueTree`)
+      holding the non-APVTS layers. **The existing `PresetSerializer::savePacked/loadPacked` extends for
+      free** — it already walks the entire state tree, so a richer tree just works; no second serializer, no
+      separate file. On load: reconstruct the authoritative domain model from `<EffectsPatch>`, then
+      reconcile the `AudioProcessorGraph` from it (branch 14's "graph is a derived render target").
+      - **(a) Whole-patch preset scope EXISTS:** a **tab-level "effects preset"** that replaces the entire
+        effects system at once — three-level nesting **global ⊃ whole-patch ⊃ per-effect**. Obeys §7 scope
+        rule: saves effects + their params + cables + layout, but **NOT modulation assignments** (relational,
+        global-only) or mixer routing; on load, modulation targeting those effects is dropped/reset (like an
+        oscillator preset loading "without broken references"). **Slot remapping** is the one real cost — a
+        saved patch references specific slots of the 64, so the domain model must re-allocate free slots on
+        load rather than assuming absolute slot numbers (solvable since the model is authoritative).
+      - **(b) Canvas layout, context-split:** **node positions** always saved (part of the patch document —
+        branch 8's grid-snap/auto-tidy all assume positions persist). **Pan/zoom viewport** saved but applied
+        by context: **global preset / host session reload → restore exact viewport** (workspace continuity);
+        **whole-patch effects preset loaded into a live session → ignore saved viewport, zoom-to-fit the
+        loaded rack** (branch 8's zoom-to-fit) — imposing a preset-author's zoom on a live session is
+        disorienting. **Per-effect presets carry NO position** (position is a property of placement in the
+        patch, not state the effect owns — §7).
+    - **19. Add-effect menu — flat for v1 (developer overrode the categorized recommendation, a
+      deliberate YAGNI call):** v1 ships a **flat list** of the 7 effects + utility effects, **no
+      categories, no search**. **Categories + search arrive together later** when the library grows (§2's
+      "much larger library long-term"). Forward-compat: the flat v1 menu is still built on the **existing
+      `MenuDropdownComponent` family**, so adding categories/search later is an *extension* (drop in the
+      not-yet-built `MenuFolderComponent` + a search field, shared with 6.4(b)'s preset-folder menu), not a
+      bespoke-menu rewrite. Audio In/Out are **not** in this menu (auto-present/anchored, branch 3).
+      **Keyboard flow (mostly pinned by branches 8+10):** dedicated add-effect shortcut opens the flat menu
+      (canvas-center for keyboard), focus on first item; **Up/Down** navigate, **Enter** places
+      (centered+focused, branch 8), **Esc** cancels. Right-click opens the *same* menu at the cursor,
+      differing only in spawn location (click-point, branch 8). When search lands later, keyboard focus will
+      shift to the search field (type-to-filter as primary path).
+    - **20. On-face visualizer — standardized frame, bespoke content, ALWAYS present (and a terminology
+      split, glossary-worthy):** two distinct concepts were disambiguated: **Visualizer** = a purely
+      **parameter-driven** (no audio input) diagram of an effect's inner workings, on every effect's compact
+      face (EQ curve, compressor transfer diagram, distortion ±remap graph, filter response); **Analyzer** =
+      a dedicated **audio-consuming** effect placed on the canvas (spectrum, oscilloscope, goniometer, LUFS).
+      Both added to `docs/glossary.md` this session. Model: **standardized visualizer *surface*** (fixed
+      footprint/frame on the face, config-driven like every component) with **bespoke *content* per effect**
+      via a base class (e.g. `EffectVisualizerComponent : BaseComponent`, mirroring how `HarmonicEditor`
+      already does rich custom `paint()` on the `BaseComponent` foundation). **The visualizer is
+      unconditional** — where no legible param-diagram exists (developer's example: chorus, whose honest
+      representation would be a shifting comb-filter notch response or an LFO/voice-offset view, but which is
+      genuinely hard to read), the window instead shows a **static image**; it is never empty and never falls
+      back to extra param controls. **Analyzer/utility face-layout variant — OPEN (developer leaning yes, not
+      sold):** utility effects (splitters) and analyzer effects likely drop the "key parameters" section
+      entirely and render their content (the analyzer) **as large as possible**, i.e. a different face layout
+      from the standard header+key-params+visualizer effect face (branch 7) — decide when building. Analyzer
+      effects are likely **slot-free** (branch 15 utility class — they tap/pass-through, don't alter signal)
+      and **post-v1** (v1's seven are all processors).
+    - **21. Canvas modulation assignment — inherits §6.5 wholesale (assignment *method* left open
+      plugin-wide):** the effects tab acts like the rest of the app — any modulatable target (compact-face
+      key param, expanded-window param, per-cable in/out gain, the bypass/mute/solo booleans) is a §6.5
+      modulation target; the patcher invents no bespoke assignment paradigm. Display inherits §6.6 (one arc
+      per control, global mod focus). **The assignment *gesture itself* — drag-and-drop (drag a modulator
+      card onto the target) vs. click-source-then-click-target — is OPEN and plugin-wide**, deferred to the
+      dedicated modulation-system design pass, NOT settled here. The two canvas-specific interaction wrinkles
+      proposed (low-zoom drop → auto-zoom/focus the effect then pick a param, reusing branch 10's
+      auto-pan/zoom; a drag pins a transient node/cable popup open so its gain/mute/solo become droppable)
+      are **contingent on that drag-vs-click decision** and get revisited there.
+    - **22. Effects-chain instancing = ONE global chain on the summed signal, NOT per-voice (fundamental
+      voice-model decision, emerged from the branch-21 discussion):** unlike the oscillator tab (per-voice),
+      the **effects unit is a single shared instance processing the summed mix**, so its modulation is
+      **per-note/shared** — overlapping notes pass through one effects chain with one set of modulation
+      states. **Accepted compromise** (developer): avoids instantiating a whole effects chain per voice.
+      **Concrete accepted consequence:** a newly-triggered note's attack-driven modulation (e.g. boosting
+      distortion drive) also colors a previous note's still-sounding tail (its delay tail gets distorted).
+      **The effects unit is the plugin's final output stage** — it behaves like master/output effects AND
+      performs the mixdown: summing the mixer's many bus outputs (branch 3: one Audio In effect per output
+      bus) through the graph down to the single stereo DAW output (branch 3's single Audio Out; branch 14's
+      `AudioProcessorGraph`). Reconciles/confirms branches 3 + 14.
+    - **ALL structural branches now LOCKED (1–22 + the Effect/Node/Visualizer/Analyzer terminology).** The
+      grilling is complete. **Remaining work for the `plugin-vision.md` checkbox:** fold every locked
+      decision into `§6.3`, rewriting it toward LOCKED — reconciling the stale §6.3 wording flagged along the
+      way (its "Audio In/Out *nodes*" = Audio In/Out *effects*; "utility *nodes*" Split/Merge/Gain = utility
+      *effects*; its "small effect-specific visual analyzer" = the **Visualizer**, distinct from the new
+      audio-consuming **Analyzer** effect) — then tick the checkbox. Also fold in branch 22's "effects unit
+      is the summed-output/mixdown stage" where it touches §2's signal chain and §6.2's mixer, not only §6.3.
+    - *§6.3 writeup DONE 2026-07-18 — all 22 branches folded into `plugin-vision.md §6.3` (now LOCKED), with
+      the mixdown-stage point threaded into §2 and §6.2. Checkbox intentionally still unticked (see Status).*
+  - **Randomization (§7) grilling — IN PROGRESS (started 2026-07-18).** Grilling the **randomize feature**
+    (the header randomize control, TODO.txt line 13) — NOT the "random" modulators (random gater/signals/
+    pitcher, TODO.txt lines 48–51), which are separate modulation *sources*. Branches locked so far:
+    - **R1. Shared framework, per-component extension (LOCKED):** randomization is base functionality in a
+      shared framework (mirrors `BaseComponent` + per-component specialization / the "shared widget shape"
+      convention), NOT bespoke per component. **Two universal base modes** every randomizable component gets
+      free — (1) **randomize parameters** (sample the component's own params, respecting locks; reach/nudge
+      TBD), (2) **load random preset** (from the component's own browser) — exactly §7's two candidate
+      primitives. **Component-specific modes layer on top** (declared per component type; e.g. the global
+      modulator header's "reassign modulators / keep modulators / randomize both / load random presets for
+      all" from §7). One `Randomizer`-style seam: a component declares *what modes it offers* + *how each
+      mutates its own owned state*. Every mode operates **only on what the component owns** (§7 scope rule —
+      a component randomize never touches modulation *assignments*, which are relational/global; only the
+      modulator-header's own modes may, since it owns them). Locks are a cross-cutting concern shared by
+      every "randomize parameters" mode.
+    - **R2. Triggered from the preset browser menu button, NOT a standalone button (LOCKED — revises
+      TODO.txt line 13):** randomization folds into `PresetBrowserComponent`'s existing `menuButton` menu
+      (currently an unbuilt `onMenu` hook), in a **"Randomization" subfolder**. Rationale: it's
+      preset-adjacent (load-random-preset is a preset op; randomize-params yields a fresh unsaved state like
+      a load does), it's mode-based so it needs a menu anyway, and it declutters the header (drops a button).
+      **Fast-repeat gesture (the "smash randomize repeatedly" use-case) solved by a dedicated pattern:**
+      clicking a randomization mode **does NOT close the menu** — so you can re-click it rapidly. **Requires a
+      new per-item capability on `MenuItemComponent`: an opt-in "don't close on select" flag.** The subfolder
+      also makes randomization another consumer of the not-yet-built nested-menu component
+      (`MenuFolderComponent`), same as Effects-Patcher branch 19 and finding 6.4(b).
+    - **R3. Locks — per-component (default) + per-parameter (override), always-visible clickable padlocks
+      (LOCKED — revised my "lock mode" recommendation away):**
+      - **Granularity:** locks are **primarily per-sub-component** (e.g. `TuningComponent`, `HarmonicEditor`,
+        and the planned `OutputComponent`/`ScaleComponent`), with the boolean **owned by the parent**
+        (`OvertoneComponent` owns its sub-components' locks). **Per-parameter overrides** exist for specific
+        cases: purely-visual/non-sound params (developer's examples: zoom, slope) that would be strange to
+        randomize, and future single-param needs (e.g. a filter effect locking its filter *type*).
+      - **Nature:** a **simple enable/disable toggle**, pure domain state — **no automation, no modulation,
+        no MIDI CC, no other future interaction-system integration**; the only interactions are mouse +
+        keyboard navigation. Stored in non-APVTS domain state, saved with preset/session (non-automatable).
+      - **Interaction — NO "lock mode":** padlock icons are **always visible**, **directly clickable**, and
+        **targets of the keyboard-navigation system** (§14). Always-visible specifically signals
+        keyboard-reachability (you can Tab to a padlock, so it must show it's there).
+      - **Visual:** padlock marker — **grey (a `Foreground_*` color) when unlocked, `Color_1` when locked.**
+      - **Layout/keyboard implication:** every sub-component (and each individually-locked param) reserves
+        space for an always-visible padlock that participates in keyboard nav — flag for the eventual UI work.
+      - *Assumed, confirm later:* purely-visual params (zoom/slope) likely **default to locked**.
+    - **R4. Reach — two modes (Randomize / Vary), Vary amount via submenu (LOCKED, v1-simplified):**
+      - **Randomize** = each unlocked param drawn fresh from its full range ("surprise me"). **Vary** = each
+        unlocked param nudged a **bounded distance from its current value** ("explore around this").
+      - **v1:** **Vary** is a **submenu of discrete preset amounts** (e.g. a few % values, `Constants.h`-
+        backed); clicking one uses R2's "don't close on select" so you can re-fire rapidly.
+      - **Later (deferred):** Vary's submenu hosts an **embedded slider child component (0–100%)** for
+        continuous amount. **NEW menu-system technical requirement recorded:** menu items able to **host
+        arbitrary child components** (a slider inside a menu item) — a third menu capability on top of R2's
+        "don't close on select" flag and the `MenuFolderComponent` nesting.
+    - **R5. Randomization intelligence — per-param distribution hints (default) + per-component `randomize()`
+      override (context/multi-param), NO central engine (LOCKED):**
+      - **Default draw:** each param carries a **distribution hint** declared alongside its range (Chapter
+        4.1's `ParameterConfigs.h` parameter-property pattern): **uniform** (linear default),
+        **logarithmic/skewed** (freq/time — ties to 4.1's skew-factor note), **discrete/choice** (enums),
+        **scale-snapped** (pitch, **gated on §17's global key/scale** — until then, uniform-in-bounded-
+        semitones or default-locked).
+      - **Multi-param / context-aware intelligence lives in a per-component `randomize()` override** — this
+        IS R1's "how each mode mutates its own owned state" seam (a virtual method, cheap to add now, defaults
+        to the independent per-param draw). Correlated logic is **imperative code per component**, added only
+        where needed, incrementally, no framework retrofit ("uniform is just the default body of the hook").
+      - **v1 overrides:** the **filter effect** (one of the v1 seven; filter *type* drawn first → **type-
+        conditioned** frequency distribution: high-pass draws lower, low-pass draws mid/high) and
+        **scale-snap** where a scale component is active (gated on §17).
+      - **Accepted trade:** multi-param intelligence is imperative per-component code, **not**
+        skin-editable/user-tweakable data; a declarative conditional-distribution DSL is rejected for v1 as a
+        large system for speculative benefit.
+    - **R6. Global/whole-plugin randomization — composition + a global signal-flow validation/repair pass
+      (LOCKED):**
+      - The **global header preset browser gets the same randomization menu** (R2, uniform). Whole-plugin
+        randomize = **composition**: iterate every lane/effect/modulator and invoke *its own* `randomize()`,
+        respecting all locks. Per-component locks (R3) also apply at **lane/effect/modulator granularity**,
+        with that lock **owned by the global/plugin container** (R3's parent-owns-the-lock).
+      - **Global-only relational modes** (§7's modulator-header vocab, understood as global-scope-owned per
+        the §7 scope rule): randomize/shuffle modulation **assignments**, randomize **mixer routing**,
+        "reassign modulators / keep modulators," etc. — can only live at global scope (relational).
+      - The **global scope is itself an R1 "component"**: owns relational state + declares modes, some
+        delegating down to children's `randomize()`, others acting on relational state directly.
+      - **Randomization is a TREE of calls/rules** (global → component → sub-component → param) with **rules
+        attachable at each level**. The **global level runs a context-aware validation/repair pass** after
+        composing children (developer's key addition to combat chaos). Distinction: **sonic** chaos (sounds
+        weird) is **accepted** (the point of randomize); **structural/signal-flow invalidity** is **caught +
+        repaired**. Checks (developer's list): every effects-patcher path reaches an actual output (no
+        dead-end routing to Audio Out); all oscillators route to the mixer; all mixer outputs are used in the
+        patcher; no single element fully silences the chain (gain-at-0 / mute / bypass killing the only
+        path). Reuses branch-14's authoritative-domain-model connectivity/cycle-check capability; repair
+        re-routes / un-silences as needed. A full "musically-valid" validator is explicitly NOT built —
+        validation is connectivity/signal-flow level only.
+    - **R7. Undo & determinism (LOCKED):**
+      - Every randomize invocation = **one atomic undo step** (roll → single Ctrl-Z → prior state → roll
+        again; each R2 "don't close on select" repeat click is its own step, so you walk back through dice
+        rolls one at a time).
+      - The undo transaction **spans both APVTS params AND non-APVTS domain state** in one boundary (global
+        randomize touches routing/assignments; component `randomize()` overrides may touch owned domain
+        state) — one transaction coordinating APVTS's `UndoManager` with domain-state changes, else undo
+        half-reverts and desyncs the authoritative model from the graph. **Broader than randomize:** *any*
+        domain-state-touching op needs this same coordination — flag for when undo architecture is designed.
+      - **No user-facing seed/determinism** (fresh each roll; inject a seed at the internal RNG boundary only
+        if test reproducibility ever needs it).
+      - **Interface (developer add):** a **single global undo/redo button pair** in the global header, next
+        to the global preset browser — confirms a **plugin-wide single undo stack** (not per-component),
+        driving the same history randomize uses.
+    - **Randomization core LOCKED (R1–R7).** Still owed: **R8 — per-component mode enumeration** (the actual
+      mode list per component type), deferred until those components exist since most (effects, modulators)
+      aren't built yet — §7 already holds the candidate lists (esp. the modulator header). And the **§7
+      writeup** (fold R1–R7 into `plugin-vision.md §7`, like §6.3 got folded) is **pending**, batched with
+      the other vision writeups at the end of this grilling sweep, not done per-candidate.
+  - **Global key/scale (§17) grilling — IN PROGRESS (started 2026-07-18).** Rewrites §17's "global key/scale
+    concept" open item. Branches locked so far:
+    - **S1. Distributed ownership + a global broadcast ACTION + a shared-base family (LOCKED — revised the
+      "single global observed-state" model away):**
+      - **No continuous global scale *state*.** Each **scale-related component owns its own user-facing
+        settings** (key, scale, mode, + whatever else it needs).
+      - Scale components form a **family sharing a base parameter set** (at minimum **key, scale, mode**), with
+        **component-specific params layered on top** (e.g. arp quantization's semitone/octave offset) — the
+        same shared-base + extension shape used across the plugin (`BaseComponent`/config family, R1's
+        randomization framework).
+      - **"Global scale" = a one-shot broadcast action, NOT observed state:** a global menu option **sets all
+        active scale-related components** to a selected combination of the **shared base params** at once;
+        component-specific params are **not** touched by the broadcast.
+      - The action can set **all or a subset** of the shared base params (broadcast just key, or key+scale+
+        mode together).
+      - After broadcasting, each component stays **independently editable** — emulates a global scale while
+        allowing per-component divergence (the intended usage pattern).
+      - **Consequence of action-not-state (accepted):** a scale component added *after* a broadcast does not
+        auto-inherit it (no state to inherit) — the user re-broadcasts.
+      - **Family members so far:** per-oscillator scale/key-lock (the reserved `TuningPanel` bottom-half slot,
+        `TuningPanelComponent.h:25` / `ConfigKeys.h:105`), keyboard out-of-scale highlighting (§6.7), future
+        arp quantization; plus consumers like the scale-repeater effect and Random Pitcher (TODO.txt).
+    - **S2. Broadcast action — global preset-browser menu, single all-family action, per-param submenus + a
+      "Set all" popup (LOCKED):**
+      - **Home:** the **global header preset browser's menu** (where global randomization lives, R2/R6), as a
+        "Broadcast Scale" submenu. No persistent global-scale widget (action-not-state, S1).
+      - **Single global action across the whole family — NO per-component-type targeting.** The broadcast hits
+        **all** active scale components; the rare "only the oscillator tuning components, not arp/keyboard"
+        case gets no special targeting UI — it's handled by editing those components individually (S1's
+        independent editability). Not worth the complexity.
+      - **Per-param broadcasts (key / scale / mode):** simple **submenu selections** (pick a value → it
+        broadcasts). Built on `MenuFolderComponent`; R2's "don't close on select" worth enabling so you can
+        broadcast key→scale→mode in one menu visit.
+      - **"Set all":** does NOT resolve directly in the menu — **opens a popup** with key+scale+mode selectors
+        together, with **automatic keyboard focus** (when keyboard nav is enabled). Another instance of the
+        recurring auto-focused-popup UI pattern (cf. the effects-patcher auto-fading popup, modulation popups).
+    - **S3. Data model — domain state, not automatable APVTS params (LOCKED, v1):**
+      - Each scale component's key/scale/mode is **non-automatable domain state**, serialized in the preset's
+        domain-state ValueTree (like effects-patch internal state and R3 randomization locks). Consistent with
+        the plugin treating discrete/structural choices as domain state (locks) or modulatable-only
+        (bypass/mute/solo, Effects-Patcher branches 16–17).
+      - Keeps §12's pre-allocated budget (already tight per Effects-Patcher branch 16) for actual sound params.
+      - The broadcast action (S2) + per-component edits both mutate domain state → covered by R7's "undo spans
+        domain state."
+      - **Future additive promotion (not a rearchitecture):** specific components may later expose specific
+        scale params as automatable — developer's concrete case: the **arp** may need automatable scale params
+        to follow a **user-established chord progression**. Scale-as-modulation-target is likewise a future
+        option (treat like bypass — a modulatable-only candidate).
+    - **S4. Scale content model — interval-list representation, 12-TET for v1, custom + microtonal deferred
+      (LOCKED):**
+      - Scales modeled as **interval lists (cents-based), NOT a hardcoded 12-TET table** — so custom scales
+        and microtonality drop in later with no data-model change. The additive Overtone engine is well-suited
+        to microtuning (synthesizes partials directly).
+      - **v1: standard 12-TET scales only. Custom scales and microtonality both deferred to post-v1.** Future
+        custom-scale loading should integrate the **standard tuning-file formats (Scala `.scl`/`.kbm`,** as
+        Serum uses), not a bespoke format.
+      - A consumer queries the model ("is pitch X in-scale? nearest in-scale degree?"); what it does with the
+        answer (dim / quantize / tune) stays per-consumer.
+    - **S5. User pattern for key/scale/mode — orthogonal axes with dual-labeled modes (LOCKED):**
+      - **Key** = tonic pitch (C…B), *where*. **Scale** = parent **collection** (Diatonic default, Harmonic
+        Minor, Melodic Minor, Major/Minor Pentatonic, Blues, Whole Tone, Chromatic), *which interval set*.
+        **Mode** = **rotation** within the collection (which degree the tonic sits on), *which rotation*.
+        Genuinely orthogonal/non-redundant: "C major" = C·Diatonic·Mode 1; "D Dorian" = D·Diatonic·Mode 2;
+        "A minor" = A·Diatonic·Mode 6.
+      - **Vocabulary bridge = dual-labeled Mode entries.** Diatonic Mode list reads: **Major (Ionian)** ·
+        Dorian · Phrygian · Lydian · Mixolydian · **Minor (Aeolian)** · Locrian. Solves "user knows only one
+        vocabulary": scale-thinkers pick "Major"/"Minor" from the Mode list (never needing "Ionian" or
+        "Diatonic"); mode-thinkers pick "Dorian"/"Lydian" from the same list — one control, each reads the
+        label they know.
+      - **Scale is the "advanced" axis** — beginners leave it on Diatonic; changing it is the power-user move.
+      - **Mode is a dependent list** repopulated by Scale: Diatonic 7 named modes; Harmonic/Melodic Minor 7
+        (obscure → numbered degrees); Pentatonic 5; Whole Tone/Chromatic effectively 1 (Mode disabled).
+      - **Broadcast edge (S2), resolved:** if a broadcast "mode" doesn't fit a component's current scale,
+        **no change is applied** to that component's mode (developer's call — cleaner than clamping, which
+        would silently pick something unrequested).
+      - **Rejected alternative:** the industry-standard **flat single Scale list** with modes baked in
+        (Serum/Ableton) — simpler, zero overlap, but discards the orthogonal 3-param structure and makes the
+        S2 broadcast non-granular (couldn't broadcast "just the rotation").
+    - **Scale/key core LOCKED (S1–S5).** The §17 writeup (fold into `plugin-vision.md`, rewriting the §17
+      open item + adding a real section) is pending, batched with the other vision writeups.
+  - **Mixer Matrix (§2/§4.2/§6.2) grilling — IN PROGRESS (started 2026-07-18).** Grounds §2's "settled by
+    testing" matrix and §4.2's audio-rate modulation. Branches locked so far:
+    - **M1. Matrix model = FL Sytrus-style combined source × (modulation-dests + output-dests) (LOCKED —
+      superseded my "bus as ordered combining node" proposal):** referencing FL Studio's Sytrus, which the
+      developer is modeling this on. **Rows = source oscillators.** **Columns split into two groups:**
+      (1) **oscillator-modulation destinations** — a cell (src osc *i* → dest osc *j*) carries a **modulation
+      amount/depth + a mode dropdown** (FM/AM/RM/…), i.e. osc→osc audio-rate modulation; (2) **output-bus
+      destinations** — a cell (src osc *i* → bus *k*) carries just a **volume/level** (no mode dropdown), i.e.
+      osc→bus routing/mixing. Resolves M1's tension: osc→osc modulation and osc→bus routing coexist as
+      different column *groups* in one grid, not a forced single relationship. Matrix shape = 8 rows ×
+      (8 osc-mod columns + M output columns).
+    - **M2. osc→osc modulation modes = FM / PM / AM / RM (4, LOCKED):**
+      - Four **distinct** modes — **FM (true/linear), PM (phase), AM, RM** — the developer wants BOTH true FM
+        and PM as separate modes (not PM-labeled-as-FM). Modulator signal = the **source oscillator's own
+        audio-rate output × cell depth** (one output feeds both output buses and modulation).
+      - **Clarity resolution (LOCKED):** the "classic FM" producers know (DX7/Operator/Sytrus/FM8) is actually
+        **PM**, so keep all 4 as **distinct clearly-labeled entries** (no hidden mode-within-mode) and
+        disambiguate via a **concise inline descriptor + the manual system** (PM = "the classic 'FM' sound
+        from most synths"; FM = "true/linear FM, through-zero, pitch-drifting character"). Order **PM adjacent
+        to FM**. Developer flagged this as a prime **beginner-manual** entry — a concrete win for the
+        three-tier manual system.
+      - **Usage pattern:** **arrow keys cycle the mode** in a selected cell (keyboard-nav consistent).
+      - **Future modes (extensible dropdown, NOT v1):** through-zero FM, hard sync, phase distortion,
+        wavefolding blends, and — developer's new idea — **spectral & vocoding-based morphing** (a genuinely
+        bigger DSP undertaking than the FM-family modes; conceptually a great fit for this matrix; deferred).
+    - **M3. Section separability goal — generator / mixer / effects shippable as SEPARATE plugins (NEW
+      cross-cutting vision principle, flagged 2026-07-18; NOT currently in the vision):** the developer hopes
+      long-term to ship the three major sections as standalone plugins too, so each should be **somewhat
+      self-contained** *if it doesn't complicate implementation too much* (a soft goal, not a hard
+      requirement). **Not currently anywhere in `plugin-vision.md`** (§15 only says "VST3 only during active
+      development") — needs capturing as a vision-level principle. **Mixer-specific:** cheap/worth-doing-now =
+      design the matrix against an **abstract "audio source" input boundary** (consumes N inputs → M bus
+      outputs, not hardwired to `OvertoneGenerator` internals) + **section-owned state/serialization**;
+      **genuine coupling to accept** = **FM/PM modes intrinsically need an oscillator destination** (you PM an
+      oscillator's phase accumulator, not arbitrary external audio), so a standalone mixer on external audio
+      could only offer **AM/RM**, not FM/PM. **Broader decision deferred:** "three sections as separable
+      plugins" (shared infrastructure, §12 param budgets per-section, per-section serialization) is
+      architecture-wide and **warrants its own grilling** — added to the candidate list below, not resolved
+      inside the mixer branch.
+    - **M4. Feedback / self-mod / evaluation order = Sytrus/DX-style (LOCKED):** cycles and **self-modulation
+      allowed** (feedback FM is essential — sawtooth-ish/noisy timbres). Resolved via **topological
+      evaluation + a one-sample delay (z⁻¹) on cycle-forming edges**: each sample, oscillators evaluated in
+      topological order; forward edges read the current sample's modulator, cycle-closing/self edges read the
+      **previous** sample's stored output; **self-feedback uses a 2-sample average** (DX7 trick) to tame
+      instability. Evaluation order **recomputed only on matrix topology change**, not per-sample. Developer
+      is basing the whole component on Sytrus, so implementation follows Sytrus's proven approach.
+      Implementation couplings flagged (not grilled — DSP build details): **FM/PM reach into the destination
+      oscillator's synthesis** (phase-accumulator input) while **AM/RM are post-output multiplies**;
+      additive-engine FM has a specific dense-spectrum interpretation (modulate fundamental phase → partials
+      scale as n·(φ+m)) to prototype at engine-build.
+    - **M5. Cell depth — bipolar (both groups); depths automatable, modes domain-state (LOCKED):** BOTH
+      **osc-mod AND output-bus cells are bipolar** (developer's call — negative output level = polarity
+      inversion / phase-cancellation, consistent with Sytrus). **Depths (osc-mod + output) = automatable +
+      modulatable** (sweeping FM amount / crossfading routing is core sound design → real APVTS params). **The
+      FM/PM/AM/RM mode dropdown = domain state, NOT automatable** (discrete structural choice; a live
+      mode-flip is niche; halves the matrix slot count — consistent with scale mode S3, effect bypass, R3
+      locks). Exact FM depth *scaling* (modulation-index mapping) = implementation/testing detail. **Budget
+      note:** an 8 × (8 + M) matrix ≈ 96 depth params (at M=4) pre-allocated — a large block that, like the
+      effects (branch 16), feeds §12's "verify DAW param-count limits" OPEN item; §12's audit must account for
+      the mixer, not just effects.
+    - **M6. Output-bus count = 8 for v1; single constant; dynamic constant-driven UI; preset version-gating
+      (LOCKED):**
+      - **M = 8 output buses for v1** (developer: skip the intermediary 4). Final matrix shape = **8 rows ×
+        (8 osc-mod + 8 output) = 8×16**.
+      - **Single `Constants.h` value** drives mixer output columns = Output Mixer strips (§6.2) = Effects
+        Patcher Audio In effects (Effects branch 3) — one authoritative constant.
+      - **Constant-driven dynamic UI (general principle, developer's requirement):** the matrix, output
+        mixer, and patcher Audio-In interfaces must **rebuild automatically when the constant changes** (no
+        hardcoded counts) — built now for future tweaking of these structural constants, not just buses.
+      - **Preset version-gating (NEW cross-cutting serialization principle, flagged 2026-07-18 — broader than
+        the mixer):** presets are **not retroactively compatible across versions.** A newer-version preset
+        (e.g. a V2 preset built with more buses) loaded into an older version = undefined, so **loading
+        presets from a newer version is simply blocked/disallowed**, not attempted. Implies presets carry a
+        **version stamp** and load logic rejects newer-than-current. **Not currently in §8** — needs capturing
+        there. (Developer explicitly accepts non-retroactive presets as the trade for freely tweaking these
+        maximum constants across versions.)
+    - **M7. Per-cell UI + density (LOCKED):**
+      - Each cell = a **compact bipolar control** (center-zero rotary or `BoxSlider` drag — shared-widget-shape
+        convention), with a **center detent at zero**.
+      - **The knob dims at 0 % (osc-mod) / −∞ dB (output)** — zero-state dimming is a property of the knob
+        itself (developer's refinement: not a separate minimal render, just the knob dimmed), so active
+        routings pop out of the 128-cell grid.
+      - **Osc-mod cells** carry a small **mode indicator** (FM/PM/AM/RM letter + color), changed via dropdown
+        or arrow-cycling (M2). **Output cells** = bipolar level only, no mode.
+      - **Group divider / distinct tint** between the 8 osc-mod columns and the 8 output columns (different
+        meaning; one group has modes).
+      - **Keyboard: hierarchical inward/outward navigation** — select a cell (outer level), then move *inward*
+        to adjust amount or mode via arrows or by targeting the dropdown, and *outward* back to cell nav.
+        Developer flags this **inward/outward mechanic as a recurring plugin-wide keyboard pattern** (same
+        shape as effects-patcher node-select branch 10 + node-popup arrow enter/exit branch 11) — worth
+        generalizing into a shared keyboard-nav convention when the keyboard system is designed
+        (`conventions.md` / vision).
+      - **Density fallback:** 8×16 = 128 cells is dense; if it doesn't fit the mixer tab at a legible cell
+        size, host the matrix in a **scroll/zoom area** (patcher-style) rather than shrinking cells to
+        illegibility — fit-to-tab is first preference.
+    - **Mixer core fully grilled (M1–M7).** The §2/§4.2/§6.2 writeup (fold M1–M7 into `plugin-vision.md`) is
+      pending, batched with the other vision writeups.
+  - **Manual system (§6 header controls / §16-adjacent / `TODO.txt`) grilling — CORE LOCKED (MAN1–MAN15,
+    2026-07-18).** Designs the three-tier manual (the developer's 2026-07-17 seed) together with the
+    already-sketched two-manual-button mechanic (conventions.md §204-207, future-architecture snapshot).
+    The manual spans two surfaces — an *interactive* manual-mode tooltip and a *non-interactive* full
+    manual — plus an expertise-tier axis. Branches locked:
+    - **MAN1. Single source, two presentations (LOCKED):** one authored per-target "manual entry" holds all
+      tiers; the interactive tooltip renders the in-context target's entry, the full manual concatenates all
+      entries. Tier is a property of the content, authored once. Matches the plugin's config→skin/command
+      single-source pattern and the effects "one effect, two presentations" shape.
+    - **MAN2. Hierarchical, component-tree-shaped (LOCKED):** each documentable component (anything owning a
+      header) = a chapter with an **overview** entry; each parameter/control/sub-component = a **leaf** entry
+      under it. Full manual = depth-first walk. Maps 1:1 to the live component tree, the manual-mode click
+      target, and the `docs/human documentation/` mirror.
+    - **MAN3. Global expertise setting drives both surfaces (LOCKED):** a single machine-wide
+      **Beginner / Advanced / Expert** preference (see MAN9) renders both the tooltip and the full manual at
+      that level. Tooltip stays compact and carries an **escape link into the full manual** at the same spot.
+      One control, no per-entry expand affordances.
+    - **MAN4. Exclusive/replacement content bands (LOCKED — revised the recommended cumulative model):** each
+      level renders **only its own** band of text, not a superset. Rationale: experts don't want to wade
+      through basics they know; the Expert band is dense on its own (sound-design implications, example
+      settings to try). Especially the tooltip stays limited to the selected level's content.
+    - **MAN5. Monotonic coverage + content-driven highlighting (LOCKED — the explicit convention that
+      resolves the "missing-tier" edge):** the **set of documented elements is non-decreasing with level.**
+      L1 covers *every obvious/face-level parameter* (omits nothing obvious). Higher levels **add** coverage
+      of things a beginner isn't shown — options hidden in dropdown menus, deeper settings — and the
+      **constants-altering system is Expert (L3) exclusive.** In manual mode at a given level, **only elements
+      with content authored for that level highlight/are clickable** ("anything not set at a level is ignored
+      in the highlighting"). Because coverage is monotonic, an Expert never finds an obvious param uncovered
+      and a Beginner never sees a constants control — so no per-entry *fallback* is needed; the coverage
+      guarantee replaces it. **→ new `conventions.md` rule:** higher expertise levels must cover at least
+      every element the levels below cover; constants are Expert-only. (Content per element still differs by
+      level per MAN4 — an element covered at several levels shows different text at each.)
+    - **MAN6. In-plugin Markdown canonical + a generated PDF (LOCKED — settles the PDF-vs-`.md` OPEN item):**
+      content authored as `.md` under `res/manual/**` (canonical single source), rendered **in-plugin** (full
+      manual viewer + per-section tooltips). A **full PDF is *generated* from the same `.md`** via **offline
+      dev tooling** (a `scripts/` step, e.g. pandoc/md-to-pdf) — not separately maintained (preserves
+      single-source), so the plugin binary carries **no runtime PDF dependency** (§15-friendly); the PDF ships
+      as a static download. Consequence: the `.md` must stay clean/structured (headings, level sections, TOC)
+      to generate a good PDF.
+    - **MAN7. L3 = mathematical/algorithmic sound-formation reasoning (LOCKED):** the goal is to let experts
+      **reason about how the sound is formed internally, almost mathematically.** Literal **C++** excerpts are
+      welcome where they aid the explanation (developer not strict against them). Each internal **constant
+      gets its own structured entry** — *limits* / *effect on inner functionality* / *resulting sound-design
+      implication* (→ flag: when the configurable-constants system, §16 P4, is built, each constant should
+      carry this doc metadata; L3 sources from/aligns with it). **Future repo-linking dimension:** L3 entries
+      may link interface functionality to actual source sections, doubling as a **contributor-onboarding
+      bridge** (interface ↔ code) against the public GPLv3 repo. Reinforces the §1 "full control &
+      customization" identity — *seeing the code = deeper control over the sound.* Authored as a **sibling to**
+      `docs/human documentation/` (different audience — producer sonic-implications vs. dev design-rationale),
+      cross-informing but not generated from it.
+    - **MAN8. No always-on inline descriptor — the terse-most layer is L1 (LOCKED — dropped the "L0"
+      concept):** the FM/PM-style disambiguation lives in the **L1 manual entry** (surfaced via manual mode),
+      NOT a permanent inline gloss. Rationale: most intermediate/expert users already know these distinctions,
+      so a separate always-on descriptor system is too much complexity for too little gain. The manual is the
+      single home for all explanatory prose. **→ reconciliation flag:** the Mixer **M2** branch's "disambiguate
+      via a concise inline descriptor + the manual system" must be reworded — the dropdown still shows the
+      FM/PM/AM/RM *labels*, but the *explanatory prose* moves fully into L1; no separate descriptor.
+    - **MAN9. Machine-global user default + optional per-preset override (LOCKED):** the expertise level is a
+      **machine-global user preference persisting across sessions** (user-settings tier, same as skin choice —
+      set once via a global settings menu). **Presets do NOT carry it by default.** A preset *maker* may
+      **opt in** to bake a specific expertise setting into a particular preset (some presets are authored for a
+      specific view). The expertise **selector control lives once, in the global header's menu button.**
+    - **MAN10. Preset override = transient overlay + a component-relative notification (LOCKED):** a
+      preset-carried expertise applies as a **transient overlay while that preset is loaded** — it **never
+      mutates the machine-global default** (loading a preset without the setting, or re-init, snaps back).
+      Communication: a **non-blocking, fade-out + click-to-dismiss** notification reading **"current preset
+      alters:"** followed by a **list of affected settings, each as `from → to`** (height adapts to the list,
+      fixed width). **Positioned component-relative** — just **below the selected-preset display of the
+      relevant component's preset browser** (an OvertoneComponent preset with expert settings → notification
+      under *that* component's preset browser; a global preset → under the global preset browser). **Re-renders
+      while browsing presets.** *Generalizes:* the "current preset alters: [from → to]" pattern can report
+      **any** preset-carried non-default meta-setting, not just expertise. **→ flag:** the planned bottom-right
+      notification system (`TODO.txt`) now also needs a **component-anchored placement variant**, and the
+      preset-browser component must host this notification slot.
+    - **MAN11. Manual mode = a single GLOBAL toggle (LOCKED — revises the per-header convention):** one
+      plugin-wide switch (global header) arms manual mode for the *entire* plugin; there is **no per-header
+      manual-mode button.** **→ reconciliation flag: supersedes conventions.md §204-207, `TODO.txt`, and the
+      future-architecture snapshot,** which all specified a per-header manual-mode button.
+    - **MAN12. Both manual controls global — no per-header manual buttons at all (LOCKED):** the manual-mode
+      toggle and the "open manual" access are both global; **headers carry no manual buttons.** Per-component
+      "jump to my chapter" is served by the tooltip escape link (MAN3) and by the per-component preset menu
+      (MAN13). **→ reconciliation flag:** the header component set loses both manual buttons
+      (`ManualModeButtonComponent` / `ManualPdfButtonComponent` are no longer per-header). Headers now carry:
+      preset browser, randomize (folded into the preset menu per R2), menu button.
+    - **MAN13. One `.md` per component, UI-tree-organized; access via the preset menu; in-doc imagery
+      (LOCKED):** `res/manual/**` mirrors the **UI component tree** (tabs → components → sub-components), *not*
+      the `src/` layout (the manual's organizing principle is what the user sees). Each file = component
+      **overview** + per-control blocks with **level-delimited subsections**, co-located and git-diffable.
+      **Keyed by reusing existing stable identifiers** (a control's `ConfigKeys.h` key / APVTS param name) as
+      the manual **anchor**, so a clicked live control resolves to `res/manual/<component>.md#<controlKey>` at
+      the current level — no new naming system, and drift becomes detectable (unmatched key = missing entry;
+      orphan anchor = stale entry). **Access:** "open manual" is an **entry in the preset-browser's menu
+      button** (the R2 menu) — a **component's** menu opens **its** manual file (that chapter); the **global**
+      header's menu opens the **full manual**. No dedicated manual button anywhere. **In-doc imagery:** files
+      embed **small interface screenshots** to visually link prose ↔ UI. **→ flag:** the binary-resource
+      pipeline currently auto-compiles only `.otf`/`.json` under `res/` — extend it to include image types
+      (`.png`/etc.) for manual assets; the generated PDF (MAN6) carries these images.
+    - **MAN14. Phased, human-driven authoring (LOCKED):** **during development** — author a **skeleton**
+      (keyed stubs per MAN13) and **capture inner-workings notes** while the code is fresh (raw L3 material;
+      synergizes with the `docs/human documentation/` docs written in the same sessions, per MAN7's "siblings
+      that cross-inform"). **Factory-preset phase** — sound designers build the factory presets; **harvest
+      sound-design use-cases** from that process (even for the deepest parameters) into L1/L2 "settings to try"
+      and use-case entries. **Final authoring** — polished manual written once **sound-designer feedback is
+      in.** A deliberate, human-input-heavy process. **Supporting tooling (recommended, folds in):** the
+      automated **manual-coverage check** — an agent-invokable sibling to the screenshot/null suites — uses
+      MAN13's keying + MAN5's monotonic-coverage to flag missing/dead/coverage-violating entries as a *test
+      failure*, keeping the *skeleton* honest through the long dev→final gap while all prose stays late-stage.
+    - **MAN15. Manual mode intercepts — read-only exploration (LOCKED):** while armed, controls **don't change
+      value**; a click (or keyboard-select via §14 nav) surfaces the **tooltip** instead. Safe exploration, no
+      accidental edits, crisp line between *learning* and *operating*; exit manual mode (one global toggle) to
+      experiment. The tooltip is a floating popup (the sketched `ManualTooltipPopupComponent`) near the
+      control, carrying MAN3's escape-into-full-manual link.
+    - **Manual-system core fully grilled (MAN1–MAN15).** The writeup (fold into `plugin-vision.md` — a real
+      manual-system section plus the §6/§16 touch-points, and the reconciliation edits flagged in MAN8/MAN11/
+      MAN12) is **pending, batched with the other vision writeups** at the end of the sweep.
+    - **Deferred / flagged (left as choices at wrap-up, recorded here per developer request rather than grilled
+      now):**
+      - **Full-manual viewer *search*** — the in-plugin `.md` viewer is TOC-navigable for v1; **search is
+        deferred to the same `MenuFolderComponent` + search-field wave** as the effects add-menu (Effects
+        branch 19), preset folders (6.4(b)), and randomization subfolders (R2). Cross-linking between entries
+        is a nice-to-have within that later pass.
+      - **Localization / multi-language** — deferred post-v1. The per-component `.md` + stable-anchor keying
+        (MAN13) makes it a **parallel-tree problem** (`res/manual/<lang>/…` mirroring the same anchors), with a
+        **generated PDF per language** (MAN6); no data-model change needed to add it later.
+      - **Accessibility / screen-reader tie-in** — left **separate** from the manual for now: JUCE's built-in
+        accessibility API (§14) supplies short control labels/readback; the manual is richer opt-in prose. Not
+        decided whether manual content ever feeds a11y readback — flagged, not grilled.
+  - **Section separability (NEW, from Mixer M3) grilling — CORE LOCKED (SEP1–SEP8, 2026-07-18).** The
+    **last** grilling candidate of the vision-upgrade sweep. Resolves M3's deferred "three sections as
+    separable plugins" question: how to ship the generate / mix / effects sections as standalone plugins in
+    their own right without poisoning the main architecture. Framing the developer set up front: **v1 (and
+    the next few stages) do NOT build separate plugins — but no convention may be introduced that makes
+    delivering them later needlessly hard; preparation happens at the moment of each relevant section's
+    implementation/refactor, not speculatively up front** (the future-proof-over-locally-simplest stance).
+    Branches locked:
+    - **SEP1. Bindingness — prepare, don't build (LOCKED):** separability is a binding *design principle*,
+      not a scheduled product. No separate-plugin targets in v1 or the immediate next stages. The obligation
+      is purely negative-plus-preparatory: don't foreclose it, and actively prepare a seam when the relevant
+      section is being built/refactored anyway. Nothing is paid speculatively.
+    - **SEP2. Products — three carvable plugins + shared modulation (LOCKED):** **Generate, Mix, and Effects
+      each ship as a standalone plugin.** Each derived plugin = **its one section tab + the shared Modulator
+      Panel (§6.5) + the Mod-Matrix tab (§6.4)** (+ a possible **shared global-settings page** if the main
+      preset-browser menu blooms enough to warrant one — that page is then also shared into the derived
+      plugins). **Modulation is shared infrastructure present in *every* plugin, NOT a carvable section.**
+    - **SEP3. Standalone mixer = AM/RM only, as its identity (LOCKED — resolves M3's FM/PM coupling):** FM/PM
+      intrinsically reach into a destination oscillator's **phase accumulator** (M4/M2), which a standalone
+      mixer on external DAW audio cannot provide. Accepted head-on: the **mixer plugin offers routing + AM/RM
+      only**; FM/PM live solely in generator-bearing plugins. The matrix **mode-set is a compile-time
+      definition selected per target** (full FM/PM/AM/RM vs. AM/RM-only) — **no runtime capability
+      negotiation.** FM/PM is thus the **archetypal severable cross-link** (see SEP7): a link that simply
+      compiles out when the generator section is absent.
+    - **SEP4. Composition mechanism — compile-time manifest, one shared core (LOCKED):** **one shared core
+      static library** (today's `Addictive` target — already the static lib `Addictive_Tests` links — grows
+      into it) + **N thin `juce_add_plugin` targets**, each declaring a **compile-time section manifest** of
+      which sections it contains (main = all; FX = effects+shared; Synth = generate+mix+shared; Mixer =
+      mix+shared). Per-target compile definitions gate **tabs, mode-sets, param budget, and serialization
+      schema.** **No runtime section toggling; no code duplication.** (Bonus: sidesteps the VST3
+      **synth-vs-effect category** problem — `IS_SYNTH`/bus layout is fixed at plugin registration and can't
+      be flipped at runtime in a single binary, so compile-time targets are the only clean answer anyway.)
+    - **SEP5. Parameter budget — per-target subset, section-namespaced stable IDs (LOCKED; refines §12):**
+      `ParameterRegistry` **assembles its param list from the target's section manifest** — each compiled-in
+      section contributes its own slot block — rather than from one hardcoded global list. **IDs are
+      section-prefixed and identical across every target that contains that section** (an `FX3_…` slot means
+      the same thing in the FX plugin and the main plugin), which is what makes a section preset portable
+      between them (dovetails with §7 component presets). **Derived plugins expose only their own params to
+      the DAW — no phantom slots.** Feeds §12's "verify DAW param-count limits" OPEN item **per-plugin**:
+      derived plugins are far leaner; the **main plugin remains the superset** that actually stresses the
+      limit.
+    - **SEP6. Serialization — section-partitioned tree, ingest-what-you-understand (LOCKED; refines §7/§8):**
+      the state tree is **partitioned into per-section subtrees** (`<Generator>`/`<Mixer>`/`<Effects>`) **+ a
+      `<Modulation>` subtree**, each carrying **section + version stamps** (version-gating per Mixer M6). On
+      load, a plugin **reads the subtrees for sections it compiles in and ignores the rest**; **modulation
+      assignments targeting an absent section are dropped** (exactly parallels §6.3's portable-effect-preset
+      rule). **Consequence:** a derived plugin's *global* preset is **byte-identical to the main plugin's
+      same-section preset** — cross-portable for free, and consistent with §7's scope rule. This simply
+      **generalizes §6.3's existing `<EffectsPatch>` child-`ValueTree`** approach to all sections.
+    - **SEP7. Section shape — minimal severable cross-links; formal `Section` interface DEFERRED (LOCKED):**
+      the three sections are **almost-independent**, connected only by **minimal cross-links that compile out
+      cleanly when a section is absent** (FM/PM is the archetype, SEP3). **Rules binding from now:** (a)
+      section-namespaced param IDs (SEP5); (b) each section serializes to its own subtree (SEP6); (c) **no
+      section reads another's internals via ad-hoc reach-ins** — cross-links are explicit, named,
+      compile-gated boundary points. The **formal C++ `Section` interface** (a uniform
+      engine/UI/params/serialization/mod-targets abstraction the processor/editor iterate) is **NOT built
+      now**: a uniform interface designed from the *single* existing section (generator) would almost
+      certainly be the wrong shape. **Extract it from two real examples when section #2 (mixer or effects) is
+      built** — the developer's "prepare at implementation time" applied to the abstraction itself.
+    - **SEP8. Folder convention — flat per-tab folders; `Generate/` has per-osc-type subfolders (LOCKED;
+      → Chapter 5):** `src/` gains **flat per-tab folders** — `Generate/`, `Mix/`, `Effects/`, `Modulation/`
+      — alongside the shared `Core/`, `Graphics/`, `Tests/`. The **carvable-vs-shared distinction lives in the
+      compile manifest, not the tree** (`Modulation/` looks like a section but is shared). Today's
+      `src/Generators/OvertoneGenerator/` becomes **`src/Generate/Overtone/`**, with `Generate/` holding **a
+      subfolder per oscillator type** (future `Wavetable/`, `Basic/`) plus the generate-tab shared shell.
+      **Section-specific configs relocate** out of `Graphics/Configs/` into their owning section folder.
+      **Timing: done NOW, folded into Chapter 5** while it's cheap (only the generator exists), so the
+      mixer/effects sections are *born* into the right shape; the formal `Section` interface still waits for
+      section #2 (SEP7).
+    - **Deferred / flagged (design-when-built, not grilled now):**
+      - **Per-target plugin identity:** each new plugin gets its **own permanent GUID + plugin code + product
+        name** (§1's "GUID set once, never changed" applies *per plugin*), and declares its **own VST3
+        category + bus layout** (Generate = synth / MIDI-in; Mix, Effects = audio effect). The standalone
+        **mixer's multi-input bus layout** (N external inputs → M bus outputs as a DAW plugin) is a real but
+        deferrable "design when that plugin is built" detail.
+      - **Modulation in a standalone effects plugin is global-only** (consistent with §4.1's "in effects
+        section: global") — per-voice modulation sources don't apply without voices; whether the FX plugin
+        even takes MIDI (for note-triggered global modulators / arp) is a design-when-built detail.
+      - **Shared singletons** (`ColorManager`/`FontManager`/`ConfigFactory`/`GlobalScaleManager`/
+        `UserSettingsManager`) are already section-agnostic shared core — no change needed, but `ConfigFactory`
+        should ideally construct only **manifest-relevant** section configs (or harmlessly construct all —
+        configs are cheap; decide when the section configs relocate under SEP8).
+    - **`conventions.md` clash-check (done 2026-07-18) — no hard clash, two forward-looking flags:** SEP isn't
+      binding on code being written *now*, so nothing graduates into `conventions.md` yet (it stays accurate
+      for current code). Two reconciliations will be needed *at implementation time*, not now:
+      - **SEP4 ↔ the CMake conventions (`conventions.md` "Build system / CMake").** Those rules already
+        establish that a plain `add_library` "core" can't use `<JuceHeader.h>`, so a second `juce_add_*` target
+        must link the *existing* `juce_add_plugin` shared-code target directly (`Addictive_Tests` links
+        `Addictive`). This **confirms** SEP4's "shared core = today's `Addictive` target" but exposes an open
+        tension: if derived plugins link the full `Addictive` target, they pull in *all* sections' compiled
+        code, which is at odds with SEP4/SEP5's per-target subsetting. **⚠ clarification for implementation:**
+        whether the core needs splitting into a genuinely section-less base that each plugin target compiles
+        its sections on top of, vs. accepting all-sections-compiled-in with the manifest only gating
+        registration. Not resolvable now (no second section exists); flagged.
+      - **SEP8 ↔ `conventions.md` "Folder layout" / "Folder structure mirrors inheritance."** Those say configs
+        live under `Graphics/Configs/{Components,Units}` mirroring the widget they style. SEP8 moves
+        *section-specific* configs (e.g. the Overtone/HarmonicEditor/TuningPanel configs) out into their
+        section folder, leaving only shared-widget configs in `Graphics/Configs/`. **The Chapter 5.1 checkbox
+        that adds the section-folder convention must also reconcile these two existing entries** (shared-widget
+        configs stay; section configs move) rather than leaving them contradictory.
+    - **Section-separability core fully grilled (SEP1–SEP8). This was the last grilling candidate of the
+      vision-upgrade sweep — the grilling phase is now complete.** The writeup (fold into `plugin-vision.md`:
+      a new separability principle — §15 today only says "VST3 only during active development" — plus the
+      §12/§8/§7/§6 touch-points and the §2/M3 reconciliation) is **pending, batched with the other vision
+      writeups** at the end of the sweep, and should be written to the §1.2 "why" standard.
 - [ ] Cross-check `plugin-vision.md` against `docs/conventions.md` and recent plans for anything that has
   actually shipped and should graduate from "vision" to "locked convention" (the pitch-modulation plan's
   flat-inline-switch pattern already did this — confirm nothing else is overdue for the same move).
 - [ ] Commit (likely one commit per doc file, or grouped if changes are small — see the commit-size note
   in `CLAUDE.md`'s plan-structure guidance).
+
+### 1.1 — `docs/overviews/` conflict & clarification pass (NEW, added 2026-07-18)
+
+Added 2026-07-18 at the developer's request. The vision-upgrade sweep has substantially enriched
+`plugin-vision.md` (effects patcher §6.3, randomization §7, scale §17, mixer §2, manual system, section
+separability, and the §19 `TODO.txt` backlog fold). The three documents in `docs/overviews/` predate most
+of that and may now conflict with it or contain points needing clarification. **Runs before the §1.2 "why"
+pass on purpose** — conflicts surfaced here should be resolved/flagged first, so the §1.2 rewrites (and the
+batched vision writeups) don't re-enshrine stale reasoning. **This step will be run in a fresh
+context** (the developer will clear context first). The three docs:
+- `docs/overviews/2026-07-04_future-architecture-snapshot.md` (large — the granular interface-component
+  inventory and forward-architecture synthesis; the most likely to have drifted against the sweep).
+- `docs/overviews/2026-07-04_state-color-config-refactor-research-appendix.md` (large — color-system research;
+  least likely to conflict, but check).
+- `docs/overviews/2026-07-17_overtone-engine-performance-roadmap.md` (small, recent — cross-check against
+  §19.8's harmonic-effects chain and the §12 param-budget/perf notes).
+
+- [x] Read each of the three overviews and check it against the *current* `plugin-vision.md` (post-sweep)
+  and this plan's grilling records — looking for **direct conflicts** (a claim the sweep has since reversed)
+  and **clarification points** (something the sweep left ambiguous that the overview raises).
+  *(Done 2026-07-18 — findings recorded below.)*
+- [x] For each conflict/clarification found, **flag it** (don't silently "fix" an overview — per `CLAUDE.md`
+  overviews are developer-managed): record it in this plan (a Chapter-1 findings list or the Known-issues
+  section) and raise it with the developer, so it can feed the §1.2 pass and the batched vision writeups.
+  *(Done 2026-07-18 — recorded as the findings list below; raised in the session summary.)*
+- [x] Note explicitly whether any overview is now stale enough to be a candidate for the developer to move to
+  `docs_old/overviews/` (flag only — the developer moves overviews manually).
+  *(Done 2026-07-18 — staleness verdicts at the end of the findings list. None is a wholesale retire
+  candidate.)*
+
+#### §1.1 findings (recorded 2026-07-18)
+
+Nothing below edits any overview — per `CLAUDE.md` overviews are developer-managed. These are flags to
+feed the §1.2 "why" pass and the batched vision writeups. Grouped by overview.
+
+**A. `2026-07-04_future-architecture-snapshot.md` — the most drifted (predates the whole sweep). Localized
+drift, not wholesale.**
+
+- **A1 — Terminology reversal (Effect/Node), §1.5 + §3.** The overview uses **"node" = the effect box** and
+  **"port" = the attachment point** (`PatcherNodeComponent` = "one effect node box"; `PatcherPortComponent`
+  = "one input/output connection point"; `PatcherAnchorNodeComponent` = "the always-present Audio In/Out
+  nodes"). The frozen glossary/§6.3 terminology is now the **opposite**: **Effect** = the box, **Node** =
+  the attachment point. So those three component names are mis-named against the frozen vocabulary — the
+  box widget is an *Effect* component, the connection-point widget is a *Node* component, and the anchors
+  are Audio In/Out *effects*.
+- **A2 — §1.5 patcher marked OPEN throughout is now LOCKED (§6.3).** Its speculative branches are resolved:
+  (a) `PatcherNodeSearchMenuComponent`'s searchable/filterable list — v1 is a **flat menu, no
+  categories/search** (branch 19); search is post-v1, built on the `MenuDropdownComponent`/`MenuFolderComponent`
+  family. (b) The single Audio In / single Audio Out anchor pair — now **one Audio In effect per output bus**
+  (bus-constant-driven) + single stereo Audio Out (branch 3). (c) The node-face "analyzer"
+  (`AnalyzerDisplayComponent`, "EQ curve, gain-reduction meter, waveform") now splits into the always-present
+  param-driven **Visualizer** vs. the audio-consuming **Analyzer** *effect* (branch 20) — the overview
+  conflates them.
+- **A3 — §1.1 randomize cluster conflicts with R2/R3 (all still cite "§7 OPEN," now core-LOCKED R1–R7).**
+  `RandomizeButtonComponent` (standalone header button) and `RandomizeModeMenuComponent` (persistent mode
+  dropdown) are **reversed**: randomization now folds into the preset-browser **menu button** as a
+  "Randomization" subfolder, no standalone button/mode-picker (R2). `ParameterLockButtonComponent` is now the
+  *secondary* per-parameter **override**; the primary lock granularity is **per-sub-component, owned by the
+  parent**, with always-visible padlocks (grey unlocked / `Color_1` locked) that participate in keyboard nav
+  (R3).
+- **A4 — §1.4 mixer cell conflicts with M1/M2.** The overview models **every** cell as "mode selector +
+  depth knob" (`MixerModeSelectorComponent`/`MixerMatrixCellComponent`). New model: **two column groups** —
+  osc→osc cells carry mode + bipolar depth; osc→bus cells carry **level only, no mode** (M1). Mode set is
+  **FM/PM/AM/RM** — PM added, "pass-through" dropped as a mode (M2). Cells are **compact bipolar knobs**
+  (M5/M6). Matrix shape is now **8 × (8 osc-mod + M output)** rather than "settled by testing."
+- **A5 — §4 folder tree conflicts with SEP8 / Chapter 5.1.** The tree keeps `Generators/<Name>Generator/`
+  and groups engines under `Core/Mixer|Effects|Modulation`; the section-folder convention now dictates
+  `src/Generate/Overtone/`, `src/Mix/`, `src/Effects/`, `src/Modulation/` (flat per-tab, per-osc-type
+  subfolders under `Generate/`). The overview's own "starting suggestion, not a naming decision" caveat
+  softens this, but the tree now diverges from a LOCKED direction.
+- **A6 — `LabelButtonComponent` rename is CANCELLED** (§1.2 "Rename note" + the `LabelButtonComponent
+  [PROPOSED]` line in the §4 tree). The buttons already became `ButtonTextComponent`/`ButtonIconComponent`;
+  `TODO.txt` marks the rename "[scratch this]." The tree entry is now a phantom — no `ButtonComponent` exists
+  to rename. (Same item already flagged for Chapter 5 / the `conventions.md` stale-example note.)
+- **A7 — Two overview recommendations the sweep *adopted* (alignment, not conflict, worth noting):** the
+  FM-vs-PM "unstated load-bearing decision" (A.3/A.4) is now **resolved by M2** (ship *both*, as distinct
+  labeled modes); the `AudioProcessorGraph`-as-patcher-engine recommendation (B.7) is **adopted by branch
+  14**.
+
+**B. `2026-07-04_state-color-config-refactor-research-appendix.md` — least conflict (as predicted). Its
+code-level + JUCE-API findings (A.1–A.15, B.1–B.11, D.1–D.6) are all still valid/unaddressed. Sweep-adjacent
+clarifications only:**
+
+- **B1 — A.8 license (AGPLv3 vs GPLv3) still unresolved.** JUCE's free tier is **AGPLv3**, but §15 still
+  reads "Open source: GPL v3." The sweep didn't touch §15's license line; the **batched SEP §15 separability
+  writeup** is the natural place to reconcile the license wording at the same time — flag so it isn't missed.
+- **B2 — A.11 (null-testing determinism) is NOT resolved by R7.** A.11 is about the random *modulator types*
+  (random gater/signals/pitcher) needing a stored PRNG seed for baseline stability; R7 is about the
+  *randomize action*'s undo/determinism. Distinct features — keep A.11 open; R7 doesn't cover it.
+- **B3 — A.12 (non-drag modulation assignment for a11y) aligns with Effects branch 21**, which leaves the
+  assignment *gesture* (drag vs. click) OPEN plugin-wide for the modulation-system pass. Minor vision-internal
+  tension worth reconciling there: **§6.5 still states drag-and-drop as the assignment method**, while branch
+  21 says the gesture is undecided.
+
+**C. `2026-07-17_overtone-engine-performance-roadmap.md` — recent, fully consistent with the sweep (no
+reversals). One clarification:**
+
+- **C1 — A4=440 global tuning reference.** Its §4 point says "revisit only if/when the Global key-scale
+  concept gets its own pass." That pass has now happened (S1–S5), **but** the scale grilling covered
+  key/scale/mode + interval-list scale content (12-TET) only — it **did not** touch the A4 reference
+  frequency, which stays hardcoded via `juce::MidiMessage::getMidiNoteInHertz()`. Flag explicitly so it
+  isn't assumed "handled" by the scale pass; it's a related-but-separate still-open item.
+
+**Staleness verdicts (flag only — developer moves overviews manually):**
+
+- **`future-architecture-snapshot.md` — NOT a wholesale retire candidate.** Its ~55–60-component inventory,
+  per-component config-scope field lists, JUCE-fit notes, §2 systems list, and §3 cross-system interactions
+  remain valuable and largely accurate. Drift is **localized** to the sweep-touched regions (§1.1 randomize,
+  §1.4 mixer, §1.5 patcher, §4 tree, the LabelButton rename). Recommend keeping it, treating those regions as
+  superseded by vision §§2 / 6.3 / 7 / 17 and Chapter 5.1.
+- **`state-color-config-refactor-research-appendix.md` — keep.** Findings still valid and mostly unaddressed.
+- **`overtone-engine-performance-roadmap.md` — keep.** Recent and consistent; nothing implemented yet.
+
+### 1.2 — `plugin-vision.md` "why" second pass (rationale & narrowing-history enrichment)
+
+Added 2026-07-18, prompted by the developer's observation while grilling §17: the §6.3 (Effects Patcher)
+rewrite — and `plugin-vision.md` generally — captures *what* was decided but is thin on *why*. The doc's
+existing terse-bullet style optimizes for the conclusion; it drops the rationale, the user-interaction
+reasoning behind a choice, and the history of how alternatives were narrowed to the chosen approach. The
+developer wants this reasoning preserved in the vision doc itself for the historical record, not left only
+in this plan's grilling branch records. The scale-S5 exchange is the exemplar of what's wanted: the value
+isn't just "orthogonal key/scale/mode with dual-labeled modes" but *why* (bridges the scale-vs-mode
+vocabulary gap), *how it maps to user interaction* (scale-thinkers vs mode-thinkers drive the same
+control), and *what was rejected and why* (the flat single-list collapse). Much of this "why" already
+exists in this plan's branch-by-branch records — so this pass is largely **folding that reasoning up into
+`plugin-vision.md`**, not re-deriving it.
+
+- [x] Establish a lightweight, **proportional** "why" convention for significant LOCKED decisions in
+  `plugin-vision.md`: alongside the conclusion, carry (a) the rationale, (b) how it reflects the intended
+  user-interaction pattern where relevant, and (c) the key alternative(s) rejected and why. Not every
+  bullet needs an essay — reserve it for decisions where the reasoning is non-obvious or was hard-won.
+  *(Done 2026-07-18 — the convention is the italic `*Why:*` / `*Rejected:*` / `*Accepted consequence:*`
+  clause pattern now used throughout the §7/§20/§4.2/§21/§22 writeups; applied proportionally, not to every
+  bullet.)*
+- [x] Retrofit **§6.3 (Effects Patcher)** first — the freshest what-without-why example — drawing rationale
+  from this plan's Effects-Patcher branch 1–22 records.
+  *(Done 2026-07-18 — light pass; §6.3 already carried most rationale, so added `*Why:*` clauses to the two
+  barest spots (DAG-only, auto-gain-comp default-off/fixed-at-creation). Deeper §6.3 enrichment can happen
+  in the next-chapter whole-doc pass if wanted.)*
+- [ ] Extend the pass across the rest of `plugin-vision.md`, targeting sections that state decisions bare.
+  *(Deferred to the next chapter — the whole-document overview/clarification pass.)*
+- [x] Write the pending **§7 (randomization)** and **§17 (scale)** sections to this "why" standard from the
+  start (fold in R1–R7 and S1–S5 *with* their rationale/rejected-alternatives), rather than writing them
+  terse and re-enriching later.
+  *(Done 2026-07-18 — §7 rewritten (R1–R7); scale written as a new **§20** (S1–S5), out of §17. Both carry
+  rationale + rejected-alternatives per the why-standard.)*
+
+#### Decisions carried into this pass (surfaced by the 2026-07-18 writeup sweep — resolve here, before the checkbox closes)
+
+Two items were **flagged, not decided** during the batched writeup sweep, because each is the developer's
+call rather than a fold-up-existing-reasoning task. Both must be resolved in this whole-document
+overview/clarification pass (which is also where the still-**ungrilled** chapters get their overarching
+reasoning locked in):
+
+- [ ] **License: GPLv3 vs. AGPLv3 (§15, cross-linked from §22).** §15 reads "Open source: GPL v3," but
+  JUCE's free tier requires **AGPLv3** (the §1.1 finding B1 / the state-color appendix's A.8). Left as a
+  visible **⚠** in §22 rather than silently edited because it's an **outward-facing legal declaration**.
+  Decide GPLv3-vs-AGPLv3 deliberately — and note it's **per-plugin**, since the §22 separable targets each
+  ship under a license — then update §15 (and drop the §22 ⚠) once settled. *Grill angle:* is AGPL's
+  network-copyleft clause actually acceptable for a plugin (no network use), or is a commercial JUCE license
+  the real long-term intent, which would change the whole open-source §15 stance?
+- [ ] **Document numbering / ordering of the three new systems.** §20 (Scale) / §21 (Manual) / §22
+  (Separability) were **appended after the §19 backlog** rather than inserted in logical position, to avoid
+  renumbering §§1–19 (which the plan *and* `glossary.md` reference by number). This leaves locked *systems*
+  sitting after a *staging/backlog* section — ordering-awkward. Decide in this pass whether to (a) leave them
+  appended, (b) reorder/renumber for a clean read and accept updating every `§N` cross-reference in
+  `plugin-vision.md`, `glossary.md`, and this plan, or (c) some middle path (e.g. move only Scale/Manual/
+  Separability ahead of §16–19, or relabel §19 backlog to the tail). Whatever's chosen, re-sync all `§`
+  cross-refs afterward.
 
 ---
 
@@ -155,7 +1143,7 @@ reasoning gaps), with `git log -p` mined for original intent where it isn't obvi
 pitch-modulation plan's five-bug, three-round debugging arc.
 
 - [ ] Confirm `src/Graphics/` is still actually complete (spot-check for any file added there since
-  2026-07-04 that doesn't have a mirrored doc yet) before moving on — `_process.md`'s own status line
+  2026-07-04 that doesn't have a mirrored doc yet & check for any recent implementation changes since the doc themselves were committed) before moving on — `_process.md`'s own status line
   should be trusted but verified, not assumed.
 - [ ] Document `src/Core/` (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/` — 9
   `.h`/`.cpp` pairs plus `Constants.h`/`ParameterConfigs.h`) — grilling session(s) per `_process.md`'s
@@ -384,12 +1372,58 @@ in the first place; that bug needs its own fix (measured-text-based minimum widt
 Still an intentionally under-scoped placeholder. Chapters 1–4 above absorbed most of what the developer
 had described so far (documentation currency, code comments, constants/config centralization) — this
 chapter is for whatever's left over once those are underway: naming drift, dead code, or anything from
-`TODO.txt` not already covered (e.g. the `ButtonComponent` → `LabelButtonComponent` rename flagged in
-`docs/overviews/2026-07-04_future-architecture-snapshot.md` §1.2). Don't invent checkboxes here without
-the developer's confirmation — guessing scope is exactly what `CLAUDE.md` asks to avoid.
+`TODO.txt` not already covered. Don't invent checkboxes here without the developer's confirmation — guessing
+scope is exactly what `CLAUDE.md` asks to avoid.
+
+**Cancelled item (2026-07-18):** the `ButtonComponent → LabelButtonComponent` rename (flagged in
+`docs/overviews/2026-07-04_future-architecture-snapshot.md` §1.2 and previously listed here) is **no longer
+happening** — `TODO.txt` now marks it "[scratch this]", and the buttons already became
+`ButtonTextComponent`/`ButtonIconComponent`. Two stale references to it should be cleaned up as part of this
+chapter (not acted on): (1) `conventions.md` line ~142 uses `ButtonComponent` as a content-vs-style example
+(Chapter 1's spot-check already flagged it — rewrite it to a real current class, e.g. `ButtonTextComponent`);
+(2) `docs/structure.md` line ~17 and the overview's §1.2 reference (developer-managed — flag only).
 
 - [ ] Scope this chapter with the developer once Chapters 1–4 are further along and it's clearer what, if
   anything, is still left uncovered.
+- [ ] Clean up the two stale `ButtonComponent → LabelButtonComponent` references above (rewrite the
+  `conventions.md` example; flag the `structure.md` / overview ones for the developer).
+
+### 5.1 — Section-folder convention (SEP8, confirmed 2026-07-18)
+
+Establishes the flat per-tab `src/` folder layout from the section-separability grilling (SEP1–SEP8, Chapter
+1) **now, while it's cheap** — only the generator section exists, so this is essentially a rename + config
+relocation + include-path fix, not a real refactor. Doing it now means the mixer/effects sections are *born*
+into the right shape (SEP8). Purely organizational; **no runtime behavior changes**, so it's covered by the
+existing screenshot/unit suites (a green run after = no regression). The formal C++ `Section` interface is
+**deliberately NOT part of this** — it waits for section #2 (SEP7). Note: `src/` is the single include root,
+so every moved file's consumers need their `#include` paths updated (mechanical find-replace on the old
+relative paths).
+
+- [ ] Rename `src/Generators/OvertoneGenerator/` → **`src/Generate/Overtone/`** (the generate tab gets a
+  subfolder per oscillator type per SEP8; `Overtone/` is the first). Fix all `#include` paths that reference
+  the old `Generators/OvertoneGenerator/...` prefix.
+- [ ] Relocate the generator-tab **section-specific configs** out of `src/Graphics/Configs/` into the section
+  folder (e.g. an `OvertoneComponent` config → under `src/Generate/`), leaving only the genuinely shared
+  reusable-widget configs (Button/Menu/Panel/Header/BoxSlider/etc.) and cross-cutting configs in
+  `Graphics/Configs/`. Decide the exact in-section config sub-path when doing it (mirror the section's own
+  layout). Update `ConfigKeys.h`/`ConfigFactory` include paths accordingly — the ConfigFactory registration
+  itself is unaffected (still keyed by enum).
+- [ ] Create the empty (or `.gitkeep`-seeded) sibling section folders **`src/Mix/`**, **`src/Effects/`**, and
+  the shared **`src/Modulation/`** so the convention is visible in the tree before those sections are built —
+  *or* defer creating them until each section's own work begins (developer's call at implementation time;
+  low stakes either way).
+- [ ] Update **`docs/structure.md`** to the new tree (`Generate/Overtone/`, `Mix/`, `Effects/`, `Modulation/`
+  replacing `Generators/`), and add the **flat-per-tab section-folder convention** (+ the carvable-vs-shared
+  distinction living in the compile manifest, not the tree) to **`docs/conventions.md`**. **Also reconcile
+  `conventions.md`'s existing "Folder layout" and "Folder structure mirrors inheritance" entries** — they
+  currently say all configs live under `Graphics/Configs/{Components,Units}`; amend to "shared-widget configs
+  stay in `Graphics/Configs/`; section-specific configs live under their section folder" (the SEP8
+  reconciliation flag recorded under the Chapter 1 SEP record).
+- [ ] Update any doc/path references to the old `Generators/OvertoneGenerator/` location (e.g. Chapter 2's
+  Human-Documentation checkboxes, `docs/human documentation/` mirror paths, `docs/glossary.md` if it names
+  the path) so nothing points at the renamed folder.
+- [ ] Run the screenshot + unit suites to confirm the move is behavior-neutral, then commit (one commit,
+  scoped to the folder move + its doc updates).
 
 ---
 
@@ -707,4 +1741,10 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 
 ## Known issues / follow-ups (for whatever plan comes next)
 
-*(none yet — this plan hasn't started producing findings of its own)*
+- **Stale `§`-references after the 2026-07-18 `plugin-vision.md` reorder (deferred, do after the reasoning-grill).** The vision doc was reordered/renumbered (new §-order: Interface→§4; Global Scale→§8, Manual→§9, Section Separability→§17; planning chapters clustered at §20–§23; a new §2 Roadmap and a top Index added). This left genuine plugin-vision `§X` refs stale in the **auto-maintained** docs — `glossary.md` (~15, e.g. §6.3→§4.3, §12→§16, §8→§12, §7→§11, §2→§3, §20→§8, §15→§19, §6.5/§6.6→§4.5/§4.6), `conventions.md` (§14→§10, §6.3→§4.3, §2→§3, §17, §7→§11, §15→§19, §10→§14, §12→§16), `lessons.md` (§9→§13), and `docs/human documentation/**` (§7→§11, §9→§13, §10→§14, §2→§3). **Critical:** these docs also carry `§4.x` refs to the *resizes plan* and `§2` to `future-architecture-snapshot.md` — a blind sweep corrupts those, so reconcile per-line, plugin-vision refs only. The old→new top-level map: `{1:1,2:3,3:5,4:6,5:7,6:4,7:11,8:12,9:13,10:14,11:15,12:16,13:18,14:10,15:19,16:20,17:23,18:21,19:22,20:8,21:9,22:17}` (sub-numbers unchanged). Overviews (`docs/overviews/**`) also drifted but are left for the developer to handle manually per the lifecycle rules.
+
+- **`plugin-vision.md` reasoning-grill — progress (2026-07-18 session).** A top-to-bottom grilling pass is enriching the vision doc with the *why* behind each decision (tracked by the ✅/◑/⬜ markers in the doc's new Index). **Done this session (now ✅):** §1 Core Identity, §3 Signal Chain, §5 Oscillator Types, §6 Modulation, §7 Voice Model, §11 Preset System, §12 Serialization, §13 Skin/Config, §14 Command System, §15 Null Testing, §16 Parameter Pre-allocation (plus §8/§9/§17 already ✅ from prior grills). **Still ⬜ for a future session:** §10 Accessibility, §18 Oversampling, §19 Technical Constraints (fold in the flagged *"simple + honest limitation over a clever system"* pragmatism principle here), §20 Development Priority Stack, §22 Backlog & Staging, §23 Open Questions; then **§4 Interface Layout deliberately last** (a synthesis chapter capturing global UI patterns from the other chapters), and **§2 Roadmap at the very end** (summary of everything). Cadence in use: grill one chapter → write it in → mark ✅; foundational/dependency order, not chapter-number order.
+
+- **Secondary doc-maintenance pass wanted (conventions.md / glossary.md / lessons.md).** Beyond the stale-`§`-ref reconciliation above, do a broader pass over these three for any updates surfaced by the grill — new conventions/terms/lessons that the reasoning pass established (e.g. the generalized state-preservation padlock from §5, "format follows the consumer" from §12, the three-tier modular preset hierarchy from §11, "adopt the industry-standard common language" and "user testing is the ultimate arbiter" from §1).
+
+- **Reflect the evolved working cycle in `CLAUDE.md` (not yet done — capture provided here).** Recent workflow has shifted toward **more automated design**: plans implemented by the agent after adequate discussion + grilling beforehand; **grilling top-level design downward** to establish a shared plugin vision that implementation plans are based on; and a future **detailed roadmap with dates & estimates**, tracked automatically by the AI system. The intended cycle: **1.** find a plan to implement based on the roadmap; **2.** gather project knowledge; **3.** discuss with the programmer; **4.** grill until a final, checkpoint-based plan is established; **5.** execute; **6.** review the plan once finished; **7.** fix directly-fixable bugs/issues, and turn deferred items into the next plan or record them in a longer-term document; **8.** update documentation — code docs, human-readable docs & overviews, conventions, plugin-vision, lessons, glossary, and the future roadmap (progress tracked in a single, human-readable file). The workflow will keep evolving — user testing, GitHub issues, and other things open-sourcing enables.

@@ -198,17 +198,38 @@ How the interface should behave, so interactions stay consistent as the plugin g
 
 **Modifier keys — consistent meaning across every control.** Where a control can sensibly support it:
 - **Ctrl → finer control** of the current action: slower/higher-resolution dragging, and bypassing value snapping (e.g. the harmonic volume sliders' 0.5 standard-series snap). Always read **live** (`ModifierKeys::getCurrentModifiersRealtime()`), so it engages/disengages mid-gesture, never only at gesture start.
-- **Alt → alternative tool / alternate action** for the control.
+- **Alt → alternative tool / alternate action** for the control (e.g. marquee-select = Alt-drag on a canvas).
 - **Shift → modulation-related** interactions (exact behavior TBD, pending the modulation system design).
+- **Ctrl+click (a click, not a drag) → toggle multi-select** on canvas-style surfaces. This coexists with Ctrl-as-finer-control (a *drag* modifier) because the gestures differ; don't treat them as a conflict.
 
-**Manual & preset system (planned — `TODO.txt`).** Headers will gain a preset browser plus two manual buttons, added as header components:
-- **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global.
-- A **manual-mode button** toggles a mode where clicking any child (parameter, button, label, …) of that header's component shows a component-specific tooltip.
-- A **manual button** opens the plugin's actual manual (a PDF, or an in-plugin window rendering `.md` files).
+**Keyboard navigation — recurring patterns (planned — agreed direction to build toward).** Surfaced repeatedly across the effects-patcher and mixer-matrix grilling; generalize these when the keyboard-navigation system is actually designed, rather than reinventing them per surface:
+- **Inward/outward hierarchical nav.** Select an *outer* element (a matrix cell, a patcher node/effect), then move **inward** to adjust its value/mode or enter its popup, and **outward** to return to element-level navigation. The mixer-matrix cells, the patcher node-select mode, and the node-popup arrow-enter/exit all share this shape.
+- **Auto-pan/zoom to the target.** On a zoomable/pannable surface, selecting an element automatically pans/zooms the canvas to keep it visible — this is what satisfies §14's "every node keyboard-targetable regardless of zoom."
+- **Auto-focused popup.** A popup opened by a keyboard action grabs keyboard focus automatically (the effects-patcher popups, the scale "Set all" popup, modulation popups all do this); the recurring shape is worth a shared helper.
+
+**Manual & preset system (planned — settled via grilling 2026-07-18; supersedes the earlier per-header design).** Headers gain a **preset browser** and a **menu button** — and *no* standalone manual or randomize buttons (both fold into the menu). Details:
+- **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global. (Unchanged.)
+- **Manual mode is a single GLOBAL toggle** in the global header (not a per-header button): it arms a **read-only** exploration mode plugin-wide, where clicking or keyboard-selecting any control surfaces its manual tooltip instead of changing its value. Exit the mode to operate normally.
+- **Manual access and randomize are entries in the preset-browser's menu button**, not dedicated buttons: a *component's* menu opens *its* manual chapter and its randomization modes; the *global* menu opens the full manual and global randomization. The manual ships as an **in-plugin Markdown viewer plus a generated PDF** (both, single-sourced from `res/manual/**` `.md`).
+- **Three-tier expertise (Beginner / Advanced / Expert)** is a machine-global preference driving both the tooltip and the full manual; each level shows **only its own content band** (not a cumulative superset). One authored per-target entry serves both surfaces (single source, two presentations).
+- **Monotonic coverage rule:** the set of *documented elements* must be non-decreasing with expertise level — every element covered at a lower level is covered at all higher ones, and the constants system is Expert-only. So no beginner is shown a constants control and no expert finds an obvious parameter undocumented; content per element still differs by level.
+- **Menu capabilities this needs** (shared with the effects add-menu and scale broadcast): a `MenuItemComponent` "don't close on select" flag (rapid re-fire of a randomize/broadcast mode; toggle manual mode in place), the not-yet-built `MenuFolderComponent` for nested submenus, and (later) menu items hosting arbitrary child components (e.g. a Vary-amount slider).
 
 **Configurable constants (planned — `TODO.txt`).** Values currently hard-coded as constants should become user-adjustable without recompiling, via a config file and/or an in-plugin menu: edit live in the plugin while debugging, then export a `.json` that ships with the release.
 
 **Logging (planned — `TODO.txt`).** A logging system tracks plugin activity and errors to aid debugging, especially inside a DAW. A small in-plugin window displays the log output and may double as a command input (e.g. for setting the configurable constants above).
+
+---
+
+## Parameter, modulation & serialization architecture (planned — agreed direction to build toward)
+
+Cross-cutting principles settled across the 2026-07-18 vision-upgrade grilling (effects patcher §6.3, mixer §2, scale §17, randomization §7, section separability). None is binding on code today (the systems aren't built yet), but they're the agreed direction and constrain those systems when they're built — recorded here so they aren't lost in the plan's grilling records. Fuller rationale lives in `docs/plugin-vision.md` and `docs/plans/2026-07-17_codebase-cleanup.md`.
+
+- **Two parameter tiers — automatable+modulatable vs. modulatable-only.** *Continuous, bounded* controls (effect params, per-cable gains, mixer-matrix depths) become real APVTS params: DAW-automatable **and** modulatable. *Discrete/structural or boolean* state (bypass, mute, solo, matrix FM/PM/AM/RM mode, key/scale/mode, randomization locks) is **modulatable-only internal domain state with no APVTS slot** — macros give indirect automation later. Rationale: keeps the tight §12 pre-allocated budget for real sound params, and booleans need threshold/gate semantics when modulated. **Consequence:** the modulation router must be able to target internal domain state, not only APVTS params.
+- **Authoritative domain model; JUCE structures are derived render targets.** The plugin's own data model is the single source of truth; anything built from it (e.g. the effects `juce::AudioProcessorGraph`) is reconciled *from* the model and never becomes the authority. All UI/keyboard queries and serialization run on the model. First applies to the effects-patcher engine.
+- **Section-partitioned serialization + preset version-gating.** State serializes as per-section subtrees (`<Generator>`/`<Mixer>`/`<Effects>`/`<Modulation>`) under `apvts.state`; a loader ingests the subtrees for sections it contains and ignores the rest (see the separability rules in the plan). Presets are **not** retroactively version-compatible: each carries a version stamp and loading a *newer*-than-current preset is blocked outright — the accepted trade for freely tweaking structural maximum-constants between versions.
+- **Constant-driven dynamic UI.** Structural counts (output buses, oscillator/effect/modulator slots) come from single `Constants.h` values (extends "One source of truth for shared limits/constants" above), and the interfaces that depend on them — the mixer matrix, output mixer, patcher Audio-In effects — must **rebuild automatically when the constant changes**, never hardcode the count. Built this way now so those maximums stay tweakable across versions.
+- **Undo spans domain state, one global stack.** A single plugin-wide undo/redo stack (global-header buttons) covers *both* APVTS params and non-APVTS domain state in one transaction boundary — any domain-state-touching op (randomize, routing edits, scale broadcast) must coordinate with APVTS's `UndoManager` so undo can't half-revert and desync the authoritative model. Design the undo architecture around this.
 
 ---
 
