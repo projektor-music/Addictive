@@ -164,6 +164,22 @@ pass (the next chapter)** — plus the developer wants to review this sweep firs
 manually testing and expects to find more UI bugs — new findings should extend Chapter 6 with additional
 sub-sections rather than opening a new chapter.
 
+**§1.2 why-pass CONTINUED 2026-07-21 (this session)** — the "extend across the rest of the doc" step is now
+underway (it had been marked "deferred to the next chapter"; the developer opted to keep going). Two chapters
+fully grilled and written to the why-standard, both now ✅ in the Index: **§18 Oversampling** (per-element-TYPE
+Expert configurable constant via §14/§16; global `oversamplingFactor` is a placeholder; linear/additive
+elements exempt; scope folds into the existing MAN9/MAN10 machine-global-default+transient-preset-override
+standard; local per-element up/down with series-conversion+latency costs accepted; **new UX principle: latency
+reported honestly** — accurate host PDC + null-test alignment, plus an Expert-tier latency-breakdown popup) and
+**§19 Technical Constraints** (**license RESOLVED → AGPLv3**, §17/SEP7 ⚠ cleared; **format staging table** —
+VST3 built now, **CLAP early/demo** via `clap-juce-extensions` since it's Windows-buildable, **AU** gated on
+open-source contributions + Mac testers since it's macOS-only to build, AAX deferred; MIDI-learn/window-size
+light why-clauses; serialization-boundary bullet reduced to a §12 pointer). Cross-refs threaded: CLAP into §2
+Roadmap (demo) + §21 Demo Scope; AU/AAX into §2 post-V1. **Both §1.2 carried decisions now resolved** (license
+= AGPLv3; numbering = reordered last session). **Verified** JUCE has no native CLAP support in the vendored
+submodule (→ `clap-juce-extensions` wrapper is the real "how"). Still owed for the §1.2 checkbox: §4 Interface
+(◑), §10 Accessibility, §2 Roadmap — the developer's chosen order was technical chapters → §10 → the rest.
+
 ---
 
 ## Files to be touched
@@ -1099,7 +1115,10 @@ exists in this plan's branch-by-branch records — so this pass is largely **fol
   barest spots (DAG-only, auto-gain-comp default-off/fixed-at-creation). Deeper §6.3 enrichment can happen
   in the next-chapter whole-doc pass if wanted.)*
 - [ ] Extend the pass across the rest of `plugin-vision.md`, targeting sections that state decisions bare.
-  *(Deferred to the next chapter — the whole-document overview/clarification pass.)*
+  *(Underway. Last session (committed bbd51bb) grilled the "why" behind §1/§3/§5/§6/§7/§11–§16.
+  **This session (2026-07-21): §18 Oversampling + §19 Technical Constraints fully grilled and written
+  to the why-standard** — both now ✅ in the Index. Still ◑/⬜ and owed: §4 Interface (◑), §10
+  Accessibility, §2 Roadmap. Checkbox stays open until those close.)*
 - [x] Write the pending **§7 (randomization)** and **§17 (scale)** sections to this "why" standard from the
   start (fold in R1–R7 and S1–S5 *with* their rationale/rejected-alternatives), rather than writing them
   terse and re-enriching later.
@@ -1113,21 +1132,18 @@ call rather than a fold-up-existing-reasoning task. Both must be resolved in thi
 overview/clarification pass (which is also where the still-**ungrilled** chapters get their overarching
 reasoning locked in):
 
-- [ ] **License: GPLv3 vs. AGPLv3 (§15, cross-linked from §22).** §15 reads "Open source: GPL v3," but
-  JUCE's free tier requires **AGPLv3** (the §1.1 finding B1 / the state-color appendix's A.8). Left as a
-  visible **⚠** in §22 rather than silently edited because it's an **outward-facing legal declaration**.
-  Decide GPLv3-vs-AGPLv3 deliberately — and note it's **per-plugin**, since the §22 separable targets each
-  ship under a license — then update §15 (and drop the §22 ⚠) once settled. *Grill angle:* is AGPL's
-  network-copyleft clause actually acceptable for a plugin (no network use), or is a commercial JUCE license
-  the real long-term intent, which would change the whole open-source §15 stance?
-- [ ] **Document numbering / ordering of the three new systems.** §20 (Scale) / §21 (Manual) / §22
-  (Separability) were **appended after the §19 backlog** rather than inserted in logical position, to avoid
-  renumbering §§1–19 (which the plan *and* `glossary.md` reference by number). This leaves locked *systems*
-  sitting after a *staging/backlog* section — ordering-awkward. Decide in this pass whether to (a) leave them
-  appended, (b) reorder/renumber for a clean read and accept updating every `§N` cross-reference in
-  `plugin-vision.md`, `glossary.md`, and this plan, or (c) some middle path (e.g. move only Scale/Manual/
-  Separability ahead of §16–19, or relabel §19 backlog to the tail). Whatever's chosen, re-sync all `§`
-  cross-refs afterward.
+- [x] **License: GPLv3 vs. AGPLv3 (§19, cross-linked from §17).** *(RESOLVED 2026-07-21 — **AGPLv3**.)*
+  Chosen deliberately, not just as JUCE-free-tier compliance: the developer's stated goal is guaranteeing an
+  open sound-design solution stays open, so AGPL's stricter (network-)copyleft is welcome extra protection;
+  the network clause is effectively inert for a locally-run plugin, and the accepted trade is some lost
+  contributions. Per derived plugin. The paid-JUCE path (→ GPLv3 / closed-source) stays open for a future
+  commercial need. §19 updated (GPL→AGPL), the §17/SEP7 ⚠ cleared. *(Post-reorder the line lives in §19, not
+  the old §15/§22 references above.)*
+- [x] **Document numbering / ordering of the three new systems.** *(RESOLVED — option (b), done in the
+  last session, committed bbd51bb.)* The whole doc was reordered into the approved order (Interface→§4,
+  Global Scale→§8, Manual→§9, Section Separability→§17, planning chapters clustered at §20–§23) with a full
+  §-reference sweep across `plugin-vision.md`; a top Index with per-chapter grill-status markers was added.
+  The locked systems now sit in logical position rather than appended after the backlog.
 
 ---
 

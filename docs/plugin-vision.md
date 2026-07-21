@@ -28,8 +28,8 @@ This document is the canonical reference for all architectural decisions about t
 | 15 | Null Testing System | ✅ |
 | 16 | Parameter Pre-allocation Strategy | ✅ |
 | 17 | Section Separability | ✅ |
-| 18 | Oversampling | ⬜ |
-| 19 | Technical Constraints | ⬜ |
+| 18 | Oversampling | ✅ |
+| 19 | Technical Constraints | ✅ |
 | 20 | Development Priority Stack | ⬜ |
 | 21 | Demo Scope | ⬜ |
 | 22 | Backlog & Staging | ⬜ |
@@ -71,6 +71,7 @@ The plugin does not aim to out-engineer established DSP teams. It aims to out-de
 The smallest slice that exercises config → serialization → command → regression baseline before any second oscillator type exists. Full detail in **§21**.
 - Global header + tab switcher + placeholder preset browser; OSC tab with **one** OvertoneGenerator lane, routing strip, stubbed "+" type picker; logging + command window; preset serialization; null-testing binary against ≥2 Overtone cases.
 - Scoped-down generator: a **single** harmonic-effect insert (not the full five) — see the demo/scope reconciliation flag in **§22.8**.
+- **Formats:** VST3 (the built + null-tested target) plus **CLAP early** via `clap-juce-extensions` — CLAP is Windows-buildable, so it establishes the multi-format build path without needing Mac hardware (§19). AU/AAX come later, gated (§19).
 
 ### V1 — the first complete, shippable instrument
 The full signal chain playable end-to-end with the core feature set locked in this document.
@@ -91,7 +92,7 @@ Larger systems and stretch-goal oscillator/effect/modulator types, deferred unti
 - **Oscillators (§5):** Spectral, Sampler / Drum sampler, Glitch.
 - **Effects (§22.5):** tape-delay, patcher feedback-loop utilities (unlocks user-drawn cycles, §4.3), complex spectral/glitch, a deep filter module (own naming, deliberately not cloning existing lineups).
 - **Modulators (§22.6):** the Arpeggillator multi-output unit (§6.1.1), X/Y pad, math-expression remap, random-signals generator, random-pitcher.
-- **Analyzer effects** (audio-consuming, §4.3); **multi-out mode** (separate DAW outs, §4.3); **MPE** (§7); **real MIDI arpeggiator** (§6.1.1); **custom scales / microtonality** + Scala `.scl`/`.kbm` import (§8); **MIDI learn** (§19).
+- **Analyzer effects** (audio-consuming, §4.3); **multi-out mode** (separate DAW outs, §4.3); **MPE** (§7); **real MIDI arpeggiator** (§6.1.1); **custom scales / microtonality** + Scala `.scl`/`.kbm` import (§8); **MIDI learn** (§19); **AU format** (§19, gated on Mac testers) and **AAX** (§19, deferred).
 
 ### Cross-version architectural principle (not a milestone)
 **Section separability (§17)** runs *underneath* the whole roadmap: v1 and the next several stages ship **one** plugin, but no convention may be introduced that makes later carving the Generate / Mix / Effects sections into standalone plugins needlessly hard. "Prepare, don't build."
@@ -652,26 +653,50 @@ Inactive slots register parameters with the DAW but hide them from automation vi
 
 **Deferred/flagged (design-when-built):** per-target plugin identity (each new plugin gets its own permanent GUID + plugin code + product name — §1's "GUID set once" applies *per plugin* — and its own VST3 category + bus layout, e.g. the standalone mixer's N-external-inputs → M-bus-outputs layout); modulation in a standalone effects plugin is global-only (§6.1); shared singletons (`ColorManager` / `FontManager` / `ConfigFactory` / `GlobalScaleManager` / `UserSettingsManager`) are already section-agnostic shared core.
 
-**⚠ License reconciliation (unresolved — needs the developer's decision).** §19 reads "Open source: GPL v3," but JUCE's free tier requires **AGPLv3**. This is an outward-facing legal declaration, so it is **flagged rather than silently changed** — reconcile GPLv3-vs-AGPLv3 deliberately (per-plugin, since separable targets each ship under a license) before the open-source trigger.
+**License — AGPLv3, per derived plugin (RESOLVED 2026-07-21).** Each carvable target ships under **AGPLv3** — JUCE's free-tier requirement, adopted as a deliberate open-source-guarantee choice rather than reluctant compliance (full rationale in §19). Applied per plugin, since separable targets each ship under a license.
 
 ---
 
-## 18. Oversampling
+## 18. Oversampling — **LOCKED (2026-07-21)**
+*Design settled via the §1.2 "why" grilling pass. Oversampling is **per-element-type**, an Expert-tier configurable constant (§14/§16) — not a per-preset automatable parameter, and not one global switch. The shipped single global `oversamplingFactor` in `UserSettingsManager` is a **demo-stage placeholder** that predates this design, to be superseded when the oscillator/effect element system lands.*
 
-Per-element-type, user-selectable (1× / 2× / 4× / 8×/ 16x):
-- Each **oscillator type** that generates aliasing-prone waveforms (Basic, Wavetable) has its own oversampling setting
-- Each **effect type** that generates aliasing (distortion, saturation, waveshaper) has its own oversampling setting
-- **Overtone** is exempt — additive synthesis computes partials directly, no aliasing
+**Per-element-TYPE, not global (the core decision).** Each element *type* whose DSP generates content above Nyquist carries its own oversampling factor, user-selectable **1× / 2× / 4× / 8× / 16×**. All instances of a type share one setting — every Basic oscillator shares the Basic factor, every distortion shares the distortion factor. *Why:* aliasing is a property of the DSP, not the patch — a single global factor forces the *entire* signal path to the worst-case rate (oversampling elements that never alias just because one distortion needs it), and it **cannot even express** the Overtone exemption below. Per-type pays CPU only where aliasing actually happens — the §1 "good-enough DSP, spend the budget where it matters" stance made concrete. *Rejected:* one global factor (wasteful, can't exempt); per-*instance* factors (needless granularity — two distortions rarely need different rates, and it multiplies the constants surface).
+
+**Linear/additive elements are exempt.** The rule is mechanical: an element gets an oversampling setting **iff its DSP is nonlinear or otherwise writes energy above Nyquist** (waveshaping distortion/saturation; naive-ramp/hard-synced oscillators like Basic and Wavetable). **Overtone is exempt** — additive synthesis computes each partial directly and simply never writes energy above Nyquist, so oversampling it is pure wasted CPU. Clean linear elements (gain, pan) are exempt for the same reason.
+
+**Expert-tier configurable constant, reached through the command system (§14/§16).** Oversampling is a quality-vs-CPU dial, not a beginner control — so it lives in the **configurable-constants tier** (§20 P4), adjusted via the command console (§14), never on a beginner's face (§1's access-cost layering). It is deliberately **not** a per-preset automatable parameter.
+
+**Scope follows the general MAN9/MAN10 override standard — no special machinery.** As a machine-global configurable constant it obeys the same "**machine-global default + optional transient per-preset override**" pattern the expertise level uses (§9 MAN9/MAN10): presets **don't carry oversampling by default**, but a preset *maker* may opt in to bake specific per-type factors into a preset as a **transient overlay** that snaps back on re-init and never mutates the machine default, announced by the **"current preset alters: [from→to]"** notification. So a sound authored at 8× *can* travel with that intent, without coupling preset serialization (§12) to a CPU knob on every preset. *Why this resolves the old tension:* `UserSettingsManager`'s comment worried a sound "authored around a specific oversampling setting" fights a user-scoped setting — MAN9/MAN10 dissolves it: the setting is machine-global *and* opt-in preset-overridable.
+
+**DSP model — local per-element up/downsample; costs accepted (the honest-simple choice).** Each aliasing element is individually wrapped in its own up-sampler → process → down-sampler (JUCE `dsp::Oversampling`). *Accepted consequences, stated so they're never a surprise:* several oversampled elements in series stack **separate** up/down round-trips (more CPU + filtering than one shared oversampled region), and each adds **latency**. *Rejected:* region-based oversampling (oversample a contiguous run of aliasing elements once) — more efficient, but it must detect contiguous regions in a dynamic §6.3 patcher graph; clever machinery for a case the CPU-conscious user avoids anyway, against §16's "simple + honest limitation over a clever system."
+
+**Latency is never minimized at all costs — but never hidden (the UX principle).** This is *not* a low-latency-at-all-costs plugin; some sound-design paths legitimately introduce latency, and that is accepted. What the plugin owes the user is **honest latency reporting**, on two levels:
+- **Host-facing (correctness):** the true latency is always reported to the DAW via `setLatencySamples()` so plugin-delay-compensation keeps everything phase-aligned. The **null-test harness (§15)** depends on this too — it pins an oversampling settings fixture (`tests/settings/*.json`) *and* aligns by the reported latency before comparing, so oversampling never causes a false baseline failure.
+- **User-facing (Expert-tier):** a **latency-breakdown popup** lists every latency-introducing element together with the settings that drive it (oversampling factor, filter phase-mode, …) and the total — so an expert who just set a distortion to 8× can *see* what it cost, closing the loop between an expert choice and its consequence instead of leaving latency invisible until the host misbehaves.
 
 ---
 
-## 19. Technical Constraints
+## 19. Technical Constraints — **LOCKED (2026-07-21)**
+*License, platform/format staging, and the smaller constraints settled via the §1.2 "why" grilling pass.*
 
-- **Platform:** VST3 only during active development. Cross-platform code from day one — no Windows API calls; use JUCE cross-platform alternatives for all file I/O, dialogs, etc.
-- **Open source:** GPL v3, triggered when the null testing system is in place and the main vision is settled
-- **MIDI learn:** planned, deferred until the parameter registry is stable. DAW automation sufficient for v1.
-- **Window size:** 1300 × 700, freely resizable
-- **Serialization boundary:** one dedicated component owns the format; swapping JSON → binary is internal to that component (needs more clarification/research if best option, IDK what this means)
+**License — AGPLv3, per derived plugin (resolves the §17/SEP7 ⚠).** The plugin ships under **AGPLv3**, not the GPLv3 the earlier draft named. *Why:* JUCE 8's free tier *requires* AGPLv3 (you cannot downgrade to GPLv3 without a paid JUCE license) — but this is a **deliberate values choice, not mere compliance.** The goal is to *guarantee an open sound-design solution stays open*, and AGPL's stricter (network-)copyleft is welcome extra protection toward that. AGPL's distinguishing network clause is effectively **inert for a locally-run audio plugin** (no network service), so the practical cost is near-zero; the accepted trade is **some lost contributions** from AGPL-averse parties — judged worth it. Applies **per derived plugin** (§17's carvable Generate/Mix/Effects targets each ship under their own license). *Path kept open:* a paid JUCE license (→ GPLv3 or even closed-source) remains available later if a commercial need ever appears. Trigger unchanged: formalized once null-testing is in place and the vision is settled.
+
+**Platform & formats — build only VST3 during active dev; cross-platform *and* cross-format-clean from day one.** Code owes every future target **non-foreclosure** (no Windows API calls; JUCE cross-platform alternatives for all file I/O, dialogs, etc.), but only VST3 is *built* during active development — one target to iterate and null-test against (the JUCE VST3 wrapper is the exact surface the §6.5 `SampleAccurate` investigation dug into). The intended staging:
+
+| Format | Stage | Why |
+|---|---|---|
+| **VST3** | active dev | the one built + null-tested target |
+| **CLAP** | **demo / early** | open (MIT) royalty-free standard (u-he + Bitwig); fits the AGPL open ethos, and its wrapper **builds on Windows** so it needs no external hardware/testers |
+| **AU** | secondary, **gated** on opening to open-source contributions + finding Mac testers | native in JUCE (just add `AU` to `FORMATS`) but **only buildable/testable on macOS** — blocked on people/hardware, not code |
+| **AAX** | indefinitely deferred | Pro Tools only; PACE signing + approval overhead, narrow audience |
+
+*Why CLAP early but AU gated — the split is about build constraints, not preference.* **JUCE has no native CLAP support (including v8** — confirmed in the vendored submodule), so CLAP is added via the third-party [`free-audio/clap-juce-extensions`](https://github.com/free-audio/clap-juce-extensions) wrapper, which crucially **builds cross-platform including Windows** — a solo Windows dev can ship it now. AU is the opposite: cheap in *code* (JUCE-native) but **impossible to build or test without a Mac**, so it waits for the contributor/tester base. *How (prepare-don't-build, SEP1-style):* `CMakeLists.txt` today declares `FORMATS VST3 Standalone`; CLAP means adding the `clap-juce-extensions` submodule + its target — not done now, but nothing may foreclose it. Threaded into the roadmap at §2 (CLAP in demo) and §21.
+
+**MIDI learn — deferred until the parameter registry is stable.** *Why deferred:* MIDI-learn maps a MIDI CC onto a *parameter*, so it needs §16's pre-allocated parameter registry and its frozen per-slot ID naming (§23) to be stable first — wiring it against IDs still in flux would just break mappings. DAW automation covers the need for v1; MIDI learn is a post-V1 item (§2).
+
+**Window size — 1300 × 700, freely resizable.** The reference size the whole §4 interface layout is designed against; resizing shipped (§20 P5 `resizes`). `UserSettingsManager` persists the user's chosen size (defaulting to this reference).
+
+**Serialization boundary — see §12.** *(The earlier "swapping JSON → binary… IDK what this means" note is superseded: §12's "format follows the consumer" principle already owns this — one dedicated component owns each format, and a format swap is internal to it. No separate constraint here.)*
 
 ---
 
@@ -700,8 +725,9 @@ To prove out the architecture and reach a testable baseline, a demo milestone sh
 3. **Logging + command window** with config dot-path editing and `repaint`
 4. **Preset serialization** — save and load a full plugin state as JSON
 5. **Null testing binary** — batch runner against at least two test cases for the OvertoneGenerator
+6. **Formats** — VST3 plus **CLAP** (via `clap-juce-extensions`, Windows-buildable); establishes the multi-format build path early, before the format list grows (§19)
 
-This demo establishes the config system, the serialization format, the command interface, and the first regression test baseline — all before any additional oscillator types are built.
+This demo establishes the config system, the serialization format, the command interface, the first regression test baseline, and the multi-format build path — all before any additional oscillator types are built.
 
 ---
 
