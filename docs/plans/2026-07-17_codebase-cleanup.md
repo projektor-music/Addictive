@@ -206,16 +206,21 @@ Roadmap rewritten from RD1–RD5 (build-early substrate track, Demo modulation s
 and all in-doc propagations done (I13→§16; I10→§6.1; RD2→§6.1/§7; RD3→§17/§6; RD1/RD5→§21). Index §2 and §4
 now ✅. The **§1.2 "extend the why-pass" checkbox is now ticked** — the whole vision-doc why-pass is done.
 
-**⏸ RESUME POINT (end of 2026-07-22 session).** The next open checkbox is the Chapter-1 **graduate-check**
-(the "Cross-check `plugin-vision.md` against `conventions.md` and recent plans" checkbox), which also carries
-the **cross-doc propagations deferred from the §1.2 close** (recorded under the ticked §1.2 checkbox below):
-(1) **I10** → add the *modulator type-color identity* convention to `conventions.md` + the term to
-`glossary.md`; (2) **I16** → note the `ApplicationProperties`/`PropertiesFile` settings-store dependency in
-§19; (3) fix the stale post-reorder **§14→§10** cross-refs in `src/Graphics/Components/BaseComponent.h`
-("per plugin-vision.md #14") and `conventions.md`'s keyboard-nav "Auto-pan/zoom" bullet; (4) graduate
-`conventions.md`'s keyboard-nav "recurring patterns (planned)" block to reference the locked §10 model. After
-graduate-check, the parent `plugin-vision.md` checkbox and the Chapter-1 final-commit checkbox close, ending
-Chapter 1 — then Chapter 2 (Human Documentation) is next.
+**CHAPTER 1 COMPLETE (2026-07-22, this session).** The graduate-check ran as a full reconciliation pass over
+`conventions.md`, `glossary.md`, and the three `docs/overviews/` (developer authorized "resolve all
+conflicts"): all stale post-reorder vision §-cross-refs corrected, I10 modulator type-color graduated into
+`conventions.md` + `glossary.md`, the keyboard-nav block graduated to the locked §10, all three overviews
+reconciled in place (top Reconciliation sections + the A4=440 correction), two stale vision §-refs in source
+comments fixed (`NullTestRunner.h`, `BaseComponent.h`), and I16's `ApplicationProperties` dependency added to
+§19. Also this session: the **"Grilled" status column was removed from the `plugin-vision.md` Index** (no
+longer needed). Full detail under the ticked graduate-check checkbox below. **All Chapter 1 checkboxes are
+now ticked.**
+
+**⏸ RESUME POINT (end of 2026-07-22 session).** Chapter 1 is done. **Chapter 2 (Human Documentation) is
+next** — close out `src/Graphics/`, then write `Core/`, `Generate/` (née `Generators/OvertoneGenerator/`),
+`Tests/`, and the root plugin files, per Chapter 2's own checkboxes. (Note Chapter 2's path references still
+say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is Chapter 5.1's job and hasn't
+happened yet, so Chapter 2 works against the current tree.)
 
 ---
 
@@ -294,7 +299,7 @@ more of a drift/coherency check.
   `retuneHarmonics`, `readSample`, `frequencyOffsetAliasingEnabled`) — all present with the described
   names/shapes, integrated as a thematic DSP cluster (not loosely appended). Older graphics terms
   re-confirmed during the `conventions.md` check. No edits needed.)*
-- [ ] `docs/plugin-vision.md`: read end-to-end. Identify sections thin or uncertain enough to warrant a
+- [x] `docs/plugin-vision.md`: read end-to-end. Identify sections thin or uncertain enough to warrant a
   dedicated grilling session for more detail — candidates already visible from other docs: the Effects
   Patcher (explicitly marked **OPEN**), Mixer Matrix exact dimensions ("settled by testing"), and whichever
   oscillator-engine sections the developer flags as most in need of depth. Run the grilling session(s) for
@@ -1007,11 +1012,31 @@ more of a drift/coherency check.
       a new separability principle — §15 today only says "VST3 only during active development" — plus the
       §12/§8/§7/§6 touch-points and the §2/M3 reconciliation) is **pending, batched with the other vision
       writeups** at the end of the sweep, and should be written to the §1.2 "why" standard.
-- [ ] Cross-check `plugin-vision.md` against `docs/conventions.md` and recent plans for anything that has
+- [x] Cross-check `plugin-vision.md` against `docs/conventions.md` and recent plans for anything that has
   actually shipped and should graduate from "vision" to "locked convention" (the pitch-modulation plan's
   flat-inline-switch pattern already did this — confirm nothing else is overdue for the same move).
-- [ ] Commit (likely one commit per doc file, or grouped if changes are small — see the commit-size note
+  *(Done 2026-07-22 — ran as the Chapter-1 reconciliation pass over `conventions.md`, `glossary.md`, and the
+  three `docs/overviews/` (developer explicitly authorized "resolve all conflicts", overriding the standing
+  flag-only rule for overviews this once). Findings & fixes:*
+  - *Systematic **stale vision §-cross-refs** (from the vision reorder) corrected in both `conventions.md`
+    and `glossary.md`: effects-patcher §6.3→§4.3, param-preallocation §12→§16, scale §20→§8, randomization
+    §7→§11, cross-platform §15→§19, accessibility §14→§10, version-gating §8→§12, separability §15→§17.*
+  - ***I10 modulator type-color identity** graduated into both files (new `conventions.md` convention +
+    `glossary.md` term).*
+  - *`conventions.md` keyboard-nav "recurring patterns" block **graduated to reference the now-LOCKED §10
+    model**; stale `ButtonComponent` example → `ButtonTextComponent`.*
+  - ***Three overviews reconciled in place**: future-architecture-snapshot got a top Reconciliation section
+    (A1–A6: reversed Effect/Node vocab, patcher OPEN→LOCKED, randomize UI, mixer cell model, folder tree,
+    cancelled LabelButton rename); state-color appendix got one (B1 license→AGPLv3, B3 assignment gesture now
+    settled, A.11 kept open); perf-roadmap A4=440 bullet corrected (the scale pass happened but didn't touch
+    it).*
+  - *Two **stale vision §-refs in source comments** fixed: `NullTestRunner.h` §18→§21, `BaseComponent.h`
+    #14→§10 (+ its now-false "flagged open rather than locked" clause corrected).*
+  - ***I16** settings-store (`ApplicationProperties`) dependency added to vision §19. Nothing else found
+    overdue to graduate from vision to convention.)*
+- [x] Commit (likely one commit per doc file, or grouped if changes are small — see the commit-size note
   in `CLAUDE.md`'s plan-structure guidance).
+  *(Done 2026-07-22 — reconciliation pass committed as one grouped commit. **Chapter 1 is now COMPLETE.**)*
 
 ### 1.1 — `docs/overviews/` conflict & clarification pass (NEW, added 2026-07-18)
 

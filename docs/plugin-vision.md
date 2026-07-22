@@ -7,33 +7,33 @@ This document is the canonical reference for all architectural decisions about t
 
 ## Index
 
-*Chapter map with grilling status. **✅ grilled** = settled via a dedicated grilling session with per-decision reasoning recorded (LOCKED). **◑ partial** = key sub-sections grilled/LOCKED, the rest still from the original vision. **⬜ not yet** = original-vision or staging material awaiting the reasoning-grill. The ◑ / ⬜ chapters are the targets of the upcoming "why behind each decision" grill pass.*
+*Chapter map — jump to any section. Per-chapter reasoning is recorded inline; decisions marked **LOCKED** in a chapter are settled to build against (§1's empirical-testing caveat still applies).*
 
-| § | Chapter | Grilled |
-|---|---|---|
-| 1 | Core Identity | ✅ |
-| 2 | Roadmap (milestone staging) | ✅ |
-| 3 | Signal Chain — Top-Level Architecture | ✅ |
-| 4 | Interface Layout | ✅ |
-| 5 | Oscillator Types | ✅ |
-| 6 | Modulation — Two Distinct Systems | ✅ |
-| 7 | Voice Model | ✅ |
-| 8 | Global Scale System | ✅ |
-| 9 | Manual System | ✅ |
-| 10 | Accessibility | ✅ |
-| 11 | Preset System | ✅ |
-| 12 | Serialization | ✅ |
-| 13 | Skin / Config System | ✅ |
-| 14 | Command System (Logging Window) | ✅ |
-| 15 | Null Testing System | ✅ |
-| 16 | Parameter Pre-allocation Strategy | ✅ |
-| 17 | Section Separability | ✅ |
-| 18 | Oversampling | ✅ |
-| 19 | Technical Constraints | ✅ |
-| 20 | Development Priority Stack | ⬜ |
-| 21 | Demo Scope | ⬜ |
-| 22 | Backlog & Staging | ⬜ |
-| 23 | Open Questions | ⬜ |
+| § | Chapter |
+|---|---|
+| 1 | Core Identity |
+| 2 | Roadmap (milestone staging) |
+| 3 | Signal Chain — Top-Level Architecture |
+| 4 | Interface Layout |
+| 5 | Oscillator Types |
+| 6 | Modulation — Two Distinct Systems |
+| 7 | Voice Model |
+| 8 | Global Scale System |
+| 9 | Manual System |
+| 10 | Accessibility |
+| 11 | Preset System |
+| 12 | Serialization |
+| 13 | Skin / Config System |
+| 14 | Command System (Logging Window) |
+| 15 | Null Testing System |
+| 16 | Parameter Pre-allocation Strategy |
+| 17 | Section Separability |
+| 18 | Oversampling |
+| 19 | Technical Constraints |
+| 20 | Development Priority Stack |
+| 21 | Demo Scope |
+| 22 | Backlog & Staging |
+| 23 | Open Questions |
 
 ---
 
@@ -137,14 +137,14 @@ DAW output
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
-│  Global Header: [Preset Browser] [Undo/Redo] [OSC|Mixer|FX|Mod] [menu]│
+│ [OSC|Mixer|FX|Mod]         [Undo/Redo] [Preset Browser + Menu] │
 ├────────────────────────────────────────────────────────────────┤
 │                                                                │
 │                    Tab content (~2/3 height)                   │
 │                                                                │
 ├────────────────────────────────────────────────────────────────┤
-│  Compact modulator bar — title-only cards, always reachable (I2)│
-│  Modulator Panel — persistent wide device cards (I9)           │
+│ Compact modulator bar — title-only cards, always reachable (I2)│
+│ Modulator Panel — persistent wide device cards (I9)            │
 ├────────────────────────────────────────────────────────────────┤
 │  Keyboard Strip — always visible, pinned to the bottom (I17)   │
 └────────────────────────────────────────────────────────────────┘
@@ -750,6 +750,8 @@ Inactive slots register parameters with the DAW but hide them from automation vi
 **MIDI learn — deferred until the parameter registry is stable.** *Why deferred:* MIDI-learn maps a MIDI CC onto a *parameter*, so it needs §16's pre-allocated parameter registry and its frozen per-slot ID naming (§23) to be stable first — wiring it against IDs still in flux would just break mappings. DAW automation covers the need for v1; MIDI learn is a post-V1 item (§2).
 
 **Window size — 1300 × 700, freely resizable.** The reference size the whole §4 interface layout is designed against; resizing shipped (§20 P5 `resizes`). `UserSettingsManager` persists the user's chosen size (defaulting to this reference).
+
+**Machine-global settings store — `ApplicationProperties` / `PropertiesFile`.** The plugin needs one machine-global (not per-preset) store for state that follows the *install*, not the patch: the expertise level (§9), the active skin (§13), the window size (above), and the onboarding **first-run flag** (`hasOnboarded`, §10 I16). JUCE has **no native first-run hook** (verified against the vendored submodule), so this store is what provides one. `UserSettingsManager` is today's implementation; the onboarding wizard/tutorial (§10) is a new consumer of it.
 
 **Serialization boundary — see §12.** *(The earlier "swapping JSON → binary… IDK what this means" note is superseded: §12's "format follows the consumer" principle already owns this — one dedicated component owns each format, and a format swap is internal to it. No separate constraint here.)*
 

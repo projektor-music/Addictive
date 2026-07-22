@@ -26,9 +26,10 @@
 
     Keyboard-focus/accessibility identification is deliberately not implemented here yet -- the
     working assumption is JUCE's own accessibility API (setWantsKeyboardFocus + an
-    AccessibilityHandler each component names), per plugin-vision.md #14, but this is flagged open
-    in docs/overviews/2026-07-04_future-architecture-snapshot.md rather than locked, since
-    inheritance makes it cheap to add later without a wider refactor.
+    AccessibilityHandler each component names), per plugin-vision.md §10 (Accessibility). That design
+    is now LOCKED there (the per-component AccessibilityHandler + focus-order contract); it is simply
+    not implemented in this base class yet, since inheritance makes it cheap to add later without a
+    wider refactor.
 */
 
 class BaseComponent  : public juce::Component

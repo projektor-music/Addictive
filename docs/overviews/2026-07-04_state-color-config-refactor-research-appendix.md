@@ -9,6 +9,16 @@ work). This is an independent research pass, run in auto mode against the curren
 
 ---
 
+## ⚠ Reconciliation (2026-07-22)
+
+This appendix's code-level and JUCE-API findings (A.1–A.15, B.1–B.11, D.1–D.6) remain **valid and mostly unaddressed** — nothing here is retired. Two sweep-adjacent points have since been settled and are corrected here so the reader isn't misled:
+
+- **License (A.8) is RESOLVED → AGPLv3.** Anywhere below reading "Open source: GPL v3" is superseded: JUCE 8's free tier requires **AGPLv3**, adopted as a deliberate open-source-guarantee choice (full rationale in vision §19; applied per carvable target, §17).
+- **Non-drag modulation assignment (A.12) — the gesture is now SETTLED.** A.12 rightly flagged that a drag-only assignment excludes keyboard/accessibility users. The plugin-wide gesture is now the **arm-a-modulator-then-drag-on-a-param** model *with* a full keyboard path (arm from the compact bar → §10-navigate to the target → Enter assigns + opens the per-parameter popup), so the a11y concern is designed in (vision §4.5 I1/I6, §4.6 I5). Any statement below that the assignment method is undecided, or drag-only, is superseded.
+- **No change needed: null-testing determinism (A.11)** stays open and correct — it concerns the *random modulator types* (gater/signals/pitcher) needing a stored PRNG seed for baseline stability, which the randomize-action's undo/determinism work (R7) does **not** cover. Keep A.11 as an open item.
+
+---
+
 ## Appendix — Autonomous Architecture & Roadmap Review (2026-07-04)
 
 **Not part of Phases 1–3 of the StateColorConfig plan — an independent research pass**, run in auto

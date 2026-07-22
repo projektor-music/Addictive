@@ -114,7 +114,10 @@ This is why `SampleAccurate` was treated as "economically risky without measurem
   doesn't require hunting the logic down. UI/UX for choosing a strategy is its own unresolved design
   question.
 - **Global tuning reference (A4=440Hz) is still hardcoded** via `juce::MidiMessage::getMidiNoteInHertz()`.
-  Untouched by design; revisit only if/when `plugin-vision.md`'s Global key-scale concept gets its own pass.
+  Untouched by design. *(Update 2026-07-22: the Global Scale grilling pass has since happened — vision §8,
+  S1–S5 — but it covered key/scale/mode + interval-list scale content only and **deliberately did not touch
+  the A4 reference frequency**. So A4=440 is not "handled" by the scale pass; it stays a separate open item,
+  vision §23.)*
 
 ## 5. Recommended order, once this work is picked up
 

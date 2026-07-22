@@ -21,7 +21,7 @@
 //
 // --all matrix mode (every preset x every settings file) is deliberately not built yet -- its
 // note/duration/sampleRate defaults and baseline-naming scheme were never pinned down in the
-// plan; explicit test-case files are the real first deliverable (plugin-vision.md §18's "batch
+// plan; explicit test-case files are the real first deliverable (plugin-vision.md §21's "batch
 // runner against at least two test cases for the OvertoneGenerator"). See Known Issues.
 class NullTestRunner
 {

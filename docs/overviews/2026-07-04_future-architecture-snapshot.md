@@ -14,6 +14,19 @@ specific claim it covers rather than the whole paragraph.
 
 ---
 
+## ⚠ Reconciliation (2026-07-22) — read before trusting any naming/structural detail below
+
+Since this 2026-07-04 snapshot, dedicated grilling sessions **LOCKED** much of the vision it was inferring toward, and the vision doc was reordered. The regions below have **drifted**; the current authority is `docs/plugin-vision.md` (and `docs/glossary.md` for frozen vocabulary). The rest of the snapshot — the ~95-component inventory, per-component config-scope notes, JUCE-fit notes, cross-system interactions — remains largely accurate and is **not** retired. Corrections:
+
+- **Patcher terminology is reversed (§1.5).** This doc uses "node" = the effect box and "port" = the attachment point (`PatcherNodeComponent`, `PatcherPortComponent`, `PatcherAnchorNodeComponent`). The frozen vocabulary is the **opposite**: **Effect** = the box, **Node** = the attachment point (vision §4.3, glossary). So the box widget is an *Effect* component, the connection-point widget a *Node* component, and the anchors are Audio In/Out *effects*.
+- **The patcher is now LOCKED, not OPEN (§1.5).** (a) the v1 add-effect menu is a **flat list, no categories/search** (`PatcherNodeSearchMenuComponent`'s searchable list is post-v1); (b) there is **one Audio In effect per output bus** (bus-constant-driven) + a single stereo Audio Out, not a single anchor pair; (c) the on-face **Visualizer** (parameter-driven, no audio) is now distinct from the audio-consuming **Analyzer** *effect* — this doc's `AnalyzerDisplayComponent` conflates them (vision §4.3, glossary).
+- **Randomize UI (§1.1).** Randomization folds into the **preset-browser menu button** as a "Randomization" subfolder — there is **no** standalone `RandomizeButtonComponent` / `RandomizeModeMenuComponent` (vision §11, R2). `ParameterLockButtonComponent` is only the *secondary* per-parameter override; the primary lock is **per-sub-component, owned by the parent**, an always-visible padlock (R3).
+- **Mixer cell model (§1.4).** Not every cell is "mode + depth." The matrix has **two column groups**: osc→osc cells carry an FM/PM/AM/RM mode + bipolar depth; osc→bus cells carry **level only, no mode**. "Pass-through" is not a mode; **PM** is added (vision §6.2, M1/M2). Cells are compact bipolar knobs; the shape is fixed **8×16**.
+- **Folder tree (§4).** The `Generators/<Name>Generator/` + `Core/Mixer|Effects|Modulation` grouping is superseded by the flat per-tab section-folder convention: `src/Generate/Overtone/`, `src/Mix/`, `src/Effects/`, `src/Modulation/` (vision §17 SEP8; cleanup plan Chapter 5.1).
+- **`LabelButtonComponent` rename cancelled.** The `[PROPOSED] LabelButtonComponent` entry is a phantom — the buttons already became `ButtonTextComponent` / `ButtonIconComponent`; there is no `ButtonComponent` left to rename.
+
+---
+
 ## 1. Potential future UI components for the interface
 
 **Rewritten 2026-07-04, superseding the [VISION]/[INFERRED]-tagged version of this section.** The
