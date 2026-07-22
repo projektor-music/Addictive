@@ -26,6 +26,13 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
+> **▶ START HERE (2026-07-22).** **Chapter 1 is COMPLETE** (all checkboxes ticked). **The next session
+> starts on Chapter 2 — Human Documentation.** Nothing is uncommitted. Everything below this line is
+> accreted session history kept for the record — you do **not** need to read it to resume; go straight to
+> the **Chapter 2** section and work its first unchecked checkbox. (Chapters 3–6 remain untouched after
+> Chapter 2. Note: Chapter 2's paths still say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/`
+> rename is Chapter 5.1's job and hasn't happened, so Chapter 2 works against the current tree.)
+
 Expanded from a two-chapter skeleton into six chapters, then Chapter 6 was fully grounded: the developer
 reported six concrete UI bugs, and root causes were traced for all of them (parallel codebase exploration,
 2026-07-17) — see 6.1–6.4, each with exact file:line references and a proposed fix. One item (6.4(b),
