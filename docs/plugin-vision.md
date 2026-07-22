@@ -12,15 +12,15 @@ This document is the canonical reference for all architectural decisions about t
 | § | Chapter | Grilled |
 |---|---|---|
 | 1 | Core Identity | ✅ |
-| 2 | Roadmap (milestone staging) | ⬜ |
+| 2 | Roadmap (milestone staging) | ✅ |
 | 3 | Signal Chain — Top-Level Architecture | ✅ |
-| 4 | Interface Layout | ◑ |
+| 4 | Interface Layout | ✅ |
 | 5 | Oscillator Types | ✅ |
 | 6 | Modulation — Two Distinct Systems | ✅ |
 | 7 | Voice Model | ✅ |
 | 8 | Global Scale System | ✅ |
 | 9 | Manual System | ✅ |
-| 10 | Accessibility | ⬜ |
+| 10 | Accessibility | ✅ |
 | 11 | Preset System | ✅ |
 | 12 | Serialization | ✅ |
 | 13 | Skin / Config System | ✅ |
@@ -65,12 +65,17 @@ The plugin does not aim to out-engineer established DSP teams. It aims to out-de
 
 ## 2. Roadmap (milestone staging)
 
-*Date-less, milestone-based staging of the whole vision — the "where is this going" overview. This is a **summary that links down**: each milestone points to the detailed chapters that own it. Milestone tags are **indicative, not committed** (same caveat as §22) — they get sharpened by future grilling, not treated as a schedule. Two axes run in parallel: an **infrastructure track** (the dev-tooling/architecture systems of §20's priority stack) and a **feature track** (the audible plugin). The infra track front-loads because it unblocks everything after it.*
+*Date-less, milestone-based staging of the whole vision — the "where is this going" overview. This is a **summary that links down**: each milestone points to the detailed chapters that own it. Milestone tags are **indicative, not committed** (same caveat as §22) — they get sharpened by future grilling, not treated as a schedule. Three tracks run in parallel:*
+- ***Infrastructure track*** *— the dev-tooling/architecture systems of §20's priority stack (logging/command, serialization, null-testing, configurable constants, `resizes`/`floating`). Front-loads because it unblocks everything after it.*
+- ***Build-early substrate track (RD4)*** *— per-component substrates that must be **born into every component** rather than retrofitted, because bolting them onto a large component surface later is miserable (the anti-retrofit principle, §10): **accessibility / keyboard-nav (§10)**, the **modulation-target contract (§6/§4)**, and **config-live-edit (§13/§14)**. Conceptually front-loaded like infrastructure, but distinct from both §20's dev tooling and the feature library — these are contracts each new component must honor from birth. This is why the Demo is deliberately **substrate-heavy rather than feature-heavy**: it proves every born-in substrate end-to-end on one generator before the component count grows.*
+- ***Feature track*** *— the audible plugin (oscillators, effects, modulators, the signal chain).*
 
 ### Demo — prove the architecture end-to-end
-The smallest slice that exercises config → serialization → command → regression baseline before any second oscillator type exists. Full detail in **§21**.
+The smallest slice that exercises config → serialization → command → regression baseline — *plus each born-in substrate* — before any second oscillator type exists. Full detail in **§21**.
 - Global header + tab switcher + placeholder preset browser; OSC tab with **one** OvertoneGenerator lane, routing strip, stubbed "+" type picker; logging + command window; preset serialization; null-testing binary against ≥2 Overtone cases.
 - Scoped-down generator: a **single** harmonic-effect insert (not the full five) — see the demo/scope reconciliation flag in **§22.8**.
+- **Born-in substrates (RD4):** **keyboard-navigation** (a §10 demo deliverable) and **config-live-edit** are exercised on the demo's one generator, so the very first component is designed against them rather than retrofitted.
+- **Modulation slice (RD1/RD5) — no component born modulation-blind.** Two **hardcoded** modulator sources (no device picker / modulator library yet): a simplified **"demo LFO"** built *with* a reduced editor card (so the wide modulator panel §4.5 I9 appears in reduced form, not just the compact bar) + the **protected global anchor ADSR** amp envelope (§7/RD2). The **real assignment system** ships from the demo — **armed-drag onto a param (§4.5 I1)**, **most params modulatable** (a few opt-outs for deep technical reasons). Demo presentations = compact target bar + armed-drag + on-control arc + the I5 per-parameter popup; the **§4.4 Mod-Matrix tab is deferred to V1** (its scaling payoff needs many modulators × targets, which a 1-osc/2-modulator demo doesn't have). **Null-testing must support modulation from the demo onward** (demo-LFO phase-deterministic, ADSR deterministic — see §21). *Rationale:* a flaw in the assign→serialize→null-test path must surface in the demo, not V1.
 - **Formats:** VST3 (the built + null-tested target) plus **CLAP early** via `clap-juce-extensions` — CLAP is Windows-buildable, so it establishes the multi-format build path without needing Mac hardware (§19). AU/AAX come later, gated (§19).
 
 ### V1 — the first complete, shippable instrument
@@ -95,7 +100,7 @@ Larger systems and stretch-goal oscillator/effect/modulator types, deferred unti
 - **Analyzer effects** (audio-consuming, §4.3); **multi-out mode** (separate DAW outs, §4.3); **MPE** (§7); **real MIDI arpeggiator** (§6.1.1); **custom scales / microtonality** + Scala `.scl`/`.kbm` import (§8); **MIDI learn** (§19); **AU format** (§19, gated on Mac testers) and **AAX** (§19, deferred).
 
 ### Cross-version architectural principle (not a milestone)
-**Section separability (§17)** runs *underneath* the whole roadmap: v1 and the next several stages ship **one** plugin, but no convention may be introduced that makes later carving the Generate / Mix / Effects sections into standalone plugins needlessly hard. "Prepare, don't build."
+**Section separability (§17)** runs *underneath* the whole roadmap: v1 and the next several stages ship **one** plugin, but no convention may be introduced that makes later carving the Generate / Mix / Effects sections into standalone plugins needlessly hard. "Prepare, don't build." **Cross-module modulation routing is a combined-plugin-only capability (RD3):** a modulation route that crosses the section boundary (e.g. RD2's amp envelope reaching from a Generate-side send to a Mix-side bus) exists only in the main plugin — the direct generalization of FM/PM's severable cross-link (§17 SEP3). Each separated plugin exposes only the modulation targets **within its own module**; a separated Generate plugin keeps a per-voice ADSR but loses the Mix-side target.
 
 ---
 
@@ -127,34 +132,41 @@ DAW output
 
 ---
 
-## 4. Interface Layout
+## 4. Interface Layout — **LOCKED (I1–I17, 2026-07-22)**
+*The remaining §4 sub-sections (4.1/4.2/4.4/4.5/4.6/4.7 — 4.3 was settled earlier) were grilled 2026-07-22 (records I1–I17 in `docs/plans/2026-07-17_codebase-cleanup.md` Chapter 1). Much of the pass was reconciling the layout against already-locked systems (the Mixer Matrix §6.2, the modulation router §6, the §8 scale family), but it also surfaced two NEW plugin-wide features — **modulator type-color identity (I10)** and an **Onboarding system (I16, documented in §10)** — and revised the layout itself: an **always-on keyboard strip (I17)** and a **second compact modulator bar (I1/I2)**.*
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
-│  Global Header: [Preset Browser]  [OSC | Mixer | FX | Mod Matrix]  [future: menu, docs]  │
+│  Global Header: [Preset Browser] [Undo/Redo] [OSC|Mixer|FX|Mod] [menu]│
 ├────────────────────────────────────────────────────────────────┤
 │                                                                │
 │                    Tab content (~2/3 height)                   │
 │                                                                │
 ├────────────────────────────────────────────────────────────────┤
-│         Modulator Panel — persistent (~1/3 height)             │
-│              (+ optional built-in keyboard strip)              │
+│  Compact modulator bar — title-only cards, always reachable (I2)│
+│  Modulator Panel — persistent wide device cards (I9)           │
+├────────────────────────────────────────────────────────────────┤
+│  Keyboard Strip — always visible, pinned to the bottom (I17)   │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-**Base size: 1300 × 700. Freely resizable.** Aspect-ratio locking considered fallback if free resize creates layout problems; the `resizes` flag system is the preferred solution.
+**Base size: 1300 × 700, freely resizable** — the reference the tab content is designed against. The always-on keyboard strip (§4.7, revising the earlier "optional strip") is pinned below the modulator panel and **extends the total window height beyond the 1300 × 700 tab reference**, rather than eating into it. Aspect-ratio locking is a considered fallback if free resize creates layout problems; the `resizes` flag system is the preferred solution.
 
 ### 4.1 OSC Tab
-- One oscillator fills most of the screen at a time
-- **Right strip:** routing visualisation showing which mixer inputs the oscillator feeds — **interactive** (reassignable from the strip, multi-destination allowed), not read-only
-- **Vertical scrolling** to move between oscillators
-- **"+" slot** at the bottom of the scroll list — clicking opens an inline type picker (Overtone / Wavetable / Basic); after picking, the new lane is added with locked defaults for tuning and routing
-- **Smart default on launch / init preset:** one OvertoneGenerator pre-wired to mixer input 1
+- One oscillator fills most of the screen at a time; **vertical scrolling** moves between oscillators.
+- **Right routing strip — navigational, not an editor (I12).** A visual **arrow** runs from the oscillator's output → 90° down → a **labeled channel box** ("Mixer 1") showing which mixer input the oscillator feeds. **Clicking it switches to the Mix tab and briefly (~1 s) glow-highlights that oscillator's matrix row** for wayfinding. Routing is *edited* in the Mixer tab (§4.2/§6.2), not here — the strip's v1 job is orientation, so the single source of routing truth stays the matrix, avoiding two editors of the same state. *Why not editable in v1:* an interactive strip that pre-sums signals before use as an FM/PM/AM/RM source is a tentative **V3+** idea (may drop), not worth the second-editor complexity now.
+- **"+" slot** at the bottom of the scroll list — clicking opens an inline type picker (Overtone / Wavetable / Basic); after picking, the new lane is added with locked defaults for tuning and routing.
+- **Oscillator count = one `Constants.h` value (I13).** The lane cap equals the Mixer Matrix source-row count — a **single constant** (8 for v1), driving both surfaces so they can never disagree, with constant-driven UI that rebuilds when it changes (the same pattern as §6.2 M6's bus constant; the constant itself lives alongside M6's in §16).
+- **Smart default on launch / init preset:** one OvertoneGenerator pre-wired to mixer input 1.
 
 ### 4.2 Mixer Tab
 Two sections stacked vertically:
 - **Top:** the **Mixer Matrix** (§6.2) — the 8×16 Sytrus-style grid of osc→osc FM/PM/AM/RM modulation and osc→bus routing.
-- **Bottom:** Output Mixer (volume, pan, solo, mute per bus), **8 buses** driven by the single `Constants.h` bus value (§6.2 M6). Each bus feeds one **Audio In effect** in the Effects Patcher (§4.3), where the buses are ultimately summed to the single stereo DAW output.
+- **Bottom — Output Mixer (I14):** a **standard console strip** per bus, **8 buses** driven by the single `Constants.h` bus value (§6.2 M6). Each bus feeds one **Audio In effect** in the Effects Patcher (§4.3), where the buses are ultimately summed to the single stereo DAW output. Flow: matrix output cells → per-bus sum → strip → the bus's Audio In effect.
+  - **Binding:** per-bus **volume + pan are APVTS params (automatable + modulatable)**; per-bus **mute + solo are modulatable-only domain state** (the automatable-vs-modulatable-only tier split, glossary "parameter tiers").
+  - **Solo is additive/standard** (multiple buses can be soloed at once) — **deliberately unlike the Effects Patcher's exclusive single-cable solo (§4.3)**: a mixer strip is the familiar console idiom where additive solo is expected, whereas the patcher's per-cable solo is a routing gesture.
+
+**No beginner "main filter" module (I15).** The mixer strip carries **no** dedicated filter/waveshaper — dropped, because the patcher already processes each bus through its Audio In effect, so a second fixed filter stage would duplicate that. Familiarity is instead handled by content: the **default patch ships a pre-placed filter + minimal effect chain** already wired in the patcher (familiar-by-default on the surface, fully modular underneath — the §1 "modular but not intimidating" stance). Whether first-run starts from that minimal chain or a pure init is an **onboarding option (I16, §10)**.
 
 ### 4.3 Effects Tab (Patcher) — **LOCKED**
 *Structural design settled 2026-07-17/18 via grilling. The full branch-by-branch record (22 branches) lives in `docs/plans/2026-07-17_codebase-cleanup.md` Chapter 1; this section is the canonical summary.*
@@ -224,7 +236,7 @@ A free-routing canvas where **Effects** (boxes) are wired together with **cables
 
 #### Modulation assignment on the canvas
 - Inherits §4.5/§4.6 wholesale — any modulatable target (compact-face key param, expanded-window param, per-cable gain, bypass/mute/solo) is a standard modulation target; the patcher invents no bespoke paradigm.
-- **OPEN (plugin-wide, not patcher-specific):** the assignment *gesture* — drag-and-drop vs. click-source-then-click-target — is deferred to the modulation-system design pass. Two canvas-specific wrinkles (low-zoom drop → auto-zoom/focus then pick a param; dragging pins a transient node/cable popup open so its controls become droppable) are contingent on that decision.
+- **Assignment gesture — SETTLED (§4.5 I1, was OPEN):** the plugin-wide gesture is now the **arm-a-modulator-then-drag-on-a-param** model (or drag a compact card onto the param). The two canvas-specific wrinkles remain in force: a low-zoom drop **auto-zooms/focuses** first, then you pick a param; dragging **pins a transient node/cable popup open** so its per-cable controls become droppable targets.
 
 #### Adding effects
 - **Right-click canvas → context menu** (spawn at click-point); **dedicated add-effect keyboard button** (spawn centered+focused). v1 ships a **flat list** (7 effects + utility effects), **no categories/search** — those arrive together when the library grows, built as an extension on the existing `MenuDropdownComponent` family (drop-in `MenuFolderComponent` + search field, shared with the preset-folder menu). Audio In/Out are not in the menu (auto-present).
@@ -234,32 +246,42 @@ A free-routing canvas where **Effects** (boxes) are wired together with **cables
 - **Whole-patch preset scope exists** — a tab-level "effects preset" replacing the entire effects system at once (nesting: **global ⊃ whole-patch ⊃ per-effect**). Obeys §11 scope rule: saves effects + params + cables + layout, but **not** modulation assignments or mixer routing (relational/global). On load the domain model **re-allocates free slots** (no absolute-slot assumptions) and drops modulation targeting the loaded effects.
 - **Canvas layout, context-split:** node positions always saved; pan/zoom restored *exactly* on global/session reload but **zoom-to-fit** when a portable effects preset is loaded into a live session. Per-effect presets carry no position.
 
-### 4.4 Mod Matrix Tab
-Serum-style modulation assignment matrix with **vertical modulation strips** (not horizontal) — modulation signal direction reads intuitively as up/down, real-time metering visible. Direct assignment and depth editing from this view.
+### 4.4 Mod Matrix Tab — **target/parameter-centric strips (I7)**
+One vertical strip **per modulated parameter** (not per modulator, and not a full source×dest grid) — the overview/scaling surface for "what is modulating this control, and how much." *Why parameter-centric:* the assignment gestures (§4.5) are all initiated *from* a parameter, so the tab that reviews them reads the same way; a modulator-centric or full-grid view answers a question the compact bar + on-control arc already cover.
+- **Header:** the param name + **close-all** (remove every modulator from this param) + **bypass**.
+- **Body:** vertically-scrolling **per-assignment blocks** — one block per modulator on the param, each editing that assignment's depth + direction.
+- **Footer:** a **global mod amount** (0–100 % scaling *all* the param's assignments at once; likely also hosts the bypass).
+- **Vertical analyzer** beside the strip: the param's range drawn **max at top → min at bottom**, with a live value line + a live summed-modulation line — so signal direction reads intuitively as up/down with real-time metering (the summed view lives here, not on the on-control arc §4.6).
 
-### 4.5 Modulator Panel (persistent, lower third)
-- Square card representations of each modulator
-- Key parameters visible on the card face
-- **Global ADSR card:** visually anchored, always present, no header, not reorderable — the pre-wired default
-- **Other modulator cards:** panels with headers, reorderable by drag
-- **Drag & drop assignment:** drag a modulator card onto any parameter control to assign modulation
-- **Horizontal scroll** when the panel is full
-- **Maximum:** 32 modulators
-- **Overflow:** clicking a card when full parameter set is needed opens a secondary floating window
+**Three presentations, one shared model (I8).** The §4.4 tab, the §4.6 on-control arc, and the I5 per-parameter popup are **separate implementations over one shared assignment data model** — deliberately context-tuned surfaces rather than one reused widget, so each can grow the features that fit it (a scaling overview here, a precise single-param editor in the popup, a glanceable arc on the control) without compromising the others.
 
-### 4.6 Modulation display on parameter controls
-- Each parameter control shows **one modulation arc at a time** (the last-touched modulator)
-- **Global modulation focus state:** one active modulator drives which arc all controls display
-- Active modulator card highlighted to show the connection visually
-- **Editing popup** on click: mod depth as %, mod depth in parameter-native units (e.g. semitones for pitch), start point, end point
+### 4.5 Modulator Panel (persistent, lower third) — **two tiers (I9)**
+The modulators are shown at **two levels of detail at once**, because the wide editor cards and the assignment gesture pull in opposite directions:
+- **Wide device cards (I9):** a horizontally-scrolling strip of **full device cards, Ableton-bottom-bar style** — main functionality on the card face, only specific detail sub-editors (e.g. detailed LFO-curve editing) opening as **popups**. The **anchor ADSR card** (the protected global amp envelope, §7/RD2) is retained here; **32 modulators max**; horizontal scroll when full.
+- **Compact modulator bar (I2):** a thin strip at the **top of the modulator panel** showing every modulator as a **title-only** card, **always reachable** — it does *not* scroll away with the wide cards. This exists because the wide cards scroll, so you can't reliably grab one to start an assignment; the compact bar is the always-present grab handle. Clicking a compact card **can** also scroll/focus the wide panel to that modulator — but that coupling is a **user setting, not hardcoded** (default TBD after user testing).
 
-### 4.7 Built-in Keyboard Strip (optional, below modulator panel)
-- Note input with velocity from mouse Y position, aftertouch from hold + drag
-- Scale highlight (keys outside selected scale dimmed)
-- Adjacent control strip: pitch wheel (configurable range, standard MIDI pitch bend, default ±2 semitones), mod wheel (CC1 by default), glide, portamento, mono toggle, voice count, other global params
-- Both wheels automatable and MIDI-assignable; standard MIDI defaults applied out of the box
-- Chord feature lives in the arpeggiator, not the keyboard
-- **OPEN:** full research pass on keyboard + wheel behaviour in other plugins before finalising
+**Assignment model — arm-then-drag (I1).** **Arm** a modulator = click-and-release inside its compact card → assignment mode for that modulator. **Assign + depth in one gesture:** while armed, **drag on any modulatable parameter** → the modulation is assigned immediately, **drag distance = depth, direction = sign**; **Alt = bipolar** (symmetric ± around the current value). **Exit** = click any non-modulatable area, or **Escape**. A direct **drag-a-compact-card-onto-a-param** drop is offered as well as the sticky-arm path. *(Developer flag: expect refinement once it's real in-interface.)*
+- **Native-drag semantics (I3):** the assign-drag reuses each control's own **native drag mapping** — you drag the control from its current value to where the modulation should *reach*; the delta becomes depth + sign (unipolar from current, or Alt = bipolar).
+- **Multiplicity (I4):** a parameter holds a **list** of assignments (many modulators per control). Armed-drag with modulator X **edits X's own entry** (adjusts it if present, else adds it), never disturbing the others. **Arming X sets the global mod focus to X**, so §4.6 shows X's arc everywhere; the per-control popup (§4.6 I5) lists/edits the whole list.
+- **Gestures vs. keyboard (I6):** mouse armed-drag is the fast path; the I5 popup is the precise editor. Crucially, **§10 leaf-arrows keep their plain "adjust value" meaning** even while a modulator is armed (no armed-arrow reinterpretation — a real simplification). **Keyboard assignment** = arm from the bar → §10-navigate to the target → **Enter assigns + opens the I5 popup** to refine.
+
+**Modulator type-color identity (I10 — NEW plugin-wide convention).** Each modulator *type* has a visual identity = an **outline color + a slightly-dimmed background tint**, applied **everywhere that modulator is referenced** (compact bar, wide cards, the §4.6 on-control arc, the I5 popup, the §4.4 strips). One glance tells you which *kind* of modulator you're looking at across every surface. This is documented in **both this chapter and §6** (Modulation), and recorded in `conventions.md` + `glossary.md`. *General principle flagged (not yet locked for other types):* the same type-color idea could later extend to oscillator and effect types.
+
+### 4.6 Modulation display on parameter controls — **reconciled (I11)**
+- Each parameter control shows **one modulation arc at a time** — the arc of the modulator holding **global mod focus** (armed or last-touched, §4.5 I4). The arc renders in that modulator's **type-color (I10)**. The *summed* view of all a param's assignments does not live on the control — it lives in the §4.4 analyzer.
+- The active modulator's card is **highlighted** to show the connection visually.
+- **Clicking the arc opens the I5 per-parameter popup** (below).
+
+**Unified per-parameter popup (I5).** One **"everything about this parameter"** popup — it edits the parameter's **value** *and* hosts its **full modulator list** (each assignment's depth + direction inline). It generalizes §4.6's old single-modulator "editing popup" into the one place that edits a param completely. Reachable by **mouse (modifier + click)** and by **keyboard** (Enter on a focused leaf / armed-keyboard assign, §4.5 I6). *(Leaning Shift+click / Enter-on-leaf as the exact triggers; finalize in-interface.)* This is the precise-editor surface of I8's three presentations — depth as %, depth in parameter-native units (e.g. semitones for pitch), and per-assignment start/end all edited here.
+
+### 4.7 Built-in Keyboard Strip — **always visible (I17)**
+- **Always visible, pinned to the bottom of the interface** (below the modulator panel), revising the earlier "optional strip." Implementing it **extends the base window height** beyond the 1300 × 700 tab reference (§4 base-size note). *Why always-on:* the wheels are keyboard-adjacent, pitch-bend drags up/down naturally, and the pitch work already living here (glide/voice-count) pulls the whole performance surface together in one home.
+- **It owns its performance params — no duplicate controls elsewhere.** Pitch wheel, mod wheel, glide, portamento, mono toggle, voice count all live here and *only* here. The underlying **§7 voice-model state stays global**; this strip is simply its single UI home (so e.g. voice count set here *is* the §7 voice count, not a copy).
+- **Pitch bend AND mod wheel are AUTOMATABLE (APVTS params), not merely MIDI-assignable** — they join the automatable tier alongside the other bounded continuous controls (2 more pre-allocated params, minor against §16's budget). Standard MIDI defaults still apply out of the box (pitch bend ±2 semitones, mod wheel = CC1).
+- Note input with velocity from mouse Y position, aftertouch from hold + drag.
+- **A §8 scale-family member:** it owns its own key/scale/mode and receives scale broadcasts (§8 S1); keys outside its selected scale are dimmed.
+- Chord feature lives in the arpeggiator, not the keyboard.
+- **OPEN (§23):** the *fine* interaction detail — velocity curve, aftertouch, wheel ranges — still awaits a research pass on keyboard + wheel behaviour in other plugins. Only that detail is open; the strip's always-on placement and param ownership are settled.
 
 ---
 
@@ -328,6 +350,12 @@ Sources: AHDSR, LFO, the Arpeggillator (§6.1.1), and the future random-gater (�
   - **Per-voice is the universal default.** The ADSR-per-voice case is widespread, and the main global-movement need is met independently: an LFO's **free-running or host-synced** modes make every voice ride the same phase — a "sort of global LFO" — *without* needing shared scope. So global-LFO behavior comes from LFO *modes*, not from the scope toggle; no source needs shared-by-default.
   - **The toggle's *surface* is undecided, leaning expert.** Whether it shows directly on the modulator or lives in the **constants system (§16)** as an expert-retunable default is open (needs implementation study). Current lean: constants/expert — a §1 tiered-depth move, since a granular control most users never touch belongs in the expert layer, not the modulator face.
 - **In the effects section, modulation is forced global** (not per-voice) — the effects unit is one shared instance on the summed mix (§4.3), so below the per-voice→global seam (§3) the per-voice choice cannot exist anyway.
+- **The anchor ADSR = a protected, per-voice amp envelope (RD2).** The always-present "global ADSR" (global in the *identity/UI* sense — the anchor card of §4.5) is **per-voice in scope** (the canonical amp-env case), making it the **per-voice VCA** (the Output Mixer is itself per-voice, §3).
+  - **Protected default:** fully editable (depth, target) but **never removable to a VCA-less state** — no preset-load, randomize, or stray edit can produce a gating/silent patch (the Serum-Env-1 convention, §1). It flows through the **same modulation-assignment data model** as every other modulator — **no bespoke hardcoded-VCA code path** (which is the whole reason to build it in the demo: it dogfoods the assignment system).
+  - **Visual protection cue:** the anchor ADSR card renders in the **modulator panel's boundary/chrome color** (the frame color of the host of the addable/editable/reorderable modulators), so it reads as *part of the frame* — communicating "fixed, not a deletable/reorderable card."
+  - **Two per-voice targets only:** *mixer input* (the oscillator's own send level, Generate-side — also shapes the FM index if that osc feeds the matrix) or *mixer output* (per-bus level, Mix-side; the **default** clean VCA). **Not** main-output/effects — that is past the per-voice→global sum (§3), where a per-voice source cannot act. Because mixer-input is Generate-side and mixer-output is Mix-side, this mapping crosses the module-separability boundary → it is **combined-plugin-only (RD3, §17)**.
+  - **Candidate second home:** a dedicated amp-env position at the **Mixer Matrix mod|output group divider** (§6.2 M7 already calls for a divider/tint there) — conceptually clean (the VCA sits at "generation/modulation done, apply amp before output"). **Finalize during the §4.2/§6.2 matrix-UI build**, when the matrix is in front of you.
+- **Modulator type-color identity (I10):** each modulator *type* carries an outline color + dimmed background tint applied wherever it's referenced (compact bar, wide cards, on-control arc §4.6, I5 popup, §4.4 strips) — see §4.5 for the full statement of this plugin-wide convention.
 - **Future:** possibly audio-rate sources added here later — the "leak" the dual-lens above anticipates.
 
 #### 6.1.1 Arpeggillator (intentional mash-up of *arpeggiator* and the *LFO/oscillator*)
@@ -363,6 +391,8 @@ Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs a
 - **Default 8 voices, carried in the preset.** The init state is **8** because a modern synth is *expected to play chords on first open* (an industry norm); preset-browsing then overrides it, each preset optimized for its own voice count — including shipping **mono out of the gate**. So 8 is the first-open default, not a fixed global setting.
 - **Mono (voice = 1) is a first-class musical mode, not merely the floor.** It unlocks classic mono-synth behavior — **glide/portamento and legato** (the keyboard strip's mono toggle + glide/portamento controls, §4.7) — directly relevant to the psy-bass focus (§5). Addictive **follows the established mono/legato/glide module** other synths use rather than inventing one (the §1 "adopt the common language" principle applied).
 - **Per-voice vs. shared modulation** is a *per-source* choice, not a voice-model-global one — see §6.1 (per-voice default; shared, or free-run/host-sync LFO modes, for global movement).
+- **The per-voice VCA is the protected anchor ADSR (RD2, §6.1):** the always-present amp envelope is per-voice-scoped and cannot be removed to a VCA-less state — the voice model always has an amplitude shaper.
+- **UI home for the performance controls = the keyboard strip (§4.7 I17):** voice count, mono toggle, glide, portamento, and the pitch/mod wheels are surfaced *only* on the always-on keyboard strip; the underlying voice-model state remains global (the strip is the single editing surface, not a separate copy).
 - **MPE:** planned as a future layer *on top of* the stable polyphony system, **not v1** — a significant per-note-expression subsystem, while standard MIDI + DAW automation covers v1; MPE is additive later, not a v1 rearchitecture.
 - **Voice count × unison** interacts with the OPEN unison-placement question (§5): whether "8 voices" means 8 notes or 8 note-slots that unison multiplies is unresolved — flagged there, not decided here.
 
@@ -418,15 +448,38 @@ Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs a
 
 ---
 
-## 10. Accessibility
+## 10. Accessibility — **LOCKED (2026-07-21)**
+*The mechanics of §1's "accessibility is the same axis as workflow" principle, settled via the §1.2 "why" grilling pass. **Accessibility = workflow is treated as core plugin identity**, not a separate compliance track — so these features are built **early on purpose** (config-live-edit + keyboard-nav target the demo; screen-reader a valiant-effort V1), because building the substrate early means every component is **designed against it from scratch instead of retrofitted**, and it signals the commitment to alternative-workflow users up front. Each feature also doubles as a workflow win for sighted/mouse users (§1).*
 
-| Feature | Approach |
-|---|---|
-| High contrast | Hardcoded skin loaded via the standard `skin.load` function |
-| Keyboard navigation | All parameter controls and panels keyboard-targetable; patcher keyboard routing is a far-future experiment |
-| Screen reader / readback | JUCE built-in accessibility API, used directly |
+### Build-early, not prepare-only (the anti-retrofit principle)
+Unlike Section Separability's "prepare, don't build" (SEP1), accessibility is built **early and for real.** The payback is spread across every component yet to come: a component born with a declared focus-order and an `AccessibilityHandler` costs almost nothing, whereas the same coverage retrofitted across a large component surface is miserable. **→ roadmap note (for §2/§20):** the *same* logic applies to the **modulation system** — it demands significant per-component interface work (mod-target affordances, Mod-Matrix wiring), so sorting it early means components are designed for it from birth too. Recorded for the roadmap pass, not resolved here.
 
-**Design principle for the patcher:** every input & output node must always be visible & keyboard-targetable regardless of zoom level. This constrains the patcher layout and cable routing design.
+### Per-component contract
+Every custom interactive component declares an **`AccessibilityHandler`** (role + current-value-as-text + actions) and its **keyboard focus children + order**, the same way it declares a config and a `randomize()` (§11 R5). Standard JUCE widgets get accessibility for free; custom-drawn components (draggable labels, `HarmonicEditor`, the patcher canvas, custom knobs) get *nothing* automatically, so this contract is what makes them reachable. Born accessible-ready beats bolted on later — the anti-retrofit principle applied per component.
+
+### Screen reader — expose metadata, the OS speaks it
+- **What it is:** the plugin **exposes accessibility metadata** (roles, values, state, actions) via JUCE's `AccessibilityHandler`; the **OS screen reader** the user already runs (Windows Narrator/NVDA/JAWS via UI Automation; macOS VoiceOver) does the speech.
+- **Why this framing:** the plugin ships **no TTS engine** — its job is *describing* the interface accessibly, not *speaking* it. That is exactly why access "falls out of the same design" (§1): it's metadata on components being built anyway. Reference: `lib/JUCE/docs/Accessibility.md`.
+- **Commitment:** a **valiant-effort V1 target** — genuinely pursued for v1, not gated behind it.
+
+### Keyboard navigation — inward/outward, always-on (demo deliverable)
+The **global** navigation grammar — not just spatial surfaces. Every container is a level you step *into* and *out of*; a flat panel is the degenerate case. *Why global:* one mental model everywhere is itself an accessibility + workflow win, and it fits the non-linear way sound design actually moves — jumping section to section, not stepping a linear tab-order.
+
+- **Two rules, no special cases.** **Arrows** move selection *within* the current level; **Page Up / Page Down** move **outward / inward** (up/down a level). Right-hand-cluster keys, chosen for one-handed navigation.
+- **Leaf = value adjust.** Stepping all the way inward *onto* a single parameter, **arrows adjust its value** (Ctrl = finer, per the global modifier rules); **Page Up** steps back outward. No separate edit-mode keypress — not re-binding "select" keeps the grammar to two rules; an enum and a continuous knob both just cycle their value on arrows. *Rejected:* a spacebar "enter edit mode" toggle (simpler to *not* change the selection key).
+- **Visual two-state focus.** Because arrows mean different things at a container vs a leaf, the focus indicator must render **two distinguishable states** — "navigating among elements" vs "on a parameter (arrows change value)" — so the user always knows what arrows will do. A concrete skin requirement.
+- **Linear Tab** (Tab / Shift+Tab) is a complementary option: linear traversal within the current level, alongside arrows — the standard accessibility grammar (Tab between widgets, arrows within one), so screen-reader users stay on familiar ground.
+- **Always-on, no toggle.** Navigation reacts the moment keys arrive; the "current selection" is **seeded by the last interaction — mouse or key** — and keyboard continues from there (drag a knob, hit Left → focus lands on the param left of it). Whoever *has focus* handles keys, so a text-entry field still takes arrows for editing: always-on means navigable elements navigate by default, not that nav steals keys. *No on/off shortcut* (an earlier Alt+K toggle idea was dropped); a **main-menu entry survives purely as discoverability/help** — advertise the system, show the key scheme — for mouse users. Keyboard nav is thus *both* a necessity for those without a mouse and an option for those with one (§1 dual-purpose).
+- **Where it's guaranteed.** **Standalone: guaranteed.** In a DAW: **best-effort** — reliably capturing plugin keyboard focus/shortcuts inside a host is famously host-dependent, so "depending on host support/configuration this may behave unexpectedly." Ableton is desired but not guaranteed; **full DAW coverage is explicitly not a priority** (flagged §23).
+
+### Global modifier ruleset (plugin-wide, parameter-agnostic)
+The three modifier keys carry **consistent meaning across every interaction**, not only draggable controls (mirrors `conventions.md`): **Ctrl → finer control**, **Shift → modulation-related**, **Alt → alternative action/tool**. One ruleset the user learns once and applies everywhere — the interaction-grammar analogue of §1's "industry-standard common language."
+
+### High contrast — a few shipped skin files
+Accessibility skins are **just skins** (§13) — no separate code path, the purest form of §1's dual-purpose claim (high contrast is the very surface an expert uses to re-theme). A **few preset skin files** ship (high-contrast light/dark + a colorblind-safe palette), surfaced under a **dedicated Accessibility section in the main menu** (alongside the keyboard-nav help entry). Being ordinary skin files, they double as **fork-able starting points**, not fixed modes.
+
+### Patcher — every node always reachable
+Every input & output node must stay **visible & keyboard-targetable regardless of zoom level** — the constraint that lets keyboard nav and the screen reader always reach a node even when the canvas is zoomed out, satisfied by the **auto-pan/zoom-to-focus** pattern (selecting a node pans/zooms the canvas to keep it in view; `conventions.md` keyboard-nav patterns). This constrains patcher layout and cable routing. (Patcher *cable-routing* by keyboard stays a far-future experiment; node-reachability does not.)
 
 ---
 
@@ -617,7 +670,7 @@ testing-system plan) — not a separate Python-only tool.
 - Modulators: **32 slots** × (all parameter types for each modulator type)
 - Effects: **64 slots** × (all parameter types for each effect type)
 
-All limits are driven by **single constants** defined in one place (`Constants.h`). Changing a constant propagates everywhere; nothing is hardcoded in multiple spots.
+All limits are driven by **single constants** defined in one place (`Constants.h`). Changing a constant propagates everywhere; nothing is hardcoded in multiple spots. Two of these constants each drive **multiple UIs at once** and must be understood together: the **oscillator-count constant (8)** is simultaneously the OSC-tab lane cap *and* the Mixer Matrix **source-row** count (§4.1 I13 / §3), and the separate **output-bus constant (8)** drives the matrix output columns, the Output Mixer strips, and the patcher's Audio-In effects (§6.2 M6). Both feed the constant-driven-dynamic-UI principle — the surfaces they size rebuild automatically when the constant changes.
 
 **Why pre-allocate to maximum — and what it trades.** VST3 fixes a plugin's parameter count at instantiation, so *creating parameters on demand is simply not available* — pre-allocation is not the clever option, it is the only honest one for a dynamic signal chain. The payoff is large and singular: **every potential control is a real, always-live DAW parameter from launch — instantly automatable, with no per-parameter "enable automation" step** (the §3 workflow win). *Rejected alternatives:* a small **generic-assignable-macro** set (breaks §3's 1:1 tab↔param legibility and the every-control-automatable promise) and **exposing only active params** (fragile automation across topology/preset changes). *Explicit non-goal:* automation staying bound **across a preset switch** is **not** designed for — likely undefined behavior, handled at most by a **warning popup**, never an intelligent remapping system (the plugin's standing "simple + honest limitation over a clever system" pragmatism); the only mapping guarantee is stable **creation-order** naming (OPEN #2).
 
@@ -640,6 +693,8 @@ Inactive slots register parameters with the DAW but hide them from automation vi
 **Products — three carvable plugins + shared modulation (SEP2).** **Generate, Mix, and Effects** each ship as a standalone plugin. Each derived plugin = **its one section tab + the shared Modulator Panel (§4.5) + the Mod-Matrix tab (§4.4)** (+ a possible shared global-settings page if the preset-menu blooms enough to warrant one). **Modulation is shared infrastructure present in every plugin, not a carvable section.**
 
 **Standalone mixer = AM/RM only, as its identity (SEP3 — resolves M3's FM/PM coupling).** FM/PM intrinsically reach into a destination oscillator's phase accumulator (§6.2 M2/M4), which a standalone mixer on external DAW audio can't provide. Accepted head-on: the mixer plugin offers **routing + AM/RM only**; FM/PM live solely in generator-bearing plugins. The matrix mode-set is a **compile-time definition per target** (full FM/PM/AM/RM vs. AM/RM-only), no runtime capability negotiation. FM/PM is thus the **archetypal severable cross-link** — a link that simply compiles out when the generator section is absent.
+
+**Cross-module modulation routing is combined-plugin-only (RD3 — the FM/PM generalization).** The general rule behind SEP3: **each separated plugin exposes only the modulation targets that live within its own module.** The concrete case that surfaced it is the anchor amp envelope (§6.1/RD2), whose two targets are *mixer input* (Generate-side) and *mixer output* (Mix-side) — a route that crosses the module boundary exactly the way FM/PM does (FM/PM needs oscillator phase (Generate) from inside the matrix (Mix)), so it too is a main-plugin-only capability. The deeper reason a standalone Mix/Effects plugin can't host a per-voice envelope isn't MIDI alone — it's the **absence of a voice system** (no per-voice state to attach one to); a standalone **Generate** plugin *keeps* a per-voice ADSR but only with within-Generate targets, losing the Mix-side mixer-output target. (Cross-referenced from §6 modulation; §2's separability-principle line points here.)
 
 **Composition — compile-time manifest, one shared core (SEP4).** One **shared core static library** (today's `Addictive` target grows into it) + N thin `juce_add_plugin` targets, each declaring a **compile-time section manifest** (main = all; FX = effects+shared; Synth = generate+mix+shared; Mixer = mix+shared). Per-target compile definitions gate tabs, mode-sets, param budget, and serialization schema — **no runtime section toggling, no code duplication.** *Bonus:* this sidesteps the VST3 synth-vs-effect category problem (`IS_SYNTH`/bus layout is fixed at plugin registration, so compile-time targets are the only clean answer anyway). *Open tension flagged for implementation time (not now):* if derived plugins link the full `Addictive` target they pull in all sections' compiled code, at odds with per-target subsetting — whether the core needs splitting into a genuinely section-less base is unresolvable until a second section exists.
 
@@ -723,11 +778,13 @@ To prove out the architecture and reach a testable baseline, a demo milestone sh
 1. **Global header** with tab switcher and placeholder preset browser
 2. **OSC tab** with one OvertoneGenerator lane, routing strip, and "+" slot (type picker stubbed)
 3. **Logging + command window** with config dot-path editing and `repaint`
-4. **Preset serialization** — save and load a full plugin state as JSON
-5. **Null testing binary** — batch runner against at least two test cases for the OvertoneGenerator
+4. **Preset serialization** — save and load a full plugin state (XML, §12)
+5. **Null testing binary** — batch runner against at least two test cases for the OvertoneGenerator, **supporting modulated renders** (see item 7)
 6. **Formats** — VST3 plus **CLAP** (via `clap-juce-extensions`, Windows-buildable); establishes the multi-format build path early, before the format list grows (§19)
+7. **Modulation slice (RD1/RD5) — the assignment substrate, born-in.** Two **hardcoded** modulators — a **demo LFO** (with a reduced editor card, §4.5 I9) + the **protected global anchor ADSR** amp envelope (§7/RD2) — driven by the **real** modulation-assignment system (armed-drag onto a param, §4.5 I1; most params modulatable). Demo presentations = compact target bar + armed-drag + on-control arc (§4.6) + the I5 per-parameter popup; the **§4.4 Mod-Matrix tab is deferred to V1** (its scaling payoff needs many modulators × targets). For null-testing, the **demo LFO must be phase-deterministic** (seeded/reset at render start) and the ADSR deterministic, so modulated renders reproduce.
+8. **Born-in substrates (RD4):** **keyboard-navigation (§10)** and **config-live-edit (§13/§14)** exercised on the one generator, so the first component is designed against them, not retrofitted.
 
-This demo establishes the config system, the serialization format, the command interface, the first regression test baseline, and the multi-format build path — all before any additional oscillator types are built.
+This demo establishes the config system, the serialization format, the command interface, the first regression test baseline, the multi-format build path, **and the modulation-assignment + accessibility substrates** — all before any additional oscillator types are built. It is deliberately substrate-heavy: it proves every born-in contract end-to-end on one generator (§2 RD4).
 
 ---
 
@@ -788,6 +845,7 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
 | DAW parameter count limits | Validates the pre-allocation strategy |
 | Per-slot parameter naming convention | Must be frozen before any automation is wired |
 | Built-in keyboard + wheel behaviour | Research other plugins before finalising interaction model |
+| Plugin keyboard focus/shortcuts in DAW hosts | §10 keyboard navigation is guaranteed only on standalone; capturing keyboard focus inside a host is unreliable (a known JUCE pain point). Ableton desired but not guaranteed; full DAW coverage deliberately not prioritized — scope the realistic per-host baseline |
 | Real MIDI arpeggiator | Stretch goal — needs separate design if added |
 | A4 tuning reference (440 Hz) | Currently hardcoded via `juce::MidiMessage::getMidiNoteInHertz()`; not covered by the §8 scale pass — a related-but-separate still-open item |
 

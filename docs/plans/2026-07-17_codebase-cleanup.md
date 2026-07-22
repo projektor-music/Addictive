@@ -180,6 +180,43 @@ Roadmap (demo) + §21 Demo Scope; AU/AAX into §2 post-V1. **Both §1.2 carried 
 submodule (→ `clap-juce-extensions` wrapper is the real "how"). Still owed for the §1.2 checkbox: §4 Interface
 (◑), §10 Accessibility, §2 Roadmap — the developer's chosen order was technical chapters → §10 → the rest.
 
+**§4 INTERFACE GRILLING COMPLETE (2026-07-22, this session).** All 6 owed sub-sections grilled → **17
+branches LOCKED (I1–I17)**, recorded in full under the §1.2 why-pass checkbox below. The pass settled the
+§4.3-deferred plugin-wide modulation-assignment gesture (compact modulator bar + arm-then-drag-to-reach +
+unified per-parameter popup), the §4.4 Mod Matrix as parameter-centric strips, the §4.1 OSC routing strip
+(navigational-only for v1) + oscillator-count constant, the §4.2 Output Mixer binding + the dropped
+mixer-strip filter, and revised §4.7 to an always-visible keyboard strip. Two NEW cross-cutting items
+surfaced: **modulator type-color identity (I10)** and an **Onboarding system (I16)**.
+
+**§2 ROADMAP GRILLING COMPLETE (2026-07-22, this session). 5 branches LOCKED (RD1–RD5)**, recorded in full
+under the §1.2 why-pass checkbox below. The pass pulled a **minimal modulation slice into the Demo** (2
+hardcoded modulators — a simplified demo-LFO with a reduced editor card + the protected global-ADSR amp
+envelope — driven by the *real* assignment system, null-testable from the Demo), settled the amp envelope
+(protected, per-voice, 2 per-voice targets, chrome-color protection cue, candidate Mixer-Matrix-divider
+home), surfaced a **NEW cross-cutting principle** (RD3: cross-module modulation routing is
+combined-plugin-only — the FM/PM-severable generalization), added an **explicit "build-early substrate"
+category** to §2 (RD4), and split the Demo's modulation presentations from V1's Mod-Matrix tab (RD5). The
+CLAP/AU format staging was found already-threaded/settled — nothing to grill. **This was the last owed §1.2
+*grilling* input; only the batched writeups + one commit remain.**
+
+**§4 + §2 WRITEUP DONE + §1.2 CHECKBOX CLOSED (2026-07-22, this session).** The §10 + §4 + §2 fold-in is
+complete and committed as one commit (per the developer's "one commit for §10 + §4 + §2"): §4 Interface
+rewritten from I1–I17 (header LOCKED tag, revised layout diagram, 4.1/4.2/4.3-note/4.4/4.5/4.6/4.7), §2
+Roadmap rewritten from RD1–RD5 (build-early substrate track, Demo modulation slice, RD3 separability line),
+and all in-doc propagations done (I13→§16; I10→§6.1; RD2→§6.1/§7; RD3→§17/§6; RD1/RD5→§21). Index §2 and §4
+now ✅. The **§1.2 "extend the why-pass" checkbox is now ticked** — the whole vision-doc why-pass is done.
+
+**⏸ RESUME POINT (end of 2026-07-22 session).** The next open checkbox is the Chapter-1 **graduate-check**
+(the "Cross-check `plugin-vision.md` against `conventions.md` and recent plans" checkbox), which also carries
+the **cross-doc propagations deferred from the §1.2 close** (recorded under the ticked §1.2 checkbox below):
+(1) **I10** → add the *modulator type-color identity* convention to `conventions.md` + the term to
+`glossary.md`; (2) **I16** → note the `ApplicationProperties`/`PropertiesFile` settings-store dependency in
+§19; (3) fix the stale post-reorder **§14→§10** cross-refs in `src/Graphics/Components/BaseComponent.h`
+("per plugin-vision.md #14") and `conventions.md`'s keyboard-nav "Auto-pan/zoom" bullet; (4) graduate
+`conventions.md`'s keyboard-nav "recurring patterns (planned)" block to reference the locked §10 model. After
+graduate-check, the parent `plugin-vision.md` checkbox and the Chapter-1 final-commit checkbox close, ending
+Chapter 1 — then Chapter 2 (Human Documentation) is next.
+
 ---
 
 ## Files to be touched
@@ -1114,11 +1151,209 @@ exists in this plan's branch-by-branch records — so this pass is largely **fol
   *(Done 2026-07-18 — light pass; §6.3 already carried most rationale, so added `*Why:*` clauses to the two
   barest spots (DAG-only, auto-gain-comp default-off/fixed-at-creation). Deeper §6.3 enrichment can happen
   in the next-chapter whole-doc pass if wanted.)*
-- [ ] Extend the pass across the rest of `plugin-vision.md`, targeting sections that state decisions bare.
-  *(Underway. Last session (committed bbd51bb) grilled the "why" behind §1/§3/§5/§6/§7/§11–§16.
-  **This session (2026-07-21): §18 Oversampling + §19 Technical Constraints fully grilled and written
-  to the why-standard** — both now ✅ in the Index. Still ◑/⬜ and owed: §4 Interface (◑), §10
-  Accessibility, §2 Roadmap. Checkbox stays open until those close.)*
+- [x] Extend the pass across the rest of `plugin-vision.md`, targeting sections that state decisions bare.
+  *(DONE 2026-07-22. Last session (committed bbd51bb) grilled the "why" behind §1/§3/§5/§6/§7/§11–§16;
+  session 2026-07-21 (committed abd5b1d) did §18 Oversampling + §19 Technical Constraints; §10 Accessibility
+  was written the same day. **This session (2026-07-22) closed the checkbox by folding the last two grilled
+  chapters into `plugin-vision.md`:**
+  - **§4 Interface** — header LOCKED tag + revised layout diagram (compact modulator bar I2, always-on
+    keyboard strip I17, extended window height); 4.1 rewritten (I12 navigational routing strip, I13 osc-count
+    constant), 4.2 (I14 output-mixer binding + additive solo, I15 no beginner filter / default-patch),
+    4.3's OPEN modulation-gesture note resolved (I1), 4.4 (I7 target-centric strips, I8 shared model), 4.5
+    (I1/I2/I9 two-tier panel + arm-then-drag, I3/I4/I6 semantics, **I10 modulator type-color identity**),
+    4.6 (I11 reconciled arc + I5 unified per-parameter popup), 4.7 (I17 always-on keyboard strip owning the
+    performance params, pitch-bend/mod-wheel automatable). Propagations done in-doc: I13 → §16 (osc-count
+    constant beside M6's bus constant); I10 → §6.1.
+  - **§2 Roadmap** — intro gains the **build-early substrate track (RD4)**; Demo bullet gains the
+    **modulation slice (RD1/RD5)** + born-in substrate enumeration; the cross-version separability line gains
+    **RD3** (cross-module modulation routing = combined-plugin-only). Propagations done in-doc: RD2 →
+    §6.1 (protected anchor amp-env, per-voice, 2 targets, chrome cue, candidate matrix-divider home) + §7
+    (per-voice VCA + keyboard-strip UI home); RD3 → §17 (cross-module-modulation rule) + §6 cross-ref;
+    RD1/RD5 → §21 Demo Scope (modulation slice + Mod-Matrix-tab-is-V1).
+  - **Index:** §2 and §4 → ✅.
+  **Deferred to the graduate-check checkbox below** (cross-doc, not vision-doc): I10 → `conventions.md` +
+  `glossary.md` (new modulator-type-color convention/term); I16 → the `ApplicationProperties` settings-store
+  dependency in §19; stale post-reorder **§14→§10** cross-refs in `src/Graphics/Components/BaseComponent.h`
+  ("per plugin-vision.md #14") and `conventions.md`'s keyboard-nav "Auto-pan/zoom" bullet; graduating
+  `conventions.md`'s keyboard-nav "recurring patterns (planned)" block to reference the locked §10 model. The
+  §21 Demo Scope item 4 "as JSON" was corrected to "XML (§12)" inline while rewriting the section.)*
+
+  **§4 Interface Layout grilling — COMPLETE (2026-07-22, this session). 17 branches LOCKED (I1–I17).**
+  Grilled the 6 owed sub-sections (4.1/4.2/4.4/4.5/4.6/4.7; 4.3 patcher already LOCKED). Several were
+  reconciliation against already-locked systems, but the pass also surfaced two NEW cross-cutting features
+  (modulator type-color identity I10; an Onboarding system I16) and revised the §4 layout (always-on
+  keyboard strip I17). Records:
+  - *Modulation-assignment model — settles the §4.3-deferred plugin-wide gesture (4.5/4.6):*
+    - **I1. Assignment model:** the main-panel modulator cards are wide full editors → they scroll → you
+      can't reliably grab one to assign. A **second compact "modulator bar"** shows every modulator as a
+      title-only card, always reachable. **Arm** = click+release inside a compact card → assignment mode for
+      that modulator. **Assign + depth in one gesture:** while armed, **drag on any modulatable param** →
+      immediate assign; drag distance = depth, direction = sign; **Alt = bipolar**. **Exit** = click any
+      non-modulatable area, or **Escape**. Both this sticky-arm path *and* a direct drag-card-onto-param drop
+      are offered. *Developer flag: expect refinement passes once it's real in-interface.*
+    - **I2. Compact bar placement:** thin strip at the **top of the modulator panel** (doesn't scroll with the
+      wide cards). Clicking a compact card **can also scroll/focus the wide panel** to that modulator — but
+      that coupling is a **user setting, not hardcoded**; default TBD after user testing.
+    - **I3. Assign-drag semantics:** reuses each control's **native drag mapping** — drag the control from its
+      current value to where modulation should *reach*; delta = depth + sign (unipolar from current). **Alt =
+      bipolar** (symmetric ± around current).
+    - **I4. Multiplicity:** a param holds a **list** of assignments (many modulators per control). Armed-drag
+      with X **edits X's own entry** (adjust if present, else add), never disturbing others. **Arming X sets
+      global mod focus to X** → §4.6 shows X's arc everywhere. The per-control popup (I5) lists/edits all.
+    - **I5. Unified per-parameter popup:** one **"everything about this parameter"** popup edits the param's
+      **value** + hosts the **full modulator list** (each depth + direction inline). Reachable by **mouse
+      (modifier + click)** and **keyboard**. Generalizes §4.6's old "editing popup." *Leaning Shift+click /
+      Enter-on-leaf; finalize in-interface.*
+    - **I6. Popup + gestures:** mouse armed-drag = fast assign; popup = precise editor; **§10 leaf-arrows keep
+      plain "adjust value"** (no armed arrow reinterpretation — a real simplification). Keyboard modulation =
+      arm from bar → §10-nav to target → **Enter assigns + opens popup** to refine.
+  - *Mod Matrix tab + presentations (4.4/4.6):*
+    - **I7. §4.4 Mod Matrix = target/parameter-centric strips.** One vertical strip **per modulated
+      parameter.** Header: param name + **close-all** (remove every modulator from the param) + **bypass**.
+      Body: vertically-scrolling **per-assignment blocks.** Footer: **global mod amount** (0–100% over all the
+      param's assignments; likely also hosts bypass). Beside it a **vertical analyzer**: param **max top → min
+      bottom**, a value line + a live summed-modulation line.
+    - **I8. Three presentations, shared model only.** §4.4 tab, I5 popup, §4.6 on-control arc are **separate
+      implementations over one shared assignment data model** (developer chose context-tuned over one shared
+      widget). New per-param features live where they naturally fit per surface.
+  - *Modulator panel + cross-cutting (4.5):*
+    - **I9. Modulator representation:** two tiers — compact bar (I2, **title-only**) + wide panel = a
+      horizontally-scrolling strip of **full device cards, Ableton-bottom-bar style** (main functionality
+      on-surface; only specific detail sub-editors, e.g. detailed LFO-graph editing, open as **popups**).
+      Global ADSR anchor card retained; 32 max; horizontal scroll.
+    - **I10. Modulator type-color identity — NEW plugin-wide convention:** each modulator *type* = **outline
+      color + slightly-dimmed background tint**, applied **everywhere a modulator is referenced** (compact
+      bar, wide cards, §4.6 arc, I5 popup, §4.4 strips). **Documented in BOTH the §4 Interface and §6
+      Modulation chapters** (developer, 2026-07-22) + `conventions.md` + `glossary.md`. *General principle
+      flagged (not locked for other types): could extend to oscillator/effect types.*
+    - **I11. §4.6 on-control display (reconciled):** unchanged core (one arc at a time via **global mod
+      focus** = armed/last-touched; active card highlighted; click → I5 popup); arc now renders in the
+      modulator **type-color** (I10); the summed view lives in the §4.4 analyzer.
+  - *OSC tab (4.1):*
+    - **I12. §4.1 routing strip, v1 "stricter":** a visual **arrow** from the osc output → 90° down → a
+      **labeled channel box** ("Mixer 1"). **Click → switch to Mix tab + ~1 s glow-highlight** that osc's
+      matrix row for wayfinding. Routing *editing* lives in the Mixer tab; the strip is navigational, not an
+      editor, in v1. *Future V3+ (tentative, may drop): interactive strip to pre-sum signals before use as an
+      FM/PM/AM/RM source.*
+    - **I13. Oscillator count:** cap = Mixer Matrix source-row count = **single `Constants.h` value** (8 v1),
+      constant-driven UI (same pattern as M6 buses). Rest of §4.1 (one osc at a time, vertical scroll, "+"
+      inline type picker Overtone/Wavetable/Basic with locked defaults, smart default = one Overtone → Mixer
+      1) already specified — carries into the writeup with "why" clauses.
+  - *Mixer tab + beginner filter + onboarding (4.2):*
+    - **I14. Output Mixer:** standard console strip; **additive/standard solo** (deliberately unlike the
+      patcher's exclusive cable-solo). Binding: per-bus **volume + pan = APVTS automatable+modulatable**;
+      **mute + solo = modulatable-only domain state.** Flow: matrix output cells → per-bus sum → strip →
+      the bus's Audio In effect.
+    - **I15. Beginner filter:** **no** special "main filter" module (dropped the mixer-strip filter/waveshaper
+      — the patcher already processes each bus via its Audio In effect). The **default patch ships a
+      pre-placed filter + minimal chain** in the patcher (familiar-by-default, modular-underneath; §1). "Pure
+      init vs. minimal chain" becomes an onboarding option (I16).
+    - **I16. Onboarding — NEW feature, documented as PART OF §10 Accessibility** (developer, 2026-07-22 — not
+      a standalone section; it's an alternative-workflow on-ramp, so it belongs with the accessibility axis).
+      Reuses the settings store + §9 manual + §13 skins. First-run detection via
+      **`ApplicationProperties`/`PropertiesFile`** (a `hasOnboarded` flag; **no JUCE-native first-run call** —
+      verified against the vendored submodule; the plugin needs this store anyway for the machine-global tier,
+      skin/expertise). **First-run wizard**: default skin, init style (I15), **MAN3 expertise level**, + future
+      questions. **Launchable tutorial**, near-free via the §9 manual popup (a curated sequence of relevant
+      entries + a few custom first-use entries). Wizard + tutorial **re-launchable from the main menu** (which
+      now hosts Accessibility skins, keyboard-nav help, and onboarding together).
+  - *Keyboard strip (4.7):*
+    - **I17. §4.7 Keyboard Strip:** **always visible**, pinned at the **bottom of the interface** (below the
+      modulator panel); implementing it **extends the base window height** (revises §4's "optional strip" +
+      the 1300×700 base-size note). It **owns** its performance params (pitch wheel, mod wheel, glide,
+      portamento, mono toggle, voice count) — **no duplicate controls** elsewhere (the underlying §7
+      voice-model state stays global; this is its single UI home). Rationale: wheels are keyboard-adjacent,
+      pitch-bend drags up/down naturally, and the pitch work already here pulls glide/voice-count in. Stays a
+      §8 scale-family member (out-of-scale dimming, owns its own key/scale/mode, receives broadcasts). Fine
+      interaction (velocity curve, aftertouch, wheel ranges) stays under the OPEN research pass. **Pitch bend
+      AND mod wheel are AUTOMATABLE (APVTS params), not merely MIDI-assignable** (developer flagged crucial,
+      2026-07-22) — they join the automatable tier alongside the other bounded continuous controls (2 more
+      pre-allocated params, minor against §16's budget).
+  - **Propagations owed at writeup / graduate-check** (not done yet): I10 → documented in **both §4
+    (Interface) and §6 (Modulation)** chapters + `conventions.md` + `glossary.md`; I16 → written **inside §10
+    Accessibility** (not a standalone section) + the `ApplicationProperties` settings-store dependency
+    (§19 deps table); I15 → default/init-patch content; I17 → the §4 layout diagram + base-size line + a §7
+    cross-ref + **pitch-bend/mod-wheel in the automatable-param tier**; I13 → the oscillator-count
+    `Constants.h` value alongside M6's bus constant.
+  - **Still owed for the §1.2 checkbox after this:** the **vision-doc §4 rewrite** + the **§2 Roadmap
+    rewrite** (both batched with §10 already-written), then **one commit** (§10 + §4 + §2). Then
+    graduate-check.
+
+  **§2 Roadmap grilling — COMPLETE (2026-07-22, this session). 5 branches LOCKED (RD1–RD5).** Grilled the
+  one genuinely-open §2 fork the §10 pass had punted to the roadmap — *where the modulation system sits in
+  the staging* — plus the two fold-ins the RESUME POINT named (the §10 build-early note; the CLAP/AU format
+  staging, found already-threaded/settled, nothing to grill). Outcome: a **minimal modulation slice is pulled
+  into the Demo**, so no demo component is born modulation-blind (the anti-retrofit logic §10 applies to
+  accessibility, applied to modulation). Records:
+  - **RD1. Demo modulation slice.** Two **hardcoded** modulator sources (no device picker / modulator
+    library yet): a simplified **"demo LFO"** (built *with* a reduced editor card — full curve-editor LFO is
+    later; so the wide modulator panel I9 *does* appear in the demo in reduced form, not just the compact
+    bar) + the **protected global ADSR** amp envelope. The **real assignment system** ships from the demo —
+    armed-drag onto a param (I1), **most params modulatable** with a few opt-out exceptions for deep
+    technical reasons. **Null-testing must support modulation from the Demo onward** (a single ramp
+    automation already proved its testing value). *Rationale:* the Demo exists to prove each born-in
+    substrate end-to-end (§21); a design flaw in the assign→serialize→null-test path must surface in the
+    Demo, not V1.
+  - **RD2. Amp envelope = the anchor ADSR, per-voice, protected.** "Global ADSR" = the always-present
+    **anchor** modulator (global in the *identity/UI* sense per I9); its **scope is per-voice** (§6.1's
+    canonical amp-env case), making it the per-voice VCA since the Output Mixer is itself per-voice (§3).
+    - **Protected default:** fully editable (depth; target) but **never removable to VCA-less** — no
+      preset-load / randomize / stray edit can produce a gating or silent patch (the Serum-Env-1 convention,
+      §1 "adopt the common language"). Flows through the **same modulation-assignment data model** as
+      everything else — *no bespoke hardcoded-VCA code path* (dogfoods the assignment system, the reason to
+      build it in the Demo at all).
+    - **Visual protection cue:** the anchor ADSR card renders in the **modulator panel's boundary/chrome
+      color** (the frame color of the component that hosts the *addable / editable / reorderable* modulators),
+      so it reads as *part of the frame* — communicating "fixed, not a deletable/reorderable card."
+    - **Two per-voice targets only:** *mixer input* (the oscillator's own send level, Generate-side) or
+      *mixer output* (per-bus level, Mix-side; the **default** clean VCA — mixer-input instead also shapes the
+      FM index if that osc feeds the matrix). **Not** main-output/effects: that is *past the per-voice→global
+      sum* (§3), where a per-voice source cannot act — the developer's own instinct, confirmed against §3.
+    - **Candidate second home:** a dedicated amp-env position at the **Mixer Matrix mod|output group divider**
+      (M7 already calls for a divider/tint there) — conceptually clean (the VCA sits at "generation/modulation
+      done, apply amp before output"). **Finalize during the §4.2/§6.2 matrix-UI build**, since the exact
+      representation (single master lane vs. per-bus, how it reads against source rows) needs the matrix in
+      front of you — not over-specified from the roadmap.
+  - **RD3. NEW cross-cutting principle — cross-module modulation routing is combined-plugin-only.** RD2's
+    ADSR mapping (mixer-input = Generate-side ↔ mixer-output = Mix-side) crosses the **module-separability
+    boundary** (§17), *not* the per-voice→global seam (both targets are per-voice). So it's a main-plugin-only
+    capability — the **direct generalization of FM/PM's severable cross-link (SEP2)**, which is severable for
+    the identical reason (it needs oscillator phase (Generate) from inside the matrix (Mix)). General rule:
+    **each separated plugin exposes only the modulation targets within its own module.** Precision on "only
+    the main plugin takes MIDI": the deeper reason a separated Mix/Effects plugin can't host this isn't MIDI
+    alone — it's the **absence of a voice system** (no per-voice state to attach a per-voice envelope to); a
+    separated **Generate** plugin *keeps* a per-voice ADSR but only with within-Generate targets (loses the
+    Mix-side mixer-output target). *Propagation owed:* record in **§17 (SEP)**, cross-ref **§6**, and point
+    **§2's** separability-principle line at it.
+  - **RD4. §2 gains an explicit "build-early substrate" category** (conceptually part of the front-loaded
+    infra track, distinct from both §20's dev-tooling stack and the growing feature library): **accessibility
+    / keyboard-nav (§10)**, the **modulation-target contract (§6/§4)**, **config-live-edit (§13/§14)** — the
+    per-component substrates that must be born-in because retrofitting them across a large component surface is
+    miserable (the anti-retrofit principle §10 states). The **Demo bullet enumerates them**, so the roadmap
+    shows *why* the Demo is substrate-heavy rather than feature-heavy (it proves every born-in substrate
+    end-to-end: one generator, one modulator + real assignment, keyboard-nav, config-edit, serialization,
+    null-test). Right now §2's Demo bullet is silent on keyboard-nav *and* modulation even though §10 already
+    declared keyboard-nav a demo deliverable — the rewrite fixes that.
+  - **RD5. Demo modulation presentations (of I8's three surfaces):** Demo = **compact target bar (I2)** +
+    **armed-drag assignment (I1)** + **§4.6 on-control arc (I11)** + **I5 unified per-parameter popup** (the
+    minimal precise editor — set depth / retarget / remove, and prove that path serializes + null-tests). The
+    **§4.4 Mod-Matrix tab (I7) is deferred to V1** — an overview/scaling surface whose payoff only appears with
+    many modulators across many targets; a 1-osc / 2-modulator Demo gets nothing from it the bar + arc + popup
+    don't already give. The target bar specifically lets the Demo observe **how §10 keyboard-nav meshes with
+    the assignment gesture** (developer's stated reason).
+  - **Consequences flagged (not forks):** (a) **Null-test determinism** — RD1's modulated null-tests require
+    the demo-LFO to be **phase-deterministic** (seeded/reset at render start) and the ADSR deterministic, so
+    modulated renders reproduce; flag for the null-test fixture design. (b) **Format staging** — CLAP-early /
+    AU-gated / AAX-deferred is **already threaded** into §2 and settled in §19 (license = AGPLv3); carry it
+    through the writeup, nothing to grill.
+  - **Propagations owed at §2 writeup / graduate-check:** RD4 → §2 intro gains the build-early substrate
+    category + the Demo bullet enumerates keyboard-nav + modulation-substrate + config-live-edit; RD1/RD5 →
+    the Demo bullet + §21 Demo Scope gain the modulation slice (2 hardcoded modulators, real assignment, bar +
+    arc + I5 popup, null-test-with-modulation) + the Mod-Matrix-tab-is-V1 note; RD2 → §6.1/§7 amp-envelope
+    note (protected anchor, per-voice, 2 targets, visual chrome cue, candidate matrix-divider home); RD3 →
+    **§17 (SEP)** cross-module-modulation-routing rule + **§6** cross-ref + **§2** separability line; the
+    demo-LFO→full-curve-LFO and hardcoded→device-picker progressions noted across Demo→V1.
+
 - [x] Write the pending **§7 (randomization)** and **§17 (scale)** sections to this "why" standard from the
   start (fold in R1–R7 and S1–S5 *with* their rationale/rejected-alternatives), rather than writing them
   terse and re-enriching later.
