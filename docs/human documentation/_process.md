@@ -94,6 +94,28 @@ Why this file is built this way — alternatives considered/rejected,
 constraints that shaped it. File-specific only; shared architecture is a link
 up to a module doc, not restated here.
 
+## History & evolution
+**The most important section in this document.** The chronological record of
+how this file got to its current shape: each significant design change or
+refactor, in order, with *why the previous implementation was abandoned and
+why its replacement was preferred*. A decision is only fully captured when
+the discarded option and its failure mode are captured alongside it — "we do
+A" is far weaker than "we did B until C broke, so we moved to A," because
+only the second stops a future session from re-proposing B.
+
+Scope explicitly predates this git repository (first commit 2026-06-26) and
+the adoption of Claude Code — the project's earlier life, including the
+pre-CMake/Projucer era and the old GitHub repo, is in scope where it shaped
+what exists now.
+
+Sourcing, in order of reliability: the developer's own recollection (via a
+grilling session — the primary source, and the only source for anything
+predating this repo), then `git log -p`/`git log --follow` for the current
+repo's era, then the old repository's history. **Never infer a historical
+"why" from the shape of the code** — a plausible-sounding invented rationale
+is worse than an acknowledged gap, because it will be trusted. Mark unknowns
+explicitly as unknown and ask.
+
 ## Open questions / friction with Plugin-vision
 Anything about this file's current design that might need revisiting given a
 planned future system in `docs/plugin-vision.md`. Empty/omitted if nothing

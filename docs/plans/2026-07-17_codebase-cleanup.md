@@ -1485,6 +1485,43 @@ pitch-modulation plan's five-bug, three-round debugging arc.
     records what the folder now actually contains (base-class docs, the subfolder mirror), and add the
     `Components/` subfolder ordering to the "Ordering of work" section. Consider noting that the link-existence
     check is worth re-running after any source-folder move, since this drift was silent for ~3 weeks.
+
+### 2.1 — Restore the "History & evolution" chapter (NEW, added 2026-07-23)
+
+**This is the highest-value chapter in the human documentation, and it is currently missing entirely.** The
+developer ran a long (80+ question) grilling session covering the project's full history — mining the
+transcript of [this video](https://www.youtube.com/watch?v=pXiQL78bBjk) and walking the **old GitHub repo**
+(`https://github.com/projektor-music/Addictive`) commit by commit, working through every major design change
+and refactor together to build a detailed history. **None of it was ever written into the docs.**
+
+A search this session established that it is **not recoverable**: the video ID and old-repo URL appear in no
+Claude Code transcript for this project (57 sessions, back to 2026-06-27), and **no `History`/`Timeline`/
+`Evolution` heading has ever existed in any commit** — it never landed, rather than landing and being
+removed. The session almost certainly ran outside this project directory (it covered the era before Claude
+Code and before this git repo, whose first commit is 2026-06-26 `d01275f`). So it has to be rebuilt.
+
+**Why this chapter matters most** (developer, 2026-07-23): implementation without its reasoning is close to
+meaningless — future planning becomes impossible, and drift between what the developer believes the plugin
+does and what it actually does becomes far more likely. Every decision should be captured **with the reason
+an implementation was abandoned and why its successor was preferred**. The template in `_process.md` now
+carries a required **"History & evolution"** section (added 2026-07-23) so this is structural, not optional.
+
+Split deliberately into reconstruct-then-grill, so the expensive human time is spent only on what genuinely
+can't be recovered mechanically:
+
+- [ ] **(a) Reconstruct as much of the timeline as possible without the developer.** Mine, in order: this
+  repo's `git log -p` / `git log --follow` (2026-06-26 onward — richest for `OvertoneEngine`, per the
+  pitch-modulation plan's five-bug three-round arc); the **old GitHub repo** for the pre-CMake era; the
+  archived plans in `docs_old/plans/` (**ask before reading** — `docs_old/` is off-limits without
+  permission, and these are exactly the superseded-decision documents that rule exists for); and the video
+  transcript. Produce a **per-file/per-system draft timeline with explicit gaps marked** — the deliverable is
+  as much a precise list of what *can't* be recovered as it is the recovered history, since that list is what
+  makes (b) efficient. **Do not fill gaps by inference** — an invented "why" is worse than a marked unknown.
+- [ ] **(b) Grill the developer to fill the gaps** — driven by (a)'s gap list, so the questions are targeted
+  rather than re-covering ground already reconstructible. Expect this to carry **most** of the content,
+  especially anything predating the current repo. Use the `grilling` skill (or `grill-with-docs`, which
+  streams the Q&A into a doc live — **preferable here**, given that the whole point of this chapter is that a
+  previous grilling session's output was lost by not being written down as it happened).
 - [ ] Document `src/Core/` (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/` — 9
   `.h`/`.cpp` pairs plus `Constants.h`/`ParameterConfigs.h`) — grilling session(s) per `_process.md`'s
   template, `_module.md` first per subsystem where one is warranted.
