@@ -1,13 +1,13 @@
 # HeaderComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/HeaderComponent.h`](../../../../../src/Graphics/Components/HeaderComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/HeaderComponent.cpp).
-- [`_module.md`](_module.md) — the shared Components/ reasoning (self-resolving keys, near-identical-widgets-stay-separate) this file builds on.
+- **Source**: [`src/Graphics/Components/General/HeaderComponent.h`](../../../../../../src/Graphics/Components/General/HeaderComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/General/HeaderComponent.cpp).
+- [`_module.md`](../_module.md) — the shared Components/ reasoning (self-resolving keys, near-identical-widgets-stay-separate) this file builds on.
 - [`PanelComponent.md`](PanelComponent.md) — the owning component; `floating`/`minimized` are `PanelComponent`'s state, pushed down here via `setFloating()`.
-- [`../Configs/Components/HeaderConfig.md`](../Configs/Components/HeaderConfig.md) — the config this component styles from.
-- [`docs/conventions.md`](../../../../conventions.md) → "Config data vs. component state" and "Parent/child data flow" — the mechanical spec for the push-down pattern and why `PanelComponent` reads `HeaderConfig::getHeight()` to size its header strip.
-- [`docs/glossary.md`](../../../../glossary.md) — **Key**, **Config** terms; `closeButtonKey`/`minimizeButtonKey`/`presetBrowserKey` all follow the optional-key-means-presence pattern.
-- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix backing the close/minimize migration noted below.
+- [`../../Configs/Components/HeaderConfig.md`](../../Configs/Components/HeaderConfig.md) — the config this component styles from.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Config data vs. component state" and "Parent/child data flow" — the mechanical spec for the push-down pattern and why `PanelComponent` reads `HeaderConfig::getHeight()` to size its header strip.
+- [`docs/glossary.md`](../../../../../glossary.md) — **Key**, **Config** terms; `closeButtonKey`/`minimizeButtonKey`/`presetBrowserKey` all follow the optional-key-means-presence pattern.
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../../overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix backing the close/minimize migration noted below.
 
 ## Role
 Renders a panel's title bar and hosts its optional close/minimize buttons and preset browser, driven entirely by `HeaderConfig` plus `floating`/state pushed in from the owning `PanelComponent`.

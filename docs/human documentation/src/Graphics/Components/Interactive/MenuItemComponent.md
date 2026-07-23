@@ -1,10 +1,10 @@
 # MenuItemComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/MenuItemComponent.h`](../../../../../src/Graphics/Components/MenuItemComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/MenuItemComponent.cpp).
+- **Source**: [`src/Graphics/Components/Interactive/MenuItemComponent.h`](../../../../../../src/Graphics/Components/Interactive/MenuItemComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/Interactive/MenuItemComponent.cpp).
 - [`MenuDropdownComponent.md`](MenuDropdownComponent.md) — the owner that builds rows of this type via `ListHolder::rebuildRows()`; shares `StateColorType` keys with this config via the `PresetBrowserMenu_*` co-located naming pattern (`conventions.md` rules 7–8).
-- [`_module.md`](_module.md) — shared the hover-state/live-repaint gap, resolved 2026-07-04; **does not** share the hardcoded-font-height gap (see Design reasoning — this file already does it correctly).
-- [`../Configs/Components/MenuItemConfig.md`](../Configs/Components/MenuItemConfig.md) — the config this component styles from.
+- [`_module.md`](../_module.md) — shared the hover-state/live-repaint gap, resolved 2026-07-04; **does not** share the hardcoded-font-height gap (see Design reasoning — this file already does it correctly).
+- [`../../Configs/Components/MenuItemConfig.md`](../../Configs/Components/MenuItemConfig.md) — the config this component styles from.
 
 ## Role
 One selectable row inside an opened `MenuDropdownComponent`'s list, styled by `MenuItemConfig` with its label and index as per-instance content.

@@ -1,10 +1,10 @@
 # BoxSliderVerticalComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/BoxSliderVerticalComponent.h`](../../../../../src/Graphics/Components/BoxSliderVerticalComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/BoxSliderVerticalComponent.cpp).
+- **Source**: [`src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h`](../../../../../../src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.cpp).
 - [`BoxSliderHorizontalComponent.md`](BoxSliderHorizontalComponent.md) — the sibling this mirrors almost field-for-field; read that doc first for the shared reasoning (juce::Slider-based drag with live Ctrl-modifier reads, `modulatable`/`reverseValue` as deliberate groundwork). This doc only covers what's different.
-- [`_module.md`](_module.md) — the "duplicated code may diverge, interfaces should stay in sync" principle this pair is the reference example for.
-- [`../Configs/Components/BoxSliderVerticalConfig.md`](../Configs/Components/BoxSliderVerticalConfig.md) — the config this component styles from.
+- [`_module.md`](../_module.md) — the "duplicated code may diverge, interfaces should stay in sync" principle this pair is the reference example for.
+- [`../../Configs/Components/BoxSliderVerticalConfig.md`](../../Configs/Components/BoxSliderVerticalConfig.md) — the config this component styles from.
 
 ## Role
 A vertical box slider — the vertical counterpart to `BoxSliderHorizontalComponent`, always representing a normalized 0..1 quantity.

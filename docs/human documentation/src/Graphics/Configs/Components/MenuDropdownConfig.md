@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/MenuDropdownConfig.h`](../../../../../../src/Graphics/Configs/Components/MenuDropdownConfig.h).
-- [`../../Components/MenuDropdownComponent.md`](../../Components/MenuDropdownComponent.md) — the component this styles; the outside-click-detection open question and hover-state/live-repaint gap live there.
+- [`../../Components/Interactive/MenuDropdownComponent.md`](../../Components/Interactive/MenuDropdownComponent.md) — the component this styles; the outside-click-detection open question and hover-state/live-repaint gap live there.
 - [`MenuItemConfig.md`](MenuItemConfig.md) — shares `StateColorType` keys with this config via the `PresetBrowserMenu_*` co-located naming pattern (`conventions.md` rules 7–8); the dropdown trigger and its rows are permanently co-located by design.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](../../../../../conventions.md) → "Standardized behavioral config fields" — this config's missing font-size field is tracked under the same convention as the button/label configs.

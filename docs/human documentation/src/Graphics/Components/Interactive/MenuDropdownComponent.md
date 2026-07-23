@@ -1,11 +1,11 @@
 # MenuDropdownComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/MenuDropdownComponent.h`](../../../../../src/Graphics/Components/MenuDropdownComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/MenuDropdownComponent.cpp).
-- [`_module.md`](_module.md) — shared the hover-state/live-repaint gap (resolved 2026-07-04) and shares the hardcoded-font-height gap; also another instance of the "near-identical to a button, kept separate" duplication pattern (the trigger's `paint()` is structurally the same rounded-rect + hover-cycled-text shape as `ButtonTextComponent`, left-aligned instead of centred).
+- **Source**: [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](../../../../../../src/Graphics/Components/Interactive/MenuDropdownComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/Interactive/MenuDropdownComponent.cpp).
+- [`_module.md`](../_module.md) — shared the hover-state/live-repaint gap (resolved 2026-07-04) and shares the hardcoded-font-height gap; also another instance of the "near-identical to a button, kept separate" duplication pattern (the trigger's `paint()` is structurally the same rounded-rect + hover-cycled-text shape as `ButtonTextComponent`, left-aligned instead of centred).
 - [`MenuItemComponent.md`](MenuItemComponent.md) — the row widget `ListHolder` builds; the trigger and its rows are permanently co-located and share `StateColorType` keys via the `PresetBrowserMenu_*` naming pattern (`conventions.md` rule 8).
-- [`../Configs/Components/MenuDropdownConfig.md`](../Configs/Components/MenuDropdownConfig.md) — the config this component styles from.
-- [`docs/conventions.md`](../../../../conventions.md) → "Config key & naming conventions" rules 7–8 — the co-located `StateColorType` sharing this config uses between the trigger and its rows.
+- [`../../Configs/Components/MenuDropdownConfig.md`](../../Configs/Components/MenuDropdownConfig.md) — the config this component styles from.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Config key & naming conventions" rules 7–8 — the co-located `StateColorType` sharing this config uses between the trigger and its rows.
 
 ## Role
 A click-to-open dropdown trigger showing the current selection, which opens a reparented list of `MenuItemComponent` rows and closes on selection or an outside click.

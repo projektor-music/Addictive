@@ -1,12 +1,12 @@
 # BoxSliderHorizontalComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/BoxSliderHorizontalComponent.h`](../../../../../src/Graphics/Components/BoxSliderHorizontalComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/BoxSliderHorizontalComponent.cpp).
-- [`_module.md`](_module.md) — the "no settled drag-widget pattern" open question this component is one half of (the other half is `TextLabelDraggableComponent`).
-- [`TextLabelDraggableComponent.md`](TextLabelDraggableComponent.md) — the sibling "drag to change a value" widget that takes the opposite implementation approach (manual reimplementation instead of building on `juce::Slider`); also the one **missing** the Ctrl-for-finer-control behavior this component implements correctly — worth using this file as the reference when fixing that gap there.
+- **Source**: [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h`](../../../../../../src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp).
+- [`_module.md`](../_module.md) — the "no settled drag-widget pattern" open question this component is one half of (the other half is `TextLabelDraggableComponent`).
+- [`TextLabelDraggableComponent.md`](../Interactive/TextLabelDraggableComponent.md) — the sibling "drag to change a value" widget that takes the opposite implementation approach (manual reimplementation instead of building on `juce::Slider`); also the one **missing** the Ctrl-for-finer-control behavior this component implements correctly — worth using this file as the reference when fixing that gap there.
 - [`BoxSliderVerticalComponent.md`](BoxSliderVerticalComponent.md) — the vertical sibling this mirrors almost field-for-field.
-- [`../Configs/Components/BoxSliderHorizontalConfig.md`](../Configs/Components/BoxSliderHorizontalConfig.md) — the config this component styles from.
-- [`docs/conventions.md`](../../../../conventions.md) → "Modifier keys — consistent meaning across every control" and "Per-axis fixed size" — this component is a correct, working example of both conventions.
+- [`../../Configs/Components/BoxSliderHorizontalConfig.md`](../../Configs/Components/BoxSliderHorizontalConfig.md) — the config this component styles from.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Modifier keys — consistent meaning across every control" and "Per-axis fixed size" — this component is a correct, working example of both conventions.
 
 ## Role
 A horizontal box slider — a `juce::Slider` styled as a filled box rather than JUCE's default track/thumb — with drag sensitivity and Ctrl-for-fine-adjustment built in; the caller supplies the value range since horizontal sliders vary in what they represent (zoom, slope, etc.).

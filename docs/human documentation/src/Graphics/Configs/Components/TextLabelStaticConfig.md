@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/TextLabelStaticConfig.h`](../../../../../../src/Graphics/Configs/Components/TextLabelStaticConfig.h).
-- [`../../Components/TextLabelStaticComponent.md`](../../Components/TextLabelStaticComponent.md) — the component this styles.
+- [`../../Components/General/TextLabelStaticComponent.md`](../../Components/General/TextLabelStaticComponent.md) — the component this styles.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](../../../../../conventions.md) → "Standardized behavioral config fields" — this config is one of the two existing correct examples (`MenuItemConfig` is the other) the standardization effort should bring every other text-rendering config in line with.
 

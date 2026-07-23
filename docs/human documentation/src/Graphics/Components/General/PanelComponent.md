@@ -1,13 +1,13 @@
 # PanelComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/PanelComponent.h`](../../../../../src/Graphics/Components/PanelComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/PanelComponent.cpp).
-- [`_module.md`](_module.md) — flags the open tension that `PanelComponent` uses inheritance (`OvertoneComponent : public PanelComponent`) while `Units/` achieves reuse through composition; not re-litigated here.
+- **Source**: [`src/Graphics/Components/General/PanelComponent.h`](../../../../../../src/Graphics/Components/General/PanelComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/General/PanelComponent.cpp).
+- [`_module.md`](../_module.md) — flags the open tension that `PanelComponent` uses inheritance (`OvertoneComponent : public PanelComponent`) while `Units/` achieves reuse through composition; not re-litigated here.
 - [`HeaderComponent.md`](HeaderComponent.md) (next in the documentation order) — `PanelComponent` owns and drives a `HeaderComponent` when `PanelConfig::hasHeader()`.
-- [`../Configs/Components/PanelConfig.md`](../Configs/Components/PanelConfig.md) — the config this component styles from.
-- [`docs/conventions.md`](../../../../conventions.md) → "Config data vs. component state" — the mechanical spec for why `floating`/`minimized` live on the component, not `PanelConfig`, and how they push down to `HeaderComponent` via setters.
-- [`docs/conventions.md`](../../../../conventions.md) → "Subclassing `PanelComponent`" — the `getContentTop()` / call-`resized()`-last contract for subclasses.
-- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../overviews/2026-07-04_future-architecture-snapshot.md) — "`resizes` / `floating` / `detach` panel behavior system" entry now records the concrete `minimizeDirection` need surfaced below.
+- [`../../Configs/Components/PanelConfig.md`](../../Configs/Components/PanelConfig.md) — the config this component styles from.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Config data vs. component state" — the mechanical spec for why `floating`/`minimized` live on the component, not `PanelConfig`, and how they push down to `HeaderComponent` via setters.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Subclassing `PanelComponent`" — the `getContentTop()` / call-`resized()`-last contract for subclasses.
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../../overviews/2026-07-04_future-architecture-snapshot.md) — "`resizes` / `floating` / `detach` panel behavior system" entry now records the concrete `minimizeDirection` need surfaced below.
 
 ## Role
 The base container widget for the plugin's panelled UI: draws background/outline, optionally owns a `HeaderComponent`, and gives subclasses (e.g. `OvertoneComponent`) a `getContentTop()` layout anchor plus minimize/floating/close behavior for free.

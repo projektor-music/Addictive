@@ -3,7 +3,7 @@
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/ButtonIconConfig.h`](../../../../../../src/Graphics/Configs/Components/ButtonIconConfig.h).
 - [`ButtonTextConfig.md`](ButtonTextConfig.md) — the sibling this mirrors field-for-field (per its own doc comment); read that file first, this doc only covers what differs.
-- [`../../Components/ButtonIconComponent.md`](../../Components/ButtonIconComponent.md) — the component this styles, including the `IconManager` proposal for the glyph itself.
+- [`../../Components/Interactive/ButtonIconComponent.md`](../../Components/Interactive/ButtonIconComponent.md) — the component this styles, including the `IconManager` proposal for the glyph itself.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role

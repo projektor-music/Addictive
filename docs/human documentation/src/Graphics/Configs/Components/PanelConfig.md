@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/PanelConfig.h`](../../../../../../src/Graphics/Configs/Components/PanelConfig.h).
-- [`../../Components/PanelComponent.md`](../../Components/PanelComponent.md) — the component this styles; covers the outline-via-transparency mechanism (why `PanelConfig` has no `hasOutline` field) in full, not repeated here.
+- [`../../Components/General/PanelComponent.md`](../../Components/General/PanelComponent.md) — the component this styles; covers the outline-via-transparency mechanism (why `PanelConfig` has no `hasOutline` field) in full, not repeated here.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`../../_module.md`](../../_module.md) — the removed `PanelComponent`→`HeaderComponent` outline-sharing dependency this file's unused fields are a leftover of.
 

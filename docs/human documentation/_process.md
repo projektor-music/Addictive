@@ -76,7 +76,7 @@ Sections, in this order (Related docs first, for quick navigation):
 
 ## Related docs
 - **Source**: a real, verified relative markdown link to the mirrored `.h` (and `.cpp`, when one
-  exists) in `src/`, e.g. `[src/Graphics/Components/HeaderComponent.h](../../../../../src/Graphics/Components/HeaderComponent.h)`
+  exists) in `src/`, e.g. `[src/Graphics/Components/General/HeaderComponent.h](../../../../../src/Graphics/Components/General/HeaderComponent.h)`
   — label shows the project-root-relative path (matching how paths are written everywhere else
   in this codebase's docs), but the actual link target is a working file-relative path. Omitted
   for `_module.md`s, since a module doc doesn't mirror exactly one source file.
@@ -84,7 +84,7 @@ Sections, in this order (Related docs first, for quick navigation):
   `docs/glossary.md` term(s), and the sibling Component/Config doc — all as real relative
   markdown links (`[label](../path.md)`), not plain backtick-styled path text, so the whole tree
   is click-through navigable. Verify a new batch of links resolve (e.g. a small script comparing
-  every `](...)()` target against the filesystem) before considering a linking pass done.
+  every `](.)()` target against the filesystem) before considering a linking pass done.
 
 ## Role
 One line: what this file is for in the system.

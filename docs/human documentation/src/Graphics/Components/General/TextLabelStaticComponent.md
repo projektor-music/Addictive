@@ -1,10 +1,10 @@
 # TextLabelStaticComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/TextLabelStaticComponent.h`](../../../../../src/Graphics/Components/TextLabelStaticComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/TextLabelStaticComponent.cpp).
-- [`_module.md`](_module.md) — this component is referenced there as the counter-example to the button family's hover-state/live-repaint gap.
-- [`../Configs/Components/TextLabelStaticConfig.md`](../Configs/Components/TextLabelStaticConfig.md) — the config this component styles from.
-- [`docs/conventions.md`](../../../../conventions.md) → "Bool convention" and "Content vs. style — keep config count low" — `isItalic()`/`text` follow the established patterns.
+- **Source**: [`src/Graphics/Components/General/TextLabelStaticComponent.h`](../../../../../../src/Graphics/Components/General/TextLabelStaticComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/General/TextLabelStaticComponent.cpp).
+- [`_module.md`](../_module.md) — this component is referenced there as the counter-example to the button family's hover-state/live-repaint gap.
+- [`../../Configs/Components/TextLabelStaticConfig.md`](../../Configs/Components/TextLabelStaticConfig.md) — the config this component styles from.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Bool convention" and "Content vs. style — keep config count low" — `isItalic()`/`text` follow the established patterns.
 
 ## Role
 A non-interactive text label — a field descriptor or similar static caption — styled by `TextLabelStaticConfig` with its string content supplied at construction and updatable via `setText()`.

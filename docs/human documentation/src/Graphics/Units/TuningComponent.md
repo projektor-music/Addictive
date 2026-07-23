@@ -4,7 +4,7 @@
 - **Source**: [`src/Graphics/Units/TuningComponent.h`](../../../../../src/Graphics/Units/TuningComponent.h) / [`.cpp`](../../../../../src/Graphics/Units/TuningComponent.cpp).
 - [`_module.md`](_module.md) — the audio-parameter-wiring characteristic this file is the reference example for, and the internal-layout-math-stays-internal boundary decision.
 - [`../Configs/Units/TuningConfig.md`](../Configs/Units/TuningConfig.md) — the config this pairs with; the one Unit config with a colour field of its own.
-- [`../Components/TextLabelDraggableComponent.md`](../Components/TextLabelDraggableComponent.md) — the generic widget this wires to specific named parameters.
+- [`../Components/Interactive/TextLabelDraggableComponent.md`](../Components/Interactive/TextLabelDraggableComponent.md) — the generic widget this wires to specific named parameters.
 - [`PresetBrowserComponent.md`](PresetBrowserComponent.md) — the sibling Unit with an unused, speculative registry pointer — the contrasting case to this file's mandatory, consumed reference.
 
 ## Role

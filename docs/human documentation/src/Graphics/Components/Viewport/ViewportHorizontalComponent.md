@@ -1,10 +1,10 @@
 # ViewportHorizontalComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/ViewportHorizontalComponent.h`](../../../../../src/Graphics/Components/ViewportHorizontalComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/ViewportHorizontalComponent.cpp).
-- [`_module.md`](_module.md) — the framing note on accumulating input/behavior hardcodes (this file's remap + scroll amount) until a unified accessibility/input pass, rather than fixing them one at a time.
-- [`../Configs/Components/ViewportHorizontalConfig.md`](../Configs/Components/ViewportHorizontalConfig.md) — the config this component styles from (currently only the shared per-axis fixed-size fields).
-- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../overviews/2026-07-04_future-architecture-snapshot.md) — notes this component already remaps vertical scroll to horizontal, making it a strong existing-component fit for future horizontally-scrolling panels.
+- **Source**: [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.h`](../../../../../../src/Graphics/Components/Viewport/ViewportHorizontalComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp).
+- [`_module.md`](../_module.md) — the framing note on accumulating input/behavior hardcodes (this file's remap + scroll amount) until a unified accessibility/input pass, rather than fixing them one at a time.
+- [`../../Configs/Components/ViewportHorizontalConfig.md`](../../Configs/Components/ViewportHorizontalConfig.md) — the config this component styles from (currently only the shared per-axis fixed-size fields).
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../../overviews/2026-07-04_future-architecture-snapshot.md) — notes this component already remaps vertical scroll to horizontal, making it a strong existing-component fit for future horizontally-scrolling panels.
 
 ## Role
 A `juce::Viewport` that remaps plain vertical mouse-wheel input to horizontal scrolling, for horizontally-laid-out content strips.

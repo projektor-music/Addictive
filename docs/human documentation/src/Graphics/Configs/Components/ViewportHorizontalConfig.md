@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/ViewportHorizontalConfig.h`](../../../../../../src/Graphics/Configs/Components/ViewportHorizontalConfig.h).
-- [`../../Components/ViewportHorizontalComponent.md`](../../Components/ViewportHorizontalComponent.md) — the component this styles, including the vertical-to-horizontal wheel remap and the deliberately-deferred input/behavior hardcodes.
+- [`../../Components/Viewport/ViewportHorizontalComponent.md`](../../Components/Viewport/ViewportHorizontalComponent.md) — the component this styles, including the vertical-to-horizontal wheel remap and the deliberately-deferred input/behavior hardcodes.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role

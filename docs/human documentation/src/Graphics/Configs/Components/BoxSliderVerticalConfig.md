@@ -3,7 +3,7 @@
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/BoxSliderVerticalConfig.h`](../../../../../../src/Graphics/Configs/Components/BoxSliderVerticalConfig.h).
 - [`BoxSliderHorizontalConfig.md`](BoxSliderHorizontalConfig.md) — identical field shape and reasoning; read that file first.
-- [`../../Components/BoxSliderVerticalComponent.md`](../../Components/BoxSliderVerticalComponent.md) — the component this styles, including the hardcoded 0..1 range (a component-level decision, not reflected in this config).
+- [`../../Components/InteractiveSlider/BoxSliderVerticalComponent.md`](../../Components/InteractiveSlider/BoxSliderVerticalComponent.md) — the component this styles, including the hardcoded 0..1 range (a component-level decision, not reflected in this config).
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role

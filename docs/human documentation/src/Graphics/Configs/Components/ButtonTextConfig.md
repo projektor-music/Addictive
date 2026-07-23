@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/ButtonTextConfig.h`](../../../../../../src/Graphics/Configs/Components/ButtonTextConfig.h).
-- [`../../Components/ButtonTextComponent.md`](../../Components/ButtonTextComponent.md) — the component this styles; the hover-state/live-repaint gap and hardcoded-font-height gap are covered there and in `_module.md`, not repeated here.
+- [`../../Components/Interactive/ButtonTextComponent.md`](../../Components/Interactive/ButtonTextComponent.md) — the component this styles; the hover-state/live-repaint gap and hardcoded-font-height gap are covered there and in `_module.md`, not repeated here.
 - [`ButtonIconConfig.md`](ButtonIconConfig.md) — the sibling this mirrors field-for-field.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](../../../../../conventions.md) → "Standardized behavioral config fields" — the convention this config's missing font-size field is now tracked under.

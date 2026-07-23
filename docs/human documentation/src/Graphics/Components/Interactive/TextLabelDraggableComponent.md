@@ -1,12 +1,12 @@
 # TextLabelDraggableComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/TextLabelDraggableComponent.h`](../../../../../src/Graphics/Components/TextLabelDraggableComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/TextLabelDraggableComponent.cpp).
-- [`_module.md`](_module.md) — the hardcoded-font-height gap listed there now includes this file's `.withHeight(18.0f)` as a third occurrence.
-- [`BoxSliderHorizontalComponent.md`](BoxSliderHorizontalComponent.md) — the sibling "drag to change a value" widget with the opposite implementation approach and the correct Ctrl-modifier behavior this file is missing.
-- [`../Configs/Components/TextLabelDraggableConfig.md`](../Configs/Components/TextLabelDraggableConfig.md) — the config this component styles from.
-- [`docs/conventions.md`](../../../../conventions.md) → "Content vs. style — keep config count low" — why the bound `juce::RangedAudioParameter&` is a constructor argument, never config data ("Live `juce` references... can never go in a value config").
-- [`docs/conventions.md`](../../../../conventions.md) → "Modifier keys — consistent meaning across every control" — the project-wide Ctrl-for-finer-control convention this component doesn't yet implement (see Open questions).
+- **Source**: [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](../../../../../../src/Graphics/Components/Interactive/TextLabelDraggableComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp).
+- [`_module.md`](../_module.md) — the hardcoded-font-height gap listed there now includes this file's `.withHeight(18.0f)` as a third occurrence.
+- [`BoxSliderHorizontalComponent.md`](../InteractiveSlider/BoxSliderHorizontalComponent.md) — the sibling "drag to change a value" widget with the opposite implementation approach and the correct Ctrl-modifier behavior this file is missing.
+- [`../../Configs/Components/TextLabelDraggableConfig.md`](../../Configs/Components/TextLabelDraggableConfig.md) — the config this component styles from.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Content vs. style — keep config count low" — why the bound `juce::RangedAudioParameter&` is a constructor argument, never config data ("Live `juce` references... can never go in a value config").
+- [`docs/conventions.md`](../../../../../conventions.md) → "Modifier keys — consistent meaning across every control" — the project-wide Ctrl-for-finer-control convention this component doesn't yet implement (see Open questions).
 
 ## Role
 A vertical-drag text field bound to a `juce::RangedAudioParameter`, displaying its current value and letting the user drag up/down to change it — the field-level building block behind clusters like `TuningComponent`.

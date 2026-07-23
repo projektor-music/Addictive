@@ -26,12 +26,15 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
-> **▶ START HERE (2026-07-22).** **Chapter 1 is COMPLETE** (all checkboxes ticked). **The next session
-> starts on Chapter 2 — Human Documentation.** Nothing is uncommitted. Everything below this line is
-> accreted session history kept for the record — you do **not** need to read it to resume; go straight to
-> the **Chapter 2** section and work its first unchecked checkbox. (Chapters 3–6 remain untouched after
-> Chapter 2. Note: Chapter 2's paths still say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/`
-> rename is Chapter 5.1's job and hasn't happened, so Chapter 2 works against the current tree.)
+> **▶ START HERE (2026-07-23).** **Chapter 1 is COMPLETE.** **Chapter 2 — Human Documentation is UNDERWAY.**
+> Its first checkbox (the `src/Graphics/` verify) found that `src/Graphics/` is **not** complete and has been
+> expanded into sub-steps (a)–(d); **(a) is done, (b) is next** — write the four missing base-class docs
+> (`BaseComponent`, `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`, `BaseViewportComponent`),
+> which requires a grilling session. Nothing is uncommitted. Everything below this line is accreted session
+> history kept for the record — you do **not** need to read it to resume; go straight to the **Chapter 2**
+> section. (Chapters 3–6 remain untouched. Note: Chapter 2's paths still say
+> `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is Chapter 5.1's job and hasn't
+> happened, so Chapter 2 works against the current tree.)
 
 Expanded from a two-chapter skeleton into six chapters, then Chapter 6 was fully grounded: the developer
 reported six concrete UI bugs, and root causes were traced for all of them (parallel codebase exploration,
@@ -223,11 +226,32 @@ comments fixed (`NullTestRunner.h`, `BaseComponent.h`), and I16's `ApplicationPr
 longer needed). Full detail under the ticked graduate-check checkbox below. **All Chapter 1 checkboxes are
 now ticked.**
 
-**⏸ RESUME POINT (end of 2026-07-22 session).** Chapter 1 is done. **Chapter 2 (Human Documentation) is
-next** — close out `src/Graphics/`, then write `Core/`, `Generate/` (née `Generators/OvertoneGenerator/`),
-`Tests/`, and the root plugin files, per Chapter 2's own checkboxes. (Note Chapter 2's path references still
-say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is Chapter 5.1's job and hasn't
-happened yet, so Chapter 2 works against the current tree.)
+**CHAPTER 2 STARTED (2026-07-23, this session).** The first checkbox — "confirm `src/Graphics/` is still
+actually complete" — did its job: **it is not.** `_process.md`'s "complete as of 2026-07-04" line went stale
+within two days of being written, and the drift sat unnoticed for ~3 weeks. Four findings: (1) **four
+undocumented base classes** (`BaseComponent`, `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`,
+`BaseViewportComponent`, added `5d5141a`/`3aabe4f` on 2026-07-05/06) that are now the folder's architectural
+spine — all 13 components/units inherit from one; (2) **mirroring drift** — `efa8156` (2026-07-06) split
+`Components/` into `General`/`Interactive`/`InteractiveSlider`/`Viewport` while the docs stayed flat;
+(3) **22 broken `**Source**:` links**, fallout of (2), verified against the filesystem; (4) **8 of 11
+component docs predate their source's last change** (docs 07-04, source 07-10) and only 4 docs in the folder
+mention `BaseComponent` at all, so most still describe pre-migration standalone classes. The developer chose
+a **full catch-up now** and to **restore the mirror immediately** rather than deferring to Chapter 5.1 —
+Chapter 2's premise is that `src/Graphics/` is the finished reference model the `Core/`/`Generate/` docs get
+written against. The checkbox was expanded into sub-steps (a)–(d).
+
+**(a) DONE 2026-07-23** — 11 component docs `git mv`'d into their matching subfolders; every relative link
+re-resolved tree-wide via an old→new path map (moved docs changed depth by one level, so up-links,
+`_module.md` links, sibling cross-links, and the inbound links from `Configs/`/`Units/` all shifted); 24
+stale backticked relative-path **labels** synced to their corrected targets; `_process.md`'s template example
+path updated. Verified with a link-existence check over the whole `docs/human documentation/` tree: **188
+links checked, 0 genuinely broken** (the 2 remaining hits are `_process.md`'s illustrative template examples
+inside a code fence, incl. the literal `../path.md` placeholder — not real links).
+
+**⏸ RESUME POINT (2026-07-23).** **Next: Chapter 2 sub-step (b)** — the four base-class docs, which needs a
+grilling session (mine `5d5141a`/`3aabe4f` for the original migration intent first, then ask). Then (c) the
+stale-component-doc refresh, (d) `_process.md`. After that, the rest of Chapter 2: `Core/`, `Generate/`
+(née `Generators/OvertoneGenerator/`), `Tests/`, root plugin files.
 
 ---
 
@@ -1425,9 +1449,42 @@ reasoning gaps), with `git log -p` mined for original intent where it isn't obvi
 `src/Generators/OvertoneGenerator/` in particular has an unusually rich recent history to mine, given the
 pitch-modulation plan's five-bug, three-round debugging arc.
 
-- [ ] Confirm `src/Graphics/` is still actually complete (spot-check for any file added there since
-  2026-07-04 that doesn't have a mirrored doc yet & check for any recent implementation changes since the doc themselves were committed) before moving on — `_process.md`'s own status line
-  should be trusted but verified, not assumed.
+- [ ] **`src/Graphics/` catch-up pass** — the verify step ran 2026-07-23 and `src/Graphics/` is **NOT**
+  complete; `_process.md`'s "complete as of 2026-07-04" status line went stale within two days of being
+  written. Four drifts found, all traceable to commits `5d5141a`/`3aabe4f`/`efa8156` (2026-07-05/06) plus the
+  2026-07-10 component work. The developer chose (2026-07-23) a **full catch-up now**, and to **restore the
+  1:1 mirror immediately** rather than waiting for Chapter 5.1 — Chapter 2's whole premise is that
+  `src/Graphics/` is the finished reference model the `Core/`/`Generate/` docs get written against, so
+  leaving it half-stale would propagate into everything written after it. Sub-steps:
+  - [x] **(a) Re-mirror + link repair (mechanical, no prose).** — DONE 2026-07-23. `efa8156` reorganized
+    `src/Graphics/Components/` into `General/`, `Interactive/`, `InteractiveSlider/`, `Viewport/`, but the 11
+    component docs are still flat under `Components/`, violating `_process.md`'s 1:1 mirroring rule — which
+    also broke **22 `**Source**:` links** (verified against the filesystem, not eyeballed). `git mv` each
+    component doc into its matching subfolder, then re-resolve **every** relative link tree-wide: the moved
+    docs change depth by one level, so their up-links (`../../../../conventions.md`), their `_module.md`
+    link, and every sibling cross-link shift — as do the inbound links from `Configs/`, `Units/`, and
+    `Components/_module.md`. Update the display labels on `**Source**:` lines to the real new paths too, not
+    just the targets. Verify with a link-existence check over the whole `docs/human documentation/` tree
+    (0 broken) before committing. Note Chapter 5.1 will re-mirror some `Configs/` docs a second time when it
+    relocates section-specific configs — that's a separate, smaller set and is expected.
+  - [ ] **(b) Document the 4 missing base classes** — `BaseComponent`, `BaseInteractiveComponent`,
+    `BaseInteractiveSliderComponent`, `BaseViewportComponent` (`src/Graphics/Components/*.h/.cpp`, added
+    2026-07-05/06) have **no mirrored docs at all**, despite now being the architectural spine of the folder:
+    all 13 components/units inherit from one of them. Grilling session per `_process.md`, mining
+    `5d5141a`/`3aabe4f` for the original migration intent. Biggest single gap in the folder — do this before
+    the refreshes in (c), since those docs will link up to these.
+  - [ ] **(c) Refresh the stale component docs against the Base migration.** 8 of 11 component docs were last
+    touched 2026-07-04 while their source changed through 2026-07-10, and only 4 docs in the entire folder
+    mention `BaseComponent` at all — so most still describe pre-migration standalone classes in their
+    **Design reasoning** and **Reference** sections (members that moved up to a base, template-method hooks
+    now overridden rather than implemented). Per-file pass: re-read each against its current source, move
+    shared base reasoning up into the (b) docs / `_module.md` as a link rather than restating it, and correct
+    the Reference lists. Also re-check `Components/_module.md` — its "shared Components/ reasoning" framing
+    predates the base hierarchy entirely.
+  - [ ] **(d) Update `_process.md`** — replace the flat "complete as of 2026-07-04" line with something that
+    records what the folder now actually contains (base-class docs, the subfolder mirror), and add the
+    `Components/` subfolder ordering to the "Ordering of work" section. Consider noting that the link-existence
+    check is worth re-running after any source-folder move, since this drift was silent for ~3 weeks.
 - [ ] Document `src/Core/` (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/` — 9
   `.h`/`.cpp` pairs plus `Constants.h`/`ParameterConfigs.h`) — grilling session(s) per `_process.md`'s
   template, `_module.md` first per subsystem where one is warranted.

@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/TextLabelDraggableConfig.h`](../../../../../../src/Graphics/Configs/Components/TextLabelDraggableConfig.h).
-- [`../../Components/TextLabelDraggableComponent.md`](../../Components/TextLabelDraggableComponent.md) — the component this styles; the missing Ctrl-modifier support and hover-feedback gaps live there, not here.
+- [`../../Components/Interactive/TextLabelDraggableComponent.md`](../../Components/Interactive/TextLabelDraggableComponent.md) — the component this styles; the missing Ctrl-modifier support and hover-feedback gaps live there, not here.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](../../../../../conventions.md) → "Standardized behavioral config fields" — this config's missing font-size field is tracked under the same convention as `ButtonTextConfig`/`ButtonIconConfig`.
 

@@ -5,7 +5,7 @@
 - [`docs/conventions.md`](../../../../conventions.md) → "Config key & naming conventions" — the nine rules themselves, verbatim (mirrored again as a comment at the top of `ConfigKeys.h` and above the first `emplace()` in `ConfigFactory.cpp`). This file does not repeat the rules; it captures the reasoning behind them.
 - [`ConfigFactory.md`](ConfigFactory.md) — the class that consumes these keys.
 - [`_module.md`](_module.md) — the key/`ConfigFactory` architecture these keys are the vocabulary for.
-- [`../Components/HeaderComponent.md`](../Components/HeaderComponent.md) — the close/minimize `StateColorType` sharing example used throughout this file.
+- [`../Components/General/HeaderComponent.md`](../Components/General/HeaderComponent.md) — the close/minimize `StateColorType` sharing example used throughout this file.
 - [`docs/glossary.md`](../../../../glossary.md) — **Key**, **Co-located (owners)**, **Shared-concept prefix** terms.
 
 ## Role

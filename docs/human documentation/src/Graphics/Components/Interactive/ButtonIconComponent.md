@@ -1,12 +1,12 @@
 # ButtonIconComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/ButtonIconComponent.h`](../../../../../src/Graphics/Components/ButtonIconComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/ButtonIconComponent.cpp).
+- **Source**: [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](../../../../../../src/Graphics/Components/Interactive/ButtonIconComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/Interactive/ButtonIconComponent.cpp).
 - [`ButtonTextComponent.md`](ButtonTextComponent.md) — the sibling this mirrors field-for-field (`ButtonIconConfig` mirrors `ButtonTextConfig`); see that doc and `_module.md` for why the two stay separate files rather than sharing a base class.
-- [`_module.md`](_module.md) — shared open questions that apply here too: the hover-state/live-repaint gap (resolved 2026-07-04), and the hardcoded font-height gap.
-- [`HeaderComponent.md`](HeaderComponent.md) — the header's close/minimize buttons are planned to migrate from `ButtonTextComponent` to this component.
-- [`../Configs/Components/ButtonIconConfig.md`](../Configs/Components/ButtonIconConfig.md) — the config this component styles from.
-- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix for this component's icon glyph currently being a hardcoded literal at each construction site.
+- [`_module.md`](../_module.md) — shared open questions that apply here too: the hover-state/live-repaint gap (resolved 2026-07-04), and the hardcoded font-height gap.
+- [`HeaderComponent.md`](../General/HeaderComponent.md) — the header's close/minimize buttons are planned to migrate from `ButtonTextComponent` to this component.
+- [`../../Configs/Components/ButtonIconConfig.md`](../../Configs/Components/ButtonIconConfig.md) — the config this component styles from.
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](../../../../../overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix for this component's icon glyph currently being a hardcoded literal at each construction site.
 
 ## Role
 A clickable icon button with hover/pressed color states, styled by `ButtonIconConfig` and given its icon glyph as per-instance content — the icon counterpart to `ButtonTextComponent`.

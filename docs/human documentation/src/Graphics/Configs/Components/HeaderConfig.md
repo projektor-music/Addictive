@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/HeaderConfig.h`](../../../../../../src/Graphics/Configs/Components/HeaderConfig.h).
-- [`../../Components/HeaderComponent.md`](../../Components/HeaderComponent.md) — the component this styles; height-authority, floating-as-pushed-state, and the outlineMain/outlineAccent role split are covered there and in this file's own doc comment, not repeated here.
+- [`../../Components/General/HeaderComponent.md`](../../Components/General/HeaderComponent.md) — the component this styles; height-authority, floating-as-pushed-state, and the outlineMain/outlineAccent role split are covered there and in this file's own doc comment, not repeated here.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](../../../../../conventions.md) → "Standardized behavioral config fields" — the general convention this file's central finding motivated.
 - [`../../Components/_module.md`](../../Components/_module.md) — the hardcoded-font-height entry, now covering five widgets including this one.

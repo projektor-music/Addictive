@@ -1,12 +1,12 @@
 # ButtonTextComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/ButtonTextComponent.h`](../../../../../src/Graphics/Components/ButtonTextComponent.h) / [`.cpp`](../../../../../src/Graphics/Components/ButtonTextComponent.cpp).
-- [`_module.md`](_module.md) — two shared points that apply directly to this file: (1) why near-identical widgets like this one and `ButtonIconComponent` are kept as separate files rather than sharing a base class; (2) the hover-stateful-widgets/live-command-repaint gap this component used to have, resolved 2026-07-04.
-- [`HeaderComponent.md`](HeaderComponent.md) — the primary consumer today (close/minimize buttons); notes the plan to migrate those two specific uses to `ButtonIconComponent`.
+- **Source**: [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](../../../../../../src/Graphics/Components/Interactive/ButtonTextComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/Interactive/ButtonTextComponent.cpp).
+- [`_module.md`](../_module.md) — two shared points that apply directly to this file: (1) why near-identical widgets like this one and `ButtonIconComponent` are kept as separate files rather than sharing a base class; (2) the hover-stateful-widgets/live-command-repaint gap this component used to have, resolved 2026-07-04.
+- [`HeaderComponent.md`](../General/HeaderComponent.md) — the primary consumer today (close/minimize buttons); notes the plan to migrate those two specific uses to `ButtonIconComponent`.
 - [`ButtonIconComponent.md`](ButtonIconComponent.md) — the sibling this mirrors field-for-field.
-- [`../Configs/Components/ButtonTextConfig.md`](../Configs/Components/ButtonTextConfig.md) — the config this component styles from.
-- [`docs/conventions.md`](../../../../conventions.md) → "Content vs. style — keep config count low" — why `label` is a constructor argument rather than living on `ButtonTextConfig`.
+- [`../../Configs/Components/ButtonTextConfig.md`](../../Configs/Components/ButtonTextConfig.md) — the config this component styles from.
+- [`docs/conventions.md`](../../../../../conventions.md) → "Content vs. style — keep config count low" — why `label` is a constructor argument rather than living on `ButtonTextConfig`.
 
 ## Role
 A clickable text-label button with hover/pressed color states, styled by `ButtonTextConfig` and given its label as per-instance content.

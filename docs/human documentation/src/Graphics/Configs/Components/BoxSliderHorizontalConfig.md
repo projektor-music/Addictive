@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h`](../../../../../../src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h).
-- [`../../Components/BoxSliderHorizontalComponent.md`](../../Components/BoxSliderHorizontalComponent.md) — the component this styles; covers `modulatable`/`reverseValue` as confirmed groundwork, and the correct Ctrl-modifier implementation.
+- [`../../Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](../../Components/InteractiveSlider/BoxSliderHorizontalComponent.md) — the component this styles; covers `modulatable`/`reverseValue` as confirmed groundwork, and the correct Ctrl-modifier implementation.
 - [`BoxSliderVerticalConfig.md`](BoxSliderVerticalConfig.md) — the sibling config for the vertical variant; near-identical, see that file's own doc for what differs (the hardcoded 0..1 range lives on the component, not either config).
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 

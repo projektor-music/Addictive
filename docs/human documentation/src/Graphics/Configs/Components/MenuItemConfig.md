@@ -2,7 +2,7 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Configs/Components/MenuItemConfig.h`](../../../../../../src/Graphics/Configs/Components/MenuItemConfig.h).
-- [`../../Components/MenuItemComponent.md`](../../Components/MenuItemComponent.md) — the component this styles, including why `getIndex()` is unused groundwork.
+- [`../../Components/Interactive/MenuItemComponent.md`](../../Components/Interactive/MenuItemComponent.md) — the component this styles, including why `getIndex()` is unused groundwork.
 - [`MenuDropdownConfig.md`](MenuDropdownConfig.md) — shares `StateColorType` keys with this config via `PresetBrowserMenu_*`; that file's trigger has the font-size gap this one doesn't.
 - [`../_module.md`](../_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](../../../../../conventions.md) → "Standardized behavioral config fields" — this config is one of the two existing correct examples (`TextLabelStaticConfig` is the other).
