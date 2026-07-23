@@ -3,6 +3,8 @@
 ## Related docs
 - **Source**: [`src/Graphics/Components/General/TextLabelStaticComponent.h`](../../../../../../src/Graphics/Components/General/TextLabelStaticComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/General/TextLabelStaticComponent.cpp).
 - [`_module.md`](../_module.md) — this component is referenced there as the counter-example to the button family's hover-state/live-repaint gap.
+- [`../BaseComponent.md`](../BaseComponent.md) — the folder root it derives from (a plain `BaseComponent` descendant, in `General/`).
+- [`TextLabelDraggableComponent.md`](../Interactive/TextLabelDraggableComponent.md) — the interactive sibling it was split *out of* (see History).
 - [`../../Configs/Components/TextLabelStaticConfig.md`](../../Configs/Components/TextLabelStaticConfig.md) — the config this component styles from.
 - [`docs/conventions.md`](../../../../../conventions.md) → "Bool convention" and "Content vs. style — keep config count low" — `isItalic()`/`text` follow the established patterns.
 
@@ -12,6 +14,14 @@ A non-interactive text label — a field descriptor or similar static caption �
 ## Design reasoning
 
 **Resolves its `StateColorConfig` fresh inside `paint()`, unlike the button family — and this is generational, not a deliberate rule.** `paint()` calls `ConfigFactory::getInstance().getStateColorConfig(config.getTextKey())` directly every time it draws, rather than caching a resolved colour in a member field. This means it would correctly pick up a future live `config...= ...` + `repaint` command, unlike `ButtonTextComponent`/`ButtonIconComponent`/`MenuDropdownComponent`/`MenuItemComponent` (see `_module.md`). This wasn't a considered fix for that gap: `TextLabelStaticComponent` was written later in the project's history, once the config system had matured further, and — having no hover/select state to track at all, since it's non-interactive — there was simply nothing to cache. The "correct" behavior here is an accident of having no state transitions to store, not evidence of an intentional interactive-vs-static resolving rule.
+
+## History & evolution
+
+**Created as a new widget during the `TuningComponent` redesign (2026-07-01, `a7d2200`).** It did not exist before then. The original `TuningComponent` (2026-06-27) laid out five draggable labels; the redesign needed a "label that is only a label" for the field descriptors, so `TextLabelStaticComponent`/`TextLabelStaticConfig` were split out of the draggable label as a separate, read-only component. This split is a case of the single-functionality granularity principle (see [`_module.md`](../_module.md)): read-only display and interactive drag are a genuine *behavioral* difference, so they are two components, not one configurable one — exactly the `TextLabelStatic`/`TextLabelDraggable` example `conventions.md` cites for "shared widget shape vs. genuinely different behavior."
+
+**Its paint-fresh color resolution became the standard the interactive widgets were later brought up to.** Because it was written after the config system had matured and has no interaction state to cache, it resolved its `StateColorConfig` fresh in `paint()` from the start. When the four interactive widgets' stale-cache bug was fixed (2026-07-04, `9e5666e`), the fix explicitly brought them up to *this* component's existing pattern rather than inventing one (see [`../BaseInteractiveComponent.md`](../BaseInteractiveComponent.md)).
+
+**Gained `BaseComponent` ancestry in the 2026-07-05 consolidation**, as a plain `General/` descendant.
 
 ## Reference
 

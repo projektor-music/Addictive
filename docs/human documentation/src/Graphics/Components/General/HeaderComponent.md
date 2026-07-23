@@ -3,6 +3,7 @@
 ## Related docs
 - **Source**: [`src/Graphics/Components/General/HeaderComponent.h`](../../../../../../src/Graphics/Components/General/HeaderComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/General/HeaderComponent.cpp).
 - [`_module.md`](../_module.md) — the shared Components/ reasoning (self-resolving keys, near-identical-widgets-stay-separate) this file builds on.
+- [`../BaseComponent.md`](../BaseComponent.md) — the folder root `HeaderComponent` now derives from (a plain `BaseComponent` descendant, so it lives in `General/`).
 - [`PanelComponent.md`](PanelComponent.md) — the owning component; `floating`/`minimized` are `PanelComponent`'s state, pushed down here via `setFloating()`.
 - [`../../Configs/Components/HeaderConfig.md`](../../Configs/Components/HeaderConfig.md) — the config this component styles from.
 - [`docs/conventions.md`](../../../../../conventions.md) → "Config data vs. component state" and "Parent/child data flow" — the mechanical spec for the push-down pattern and why `PanelComponent` reads `HeaderConfig::getHeight()` to size its header strip.
@@ -17,6 +18,14 @@ Renders a panel's title bar and hosts its optional close/minimize buttons and pr
 **The floating vs. docked decorative-bar styles are a deliberate visual signal, not a performance shortcut.** `paint()` calls one of two very different renderers depending on `floating`: `drawHeaderBars` (a gradient fill, five lines with sine-varying opacity, and edge glow) for a docked header, or `drawHeaderBarsFloating` (a plain repeating dashed line, no gradient or glow) for a floating one. The simpler floating style is intentional — it's meant to visually read as "this window is now floating/detached," distinct from a docked panel's normal look, rather than being a cheaper render path chosen because a floating window repaints more often during dragging.
 
 **close/minimize are `ButtonTextComponent`s with hardcoded "X"/"-" glyphs — a known migration candidate, not a permanent choice.** This predates `ButtonIconComponent` (added in the icon-button system work). Now that icon buttons exist as a sibling widget family, close/minimize are expected to migrate to `ButtonIconComponent` once suitable icon assets exist for them — flagged below rather than changed now, since it's a cross-cutting asset/config change, not a doc-session-scoped fix.
+
+## History & evolution
+
+**Extracted from a monolithic `PanelComponent` in the first config session (2026-06-27, header-panel-config plan).** Before configs existed, `PanelComponent` was monolithic: it drew its own header, owned the close/minimize `ButtonComponent`s, and used its own `mouseUp` to work out which button had been hit. `PluginEditor` constructed 7 such panels inline with 15+ arguments each, where the five tab panels were identical *except for the header text*. Removing that duplication is what created `HeaderComponent`: the header was pulled into its own component, and the close/minimize hooks became `std::function<void()> onClose`/`onMinimize` callbacks — chosen deliberately to match the `ButtonComponent::onClick` pattern already in the codebase rather than inventing a listener interface. This is the same session, and the same duplication problem, that created the whole `Configs/` system (see [`../../Configs/_module.md`](../../Configs/_module.md)).
+
+**close/minimize have been `ButtonTextComponent`s ("X"/"-") from the start** — they predate `ButtonIconComponent` entirely. That's why they're the pre-icon-system leftover flagged for migration below; it was never a considered choice of text over icons, just chronology.
+
+**Gained `BaseComponent` ancestry in the 2026-07-05 consolidation.** Like every `Components/` widget, `HeaderComponent` became a `BaseComponent` descendant when the base hierarchy was introduced. It's a plain (non-interactive-family) descendant, so it sits in `General/`; its own paint-fresh color reads never needed the `BaseInteractiveComponent` treatment. The floating-vs-docked decorative-bar split (Design reasoning above) is a later addition tied to the panel `floating` system.
 
 ## Open questions / friction with Plugin-vision
 

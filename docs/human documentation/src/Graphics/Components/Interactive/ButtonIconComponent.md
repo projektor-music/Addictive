@@ -2,7 +2,8 @@
 
 ## Related docs
 - **Source**: [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](../../../../../../src/Graphics/Components/Interactive/ButtonIconComponent.h) / [`.cpp`](../../../../../../src/Graphics/Components/Interactive/ButtonIconComponent.cpp).
-- [`ButtonTextComponent.md`](ButtonTextComponent.md) — the sibling this mirrors field-for-field (`ButtonIconConfig` mirrors `ButtonTextConfig`); see that doc and `_module.md` for why the two stay separate files rather than sharing a base class.
+- [`../BaseInteractiveComponent.md`](../BaseInteractiveComponent.md) — the interactive-family base this derives from; `onClick`, the mouse handlers, `hovering`/`pressed`, `currentState()`, and `resolveColor()` all live there, not on this class.
+- [`ButtonTextComponent.md`](ButtonTextComponent.md) — the sibling this mirrors field-for-field (`ButtonIconConfig` mirrors `ButtonTextConfig`); see that doc and `_module.md` for why the two stay separate files even though their interaction logic is now shared via the base.
 - [`_module.md`](../_module.md) — shared open questions that apply here too: the hover-state/live-repaint gap (resolved 2026-07-04), and the hardcoded font-height gap.
 - [`HeaderComponent.md`](../General/HeaderComponent.md) — the header's close/minimize buttons are planned to migrate from `ButtonTextComponent` to this component.
 - [`../../Configs/Components/ButtonIconConfig.md`](../../Configs/Components/ButtonIconConfig.md) — the config this component styles from.
@@ -13,7 +14,7 @@ A clickable icon button with hover/pressed color states, styled by `ButtonIconCo
 
 ## Design reasoning
 
-**Deliberately duplicated with `ButtonTextComponent` rather than sharing a base class.** Same "what you see is what you edit" reasoning as its sibling — see `_module.md`.
+**Kept a separate file from `ButtonTextComponent`, even though they now share a base.** Both derive `BaseInteractiveComponent`, which owns the interaction/color plumbing once; only each widget's own `paint()` content (icon vs. text) and config/content fields stay separate — the "what you see is what you edit" reasoning (see `_module.md`) now applies to the drawing code, not the mouse-handling that was lifted into the base.
 
 **Icon is `juce::String`, not `std::string`, because it must hold a wide codepoint.** The icon is a single glyph from the `FontManager::Icon` (Phosphor) typeface's private-use-area codepoints (e.g. `juce::String::charToString((juce::juce_wchar) 0xE138)`) — not narrow text, so it needs `juce::String`'s wide-character support, unlike `ButtonTextComponent::label`, which is ordinary ASCII text and stays `std::string`.
 
@@ -27,20 +28,19 @@ A clickable icon button with hover/pressed color states, styled by `ButtonIconCo
 - **Shares the hardcoded-font-height gap described in `_module.md`.** `paint()` hardcodes `.withHeight(14.0f)` instead of reading it from `ButtonIconConfig`.
 - **Icon-glyph hardcoding should route through the future `IconManager` once it exists**, rather than staying a raw literal at each call site — see Design reasoning above.
 
+## History & evolution
+
+**Younger than its text sibling — created 2026-07-01, after the granularity split named it.** Unlike `ButtonTextComponent` (which dates to the old repo's first day as plain `Button`), `ButtonIconComponent` was added once buttons were split by role into text/icon variants under the single-functionality granularity principle (see `_module.md`). It was born into the matured config system, so it never carried the early cached-color bug its text sibling had to be fixed for.
+
+**Its interaction/color plumbing lives on the base from the start of the base's existence (2026-07-05).** When `BaseInteractiveComponent` was introduced, `ButtonIconComponent` was one of the four widgets whose identical mouse/color bookkeeping was lifted into it, so this class owns only its icon-drawing `paint()` and its `config`/`icon` fields. See [`../BaseInteractiveComponent.md`](../BaseInteractiveComponent.md).
+
 ## Reference
 
-Every member of `ButtonIconComponent`, one line each:
+`ButtonIconComponent`'s own members (interaction/color members are inherited from [`../BaseInteractiveComponent.md`](../BaseInteractiveComponent.md) — `onClick`, `mouseDown/Up/Enter/Exit`, `currentState()`, `resolveColor()`, `hovering`/`pressed` — and documented there, not restated here):
 
-- `ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon)` — resolves `ButtonIconConfig`; `icon` is per-instance content, not config data; sets pointing-hand cursor and click interception.
+- `ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon)` — resolves `ButtonIconConfig`; `icon` is per-instance content; sets pointing-hand cursor and click interception.
 - `~ButtonIconComponent() override` — empty; default member teardown.
-- `std::function<void()> onClick` — fired on mouse-up.
-- `void mouseDown(const juce::MouseEvent& event) override` — sets `pressed = true`, repaints.
-- `void mouseUp(const juce::MouseEvent& event) override` — clears `pressed`, fires `onClick`, repaints.
-- `void mouseEnter(const juce::MouseEvent& event) override` — sets `hovering = true`, repaints.
-- `void mouseExit(const juce::MouseEvent& event) override` — sets `hovering = false`, repaints.
-- `void paint(juce::Graphics&) override` — draws background/outline/icon via `resolveColor()` (fresh every call, no caching) with `.withHeight(14.0f)` hardcoded.
+- `void paint(juce::Graphics&) override` — draws background/outline/icon via the inherited `resolveColor()` (fresh every call, no caching) with `.withHeight(14.0f)` hardcoded.
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent.
 - `const ButtonIconConfig& config` *(private)* — resolved style data.
 - `juce::String icon` *(private)* — the glyph, per-instance content.
-- `bool hovering`, `pressed` *(private)* — interaction-state flags; `currentState()` derives the active `State` (`Base`/`Hover`/`Select`) from them.
-- `[[nodiscard]] juce::Colour resolveColor(ConfigKeys::StateColorType key) const` *(private)* — resolves a role's colour for `currentState()`, called fresh from `paint()` every call.

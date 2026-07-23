@@ -27,12 +27,17 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 ## Status
 
 > **▶ START HERE (2026-07-23).** **Chapter 1 is COMPLETE.** **Chapter 2 — Human Documentation is UNDERWAY.**
-> Its first checkbox (the `src/Graphics/` verify) found that `src/Graphics/` is **not** complete and has been
-> expanded into sub-steps (a)–(d); **(a) is done, (b) is next** — write the four missing base-class docs
-> (`BaseComponent`, `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`, `BaseViewportComponent`),
-> which requires a grilling session. Nothing is uncommitted. Everything below this line is accreted session
-> history kept for the record — you do **not** need to read it to resume; go straight to the **Chapter 2**
-> section. (Chapters 3–6 remain untouched. Note: Chapter 2's paths still say
+> **The `src/Graphics/` History write is DONE for the base classes + all 11 component docs: sub-steps (a),
+> (b), (c) and 2.1(a)/(b) are all ticked; the graduations and Known-issue filings are done.** **Next: (d)**
+> — update `_process.md` (replace its stale "complete as of 2026-07-04" line, add the `Components/` subfolder
+> ordering). After that, to finish the *whole* `src/Graphics/` history: write History sections into the
+> `Configs/` and `Units/` per-file docs (from the 2.1(a) Configs/Units findings) and give `Graphics/_module.md`
+> its own History (percentage→FlexBox + the `BaseUIComponent` ancestry) — flagged under (c) as the remaining
+> gap. Then `Core/`, `Generate/`, `Tests/`, root plugin files. **Commit state:** this session's work (the grill
+> transcript + all base/component History writes + graduations + Known-issues) is staged/ready to commit as
+> one pass per the developer's "hold until the whole Graphics history is done, not piecemeal" — see the RESUME
+> POINT. Everything below this line is accreted session history kept for the record — you do **not** need to
+> read it to resume. (Chapters 3–6 remain untouched. Note: Chapter 2's paths still say
 > `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is Chapter 5.1's job and hasn't
 > happened, so Chapter 2 works against the current tree.)
 
@@ -268,12 +273,99 @@ rather than one, `BaseViewportComponent`'s unplanned mid-chapter addition and th
 `General/`→`Viewport/` move, and why `StateColorConfig::getColor()` exists. Gap list for the grill recorded
 alongside — notably everything predating 2026-06-26, which git cannot reach.
 
-**⏸ RESUME POINT (2026-07-23).** **Next: finish 2.1(a)** — extend the reconstruction to the rest of
-`src/Graphics/` (`Configs/`, `Units/`) from the remaining archived plans (`2026-07-02_state-color-config-system`,
-`2026-07-04_state-color-config-refactor`, `2026-06-27_header-panel-config`) and this repo's git log, adding
-to the gap list. Then **2.1(b)** the grill (use `grill-with-docs` — streaming the Q&A into a doc live is the
-direct lesson of having lost the last one). Only then Chapter 2 (b) base-class docs, (c) refresh,
-(d) `_process.md`. After that: `Core/`, `Generate/`, `Tests/`, root plugin files.
+**2.1(a) COMPLETE for `src/Graphics/` (2026-07-23).** The `Configs/` and `Units/` reconstruction is now
+recorded alongside the `Components/` one (three sections under 2.1(a) below), sourced from the three archived
+plans named in the previous resume point plus `2026-07-06_resizes-implementation.md` §4.2 and this repo's git
+log. Recovered, among others: the **pre-config state** that motivated the whole system (7 panels constructed
+inline with 15+ args each, five identical but for header text) and the **rejected third shared-style layer**;
+**why config fields are private non-`const`** (a `std::map::insert_or_assign` copy-assignability constraint,
+not style); the **skin-reload model** that is the reason components hold `const XConfig&`; four abandoned
+implementations with their reasons — per-type factory enums → `ConfigKeys`, by-value child configs → child
+keys, the fixed base/hover/select triple → open `std::map<State,…>`, mouse-event colour caching → resolve in
+`paint()`; the **`Transparent` sentinel over `std::optional`** decision plus its deliberate
+`GraphicsImporter` exclusion; the **rejected "colour presence implies behavior"** idea; the **co-location
+rule** for sharing a `StateColorType` key (which closes one of the `Components/` pass's own gaps); and the
+`bool resizes` → per-axis `std::optional` reversal. Five new gaps added for the grill — notably the
+**`Components/` vs `Units/` criterion** (applied everywhere, stated nowhere) and a **second lost grilling
+input** (`hamburger.txt`, source of the 2026-07-02 session, absent from the tree and from every commit).
+
+**2.1(a) COMPLETE — including the two sources this chapter assumed were lost (2026-07-23).** On the
+developer's instruction both remaining sources were checked, and **both are intact**: the old GitHub repo
+`projektor-music/Addictive` is public and was cloned (30 commits, 2025-10-26 → 2026-05-01 — the whole
+pre-repo era, including an **Obsidian design vault** with the original architecture docs), and the video
+transcript is at `docs/extra/transcript youtube pXiQL78bBjk.txt`. The chapter's premise needs correcting:
+only the *grilling session* is unrecoverable, not the material it was built from. Recovered from them:
+the **abandoned `BaseUIComponent` custom-graphics-library design** with percentage-normalized layout and a
+16-primitive component taxonomy (the direct ancestor of today's `BaseComponent` + `layoutRow()` + absolute
+pixels, and the **origin of the 1300×700 reference resolution** — closing that gap); the skin/"Appearance
+object" goal being fixed since **day two** of the project; the **`LookAndFeel` slider design and the
+five-week bug that killed it**, written up first-person in the old vault, which is why sliders self-paint
+today; a **settled four-layer value-domain convention** (human-readable presets so range changes don't break
+them; normalized+sloped for drawing; 0..1 at the APVTS; a separate readout element) that is worth
+re-checking against current code; and the generator's **four implementations with their rejection reasons**
+(`std::sin` ≈10M calls/sec → CORDIC, only 400%→300% CPU → Fourier/IFFT, rejected for incomprehensibility +
+the windowing/block-boundary problem → the recurrence relation still in use). **One contradiction surfaced
+and was deliberately left unresolved:** the transcript says the FFT route was rejected *before* the
+recurrence one, but the old repo shows FFT (`daf07d8`) and IFFT (`f3a3369`) built *after* it, with
+`renderBlockIFFT()` still present at that repo's `HEAD`. Also noted, not explained: the old repo ends on a
+broken merge (unresolved conflict markers, `OvertoneEngine.cpp` deleted) two months before this repo began.
+
+**2.1(b) GRILL COMPLETE (2026-07-23).** 13-question live-streamed session captured in
+`docs/extra/2026-07-23_graphics-history-grill.md` — the whole 2.1(a) gap list cleared plus emergent
+per-widget evolution and two cross-cutting meta-principles (see the ticked (b) checkbox for the digest). The
+transcript is self-contained and is the input for writing the `History & evolution` sections.
+
+**⚠ `docs/extra/` IS VOLATILE (developer, 2026-07-23).** Treat everything under `docs/extra/` 
+as **transient scratch that may be deleted and kept out of any
+public repo.** So when writing the History sections, the recovered reasoning must be **inlined into the human
+docs so they stand alone** — do **not** leave a human doc pointing at `docs/extra/X` as its source of truth.
+Once the History sections exist, the `extra/` files (including the grill transcript itself) become deletable.
+Note: the video transcript and `SCRIPT.txt` were committed earlier today (`b675dfe`, `80b127a`) so they are
+already in this repo's history — purging them from a future *public* repo needs either a fresh release repo or
+a history rewrite, not just a working-tree delete; flagged for the developer to decide, not to action here.
+
+**✅ HISTORY WRITE DONE (2026-07-23, this session).** Chapter 2 (b)/(c) are complete: the four base-class docs
+and all 11 component docs now carry inlined **History & evolution** sections (sourced from
+`docs/extra/2026-07-23_graphics-history-grill.md` + the 2.1(a) findings, inlined so no human doc points at the
+volatile `docs/extra/` as its source of truth), with the interactive docs' Reference/Design corrected for the
+Base migration and `Components/_module.md` reconciled. **Graduations done:** `conventions.md` gained the
+granularity-principle rationale on naming rule 2 and the Ctrl-fine "need not be a parameter" nuance;
+`plugin-vision.md` §1 gained the **vision-first / go-&-fix-later / demo-is-the-checkpoint** development
+methodology and §4 gained the **control-shape-follows-data** input principle. **Known-issues filed** into this
+plan's Known-issues section: repeated open/close testing gap, preset-serialization drift vs. the 2025
+human-readable contract, and Cordic removal. Link-existence check: **265 links, 0 broken.** Per the developer's
+instruction this is **one commit** — the grill transcript + all History writes + graduations + Known-issues
+together, not piecemeal. The `docs/extra/` grill transcript + video transcript + `SCRIPT.txt` become deletable
+once this lands (their content is now inlined); purging them from a future *public* repo is a separate
+developer decision (they're already in this repo's history — see the volatility note above).
+
+**⏸ RESUME POINT (2026-07-23).** **Next: (d)** update `_process.md` (replace the stale "complete as of
+2026-07-04" line; add the `Components/` subfolder ordering; note the link-existence check is worth re-running
+after any source move). Then finish the *whole* `src/Graphics/` history — the `Configs/`/`Units/` per-file
+History sections (from the 2.1(a) Configs/Units findings) and `Graphics/_module.md`'s own History
+(percentage→FlexBox + `BaseUIComponent` ancestry) — before moving to `Core/` (where the manager
+split→consolidate reversal, ParameterConfigs/Constants centralization, and Cordic removal already have captured
+reasoning waiting), `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable from
+`https://github.com/projektor-music/Addictive.git`; the video transcript + script are committed in
+`docs/extra/`.
+
+<!-- Superseded resume note (kept for the record):
+**⏸ RESUME POINT (2026-07-23).** **Next: write the History sections into the human docs — Chapter 2 (b)/(c) —
+sourced from `docs/extra/2026-07-23_graphics-history-grill.md`** (read it first; it is the distilled record,
+the chat that produced it is disposable — but per the volatility note above, inline its content into the human
+docs rather than citing its path). Fold in, in the same pass: (b) the four base-class docs and (c) the
+refresh of the eight stale ones, each now with its History section already sourced; graduate the flagged
+items (`conventions.md`: Ctrl-fine interaction convention, the granularity-principle *rationale* on the
+existing naming rule; `plugin-vision.md`: control-shape-follows-data, and the go-&-fix-later/
+demo-is-the-checkpoint methodology); and file the Known-issue candidates into this plan (repeated open/close
+testing gap; preset-serialization drift; Cordic removal). **Commit the grill transcript + all the History
+writes together in one pass — the developer asked to hold everything until the whole `src/Graphics/` history
+is done, not piecemeal.** Then (d) `_process.md`. After that: `Core/` (where the manager split→consolidate
+reversal, ParameterConfigs/Constants centralization, and Cordic removal already have captured reasoning
+waiting), `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable from
+`https://github.com/projektor-music/Addictive.git`; the video transcript + script are committed in
+`docs/extra/`.
+-->
 
 ---
 
@@ -1489,20 +1581,29 @@ pitch-modulation plan's five-bug, three-round debugging arc.
     just the targets. Verify with a link-existence check over the whole `docs/human documentation/` tree
     (0 broken) before committing. Note Chapter 5.1 will re-mirror some `Configs/` docs a second time when it
     relocates section-specific configs — that's a separate, smaller set and is expected.
-  - [ ] **(b) Document the 4 missing base classes** — `BaseComponent`, `BaseInteractiveComponent`,
-    `BaseInteractiveSliderComponent`, `BaseViewportComponent` (`src/Graphics/Components/*.h/.cpp`, added
-    2026-07-05/06) have **no mirrored docs at all**, despite now being the architectural spine of the folder:
-    all 13 components/units inherit from one of them. Grilling session per `_process.md`, mining
-    `5d5141a`/`3aabe4f` for the original migration intent. Biggest single gap in the folder — do this before
-    the refreshes in (c), since those docs will link up to these.
-  - [ ] **(c) Refresh the stale component docs against the Base migration.** 8 of 11 component docs were last
-    touched 2026-07-04 while their source changed through 2026-07-10, and only 4 docs in the entire folder
-    mention `BaseComponent` at all — so most still describe pre-migration standalone classes in their
-    **Design reasoning** and **Reference** sections (members that moved up to a base, template-method hooks
-    now overridden rather than implemented). Per-file pass: re-read each against its current source, move
-    shared base reasoning up into the (b) docs / `_module.md` as a link rather than restating it, and correct
-    the Reference lists. Also re-check `Components/_module.md` — its "shared Components/ reasoning" framing
-    predates the base hierarchy entirely.
+  - [x] **(b) Document the 4 missing base classes** — DONE 2026-07-23. `BaseComponent.md`,
+    `BaseInteractiveComponent.md`, `BaseInteractiveSliderComponent.md`, `BaseViewportComponent.md` written
+    with all template sections incl. **History & evolution** (sourced from
+    `docs/extra/2026-07-23_graphics-history-grill.md` + 2.1(a) findings, inlined so the docs stand alone per
+    the `docs/extra/` volatility note). Cover: the composition→base reversal, the JUCE-diamond forcing three
+    sibling bases, `BaseComponent`'s need-identified-in-resizes-design origin, the local→global downscale
+    double-scale-bug fix, `BaseViewportComponent`'s mid-Chapter-3 addition, and the four-home slope-location
+    arc on the slider base.
+  - [x] **(c) Refresh the stale component docs against the Base migration.** DONE 2026-07-23. All 11 component
+    docs now carry a **History & evolution** section and a link up to their base; the interactive-family docs
+    (`ButtonText`/`ButtonIcon`/`MenuItem`/`MenuDropdown`/`TextLabelDraggable`) had their **Reference** and
+    **Design** sections corrected — the inherited mouse handlers / `hovering`/`pressed` / `onClick` /
+    `currentState()` / `resolveColor()` are now pointed at the base doc instead of listed as own members.
+    `TextLabelDraggableComponent` was the most stale (now inherits the base's `final` handlers and only
+    overrides `mouseDrag`/`mouseDoubleClick`, with new `dragging`/`dragSource` fields) and was fully
+    rewritten. `Components/_module.md` was updated: the inheritance-vs-composition open question is marked
+    **resolved**, the near-duplicate-widgets point reconciled against the base hierarchy, and the Reference
+    list now groups base classes + subfolder-mirrored widgets. Verified with the link-existence check
+    (**265 links, 0 broken**). *(Deferred to a later pass, flagged not silently skipped: `Graphics/_module.md`
+    itself predates the base hierarchy + the percentage→FlexBox/`BaseUIComponent` ancestry and still lacks a
+    History section — out of (b)/(c)'s named scope, but a real gap for finishing the whole `src/Graphics/`
+    history; likewise the `Configs/`/`Units/` per-file docs still need their History sections written from the
+    2.1(a) Configs/Units findings.)*
   - [ ] **(d) Update `_process.md`** — replace the flat "complete as of 2026-07-04" line with something that
     records what the folder now actually contains (base-class docs, the subfolder mirror), and add the
     `Components/` subfolder ordering to the "Ordering of work" section. Consider noting that the link-existence
@@ -1522,6 +1623,10 @@ Claude Code transcript for this project (57 sessions, back to 2026-06-27), and *
 removed. The session almost certainly ran outside this project directory (it covered the era before Claude
 Code and before this git repo, whose first commit is 2026-06-26 `d01275f`). So it has to be rebuilt.
 
+> **Corrected 2026-07-23 (during (a)):** the *session* is indeed gone, but the two sources it was built from
+> are **not** — the old GitHub repo is public and clonable, and the transcript is in `docs/extra/`. Read the
+> "pre-repo era" findings section below before treating anything here as unrecoverable.
+
 **Why this chapter matters most** (developer, 2026-07-23): implementation without its reasoning is close to
 meaningless — future planning becomes impossible, and drift between what the developer believes the plugin
 does and what it actually does becomes far more likely. Every decision should be captured **with the reason
@@ -1540,7 +1645,10 @@ flagging anything that looks later-reversed rather than acting on it.
 Split deliberately into reconstruct-then-grill, so the expensive human time is spent only on what genuinely
 can't be recovered mechanically:
 
-- [ ] **(a) Reconstruct as much of the timeline as possible without the developer.** Mine, in order: this
+- [x] **(a) Reconstruct as much of the timeline as possible without the developer.** *(Done 2026-07-23 —
+  four findings sections below: `Components/`, `Configs/`, `Units/`, and the pre-repo era. All four sources
+  named below were mined, including the old GitHub repo and the video transcript, which turned out to be
+  available after all.)* Mine, in order: this
   repo's `git log -p` / `git log --follow` (2026-06-26 onward — richest for `OvertoneEngine`, per the
   pitch-modulation plan's five-bug three-round arc); the **old GitHub repo** for the pre-CMake era; the
   archived plans in `docs_old/plans/` (**ask before reading** — `docs_old/` is off-limits without
@@ -1593,16 +1701,363 @@ for future expandability over what the plan judged locally simplest.
   video-transcript material. Nothing recovered; git cannot reach it.
 - Why the `Components/` vs `Units/` vs `Configs/` three-way split was chosen originally, and what was tried
   before it.
-- The pre-`ConfigFactory` styling approach — what preceded the key+factory pattern and why it was abandoned.
+- ~~The pre-`ConfigFactory` styling approach~~ — **recovered 2026-07-23, see the `Configs/` section below**
+  (the pre-config state is documented verbatim in the 2026-06-27 archived plan). What remains open is
+  narrower: whether alternatives to the singleton+map shape were weighed at the time.
 - Whether `PanelComponent`'s subclassing predated the plan by accident or by earlier deliberate choice.
-- The origin of the `StateColorConfig` co-location decision (a `2026-07-02` and a `2026-07-04` archived plan
-  both touch it — not yet read).
+- ~~The origin of the `StateColorConfig` co-location decision~~ — **recovered 2026-07-23** from the
+  2026-07-02 archived plan's own "Resolved during a later grilling session (2026-07-03)" note; see the
+  `Configs/` section below.
 
-- [ ] **(b) Grill the developer to fill the gaps** — driven by (a)'s gap list, so the questions are targeted
-  rather than re-covering ground already reconstructible. Expect this to carry **most** of the content,
-  especially anything predating the current repo. Use the `grilling` skill (or `grill-with-docs`, which
-  streams the Q&A into a doc live — **preferable here**, given that the whole point of this chapter is that a
-  previous grilling session's output was lost by not being written down as it happened).
+#### 2.1(a) reconstruction — findings (`src/Graphics/Configs/`, recovered 2026-07-23)
+
+Sources: the three archived plans named in the RESUME POINT —
+`docs_old/plans/2026-06-27_header-panel-config.md`, `2026-07-02_state-color-config-system.md`,
+`2026-07-04_state-color-config-refactor.md` (all read with the standing 2026-07-23 authorization) — plus
+`docs_old/plans/2026-07-06_resizes-implementation.md` §4.2 and this repo's `git log` (`a0bcf0e`, `a7d2200`,
+`717ba34`, `c8c4b46`, `9e5666e`, `638fec2`, `3bd0dec`). Everything below is **stated** in one of those
+sources; nothing is inferred.
+
+**The state before configs existed** (2026-06-27 plan, "Current State"). `PanelComponent` was monolithic —
+it drew its own header, owned the close/minimize `ButtonComponent`s, and used its own `mouseUp` to work out
+which button had been hit. `PluginEditor` constructed **7 `PanelComponent`s inline with 15+ arguments each**,
+where the five tab panels (generate/mix/effect/matrix/settings) were identical *except for the header text*.
+That duplication is the concrete problem the whole `Configs/` system was built to remove. Two decisions fell
+out of it in the same session: the header was extracted into its own `HeaderComponent` (with
+`std::function<void()> onClose/onMinimize` callbacks, chosen to match the `ButtonComponent::onClick` pattern
+already in the codebase rather than inventing a listener interface), and styling moved into typed config
+objects vended by a factory.
+
+**Rejected: a third shared-style config layer.** With five tab panels sharing one look, the obvious move was a
+third struct holding the shared style above `HeaderConfig`/`PanelConfig`. It was **considered and rejected**:
+`ConfigFactory` already removes the duplication by holding *one* `PanelConfig` instance that all five panels
+reference, so a shared-style struct "would just move the duplication one level up without removing it." This
+is the origin of the one-instance-per-key model the entire config system still rests on.
+
+**Why config fields are private, non-`const`, with getters — a C++ constraint, not a style preference.**
+`ConfigFactory` stores configs in `std::map` and writes them with `insert_or_assign`, which requires the value
+type to be copy-assignable; **any `const` member deletes the copy-assignment operator** and breaks the map.
+Non-`const` private fields keep the compiler-generated assignment while still hiding writes behind the class
+interface. (Two smaller rules from the same source: `[[nodiscard]]` on every getter, since a getter call whose
+result is discarded is always a mistake; and members named `floating`/`header`/`outline` rather than
+`isFloating`/`hasHeader`/`hasOutline` purely because C++ forbids a member and a method sharing a name.)
+
+**Why components hold `const XConfig&` rather than a copy — the skin-reload model.** Designed in the same
+2026-06-27 session: on a skin change, `ConfigFactory::initialize()` rebuilds every config in place, then the
+tree is repainted; because components read *through* their reference on every `paint()`, they pick up new
+values on the next frame with no per-component wiring and no invalidation protocol. The reference-holding
+convention exists to make that work.
+
+**Abandoned: `enum class Panel { Main, Tab, Modulator }` per config type.** The first `ConfigFactory` shape
+had one hand-written enum per config type living on the factory itself. Superseded by the key-based
+`ConfigKeys.h` system (`a7d2200`, 2026-07-01), which also extracted `ConfigKeys.h` as its own header
+**specifically to break the `Config` ↔ `ConfigFactory` include cycle** that keys otherwise create. Same
+commit: configs were merged into header-only value objects, which is why `ConfigFactory.cpp` is to this day
+the only `.cpp` under `Configs/`.
+
+**Abandoned: configs embedding child configs by value.** `PanelConfig` originally held a `HeaderConfig`
+*by value* (2026-06-27, Step 2). Replaced in `a7d2200` by configs holding child **keys** — the stated reason
+being that editing one shared config in place should restyle the whole tree, which by-value embedding
+defeats, since every owner carries its own copy.
+
+**Existence via transparency: a `Transparent` sentinel, not `std::optional`** (2026-07-02). `TODO.txt` asked
+for "null background = transparent, null outline = no outline (remove `hasOutline`)". Of the two mechanisms,
+an alpha-0 `ColorManager::Transparent` enum entry won over `std::optional` because **painting then never
+branches — alpha does the work**. Consequence: `PanelConfig`'s `bool outline` field and constructor parameter
+were deleted outright and `hasOutline()` became a computed getter (`outlineMain != Transparent`). Deliberate
+non-change in the same step: `Transparent` was **not** added to `GraphicsImporter`'s `stringToColourType` map,
+because that importer parses colours from 6 hex characters (RGB only, no alpha), so an imported
+`"Transparent"` would silently round-trip to fully-opaque black. It remains a fixed, non-importable sentinel
+until the skin format grows an alpha channel.
+
+**Rejected: tying component *behavior* to colour presence** (2026-07-02 grilling). The tempting reading of
+"no hover colour" is "not hoverable". It lost on a concrete argument: a config can independently omit a hover
+colour for its *background* but not its *outline*, and there is no sane way to resolve "is this clickable"
+from that without either erroring or arbitrarily anointing one field the master. Visual-fallback-only
+sidesteps the problem entirely — omitting a state colour changes only what `paint()` falls back to, never
+what the component listens for.
+
+**Why `StateColorConfig` covers *every* colour field, not just the four that duplicated.** Only
+`ButtonTextConfig`/`ButtonIconConfig`/`MenuItemConfig`/`MenuDropdownConfig` had the real 9-field
+background/outline/text × base/hover/clicked duplication. The system was extended to every
+`ColorManager::Type` field in the project anyway, and the stated reason is forward-looking: the intended
+live-tweak/export tool (`TODO.txt`'s "configurable constants") needs **individually named, addressable colour
+units**, which only a uniform key system provides.
+
+**The co-location rule for sharing a `StateColorType` key** (resolved in a 2026-07-03 grilling session,
+recorded in the 2026-07-02 plan — this closes the gap the `Components/` pass left open). A key names *one
+colour role for one owner*, not one component's whole palette. It may be shared across separate owning keys
+**only when those owners are permanently co-located by design** (same parent, fixed relationship, no scenario
+where they could diverge) — **never merely because their values happen to match today**. Two confirmed cases:
+`CloseButton`/`MinimizeButton` (always header-mounted) share `HeaderButton_*`; `PresetBrowserMenuItem` and
+`PresetBrowserMenuDropdown`'s trigger box (the dropdown owns and builds its rows) share
+`PresetBrowserMenu_*`. Crucially the sharing happens **only at the colour-role level** — the owning config
+keys stay separate, so font/sizing can still diverge later. A field unique to one merged owner keeps that
+owner's own name (`PresetBrowserMenuDropdown_ListBackground`). Naming: concatenate grouping owner + component
+family into one unbroken token, then exactly one underscore before the role (`HeaderButton_Background`, not
+`Header_Button_Background`). Explicitly still **out of scope**: a true cross-*unrelated*-component shared
+palette (one `InteractiveBackground` reused by arbitrary non-co-located components).
+
+**Abandoned: `StateColorConfig`'s fixed base/hover/select triple** (2026-07-04, `c8c4b46`). It was replaced by
+`base` + an open `std::map<State, ColorManager::Type>` because the fixed triple doesn't scale as more
+component types share the config, and the number of interaction states a role needs genuinely varies. The
+migration was proven safe first: all 61 `ConfigFactory` entries either set **all three** values or left
+**both** optional ones unset, so flattening the fallback chain (select→hover→base became any-unset→base) was
+a behavior no-op. Two things were explicitly kept out: **no compositing/priority system** (a component still
+requests exactly one active state; a combination that needs its own look becomes its own named `State` later),
+and **no keyboard-navigation input handling** (the capability to hold such a colour exists; nothing consumes
+it — the same posture as the then-unconsumed `resizable` flag). `std::map` over `std::unordered_map` for
+consistency with every other map in the codebase and because the key set is tiny.
+
+**Abandoned: caching resolved colours on mouse events** (2026-07-04, `9e5666e`). All four hover-stateful
+widgets re-resolved `StateColorConfig` → `ColorManager::Type` → `juce::Colour` in
+`mouseEnter/Exit/Down/Up` and cached the result in `current*` members, with `paint()` only reading the cache.
+The defect: a future live config/skin edit plus `repaint()` would redraw **stale** colours whenever the mouse
+wasn't currently over the widget — `paint()` never performed the lookup at all. Explicitly *not* a
+performance concern (mouse events are low-frequency; a map lookup per event is negligible). The successor —
+`pressed`/`hovering` flags plus a `resolveColor()` helper called fresh from `paint()` — was chosen because
+`TextLabelStaticComponent`, written later once the config system had matured, **already** resolved fresh in
+`paint()`; the fix brought the four older widgets up to that existing standard rather than inventing a
+pattern. The leftover question it raised — whether `resolveColor()` belongs on `StateColorConfig` itself —
+is what `StateColorConfig::getColor()` (`5d5141a`) later answered, tying this directly to the `Components/`
+finding above.
+
+**Abandoned: the whole-component `bool resizes` flag** (`3bd0dec`, 2026-07-10). The flag was added as
+unconsumed groundwork on every config back in `a0bcf0e` (2026-06-28) and lived for six weeks before anything
+read it. It was replaced by a per-axis `std::optional<int> fixedWidth/fixedHeight` pair because **a single
+bool cannot express "fixed width, flexible height"** — exactly what the tuning row needed; forcing it through
+the bool produced two visible symptoms (centering drift and starvation overflow). The successor shares one
+type (`std::optional<int>`) end-to-end between config field and component virtual **so that the illegal state
+"fixed but no size" is unrepresentable**, and `isResizable()` became non-virtual and derived, which let the
+compiler find every override that had to go. Deliberately *not* churned in the same pass: the bespoke size
+fields (`HeaderConfig::height`, `MenuItemConfig::rowHeight`) that are candidates for later unification onto
+`fixedHeight`.
+
+**Recorded as history, not as a rule:** the 2026-07-04 visual regression where all static text fields and
+text buttons rendered in one font was **not** caused by the refactor under way — `TabButton`,
+`PresetBrowserMenuItem` and `PresetBrowserMenuDropdown` had carried `FontManager::Small` instead of
+`FontManager::Main` as pre-existing bad data, confirmed via `git log -p` (`638fec2`).
+
+#### 2.1(a) reconstruction — findings (`src/Graphics/Units/`, recovered 2026-07-23)
+
+Sources: this repo's `git log` (`00dbac6`, `a7d2200`, `9e5666e`, `a21a62e`, `e1ec39f`, `e1f7a47`, `d21e90c`,
+`8c07679`, `3bd0dec`) plus `docs_old/plans/2026-07-04_state-color-config-refactor.md` Phase 3 and
+`2026-07-06_resizes-implementation.md`.
+
+**`TuningComponent`'s redesign** (`a7d2200`, 2026-07-01). The original (`00dbac6`, 2026-06-27) laid out five
+`DraggableTextLabel` children with proportional widths. The redesign introduced
+`TextLabelStaticComponent`/`TextLabelStaticConfig` **as a new widget specifically for field descriptors**,
+moved to a stacked layout, and converted to key-based construction (`ConfigKeys::TuningType`) — i.e. the unit
+was the first consumer to force a "label that is only a label" component out of the draggable one.
+
+**Deleted: `PresetBrowserComponent`'s `ParameterRegistry*`** (2026-07-04, `9e5666e`). It was stored and never
+read. Investigating *why* it existed found it was speculative groundwork for a **randomization system that
+had not been designed** — which is now `plugin-vision.md` §7's "Randomization (OPEN)". The decision, and its
+reasoning, generalizes: the project *does* tolerate groundwork ahead of its consumer (the `resizable` flag
+was exactly that), but here there was **no consuming logic anywhere and no near-term design**, so it was
+deleted with the explicit intent to re-add it once randomization is actually designed. A lesson landed
+alongside it: the plan asserted no call site passed a real registry pointer, and `PluginEditor.cpp` did —
+call-site claims from a planning session need re-verifying at implementation time.
+
+**`PresetBrowserConfig` had no `resizable` field at all** (2026-07-04, `9e5666e`) — an isolated omission
+against the then-current convention, not a systemic `Units/` gap (`TuningConfig`, the only other `Units/`
+config, already had it). It was fixed by mirroring `TuningConfig`'s exact shape — and then both were
+superseded six days later by the per-axis optionals above. Worth keeping as history precisely because it
+shows a convention being repaired and then replaced in the same week.
+
+**Fixed sizes migrated out of components and into configs** (`a21a62e`/`e1ec39f`, 2026-07-09).
+`TuningComponent::defaultWidth`/`defaultHeight` (200/60) were deleted and became `TuningConfig`
+`fixedWidth`/`fixedHeight`, authored as **absolute pixel constants against the 1300×700 reference
+resolution** per the resizes plan's design principle. `PresetBrowserConfig` gained `fixedHeight = 28` — the
+value `ScreenshotTestRunner` had previously been hardcoding per entry, and the nominal height of both real
+host rows — and `getWidth()` was renamed `getFixedWidth()` for uniformity with `TuningConfig`/`BaseComponent`.
+The direction of travel is the point: the component stops being the source of truth for its own size, the
+config becomes it, and the test harness reads the config instead of a duplicate constant.
+
+**Units migrated onto `BaseComponent` with no `BaseUnit` intermediate** (`e1f7a47`/`d21e90c`, 2026-07-09) —
+an explicit grilling decision, not an omission. Both units forward
+`isResizable()`/`getFixedWidth()`/`getFixedHeight()` to their config inline in the header (`PanelComponent`'s
+idiom) and call `applyFixedSizeFromConfig()` **at the end of the constructor, after all children exist**,
+because `setSize()` fires `resized()` immediately. Chapter 1 was verified visually inert end to end
+(24/24 screenshots at 0.00% diff).
+
+**Fixed-size support generalized rather than subclassed** (`8c07679`, 2026-07-09). When `TuningPanelComponent`
+became the first fixed-size panel, `PanelComponent` was given `getFixedWidth()`/`getFixedHeight()` overrides
+reading optional `PanelConfig` fields — a deliberate deviation from the plan's letter, so that **future fixed
+panels need only a config entry, no subclass override**. The same commit shows the `Transparent` sentinel
+paying off in practice: `TuningPanelComponent` is "invisible by palette", its `TuningPanel_*` roles pointing
+at `ColorManager::Transparent`, so no skin-JSON surface had to be touched to add an invisible wrapper.
+
+**Additional known gaps for the (b) grill** (from this `Configs/`/`Units/` pass — again, do **not** infer):
+- **Why `PresetBrowserComponent` and `TuningComponent` are `Units/` while everything else is `Components/`** —
+  the *criterion* separating the two is stated nowhere in any recovered source, only applied.
+- **Whether alternatives to the `ConfigFactory` singleton+map shape were weighed** in 2026-06-27, or whether
+  it was adopted directly because `ColorManager`/`FontManager` were already singletons.
+- **Where the 1300×700 reference resolution came from**, and why fixed sizes are authored against it as
+  absolute pixels rather than fractions.
+- **Whether skin-format alpha is still wanted** — `Transparent` was made non-importable *pending* an alpha
+  channel in `GraphicsImporter`; whether that's a real roadmap item or a permanent decision is unrecorded.
+- **A second lost grilling input:** the 2026-07-02 state-color plan names its source as `hamburger.txt`
+  (grilled via `/grill-me`). That file does not exist in the working tree and appears in no commit — so, like
+  the history session this whole chapter exists to rebuild, its raw material is gone. Anything the plan
+  didn't itself write down from that session is unrecoverable.
+
+#### 2.1(a) reconstruction — findings (**the pre-repo era**, recovered 2026-07-23)
+
+**The two sources this chapter assumed were lost are both intact.** The old GitHub repo
+(`projektor-music/Addictive`) is public and clonable — 30 commits, **2025-10-26 → 2026-05-01**, i.e. the
+entire eight months before this repo's first commit — and the video transcript is in
+`docs/extra/transcript youtube pXiQL78bBjk.txt`. Both were mined this session. Only the *grilling session*
+about them is unrecoverable; its raw material is not. Old-repo commits are cited below by their own hashes
+(they exist in no history here).
+
+**The interface came first, and the DSP was a consequence.** Per the transcript, the project began as
+interface work — "really focusing on what I wanted the interface to do… making sliders, buttons, and all kind
+of interface windows" — and the move into DSP only followed the realisation that sound required it. The old
+repo confirms the ordering exactly: `PanelComponent`/`ButtonComponent`/`ColourManager`/`FontManager` land
+day one (`9f210f0`, 2025-10-26); `OvertoneEngine` does not appear until a week later (`0b13e01`, 2025-11-02).
+
+**ABANDONED: `BaseUIComponent` and the "custom graphics library".** The original architecture — written up in
+the old repo's Obsidian vault (`Docs/Architecture/Graphics Library.md`, `BaseUIComponent.md`) — was a custom
+component library layered over JUCE, with **one root base class** (`BaseUIComponent`) that every widget
+extended, and **16 planned component types** (`Container`, `Window`, `Slider`, `Knob`, `Button`, `Switch`,
+`Label`, `Dot`, `Line`, `Square`, `Rectangle`, `Triangle`, `Circle`, `Ellipse`, `TabList`, `Tab`) — i.e. a
+primitive-shape taxonomy, not the function-first widget set that exists today. Its defining mechanic was
+**percentage-based layout**: each component stored position and size as fractions normalized to its parent
+and converted to pixels at `setBounds()` time, so moving or resizing a container moved its children — which
+required every child to know its parent's pixel size. Three separate things in the current codebase are the
+*successors* to this design, and none of them is percentage-based: `BaseComponent` + siblings (2026-07-05),
+`layoutRow()`'s FlexBox layout, and absolute pixel sizes authored against a reference resolution. **The 2025
+doc is also where 1300×700 comes from** — "The interface has ability to rescale but has a default resolution
+of 1300 x 700px" — which closes the gap the `Units/` pass opened about that number's origin. **Why the
+percentage model was dropped is *not* stated anywhere and must not be inferred** — it is now the single most
+valuable grill question in this chapter.
+
+**The skin system predates all of it.** The same 2025 doc describes an "Appearance object… think of this as a
+skin which can be modified by the user in real time," covering colours by role plus small style parameters
+(knob size, button rounding). `GraphicsImporter` (`ae72bbf`, 2025-10-27 — "crude implementation… for handling
+graphics settings with .json files") is that idea's first implementation, one day after the project started.
+Everything the `Configs/` history above describes — `ColorManager` roles, `StateColorConfig`,
+`ConfigFactory`'s rebuild-and-repaint model, the live-tweak/export tool that justified naming every colour —
+is a continuation of a goal that has been fixed since day two.
+
+**ABANDONED: `LookAndFeel`-based slider painting — and the bug that killed it.** The old repo has
+`BoxSliderLookAndFeel` and `SlopedBoxSliderLookAndFeel` (`58de49f`, 2025-11-09); this repo deleted both,
+along with the whole `LookAndFeels/` folder, in `a0bcf0e` — "sliders self-paint". The reasoning is written out
+in full in the old vault's `Docs/Issues/Harmonic slider scaling issue.md` (`87a7dfc`, 2025-11-26), a
+first-person post-mortem of a bug that took four commits across five weeks (`24c574c` "Attempt to fix
+slider" → `1012a20` "temporary fix" → `90e54d0` "fixed slider" → `17a4a4e` "attempted to fix slope"). The
+harmonic sliders' absolute↔relative *slope* morph was implemented **inside the LookAndFeel's
+`drawLinearSlider()`**, which made the visual mapping a property of the draw path; the result was that
+dragging snapped between discrete values (worse the higher the harmonic, because the sloped mapping magnifies
+the parameter's step size), and neither a finer `setRange` step nor a 10000× `setMouseDragSensitivity`
+fixed it. The developer's own conclusion in that doc — "maybe untying it is the only good option here and
+maybe implementing the scaling inside the processor part of this component instead of the editor" — is the
+decision the current self-painting, config-driven slider design implements.
+
+**A settled value-domain convention, written in 2025 and still in force.** The same document reasons out
+which representation each layer of the plugin uses, and why:
+- **Presets: human-readable**, for two stated reasons — scripting presets is more intuitive, and *a later
+  range change doesn't break existing presets*. Storing more than a normalized number is accepted because
+  the extra information is useful.
+- **Slider draw value: normalized, passed through the slope function** — the human-readable scale is
+  irrelevant when the only job is putting pixels on screen.
+- **Parameter/APVTS: 0..1**, because that is the DSP convention for volume and the DAW-automation standard.
+- **Human-readable display: a dedicated readout element**, explicitly *not* the sliders.
+
+  …which fixes the four conversion directions the codebase still owes: de-slope slider→APVTS, slope
+  APVTS→slider, human-readable↔normalized on both preset directions, and normalized→human-readable for
+  display. **Worth checking against today's `PresetSerializer` and `conventions.md` during (b)** — the preset
+  half looks honoured (human-readable JSON fixtures exist), the slope half is worth confirming rather than
+  assuming.
+
+**The generator's four implementations, in order — and a conflict with the video's account.** The transcript
+narrates: `std::sin` per sample (rejected on cost — ~220 harmonics × 44.1 kHz ≈ **10 million calls/second**
+for one 100 Hz note) → **CORDIC** (rejected: it worked and was faster, but only took ~400% CPU to ~300%) →
+**Fourier/IFFT considered and rejected** on two grounds, (a) the maths was beyond the developer's own
+comprehension and he was unwilling to build the core generator on something he couldn't reason about, and
+(b) **windowing** — the optimal block size depends on the frequency being generated, and there is no clean
+way to carry a partial window across a `processBlock()` boundary → **recurrence relation** (angular frequency
+from `2π·f·harmonic/sampleRate`; one `cos()` and two `sin()` per harmonic **at note-on only**, every later
+sample derived from the previous two via the recurrence coefficients). That last one is what
+`OvertoneEngine` still uses today (the `reccuranceCoefficients` typo `cb3710c` fixed is its fingerprint).
+**But the old repo's commit order disagrees:** CORDIC (`8c99041`, 2025-12-21; completed `5c1d917`, 12-27) →
+recursive sine (`d726e8c`, 2025-12-29) → **`daf07d8` "rudimentary FFT implementation"** (2026-01-09) →
+**`f3a3369` "implemented semi functional IFFT based option"** (2026-01-21). So the FFT/IFFT route was
+*actually built*, and built **after** the recurrence version, not rejected before it — at `HEAD`,
+`OvertoneEngine.h` still carries `juce::dsp::FFT fft`, `fftBuffer`, `fftSize` and `renderBlockIFFT()`
+alongside the CORDIC include. **Do not reconcile this by inference** — a grill question below.
+
+**How the old repo ended.** Its final commits (2026-05-01) are six merge/revert commits, and `HEAD` is left
+**broken**: `OvertoneEngine.h` contains unresolved conflict markers (`>>>>>>> parent of 5c1d917`) and
+`OvertoneEngine.cpp` was deleted by the last merge.
+
+> **RESOLVED by the developer 2026-07-23** (recorded before the (b) grill, since a prompt carrying reasoning
+> is a documentation event). Both the FFT/IFFT contradiction above and this broken ending are artifacts of
+> **data loss, not a design reversal.** All four implementations were written in **December**, on the
+> developer's laptop while away from his desktop. The transcript's order (`std::sin` → CORDIC → Fourier/IFFT
+> → recurrence) is the **true design order**, and the recurrence relation was the **preferred, final** one.
+> Moving the project between laptop and desktop **lost the recurrence implementation and left the FFT version
+> incomplete** — which is exactly why the old repo's surviving commits *end* on the FFT/IFFT experiments
+> (`daf07d8`/`f3a3369`) and why `OvertoneEngine.h` still carries `renderBlockIFFT()`: the repo preserves the
+> *incomplete* branch, not the *preferred* one. The recurrence code was later **restored from old ChatGPT
+> chats** (only individual functions had survived, not a full git history), ported into the video script — it
+> is **`CODE 5` in `docs/extra/SCRIPT.txt`**, the `noteOn`/`readSample` recurrence pair, alongside `CODE 4`
+> (the CORDIC implementation) — and only reimplemented cleanly once this CMake repo began. So git disagreeing
+> with the video is expected: **git recorded the wreckage, the video narrates the intent.**
+>
+> **Timeline that ties it together:** December (laptop, at his parents') — all four written. Laptop→desktop
+> move — recurrence lost, FFT incomplete. A planned "quick" status video slipped several months; only while
+> making it did the missing code surface, prompting the ChatGPT-chat restoration. Filmed early April, edited
+> slowly, **posted 2026-06-30** — which is when development resumed and the **Projucer→CMake move** happened
+> (`d01275f`, this repo's first commit and Claude's first task here). From that point the history is clean.
+>
+> **Still a marked gap (developer unsure):** the old repo's final commits are dated **2026-05-01**, but the
+> developer believes the actual data-loss incident was **end-Dec/early-Jan** and cannot account for the May
+> date. So the broken-merge *state* is explained (it is the lost branch's wreckage) but its *date* is not —
+> left flagged, not reconciled by inference.
+
+**Also recovered, smaller:** `ParameterRegistry` began as a "registry wrapper for parameters" (`a423a14`,
+2025-11-29) added in the same commit as the slope-conversion rework — i.e. it exists *because* of the
+conversion-layering problem above, not as generic infrastructure. `HorizontalViewport` and the harmonic-series
+editor arrive together (`58de49f`, 2025-11-09), and the editor had **no file of its own** — it lived inside
+`OvertoneComponent` until this repo split out `HarmonicEditor`. `ScopedTimer` (`d726e8c`) shows the
+recurrence work was measured, not guessed. The generator was scoped at **64 harmonics with 512 as the
+target**, chosen because Harmor uses 512 ("Image Line knows what they're doing").
+
+**Revised gap list after this pass** — still do **not** fill by inference:
+- **Why percentage-normalized layout was abandoned** for FlexBox + absolute pixels against 1300×700. The
+  single biggest unknown; the 2025 design is fully documented, its replacement is fully documented, the
+  transition between them is not.
+- **Why the 16-primitive component taxonomy was dropped** for today's much smaller function-first widget set
+  (and whether `Knob`, `Switch`, `Dot`/`Line`/shape primitives are still roadmap or abandoned outright).
+- ~~**The FFT/IFFT contradiction**~~ — **resolved 2026-07-23** (data loss, not a reversal; see the boxed note
+  above). Residual sub-question only: does any of `f3a3369`'s incomplete FFT code deserve recovering, or is
+  the recurrence relation settled for good?
+- ~~**Why the fresh repo**~~ — **largely resolved 2026-07-23**: development resumed at the 2026-06-30 video
+  release with the Projucer→CMake move. Residual: why a *new* repo rather than continuing the old one, and
+  the unexplained 2026-05-01 date on the old repo's final (broken) commits.
+- **Whether the slope↔normalized conversion contract** from the 2025 issue doc was ever fully implemented, or
+  only its preset half.
+- Still open from the earlier passes: the `Components/`/`Units/`/`Configs/` split criterion; whether
+  `PanelComponent`'s subclassing was deliberate; whether `ConfigFactory`'s singleton+map shape was weighed
+  against alternatives; whether skin-format alpha is still wanted.
+- **`hamburger.txt`** (source of the 2026-07-02 state-color grill) remains genuinely missing — not in this
+  tree, not in the old repo.
+
+- [x] **(b) Grill the developer to fill the gaps** — *Done 2026-07-23.* Streamed live into
+  **`docs/extra/2026-07-23_graphics-history-grill.md`** (13 questions, 4 checkpoints). Cleared the whole (a)
+  gap list plus emergent per-widget evolution. Headline recoveries: percentages abandoned as a
+  **maintainability/recompile-churn** refactor (not the layout mechanic per se); the **single-functionality
+  granularity principle** unifying every `Button`→`ButtonText`/`ButtonIcon` and `X`→`XHorizontal`/`XVertical`
+  split; the config system's **reactive→proactive** origin and its **"deserves it" = developer-live-tweak-
+  benefit-first** filter; the **slope feature's four-home location arc** (parent class → slider `LookAndFeel`
+  → slider function → `HarmonicEditor`); and two cross-cutting meta-principles — **go-&-fix-later /
+  demo-is-the-checkpoint** and **developer-reasoned vs AI-delegated confidence**. Also captured (Core-bound,
+  for later passes): the manager **split→consolidate** reversal, **Cordic removal**, and the
+  **preset-serialization drift** from the 2025 human-readable contract. The transcript is the self-contained
+  input for the History write-up below; **it and the human-doc History sections are committed together when
+  the whole `src/Graphics/` history is written, per the developer — not piecemeal.**
 - [ ] Document `src/Core/` (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/` — 9
   `.h`/`.cpp` pairs plus `Constants.h`/`ParameterConfigs.h`) — grilling session(s) per `_process.md`'s
   template, `_module.md` first per subsystem where one is warranted.
@@ -2204,5 +2659,11 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 - **`plugin-vision.md` reasoning-grill — progress (2026-07-18 session).** A top-to-bottom grilling pass is enriching the vision doc with the *why* behind each decision (tracked by the ✅/◑/⬜ markers in the doc's new Index). **Done this session (now ✅):** §1 Core Identity, §3 Signal Chain, §5 Oscillator Types, §6 Modulation, §7 Voice Model, §11 Preset System, §12 Serialization, §13 Skin/Config, §14 Command System, §15 Null Testing, §16 Parameter Pre-allocation (plus §8/§9/§17 already ✅ from prior grills). **Still ⬜ for a future session:** §10 Accessibility, §18 Oversampling, §19 Technical Constraints (fold in the flagged *"simple + honest limitation over a clever system"* pragmatism principle here), §20 Development Priority Stack, §22 Backlog & Staging, §23 Open Questions; then **§4 Interface Layout deliberately last** (a synthesis chapter capturing global UI patterns from the other chapters), and **§2 Roadmap at the very end** (summary of everything). Cadence in use: grill one chapter → write it in → mark ✅; foundational/dependency order, not chapter-number order.
 
 - **Secondary doc-maintenance pass wanted (conventions.md / glossary.md / lessons.md).** Beyond the stale-`§`-ref reconciliation above, do a broader pass over these three for any updates surfaced by the grill — new conventions/terms/lessons that the reasoning pass established (e.g. the generalized state-preservation padlock from §5, "format follows the consumer" from §12, the three-tier modular preset hierarchy from §11, "adopt the industry-standard common language" and "user testing is the ultimate arbiter" from §1).
+
+- **Testing gap — repeated open/close of the same "thing" is untested (from the 2026-07-23 Graphics history grill, Q13).** Repeatedly opening and closing the *same* UI thing — where "thing" ranges from a component *type* down to something as granular as "the 3rd `OvertoneGenerator` in a row with no other generators in between" — has no test coverage today. The developer worries some earlier-implemented functionality "is not up to par," which is part of why the retroactive design/documentation pass is valuable. Feed this into a future test case (screenshot and/or unit) once the testing system can drive repeated construct/destruct cycles. Related concrete symptom already in the record: `PanelComponent`'s `updateChildVisibility` one-way-hide bug (fixed 2026-07-10) was exactly a repeated-state-transition defect.
+
+- **Preset serialization drifted from the 2025 human-readable-domain-value contract (from the Graphics history grill, Q7).** The 2025 design (old-repo issue doc) specified storing *human-readable domain values* in presets so a later parameter-range change wouldn't break existing presets. Current `PresetSerializer` instead saves the **raw normalized APVTS** ValueTree/XML (its "readable" flavor is git-diffable *test fixtures*, not human-readable domain values) — a deliberate pragmatic simplification made during null-testing work to use the standard JUCE import path. Consequence: presets today **would break on a parameter range change**, the exact failure the 2025 reasoning set out to prevent. Left open, not a bug to fix blindly: whether to switch back is "something the demo should answer," and a live pressure keeps it open — cross-plugin preset compatibility between the separable plugins (§17 SEP) may push toward a more portable (possibly human-readable) representation. **Core / plugin-vision territory (§12), flagged for that pass.**
+
+- **Cordic removal (from the Graphics history grill; Core/Util topic).** `src/Core/Util/Cordic.*` is **dead code** — referenced only by its own `CordicTests.cpp`, unused by the audio path (the recurrence relation superseded it; see the generator arc in 2.1(a)), and carrying a **known unfixed `Cordic::cos()` sign bug** that survives precisely because nothing consumes it. The developer intends to remove it for the demo release / open-source cut — deleting the last trace of the abandoned intermediate generator implementation. Do it in the `Core/` documentation/cleanup pass (Chapter 4/5), not here; capturing the *reason* Cordic existed (the ~10M-`std::sin`-calls/sec → CORDIC → Fourier/IFFT → recurrence-relation arc) into the `Core/Generate` History docs should happen *before* the code is deleted, since deletion removes the last in-repo evidence of that step.
 
 - **Reflect the evolved working cycle in `CLAUDE.md` (not yet done — capture provided here).** Recent workflow has shifted toward **more automated design**: plans implemented by the agent after adequate discussion + grilling beforehand; **grilling top-level design downward** to establish a shared plugin vision that implementation plans are based on; and a future **detailed roadmap with dates & estimates**, tracked automatically by the AI system. The intended cycle: **1.** find a plan to implement based on the roadmap; **2.** gather project knowledge; **3.** discuss with the programmer; **4.** grill until a final, checkpoint-based plan is established; **5.** execute; **6.** review the plan once finished; **7.** fix directly-fixable bugs/issues, and turn deferred items into the next plan or record them in a longer-term document; **8.** update documentation — code docs, human-readable docs & overviews, conventions, plugin-vision, lessons, glossary, and the future roadmap (progress tracked in a single, human-readable file). The workflow will keep evolving — user testing, GitHub issues, and other things open-sourcing enables.
