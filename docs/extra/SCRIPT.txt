@@ -1,0 +1,464 @@
+Title:
+	- How a single saw wave almost killed my CPU
+Interests:
+	- Audio plugin development
+	- Coding
+	- Signal processing
+	- The applications of code in music production
+	- 
+Hook:
+	-
+Thumbnail Descriptions:
+	- A single saw wave icon, starting top left, going down, the diagonally to top right and down again, single line in red on black background, no other theming. red text catch
+	- Background of code and my plugin, text on top: "How to fry your CPU with audio"
+	- 
+===============================
+
+BULLET POINT SCRIPS
+
+===============================
+
+- Intro
+	- WARNING: This video may contain hints of C++ code, proceed with caution
+
+	- Hello everyone today I finally get to share one of the many cool things I have been working on ever since I decided to quit youtube full time. 
+	- I've always been into the technical side of music production, making complex patches, spending a lot of time studying certain synths (show image video serum 2) and of course making music of the highest production standards (joke with self patting)
+	- One thing I have never been able to do though is have full control, and it turns out they don't give you full control for a pretty good reason. 
+
+	(Show Projucer): This is JUCE, a massive framweork used to program audio related applications, including plugins, and I am going to use it to build the synth of my dreams, if I ever get there. 
+	you see, it turns out that making even the most basic sounds is extremely difficult!
+
+	- I started very enthusiastically mainly focusing on just getting a basic interface ready, I was extremely enthusiastic about getting a few custom sliders displaying on the window & making some basic interface components, but then the realization started to set in. I'd have to code DSP... IN C++!!! (show mad C++ code + video about why c++ sucks, edited on: https://www.youtube.com/watch?v=GXFSK0ogeg4&list=RDGXFSK0ogeg4&start_radio=1)
+
+- So this is gonna be the fun part of the video, we're gonna talk about how to generate sounds. Let's start with the easiest, a sine wave. Well, C++ comes with a math library, which includes a sin function, so let's just use that:
+	- we will write a bit of code first to handle note input, you don't have to worry about that & then we will create a generateBlock function. 
+	- have you ever wondered what the buffer size does in your ableton settings, and why it has such a massive impact on performance? Well, when a plugin processes audio it cannot process everything at once, Imagine you have a 3 minute project and a plugin would need to process the whole 3 minutes before you are able to play, anytime you would press the space bar (CPU explotion)
+		- OK then, maybe start processing before the user hits play, that can work right? well, what if the user wants to play guitar live on their production, or really if they want to record anything? how would you process the sounds that the user still has to record? 
+		- (Showing CODE 1) the real way plugins do this is actually pretty simple, instead of considering the whole project full of sounds, let's break it up into smaller parts & process each part in sequence. If we make the blocks fast enough, it will almost look like the processing is happening in real time to the user. This is why smaller buffer sizes are generally reccomended for recording live instruments, because they result in lower latency. Similarly bigger buffer sizes means the CPU needs less time chopping up your audio and therefor has more time to actually process it, hence better performance in plugin heavy projects (the more you know meme)
+
+
+		- So for us what that means is that in our code we will get a part of the signal to process anytime the processBlock is called, and together with that part of the signal, we will also obtain the size of the buffer in samples. This is useful because for various technical reasons beyond the scope of this video, and my understanding, the block size you obtain in this processBlock function might not actually match the buffer size. 
+	- anyway, our goal therefor will be to fill up this buffer with values such that when they are played back, we obtain a sine wave.
+
+
+		- so essentially we want to read the value of the sine function, taken from some value, which represents the current position of the sine wave within the cycle, let's call this the phase, because that's what it's called. 
+
+
+		- we will read the sine value of this phase, then advance the phase by some increment such that the next call to the sine function outputs the needed value for the next sample. 
+			(SHOW CODE 2)
+
+
+			- This is the code for doing just that, notice in the advancePhase that we create an increment based on both the sample rate of the signal to generate, and the desired frequency of the note. The relation between these 2 variables & the phase increment needed to generate a sine wave is actually quite beautiful (show expression), but you may already see a problem, we increment the phase continuously, but sine waves are periodic, so really we should restrict our phase to between 0 and 2 pi, which we do here. 
+
+
+			- then when actually generating the note all we have to do is continuously obtain the phase value and plop it into our sine function, multiply this by the volume you want your output to have, normalized between -1 and 1, and you get a sine wave! How cool is that! we actually made a single sine wave completely from scratch (society if music was just sine waves meme). The rest of the code here is mainly note handling, just making sure that for each note we trigger, we get a unique sine wave + some code to disable the generation of sine waves above niquist, because that would result in sound being generated that we cannot hear, let's not waste any CPU cycles on that! we're gonna need them (sometimes foreshadowing is relatively obvious)
+
+
+				- one thing that is really interesting is that our sine wave is sounding pure, you might think we would have issues with the sine wave not fitting in the blocks we are processing, but actually because we use this phase advance system, anytime a new block is in need of processing but a not is already playing, the phase increment just picks up where it left off at the end of the last block, smoothly continuing our sine wave (keep this in mind, I'll get back to this later)
+
+
+	- So this is where I got my hopes up, I wanted to work on an additive engine first as I have some very cool plans for when I get the basic generator working. As you may know, we do live in that society from that meme I just showed, most sounds can actually be made out of sine waves, if you have enough of them. I decided to go with a wopping 256, because Harmor uses that amount too, and Image-Line seems to know their shit. 
+
+	- It's actually pretty easy just stacking sine waves on top of each other, we just loop through each harmonic and generate a sine wave for each. (Show CODE 3)
+		- notice that we use a different phase and volume value for each of them such that each sine wave acts as a fully independant signal until we sum them together. This will allow us to set individual volumes for each of our harmonics, and really since we already base this system on phase increment, we can also give the user the ability to set the starting phase of each of these harmonics and boom, we have an additive synth engine. But... (cinematic of playing a single note raising the CPU to 400% usage)
+
+	- as you can see we have a problem. Luckily i heard somewhere (show video from earlier) that the standard sine function in c++ is terrible, together with the rest of it, and really this function should not be used in this way, let's do some quick calculations. Assume we have a sample rate of 44.1 Khz, let's say we trigger a note at 100Hz exactly, to make the calculations easier, that means the first harmonic plays at 100 hz, the second at 200, the 3rd at 300 and so on up until niquist, because of our check any harmonic above that won't need to call the sin function. Still that leaves us with 220 harmonics to generate before we get to niquist, each harmonic calls the sin function 44100 times per second, that's almost 10 million calls per second!!!
+
+	- So you can imagine that if we were to find a more optimal way to calculate the sin of a given angle. Introducing the CORDIC algorithm!!! (showing WIKIPEDIA): CORDIC, short for coordinate rotation digital computer, is a simple and efficient algorithm to calculate trigonometric functions, hyperbolic functions, square roots, multiplications, divisions, exponentials, and logarithms with arbitrary base, typically converging with one digit (or bit) per iteration..... well, yup. 
+		- I didn't understand this, and honestly I still don't fully get how it works, but the basic concept is that instead of doing one massive calculation to get the exact sine value of an angle, we will use a few much lighter calculations to approximate step-by-step the a value close enough that the error will be neglidable. 
+			- (showing CODE 4) This is the code that I used for my implementation of this algorithm, I have no idea if this is the best way of doing it, probably not, but I was getting some sine waves from it. You might think that all this stuff seems like a lot more calculations than just a single sine function, but keep in mind that not every calculation is equally fast for a CPU. Actually CPU's are generally optimized for addition, subtraction & multiplication, with division also being decently quick, but not as quick as the other 3, but still orders of magnitude faster than a standard library sin call. 
+		- After having implemented this algorithm I can tell you, it didn't work. It was slightly faster, but not enough to even go below 300% CPU usage. Keep in mind at the time I wrote this I was working of my laptop, which is less powerful, but I'd still like to run this plugin on there too. If serum 2 can run, so should this single saw wave generator. 
+
+	- It was clear to me we needed a new approach, which is when it hit me: why calculate each sine wave separately if we can do the calculations all in one go? 
+		- This is where we will dive into the absurd world of the fourier transform. Essentially the fourier transform allows you, with a single calculation, to take a signal from the frequency domain to the time domain. (show with EQ and waveform). But why did I not start here in the first place? Well, it's not perfect, the calculation is scary to me, I don't understand the math behind it one bit and there are some real constraints on this method. For example, this approach requires a step of windowing, which just means taking a certain block of the signal and processing that in one go. And would you believe it, this window size needs to be specifically chosen for the note you wish to generate. Here we bump into the issue we avoided before where the block we want to process is different in size than the one we get from the processBlock call. And there is no real clean way that I know of of carrying over whatever part of the fourier transform window still left from one block to the next, again, it's not like I can take the fourier transform of whatever part of the window is left to finish the block (requires annimation to explain)
+
+	- Really the fourier transform approach is not gonna work, and really it's not what I need. I don't want to create a spectral synthesis engine, I want an additive one, and if other people are able to implement it, so should I. So let's get back to the drawing board one final time. 
+		- what we would idealy want is to create a relationship between the current sample in the sine wave and the last sample in the sine wave, such that we can just perform a single calculation taking into acount these last 2 samples to find the next one in the cycle. This is where the angular frequency comes in, which is essentially a mathematical description of how fast something rotates, if something rotates once a second, your angular frequency is 1 per second. 
+		We calculate this value from the input frequency of the harmonic, which in this case is the base frequency of the note times the harmonic number, multiplied by 2 pi, all divided by the sample rate. 
+
+		Dividing by the sample rate means our angular frequency is expressed, not in seconds but in step per sample. Essentially we have a value for how far we should rotate for each sample, then from there we do a bit of math magic which I don't fully understand. You might get scared from seeing this cosine function, which you might assume will have the same cost as the sine function, but we call this only once per harmonic at the start of the note, instead of needing to calculate this for each sample. The same is true with the 2 sine function calls, which we use to populate our first 2 samples, from there we can use the reccuranceCoefficients we just calculated and those 2 samples to calculate the next sample. Then we store that as the last sample so we can use it for the next iteration of the loop. doing this over and over actually gets us a sine wave, and this time I'm actually able to run the plugin in real time! still I use quite a bit more CPU than I would like but this is genuine improvement!
+
+	- So this is where I am at now, and while I should be happy with this result, I'm not. I realize I have optimized the code to the point where I can just about generate a single pure tone out of this system. But for what I have in mind with this plugins I'll need another order of magnitude less CPU usage if not 2 and I'm 100% certain I cannot do that alone & with the tools I have at my disposal.
+
+	I've been talking with some professional plugin developers but their help only gets me so far (not for their lack of trying but I don't want to take up too much of their time either). So here is the goal of this video is to ask for help. Yes there are some small obvious optimizations I can make, like calculating samplerate / 2 outside of the loop (if the compiler doesn't optimize that already, IDK I haven't looked at the compiler flags this project uses because I trust the JUCE developers to know that stuff better than I do), but even those are not gonna make or break it I think. 
+		- The problem is that everything else I want to code build off this system, so it needs to work well before I move on, but there is a saying in programming that goes like "premature optimization is the root of all evil" and this saying exists for a reason. I've already spend about a week of my christmas vacation optimizing both the CORDIC algorithm and the FFT approach only to scrap both ideas entirely. Right now the last commit I did to this project was 3 months ago, partially because of IRL things taking up the time I would like to spend thinking about this and partially because of the dreadful idea of having to optimize even more before I can really continue doing all the cool stuff. Knowing my audience there are bound to be some people in here who know more about C++ than I do. 
+
+
+CODE 1:
+
+void AddictiveAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    juce::ScopedNoDenormals noDenormals;
+    auto totalNumInputChannels  = getTotalNumInputChannels();
+    auto totalNumOutputChannels = getTotalNumOutputChannels();
+
+    // In case we have more outputs than inputs, this code clears any output
+    // channels that didn't contain input data, (because these aren't
+    // guaranteed to be empty - they may contain garbage).
+    // This is here to avoid people getting screaming feedback
+    // when they first compile a plugin, but obviously you don't need to keep
+    // this code if your algorithm always overwrites all the output channels.
+    for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
+        buffer.clear (i, 0, buffer.getNumSamples());
+
+    // This is the place where you'd normally do the guts of your plugin's
+    // audio processing...
+    // Make sure to reset the state if your inner loop is processing
+    // the samples and the outer loop is handling the channels.
+    // Alternatively, you can process the samples with the channels
+    // interleaved by keeping the same state.
+    for (int channel = 0; channel < totalNumInputChannels; ++channel)
+    {
+        auto* channelData = buffer.getWritePointer (channel);
+
+        // ..do something to the data...
+    }
+}
+
+
+
+CODE 2: 
+
+void OvertoneEngine::advancePhase()
+{
+    for (auto& note : activeNotes)
+    {
+        if (!note.isActive)
+            continue;
+
+        float phaseInc = juce::MathConstants<float>::twoPi * note.frequency / sampleRate;
+
+        note.phase += phaseInc;
+        if (note.phase >= juce::MathConstants<float>::twoPi)
+            note.phase -= juce::MathConstants<float>::twoPi;
+    }
+}
+
+float OvertoneEngine::readSample() const
+{
+    float output = 0.0f;
+
+    for (const auto& note : activeNotes)
+    {
+        if (!note.isActive)
+            continue;
+
+        if (note.frequency * (i + 1) < sampleRate / 2) {
+            output += std::sin(note.phase) * note.volume;
+        }
+        else {
+            output = 0.0f; // don't generate above niquist
+        }
+    }
+
+    return output;
+}
+
+CODE 3:
+
+void OvertoneEngine::advancePhases()
+{
+    for (auto& note : activeNotes)
+    {
+        if (!note.isActive)
+            continue;
+
+        //advance phase for all harmonics
+        for (int i = 0; i < harmonicAmount; ++i)
+        {
+            float freq = note.frequency * (i + 1);
+            float phaseInc = juce::MathConstants<float>::twoPi * freq / sampleRate;
+
+            note.phases[i] += phaseInc;
+            if (note.phases[i] >= juce::MathConstants<float>::twoPi)
+                note.phases[i] -= juce::MathConstants<float>::twoPi;
+        }
+    }
+}
+
+float OvertoneEngine::readSample() const
+{
+    float output = 0.0f;
+
+    for (const auto& note : activeNotes)
+    {
+        if (!note.isActive)
+            continue;
+
+        //sum all harmonics
+        for (int i = 0; i < harmonicAmount; ++i)
+
+            if (note.frequency * (i + 1) < sampleRate / 2) {
+                output += std::sin(note.phases[i]) * note.volumes[i];
+            }
+            else {
+                output = 0.0f; // don't generate above niquist
+            }
+    }
+
+    return output;
+}
+
+CODE 4:
+
+float Cordic::sin(float angle)
+{
+    Cordic::ReducedAngle r = reduceAngleForCordic(angle);
+
+    return r.sign * core_cordic(r.theta).second;
+}
+
+float Cordic::cos(float angle)
+{
+    Cordic::ReducedAngle r = reduceAngleForCordic(angle);
+
+    return r.sign * core_cordic(r.theta).first;
+}
+
+
+std::pair<float, float> Cordic::core_cordic(float domainAngle)
+{
+    float x = Cordic::gain;
+    float y = 0.0f;
+    float z = domainAngle;
+
+    for (int i = 0; i < Cordic::iterations; ++i)
+    {
+        // determine the direction of rotation
+        float di = (z >= 0.0f) ? 1.0f : -1.0f;
+
+        // perform the rotation by updating both x and y coordinates
+        float xNew = x - di * y * std::ldexp(1.0f, -i);he 
+        float yNew = y + di * x * std::ldexp(1.0f, -i);
+
+        // calculate the next angle increment
+        z -= di * Cordic::angleTable[i];
+
+        // update x and y for the next iteration
+        x = xNew;
+        y = yNew;
+    }
+
+    return { x,y };
+}
+
+Cordic::ReducedAngle Cordic::reduceAngleForCordic(float phi)
+{
+    Cordic::ReducedAngle r;
+
+    if (phi < juce::MathConstants<float>::halfPi)
+    {
+        // Quadrant I
+        r.theta = phi;
+        r.sign = 1.0f;
+    }
+    else if (phi < juce::MathConstants<float>::pi)
+    {
+        // Quadrant II
+        r.theta = juce::MathConstants<float>::pi - phi;
+        r.sign = 1.0f;
+    }
+    else if (phi < (juce::MathConstants<float>::pi * 3) / 2)
+    {
+        // Quadrant III
+        r.theta = phi - juce::MathConstants<float>::pi;
+        r.sign = -1.0f;
+    }
+    else
+    {
+        // Quadrant IV
+        r.theta = juce::MathConstants<float>::twoPi - phi;
+        r.sign = -1.0f;
+    }
+
+    return r;
+}
+
+
+CODE 5:
+
+void OvertoneEngine::noteOn(int noteNumber, float velocity)
+{
+    ActiveNote note;
+    note.midiNote = noteNumber;
+    note.frequency = juce::MidiMessage::getMidiNoteInHertz(noteNumber);
+    note.isActive = true;
+    for (int harmonicIndex = 0; harmonicIndex < harmonicAmount; harmonicIndex++)
+    {
+        if(note.frequency * (harmonicIndex + 1) < sampleRate / 2) {
+            note.volumes[harmonicIndex] = registry.getParameterValue("Harmonic " + juce::String(harmonicIndex) + " volume");
+            note.phases[harmonicIndex] = registry.getParameterValue("Harmonic " + juce::String(harmonicIndex) + " phase");
+            double angularFrequency = juce::MathConstants<float>::pi * 2 * note.frequency * (harmonicIndex + 1) / sampleRate;
+            note.reccuranceCoefficients[harmonicIndex] = 2.0f * std::cos(angularFrequency);
+            double phaseRadiants = juce::MathConstants<float>::pi * 2 * note.phases[harmonicIndex];
+            note.lastSample[harmonicIndex] = std::sin(phaseRadiants);
+            note.secondLastSample[harmonicIndex] = std::sin(phaseRadiants - angularFrequency);
+        }
+    }
+
+    activeNotes.push_back(note);
+}
+
+void OvertoneEngine::noteOff(int noteNumber)
+{
+    for (auto& note : activeNotes)
+        if (note.midiNote == noteNumber)
+            note.isActive = false;
+}
+
+double OvertoneEngine::readSample()
+{
+    double output = 0.0f;
+
+    for (auto& note : activeNotes)
+    {
+        if (!note.isActive)
+            continue;
+
+        double noteOut = 0.0f;
+
+        for (int i = 0; i < harmonicAmount; ++i)
+        {
+            if (note.frequency * i < sampleRate / 2) {
+                double y = note.reccuranceCoefficients[i] * note.lastSample[i] - note.secondLastSample[i];
+
+                note.secondLastSample[i] = note.lastSample[i];
+                note.lastSample[i] = y;
+
+                noteOut += y * note.volumes[i];
+            }
+        }
+
+        output += noteOut;
+    }
+
+    return output;
+}
+
+CODE 7: 
+void OvertoneEngine::processAudioBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    juce::Logger::writeToLog("Samples: " + std::to_string(buffer.getNumSamples()) + " channels: " + std::to_string(buffer.getNumChannels()));
+	//get phase and volume information from the parameters
+    
+
+    //setup midi data
+    juce::MidiBuffer::Iterator midiIterator(midiMessages);
+
+    juce::MidiMessage currentMessage;
+    int currentSamplePosition = 0;
+
+    bool hasEvent = midiIterator.getNextEvent(currentMessage, currentSamplePosition);
+
+    for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+    {
+        // Handle all MIDI events scheduled for this sample
+        while (hasEvent && currentSamplePosition == sample)
+        {
+            if (currentMessage.isNoteOn())
+            {
+                noteOn(currentMessage.getNoteNumber(),
+                    currentMessage.getVelocity());
+            }
+            else if (currentMessage.isNoteOff())
+            {
+                noteOff(currentMessage.getNoteNumber());
+            }
+
+            hasEvent = midiIterator.getNextEvent(currentMessage,
+                currentSamplePosition);
+        }
+
+        advancePhases();
+        float output = readSample();
+
+        for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
+            buffer.setSample(channel, sample, output);
+    }
+}
+
+
+
+
+
+Lines to re-record:
+
+Done: 
+
+then all we have to do is move all the samples to their next variable, so the current sample becomes the last sample & the last sample becomes the second last sample, and then we just add the current sample to the output
+
+Going back into producing some actual signals, we need to generate a sine wave using the sin function from the C standard library. 
+
+We generate one sample at the time so that in between the generation of each sample, we can advance the phase forward. 
+
+The relationship between these 2 variables and the phase increment is given by 2 pi, and then all we have to do is increment our acutal phase value with the increment we just calculated
+
+So putting these 2 components together in our processBlock function we can take the output of the readSample function and assign it to each channel of the buffer!
+
+we actually made a single sine wave completely from scratch (in tone with line before but will be covered)
+
+of course we are going to start with some boilerplate code which creates an empty buffer for us and then we call a function on my oscilator that then fills the buffer, I don't know why i didn't just call it processBlock for consistency, I guess that will be an easy change...
+
+and together with this buffer that we have to fill with our output signal, we also obtain the midi messages in input that the user plays. These buffers also expose properties which you might need, like the amount of samples in the audio buffer. 
+
+so then we take the output of this function for each sample, multiply it by the volume we want our sine wave to be, and store it. We will do this for every note that we are playing so that our synth is polyphonic, or in other words can play many notes at once. 
+
+because have you ever wondered what the buffer size in your DAW is and why it has such massive impact on performance?
+
+The size of these segments is called the buffer size and this is the reason why smaller buffer sizes are often used for performance or recording and larger buffer sizes are used in CPU intense projects, because there are fewer chunks being send to each plugin to process, meaning fewer CPU cycles used to chopping up the signal and more cycles used for the actual processing of the chunks. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+TODO:
+
+transition to plugin showcase onward... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
