@@ -248,10 +248,32 @@ path updated. Verified with a link-existence check over the whole `docs/human do
 links checked, 0 genuinely broken** (the 2 remaining hits are `_process.md`'s illustrative template examples
 inside a code fence, incl. the literal `../path.md` placeholder — not real links).
 
-**⏸ RESUME POINT (2026-07-23).** **Next: Chapter 2 sub-step (b)** — the four base-class docs, which needs a
-grilling session (mine `5d5141a`/`3aabe4f` for the original migration intent first, then ask). Then (c) the
-stale-component-doc refresh, (d) `_process.md`. After that, the rest of Chapter 2: `Core/`, `Generate/`
-(née `Generators/OvertoneGenerator/`), `Tests/`, root plugin files.
+**CHAPTER 2.1 ADDED + STARTED (2026-07-23, this session).** The developer flagged that the human docs are
+missing their most important chapter: a **historical timeline per file/system, with the reasoning for every
+change** — each abandoned implementation and why its successor was preferred. A long (80+ question) grilling
+session had reconstructed exactly this (mining a video transcript and the old `projektor-music/Addictive`
+GitHub repo commit by commit) and **it was never written down**; a search this session confirmed it is
+**unrecoverable** (absent from all 57 project transcripts; no History heading in any commit — it never
+landed). Structural fixes applied so this can't recur: `_process.md`'s template now has a **required
+"History & evolution" section**, and `CLAUDE.md` gained a **"Capturing reasoning"** section (a prompt
+containing reasoning is a documentation event; always record the rejected alternative and why it lost; never
+invent a "why" — mark it unknown and ask) plus an explicit *docs-are-updated-during-implementation* rule and
+the `src/`-move-breaks-the-mirror rule. Sequencing decided: **2.1 runs before (b)/(c)**, so those docs are
+written with History already sourced instead of being reopened. `docs_old/plans/` reading authorized.
+
+**2.1(a) reconstruction UNDERWAY** — `src/Graphics/Components/` done (findings recorded under 2.1(a) above):
+recovered the **composition-vs-base-class reversal** (composition was recommended, then rejected because
+three cross-cutting needs each needed one home), the **JUCE-diamond constraint** forcing three sibling bases
+rather than one, `BaseViewportComponent`'s unplanned mid-chapter addition and the resulting two-step
+`General/`→`Viewport/` move, and why `StateColorConfig::getColor()` exists. Gap list for the grill recorded
+alongside — notably everything predating 2026-06-26, which git cannot reach.
+
+**⏸ RESUME POINT (2026-07-23).** **Next: finish 2.1(a)** — extend the reconstruction to the rest of
+`src/Graphics/` (`Configs/`, `Units/`) from the remaining archived plans (`2026-07-02_state-color-config-system`,
+`2026-07-04_state-color-config-refactor`, `2026-06-27_header-panel-config`) and this repo's git log, adding
+to the gap list. Then **2.1(b)** the grill (use `grill-with-docs` — streaming the Q&A into a doc live is the
+direct lesson of having lost the last one). Only then Chapter 2 (b) base-class docs, (c) refresh,
+(d) `_process.md`. After that: `Core/`, `Generate/`, `Tests/`, root plugin files.
 
 ---
 
@@ -1506,6 +1528,15 @@ does and what it actually does becomes far more likely. Every decision should be
 an implementation was abandoned and why its successor was preferred**. The template in `_process.md` now
 carries a required **"History & evolution"** section (added 2026-07-23) so this is structural, not optional.
 
+**Sequencing (developer decision, 2026-07-23): 2.1 runs BEFORE Chapter 2's sub-steps (b) and (c).** Since
+every human-doc now requires a History section, writing the four base-class docs and refreshing the eight
+stale ones first would mean immediately reopening all twelve to add one. So: reconstruct + grill the history
+across `src/Graphics/` first, then write (b) and (c) with their History sections already sourced.
+
+**Also authorized 2026-07-23: reading `docs_old/plans/`** as historical evidence for this reconstruction —
+treating those archived plans as a record of what was decided *at the time*, not as current instructions, and
+flagging anything that looks later-reversed rather than acting on it.
+
 Split deliberately into reconstruct-then-grill, so the expensive human time is spent only on what genuinely
 can't be recovered mechanically:
 
@@ -1517,6 +1548,56 @@ can't be recovered mechanically:
   transcript. Produce a **per-file/per-system draft timeline with explicit gaps marked** — the deliverable is
   as much a precise list of what *can't* be recovered as it is the recovered history, since that list is what
   makes (b) efficient. **Do not fill gaps by inference** — an invented "why" is worse than a marked unknown.
+#### 2.1(a) reconstruction — findings so far (`src/Graphics/Components/`, recovered 2026-07-23)
+
+Sources: `git log` (`5d5141a`, `3aabe4f`, `efa8156`) + the archived
+`docs_old/plans/2026-07-05_component-manager-pattern-consolidation.md` (read with permission). This is
+**recovered evidence, not inference** — everything below is stated in a commit message or that plan.
+
+**The decisive reversal: composition was proposed, and rejected.** The original draft of the
+component-manager plan asked whether `PanelComponent` should retire subclassing *in favor of composition*,
+and **recommended composition**. Mid-grilling the developer pushed back with a concrete argument that won:
+three cross-cutting needs were coming regardless of the `PanelComponent`/`Units` question specifically —
+per-instance keyboard-focus/accessibility identification, a uniform "is this resizable" query, and
+default-size-from-config for `Units` — and all three need exactly **one** place to live, which argues for a
+shared base class rather than composition. That reversal "reshaped everything downstream of it." **This is
+the single most important recovered decision in `Components/`** and is invisible from the code alone.
+
+**Why three base classes instead of one — a JUCE constraint, not a taxonomy choice.** C++ can't cleanly
+multiple-inherit two different `juce::Component`-rooted branches, so `BaseInteractiveSliderComponent` cannot
+inherit `BaseComponent` alongside `juce::Slider`. `BaseViewportComponent` was **not originally scoped** — it
+was added mid-Chapter 3 when `ViewportHorizontalComponent : public BaseComponent` hit the *identical*
+diamond via `juce::Viewport` (confirmed against `juce_Viewport.h:53`), and was decided with the developer
+rather than guessed. Consequence: `ViewportHorizontalComponent` first landed in `General/` (Chapter 2's
+original text assumed it would be a plain `BaseComponent` descendant), then moved to `Viewport/` in
+Chapter 3 once its own base existed — the two-step move visible in `efa8156` → `3aabe4f`.
+
+**`StateColorConfig::getColor()` exists *because* of that constraint** — it is the single color-resolution
+implementation the two interactive branches share precisely because they cannot share a base class. It
+became the named example of a general convention: *prefer a shared value-object method over a shared base
+class when two families can't share one*.
+
+**Other conventions settled by the same session** (source of truth is `conventions.md`, listed here as
+history): the `Base<Distinction><Type>` naming pattern; "folder mirrors inheritance, within `Components/`
+only" — which is *why* the subfolder mirror matters and what sub-step (a) restored; "a base class exposes a
+query, it doesn't act on its own" (`isResizable()` is consulted by a parent's layout code, never
+self-applied); and "a Manager owns and vends, it never parses a file itself".
+
+**A later developer override worth recording** (Chapter 7 of that plan): per-field setters
+(`setOversamplingFactor(int)`) were chosen over a single `setSettings(const UserSettings&)`, overriding the
+plan's own recommendation — `UserSettings` is expected to grow, and uniform setter-per-field was preferred
+for future expandability over what the plan judged locally simplest.
+
+**Known gaps for the (b) grill** — do **not** fill these by inference:
+- Everything predating this repo (first commit 2026-06-26) — the Projucer era, the old GitHub repo, and the
+  video-transcript material. Nothing recovered; git cannot reach it.
+- Why the `Components/` vs `Units/` vs `Configs/` three-way split was chosen originally, and what was tried
+  before it.
+- The pre-`ConfigFactory` styling approach — what preceded the key+factory pattern and why it was abandoned.
+- Whether `PanelComponent`'s subclassing predated the plan by accident or by earlier deliberate choice.
+- The origin of the `StateColorConfig` co-location decision (a `2026-07-02` and a `2026-07-04` archived plan
+  both touch it — not yet read).
+
 - [ ] **(b) Grill the developer to fill the gaps** — driven by (a)'s gap list, so the questions are targeted
   rather than re-covering ground already reconstructible. Expect this to carry **most** of the content,
   especially anything predating the current repo. Use the `grilling` skill (or `grill-with-docs`, which
