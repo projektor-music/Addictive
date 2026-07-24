@@ -31,15 +31,15 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > broken). **`Core/` is now UNDERWAY, reconstruct→grill→write like Graphics:** **(a) mechanical reconstruction
 > DONE 2026-07-24** — findings + an explicit gap list are recorded in the plan under the `Document src/Core/`
 > checkbox (sourced from code + this-repo git log + the re-cloned old repo incl. its Obsidian vault + the three
-> captured Core threads; no invented "why"). Headline recoveries: `Core/` was created *at* the Projucer→CMake
-> migration (`d01275f`); the modular engine-per-component architecture was a deliberate ChatGPT-consulted 2025
-> decision (origin of `ParameterRegistry`/`Cordic`-as-Util/per-block param caching); the manager
-> split(`ff65816`)→consolidate(`f30ccf1`) reversal is fully git-evidenced; `Cordic` is dead code (ADC21-sourced,
-> `cos()` sign bug) slated for removal; `PresetSerializer`'s human-readable drift. **Next: (b) grill the
-> developer** to clear the ~8-item gap list (the `Core/` grouping criterion, how much of the ChatGPT architecture
-> became binding, `ScopedTimer` removal, the singleton posture, `ParameterRegistry`'s UndoManager ctor, etc.),
-> then **(c) write** the `docs/human documentation/src/Core/` mirror (+ a `_process.md` "Ordering of work
-> (src/Core/)" section). Then `Generate/`, `Tests/`, root plugin files. Everything below this line is accreted
+> captured Core threads; no invented "why"). **(b) grill DONE for the memory-answerable gaps
+> 2026-07-24** — streamed into `docs/extra/2026-07-24_core-history-grill.md` (6 Qs; digest under the `(b)`
+> sub-step). Two items parked `[ENRICH FROM CHATGPT EXPORT]` (root singleton "why"; how binding the modular-engine
+> ChatGPT architecture was) — the developer is exporting his full early-dev ChatGPT history, expected in
+> `docs/extra/` in ~a few days. **Next: (c) write** the `docs/human documentation/src/Core/` mirror (subsystem
+> `_module.md`s first; each file full template incl. History, inlined; ENRICH items written as open) + a
+> `_process.md` "Ordering of work (src/Core/)" section. **Decision the developer flagged:** whether to write (c)
+> now with the ENRICH items marked open, or wait for the ChatGPT export to land first and write once. Then
+> `Generate/`, `Tests/`, root plugin files. Everything below this line is accreted
 > session history kept for the record — you do **not** need to read it to resume. (Chapters 3–6 remain untouched.
 > Note: Chapter 2's paths still say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is
 > Chapter 5.1's job and hasn't happened, so Chapter 2 works against the current tree.)
@@ -2080,8 +2080,22 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   - [x] **(a) Mechanical reconstruction** — DONE 2026-07-24. Draft from code + this-repo `git log -p` + the old
     GitHub repo (incl. its Obsidian vault) + the three already-captured `(b)`-grill Core threads; findings +
     an explicit gap list recorded below, **no invented "why."**
-  - [ ] **(b) Grill the developer** to clear the gap list below (per `_process.md`'s "How reasoning gets
-    sourced") — stream live into a `docs/extra/` working doc as with the Graphics grill.
+  - [~] **(b) Grill the developer** to clear the gap list below (per `_process.md`'s "How reasoning gets
+    sourced") — stream live into a `docs/extra/` working doc as with the Graphics grill. **Memory-answerable
+    gaps DONE 2026-07-24**, streamed into `docs/extra/2026-07-24_core-history-grill.md` (6 questions). Cleared:
+    what Core *is* (a needs-driven, still-evolving bag of independent general/boundary systems — files/streams/
+    DAW, future MIDI/MPE/keyboard — explicitly not audio or interface, low inter-coupling; "plumbing" rejected);
+    the manager split→consolidate reversal (an almost-immediate recognition it fought Core's own
+    segmented-systems legibility, **not** settled — a future multi-importer-per-file-type need could reintroduce
+    the split); the singleton posture (`ColorManager`/`FontManager` the root, reason unrecalled;
+    `GlobalScaleManager` an AI decision the developer now doubts as "a bit much for 1 value"); `ParameterRegistry`'s
+    `UndoManager` ctor = deliberate undo-system groundwork; the preset direction (demo decides, but **leaning to
+    keep the normalized-APVTS system** and drop human-readable — updates plugin-vision §8); `ScopedTimer` retired
+    for good. **Two items parked `[ENRICH FROM CHATGPT EXPORT]`** (root singleton "why"; how much of the modular-
+    engine ChatGPT architecture became binding) — the developer is exporting his **full ChatGPT web-UI history
+    from early dev**, expected in `docs/extra/` in "a few days" (may slip); `ColourManager`→`ColorManager` and
+    the Constants/ParameterConfigs criterion resolved/deferred without grilling (git `cb3710c`; Chapter 4). Left
+    `[~]` not `[x]` because the two ENRICH items reopen when the export lands.
   - [ ] **(c) Write the docs** — create the `docs/human documentation/src/Core/` mirror (subsystem `_module.md`s
     first where warranted), each file with the full template incl. History, sourced from (a)+(b), inlined so
     nothing depends on `docs/extra/`. Add a `_process.md` "Ordering of work (src/Core/)" section.
