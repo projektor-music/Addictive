@@ -27,18 +27,18 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 ## Status
 
 > **▶ START HERE (2026-07-24).** **Chapter 1 is COMPLETE.** **Chapter 2 — Human Documentation is UNDERWAY.**
-> **Sub-steps (a), (b), (c), (d) and 2.1(a)/(b) are ALL ticked**, and **all 20 `Configs/` + `Units/` per-file
-> docs now carry History & evolution sections** (written 2026-07-24 from the 2.1(a) findings + the (b) grill
-> transcript, inlined so no doc depends on `docs/extra/`; link-existence check: 307 links, 0 broken). **Only ONE
-> `src/Graphics/` history piece remains: `Graphics/_module.md`'s own History** (the percentage-normalized-layout →
-> FlexBox + absolute-pixels reversal, and the `BaseUIComponent` custom-graphics-library ancestry — see the
-> pre-repo-era 2.1(a) findings + Q1/Q2 of the grill). **Then** the whole `src/Graphics/` history is done and the
-> next folder is `Core/` (manager split→consolidate reversal, ParameterConfigs/Constants centralization, Cordic
-> removal all have captured reasoning waiting), then `Generate/`, `Tests/`, root plugin files. Everything below
-> this line is accreted session history kept for the record — you do **not** need to read it to resume. (Chapters
-> 3–6 remain untouched. Note: Chapter 2's paths still say `Generators/OvertoneGenerator/`; the
-> `src/Generate/Overtone/` rename is Chapter 5.1's job and hasn't happened, so Chapter 2 works against the current
-> tree.)
+> **The ENTIRE `src/Graphics/` history is now DONE:** sub-steps (a),(b),(c),(d) + 2.1(a)/(b) ticked, all 20
+> `Configs/`+`Units/` per-file History sections written, and **`Graphics/_module.md`'s own History written
+> 2026-07-24** (the `BaseUIComponent` custom-graphics-library ancestry, the percentage-normalized-layout →
+> FlexBox + absolute-pixels reversal + the 1300×700 origin, the 16-primitive taxonomy as abandoned-plan-not-code,
+> the deleted `LookAndFeels/`, and the day-two skin goal). Link-existence check: 313 links, 0 broken. **Next
+> folder: `Core/`** — the manager split→consolidate reversal, ParameterConfigs/Constants centralization, and
+> Cordic removal all have captured reasoning waiting (in the 2.1 findings + the (b) grill transcript). Then
+> `Generate/`, `Tests/`, root plugin files. **`_process.md` will need a new "Ordering of work (src/Core/)"
+> section** when that folder starts. Everything below this line is accreted session history kept for the record —
+> you do **not** need to read it to resume. (Chapters 3–6 remain untouched. Note: Chapter 2's paths still say
+> `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is Chapter 5.1's job and hasn't happened,
+> so Chapter 2 works against the current tree.)
 
 Expanded from a two-chapter skeleton into six chapters, then Chapter 6 was fully grounded: the developer
 reported six concrete UI bugs, and root causes were traced for all of them (parallel codebase exploration,
@@ -338,18 +338,18 @@ together, not piecemeal. The `docs/extra/` grill transcript + video transcript +
 once this lands (their content is now inlined); purging them from a future *public* repo is a separate
 developer decision (they're already in this repo's history — see the volatility note above).
 
-**⏸ RESUME POINT (2026-07-24).** **(d) DONE + committed** (`_process.md` refresh). **`Configs/` + `Units/`
-History sections DONE + committed 2026-07-24** — all 20 per-file docs (11 component configs, `ConfigFactory`/
-`ConfigKeys`/`StateColorConfig`/`Configs/_module`, both `Units/` configs, both Units + `Units/_module`) now carry
-inlined History & evolution sections; the shared config-system arc (reactive→proactive, the shared-style-layer
-rejection, the "deserves it" filter, config-growth↔manager-consolidation) is concentrated in `Configs/_module.md`
-with leaf docs linking up; link-existence check clean (307/0). **Next: `Graphics/_module.md`'s own History** — the
-one remaining `src/Graphics/` piece: the percentage-normalized-layout → FlexBox + absolute-pixels reversal and the
-abandoned `BaseUIComponent` custom-graphics-library ancestry (source: the pre-repo-era 2.1(a) findings + grill
-Q1/Q2, already recorded above). After that the whole `src/Graphics/` history is complete → move to `Core/` (manager
-split→consolidate reversal, ParameterConfigs/Constants centralization, Cordic removal have captured reasoning
-waiting), `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable from
-`https://github.com/projektor-music/Addictive.git`; the video transcript + script are committed in `docs/extra/`.
+**⏸ RESUME POINT (2026-07-24).** **The whole `src/Graphics/` history is COMPLETE and committed.** (d) `_process.md`
+refresh, all 20 `Configs/`+`Units/` History sections, and now **`Graphics/_module.md`'s own History** (the
+`BaseUIComponent`/percentage-layout ancestry, the FlexBox + absolute-pixels reversal, the 16-primitive taxonomy,
+the deleted `LookAndFeels/`, the day-two skin goal) are all done. Link-existence check clean (313/0). **Next:
+`Core/`** — start with a fresh `_process.md` "Ordering of work (src/Core/)" section, then reconstruct + (grill if
+needed) + write. Captured reasoning already waiting for it: the **manager split→consolidate reversal** (both
+directions' rationale in the (b) grill transcript / 2.1 findings), the **ParameterConfigs/Constants
+centralization** (this is literally Chapter 4), and the **Cordic removal** (dead code, known `cos()` sign bug —
+also a filed Known-issue). Then `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable from
+`https://github.com/projektor-music/Addictive.git`; the video transcript + script are committed in `docs/extra/`
+(now fully inlined into the human docs, so deletable — purging them from a future *public* repo is a separate
+developer decision, they're already in this repo's history).
 
 <!-- Superseded resume note (kept for the record):
 **⏸ RESUME POINT (2026-07-23).** **Next: write the History sections into the human docs — Chapter 2 (b)/(c) —
@@ -1605,9 +1605,10 @@ pitch-modulation plan's five-bug, three-round debugging arc.
     itself predates the base hierarchy + the percentage→FlexBox/`BaseUIComponent` ancestry and still lacks a
     History section — out of (b)/(c)'s named scope, but a real gap for finishing the whole `src/Graphics/`
     history; likewise the `Configs/`/`Units/` per-file docs still need their History sections written from the
-    2.1(a) Configs/Units findings.)* **UPDATE 2026-07-24: the `Configs/`/`Units/` History sections are now DONE**
-    (all 20 per-file docs, committed separately; link check 307/0). **Only `Graphics/_module.md`'s own History
-    remains** to finish the whole `src/Graphics/` history — see the RESUME POINT.
+    2.1(a) Configs/Units findings.)* **UPDATE 2026-07-24: this whole deferred gap is now CLOSED.**
+    The `Configs/`/`Units/` History sections (all 20 per-file docs) **and** `Graphics/_module.md`'s own History
+    are written and committed — the entire `src/Graphics/` history is complete (link check 313/0). See the
+    RESUME POINT.
   - [x] **(d) Update `_process.md`** — replace the flat "complete as of 2026-07-04" line with something that
     records what the folder now actually contains (base-class docs, the subfolder mirror), and add the
     `Components/` subfolder ordering to the "Ordering of work" section. Consider noting that the link-existence
