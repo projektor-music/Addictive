@@ -27,18 +27,22 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 ## Status
 
 > **▶ START HERE (2026-07-24).** **Chapter 1 is COMPLETE.** **Chapter 2 — Human Documentation is UNDERWAY.**
-> **The ENTIRE `src/Graphics/` history is now DONE:** sub-steps (a),(b),(c),(d) + 2.1(a)/(b) ticked, all 20
-> `Configs/`+`Units/` per-file History sections written, and **`Graphics/_module.md`'s own History written
-> 2026-07-24** (the `BaseUIComponent` custom-graphics-library ancestry, the percentage-normalized-layout →
-> FlexBox + absolute-pixels reversal + the 1300×700 origin, the 16-primitive taxonomy as abandoned-plan-not-code,
-> the deleted `LookAndFeels/`, and the day-two skin goal). Link-existence check: 313 links, 0 broken. **Next
-> folder: `Core/`** — the manager split→consolidate reversal, ParameterConfigs/Constants centralization, and
-> Cordic removal all have captured reasoning waiting (in the 2.1 findings + the (b) grill transcript). Then
-> `Generate/`, `Tests/`, root plugin files. **`_process.md` will need a new "Ordering of work (src/Core/)"
-> section** when that folder starts. Everything below this line is accreted session history kept for the record —
-> you do **not** need to read it to resume. (Chapters 3–6 remain untouched. Note: Chapter 2's paths still say
-> `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is Chapter 5.1's job and hasn't happened,
-> so Chapter 2 works against the current tree.)
+> **The ENTIRE `src/Graphics/` history is DONE** (all component/base/Configs/Units/`_module` docs; 313 links, 0
+> broken). **`Core/` is now UNDERWAY, reconstruct→grill→write like Graphics:** **(a) mechanical reconstruction
+> DONE 2026-07-24** — findings + an explicit gap list are recorded in the plan under the `Document src/Core/`
+> checkbox (sourced from code + this-repo git log + the re-cloned old repo incl. its Obsidian vault + the three
+> captured Core threads; no invented "why"). Headline recoveries: `Core/` was created *at* the Projucer→CMake
+> migration (`d01275f`); the modular engine-per-component architecture was a deliberate ChatGPT-consulted 2025
+> decision (origin of `ParameterRegistry`/`Cordic`-as-Util/per-block param caching); the manager
+> split(`ff65816`)→consolidate(`f30ccf1`) reversal is fully git-evidenced; `Cordic` is dead code (ADC21-sourced,
+> `cos()` sign bug) slated for removal; `PresetSerializer`'s human-readable drift. **Next: (b) grill the
+> developer** to clear the ~8-item gap list (the `Core/` grouping criterion, how much of the ChatGPT architecture
+> became binding, `ScopedTimer` removal, the singleton posture, `ParameterRegistry`'s UndoManager ctor, etc.),
+> then **(c) write** the `docs/human documentation/src/Core/` mirror (+ a `_process.md` "Ordering of work
+> (src/Core/)" section). Then `Generate/`, `Tests/`, root plugin files. Everything below this line is accreted
+> session history kept for the record — you do **not** need to read it to resume. (Chapters 3–6 remain untouched.
+> Note: Chapter 2's paths still say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is
+> Chapter 5.1's job and hasn't happened, so Chapter 2 works against the current tree.)
 
 Expanded from a two-chapter skeleton into six chapters, then Chapter 6 was fully grounded: the developer
 reported six concrete UI bugs, and root causes were traced for all of them (parallel codebase exploration,
@@ -338,18 +342,17 @@ together, not piecemeal. The `docs/extra/` grill transcript + video transcript +
 once this lands (their content is now inlined); purging them from a future *public* repo is a separate
 developer decision (they're already in this repo's history — see the volatility note above).
 
-**⏸ RESUME POINT (2026-07-24).** **The whole `src/Graphics/` history is COMPLETE and committed.** (d) `_process.md`
-refresh, all 20 `Configs/`+`Units/` History sections, and now **`Graphics/_module.md`'s own History** (the
-`BaseUIComponent`/percentage-layout ancestry, the FlexBox + absolute-pixels reversal, the 16-primitive taxonomy,
-the deleted `LookAndFeels/`, the day-two skin goal) are all done. Link-existence check clean (313/0). **Next:
-`Core/`** — start with a fresh `_process.md` "Ordering of work (src/Core/)" section, then reconstruct + (grill if
-needed) + write. Captured reasoning already waiting for it: the **manager split→consolidate reversal** (both
-directions' rationale in the (b) grill transcript / 2.1 findings), the **ParameterConfigs/Constants
-centralization** (this is literally Chapter 4), and the **Cordic removal** (dead code, known `cos()` sign bug —
-also a filed Known-issue). Then `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable from
-`https://github.com/projektor-music/Addictive.git`; the video transcript + script are committed in `docs/extra/`
-(now fully inlined into the human docs, so deletable — purging them from a future *public* repo is a separate
-developer decision, they're already in this repo's history).
+**⏸ RESUME POINT (2026-07-24).** The whole `src/Graphics/` history is complete and committed. **`Core/` (a)
+mechanical reconstruction is DONE and committed** — findings + gap list under the `Document src/Core/` checkbox
+above (reconstruct→grill→write, mirroring Graphics 2.1(a)→(b)→write). **Next: (b) grill the developer** to clear
+the Core gap list (stream live into a `docs/extra/` working doc, as the Graphics grill was), then **(c) write**
+the `docs/human documentation/src/Core/` mirror — subsystem `_module.md`s first where warranted, each file with
+the full template incl. History, inlined so nothing depends on `docs/extra/`; add a `_process.md` "Ordering of
+work (src/Core/)" section. After Core: `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable
+from `https://github.com/projektor-music/Addictive.git` (its Obsidian vault under `Docs/` is the key pre-repo
+source — esp. the modular-PluginProcessor ChatGPT summary + the ADC21 CORDIC notes); the video transcript +
+script are committed in `docs/extra/` (now fully inlined into the Graphics human docs, so deletable — a separate
+developer decision for a future *public* repo).
 
 <!-- Superseded resume note (kept for the record):
 **⏸ RESUME POINT (2026-07-23).** **Next: write the History sections into the human docs — Chapter 2 (b)/(c) —
@@ -2072,7 +2075,132 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   the whole `src/Graphics/` history is written, per the developer — not piecemeal.**
 - [ ] Document `src/Core/` (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/` — 9
   `.h`/`.cpp` pairs plus `Constants.h`/`ParameterConfigs.h`) — grilling session(s) per `_process.md`'s
-  template, `_module.md` first per subsystem where one is warranted.
+  template, `_module.md` first per subsystem where one is warranted. **Approach chosen 2026-07-24: same
+  reconstruct → grill → write sequence as `src/Graphics/` (2.1(a)→(b)→write).** Sub-steps:
+  - [x] **(a) Mechanical reconstruction** — DONE 2026-07-24. Draft from code + this-repo `git log -p` + the old
+    GitHub repo (incl. its Obsidian vault) + the three already-captured `(b)`-grill Core threads; findings +
+    an explicit gap list recorded below, **no invented "why."**
+  - [ ] **(b) Grill the developer** to clear the gap list below (per `_process.md`'s "How reasoning gets
+    sourced") — stream live into a `docs/extra/` working doc as with the Graphics grill.
+  - [ ] **(c) Write the docs** — create the `docs/human documentation/src/Core/` mirror (subsystem `_module.md`s
+    first where warranted), each file with the full template incl. History, sourced from (a)+(b), inlined so
+    nothing depends on `docs/extra/`. Add a `_process.md` "Ordering of work (src/Core/)" section.
+
+  #### `src/Core/` reconstruction — findings (recovered 2026-07-24)
+
+  Sources: this repo's `git log` (`d01275f`, `cb3710c`, `b547ea6`, `c6665ed`, `ff65816`, `f86ec7a`, `f30ccf1`,
+  `22ea2d0`, `2daaa59`, `ddd39da`, `8cbc7dd`); the old GitHub repo (`Source/Graphics/`, `Source/`,
+  `Source/Util/`, and its Obsidian vault — esp. `Docs/Concepts/ChatGPT Summary on modular PluginProcessor
+  design.md` and the ADC21 CORDIC notes); and the three Core-bound threads captured in the 2026-07-23 Graphics
+  grill. Everything below is **stated** in one of those sources; nothing is inferred.
+
+  **Folder origin: `Core/` was created at the Projucer→CMake migration (`d01275f`, 2026-06-26 — this repo's
+  first commit).** The old repo had no `Core/` at all: `ColourManager`/`FontManager`/`GraphicsImporter` lived
+  in `Source/Graphics/`, `ParameterRegistry` at `Source/` root, `Cordic`/`ScopedTimer` in `Source/Util/`. The
+  migration reorganized these into `Core/Managers/`, `Core/Importers/`, `Core/Parameters/`, `Core/Util/` — so
+  `Core/` is an organizational structure introduced *with this repo*, grouping the non-Graphics, non-Generator
+  infrastructure. `ScopedTimer` was dropped in the move; `ParameterConfigs.h` and `Constants.h` first entered
+  git here too, though their headers date them 2026-05-03 (gap-period files, matching the laptop/data-loss
+  timeline in the Graphics pre-repo findings — created after the old repo's last commit 2026-05-01, only
+  tracked once the CMake repo began).
+
+  **The modular engine-per-component architecture was a deliberate, documented 2025 design decision.** The old
+  vault's `ChatGPT Summary on modular PluginProcessor design.md` records the developer working the architecture
+  out: `PluginProcessor` as a "conductor" delegating to engines; the Editor talking **only** to APVTS, never to
+  engines; **caching parameters once per block, not per sample** (the explicit 512-param cost concern); no
+  allocations/locks/UI-calls on the audio thread; `prepareToPlay`-not-constructor for DSP state; and **isolating
+  CORDIC in its own file so "`OvertoneEngine` never cares *how* sine is computed."** These are the stated origin
+  of Core's shape — `ParameterRegistry` (the APVTS wrapper both Editor and engines go through), `Cordic` as a
+  standalone `Util`, and the per-block param caching that later became cached atomic pointers. *(The developer
+  questioned the doc critically in-session — e.g. pushing back on its plugin-examples list — so it's a consulted
+  source he reasoned against, not a spec he copied; how much became binding is a grill question.)*
+
+  **Managers.** `ColorManager`/`FontManager` were born as `ColourManager`/`FontManager` in the old repo's
+  `Source/Graphics/` on **day one** (2025-10-26 `9f210f0`) — the interface-first origin. Moved to
+  `Core/Managers/` at `d01275f`; the **`ColourManager`→`ColorManager` (British→American) rename** came in
+  `cb3710c` "Standardise code conventions," not the move (the enum `Background_1…Transparent` is essentially
+  unchanged since 2025). `GraphicsImporter` — the skin-JSON loader — was born 2025-10-27 (`ae72bbf`, "crude
+  implementation… for handling graphics settings with .json files"), one day after the project started, carried
+  into `Core/Importers/` at `d01275f`, then **dissolved into `ColorManager`** (`f30ccf1`). `GlobalScaleManager`
+  and `UserSettingsManager` are both new to this repo (see below).
+
+  **The manager split→consolidate reversal (the captured thread, now git-evidenced).** Under the
+  "component-manager consolidation plan," `UserSettingsManager` was **SPLIT** into a Manager (state + per-field
+  setters) + an Importer (JSON parsing), explicitly "matching the ColorManager/GraphicsImporter split"
+  (`ff65816`, 2026-07-06 — that plan's *final* chapter). **Six days later** the resizes plan §5 **REVERSED** it
+  (`f30ccf1`, 2026-07-12): `ColorManager` and `UserSettingsManager` now load/save their own format directly via
+  a shared `JsonFileLoader` helper, and `GraphicsImporter`, `UserSettingsImporter`, and `UserSettings.h` were
+  all dissolved into their owning Managers. Captured two-sided reasoning (2026-07-23 grill): split first for
+  clearer **seams** (each part independently editable); reversed toward one-file-per-manager because it
+  **simplifies the file structure massively** — *and* because making config editable needs an "input surface"
+  that under the seam-split layout "would maybe mean another file," pushing toward consolidation (the
+  config-growth↔manager-consolidation link already written into `Configs/_module.md`'s History). This is now
+  `conventions.md`'s "A Manager owns, vends, and loads/saves its own file format."
+
+  **`UserSettingsManager` (new this repo, `c6665ed` 2026-07-05)** — user-scoped preferences
+  (`oversamplingFactor`, `editorWidth`/`Height`) as distinct from preset content. A mini-arc inside the
+  split/merge: a **bulk `UserSettings` struct** with `setSettings(const UserSettings&)` was **rejected during
+  the split** (`ff65816`, explicit developer override) in favor of **per-field setters** matching
+  `ColorManager::set()`'s shape, for future expandability; the struct was then dissolved entirely at the merge.
+  **`GlobalScaleManager` (new this repo, resizes plan)** — the scale-step ladder (`f86ec7a`) + the editor-wide
+  downscale step (`2daaa59`, 2026-07-12). This is the **shipped scaling machinery** the Graphics history points
+  at: downscale-only, composed with `BaseComponent`'s local starvation check (smaller wins). Reasoning lives in
+  its header + `conventions.md`.
+
+  **Parameters.** `ParameterRegistry` — the APVTS wrapper — was born in the old repo (`a423a14`, 2025-11-29,
+  "added registry wrapper for parameters") in the **same commit as the slope-conversion-location fix** (already
+  noted in the Graphics pre-repo findings): it exists *because of* the conversion-layering problem, not as
+  generic infrastructure. Moved to `Core/Parameters/` at `d01275f`; later optimized (`ddd39da`, this repo) to
+  **cache atomic pointers for the 5 tuning parameters instead of per-read string lookup** — a direct
+  application of the ChatGPT-doc's "don't read APVTS per sample" rule. `ParameterConfigs.h` is a gap-period file
+  (header 2026-05-03, first in git at `d01275f`) holding parameter IDs/ranges/defaults + the pitch-modulation
+  strategy fields (`PitchUpdateStrategy`, `pitchRetunePeriodSamples`, `frequencyOffsetAliasingEnabled`); it is
+  **Chapter 4's ongoing centralization target**.
+
+  **Serialization.** `PresetSerializer` — new this repo (`b547ea6`, 2026-07-05). Two container flavors sharing
+  one ValueTree/XML: **packed binary XML** (real host/preset persistence) + **plain-text XML** (git-diffable
+  test fixtures); it closed the previously-empty `getStateInformation`/`setStateInformation` stubs. Constraint:
+  `copyState()` is non-`const`, so `savePacked` takes a non-`const apvts&`. The captured **preset-serialization
+  drift** (Graphics grill / plugin-vision Q7): the 2025 four-layer value-domain contract wanted **human-readable
+  presets** (so a range change doesn't break existing presets); that was **deliberately superseded during
+  null-testing work** in favor of the standard JUCE normalized-APVTS import path "to make everything easier,"
+  pending demo-time re-evaluation, with **cross-plugin (separable-plugin) preset compatibility** as the live
+  pressure keeping it open.
+
+  **Util.** `Cordic` — born in the old repo (`8c99041`, 2025-12-19/21; full impl `5c1d917`), **sourced from the
+  ADC21 talk "Additive Synthesis Using the CORDIC Algorithm — Cesare Ferrari"** (old vault notes). It is the
+  rejected *intermediate* generator implementation from the Graphics generator arc (`std::sin` → **CORDIC** →
+  Fourier/IFFT → recurrence relation). Today it is **dead code** — referenced only by `CordicTests.cpp`, unused
+  by the audio path, carrying a **known unfixed `Cordic::cos()` sign bug** that survives precisely because
+  nothing consumes it (the `angleTable` "was also constexpr but that causes compile errors" comment is a live
+  artifact). Captured decision: **to be REMOVED for the demo / open-source cut** — deleting the last trace of
+  the abandoned intermediate implementation (also a filed Known-issue). `Constants.h` is a gap-period file
+  (header 2026-05-03, first at `d01275f`) holding the **1300×700 reference** (origin recovered in the Graphics
+  history), the min/max window bounds, `harmonicAmount = 512` (chosen because Harmor uses 512), and the
+  `componentScaleSteps` downscale ladder (resizes) — **Chapter 4's other centralization target**.
+
+  **Gap list for the Core/ grill (do NOT fill by inference):**
+  - **The `Core/` grouping criterion** — is "Core" defined as "non-Graphics/non-Generator/non-Effects
+    infrastructure," or something sharper? Was the `FileHandling`/`Managers`/`Parameters`/`Serialization`/`Util`
+    subfolder cut deliberate or incidental at the CMake migration? (Parallel to the unresolved
+    `Components/`-vs-`Units/` criterion.)
+  - **How much of the ChatGPT-consulted architecture became binding** vs. was adapted/rejected — the doc is a
+    primary source for what was *proposed*; which principles the developer actually adopted, and which proved
+    right or wrong in practice, is his to confirm.
+  - **`ScopedTimer`'s removal** at the CMake migration — was the recurrence work simply done being measured, or
+    is timing instrumentation wanted back?
+  - **The singleton choice for the Managers** — same open question as `ConfigFactory` (pattern-matched vs.
+    weighed); confirm it's the same "provisional-pending-demo" posture, and specifically why `GlobalScaleManager`
+    is a singleton rather than owned by `PluginEditor` given it's editor-lifetime state.
+  - **`ParameterRegistry`'s two constructors** (with / without `UndoManager`) — when is the UndoManager path
+    used, and is plugin-vision's "global undo spans domain state" driving it?
+  - **`ColourManager`→`ColorManager`** — purely the convention-standardization pass, or a deliberate call? (Low
+    value; the British spelling persisted ~8 months.)
+  - **The human-readable-preset question** (already flagged demo-time-open) — the developer's *current* read
+    given the cross-plugin-compatibility pressure.
+  - **Constants/ParameterConfigs centralization criterion** — this is **Chapter 4**; what earns a constant is a
+    Chapter-4 / grill question, not to guess here.
+  - Anything predating the old repo's first commit (2025-10-26) is unreachable, as with Graphics.
 - [ ] Document `src/Generators/OvertoneGenerator/` (`OvertoneComponent`, `OvertoneEngine`,
   `TuningPanelComponent`, `Units/HarmonicEditor`) — grilling session(s), leaning heavily on
   `git log -p` against the pitch-modulation plan's commits for `OvertoneEngine`'s design reasoning in
