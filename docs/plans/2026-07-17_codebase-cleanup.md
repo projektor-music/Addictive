@@ -26,20 +26,17 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
-> **▶ START HERE (2026-07-23).** **Chapter 1 is COMPLETE.** **Chapter 2 — Human Documentation is UNDERWAY.**
-> **The `src/Graphics/` History write is DONE for the base classes + all 11 component docs: sub-steps (a),
-> (b), (c) and 2.1(a)/(b) are all ticked; the graduations and Known-issue filings are done.** **Next: (d)**
-> — update `_process.md` (replace its stale "complete as of 2026-07-04" line, add the `Components/` subfolder
-> ordering). After that, to finish the *whole* `src/Graphics/` history: write History sections into the
-> `Configs/` and `Units/` per-file docs (from the 2.1(a) Configs/Units findings) and give `Graphics/_module.md`
-> its own History (percentage→FlexBox + the `BaseUIComponent` ancestry) — flagged under (c) as the remaining
-> gap. Then `Core/`, `Generate/`, `Tests/`, root plugin files. **Commit state:** this session's work (the grill
-> transcript + all base/component History writes + graduations + Known-issues) is staged/ready to commit as
-> one pass per the developer's "hold until the whole Graphics history is done, not piecemeal" — see the RESUME
-> POINT. Everything below this line is accreted session history kept for the record — you do **not** need to
-> read it to resume. (Chapters 3–6 remain untouched. Note: Chapter 2's paths still say
-> `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is Chapter 5.1's job and hasn't
-> happened, so Chapter 2 works against the current tree.)
+> **▶ START HERE (2026-07-24).** **Chapter 1 is COMPLETE.** **Chapter 2 — Human Documentation is UNDERWAY.**
+> **Sub-steps (a), (b), (c), (d) and 2.1(a)/(b) are ALL ticked** — the `src/Graphics/` component/base History
+> write, the graduations, the Known-issue filings, and the `_process.md` refresh are done and committed. **Next:
+> finish the *whole* `src/Graphics/` history** — write History sections into the `Configs/` and `Units/` per-file
+> docs (from the 2.1(a) Configs/Units findings, already recorded in this plan) and give `Graphics/_module.md` its
+> own History (percentage→FlexBox + the `BaseUIComponent` ancestry) — flagged under (c) as the remaining gap.
+> **Then** move to `Core/` (manager split→consolidate reversal, ParameterConfigs/Constants centralization, Cordic
+> removal all have captured reasoning waiting), `Generate/`, `Tests/`, root plugin files. Everything below this
+> line is accreted session history kept for the record — you do **not** need to read it to resume. (Chapters 3–6
+> remain untouched. Note: Chapter 2's paths still say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/`
+> rename is Chapter 5.1's job and hasn't happened, so Chapter 2 works against the current tree.)
 
 Expanded from a two-chapter skeleton into six chapters, then Chapter 6 was fully grounded: the developer
 reported six concrete UI bugs, and root causes were traced for all of them (parallel codebase exploration,
@@ -339,13 +336,13 @@ together, not piecemeal. The `docs/extra/` grill transcript + video transcript +
 once this lands (their content is now inlined); purging them from a future *public* repo is a separate
 developer decision (they're already in this repo's history — see the volatility note above).
 
-**⏸ RESUME POINT (2026-07-23).** **Next: (d)** update `_process.md` (replace the stale "complete as of
-2026-07-04" line; add the `Components/` subfolder ordering; note the link-existence check is worth re-running
-after any source move). Then finish the *whole* `src/Graphics/` history — the `Configs/`/`Units/` per-file
-History sections (from the 2.1(a) Configs/Units findings) and `Graphics/_module.md`'s own History
-(percentage→FlexBox + `BaseUIComponent` ancestry) — before moving to `Core/` (where the manager
-split→consolidate reversal, ParameterConfigs/Constants centralization, and Cordic removal already have captured
-reasoning waiting), `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable from
+**⏸ RESUME POINT (2026-07-24).** **(d) is DONE and committed** (`_process.md` refreshed: precise
+coverage-vs-History status line, `Components/` subfolder ordering, the link-existence-after-moves note). **Next:
+finish the *whole* `src/Graphics/` history** — write the `Configs/`/`Units/` per-file History sections (from the
+2.1(a) Configs/Units findings already recorded above) and `Graphics/_module.md`'s own History (percentage→FlexBox
++ `BaseUIComponent` ancestry) — before moving to `Core/` (where the manager split→consolidate reversal,
+ParameterConfigs/Constants centralization, and Cordic removal already have captured reasoning waiting),
+`Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable from
 `https://github.com/projektor-music/Addictive.git`; the video transcript + script are committed in
 `docs/extra/`.
 
@@ -1604,10 +1601,17 @@ pitch-modulation plan's five-bug, three-round debugging arc.
     History section — out of (b)/(c)'s named scope, but a real gap for finishing the whole `src/Graphics/`
     history; likewise the `Configs/`/`Units/` per-file docs still need their History sections written from the
     2.1(a) Configs/Units findings.)*
-  - [ ] **(d) Update `_process.md`** — replace the flat "complete as of 2026-07-04" line with something that
+  - [x] **(d) Update `_process.md`** — replace the flat "complete as of 2026-07-04" line with something that
     records what the folder now actually contains (base-class docs, the subfolder mirror), and add the
     `Components/` subfolder ordering to the "Ordering of work" section. Consider noting that the link-existence
     check is worth re-running after any source-folder move, since this drift was silent for ~3 weeks.
+    *(Done 2026-07-24: "Root & mirroring" status line rewritten from the flat claim into precise
+    coverage-vs-History status — mirror-restored note (four base docs at `Components/` root + the four source
+    subfolders), History done for base+11 component docs / still-owed for `Configs/`·`Units/`·`Graphics/_module.md`,
+    and the drift lesson recorded; next-folder pointer set to `src/Core/` first. "Ordering of work" §3 now shows
+    the `Components/` subfolder mirror + a dependency order threading the base classes in ahead of their subclasses.
+    New "Staying in sync" bullet: re-run the link-existence check after any `src/` folder move. Verified the doc
+    tree still mirrors `src/Components/` 1:1 before writing.)*
 
 ### 2.1 — Restore the "History & evolution" chapter (NEW, added 2026-07-23)
 

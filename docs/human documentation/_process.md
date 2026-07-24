@@ -22,9 +22,28 @@ keep that pointer in mind if this file is ever renamed or restructured.
   means documenting a different top-level source folder later (e.g.
   `src/Generators/`) needs no restructuring — it just becomes a sibling of
   `src/Graphics/` under the same mirrored root.
-- `src/Graphics/` complete as of 2026-07-04 (every `.h`/`.cpp` pair under `Components/`,
-  `Configs/`, and `Units/` has a doc, plus all applicable `_module.md`s). Next candidate top-level
-  folder not yet chosen — likely `src/Generators/` or `src/Core/` per the mirroring rule above.
+- `src/Graphics/` **coverage** (every `.h`/`.cpp` pair under `Components/`, `Configs/`, and `Units/`
+  has a doc, plus all applicable `_module.md`s) has been complete since 2026-07-04 — but that flat
+  "complete" claim went stale within two days and sat wrong for ~3 weeks (see the drift note below), so
+  the status is now tracked more precisely:
+  - **Mirror restored (2026-07-23):** `Components/` mirrors its source subfolders 1:1 —
+    `General/`, `Interactive/`, `InteractiveSlider/`, `Viewport/` — with the four **base-class docs**
+    (`BaseComponent`, `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`,
+    `BaseViewportComponent`) at the `Components/` root, matching `src/`. These four classes are the
+    folder's architectural spine (every component/unit inherits from one) and were undocumented until
+    Chapter 2 of `docs/plans/2026-07-17_codebase-cleanup.md`.
+  - **History & evolution sections** (the template's required chapter, added 2026-07-23): **done** for
+    the four base-class docs and all 11 component docs. **Still owed to finish the whole `src/Graphics/`
+    history:** the `Configs/`/`Units/` per-file docs and `Graphics/_module.md` itself (percentage→FlexBox
+    layout + the `BaseUIComponent` ancestry) — none of those carry a History section yet.
+  - **Drift lesson:** the original one-line "complete as of 2026-07-04" claim silently went stale — a
+    2026-07-06 `Components/` split into subfolders (`efa8156`) left the docs flat, breaking the mirror
+    and 22 `**Source**:` links, and eight component docs predated their source's last change — none of
+    which any test or compiler surfaces. A doc's own claim to be current is not evidence; re-run the
+    link-existence check (below) after any source-folder move.
+- Next candidate top-level folder: `src/Core/` (it has the most captured-but-unwritten reasoning
+  waiting — the manager split→consolidate reversal, ParameterConfigs/Constants centralization, the
+  Cordic removal), then `src/Generators/`, `src/Tests/`, and the root plugin files.
 
 ## Granularity
 
@@ -178,6 +197,15 @@ Per file, interactively:
   prompting to update these docs.
 - No automated staleness check — periodically spot-check whether a doc still
   matches its file when already working in that area, and flag drift.
+- **Re-run the link-existence check after any `src/` folder move or rename.**
+  Because this doc tree mirrors `src/` 1:1 *and* links into it with relative
+  paths, a source-folder reorganization silently breaks both the mirror and
+  every affected `](target)` link — no compiler error, no test failure. The
+  2026-07-06 `Components/` split went unnoticed for ~3 weeks and left 22 broken
+  links; catch it next time by resolving every `](target)` in the doc tree
+  against the filesystem (a small script comparing each link target to the
+  actual file) whenever source folders move — same check the template's
+  "Related docs" section calls for when adding a batch of links.
 
 ## Scaffolding new files
 
@@ -190,15 +218,33 @@ file.
 2. Then subsystems in dependency order: **Components → Configs → Units**
    (Components are the most foundational/reused; Configs is the styling layer
    paired with them; Units are composites built from both).
-3. Within `Components/`, file order follows dependency order, base/container
-   components before the things that nest inside them:
+3. Within `Components/`, the docs mirror the source subfolders 1:1 (restored
+   2026-07-23 after the source split of `efa8156`): the four **base-class docs**
+   sit at the `Components/` root, and the concrete widgets live under
+   `General/` · `Interactive/` · `InteractiveSlider/` · `Viewport/`:
 
    ```
-   PanelComponent → HeaderComponent → ButtonTextComponent →
-   ButtonIconComponent → TextLabelStaticComponent →
-   TextLabelDraggableComponent → BoxSliderHorizontalComponent →
-   BoxSliderVerticalComponent → MenuDropdownComponent →
-   MenuItemComponent → ViewportHorizontalComponent
+   Components/
+     BaseComponent, BaseInteractiveComponent,
+     BaseInteractiveSliderComponent, BaseViewportComponent   (root — the spine)
+     General/            PanelComponent, HeaderComponent, TextLabelStaticComponent
+     Interactive/        ButtonTextComponent, ButtonIconComponent,
+                         TextLabelDraggableComponent, MenuDropdownComponent, MenuItemComponent
+     InteractiveSlider/  BoxSliderHorizontalComponent, BoxSliderVerticalComponent
+     Viewport/           ViewportHorizontalComponent
+   ```
+
+   File order still follows dependency order — a base class before its
+   subclasses, base/container components before the things that nest inside
+   them:
+
+   ```
+   BaseComponent → PanelComponent → HeaderComponent → ButtonTextComponent →
+   ButtonIconComponent → TextLabelStaticComponent → BaseInteractiveComponent →
+   TextLabelDraggableComponent → BaseInteractiveSliderComponent →
+   BoxSliderHorizontalComponent → BoxSliderVerticalComponent →
+   MenuDropdownComponent → MenuItemComponent → BaseViewportComponent →
+   ViewportHorizontalComponent
    ```
 4. Same approach (module doc first, then dependency-ordered files) applies
    when moving into `Configs/` and `Units/`, and into any sub-subsystem that
