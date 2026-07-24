@@ -18,6 +18,14 @@ A back/forward/menu icon-button cluster plus a preset-name dropdown, composed fr
 
 **Derives `BaseComponent` directly (2026-07-09, resizes plan Chapter 1) — there is deliberately no `BaseUnit` intermediate.** Same migration as `TuningComponent`'s, same reasoning (see `TuningComponent.md`): the shared fixed-size contract, two one-line forwards to `PresetBrowserConfig`'s `fixedWidth`/`fixedHeight` fields (`std::optional<int>` since resizes plan §4.2; `isResizable()` is derived from these, non-virtual, not forwarded), and `applyFixedSizeFromConfig()` at the end of the constructor. Its two real host call sites (`PluginEditor`'s tab row, `HeaderComponent`'s header row) still do their own hand-written `getFixedWidth()` reads (now dereferencing the optional, since both are always set) rather than a `layoutRow()` call — retrofitting them is the resizes plan's explicitly optional stretch scope, not part of the migration.
 
+## History & evolution
+
+**Deleted: the stored-but-never-read `ParameterRegistry*` (`9e5666e`, 2026-07-04).** The constructor used to accept `ParameterRegistry* registry = nullptr`, held on the component, read nowhere. Investigating *why* it existed found it was speculative groundwork for a **randomization system that had not been designed** (now [`docs/plugin-vision.md`](../../../../plugin-vision.md) §7's "Randomization (OPEN)"). The reasoning generalizes and is the point worth keeping: the project *does* tolerate groundwork ahead of its consumer (the `resizable` flag lived unconsumed for six weeks and was kept) — but here there was **no consuming logic anywhere and no near-term design**, so it was deleted outright, with explicit intent to re-add once randomization is actually designed and the dependency's shape is clear. This is the same "capability now, consumer later" judgement applied in the *other* direction: keep groundwork when a consumer is coming, drop it when none is.
+
+**A lesson landed alongside it:** the plan asserted no call site passed a real registry pointer, but `PluginEditor.cpp` did — so a call-site claim made during a planning session needs re-verifying at implementation time, not trusted.
+
+**Fixed-size migration + `BaseComponent` (2026-07-09, resizes plan Chapter 1).** Like `TuningComponent`, the browser's size authority moved into its config (`PresetBrowserConfig` gained `fixedWidth`/`fixedHeight`; the `28` height was the value the screenshot harness had been hardcoding per entry) and it derived `BaseComponent` for the shared fixed-size contract — see the Design reasoning above and [`../Configs/Units/PresetBrowserConfig.md`](../Configs/Units/PresetBrowserConfig.md)'s History.
+
 ## Reference
 
 Every member of `PresetBrowserComponent`, one line each:

@@ -15,6 +15,12 @@ Visual style data for `TextLabelDraggableComponent`: background/outline/value-di
 
 **`sensitivity` and `decimalPlaces` are correctly externalized**, same pattern as `ButtonTextConfig`'s outline geometry — reinforcing that the font-size omission is an isolated gap in this family of configs, not general under-configuration.
 
+## History & evolution
+
+**The draggable is the original; the static label was split out of it.** When `TuningComponent` was redesigned (`a7d2200`, 2026-07-01) it needed non-interactive descriptors, so [`TextLabelStaticConfig`](TextLabelStaticConfig.md) was carved off — the `TextLabel` → `TextLabelStatic`/`TextLabelDraggable` split, the same single-functionality granularity principle as `Button` → `ButtonText`/`ButtonIcon` (see [`ButtonTextConfig.md`](ButtonTextConfig.md)'s History). `sensitivity` and `decimalPlaces` are the fields that make this the *draggable, value-bearing* half.
+
+**Missing font-size field, same gap as the button configs** (`paint()` hardcodes `.withHeight(18.0f)`) — tracked under `conventions.md`'s "Standardized behavioral config fields," not an isolated oversight; `sensitivity`/`decimalPlaces` being correctly externalized shows the omission is specific to font size. The component's own missing Ctrl-fine drag support is a separate, component-level gap (see the component doc): Ctrl-drag = finer control is a plugin-wide interaction convention, and "finer control" need not even map to a parameter — so it belongs at a shared interactive-input layer, not re-invented per config.
+
 ## Reference
 
 Every member of `TextLabelDraggableConfig`, one line each:

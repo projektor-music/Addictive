@@ -15,6 +15,10 @@ Same reasoning as `ButtonTextConfig`: no font-size field exists (see that file a
 
 **The icon glyph itself lives outside this config entirely.** Unlike the colour/font/outline style, the actual glyph (`juce::String`, a Phosphor private-use-area codepoint) is a per-instance constructor argument on `ButtonIconComponent`, not a `ButtonIconConfig` field — consistent with the project's content-vs-style split (`conventions.md`). The proposed future `IconManager` (see `ButtonIconComponent.md`) would change *how* that glyph is looked up at each call site, not move it into this config.
 
+## History & evolution
+
+Same arc as [`ButtonTextConfig.md`](ButtonTextConfig.md)'s History — read that first. `ButtonIconConfig` is the icon half of the `Button` → `ButtonText`/`ButtonIcon` single-functionality split; it is one of the four configs whose 9-field colour duplication motivated [`StateColorConfig`](../Shared/StateColorConfig.md); and the bare-`Component`-vs-`juce::Button` choice is the same AI-delegated, reversible decision. Nothing about the icon config's own history diverges from the text config's — the only structural difference is that the glyph itself stays a per-instance constructor argument on the component, never a config field (the content-vs-style split), which the future `IconManager` would change the *lookup* of, not the ownership.
+
 ## Reference
 
 Every member of `ButtonIconConfig`, one line each:

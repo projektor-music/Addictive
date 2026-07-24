@@ -15,6 +15,12 @@ Visual style data plus drag behaviour for `BoxSliderHorizontalComponent`: backgr
 
 **`modulatable`/`reverseValue` are confirmed deliberate groundwork**, same treatment as the per-axis fixed-size fields — see `BoxSliderHorizontalComponent.md`.
 
+## History & evolution
+
+**The horizontal half of a `BoxSlider` → `BoxSliderHorizontal`/`BoxSliderVertical` split — directionality counts as a functional axis.** Rather than one configurable slider that takes an orientation flag, the project split by direction, the same single-functionality granularity principle behind `Button` → `ButtonText`/`ButtonIcon` (see [`ButtonTextConfig.md`](ButtonTextConfig.md)'s History). The component this styles *wraps* `juce::Slider` — and that wrap, unlike the bare-`Component` buttons/menus, was a deliberate developer decision to reuse "a lot of the boilerplate of a fully-functional slider already being in the JUCE base class," not an AI-delegated one.
+
+**`modulatable`/`reverseValue` are deliberate groundwork**, unread today, kept for the planned modulation-display and reversed-fill features — the same capability-now-consumer-later posture as the per-axis fixed-size fields. The one interaction detail worth noting for the family: **Ctrl-drag for finer control is a reusable slider-level behavior**, and the developer expects a bypassable-0.5-snap (for panning) to become a sibling `BaseInteractiveSliderComponent`-level affordance — reusable interaction primitives, not per-config values.
+
 ## Reference
 
 Every member of `BoxSliderHorizontalConfig`, one line each:

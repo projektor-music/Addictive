@@ -13,6 +13,12 @@ Visual style data for `TextLabelStaticComponent`: text colour, font, size, itali
 
 **This config's `textHeight` field is a correct reference example, not a gap.** `TextLabelStaticComponent::paint()` reads `config.getTextHeight()` directly to size its font — unlike `HeaderConfig` (has the field, doesn't use it for font size), `ButtonTextConfig`/`ButtonIconConfig` (no field at all), and `TextLabelDraggableConfig` (no field at all). This file, along with `MenuItemConfig`, is what the future standardization pass should generalize outward to the other text-rendering configs, not something that itself needs fixing.
 
+## History & evolution
+
+**Created as a new widget during the `TuningComponent` redesign (`a7d2200`, 2026-07-01).** `TextLabelStaticConfig`/`TextLabelStaticComponent` did not exist first — they were split *out* of the draggable text label when `TuningComponent` needed field *descriptors* (labels that are only labels, never draggable). This is the "label" half of a `TextLabel` → `TextLabelStatic` / `TextLabelDraggable` split, the same single-functionality granularity principle behind `Button` → `ButtonText`/`ButtonIcon` (see [`ButtonTextConfig.md`](ButtonTextConfig.md)'s History). `TuningComponent` was the first consumer to force "a label that is only a label" into existence.
+
+**`textHeight` here has always correctly driven font size** — this config (with `MenuItemConfig`) is one of the two *reference examples* the later font-size standardization pass should generalize to the button/dropdown/draggable configs that hardcode or misuse font size, not something needing repair itself.
+
 ## Reference
 
 Every member of `TextLabelStaticConfig`, one line each:

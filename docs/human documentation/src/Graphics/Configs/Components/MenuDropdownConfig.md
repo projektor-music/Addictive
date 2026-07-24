@@ -16,6 +16,12 @@ Visual style data for `MenuDropdownComponent`'s trigger and its opened list pane
 
 **`outlineWidth`/`outlineRounding` are deliberately reused for two different visual shapes.** The same two fields size both the trigger's rounded-rect border and the opened list panel's square border (list panel is drawn without rounding "to keep it visually simple," per this config's own doc comment) — one pair of fields serving two related-but-distinct render paths, rather than four separate fields.
 
+## History & evolution
+
+**The fourth `StateColorConfig`-motivating config, sharing colours with its own rows.** Like the button configs and `MenuItemConfig`, `MenuDropdownConfig` carried the 9-field colour duplication that motivated [`StateColorConfig`](../Shared/StateColorConfig.md) (see its History). Its trigger's background/outline/text keys are shared with [`MenuItemConfig`](MenuItemConfig.md) via the `PresetBrowserMenu_*` co-location rule — the two are permanently co-located because this dropdown owns and builds its rows ([`ConfigKeys.md`](../ConfigKeys.md)'s History covers how that rule was settled).
+
+**Missing font-size field — the same gap as the button configs, notable because the *row* type built alongside it doesn't share it.** `MenuDropdownComponent::paint()` hardcodes `.withHeight(14.0f)`, while `MenuItemConfig`, built in the same commit, has and correctly uses `textHeight` (see Design reasoning). Both configs are tracked under the font-size standardization effort, but only the dropdown's trigger is on the "needs fixing" side of it. The bare-`Component`-vs-`juce::ComboBox`/`PopupMenu` choice here is the same AI-delegated, reversible decision as the buttons' (see [`ButtonTextConfig.md`](ButtonTextConfig.md)'s History).
+
 ## Reference
 
 Every member of `MenuDropdownConfig`, one line each:

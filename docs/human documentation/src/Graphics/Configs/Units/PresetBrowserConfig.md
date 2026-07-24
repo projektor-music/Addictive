@@ -15,6 +15,12 @@ Style/layout data for `PresetBrowserComponent`: the shared icon-button key for i
 
 **Holds zero colour fields of its own — a purely compositional config.** Unlike every `Components/` config, `PresetBrowserConfig` has no `backgroundKey`/`outlineKey` of any kind; its entire visual identity comes from the `ButtonIconType`/`MenuDropdownType` keys it holds. This matches `PresetBrowserComponent::paint()` itself being empty — the unit draws nothing of its own, it only arranges children. This is the general shape a `Units/`-level config takes when its component is pure composition (see `TuningConfig.md` for a unit that draws one thing itself and does have a colour field).
 
+## History & evolution
+
+**Repaired a convention gap, then had the repair superseded within a week — worth keeping precisely for that.** At 2026-07-04 (`9e5666e`) `PresetBrowserConfig` had **no `resizable` field at all** — an isolated omission against the then-current convention (`TuningConfig`, the only other `Units/` config, already had it), not a systemic `Units/` gap. It was fixed by mirroring `TuningConfig`'s exact shape. Six days later (`3bd0dec`, 2026-07-10) both were superseded when the whole-component `bool resizes` flag gave way to per-axis `std::optional<int>` `fixedWidth`/`fixedHeight` (resizes §4.2, the reversal traced in [`../Components/PanelConfig.md`](../Components/PanelConfig.md)'s History). So this config shows a convention being repaired and then replaced in the same week.
+
+**`fixedHeight = 28` and `fixedWidth` migrated in from elsewhere (`a21a62e`/`e1ec39f`, 2026-07-09).** `28` was the value `ScreenshotTestRunner` had been hardcoding per entry — and the nominal height of both real host rows (tab row, header row) — so the config became the single source the test harness now reads instead of a duplicate constant. The widths (300/500) are absolute pixels against the 1300×700 reference. This is the same "component/harness stops owning its own size, the config owns it" direction as [`TuningConfig.md`](TuningConfig.md)'s migration.
+
 ## Reference
 
 Every member of `PresetBrowserConfig`, one line each:

@@ -13,6 +13,10 @@ Visual style data plus drag behaviour for `BoxSliderVerticalComponent` — field
 
 No differences from `BoxSliderHorizontalConfig` at the config level — see that file. The one real divergence between the horizontal/vertical pair (the vertical component's hardcoded `setRange(0.0, 1.0, ...)`) lives in `BoxSliderVerticalComponent`'s constructor, not in this config, since neither `BoxSliderHorizontalConfig` nor this file stores a value range at all.
 
+## History & evolution
+
+The vertical half of the `BoxSlider` → `BoxSliderHorizontal`/`BoxSliderVertical` directional split — see [`BoxSliderHorizontalConfig.md`](BoxSliderHorizontalConfig.md)'s History for the shared arc (the single-functionality granularity principle, the deliberate `juce::Slider` wrap, and `modulatable`/`reverseValue` as groundwork). Nothing about the vertical config's history diverges; the only real horizontal/vertical difference (the vertical component's hardcoded `setRange(0.0, 1.0, …)`) lives on the component, not either config.
+
 ## Reference
 
 Every member of `BoxSliderVerticalConfig`, one line each — identical shape to `BoxSliderHorizontalConfig`:

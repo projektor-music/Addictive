@@ -16,6 +16,16 @@ Visual style data for `ButtonTextComponent`: background/outline/text colour role
 
 **`outlineWidth`/`outlineRounding` show the gap is specifically about font size, not general under-configuration.** These two are correctly externalized per-config floats, not hardcoded constants — the button's border geometry was done the "right" way from the start, which reinforces that the missing font-size field is a specific, isolated gap rather than evidence this config type was built carelessly.
 
+## History & evolution
+
+**`ButtonTextConfig` is one half of a `Button` → `ButtonText` / `ButtonIcon` split — the single-functionality granularity principle.** The project deliberately prefers many small single-main-function components over few configurable multi-purpose ones ("guard having too many complex components that do many many things"), and a functional axis — here text-label vs. icon — counts as a reason to split. The same principle produced `TextLabel` → `TextLabelStatic`/`TextLabelDraggable`, `BoxSlider` → `BoxSliderHorizontal`/`BoxSliderVertical`, and `Viewport` → `ViewportHorizontal`; these are one decision, not four independent naming calls (now the deeper rationale behind `conventions.md`'s primary-function-first naming rule). The paired `ButtonIconConfig` mirrors this one field-for-field with icon colour states in place of text.
+
+**One of the four configs whose real duplication motivated `StateColorConfig`.** `ButtonTextConfig`, `ButtonIconConfig`, `MenuItemConfig`, and `MenuDropdownConfig` are the only configs that actually carried the 9-field background/outline/text × base/hover/clicked duplication a shared colour-role type removes — see [`../Shared/StateColorConfig.md`](../Shared/StateColorConfig.md)'s History.
+
+**Historical note, not a rule:** a 2026-07-04 visual regression rendered all text buttons/labels in one font. It was **not** caused by any refactor under way — `TabButton` (a `ButtonTextType`), `PresetBrowserMenuItem` and `PresetBrowserMenuDropdown` had carried `FontManager::Small` instead of `FontManager::Main` as pre-existing bad data in `ConfigFactory.cpp`, confirmed via `git log -p` (`638fec2`).
+
+**Whether buttons should wrap `juce::Button` at all is an open, reversible decision.** Building `ButtonTextComponent` from a bare `Component` rather than `juce::Button` was an AI-suggested choice the developer accepted on trust (he hadn't read those JUCE classes), *not* an independently reasoned rejection — "if the need arises to later have them inherit from their actual component we can do that later still." Contrast the slider wrap, which was a deliberate developer decision to reuse JUCE's slider boilerplate. Recorded honestly as delegated-and-reversible, not dressed in an invented rationale.
+
 ## Reference
 
 Every member of `ButtonTextConfig`, one line each:

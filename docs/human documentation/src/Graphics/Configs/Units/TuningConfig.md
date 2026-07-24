@@ -16,6 +16,12 @@ Style/layout data for `TuningComponent`: four child keys for its draggable/stati
 
 **Three separate `TextLabelDraggableType` keys for what's visually one field family.** `wholeFieldKey` (general integer fields), `wholeFieldOctaveKey` (finer sensitivity), and `decimalFieldKey` (coarse pitch) are three distinct keys rather than one shared key with per-instance overrides — because their drag sensitivity and decimal precision genuinely differ per field type, and those are config data, not per-instance constructor arguments (see `TextLabelDraggableConfig.md`).
 
+## History & evolution
+
+**Gained its fixed-size fields by migration from the component (`a21a62e`/`e1ec39f`, 2026-07-09).** `fixedWidth = 200` / `fixedHeight = 60` were not authored here originally — they moved *out* of `TuningComponent` (its deleted `defaultWidth`/`defaultHeight` host hints) and into this config as absolute pixel constants against the 1300×700 reference, so the config, not the component, is the source of truth for the unit's size (see [`../../Units/TuningComponent.md`](../../Units/TuningComponent.md)'s History). `getWidth()` was renamed `getFixedWidth()` in the same effort for uniformity with `BaseComponent`.
+
+**The fields became `std::optional<int>` in the per-axis-fixed-size refactor (`3bd0dec`, 2026-07-10, resizes §4.2).** They started as plain `int`s (and briefly as a whole-component `bool resizes` flag project-wide); the optional pair is the shape that lets an axis flex independently — the same reversal traced in [`../Components/PanelConfig.md`](../Components/PanelConfig.md)'s History. `TuningConfig` was, alongside `PresetBrowserConfig`, one of only two `Units/` configs affected.
+
 ## Reference
 
 Every member of `TuningConfig`, one line each:

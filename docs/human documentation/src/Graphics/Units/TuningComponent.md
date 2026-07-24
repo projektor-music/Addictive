@@ -18,6 +18,14 @@ Composes five `TextLabelDraggableComponent`/`TextLabelStaticComponent` pairs (oc
 
 **Derives `BaseComponent` directly (2026-07-09, resizes plan Chapter 1) — there is deliberately no `BaseUnit` intermediate.** The migration gives the unit the shared `isResizable()`/fixed-size contract so it can participate in `layoutRow()`-managed rows: the old `static constexpr defaultWidth/defaultHeight` host hints moved into `TuningConfig` as `fixedWidth`/`fixedHeight` (absolute pixel constants authored against the 1300×700 reference), the two `getFixedWidth()`/`getFixedHeight()` overrides forward to the config (`isResizable()` itself is derived from these, non-virtual, since resizes plan §4.2), and the constructor ends with `applyFixedSizeFromConfig()` so the fixed size is established before any parent's `layoutRow()` first reads it. Deliberately says nothing about how the unit composes its own children — the `Units/` composition-vs-inheritance question stays open (see the resizes plan's Known Issues).
 
+## History & evolution
+
+**`TuningComponent` is the first composite, and it created the `Units/` folder by existing** (see [`_module.md`](_module.md)'s History — the primitive/composite split emerged the moment this component did).
+
+**Redesigned from proportional to stacked, key-based layout (`a7d2200`, 2026-07-01).** The original (`00dbac6`, 2026-06-27) laid out five `DraggableTextLabel` children with *proportional widths*. The redesign (a) introduced `TextLabelStaticComponent`/`TextLabelStaticConfig` as a **new widget specifically for the field descriptors** — the first consumer to force "a label that is only a label" out of the draggable one (the `TextLabel` → `TextLabelStatic`/`TextLabelDraggable` split), (b) moved to a stacked layout, and (c) converted to key-based construction (`ConfigKeys::TuningType`).
+
+**Fixed sizes migrated out of the component into the config (`a21a62e`/`e1ec39f`, 2026-07-09).** `TuningComponent::defaultWidth`/`defaultHeight` (200/60) were deleted and became `TuningConfig` `fixedWidth`/`fixedHeight` — absolute pixel constants authored against the 1300×700 reference resolution. The direction of travel is the point: the component stops being the source of truth for its own size, and the config becomes it. This paired with the `BaseComponent` migration (Design reasoning above; `e1f7a47`/`d21e90c`, same day, verified visually inert at 24/24 screenshots 0.00% diff), which gave the unit the shared `isResizable()`/fixed-size contract and made `applyFixedSizeFromConfig()` the constructor's last step.
+
 ## Reference
 
 Every member of `TuningComponent`, one line each:

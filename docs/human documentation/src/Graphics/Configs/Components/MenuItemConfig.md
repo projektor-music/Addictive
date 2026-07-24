@@ -16,6 +16,12 @@ Visual style data for `MenuItemComponent` rows: colours (shared with `MenuDropdo
 
 **`rowHeight` is a layout value stored on the config, not a purely visual one** — it drives `ListHolder::getPreferredHeight()`'s total list height, making row sizing itself part of the shared style rather than something `MenuDropdownComponent` computes independently.
 
+## History & evolution
+
+**One of the four `StateColorConfig`-motivating configs, and half of a permanently co-located sharing pair.** `MenuItemConfig` carried the same 9-field colour duplication as the button configs (see [`../Shared/StateColorConfig.md`](../Shared/StateColorConfig.md)'s History). It also shares its `StateColorType` colour keys with `MenuDropdownConfig`'s trigger via the `PresetBrowserMenu_*` co-location rule — the dropdown owns and builds its rows, so the two are co-located by design (see [`ConfigKeys.md`](../ConfigKeys.md)'s History for how that sharing rule was settled).
+
+**`textHeight` was built to drive font size correctly from the start** — unlike its sibling `MenuDropdownConfig`, built in the same commit, which has no such field and hardcodes `.withHeight(14.0f)`. Along with `TextLabelStaticConfig`, this config is a *reference example* the future font-size standardization pass (`conventions.md`'s "Standardized behavioral config fields") should generalize outward from, not a config that needs fixing. Its `outlineWidth` was repurposed as a bottom-divider thickness (rows tile edge-to-edge) rather than a rounded-rect stroke, and `rowHeight` was deliberately stored here as shared style data rather than computed by `MenuDropdownComponent`.
+
 ## Reference
 
 Every member of `MenuItemConfig`, one line each:
