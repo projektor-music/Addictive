@@ -33,13 +33,18 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > checkbox (sourced from code + this-repo git log + the re-cloned old repo incl. its Obsidian vault + the three
 > captured Core threads; no invented "why"). **(b) grill DONE for the memory-answerable gaps
 > 2026-07-24** — streamed into `docs/extra/2026-07-24_core-history-grill.md` (6 Qs; digest under the `(b)`
-> sub-step). Two items parked `[ENRICH FROM CHATGPT EXPORT]` (root singleton "why"; how binding the modular-engine
-> ChatGPT architecture was) — the developer is exporting his full early-dev ChatGPT history, expected in
-> `docs/extra/` in ~a few days. **Next: (c) write** the `docs/human documentation/src/Core/` mirror (subsystem
-> `_module.md`s first; each file full template incl. History, inlined; ENRICH items written as open) + a
-> `_process.md` "Ordering of work (src/Core/)" section. **Decision the developer flagged:** whether to write (c)
-> now with the ENRICH items marked open, or wait for the ChatGPT export to land first and write once. Then
-> `Generate/`, `Tests/`, root plugin files. Everything below this line is accreted
+> sub-step). **⏳ PAUSED HERE by the developer 2026-07-24, waiting for a source.** The developer is exporting his
+> full early-dev **ChatGPT web-UI history** (expected in `docs/extra/` in ~a few days, may slip) — it should
+> answer the two parked `[ENRICH FROM CHATGPT EXPORT]` items (root singleton "why"; how binding the modular-engine
+> ChatGPT architecture was), which sit right at the origin of Core's design. **DECIDED: do NOT write (c) yet —
+> wait for the export, then finish (b)'s ENRICH items and write (c) once**, rather than writing now and reopening
+> the docs in days. **To resume once the transcripts land:** (1) read `docs/extra/2026-07-24_core-history-grill.md`
+> (the grill digest) + the Core reconstruction findings under the `Document src/Core/` checkbox; (2) mine the new
+> ChatGPT export for the two ENRICH items; (3) write (c) — the `docs/human documentation/src/Core/` mirror
+> (subsystem `_module.md`s first, each file full template incl. History, inlined so nothing depends on
+> `docs/extra/`) + a `_process.md` "Ordering of work (src/Core/)" section. Old-repo clone (pre-repo Core source +
+> Obsidian vault) is re-clonable from `https://github.com/projektor-music/Addictive.git`. After Core: `Generate/`,
+> `Tests/`, root plugin files. Everything below this line is accreted
 > session history kept for the record — you do **not** need to read it to resume. (Chapters 3–6 remain untouched.
 > Note: Chapter 2's paths still say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is
 > Chapter 5.1's job and hasn't happened, so Chapter 2 works against the current tree.)
