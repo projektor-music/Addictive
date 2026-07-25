@@ -62,15 +62,13 @@ keep that pointer in mind if this file is ever renamed or restructured.
   than the test, and where a test file *is* the best statement of a component's contract, that belongs next
   to the component rather than in a parallel file that decays when a `beginTest` name changes. Per-test
   reasoning lives as a **catalogue inside `_module.md`** instead.
-- Next candidate top-level folders: **`scripts/`** (see below — its own deferred pass, and it runs *before*
-  the plan's §2.2 link passes), then the **root plugin files** (`PluginEditor`, `PluginEntry`,
-  `PluginProcessor`), which mirror to `.../src/` directly since they have no subfolder.
-- **`scripts/` is in scope and always was.** The mirroring rule above covers the **repo root**, not just
-  `src/` — so `docs/human documentation/scripts/` is legal and simply unwritten. It holds real undocumented
-  reasoning: `check_warnings.py` is the **origin** of the agent-invokable pattern every test wrapper copies,
-  `build_debug_tests.py`'s always-reconfigure works around a real build-system trap, and the
-  baseline-approval workflow lives in the wrapper scripts rather than in `src/Tests/`. Scheduled as its own
-  pass; sources are `docs/lessons.md`, commit messages, and the archived plans.
+- **`scripts/` — WRITTEN 2026-07-25, and the first folder outside `src/`.** This is the mirroring rule's
+  "repo root, not just `src/`" clause finally being used: `docs/human documentation/scripts/` sits as a
+  sibling of `src/`, not under it. `_module.md` plus per-file docs for `new_file.py`, `check_warnings.py`
+  and `build_debug_tests.py`; the other seven scripts are catalogued in the module doc. Applied the same
+  reasoning-density rule as `src/Tests/` — two scripts are 76% of the folder.
+- Next candidate: the **root plugin files** (`PluginEditor`, `PluginEntry`, `PluginProcessor`), which mirror
+  to `.../src/` directly since they have no subfolder. After that, Chapter 2's late passes.
 - **Link-check note:** the tree-wide check reports 4 "broken" targets that are **expected and correct** —
   all four are illustrative placeholders inside this file's own template (`../path.md`, `target`, and the
   `HeaderComponent.h` example, which is written for a doc six levels deep and so cannot resolve from this
@@ -361,3 +359,32 @@ carry forward — not an exception made once.** Decided 2026-07-25 (see
    enormously in reasoning-density (here ~1146 lines of harness against
    28-line tests) should be documented by *reasoning*, not by file count.
    Check for that shape before starting any future folder.
+
+## Ordering of work (scripts/)
+
+**The first documented folder outside `src/`.** It mirrors as a *sibling* of
+`src/` (`docs/human documentation/scripts/`), which is the "repo root, not just
+`src/`" clause of the mirroring rule being exercised for the first time — link
+depths are one level shallower than the `src/...` docs as a result.
+
+1. `scripts/_module.md` first. It carries the folder's shared reasoning — the
+   three tiers, the defensive tool-discovery pattern, the Debug-vs-Release
+   split, the **baseline-approval workflow** (which spans the scripts *and*
+   the C++ runners, so it belongs to neither alone), and a catalogue of every
+   script with one line each.
+2. Then only the scripts with real depth: `new_file.py` (1142 lines),
+   `check_warnings.py` (462), and `build_debug_tests.py` (72 — small, but
+   shared infrastructure carrying two hard-won build lessons). The other seven
+   are thin wrappers fully served by the catalogue.
+3. **Sources, in order of usefulness:** the script docstrings themselves (this
+   folder is unusually well self-documented), `docs/lessons.md`, commit
+   messages, and the archived plans — `docs_old/plans/2026-07-04_testing-system.md`
+   §9 for the agent-integration layer, and
+   `docs_old/plans/2026-07-04_new-file-config-scaffolding.md` for the
+   scaffolding interview. **`docs_old/` may be read on request** — ask each
+   time; it is not a blanket exemption.
+4. **Watch for design-versus-reality gaps here specifically.** Scripts describe
+   intent in docstrings and plans describe intended architecture, but neither
+   is evidence that a thing was built — the agent-integration layer is
+   described in the plan and in three docstrings and **exists in none of
+   them**. Verify against the code, not the prose.

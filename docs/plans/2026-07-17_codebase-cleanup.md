@@ -2611,9 +2611,26 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   thorough-without-false-positives, VST3-only), §8's one-binary-subcommand decision, §9's agent-integration
   layer. **Permission to read `docs_old/` granted 2026-07-25**; the standing rule is that it may be read
   **on request**, asked each time — not a blanket exemption.
-- [ ] **NEW (2026-07-25) — a deferred `docs/human documentation/scripts/` pass, its own later sub-pass.**
+- [x] **NEW (2026-07-25) — the `docs/human documentation/scripts/` pass — DONE 2026-07-25.** `_module.md`
+  plus per-file docs for `new_file.py` (1142 lines), `check_warnings.py` (462) and `build_debug_tests.py`
+  (72, small but shared and lesson-bearing); the other seven scripts are catalogued in the module doc, per
+  the reasoning-density rule `src/Tests/` established. Link check: **63 docs, 657 targets, 0 broken**
+  outside `_process.md`'s placeholders.
+  - **⚠ Finding that corrected an already-committed doc: the agent-integration layer was never built.**
+    All three test wrappers are **raw tier only** and say so in their own docstrings; **`docs/test-results/`
+    does not exist**; **only `check_warnings.py` calls Claude**, making it both the pattern's origin and its
+    sole implementation. The `src/Tests/_module.md` written earlier the same day described the designed
+    behaviour as current — **corrected in place** in this commit. General lesson worth carrying: a plan and
+    three docstrings all describing a thing is not evidence it exists.
+  - Also surfaced: **`run_unit_tests.py` does not exist**, so unit tests are the only system without a
+    wrapper; **`check_warnings.py`'s `compile_commands.json` fast path never fires** (both build dirs use the
+    VS generator, which ignores `CMAKE_EXPORT_COMPILE_COMMANDS`) — known, deliberately unfixed; and
+    **`new_file.py` only knows the `Graphics/` config system**, hardcoding `src/Graphics/Configs/` paths,
+    which is one mechanical contributor to `HarmonicEditor` having no config and which **Chapter 5.1's
+    config relocation will break outright**.
+  *Original scope note, retained for the record:*
   `_process.md`'s mirroring rule covers the **repo root**, not just `src/`, so `scripts/` was always in
-  scope and simply has never been written. It holds real, currently-undocumented design reasoning:
+  scope and simply had never been written. It holds real, previously-undocumented design reasoning:
   `check_warnings.py` is the **origin** of the agent-invokable pattern every test wrapper copies (and was
   retrofitted to stop calling Claude on clean runs); `build_debug_tests.py`'s deliberate always-reconfigure
   works around a targeted VS-generator build silently missing new `GLOB_RECURSE` files; and the

@@ -39,11 +39,22 @@ host's edge cases by hand is exactly the work not worth doing.
 separate binaries would buy no isolation. pluginval stays separate because it is a third-party prebuilt tool
 that validates the *shipped artifact*, not a test this project authors. See [`Main.md`](Main.md).
 
-**Every system emits raw text and interprets nothing.** Pass/fail, a percentage, an RMS figure, a path. The
-judgement is handed to Claude by a Python wrapper — the pattern `scripts/check_warnings.py` established for
-clang-tidy. One deliberate departure, retrofitted into `check_warnings.py` itself: **the wrappers do not
-invoke Claude at all on a clean pass**, because they are expected to run per test iteration and an
-unconditional call is felt far more than on an occasional lint pass.
+**Every system emits raw text and interprets nothing.** Pass/fail, a percentage, an RMS figure, a path. That
+output is meant to be handed to Claude for judgement by a Python wrapper — the pattern
+`scripts/check_warnings.py` established for clang-tidy — with one deliberate departure retrofitted into
+`check_warnings.py` itself: **don't invoke Claude at all on a clean pass**, since these run per test
+iteration where an unconditional call is felt far more than on an occasional lint pass.
+
+> **⚠ That describes the design, not the current state.** The shared agent-integration layer was **never
+> built**. All three test wrappers are **raw tier only** and say so in their own docstrings — they build,
+> run, print, and exit with the tool's code. `docs/test-results/`, the report destination it was designed to
+> write into, **does not exist**. Only `scripts/check_warnings.py` actually calls Claude, so it is
+> simultaneously the pattern's origin and its only implementation. See
+> [`../../scripts/_module.md`](../../scripts/_module.md).
+>
+> What *is* true today, and is what makes the systems agent-usable at all: **one output path for humans,
+> CI and agents alike**, with no separate machine-readable mode, plus a copy-pasteable reproduce command on
+> every failure.
 
 **Debug for the three JUCE-side systems, Release for pluginval.** The first three test logic and rendering
 correctness, so Debug is fine and iterates faster. pluginval validates the artifact that actually ships, so
@@ -145,11 +156,15 @@ close.
   the design-derived set gets written retroactively for the components that matter most, or only for new work.
 - **Hover/select screenshot coverage is blocked** on the console/command system ([`docs/plugin-vision.md`](../../../plugin-vision.md) §14).
 - **`--all` null-test matrix mode is unbuilt** — see [`NullTestRunner.md`](NullTestRunner.md).
-- **The wrapper scripts are undocumented.** `scripts/` is in scope for the human-documentation mirror
-  (`_process.md`'s rule covers the repo root, not just `src/`) and is scheduled as its own later pass.
-  `check_warnings.py` in particular is the **origin** of the agent-invokable pattern every wrapper here
-  copies, and the baseline-approval workflow lives in `run_screenshot_tests.py`/`run_null_tests.py` rather
-  than in this folder at all.
+- **The agent-integration layer is designed and unbuilt** — see the boxed note above. Either build it, or
+  stop describing these systems as agent-integrated. Three of the four checkers currently only *look* like
+  the pattern they were modelled on.
+- **`run_unit_tests.py` does not exist**, so the unit tests are the one system with no wrapper — runnable
+  only by invoking `Addictive_Tests.exe unittest` directly. `build_debug_tests.py`'s docstring already
+  anticipates it.
+- **The wrapper scripts are documented separately**, in [`../../scripts/_module.md`](../../scripts/_module.md)
+  and its per-file docs — including the baseline-approval workflow, which spans the scripts and the runners
+  and is described there in full.
 - **pluginval has no source here.** It is documented in this doc rather than as a mirrored file, since it is
   an external binary plus a thin wrapper — the four systems are one subject and stay in one place.
 
