@@ -2613,6 +2613,18 @@ writing on information that hasn't arrived.
     313 links / 0 broken — so it is a regression guard as much as a fix. **Confirm the exact failure the
     developer has in mind against real examples before mass-editing**, since a blind rewrite of link targets
     is precisely how the 22-broken-link incident happened.)*
+    - **⚠ A filesystem-resolution check is NOT sufficient — this is now established.** A tree-wide check run
+      2026-07-25 reported **554 targets, 0 broken** (outside `_process.md`'s own illustrative placeholders),
+      and the developer **confirmed broken links remain**, including in the docs written that same day. So
+      the failure mode is something a path-existence test cannot see. **He will supply concrete examples
+      when this pass runs** — do not guess and mass-edit before then.
+    - **Leading hypothesis to test first (unverified):** the doc root is `docs/human documentation/`, which
+      contains a **space**. An unencoded space in a relative markdown link breaks in many renderers even when
+      the path resolves perfectly on disk — which would explain a check passing while real navigation fails,
+      and would affect *every* link that crosses the doc root. If confirmed, the fix is percent-encoding
+      (`human%20documentation`) or renaming the folder — the latter being a `src/`-mirror-adjacent rename
+      that would itself need the full link sweep. Other candidates worth ruling out: anchor fragments
+      (`#section`) that no longer match a heading, and case-sensitivity differences that Windows tolerates.
   - [ ] **(c2) Missing links that ought to exist.** Many terms written in `` `backticks` `` **could** point
     at other documentation and don't. Two causes, and only one is now fixable: some targets **did not
     exist** (which this chapter is expected to fix by creating the `Core/`/`Generators/`/`Tests/`/root-file
@@ -2730,12 +2742,47 @@ config architecture" section already establishes the pattern this would extend, 
   engine limit, or a `ParameterConfigs.h`-level per-parameter property, or a Graphics config field per
   4.3 below?) as its own line rather than guessing which bucket it belongs in.
 
-### 4.3 — Graphics config-extraction audit
+### 4.3 — Config-extraction audit
 
-- [ ] Audit `src/Graphics/Components/` and `src/Graphics/Units/` source (`paint()`/`resized()`/layout
-  methods primarily) for hardcoded style/layout values that should instead be config fields, following
-  the existing `ConfigFactory`/`*Config` pattern rather than ad-hoc constructor arguments or in-file magic
-  numbers.
+> **⚠ SCOPE WIDENED 2026-07-25** (from the Generators history grill, Q7). This section was titled "Graphics
+> config-extraction audit" and scoped to `src/Graphics/Components/` + `src/Graphics/Units/`. That scoping is
+> exactly how the problem below got missed once already, so it is deliberately broadened here.
+>
+> **What the folder-scoped version misses.** `HarmonicEditor` — the codebase's densest Unit — **has no
+> config at all**: no `HarmonicEditorConfig`, no `ConfigKeys::` constructor argument, ten authored values in
+> a private `Layout` struct instead. Every other Unit (`TuningComponent`, `PresetBrowserComponent`) takes a
+> config key. The cause was **geography, not judgement**: `HarmonicEditor` was extracted 2026-06-25, days
+> before the config system existed (`c4901a0`, `a7d2200`), and every conversion pass afterwards was scoped to
+> `Graphics/` — which it had just left. A `Graphics/`-scoped audit would miss it a second time. The developer
+> confirmed it as an oversight and asked explicitly that "we should prevent chapter 4 from not catching it
+> again."
+>
+> **Why nobody noticed for a month, and why that generalizes.** A missing config has **no symptom today** —
+> the console / live-UI-editing system (`plugin-vision.md` §14) is unbuilt, so nothing exercises configs at
+> runtime. **Config coverage therefore cannot be validated by use; it has to be checked structurally.**
+> `HarmonicEditor` is unlikely to be the only gap.
+
+- [ ] **Audit config *coverage* first, then config *contents*.** Enumerate every `BaseComponent` subclass
+  (and sibling-base class) **across all of `src/`, not just `src/Graphics/`**, and check each one actually
+  resolves a config. Anything constructed without a `ConfigKeys::` key is a coverage gap, not a
+  hardcoded-value gap, and needs a config created before its values can go anywhere.
+  - [ ] Named candidate, already confirmed: **create `HarmonicEditorConfig`** + its `ConfigKeys` entry and
+    `ConfigFactory` wiring, and convert `HarmonicEditor`'s constructor to take a key like every other Unit.
+- [ ] Audit source (`paint()`/`resized()`/layout methods primarily) for hardcoded style/layout values that
+  should instead be config fields, following the existing `ConfigFactory`/`*Config` pattern rather than
+  ad-hoc constructor arguments or in-file magic numbers. **Same widened scope** — include
+  `src/Generators/` and the root plugin files, not only `src/Graphics/`.
+  - [ ] **Not every value graduates.** The developer's rule: "some of these params might stay as hard coded
+    values **not to be edited via the live UI editing system later**." So the per-value criterion is
+    *should this be live-editable?* — decided value by value, not folder by folder. (Third appearance of the
+    same "deserves it" filter that governs which configs exist at all and which controls earn permanent
+    screen space.) For `HarmonicEditor::Layout` specifically, an **unconfirmed** starting proposal: the
+    style/geometry values (`controlBarHeight`, `controlGap`, `contentPadding`, `labelHeight`,
+    `textWidthThreshold`, `defaultSliderWidth`) look like config material, while the interaction values
+    (`snapAmount`, `minZoom`/`maxZoom`) are tied to the slope model's behavior and may belong with the
+    component — this was **not** ruled on, so treat it as a proposal to put to the developer, not a plan.
+  - [ ] **Do not extract `harmonicTextScale = 0.561f`.** It is disowned and slated for replacement, not
+    centralization — see 6.1(b).
 - [ ] For each candidate found, move it into its component's existing `*Config` class (new field, not a
   new config) unless it's shared across many configs, in which case flag it against
   `docs/conventions.md`'s "Standardized behavioral config fields" note (already tracking `textHeight`-style
@@ -2942,9 +2989,27 @@ harmonicSliderWidth` (`HarmonicEditor.cpp:78`), inside a box only `layout.labelH
 box; at the current max of 40 it's 22.4px — both overflow, worse at the top end, consistent with the
 report.
 
-- [ ] Lower `HarmonicEditor::layout.maxZoom` from `40` (`HarmonicEditor.h:55`) — the developer's own
-  suggested fix ("make the max slightly smaller"); pick a value where `harmonicTextScale * maxZoom`
-  fits inside `labelHeight + 6` with margin (e.g. `maxZoom ≈ 32` gives an 18px font in a 20px box).
+> **⚠ RE-SCOPED 2026-07-25** (from the Generators history grill, Q7) — **do not implement the original
+> checkbox as written.** It read: *"Lower `HarmonicEditor::layout.maxZoom` from 40 … e.g. `maxZoom ≈ 32`
+> gives an 18px font in a 20px box,"* taken from the developer's own earlier suggestion to "make the max
+> slightly smaller." **His position has since moved.** `harmonicTextScale = 0.561f` was "an attempt at a
+> **first fix** to the text size changing when the harmonicEditor zooms in or out," and: **"I'm not happy
+> with it now, so it is temporary & a better system should be implemented."**
+>
+> So lowering `maxZoom` would **trade away a third of the zoom range to preserve a mechanism he has
+> disowned** — treating the symptom while entrenching the cause. The label font is currently a bare linear
+> multiple of the column width (`harmonicTextScale * harmonicSliderWidth`) drawn into a fixed-height box
+> (`labelHeight + 6 = 20px`), so the two scale independently and inevitably collide at the top of the range.
+
+- [ ] **Design a replacement for the linear text-scaling mechanism** (needs a short discussion with the
+  developer before implementing — the *shape* of the fix is the open question, not the arithmetic).
+  Directions worth putting to him, none of which is chosen: size the label from the box rather than the
+  column (so it cannot outgrow its container by construction); let the label box grow with zoom instead of
+  staying at a fixed 20px; clamp the computed font to what the box can hold; or drop numeric labels above a
+  size threshold the way they are already hidden *below* `textWidthThreshold`. Whatever is chosen should
+  **keep `maxZoom` at 40** unless there is a reason to narrow it that is independent of text fit.
+- [ ] Once the mechanism is settled, **remove `harmonicTextScale` from `Layout`** rather than moving it into
+  the new `HarmonicEditorConfig` (see 4.3, which explicitly excludes it from extraction).
 - [ ] **Verify**: confirm with the developer that "zoom" here does mean this control (not
   `GlobalScaleManager`'s separate 0.5–1.0 UI-scale ladder, which doesn't touch this component at all per
   this bug's own investigation) before landing the fix.
