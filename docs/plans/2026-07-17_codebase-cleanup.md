@@ -2149,6 +2149,14 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   - [ ] **(c) Write the docs** — create the `docs/human documentation/src/Core/` mirror (subsystem `_module.md`s
     first where warranted), each file with the full template incl. History, sourced from (a)+(b), inlined so
     nothing depends on `docs/extra/`. Add a `_process.md` "Ordering of work (src/Core/)" section.
+    **⚠ DECISION REVERSED 2026-07-25 — write now, don't keep waiting.** The 2026-07-24 decision was to hold
+    (c) until the ChatGPT export landed, so the docs would be written once rather than reopened days later.
+    The export has now slipped past its own "few days" estimate (re-checked 2026-07-25, still not in
+    `docs/extra/`), and the developer's call is to **write everything we know now** and correct later:
+    the two parked items stay in the docs as **explicitly marked `[ENRICH FROM CHATGPT EXPORT]` gaps**
+    (never filled by inference — an acknowledged gap is the whole point), and §2.2(a)'s correction pass plus
+    §2.2(b)'s export-triage grill are what close them. So (c) is **unblocked**; only those two specific
+    "why"s remain owed.
 
   #### `src/Core/` reconstruction — findings (recovered 2026-07-24)
 
@@ -2533,6 +2541,46 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   above is completed, the same way it already tracks `src/Graphics/`'s completion.
 - [ ] Commit per completed subsystem/folder (matches how `src/Graphics/` was originally built up
   incrementally, and keeps each commit reviewable).
+
+### 2.2 — Late-chapter passes (NEW, added 2026-07-25)
+
+Three passes that deliberately run **near the end of Chapter 2**, not per-folder as it goes. The reason is
+the same in each case: they operate on the *whole* doc tree, and doing them early means doing them
+repeatedly. The developer's framing — write everything we can now, then correct once, rather than gate the
+writing on information that hasn't arrived.
+
+- [ ] **(a) Correction pass over everything written this chapter.** By design, `Core/` and `Generators/`
+  docs are being written from what is known *now*, with acknowledged gaps left explicitly marked (see the
+  `[ENRICH FROM CHATGPT EXPORT]` items in `Core/`, and any `**Unknown**` markers elsewhere). Once the
+  remaining sources land and the later folders are done, re-read the chapter's output as a whole and correct
+  it. Explicitly in scope: **cross-folder contradictions** (a claim in `Core/` that a `Generators/` doc
+  states differently), since per-folder writing can't catch those — the same class of problem that writing
+  the Graphics docs surfaced (`lessons.md` 2026-07-04, inheritance-vs-composition).
+- [ ] **(b) Grill the ChatGPT export itself when it arrives — a relevance-triage session, not a transfer.**
+  The developer's own read: "once the transcript arrives we might need an individual grill session even on
+  that to see which information is **actually relevant**." So the export is **not** assumed to be
+  authoritative or wholesale-usable. Treat it as a **primary source to be interrogated**, exactly as the old
+  vault's `ChatGPT Summary on modular PluginProcessor design.md` was — a doc he *reasoned against*, not a
+  spec he copied (per the `Core/` (a) findings). Expected output: which threads are real design history,
+  which are discarded exploration, and specifically the two parked items (root singleton "why"; how binding
+  the modular-engine architecture became). **Do not fold export content into docs without this triage.**
+- [ ] **(c) Link pass over `docs/human documentation/` — two distinct problems, don't conflate them.**
+  - [ ] **(c1) Broken relative targets.** Per the developer: links break where the path **does not
+    originate from the project root**. The tree's own convention (`_process.md`, "Per-file doc template") is
+    that a `**Source**:` link shows a **project-root-relative label** while its actual **target** must be a
+    working **file-relative** path — so the failure mode is a target written as if it were root-relative
+    (or a target left stale after a depth change). Fix by resolving **every** `](target)` in the tree
+    against the filesystem, not by eyeballing. *(This is the same check the 2026-07-23 re-mirror ran at
+    313 links / 0 broken — so it is a regression guard as much as a fix. **Confirm the exact failure the
+    developer has in mind against real examples before mass-editing**, since a blind rewrite of link targets
+    is precisely how the 22-broken-link incident happened.)*
+  - [ ] **(c2) Missing links that ought to exist.** Many terms written in `` `backticks` `` **could** point
+    at other documentation and don't. Two causes, and only one is now fixable: some targets **did not
+    exist** (which this chapter is expected to fix by creating the `Core/`/`Generators/`/`Tests/`/root-file
+    docs), but others "feel like they should exist but don't" — i.e. a doc *is* there and simply wasn't
+    linked. Sweep for backticked class/file/term references that have a real doc, a `conventions.md`
+    section, or a `glossary.md` entry behind them, and link them. **Run this after the last folder is
+    written**, so newly-created docs are link targets by then rather than misses.
 
 ---
 
