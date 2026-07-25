@@ -55,8 +55,10 @@ processor"* comment rather than a description of this plugin.
 
 **The 2025 modular-design work is the reason the class stayed thin.** Working through the conductor/engine
 split before much code existed is what kept DSP out of this file — [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) was created as a separate
-class from the start (both files are stamped within minutes of each other, 2025-11-01), rather than being
-extracted later from a processor that had grown too big. See [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
+class from the start (its own `.h`/`.cpp` pair, stamped 2025-11-01 and committed empty at `0b13e01` the
+next day), rather than being extracted later from a processor that had grown too big. *(This file itself
+carries no `Created:` stamp — it is the untouched JUCE template header, and predates `OvertoneEngine` by
+a week.)* See [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 
 **"Conductor" is a borrowed word, and it has a date — 2025-12-10.** Recovered from the ChatGPT export
 2026-07-25: the term comes from the assistant's reply in the "Modular audio engine design" thread

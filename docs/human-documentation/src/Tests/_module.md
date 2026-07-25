@@ -148,9 +148,11 @@ close.
   folder's own design session. Three of four testing systems therefore have no representation in the
   architectural vision.
 - **The first TDD target is unchosen.** The **global AHDSR** is the obvious candidate — the next substantial
-  new behaviour, and one whose contract is highly specifiable in advance. Writing its tests first would force
-  the §7 **ADSR-vs-AHDSR / per-voice-vs-global** ambiguity into the open *before* implementation. *(Proposed,
-  not confirmed.)*
+  new behaviour, and one whose contract is highly specifiable in advance — and it is now **specifiable in
+  fact**: the §7 **ADSR-vs-AHDSR / per-voice-vs-global** ambiguity this entry used to lean on was settled
+  2026-07-25 (five stages including Hold; "global" identity vs "per-voice" scope are different axes), so
+  [`docs/plugin-vision.md`](docs/plugin-vision.md) §7/§6.1 is now a written contract to test against rather
+  than a question to force open. *(Proposed, not confirmed.)*
 - **Existing tests are classified but not reconciled.** The catalogue above marks provenance; nothing has
   been rewritten, deliberately — bug-derived tests keep their regression value. The open question is whether
   the design-derived set gets written retroactively for the components that matter most, or only for new work.
@@ -184,7 +186,7 @@ close.
 - `PresetSerializerTests.cpp` (62) — packed and plain-text state round-trips.
 - `GlobalScaleManagerTests.cpp` (52) — ladder snapping from editor size.
 - `StateColorConfigTests.cpp` (42) — the base/hover/select colour-role triple.
-- `CordicTests.cpp` (33) — the only consumer of `Cordic`, which is otherwise dead code slated for removal; see [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md), including the `cos()` sign bug this suite does not catch.
+- `CordicTests.cpp` (33) — the only consumer of `Cordic`, which is otherwise dead code slated for removal; see [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md). **⚠ This suite should be failing today.** It sweeps `[0, 2π)` in 32 steps at a `0.001` tolerance, so it *does* land in quadrants II and IV — where `Cordic::cos()` returns the wrong sign (e.g. at `2π·9/32 ≈ 1.767 rad` it returns `+0.195` against `std::cos`'s `−0.195`). **Corrected 2026-07-26**: an earlier version of this line said the suite "does not catch" that bug. It catches it; nothing *runs* it. There is no `run_unit_tests.py` wrapper (see below), so the only red suite in the project has stayed invisible — which is a sharper version of the same point, and an argument for the missing wrapper rather than for the test.
 - `ColorManagerTests.cpp` (28) — palette set/get round-trip.
 
 **Test data** lives outside `src/` in `tests/`: `audio/baselines/`, `screenshots/`, `presets/`, `settings/`, and `bin/` for the built executable.

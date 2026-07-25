@@ -26,9 +26,40 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
-> # ▶▶ START HERE — 2026-07-25 (end of session). Read this block, then stop reading Status.
+> # ▶▶ START HERE — 2026-07-26. Read this block, then stop reading Status.
 >
-> **CHAPTER 2 IS COMPLETE EXCEPT §2.2.** Every folder now has human documentation:
+> # ✅ CHAPTER 2 IS COMPLETE. §2.2(a), its last pass, was finished 2026-07-26.
+>
+> **The next actionable step is Chapter 3** (code comment conventions & documentation pass) — starting
+> with the widened Doxygen-staleness checkbox described under "Owed to other chapters" below.
+>
+> ### What §2.2(a) — the correction pass — actually found (2026-07-26)
+> **Eight errors across six docs, all fixed.** Full detail lives under the §2.2(a) checkbox; the headlines:
+> - **Two cross-doc contradictions**, the class the pass existed for: `OvertoneEngine.md` dated the engine's
+>   first commit seven weeks late (`8c99041` instead of `0b13e01`, which committed empty stubs), and
+>   `Core/_module.md` credited `ParameterRegistry` with definitions that live in `ParameterConfigs.h`.
+> - **Three *stale* warnings** — docs still flagging the §7 ADSR-vs-AHDSR drift that was resolved
+>   2026-07-25. **Accurate when written, wrong once the thing they pointed at moved.** Watch for this class
+>   specifically in any future pass.
+> - **Verification that scaled:** all **51 commit hashes** cited in the tree resolve against the two repos
+>   and all hash/date pairs match except the FFT/IFFT pair (actually 2026-01, not December).
+> - **Leftover-marker grep is clean** — no `[ENRICH…]`, no `**Unknown**`. Both parked gaps really are closed.
+> - **Link tree re-verified after the edits: 1603 targets, 0 problems** (the only two hits are `_process.md`
+>   prose *describing* the `](target)` syntax in inline code, not links).
+>
+> ### ⚠ The one thing that needs a decision from the developer
+> **`CordicTests` is almost certainly RED and has been all along** — filed in full at the end of this plan.
+> Two docs claimed the suite didn't catch the known `Cordic::cos()` sign bug; it does (it sweeps all four
+> quadrants at a `0.001` tolerance). **Nothing runs it** — unit tests are the one testing system with no
+> wrapper script. Derived by reading the code, **not by executing it**. Choose: delete `Cordic` (already
+> wanted), fix the sign, or accept a known-red test until deletion.
+>
+> ---
+>
+> <details>
+> <summary>Chapter 2 completion record (2026-07-25) — the folder work and the link passes</summary>
+>
+> **Every folder has human documentation:**
 > `src/Graphics/` · `src/Core/` · `src/Generators/` · `src/Tests/` · `scripts/` · the root plugin files.
 > **66 docs, 696 link targets, 0 broken** (outside `_process.md`'s own 4 illustrative placeholders — that
 > count is the expected clean result, not a failure).
@@ -56,26 +87,25 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >   `Core/Managers/_module.md`. 427 conversations → 47 plugin-relevant → ~6 real design history. Raw
 >   export **gitignored** (`docs/extra/chatgpt/`). Details in §2.2(b).
 >
-> **Still to do — ONE pass left in Chapter 2:**
-> 1. **(a) Correction pass** over everything Chapter 2 wrote, explicitly including cross-folder
->    contradictions — the class of error per-folder writing cannot catch. *(One was already caught and fixed
->    earlier: `src/Tests/_module.md` described the agent-integration layer as built. It is not.)*
->    **This is the next actionable step, and now the last one in Chapter 2.** The export findings just
->    inlined into four docs are themselves fresh input to it.
+> - **(a) Correction pass — ✅ DONE 2026-07-26.** Eight errors across six docs. Summary at the top of this
+>   block, full detail under the §2.2(a) checkbox.
 >
 > ### ✅ No open questions from the export triage — all answered 2026-07-25
 > **`Frequency[]`** was dropped to test pure saw setups and because nothing in the current algorithm used
 > it — **deferred, not rejected**, with a live carried-forward requirement that **the plugin still opens on
 > a saw wave by default**.
 >
-> ### ⚠ Fresh input the correction pass (a) must account for
+> ### ✅ Fresh input the correction pass (a) had to account for — it did, and this is where the errors were
 > A second triage pass — prompted by the developer catching the first one dismissing debugging threads by
 > title — recovered **three architectural findings that changed four docs after they were already
 > written**: the **2025-12-25 abandonment of the per-sample additive model** (the project's largest
 > reversal, now in `OvertoneEngine.md`), the **2025-12-25 origin of `ParameterConfigs.h`** (now in
 > `ParameterConfigs.md`, and the ancestor of Chapter 4.1), and the **2025-10-26 wrap-or-rebuild-JUCE
 > decision** (now in `Graphics/_module.md`, sharpening the `lessons.md` inheritance-vs-composition item).
-> **These four docs are the newest and least cross-checked in the tree — start (a) there.**
+> **(a) started with those four docs as instructed, and the instruction paid off** — `OvertoneEngine.md`
+> alone carried four of the eight errors. `ParameterConfigs.md` and `Graphics/_module.md` verified clean.
+>
+> </details>
 >
 > ### Owed to other chapters — already written into them, listed here so they are not lost
 > - **Chapter 3** — **widen** the existing Doxygen-staleness checkbox to cover **single-line `//` comments**,
@@ -2760,13 +2790,51 @@ the same in each case: they operate on the *whole* doc tree, and doing them earl
 repeatedly. The developer's framing — write everything we can now, then correct once, rather than gate the
 writing on information that hasn't arrived.
 
-- [ ] **(a) Correction pass over everything written this chapter.** By design, `Core/` and `Generators/`
-  docs are being written from what is known *now*, with acknowledged gaps left explicitly marked (see the
-  `[ENRICH FROM CHATGPT EXPORT]` items in `Core/`, and any `**Unknown**` markers elsewhere). Once the
-  remaining sources land and the later folders are done, re-read the chapter's output as a whole and correct
-  it. Explicitly in scope: **cross-folder contradictions** (a claim in `Core/` that a `Generators/` doc
-  states differently), since per-folder writing can't catch those — the same class of problem that writing
-  the Graphics docs surfaced (`lessons.md` 2026-07-04, inheritance-vs-composition).
+- [x] **(a) Correction pass over everything written this chapter — DONE 2026-07-26. Eight errors found and
+  fixed; the tree is now 1603 link targets, 0 problems.** By design, `Core/` and `Generators/` docs were
+  written from what was known *at the time*, with acknowledged gaps left explicitly marked. This pass
+  re-read the chapter's output as a whole and corrected it. Explicitly in scope, and where the real yield
+  was: **cross-folder contradictions** (a claim in `Core/` that a `Generators/` doc states differently),
+  since per-folder writing can't catch those.
+  - **Method — three mechanical sweeps, then targeted verification.** (1) All **51 commit hashes** cited
+    anywhere in the tree were resolved against *both* repos (this one and `../Addictive_old`) and every
+    hash/date pair cross-checked — all 51 resolve, and every date matches except the two below.
+    (2) A leftover-marker grep (`[ENRICH…]`, `**Unknown**`, `TODO`) — **clean**, both parked gaps really
+    are closed. (3) Doc claims spot-verified directly against the headers/`.cpp`s they describe. The four
+    newest, least cross-checked docs named in the Status block (`OvertoneEngine.md`, `ParameterConfigs.md`,
+    `Graphics/_module.md`, plus the export-touched `Core/` pair) were read in full first, as instructed.
+  - **The eight fixes, by class:**
+    - **Cross-doc contradictions (2).** `OvertoneEngine.md` dated the engine's first commit to `8c99041`
+      (2025-12-21) while `Generators/_module.md` correctly had `0b13e01` (2025-11-02). The old repo settles
+      it: `0b13e01` committed **empty 11-line stubs** alongside `OvertoneComponent`; `8c99041` is the first
+      *implementation*, seven weeks later. Both facts now stated, since the stub-then-implement gap is
+      itself the evidence that the engine was a separate class from the start. — And `Core/_module.md`
+      credited `ParameterRegistry` with "the parameter ID/range/default definitions," which
+      `ParameterConfigs.md` and the code both put in `ParameterConfigs.h`. Its Reference list was also
+      missing `ParameterConfigs.md` and `Cordic.md` entirely; both added.
+    - **Contradicted by git (1).** "All four generator implementations were written **in December**"
+      (in `OvertoneEngine.md` *and* `Cordic.md`) — `daf07d8` is **2026-01-09** and `f3a3369` is
+      **2026-01-21**. Corrected to "December 2025 – January 2026" in both, keeping the developer's own
+      "December" framing but marking it as describing the *search*, not the calendar.
+    - **Stale — flagging a drift that was since resolved (3).** `OvertoneEngine.md`, `Generators/_module.md`
+      and `Tests/_module.md` all still warned that `plugin-vision.md` §7 "says four-stage ADSR, per-voice —
+      needs reconciling." That was settled 2026-07-25 and §6.1/§7 now reads AHDSR-five-stage with the
+      identity-vs-scope distinction spelled out. All three rewritten to record the *resolution*. **This is
+      the class of error most worth watching for**: a doc that was accurate when written and became wrong
+      because the thing it pointed at moved.
+    - **Wrong against the code (2).** `OvertoneEngine.md` said `ActiveNote` holds "eight" harmonic-sized
+      arrays while listing seven — the header has seven. It also attributed the `0.67/(h+1)` saw defaults to
+      `ParameterRegistry::createParameterLayout()`; they are `ParameterConfigs::harmonicVolumeDefault()`,
+      which the layout merely reads.
+    - **Ambiguous enough to mislead (1).** `PluginProcessor.md`'s "both files are stamped within minutes of
+      each other, 2025-11-01" reads as *PluginProcessor + OvertoneEngine*, which is false —
+      `PluginProcessor.h` carries **no** `Created:` stamp (untouched JUCE template) and predates the engine
+      by a week. Clarified to the engine's own `.h`/`.cpp` pair.
+  - **⚠ One finding escalated to Known issues rather than fixed here: `CordicTests` should be failing
+    today.** Two docs claimed the suite "does not catch" the `Cordic::cos()` sign bug. It does — it sweeps
+    all four quadrants. What is actually true is that **nothing runs it**, because unit tests are the one
+    system with no wrapper script. Both docs corrected; the code decision (delete `Cordic` / fix the sign /
+    accept a known-red test) is the developer's and is filed at the end of this plan.
 - [x] **(b) ChatGPT export triage — DONE 2026-07-25, the day it landed. BOTH parked gaps closed.**
   Triage doc: `docs/extra/2026-07-25_chatgpt-export-triage.md` (volatile; all findings are **inlined**
   into `Core/_module.md`, `Core/Managers/_module.md`, `PluginProcessor.md`, `OvertoneEngine.md`).
@@ -3655,3 +3723,18 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
   doc the developer owns and reads constantly, so it was not done unilaterally. Worth a decision: it is
   the difference between the glossary being linkable vocabulary and being a document you have to
   remember to open.
+
+- **⚠ `CordicTests` is almost certainly RED right now, and has been all along (found 2026-07-26 during
+  §2.2(a)).** The `Cordic::cos()` quadrant-sign bug is real and already recorded — but the claim attached
+  to it in two docs, that the test suite *"does not catch"* it, was **wrong**, and this pass corrected both.
+  `CordicTests.cpp` sweeps `[0, 2π)` in **32 steps at a `0.001` tolerance**, which lands squarely in
+  quadrants II and IV: at `2π·9/32 ≈ 1.767 rad`, `Cordic::cos()` returns `+0.195` where `std::cos` gives
+  `−0.195`. So the suite *does* catch it — **nothing runs the suite**. There is no `run_unit_tests.py`
+  wrapper (already a Known-issues-adjacent gap noted in `src/Tests/_module.md`), so `unittest` is invoked
+  by hand and effectively never. **Derived by reading the reduction logic and the test's angle sweep, not
+  by executing it** — confirm with a run before acting. **Three ways out, and it is the developer's call
+  which:** (1) delete `Cordic` now, which the removal plan already wants and which takes the test with it;
+  (2) fix `reduceAngleForCordic()` to return separate sine/cosine signs; (3) leave both and accept a known
+  red test until deletion. **The real finding is the second-order one:** a red unit test stayed invisible
+  for weeks because the one testing system without a wrapper script is the one nobody runs — which is a
+  concrete argument for `run_unit_tests.py` beyond symmetry with the other three.

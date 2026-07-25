@@ -68,9 +68,11 @@ Subsystems, one line each (per-file detail lives in the linked docs):
 
 - [`docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md`](docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md) — shared file-reading boilerplate; today a single stateless JSON helper.
 - [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md) — the four singleton owners of cross-cutting state (colors, fonts, editor scale, user preferences).
-- [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) — the APVTS wrapper and the parameter ID/range/default definitions.
+- [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) — the APVTS wrapper: builds the layout and vends values/raw pointers by ID.
+- [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md) — where the parameter ID/range/default definitions actually live, plus the engine's pitch-update strategy switches.
 - [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md) — APVTS state ↔ packed binary XML (real persistence) and plain-text XML (test fixtures).
-- [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md) — project-wide constants, and the dead `Cordic` implementation awaiting removal.
+- [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md) — project-wide constants.
+- [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md) — the dead sine/cosine implementation awaiting removal, kept documented for the design history it evidences.
 
 ## Source files
 
