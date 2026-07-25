@@ -23,9 +23,12 @@ Visual style data for [`MenuDropdownComponent`](docs/human-documentation/src/Gra
 
 ## Reference
 
-Every member of `MenuDropdownConfig`, one line each:
+Every member of `MenuDropdownConfig`, one line each, grouped by role.
 
+**Constructor**
 - `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, outlineWidth, outlineRounding, textOffset, listBackgroundKey, listOutlineKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+
+**Getters**
 - `getItemKey() const` — returns `itemKey`, the `MenuItemType` every row is built from.
 - `getBackgroundKey() const` — returns `backgroundKey`; shared with `MenuItemConfig` via `PresetBrowserMenu_*` keys.
 - `getOutlineKey() const` — returns `outlineKey`; shared with `MenuItemConfig` via `PresetBrowserMenu_*` keys.
@@ -38,13 +41,15 @@ Every member of `MenuDropdownConfig`, one line each:
 - `getListOutlineKey() const` — returns `listOutlineKey`; no `MenuItemConfig` equivalent, this config's own key.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
-- `itemKey` *(private)* — the `MenuItemType` key for rows.
-- `backgroundKey`, `outlineKey`, `textKey` *(private)* — `StateColorType` roles, shared with `MenuItemConfig`.
-- `font` *(private)* — the selected-text typeface.
-- `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
-- `textOffset` *(private)* — selected text's left x-offset.
-- `listBackgroundKey`, `listOutlineKey` *(private)* — the opened list panel's own colour keys.
-- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+**Private members**
+- `itemKey` — the `MenuItemType` key for rows.
+- `backgroundKey`, `outlineKey`, `textKey` — `StateColorType` roles, shared with `MenuItemConfig`.
+- `font` — the selected-text typeface.
+- `outlineWidth`, `outlineRounding` — border geometry floats.
+- `textOffset` — selected text's left x-offset.
+- `listBackgroundKey`, `listOutlineKey` — the opened list panel's own colour keys.
+- `fixedWidth`, `fixedHeight` — the shared per-axis fixed-size fields (resizes plan §4.2).
 
 ## Source files
 

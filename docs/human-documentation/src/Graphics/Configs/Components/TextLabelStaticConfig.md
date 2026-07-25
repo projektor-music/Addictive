@@ -20,9 +20,12 @@ Visual style data for [`TextLabelStaticComponent`](docs/human-documentation/src/
 
 ## Reference
 
-Every member of `TextLabelStaticConfig`, one line each:
+Every member of `TextLabelStaticConfig`, one line each, grouped by role.
 
+**Constructor**
 - `TextLabelStaticConfig(textKey, font, textHeight, isItalic, justification, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+
+**Getters**
 - `getTextKey() const` — returns `textKey`, a single-state `StateColorType` role (no hover/select, non-interactive widget).
 - `getFont() const` — returns `font`; correctly consumed by `TextLabelStaticComponent::paint()`.
 - `getTextHeight() const` — returns `textHeight`; correctly consumed by `paint()` — the reference example for the font-size standardization effort.
@@ -30,12 +33,14 @@ Every member of `TextLabelStaticConfig`, one line each:
 - `getJustification() const` — returns `justification`; correctly consumed.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
-- `textKey` *(private)* — single-state `StateColorType` role.
-- `font` *(private)* — the label typeface.
-- `textHeight` *(private)* — font height in pixels.
-- `italic` *(private)* — whether the font renders italicised.
-- `justification` *(private)* — text alignment within the component's bounds.
-- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+**Private members**
+- `textKey` — single-state `StateColorType` role.
+- `font` — the label typeface.
+- `textHeight` — font height in pixels.
+- `italic` — whether the font renders italicised.
+- `justification` — text alignment within the component's bounds.
+- `fixedWidth`, `fixedHeight` — the shared per-axis fixed-size fields (resizes plan §4.2).
 
 ## Source files
 

@@ -22,9 +22,12 @@ Visual style data plus drag behaviour for [`BoxSliderHorizontalComponent`](docs/
 
 ## Reference
 
-Every member of `BoxSliderHorizontalConfig`, one line each:
+Every member of `BoxSliderHorizontalConfig`, one line each, grouped by role.
 
+**Constructor**
 - `BoxSliderHorizontalConfig(backgroundKey, outlineKey, valueDisplayKey, modulatable, reverseValue, dragSensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object; field order matches the member list below.
+
+**Getters**
 - `getBackgroundKey() const` — returns `backgroundKey`.
 - `getOutlineKey() const` — returns `outlineKey`.
 - `getValueDisplayKey() const` — returns `valueDisplayKey`.
@@ -33,13 +36,15 @@ Every member of `BoxSliderHorizontalConfig`, one line each:
 - `getDragSensitivity() const` — returns `dragSensitivity`; Ctrl uses 4× of this value (implemented in the component, not this config).
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
-- `backgroundKey` *(private)* — `StateColorType` key for the box's fill colour, single-state.
-- `outlineKey` *(private)* — `StateColorType` key for the box's outline colour, single-state.
-- `valueDisplayKey` *(private)* — `StateColorType` key for the value bar's fill colour, single-state.
-- `modulatable` *(private)* — whether the slider shows its modulation affordance; groundwork.
-- `reverseValue` *(private)* — whether the value bar fills from the opposite end; groundwork.
-- `dragSensitivity` *(private)* — pixels of drag for the full range.
-- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+**Private members**
+- `backgroundKey` — `StateColorType` key for the box's fill colour, single-state.
+- `outlineKey` — `StateColorType` key for the box's outline colour, single-state.
+- `valueDisplayKey` — `StateColorType` key for the value bar's fill colour, single-state.
+- `modulatable` — whether the slider shows its modulation affordance; groundwork.
+- `reverseValue` — whether the value bar fills from the opposite end; groundwork.
+- `dragSensitivity` — pixels of drag for the full range.
+- `fixedWidth`, `fixedHeight` — the shared per-axis fixed-size fields (resizes plan §4.2).
 
 ## Source files
 

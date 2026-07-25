@@ -104,30 +104,41 @@ often specifiable in advance — but no null test has yet been written before th
 
 ## Reference
 
-- `enum class Outcome { Pass, Fail, New }`.
+Every member of `NullTestRunner`, one line each, grouped by role.
+
+**Public types**
+- `enum class Outcome { Pass, Fail, New }`
 - `struct WindowDiff` — `windowIndex`, `peakDifference`.
 - `struct Result` — `name`, `index`, `outcome`, `rms` (meaningful only for `Pass`/`Fail`), `worstWindows` and
   `newRenderFile` (details runs only), and `error` (non-empty if the case failed to load or render).
+
+**Public interface**
 - `std::vector<Result> run(const juce::File& testCaseFile, int onlyIndex = -1, bool writeDetails = false)` —
-  runs every case in the file's `tests` array, or just one by index; details additionally writes the render
-  to `tests/audio/` and computes the ten worst windows for any case with a baseline.
+  runs every case in the file's `tests` array, or just one by index. `writeDetails` additionally writes the
+  render to `tests/audio/` and computes the ten worst windows for any case with a baseline.
 - `bool approve(const juce::File& testCaseFile, int index)` — re-renders one case and overwrites its baseline
   WAV, creating folder and file on a first capture.
-- `static bool writeDefaultPreset(const juce::File& destination)` — fixture-authoring helper; a fresh
-  processor at default parameters, saved as plain-text XML. Not part of the pass/fail CLI surface.
-- `struct TestCase` *(private)* — `name`, `preset`, `settings`, `note` (default 60), `duration` (1.0),
-  `sampleRate` (44100.0), `diffWindowSize` (0 meaning auto → the render block size), `baseline`.
-- `static constexpr int renderBlockSize = 512` *(private)*.
-- `static std::vector<TestCase> loadTestCases(const juce::File&)` *(private)*.
-- `static juce::AudioBuffer<float> render(const TestCase&)` *(private)* — constructs a fresh processor,
-  applies preset and settings, plays the note for the duration, and returns the buffer.
+- `static bool writeDefaultPreset(const juce::File& destination)` — fixture-authoring helper: a fresh
+  processor at default parameters, saved as plain-text XML. **Not part of the pass/fail CLI surface.**
+
+**Private test-case model**
+- `struct TestCase` — `name`, `preset`, `settings`, `note` (default 60), `duration` (1.0),
+  `sampleRate` (44100.0), `diffWindowSize` (0 meaning auto, i.e. the render block size), `baseline`.
+- `static constexpr int renderBlockSize = 512`
+- `static std::vector<TestCase> loadTestCases(const juce::File&)`
+
+**Private rendering and I/O**
+- `static juce::AudioBuffer<float> render(const TestCase&)` — constructs a fresh processor, applies preset
+  and settings, plays the note for the duration, and returns the buffer.
 - `static juce::AudioBuffer<float> loadWav(const juce::File&, double& outSampleRate)` /
-  `static bool writeWav(const juce::AudioBuffer<float>&, double, const juce::File&)` *(private)*.
-- `static double rmsDifference(const juce::AudioBuffer<float>&, const juce::AudioBuffer<float>&)` *(private)* —
-  the headline verdict number.
-- `static std::vector<WindowDiff> worstWindows(const juce::AudioBuffer<float>&, const juce::AudioBuffer<float>&, int windowSize)` *(private)* —
+  `static bool writeWav(const juce::AudioBuffer<float>&, double, const juce::File&)`
+
+**Private comparison**
+- `static double rmsDifference(const juce::AudioBuffer<float>&, const juce::AudioBuffer<float>&)` — the
+  headline verdict number.
+- `static std::vector<WindowDiff> worstWindows(const juce::AudioBuffer<float>&, const juce::AudioBuffer<float>&, int windowSize)` —
   the ten highest-peak-difference windows, for locating a regression in time.
-- `Result diffCase(const TestCase&, int index, bool writeDetails) const` *(private)*.
+- `Result diffCase(const TestCase&, int index, bool writeDetails) const`
 
 ## Source files
 

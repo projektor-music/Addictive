@@ -103,31 +103,39 @@ machinery stops at this file's boundary.
 
 ## Reference
 
-- `AddictiveAudioProcessorEditor(AddictiveAudioProcessor&)` — wakes [`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md)/[`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md), loads the
-  embedded default skin, loads user settings, constructs every child, wires the four tab callbacks, clamps
-  and applies the restored window size, sets resize limits, and assembles the component tree under
-  `mainPanel`.
+Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
+
+**Lifecycle and JUCE overrides**
+- `AddictiveAudioProcessorEditor(AddictiveAudioProcessor&)` — wakes [`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md)
+  and [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md), loads the embedded
+  default skin, loads user settings, constructs every child, wires the four tab callbacks, clamps and
+  applies the restored window size, sets resize limits, and assembles the component tree under `mainPanel`.
 - `~AddictiveAudioProcessorEditor() override` — calls `FontManager::getInstance().cleanup()`.
 - `void paint(juce::Graphics&) override` — empty; `mainPanel` paints the background.
 - `void resized() override` — updates `GlobalScaleManager` **first**, then lays out the tab row, preset
   browser, tab panels, generator and modulator panel, and finally writes the current size back to
   [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) and saves.
-- `AddictiveAudioProcessor& audioProcessor` *(private)*.
-- `int headerHeight = 28` *(private)* — **unused in practice** (see Open questions).
-- `float modulatorDividerPercentage = 0.6f` *(private)* — the generator/modulator vertical split.
-- `std::unique_ptr<PanelComponent> mainPanel` *(private)* — the full-window background and parent of
-  everything else.
-- `generatePanel`, `mixPanel`, `effectPanel`, `matrixPanel`, `settingsPanel` *(private)* — the five
-  `ConfigKeys::TabPanel` panels; **`settingsPanel` is never added or laid out**.
-- `std::unique_ptr<PanelComponent> modulatorPanel` *(private)* — the persistent lower third.
-- `generateTabButton`, `mixTabButton`, `effectTabButton`, `matrixTabButton` *(private)* — labelled
-  "GENERATE", "MIX", "EFFECT", "ASSIGN"; each shows one panel and hides the other three.
-- `std::unique_ptr<PresetBrowserComponent> presetBrowser` *(private)* — sized from its config's
-  `getFixedWidth()`/`getVerticalOffset()`.
-- `std::unique_ptr<OvertoneComponent> testGenerator` *(private)* — the single hardcoded generator instance.
-- `static juce::File getSettingsFile()` *(private)* — `<userApplicationDataDirectory>/Addictive/settings.json`,
-  shared by the constructor's load and `resized()`'s save.
-- `void initialize()` *(private)*.
+
+**Private helpers**
+- `static juce::File getSettingsFile()` — `<userApplicationDataDirectory>/Addictive/settings.json`, shared
+  by the constructor's load and `resized()`'s save so the two cannot disagree.
+- `void initialize()`
+
+**Owned components** *(private)*
+- `std::unique_ptr<PanelComponent> mainPanel` — the full-window background, and parent of everything else.
+- `generatePanel`, `mixPanel`, `effectPanel`, `matrixPanel`, `settingsPanel` — the five
+  `ConfigKeys::TabPanel` panels. **`settingsPanel` is never added or laid out.**
+- `std::unique_ptr<PanelComponent> modulatorPanel` — the persistent lower third.
+- `generateTabButton`, `mixTabButton`, `effectTabButton`, `matrixTabButton` — labelled "GENERATE", "MIX",
+  "EFFECT", "ASSIGN"; each shows one panel and hides the other three.
+- `std::unique_ptr<PresetBrowserComponent> presetBrowser` — sized from its config's `getFixedWidth()` and
+  `getVerticalOffset()`.
+- `std::unique_ptr<OvertoneComponent> testGenerator` — the single hardcoded generator instance.
+
+**Other private fields**
+- `AddictiveAudioProcessor& audioProcessor`
+- `int headerHeight = 28` — **never read** (see Open questions).
+- `float modulatorDividerPercentage = 0.6f` — the generator/modulator vertical split.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
 ## Source files

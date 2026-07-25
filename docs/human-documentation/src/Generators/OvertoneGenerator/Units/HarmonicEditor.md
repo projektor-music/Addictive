@@ -67,23 +67,34 @@ Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare.
 
 ## Reference
 
-- `HarmonicEditor(ParameterRegistry&)` — builds the border panel, viewport and content panel, then `createControls()`. **Takes no config key** (see Open questions).
+Every member of `HarmonicEditor`, one line each, grouped by role.
+
+**Lifecycle and JUCE overrides**
+- `HarmonicEditor(ParameterRegistry&)` — builds the border panel, viewport and content panel, then calls `createControls()`. **Takes no config key** (see Open questions).
 - `~HarmonicEditor() override` — removes all 1024 parameter listeners.
 - `void paint(juce::Graphics&) override` — fills with `ColorManager::Background_2`.
-- `void resized() override` — slices the control bar and gap off the bottom, positions the viewport, then lays out every harmonic's volume slider, phase slider and label using the viewport's actual visible height; finally splits the control bar into zoom and slope zones.
-- `void parameterChanged(const juce::String&, float) override` — routes by ID suffix (`_volume`/`_phase`), recovers the harmonic index, and updates the slider on the message thread via `callAsync`; the volume path re-slopes with the live Ctrl state.
+- `void resized() override` — slices the control bar and gap off the bottom, positions the viewport, lays out every harmonic's volume slider, phase slider and label against the viewport's actual visible height, then splits the control bar into zoom and slope zones.
+- `void parameterChanged(const juce::String&, float) override` — routes by ID suffix (`_volume`/`_phase`), recovers the harmonic index, and updates the slider on the message thread via `callAsync`. The volume path re-slopes using the live Ctrl state.
 - *No `getFixedWidth()`/`getFixedHeight()` overrides* — `BaseComponent`'s `std::nullopt` default already makes it unconditionally flexible, which is what its row slot needs.
-- `struct Layout` *(private)* — `controlBarHeight=12`, `controlGap=4`, `contentPadding=2`, `labelHeight=14`, `textWidthThreshold=12`, `defaultSliderWidth=15`, `minZoom=5`, `maxZoom=40`, `harmonicTextScale=0.561f`.
-- `static constexpr Layout layout`, `static constexpr float snapAmount = 0.03f` *(private)*.
-- `ParameterRegistry& registry` *(private)*.
-- `harmonic_border_panel`, `harmonic_viewport`, `harmonic_content_panel` *(private)* — the scrolling frame.
-- `harmonic_volumes[]`, `harmonic_phases[]`, `harmonic_labels[]` *(private)* — three `Constants::harmonicAmount`-sized arrays of owned children.
-- `zoomLabel`, `zoomSlider`, `slopeLabel`, `slopeSlider` *(private)* — the control bar.
-- `int harmonicSliderWidth` *(private)* — current pixel width per harmonic column; driven by the zoom slider.
-- `void createControls()` *(private)* — constructs all 1536 harmonic children, registers 1024 parameter listeners, wires drag-scroll suspension and the value-change lambdas, and builds the zoom/slope controls.
-- `void repositionViewport(juce::Rectangle<int>)` *(private)* — preserves scroll position by centre-fraction across a zoom change, pinning to 0 when anchored left; guards `jlimit`'s upper bound with `jmax(0, ...)`.
-- `static float calculateSlopedSliderValue(double, int, double, bool snapToHalf = true)` *(private)* — parameter → display; blends linear and relative-to-default by `slopeAmount`, snapping to 0.5 only at slope 1.0.
-- `static float calculateInverseSlopedSliderValue(double, int, double, bool snapToHalf = true)` *(private)* — display → parameter; the inverse, pivoting on the slope-interpolated default.
+
+**The slope transform** *(private, static)*
+- `float calculateSlopedSliderValue(double, int, double, bool snapToHalf = true)` — parameter → display; blends linear and relative-to-default by `slopeAmount`, snapping to 0.5 only at slope 1.0.
+- `float calculateInverseSlopedSliderValue(double, int, double, bool snapToHalf = true)` — display → parameter; the inverse, pivoting on the slope-interpolated default.
+
+**Other private helpers**
+- `void createControls()` — constructs all 1536 harmonic children, registers 1024 parameter listeners, wires drag-scroll suspension and the value-change lambdas, and builds the zoom/slope controls.
+- `void repositionViewport(juce::Rectangle<int>)` — preserves scroll position by centre-fraction across a zoom change, pinning to 0 when anchored left. Guards `jlimit`'s upper bound with `jmax(0, …)`.
+
+**Authored constants** *(private)*
+- `struct Layout` — `controlBarHeight=12`, `controlGap=4`, `contentPadding=2`, `labelHeight=14`, `textWidthThreshold=12`, `defaultSliderWidth=15`, `minZoom=5`, `maxZoom=40`, `harmonicTextScale=0.561f`. **These are the ten values that would live in a config if this Unit had one.**
+- `static constexpr Layout layout`, `static constexpr float snapAmount = 0.03f`.
+
+**Private fields**
+- `ParameterRegistry& registry`
+- `harmonic_border_panel`, `harmonic_viewport`, `harmonic_content_panel` — the scrolling frame.
+- `harmonic_volumes[]`, `harmonic_phases[]`, `harmonic_labels[]` — three `Constants::harmonicAmount`-sized arrays of owned children.
+- `zoomLabel`, `zoomSlider`, `slopeLabel`, `slopeSlider` — the control bar.
+- `int harmonicSliderWidth` — current pixel width per harmonic column, driven by the zoom slider.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
 ## Source files

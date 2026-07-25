@@ -29,31 +29,42 @@ A click-to-open dropdown trigger showing the current selection, which opens a re
 
 ## Reference
 
-`MenuDropdownComponent`'s own members (the trigger's interaction/color members — `onClick`, `mouseDown/Up/Enter/Exit`, `currentState()`, `resolveColor()`, `hovering`/`pressed` — are inherited from [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md); the ctor wires the inherited `onClick` to `toggle()`):
+Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interaction and colour members — `onClick`, `mouseDown/Up/Enter/Exit`, `currentState()`, `resolveColor()`, `hovering`, `pressed` — are inherited from [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) and documented there.
 
-- `MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<juce::String> items, int initialSelectedIndex = 0)` — `initialSelectedIndex` defaults to 0 (not -1) so the trigger isn't blank on first paint; builds the `ListHolder`; wires the inherited `onClick` to `toggle()`.
+**Lifecycle**
+- `MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<juce::String> items, int initialSelectedIndex = 0)` — `initialSelectedIndex` defaults to 0 rather than −1, so the trigger isn't blank on first paint. Builds the `ListHolder` and wires the inherited `onClick` to `toggle()`.
 - `~MenuDropdownComponent() override` — calls `close()` to detach `list` and stop the global listener before member destruction.
+
+**Public interface**
 - `std::function<void(int index)> onSelect` — fired when a row is clicked.
-- `void setItems(std::vector<juce::String> newItems)` — replaces `items`, clamps `selectedIndex`, rebuilds rows, resizes the open list if shown.
-- `int getSelectedIndex() const` *(inline)* — returns `selectedIndex`.
-- `juce::String getSelectedText() const` — returns the currently selected item's text, or empty if out of range.
-- `bool isOpened() const` *(inline)* — returns `opened`.
-- `void open()` — reparents `list` onto `getTopLevelComponent()`, starts the outside-click watcher.
-- `void close()` — stops the watcher, detaches `list` from its parent.
-- `void paint(juce::Graphics&) override` — draws background/outline/selected-text via the inherited `resolveColor()` (fresh every call, no caching), `.withHeight(14.0f)` hardcoded.
+- `void setItems(std::vector<juce::String> newItems)` — replaces `items`, clamps `selectedIndex`, rebuilds rows, and resizes the open list if shown.
+- `int getSelectedIndex() const` *(inline)*
+- `juce::String getSelectedText() const` — the selected item's text, or empty if out of range.
+- `bool isOpened() const` *(inline)*
+- `void open()` — reparents `list` onto `getTopLevelComponent()` and starts the outside-click watcher.
+- `void close()` — stops the watcher and detaches `list` from its parent.
+
+**JUCE overrides**
+- `void paint(juce::Graphics&) override` — draws background, outline and selected text via the inherited `resolveColor()`, fresh every call. `.withHeight(14.0f)` is hardcoded.
 - `void resized() override` — repositions the open list if `opened`.
-- `void moved() override` — repositions the open list if `opened`, so the trigger moving keeps the list aligned.
-- `const MenuDropdownConfig& config` *(private)* — resolved style data.
-- `std::vector<juce::String> items` *(private)* — per-instance row content.
-- `int selectedIndex` *(private)* — currently displayed selection.
-- `bool opened` *(private)* — whether the list is currently shown.
-- `std::unique_ptr<ListHolder> list` *(private)* — owned for the component's whole lifetime; only its parentage changes on open/close.
-- `OutsideClickWatcher outsideClickWatcher` *(private)* — the global-mouse-listener helper, see Design reasoning.
-- `void toggle()` *(private)* — calls `open()` or `close()` depending on `opened`.
-- `void selectItem(int index)` *(private)* — sets `selectedIndex`, closes the list, fires `onSelect`, repaints.
-- `void updateListBounds()` *(private)* — computes and applies `list`'s screen bounds relative to the top-level component.
-- `ListHolder` (private nested `Component`) — builds/owns `MenuItemComponent` rows, resolves [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) from `config.getItemKey()`; its own members: ctor/dtor, `rebuildRows()`, `getPreferredHeight() const`, `paint()`, `resized()`, and private fields `dropdownConfig`, `itemConfig`, `rows`.
-- `OutsideClickWatcher` (private nested `MouseListener`) — see Design reasoning for why it's a separate class; its own members: ctor/dtor, `start()`, `stop()`, private `mouseDown()` override, and private fields `owner`, `listening`.
+- `void moved() override` — same, so the trigger moving keeps the list aligned.
+
+**Private helpers**
+- `void toggle()` — calls `open()` or `close()` depending on `opened`.
+- `void selectItem(int index)` — sets `selectedIndex`, closes the list, fires `onSelect`, repaints.
+- `void updateListBounds()` — computes and applies `list`'s bounds relative to the top-level component.
+
+**Private fields**
+- `const MenuDropdownConfig& config` — resolved style data.
+- `std::vector<juce::String> items` — per-instance row content.
+- `int selectedIndex` — currently displayed selection.
+- `bool opened` — whether the list is currently shown.
+- `std::unique_ptr<ListHolder> list` — owned for the component's whole lifetime; only its parentage changes on open/close.
+- `OutsideClickWatcher outsideClickWatcher` — the global-mouse-listener helper (see Design reasoning).
+
+**Nested helper classes**
+- `ListHolder` *(private nested `Component`)* — builds and owns the `MenuItemComponent` rows, resolving [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) from `config.getItemKey()`. Members: ctor/dtor, `rebuildRows()`, `getPreferredHeight() const`, `paint()`, `resized()`, and private fields `dropdownConfig`, `itemConfig`, `rows`.
+- `OutsideClickWatcher` *(private nested `MouseListener`)* — why it is a separate class is covered in Design reasoning. Members: ctor/dtor, `start()`, `stop()`, a private `mouseDown()` override, and private fields `owner`, `listening`.
 
 ## Source files
 

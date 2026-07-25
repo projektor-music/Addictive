@@ -22,9 +22,12 @@ Visual style data for [`TextLabelDraggableComponent`](docs/human-documentation/s
 
 ## Reference
 
-Every member of `TextLabelDraggableConfig`, one line each:
+Every member of `TextLabelDraggableConfig`, one line each, grouped by role.
 
+**Constructor**
 - `TextLabelDraggableConfig(backgroundKey, outlineKey, valueDisplayKey, font, decimalPlaces, sensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+
+**Getters**
 - `getBackgroundKey() const` — returns `backgroundKey`, a single-state `StateColorType` role.
 - `getOutlineKey() const` — returns `outlineKey`, a single-state `StateColorType` role.
 - `getValueDisplayKey() const` — returns `valueDisplayKey`, a single-state `StateColorType` role (no hover/select; matches the component having no hover feedback today).
@@ -33,11 +36,13 @@ Every member of `TextLabelDraggableConfig`, one line each:
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `getSensitivity() const` — returns `sensitivity`; value change per pixel of vertical drag, correctly config-driven.
-- `backgroundKey`, `outlineKey`, `valueDisplayKey` *(private)* — single-state `StateColorType` roles.
-- `font` *(private)* — the value-text typeface.
-- `decimalPlaces` *(private)* — display precision.
-- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
-- `sensitivity` *(private)* — value change per pixel of vertical drag.
+
+**Private members**
+- `backgroundKey`, `outlineKey`, `valueDisplayKey` — single-state `StateColorType` roles.
+- `font` — the value-text typeface.
+- `decimalPlaces` — display precision.
+- `fixedWidth`, `fixedHeight` — the shared per-axis fixed-size fields (resizes plan §4.2).
+- `sensitivity` — value change per pixel of vertical drag.
 
 ## Source files
 

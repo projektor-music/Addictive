@@ -33,22 +33,29 @@ Renders a panel's title bar and hosts its optional close/minimize buttons and pr
 
 ## Reference
 
-Every member of `HeaderComponent`, one line each:
+Every member of `HeaderComponent`, one line each, grouped by role.
 
-- `explicit HeaderComponent(ConfigKeys::HeaderType key)` — resolves `HeaderConfig`; builds `closeButton`/`minimizeButton`/`presetBrowser` only for the keys `HeaderConfig` actually supplies.
+**Lifecycle and JUCE overrides**
+- `explicit HeaderComponent(ConfigKeys::HeaderType key)` — resolves `HeaderConfig`, and builds `closeButton`, `minimizeButton` and `presetBrowser` only for the keys `HeaderConfig` actually supplies.
 - `~HeaderComponent() override` — empty; default member teardown.
-- `std::function<void()> onClose` / `onMinimize` — callbacks fired by the close/minimize buttons; `PanelComponent` wires these to its own `close()`/`minimize()`.
-- `int getHeaderHeight() const` — returns `HeaderConfig::getHeight()`; `PanelComponent` reads this to size the header strip before the header draws itself.
+- `void paint(juce::Graphics&) override` — sets the title font (italic or not, per `config.isItalic()`), draws the outline lines, dispatches to `drawHeaderBars`/`drawHeaderBarsFloating`, then draws the title text.
+- `void resized() override` — lays out close, minimize and presetBrowser right-to-left, using `getHeaderHeight()` as the square button size.
+
+**Interface to the owning panel**
+- `std::function<void()> onClose` / `onMinimize` — fired by the close and minimize buttons; `PanelComponent` wires these to its own `close()`/`minimize()`.
+- `int getHeaderHeight() const` — returns `HeaderConfig::getHeight()`. `PanelComponent` reads this to size the header strip before the header draws itself.
 - `void setFloating(bool shouldFloat)` — pushed in by the owning `PanelComponent`; sets `floating` and repaints (see Design reasoning in `PanelComponent.md`).
-- `void paint(juce::Graphics&) override` — sets the title font (italic or not per `config.isItalic()`), draws the outline lines, dispatches to `drawHeaderBars`/`drawHeaderBarsFloating`, then draws the title text.
-- `void resized() override` — lays out close/minimize/presetBrowser right-to-left using `getHeaderHeight()` as the square button size.
-- `const HeaderConfig& config` *(private)* — resolved style data.
-- `bool floating` *(private)* — pushed in from `PanelComponent`; drives which decorative-bar renderer `paint()` uses.
-- `std::unique_ptr<ButtonTextComponent> closeButton`, `minimizeButton` *(private)* — built only if their optional key is present.
-- `std::unique_ptr<PresetBrowserComponent> presetBrowser` *(private)* — built only if `presetBrowserKey` is present.
-- `void drawHeaderBarsFloating(juce::Graphics&, int x, int width, int height) const` *(private)* — the simpler dashed-line style used while floating.
-- `void drawHeaderBars(juce::Graphics&, int x, int y, int width, int height) const` *(private)* — the gradient + five-line + edge-glow style used while docked.
-- `int rightReservedWidth() const` *(private)* — total width reserved right-to-left for whichever of close/minimize/presetBrowser are present, so the decorative bars don't draw behind them.
+
+**Decorative-bar renderers** *(private)*
+- `void drawHeaderBars(juce::Graphics&, int x, int y, int width, int height) const` — the gradient, five-line and edge-glow style used while docked.
+- `void drawHeaderBarsFloating(juce::Graphics&, int x, int width, int height) const` — the simpler dashed-line style used while floating.
+- `int rightReservedWidth() const` — total width reserved right-to-left for whichever of close/minimize/presetBrowser are present, so the bars don't draw behind them.
+
+**Private fields**
+- `const HeaderConfig& config` — resolved style data.
+- `bool floating` — pushed in from `PanelComponent`; selects which decorative-bar renderer `paint()` uses.
+- `std::unique_ptr<ButtonTextComponent> closeButton`, `minimizeButton` — built only if their optional key is present.
+- `std::unique_ptr<PresetBrowserComponent> presetBrowser` — built only if `presetBrowserKey` is present.
 
 ## Source files
 

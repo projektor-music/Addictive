@@ -31,7 +31,16 @@
 
 ### The 2025 modular-engine design — binding in principle, not in interface
 
-**A documented 2025 design decision shaped this folder before it existed.** The old repo's Obsidian vault contains `ChatGPT Summary on modular PluginProcessor design.md`, which lays out the architecture: [`PluginProcessor`](docs/human-documentation/src/PluginProcessor.md) as a "conductor" delegating to engines; the Editor talking **only** to the APVTS, never to engines; **caching parameters once per block, not per sample** (with an explicit cost concern about 512 parameters); no allocations, locks, or UI calls on the audio thread; `prepareToPlay`-not-constructor for DSP state; and isolating CORDIC in its own file so "[`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) never cares *how* sine is computed." Those are the stated origin of Core's shape — [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) as the APVTS wrapper both Editor and engines go through, [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md) as a standalone utility, and the per-block parameter caching that later became cached atomic pointers.
+**A documented 2025 design decision shaped this folder before it existed.** The old repo's Obsidian vault contains `ChatGPT Summary on modular PluginProcessor design.md`, which lays out the architecture:
+
+- [`PluginProcessor`](docs/human-documentation/src/PluginProcessor.md) as a **"conductor"** delegating to engines.
+- The Editor talking **only** to the APVTS, never to engines.
+- **Caching parameters once per block, not per sample** — with an explicit cost concern about 512 parameters.
+- No allocations, locks, or UI calls on the audio thread.
+- `prepareToPlay`, not the constructor, for DSP state.
+- Isolating CORDIC in its own file so "[`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) never cares *how* sine is computed."
+
+Those are the stated origin of Core's shape: [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) as the APVTS wrapper both Editor and engines go through, [`Cordic`](docs/human-documentation/src/Core/Util/Cordic.md) as a standalone utility, and the per-block parameter caching that later became cached atomic pointers.
 
 **That file is a transcript, not an authored specification.** It is a paste of one conversation ("Modular audio engine design", **2025-12-10**); the developer's closing message in the thread is *"Is there a way i can get all your responses and paste them into an obsidian note?"*. It reads like a spec, which is exactly why its status is worth stating.
 

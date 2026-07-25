@@ -126,24 +126,35 @@ Four commits, each fixing something real, and the abandoned approach is recorded
 
 ## Reference
 
+Every member of `OvertoneEngine`, one line each, grouped by role.
+
+**Public interface**
 - `OvertoneEngine(ParameterRegistry&)` — resolves and caches the five tuning parameters' atomic pointers.
 - `~OvertoneEngine()` — empty.
 - `void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes)` — stores the sample rate and sizes the voice pool. `samplesPerBlock` is unused.
 - `void clear()` — resets every slot to a default `ActiveNote`.
-- `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)` — per sample: dispatch any MIDI at that position, run the retune strategy, call `readSample()`, write the result to all channels.
-- `void noteOn(int noteNumber, float velocity)` — allocates a slot, resets it, stamps `noteOnSequence`, reads all harmonic volumes/phases unconditionally, then calls `retuneHarmonics()`. **`velocity` is ignored.**
+- `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)` — per sample: dispatch any MIDI at that position, run the retune strategy, call `readSample()`, and write the result to all channels.
+- `void noteOn(int noteNumber, float velocity)` — allocates a slot, resets it, stamps `noteOnSequence`, reads all harmonic volumes and phases unconditionally, then calls `retuneHarmonics()`. **`velocity` is ignored.**
 - `void noteOff(int noteNumber)` — clears `isActive` on every slot matching that note number.
 - `double readSample()` — sums every active voice's active harmonics through the recurrence, advancing each harmonic's two-sample state and each voice's `samplesSinceLastRetune`.
-- `struct ActiveNote` *(private)* — per-voice state: `midiNote`, `frequency`, `isActive`, `activeHarmonicCount`, `noteOnSequence`, `samplesSinceLastRetune`, `frequencyOffsetAtLastRetune`, plus seven `Constants::harmonicAmount`-sized arrays (`volumes`, `phases`, `recurrenceCoefficients`, `lastSample`, `secondLastSample`, `harmonicIsAudible`, `phaseAccumulator`).
-- `ActiveNote& allocateNote(int)` *(private)* — first free slot, else the lowest `noteOnSequence`. The argument is ignored.
-- `double computeTunedFrequency(int midiNote) const` *(private)* — MIDI note to Hz, then `2^(totalSemitones/12)` where `totalSemitones = octave·12 + semitone + cent/100 + coarsePitch`.
-- `int computeActiveHarmonicCount(double) const` *(private)* — counts harmonics below Nyquist, breaking on the first that is not (monotonic in `h`).
-- `void retuneHarmonics(ActiveNote&, double newFrequency)` *(private)* — advances all phase accumulators over the elapsed interval at the *old* frequency, then rebuilds each active harmonic's state via the silenced / newly-active / already-running branches described above.
-- `bool tuningParametersChanged()` *(private)* — compares the five current values against `lastSeenTuningValues`, updating it.
-- `void retuneAllActiveNotes()` *(private)* — retunes every active voice to its freshly computed tuned frequency.
-- `struct TuningParameterPointers { octave, semitone, cent, coarsePitch, frequencyOffset }` *(private)* — the cached atomics.
-- `std::array<float, 5> lastSeenTuningValues`, `int samplesSinceLastPeriodicRetune`, `ParameterRegistry& registry`, `std::vector<ActiveNote> activeNotes`, `std::uint64_t nextNoteOnSequence`, `double sampleRate = 44100.0` *(private)*.
-- `static int roundToInt(float)` *(file-local)* — `std::lround` wrapper used for the integer tuning parameters.
+
+**Voice allocation** *(private)*
+- `struct ActiveNote` — per-voice state: `midiNote`, `frequency`, `isActive`, `activeHarmonicCount`, `noteOnSequence`, `samplesSinceLastRetune`, `frequencyOffsetAtLastRetune`, plus seven `Constants::harmonicAmount`-sized arrays (`volumes`, `phases`, `recurrenceCoefficients`, `lastSample`, `secondLastSample`, `harmonicIsAudible`, `phaseAccumulator`).
+- `ActiveNote& allocateNote(int)` — first free slot, else the lowest `noteOnSequence`. The argument is ignored.
+
+**Tuning and retuning** *(private)*
+- `double computeTunedFrequency(int midiNote) const` — MIDI note to Hz, then `2^(totalSemitones/12)`, where `totalSemitones = octave·12 + semitone + cent/100 + coarsePitch`.
+- `int computeActiveHarmonicCount(double) const` — counts harmonics below Nyquist, breaking on the first that is not (monotonic in `h`).
+- `void retuneHarmonics(ActiveNote&, double newFrequency)` — advances all phase accumulators over the elapsed interval at the *old* frequency, then rebuilds each active harmonic's state via the silenced / newly-active / already-running branches described above.
+- `bool tuningParametersChanged()` — compares the five current values against `lastSeenTuningValues`, updating it.
+- `void retuneAllActiveNotes()` — retunes every active voice to its freshly computed tuned frequency.
+
+**Private fields**
+- `struct TuningParameterPointers { octave, semitone, cent, coarsePitch, frequencyOffset }` — the cached atomics.
+- `std::array<float, 5> lastSeenTuningValues`, `int samplesSinceLastPeriodicRetune`, `ParameterRegistry& registry`, `std::vector<ActiveNote> activeNotes`, `std::uint64_t nextNoteOnSequence`, `double sampleRate = 44100.0`.
+
+**File-local**
+- `static int roundToInt(float)` — `std::lround` wrapper used for the integer tuning parameters.
 
 ## Source files
 

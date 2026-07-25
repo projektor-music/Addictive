@@ -106,31 +106,41 @@ specifying a screenshot suite in advance is genuinely hard. See [`docs/human-doc
 
 ## Reference
 
-- `enum class Outcome { Pass, Fail, New }`.
+Every member of `ScreenshotTestRunner`, one line each, grouped by role.
+
+**Public types**
+- `enum class Outcome { Pass, Fail, New }`
 - `struct Result` — `componentType`, `keyName`, `outcome`, `percentDifferent` (meaningful only for
   `Pass`/`Fail`), plus `newRenderFile` and `diffOverlayFile`, populated only when details were requested.
+
+**Public interface**
 - `ScreenshotTestRunner()` / `~ScreenshotTestRunner()` — the constructor builds the processor and registers
   all entries.
 - `std::vector<Result> runAll(const juce::String& onlyKeyName = {}, bool writeDetails = false)` — runs every
   registered entry, or only those whose `keyName` matches; optionally writes the new render and diff overlay.
 - `bool approve(const juce::String& keyName)` — re-renders one key and overwrites its baseline PNG, creating
-  folder and file on a first capture. `false` if no registered key matches.
-- `struct Entry` *(private)* — `componentType`, `keyName`, `width`, `height`, and a `std::function` factory
-  that builds the component.
-- `std::unique_ptr<AddictiveAudioProcessor> processor` *(private)* — backs the two entries needing a real
-  `RangedAudioParameter&`; never used for audio, its editor never created.
-- `std::vector<Entry> entries` *(private)*.
-- `void registerEntries()` *(private)* — the hand-maintained list of every key, its representative size, and
-  its build lambda.
-- `static juce::Image renderEntry(const Entry&)` *(private)* — builds, force-`setSize()`s, and
+  folder and file on a first capture. Returns `false` if no registered key matches.
+
+**Private entry registry**
+- `struct Entry` — `componentType`, `keyName`, `width`, `height`, and a `std::function` factory that builds
+  the component.
+- `void registerEntries()` — the hand-maintained list of every key, its representative size, and its build
+  lambda.
+- `std::vector<Entry> entries`
+- `std::unique_ptr<AddictiveAudioProcessor> processor` — backs the two entries needing a real
+  `RangedAudioParameter&`. Never used for audio; its editor is never created.
+
+**Private rendering and paths**
+- `static juce::Image renderEntry(const Entry&)` — builds, force-`setSize()`s, then
   `createComponentSnapshot()`s.
-- `static juce::File screenshotDir/baselineFile/newRenderFile/diffOverlayFile(const Entry&)` *(private)* —
-  path construction under `tests/screenshots/<ComponentType>/`.
-- `static double percentPixelsDiffering(const juce::Image&, const juce::Image&)` *(private)* — **returns
-  `-1.0` on a size mismatch**, treated as a full 100% mismatch.
-- `static juce::Image buildDiffOverlay(const juce::Image& baseline, const juce::Image& rendered)` *(private)*.
-- `Result diffEntry(const Entry&, bool writeDetails) const` *(private)* — renders, compares, and assembles
-  one `Result`.
+- `static juce::File screenshotDir/baselineFile/newRenderFile/diffOverlayFile(const Entry&)` — path
+  construction under `tests/screenshots/<ComponentType>/`.
+
+**Private comparison**
+- `static double percentPixelsDiffering(const juce::Image&, const juce::Image&)` — **returns `-1.0` on a
+  size mismatch**, treated as a full 100% mismatch.
+- `static juce::Image buildDiffOverlay(const juce::Image& baseline, const juce::Image& rendered)`
+- `Result diffEntry(const Entry&, bool writeDetails) const` — renders, compares, and assembles one `Result`.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
 ## Source files

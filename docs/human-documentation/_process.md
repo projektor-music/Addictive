@@ -27,6 +27,7 @@ keep that pointer in mind if this file is ever renamed or restructured.
   means documenting a different top-level source folder later (e.g.
   `src/Generators/`) needs no restructuring — it just becomes a sibling of
   `src/Graphics/` under the same mirrored root.
+
 ### Coverage
 
 Every folder is documented, as of 2026-07-25: `src/Graphics/`, `src/Core/`, `src/Generators/`,

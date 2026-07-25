@@ -100,6 +100,9 @@ processor to state a ceiling, so the constant landed here.
 
 ## Reference
 
+Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
+
+**Lifecycle and audio**
 - `AddictiveAudioProcessor()` / `~AddictiveAudioProcessor() override` — constructs the bus layout, then
   `registry` and `overtoneEngine` in that order.
 - `void prepareToPlay(double sampleRate, int samplesPerBlock) override` — forwards to
@@ -109,19 +112,27 @@ processor to state a ceiling, so the constant landed here.
   (guarded by `JucePlugin_PreferredChannelConfigurations`).
 - `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override` — `ScopedNoDenormals`, clears
   output channels beyond the input count, then delegates to the engine.
+
+**Editor and parameters**
 - `juce::AudioProcessorEditor* createEditor() override` / `bool hasEditor() const override` — constructs
   `AddictiveAudioProcessorEditor`; always has one.
+- `ParameterRegistry& getParameterRegistry()` — the editor's only route to parameters.
+
+**State persistence**
+- `void getStateInformation(juce::MemoryBlock&) override` / `void setStateInformation(const void*, int) override` —
+  one line each, delegating to `PresetSerializer::savePacked`/`loadPacked` over the registry's APVTS.
+
+**Host metadata and stubs**
 - `const juce::String getName() const override`, `acceptsMidi()`, `producesMidi()`, `isMidiEffect()`,
   `getTailLengthSeconds()` — host metadata.
 - `getNumPrograms()`, `getCurrentProgram()`, `setCurrentProgram(int)`, `getProgramName(int)`,
-  `changeProgramName(int, const juce::String&)` — the host program interface, **stubbed** (one program,
-  empty implementations); presets are handled by this project's own system instead.
-- `void getStateInformation(juce::MemoryBlock&) override` / `void setStateInformation(const void*, int) override` —
-  one line each, delegating to `PresetSerializer::savePacked`/`loadPacked` over the registry's APVTS.
-- `ParameterRegistry& getParameterRegistry()` — the editor's only route to parameters.
-- `int maxNotes = 32` *(private)* — the voice-pool ceiling (see Open questions).
-- `ParameterRegistry registry` *(private)* — declared **before** the engine, which depends on it.
-- `OvertoneEngine overtoneEngine` *(private)*.
+  `changeProgramName(int, const juce::String&)` — the host program interface, **stubbed** at one program
+  with empty implementations; presets go through this project's own system instead.
+
+**Private fields**
+- `int maxNotes = 32` — the voice-pool ceiling (see Open questions).
+- `ParameterRegistry registry` — declared **before** the engine, which depends on it.
+- `OvertoneEngine overtoneEngine`
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
 ## Source files

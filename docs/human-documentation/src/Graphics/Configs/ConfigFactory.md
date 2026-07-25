@@ -33,7 +33,7 @@ Every member of `ConfigFactory`, one line per config type (getter + setter + bac
 
 - `static ConfigFactory& getInstance()` — singleton accessor, same pattern as `ColorManager`/`FontManager`.
 - `ConfigFactory(const ConfigFactory&) = delete`, `operator=(const ConfigFactory&) = delete` — non-copyable singleton.
-- `ConfigFactory()` *(private)* — constructs and populates every map's entries; the ~61-entry `stateColorConfigs.emplace(...)` list lives here.
+- `ConfigFactory()` *(private)* — constructs and populates every map's entries; the `stateColorConfigs.emplace(…)` list lives here, 76 entries as of 2026-07-26.
 - **BoxSliderHorizontalConfig**: `getBoxSliderHorizontalConfig(key)` / `setBoxSliderHorizontalConfig(key, config)`, backed by `boxSliderHorizontalConfigs`.
 - **BoxSliderVerticalConfig**: `getBoxSliderVerticalConfig(key)` / `setBoxSliderVerticalConfig(key, config)`, backed by `boxSliderVerticalConfigs`.
 - **ButtonIconConfig**: `getButtonIconConfig(key)` / `setButtonIconConfig(key, config)`, backed by `buttonIconConfigs`.
@@ -47,7 +47,12 @@ Every member of `ConfigFactory`, one line per config type (getter + setter + bac
 - **ViewportHorizontalConfig**: `getViewportHorizontalConfig(key)` / `setViewportHorizontalConfig(key, config)`, backed by `viewportHorizontalConfigs`.
 - **PresetBrowserConfig**: `getPresetBrowserConfig(key)` / `setPresetBrowserConfig(key, config)`, backed by `presetBrowserConfigs`.
 - **TuningConfig**: `getTuningConfig(key)` / `setTuningConfig(key, config)`, backed by `tuningConfigs`.
-- **StateColorConfig**: `getStateColorConfig(key)` / `setStateColorConfig(key, config)`, backed by `stateColorConfigs`; setters exist for every type above but none are called anywhere yet (see `_module.md`'s Open questions). All 14 maps/getters/setters are declared in the same alphabetical order as the key enums in [`ConfigKeys.h`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md).
+- **StateColorConfig**: `getStateColorConfig(key)` / `setStateColorConfig(key, config)`, backed by `stateColorConfigs`.
+
+**Two notes that apply to all 14:**
+
+- They are declared in the same alphabetical order as the key enums in [`ConfigKeys.h`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md), which is what keeps the three files mechanically in lockstep.
+- **A setter exists for every type, and none is called anywhere yet** — deliberate groundwork for the skin and live-command systems; see `_module.md`'s Open questions.
 
 ## Source files
 
