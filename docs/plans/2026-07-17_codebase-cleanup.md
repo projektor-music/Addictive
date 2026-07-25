@@ -2567,11 +2567,47 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
     determines whether the folder's `_module.md` is written as "the additive generator" or "one generator
     type among several."
   - Anything predating the old repo's first commit (2025-10-26) is unreachable, as with Graphics and Core.
-- [ ] Decide how `src/Tests/` should be handled before documenting it — genuinely open whether the same
-  per-file design-reasoning template applies to individual `*Tests.cpp` `UnitTest` subclasses (likely
-  low-value, mechanical) versus the test *runners*/harness shape (`NullTestRunner`, `ScreenshotTestRunner`,
-  `Main.cpp` — likely high-value, non-obvious design reasoning) — don't default to "document everything
-  identically" without checking this first.
+- [x] Decide how `src/Tests/` should be handled before documenting it — **DECIDED 2026-07-25** via a
+  short grill, streamed to `docs/extra/2026-07-25_tests-handling-grill.md` (3 questions). The instinct was
+  right: the folder is **two populations** — ~1146 lines of harness (53%) versus 10 `*Tests.cpp` files
+  ranging from 28 lines/1 assertion to 300 lines/12 cases.
+  - **No per-file docs for the 10 `*Tests.cpp`.** Where a test file is the best spec of a component's
+    contract (`BaseComponentLayoutRowTests` for `layoutRow()`), link to it **from that component's doc**, so
+    the reasoning stays next to what it explains instead of decaying in a parallel file.
+  - **Write `Tests/_module.md` + per-file docs for `Main.cpp`, `ScreenshotTestRunner`, `NullTestRunner`.**
+  - **The module doc carries more than a triage rule** — the developer wants the per-test "why" as a
+    **catalogue** (which tests exist and why they were chosen), plus suite-level reasoning. It covers all
+    **four** systems including **`pluginval`**, which has no `src/` file to mirror.
+  - **Testing philosophy shift, and this is the session's real output.** Today's suite is largely
+    **bug-derived** — tests written to confirm a fix worked — so it encodes "the behavior we implement,"
+    not "the behavior we specify." The target is **design-derived tests established early, with bug-derived
+    regression tests complementing them**, rather than a suite made only of the second kind. **TDD is
+    opt-in, gated on "can the design be specified in advance?"** — explicitly *not* a global default.
+    Named limit: **interface design is iterative and feedback-driven**, so screenshot tests will stay
+    predominantly regression-shaped by nature. **No rewrite sweep** of existing tests — they keep their
+    regression value; classify rather than redo. **Future tests document how the design forms them**, not
+    which bug prompted them.
+  - **Live TDD candidate:** the **global AHDSR** — highly specifiable in advance, and writing its tests
+    first would force the §7 ADSR-vs-AHDSR / per-voice-vs-global ambiguity out *before* implementation.
+    *(Claude's proposal, consistent with the developer's criterion; not explicitly confirmed as the first
+    target.)*
+- [ ] Write the four `src/Tests/` docs decided above. Pull harness reasoning from
+  `docs_old/plans/2026-07-04_testing-system.md` (**permission granted 2026-07-25**; standing rule is that
+  `docs_old/` may be read **on request**, asked each time) rather than re-deriving it — §1's
+  agent-invokable pattern and the "don't invoke Claude on a clean pass" departure, §7's pluginval rationale
+  (strictness 5 as thorough-without-false-positives, VST3-only), §8's one-binary-subcommand decision, and
+  §9's agent-integration layer. **State both the current bug-derived reality and the design-derived
+  direction** — writing only the aspiration would misrepresent the code.
+- [ ] **NEW (2026-07-25) — a deferred `docs/human documentation/scripts/` pass, its own later sub-pass.**
+  `_process.md`'s mirroring rule covers the **repo root**, not just `src/`, so `scripts/` was always in
+  scope and simply has never been written. It holds real, currently-undocumented design reasoning:
+  `check_warnings.py` is the **origin** of the agent-invokable pattern every test wrapper copies (and was
+  retrofitted to stop calling Claude on clean runs); `build_debug_tests.py`'s deliberate always-reconfigure
+  works around a targeted VS-generator build silently missing new `GLOB_RECURSE` files; and the
+  baseline-approval workflow in `run_screenshot_tests.py`/`run_null_tests.py` is a real decision about how a
+  human arbitrates a diff. **Sources named by the developer:** `docs/lessons.md`, commit messages, and the
+  archived plans (esp. `docs_old/plans/2026-07-04_testing-system.md` §9). Do **not** fold this into the
+  `src/Tests/` work — it is a separate pass on a separate top-level folder.
 - [ ] Document the root plugin files (`PluginEditor.h/.cpp`, `PluginEntry.cpp`, `PluginProcessor.h/.cpp`) —
   decide their mirrored path under the existing "mirror the repo root, including the `src/` segment"
   rule (likely `docs/human documentation/src/PluginEditor.md` etc., directly at that mirror root since
