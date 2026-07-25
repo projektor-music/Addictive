@@ -83,6 +83,31 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > Chapter 6.1(b)'s "lower `maxZoom`" fix should not be implemented as written — the developer has disowned
 > `harmonicTextScale` as the mechanism. **So the two branches now stand as:** `Generators/` → write (c);
 > `Core/` → still waiting on the export.
+>
+> **▶ UPDATE 2026-07-25 (end of session) — BOTH (c) STEPS DONE. `Core/` and `Generators/` are written.**
+> The developer's call: **write everything we know now, correct in a later pass**, rather than keep waiting
+> on the ChatGPT export (which had still not landed). That **reversed** the 2026-07-24 hold on `Core/` (c).
+> Committed: **`b65bfaf`** (Core/, 12 docs) and **`6245b6a`** (Generators/, 5 docs + `_process.md`).
+> Link check over the whole tree: **55 docs, 554 targets, 0 broken** outside `_process.md`'s own
+> illustrative placeholders. **`_process.md`'s Source-link template was also fixed** — it showed five `../`
+> where a doc at that depth needs six, which is precisely the geography error §2.2(c1) exists to sweep up;
+> it now tells readers to recount per doc.
+>
+> **▶ WHAT'S NEXT.** Chapter 2's remaining folder work is **`src/Tests/`** — and its first step is a
+> *decision*, not writing: whether the per-file template applies to individual `*Tests.cpp` `UnitTest`
+> subclasses (likely low-value) versus only the runners/harness (likely high-value). **Ask, don't default to
+> "document everything identically."** After that, the **root plugin files** (`PluginEditor`, `PluginEntry`,
+> `PluginProcessor`). Then §2.2's three late passes — (a) correction, (b) the export-triage grill, (c) the
+> two-part link pass — all of which are deliberately end-of-chapter.
+>
+> **▶ OWED ELSEWHERE, NOT ACTIONED** (edits to *other* chapters, flagged so they aren't lost): **Chapter
+> 4.3** must widen its scope beyond `src/Graphics/` and add a **config-coverage-per-component** check —
+> `HarmonicEditor` has no config at all, and missing configs currently have *no symptom* because the
+> console/live-editing system doesn't exist. **Chapter 6.1(b)** must be re-scoped: do **not** implement
+> "lower `maxZoom` to ~32," since the developer has disowned `harmonicTextScale` as the mechanism.
+> **Chapter 5** already carries the two `OvertoneComponent` cleanups. **Known issues** already carries the
+> unconfirmed `noteOff()` double-silence bug and the §7 ADSR-vs-AHDSR drift — **settle that drift before the
+> AHDSR work starts.**
 
 Expanded from a two-chapter skeleton into six chapters, then Chapter 6 was fully grounded: the developer
 reported six concrete UI bugs, and root causes were traced for all of them (parallel codebase exploration,
@@ -2146,9 +2171,17 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
     from early dev**, expected in `docs/extra/` in "a few days" (may slip); `ColourManager`→`ColorManager` and
     the Constants/ParameterConfigs criterion resolved/deferred without grilling (git `cb3710c`; Chapter 4). Left
     `[~]` not `[x]` because the two ENRICH items reopen when the export lands.
-  - [ ] **(c) Write the docs** — create the `docs/human documentation/src/Core/` mirror (subsystem `_module.md`s
-    first where warranted), each file with the full template incl. History, sourced from (a)+(b), inlined so
-    nothing depends on `docs/extra/`. Add a `_process.md` "Ordering of work (src/Core/)" section.
+  - [x] **(c) Write the docs** — DONE 2026-07-25, committed `b65bfaf`. **12 docs**, all with the full
+    template incl. History: `Core/_module.md`, `Managers/_module.md`, and per-file docs for `ColorManager`,
+    `FontManager`, `GlobalScaleManager`, `UserSettingsManager`, `JsonFileLoader`, `ParameterRegistry`,
+    `ParameterConfigs`, `PresetSerializer`, `Constants`, `Cordic`. Only `Managers/` earned a subsystem
+    module doc — the other four subfolders hold one or two files with no shared pattern to factor out.
+    `_process.md` gained an "Ordering of work (src/Core/)" section. The two parked items are left as
+    **explicitly marked `[ENRICH FROM CHATGPT EXPORT]` gaps** in `Core/_module.md` and `Managers/_module.md`,
+    not filled by inference — §2.2(a)/(b) close them. Three code observations surfaced while writing and are
+    recorded in the docs: `ColorManager::save()` is a stub that returns `true`, `FontManager::TypeStrings`
+    has no reader anywhere, and `Cordic::cos()` is wrong in quadrants II and IV (the quadrant sign is the
+    sine convention) — surviving precisely because nothing consumes it.
     **⚠ DECISION REVERSED 2026-07-25 — write now, don't keep waiting.** The 2026-07-24 decision was to hold
     (c) until the ChatGPT export landed, so the docs would be written once rather than reopened days later.
     The export has now slipped past its own "few days" estimate (re-checked 2026-07-25, still not in
@@ -2300,10 +2333,16 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
     **researching the video forced him to justify a number he'd never defended** — correcting a 2.1(a) claim
     in place. Three items were routed out of the grill into the plan (Known issues ×3, Chapter 5 ×2) and two
     of Claude's own hypotheses were recorded as rejected.
-  - [ ] **(c) Write the docs** — create the `docs/human documentation/src/Generators/OvertoneGenerator/`
-    mirror (a folder `_module.md` first, then `Units/`), each file with the full template incl. History,
-    sourced from (a)+(b), inlined so nothing depends on `docs/extra/`. Add a `_process.md` "Ordering of work
-    (src/Generators/)" section.
+  - [x] **(c) Write the docs** — DONE 2026-07-25, committed `6245b6a`. **5 docs**, all with the full template
+    incl. History: `_module.md`, `OvertoneComponent`, `OvertoneEngine`, `TuningPanelComponent`,
+    `Units/HarmonicEditor`. Framed per grill Q6 as **"the additive generator — one oscillator type among
+    several,"** with the current lane/type fusion described as transitional and the parameter-ownership
+    question recorded as a **lean with a named decision point (V1 planning)**, not a decision. No
+    `src/Generators/_module.md` was created — with one generator type it would only duplicate
+    `OvertoneGenerator/_module.md`. `_process.md` gained an "Ordering of work (src/Generators/)" section
+    noting that `OvertoneEngine` can be written first (it depends only on `Core/Parameters/`), and that the
+    generator-local `Units/` folder is deliberate and must not be "fixed" by moving `HarmonicEditor` into
+    `Graphics/Units/`.
 
   #### `src/Generators/OvertoneGenerator/` reconstruction — findings (recovered 2026-07-25)
 
