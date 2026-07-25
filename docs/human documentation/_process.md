@@ -41,14 +41,29 @@ keep that pointer in mind if this file is ever renamed or restructured.
     and 22 `**Source**:` links, and eight component docs predated their source's last change — none of
     which any test or compiler surfaces. A doc's own claim to be current is not evidence; re-run the
     link-existence check (below) after any source-folder move.
-- Next candidate top-level folder: `src/Core/` (it has the most captured-but-unwritten reasoning
-  waiting — the manager split→consolidate reversal, ParameterConfigs/Constants centralization, the
-  Cordic removal), then `src/Generators/`, `src/Tests/`, and the root plugin files.
-  - **Note (2026-07-25): reconstruction ran ahead of that write order for `src/Generators/`.** `Core/`'s
-    write step is blocked on an external source (an early-dev ChatGPT export), so the
-    `src/Generators/OvertoneGenerator/` *mechanical reconstruction* was done first — its findings and gap
-    list live in `docs/plans/2026-07-17_codebase-cleanup.md`, not here. **The write order above is
-    unchanged**: `Core/` docs still come before `Generators/` docs. Only the research ran out of order.
+- **`src/Core/` — WRITTEN 2026-07-25.** Full mirror: `_module.md`, `Managers/_module.md`, and per-file
+  docs for `ColorManager`, `FontManager`, `GlobalScaleManager`, `UserSettingsManager`, `JsonFileLoader`,
+  `ParameterRegistry`, `ParameterConfigs`, `PresetSerializer`, `Constants`, `Cordic`. All carry a
+  **History & evolution** section. `FileHandling/`, `Parameters/`, `Serialization/` and `Util/` got **no**
+  module doc — each holds one or two files with no shared pattern to factor out, per the "created as work
+  reaches them" rule below.
+  - **Two `[ENRICH FROM CHATGPT EXPORT]` gaps are deliberately left marked** in `Core/_module.md` and
+    `Managers/_module.md` (how binding the 2025 ChatGPT-consulted architecture became; why the root
+    Managers are singletons). They are **not** to be filled by inference — see
+    `docs/plans/2026-07-17_codebase-cleanup.md` §2.2(a)/(b).
+- **`src/Generators/OvertoneGenerator/` — WRITTEN 2026-07-25.** `_module.md` plus `OvertoneComponent`,
+  `OvertoneEngine`, `TuningPanelComponent`, and `Units/HarmonicEditor`. Sourced from the mechanical
+  reconstruction and the grill transcript (`docs/extra/2026-07-25_generators-history-grill.md`), inlined so
+  the docs stand alone.
+- Next candidate top-level folders: **`src/Tests/`** (first settle whether the per-file template even
+  applies to individual `*Tests.cpp` `UnitTest` subclasses, versus only to the runners/harness — a genuinely
+  open question, don't default to "document everything identically"), then the **root plugin files**
+  (`PluginEditor`, `PluginEntry`, `PluginProcessor`), which mirror to `.../src/` directly since they have
+  no subfolder.
+- **Link-check note:** the tree-wide check reports 4 "broken" targets that are **expected and correct** —
+  all four are illustrative placeholders inside this file's own template (`../path.md`, `target`, and the
+  `HeaderComponent.h` example, which is written for a doc six levels deep and so cannot resolve from this
+  file's location). A run is clean at **4 broken, all in `_process.md`**; anything else is real.
 
 ## Granularity
 
@@ -100,10 +115,14 @@ Sections, in this order (Related docs first, for quick navigation):
 
 ## Related docs
 - **Source**: a real, verified relative markdown link to the mirrored `.h` (and `.cpp`, when one
-  exists) in `src/`, e.g. `[src/Graphics/Components/General/HeaderComponent.h](../../../../../src/Graphics/Components/General/HeaderComponent.h)`
+  exists) in `src/`, e.g. `[src/Graphics/Components/General/HeaderComponent.h](../../../../../../src/Graphics/Components/General/HeaderComponent.h)`
   — label shows the project-root-relative path (matching how paths are written everywhere else
   in this codebase's docs), but the actual link target is a working file-relative path. Omitted
   for `_module.md`s, since a module doc doesn't mirror exactly one source file.
+  **Count the `../` from the doc's own folder every time — the depth differs per doc** (one at
+  `.../src/Core/Managers/` needs five to reach the repo root, one at
+  `.../src/Graphics/Components/General/` needs six). Copying another doc's link without recounting
+  is exactly how targets break silently; this very example was wrong (five) until 2026-07-25.
 - Links to the relevant `_module.md`(s), `docs/conventions.md` section(s),
   `docs/glossary.md` term(s), and the sibling Component/Config doc — all as real relative
   markdown links (`[label](../path.md)`), not plain backtick-styled path text, so the whole tree
@@ -256,3 +275,52 @@ file.
    turns out to need its own module doc.
 5. When a different top-level `src/` folder starts getting this treatment
    later, add its ordering as a new section here rather than a new file.
+
+## Ordering of work (src/Core/)
+
+`Core/` is **not** a dependency chain the way `Graphics/` is — it is a bag of
+largely independent systems (see `src/Core/_module.md`), so "foundational
+first" barely applies. What ordering there is comes from *shared history*:
+files whose stories are entangled were written together so the reversal
+narratives stayed consistent across them.
+
+1. `Core/_module.md` first — it establishes what Core *is* (and is not), which
+   every per-file doc leans on instead of restating.
+2. `Managers/` next, as one unit: `Managers/_module.md`, then `ColorManager` →
+   `FontManager` → `GlobalScaleManager` → `UserSettingsManager`, immediately
+   followed by `FileHandling/JsonFileLoader`. **These six are one story** — the
+   2026-07-06 split and its 2026-07-12 reversal touch all of them, and
+   `JsonFileLoader` only exists because of that reversal. Splitting them across
+   sessions risks the two halves disagreeing.
+3. Then the independent subsystems, in no forced order:
+   `Parameters/ParameterRegistry` → `Parameters/ParameterConfigs` →
+   `Serialization/PresetSerializer` → `Util/Constants` → `Util/Cordic`.
+   (`ParameterRegistry` before `ParameterConfigs` only because the registry
+   explains *why* the ID/range definitions are shaped as they are.)
+4. **Only `Managers/` earned a module doc.** The other four subfolders hold one
+   or two files each with no shared pattern to factor out — a module doc there
+   would restate the per-file docs rather than lift anything out of them.
+
+## Ordering of work (src/Generators/)
+
+1. `OvertoneGenerator/_module.md` first, and write it deliberately as **"the
+   additive generator — one oscillator type among several,"** not as "the
+   oscillator panel." The folder currently fuses lane-level and type-level
+   concerns; that fusion is transitional and every per-file doc refers back to
+   this framing rather than re-arguing it.
+2. Then, roughly outermost-inward, because each file's reasoning depends on the
+   one above it: `OvertoneComponent` (the container, and the origin of the
+   block/child layout contract) → `TuningPanelComponent` (one block, and the
+   folder's clearest reversal) → `Units/HarmonicEditor` (the other block, and
+   the folder's densest file) → `OvertoneEngine` (independent of all three; it
+   shares only the parameter layer).
+   - `OvertoneEngine` can equally be written first — it has **no** dependency on
+     the UI files, only on `Core/Parameters/`. It is placed last here because
+     the extraction story that shapes the three UI files is best told in order.
+3. **A generator-local `Units/` folder is correct and deliberate**: `Graphics/`
+   holds Units reusable across the plugin, a feature folder holds its own
+   `Units/` for composites only that feature can use. Do not "fix" this by
+   moving `HarmonicEditor` to `Graphics/Units/`.
+4. **No `src/Generators/_module.md` was created.** With one generator type it
+   would only duplicate `OvertoneGenerator/_module.md`; revisit when a second
+   type or the lanes area exists.
