@@ -10,11 +10,11 @@
 - [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](docs/overviews/2026-07-04_future-architecture-snapshot.md) — "`resizes` / `floating` / `detach` panel behavior system" entry now records the concrete `minimizeDirection` need surfaced below.
 
 ## Role
-The base container widget for the plugin's panelled UI: draws background/outline, optionally owns a `HeaderComponent`, and gives subclasses (e.g. `OvertoneComponent`) a `getContentTop()` layout anchor plus minimize/floating/close behavior for free.
+The base container widget for the plugin's panelled UI: draws background/outline, optionally owns a [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md), and gives subclasses (e.g. [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md)) a `getContentTop()` layout anchor plus minimize/floating/close behavior for free.
 
 ## Design reasoning
 
-**Outline visibility is derived from a colour, not a bool field — because of a circular-include constraint.** `PanelConfig` has no `hasOutline` flag. `PanelComponent::paint()` resolves `outlineMainKey` to a `StateColorConfig` and skips drawing the border only if that colour resolves to `ColorManager::Transparent`. This existence-via-transparency approach (matching how header/other optional visuals resolve elsewhere) isn't the "presence of an optional key" pattern used for `headerKey` — `PanelConfig` genuinely cannot ask `ConfigFactory` whether a colour is transparent itself without introducing a circular include against `ConfigFactory.h`, so the check is pushed to `PanelComponent::paint()`, the one place that already resolves the colour to paint it.
+**Outline visibility is derived from a colour, not a bool field — because of a circular-include constraint.** [`PanelConfig`](docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md) has no `hasOutline` flag. `PanelComponent::paint()` resolves `outlineMainKey` to a [`StateColorConfig`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md) and skips drawing the border only if that colour resolves to `ColorManager::Transparent`. This existence-via-transparency approach (matching how header/other optional visuals resolve elsewhere) isn't the "presence of an optional key" pattern used for `headerKey` — `PanelConfig` genuinely cannot ask [`ConfigFactory`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) whether a colour is transparent itself without introducing a circular include against `ConfigFactory.h`, so the check is pushed to `PanelComponent::paint()`, the one place that already resolves the colour to paint it.
 
 **`close()`'s host-window-aware branching was built to avoid depending on the host's own window chrome — an assumption that may no longer hold.** When the panel's parent is a `juce::AudioProcessorEditor`, `close()` looks for an outer `juce::DocumentWindow` to close, or quits standalone, rather than just detaching itself — the original intent was for the plugin to manage its own "close the whole window" behavior without relying on whatever window frame a given host provides. Since writing this, it's come to light that many hosts don't allow a plugin editor with no host-provided window at all, which may make this branch's premise moot. **Flagged below as an open question rather than resolved now.**
 
@@ -24,7 +24,7 @@ The base container widget for the plugin's panelled UI: draws background/outline
 
 ## History & evolution
 
-**Monolithic origin (pre-2026-06-27).** `PanelComponent` originally drew its own header, owned the close/minimize `ButtonComponent`s, and worked out which button was hit via its own `mouseUp`. It was the single most duplicated thing in the early UI — `PluginEditor` built 7 of them inline with 15+ arguments each, five tab panels identical but for header text. That duplication is what drove the 2026-06-27 header-panel-config session, which extracted [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) out of it and created the whole `Configs/` system.
+**Monolithic origin (pre-2026-06-27).** `PanelComponent` originally drew its own header, owned the close/minimize `ButtonComponent`s, and worked out which button was hit via its own `mouseUp`. It was the single most duplicated thing in the early UI — [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) built 7 of them inline with 15+ arguments each, five tab panels identical but for header text. That duplication is what drove the 2026-06-27 header-panel-config session, which extracted [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) out of it and created the whole `Configs/` system.
 
 **Inheritance from day one, briefly muddled, then reaffirmed (2025 → 2026-07-05).** `PanelComponent` has been subclassed since 2025 (`OvertoneComponent : public PanelComponent` exists at `0b13e01`, 2025-11-02, predating this repo) — the developer "started using inheritance because JUCE uses it naturally," not from a weighed comparison. A short *composition* period followed and became "a bit of a mixed mess." The 2026-07-05 component-manager consolidation resolved that mess by unifying onto inheritance: composition was formally proposed there and rejected, because three cross-cutting needs (keyboard-focus/accessibility ID, uniform `isResizable()`, default-size-from-config for Units) each need one home — a shared base class, not composition. So the earlier `_module.md` "open tension" (why does `Panel` get inheritance while `Units/` composes?) is **resolved**: everything derives `BaseComponent`; `PanelComponent` is subclassed *and* is a `BaseComponent`, and `Units/` compose `BaseComponent` widgets while themselves also being `BaseComponent`s. See [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
 
@@ -64,3 +64,17 @@ Every member of `PanelComponent`, one line each:
 **Documents this file:**
 - [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
 - [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+- [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
+- [`src/Graphics/Components/General/HeaderComponent.cpp`](src/Graphics/Components/General/HeaderComponent.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
+- [`src/PluginEditor.h`](src/PluginEditor.h)
+- [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+- [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)

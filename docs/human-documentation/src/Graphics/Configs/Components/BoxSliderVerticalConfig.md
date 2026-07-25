@@ -6,7 +6,7 @@
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role
-Visual style data plus drag behaviour for `BoxSliderVerticalComponent` — field-for-field identical in shape to `BoxSliderHorizontalConfig`.
+Visual style data plus drag behaviour for [`BoxSliderVerticalComponent`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md) — field-for-field identical in shape to [`BoxSliderHorizontalConfig`](docs/human-documentation/src/Graphics/Configs/Components/BoxSliderHorizontalConfig.md).
 
 ## Design reasoning
 
@@ -38,3 +38,8 @@ Every member of `BoxSliderVerticalConfig`, one line each — identical shape to 
 
 **Documents this file:**
 - [`src/Graphics/Configs/Components/BoxSliderVerticalConfig.h`](src/Graphics/Configs/Components/BoxSliderVerticalConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h`](src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h)
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h)
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.cpp)

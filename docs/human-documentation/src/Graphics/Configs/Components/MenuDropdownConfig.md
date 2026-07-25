@@ -7,7 +7,7 @@
 - [`docs/conventions.md`](docs/conventions.md) → "Standardized behavioral config fields" — this config's missing font-size field is tracked under the same convention as the button/label configs.
 
 ## Role
-Visual style data for `MenuDropdownComponent`'s trigger and its opened list panel: colours (shared with `MenuItemConfig` where co-located), the row style key, font, and outline geometry reused for both the trigger's rounded border and the list panel's square one.
+Visual style data for [`MenuDropdownComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md)'s trigger and its opened list panel: colours (shared with [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) where co-located), the row style key, font, and outline geometry reused for both the trigger's rounded border and the list panel's square one.
 
 ## Design reasoning
 
@@ -50,3 +50,9 @@ Every member of `MenuDropdownConfig`, one line each:
 
 **Documents this file:**
 - [`src/Graphics/Configs/Components/MenuDropdownConfig.h`](src/Graphics/Configs/Components/MenuDropdownConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h)
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)
+- [`src/Graphics/Configs/Components/MenuItemConfig.h`](src/Graphics/Configs/Components/MenuItemConfig.h)
+- [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)

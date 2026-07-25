@@ -42,7 +42,7 @@ that validates the *shipped artifact*, not a test this project authors. See [`do
 **Every system emits raw text and interprets nothing.** Pass/fail, a percentage, an RMS figure, a path. That
 output is meant to be handed to Claude for judgement by a Python wrapper — the pattern
 `scripts/check_warnings.py` established for clang-tidy — with one deliberate departure retrofitted into
-`check_warnings.py` itself: **don't invoke Claude at all on a clean pass**, since these run per test
+[`check_warnings.py`](docs/human-documentation/scripts/check_warnings.md) itself: **don't invoke Claude at all on a clean pass**, since these run per test
 iteration where an unconditional call is felt far more than on an occasional lint pass.
 
 > **⚠ That describes the design, not the current state.** The shared agent-integration layer was **never
@@ -107,7 +107,7 @@ statement it verifies, not to the bug that prompted it.
 `docs_old/plans/2026-07-04_testing-system.md`). Before that the project had no automated testing of any kind.
 
 **The unit-test system landed first** (`a825db4`, 2026-07-05) with six test files written together to
-establish baseline coverage. Then the harness: `NullTestRunner` and `ScreenshotTestRunner` (2026-07-05), and
+establish baseline coverage. Then the harness: [`NullTestRunner`](docs/human-documentation/src/Tests/NullTestRunner.md) and [`ScreenshotTestRunner`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md) (2026-07-05), and
 the wrapper scripts.
 
 **A scope reduction taken deliberately during implementation:** screenshot testing was sketched as
@@ -160,7 +160,7 @@ close.
   stop describing these systems as agent-integrated. Three of the four checkers currently only *look* like
   the pattern they were modelled on.
 - **`run_unit_tests.py` does not exist**, so the unit tests are the one system with no wrapper — runnable
-  only by invoking `Addictive_Tests.exe unittest` directly. `build_debug_tests.py`'s docstring already
+  only by invoking `Addictive_Tests.exe unittest` directly. [`build_debug_tests.py`](docs/human-documentation/scripts/build_debug_tests.md)'s docstring already
   anticipates it.
 - **The wrapper scripts are documented separately**, in [`docs/human-documentation/scripts/_module.md`](docs/human-documentation/scripts/_module.md)
   and its per-file docs — including the baseline-approval workflow, which spans the scripts and the runners
@@ -178,7 +178,7 @@ close.
 **Unit tests** — one line per file, no per-file docs by design. Provenance as classified above.
 - `BaseComponentLayoutRowTests.cpp` (300 lines, 12 cases) — `layoutRow()`'s per-axis fixed/flex distribution, global-step scaling, and multi-fixed-sibling behaviour. **The de-facto specification of `layoutRow()`**; read it from [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
 - `ConfigFactoryTests.cpp` (224) — the typed map-per-config-type get/set surface.
-- `TuningPanelComponentTests.cpp` (134) — the wrapper's fixed-size row behaviour, including a real `OvertoneComponent` integration case asserting `HarmonicEditor` absorbs exactly the freed width.
+- `TuningPanelComponentTests.cpp` (134) — the wrapper's fixed-size row behaviour, including a real [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) integration case asserting [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) absorbs exactly the freed width.
 - `PanelComponentTests.cpp` (76) — child-visibility transitions, from the one-way-hide fix.
 - `UserSettingsManagerTests.cpp` (74) — preference round-trip and missing-file defaults.
 - `PresetSerializerTests.cpp` (62) — packed and plain-text state round-trips.
@@ -188,3 +188,19 @@ close.
 - `ColorManagerTests.cpp` (28) — palette set/get round-trip.
 
 **Test data** lives outside `src/` in `tests/`: `audio/baselines/`, `screenshots/`, `presets/`, `settings/`, and `bin/` for the built executable.
+
+## Source files
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h)
+- [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h)
+- [`src/Tests/NullTestRunner.cpp`](src/Tests/NullTestRunner.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Tests/ScreenshotTestRunner.h`](src/Tests/ScreenshotTestRunner.h)
+- [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
+- [`scripts/build_debug_tests.py`](scripts/build_debug_tests.py)
+- [`scripts/check_warnings.py`](scripts/check_warnings.py)

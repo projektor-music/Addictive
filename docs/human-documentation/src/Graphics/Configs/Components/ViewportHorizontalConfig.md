@@ -5,7 +5,7 @@
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role
-Carries only the shared per-axis fixed-size fields for `ViewportHorizontalComponent`.
+Carries only the shared per-axis fixed-size fields for [`ViewportHorizontalComponent`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md).
 
 ## Design reasoning
 
@@ -30,3 +30,7 @@ Every member of `ViewportHorizontalConfig`, one line each:
 
 **Documents this file:**
 - [`src/Graphics/Configs/Components/ViewportHorizontalConfig.h`](src/Graphics/Configs/Components/ViewportHorizontalConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.h`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.h)
+- [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp)

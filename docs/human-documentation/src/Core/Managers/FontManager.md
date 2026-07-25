@@ -10,11 +10,11 @@ Owns the plugin's five font aliases, each backed by an `.otf` compiled into `Bin
 
 ## Design reasoning
 
-**Aliases, not typefaces.** Like [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s roles, the `Type` enum names *jobs* — `Main`, `Header`, `Header_italic`, `Small`, `Icon` — not font families. Which physical weight backs each alias is documented in `res/Fonts/FONTS.txt`, deliberately outside the code, so swapping a face is a resource change rather than a code change.
+**Aliases, not typefaces.** Like [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s roles, the `Type` enum names *jobs* — [`Main`](docs/human-documentation/src/Tests/Main.md), `Header`, `Header_italic`, `Small`, `Icon` — not font families. Which physical weight backs each alias is documented in `res/Fonts/FONTS.txt`, deliberately outside the code, so swapping a face is a resource change rather than a code change.
 
 **Fonts are loaded once, lazily, on first `get()`.** `loadFonts()` runs only when the map is empty. This matters because `juce::Typeface::createSystemTypefaceFor` is not free and the alternative — constructing typefaces at each use site — was the original behaviour and was explicitly fixed (see History).
 
-**Everything is embedded, nothing is on disk.** All five faces come from `BinaryData`, so they work identically in every build configuration and after deployment, with no installation step and no missing-font fallback path to reason about. This is the same reasoning that makes `ColorManager`'s default skin an embedded string.
+**Everything is embedded, nothing is on disk.** All five faces come from `BinaryData`, so they work identically in every build configuration and after deployment, with no installation step and no missing-font fallback path to reason about. This is the same reasoning that makes [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s default skin an embedded string.
 
 **`cleanup()` exists for shutdown ordering, not for memory.** A singleton holding JUCE `Font` objects can outlive JUCE's own graphics teardown; clearing the map explicitly gives the host a defined point to release them rather than relying on static-destruction order.
 
@@ -24,7 +24,7 @@ Owns the plugin's five font aliases, each backed by an `.otf` compiled into `Bin
 
 **The one substantive change: load-once.** `bef5f43` (2025-10-30, "made FontManager load fonts only once & fixed italic font on PanelComponent") introduced the lazy-populate-then-cache behaviour that `get()` still has. The abandoned approach was re-creating typefaces per request; the same commit fixed the italic header font, which is why `Header_italic` is a first-class alias rather than a runtime style flag on `Header`.
 
-**The `Icon` alias is the newest addition** (`a7d2200`, 2026-07-01). The Phosphor icon font was added as `res/Fonts/Icon.otf` (source and MIT licence kept under `res/Fonts/phosphor/`) to back the new `ButtonIconComponent`. It is a font alias rather than an image set because icons then inherit the same colour-role and sizing machinery as text, with no separate asset pipeline.
+**The `Icon` alias is the newest addition** (`a7d2200`, 2026-07-01). The Phosphor icon font was added as `res/Fonts/Icon.otf` (source and MIT licence kept under `res/Fonts/phosphor/`) to back the new [`ButtonIconComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonIconComponent.md). It is a font alias rather than an image set because icons then inherit the same colour-role and sizing machinery as text, with no separate asset pipeline.
 
 **Unlike `ColorManager`, this Manager never gained a file format.** It was untouched by the 2026-07 split→consolidate reversal — there is no font skin, so there was nothing to split or merge. That is why the "a Manager loads/saves its own format" rule in [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md) has no counterpart here.
 
@@ -50,3 +50,10 @@ Owns the plugin's five font aliases, each backed by an `.otf` compiled into `Bin
 **Documents this file:**
 - [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](src/Graphics/Components/Interactive/ButtonIconComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp)
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+- [`src/Tests/Main.cpp`](src/Tests/Main.cpp)

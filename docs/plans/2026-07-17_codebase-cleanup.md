@@ -43,20 +43,20 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > corrected in §2.2(c1); an earlier claim that CLion wanted root-relative paths was wrong. Accepted cost:
 > `## Source files` links are least useful in Obsidian, which can't usefully open a `.h`/`.cpp`.
 >
-> ### What is left in Chapter 2 — §2.2's late passes, in this order
-> 1. **(c1) Link targets — ✅ DONE 2026-07-25.** 691 targets rewritten across 65 files, 434 labels
->    normalized, doc root renamed. Verified: **692 live targets, 0 problems, 0 permanent exceptions.**
-> 2. **(c3) Trailing `## Source files` chapter — ✅ MECHANICAL HALF DONE 2026-07-25.** All 56 docs with a
->    `**Source**:` line migrated; `## Related docs` is documentation-only now.
-> 3. **(c2) Missing links — NEXT, and it now carries (c3)'s leftover.** Sweep backticked terms that have a
->    real doc / `conventions.md` section / `glossary.md` entry behind them and link them — **and, in the
->    same per-doc read, populate the `## Source files` chapter's "Related" half** (the other source files
->    that doc's body mentions). Both need the same per-doc prose reading, so they are one pass over the
->    66 files, not two.
-> 4. **(a) Correction pass** over everything Chapter 2 wrote, explicitly including cross-folder
+> ### What is left in Chapter 2 — **§2.2's ENTIRE LINK PASS (c) IS DONE.** Two passes remain.
+> - **(c1) Link targets — ✅ DONE 2026-07-25.** 691 targets rewritten across 65 files, 434 labels
+>   normalized, doc root renamed.
+> - **(c3) Trailing `## Source files` chapter — ✅ DONE 2026-07-25.** 56 docs migrated, Related half
+>   populated across 63.
+> - **(c2) Missing links — ✅ DONE 2026-07-25.** 310 inline links added, first-mention-per-doc.
+> - **Tree now: 1592 link targets, 0 problems.** Up from 693. The sweep is idempotent.
+>
+> **Still to do:**
+> 1. **(a) Correction pass** over everything Chapter 2 wrote, explicitly including cross-folder
 >    contradictions — the class of error per-folder writing cannot catch. *(One was already caught and fixed
->    this session: `src/Tests/_module.md` described the agent-integration layer as built. It is not.)*
-> 5. **(b) ChatGPT-export triage grill** — **only when the export lands.** It had still not arrived as of
+>    earlier: `src/Tests/_module.md` described the agent-integration layer as built. It is not.)*
+>    **This is the next actionable step.**
+> 2. **(b) ChatGPT-export triage grill** — **only when the export lands.** It had still not arrived as of
 >    2026-07-25. Treat it as a source to **interrogate**, not to transfer wholesale; it closes the two
 >    `[ENRICH FROM CHATGPT EXPORT]` gaps in `Core/_module.md` and `Core/Managers/_module.md`.
 >
@@ -2799,7 +2799,20 @@ writing on information that hasn't arrived.
       resolves **case-exactly**, no target contains a **raw space**, no target starts with `.` or `/`.
       Current state: **692 live targets, 0 problems, 0 permanent exceptions** — the old "4 expected broken
       placeholders" are gone, since `_process.md`'s examples are now fenced code blocks rather than live links.
-  - [ ] **(c2) Missing links that ought to exist.** Many terms written in `` `backticks` `` **could** point
+  - [x] **(c2) Missing links — DONE 2026-07-25, together with (c3)'s Related half in one pass.**
+    **310 inline links added**, linking the **first** backticked mention per doc of every class/file that
+    has a doc; the **Related** half of `## Source files` was populated across **63 docs** in the same read.
+    Tree went from 693 to **1592 targets, 0 problems**, and the sweep is idempotent (a re-run is a no-op).
+    - **Editorial rules settled while doing it, now in `_process.md` → "Linking":** first occurrence only
+      (a class named twelve times would otherwise become twelve identical links); never self-link; never
+      add an inline link when the same target is already linked on that line; `## Related docs` at the top
+      does **not** suppress a prose link below it.
+    - **Two things deliberately NOT linked, with reasons:** `` `_module` `` is shared by nine docs so a bare
+      term can't identify one; and **`docs/glossary.md` defines its terms as bold text, not headings**, so
+      there is no `#anchor` to target — linking every glossary term to the whole file was judged noise.
+      **If glossary terms should be linkable, they need to become headings first** — a real change to
+      `glossary.md`'s structure, not a linking decision, so it was not made unilaterally.
+  - [x] *(c2 — the original scope statement, kept for the reasoning behind it.)* Many terms written in `` `backticks` `` **could** point
     at other documentation and don't. Two causes, and only one is now fixable: some targets **did not
     exist** (which this chapter is expected to fix by creating the `Core/`/`Generators/`/`Tests/`/root-file
     docs), but others "feel like they should exist but don't" — i.e. a doc *is* there and simply wasn't
@@ -3559,3 +3572,15 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
   each time. Given the doc tree is now 692 links across 66 files and `CLAUDE.md` requires a link check
   after **any** `src/` move, this is a good candidate for `scripts/check_doc_links.py`. **Not created here
   — new scripts are only added when the developer asks for one.**
+
+- **`docs/glossary.md`'s terms are not linkable, and fixing it is a structural change to that file
+  (found 2026-07-25 during the §2.2(c2) link sweep).** The glossary defines ~30 terms as `**Term** —
+  definition` — **bold text, not headings** — so there is no `#anchor` for a markdown link to target. A
+  doc wanting to link "Co-located", "Per-axis fixedness" or "Scale step / ladder" can only reach
+  `docs/glossary.md` as a whole, which is close to useless when the file is that long. The sweep therefore
+  linked class/file names (which have real per-file docs) and **deliberately skipped glossary terms**
+  rather than pointing 30 different terms at one file. **The fix is to promote each term to a `### Term`
+  heading**, after which `docs/glossary.md#co-located` works in Obsidian — but that restructures a
+  doc the developer owns and reads constantly, so it was not done unilaterally. Worth a decision: it is
+  the difference between the glossary being linkable vocabulary and being a document you have to
+  remember to open.

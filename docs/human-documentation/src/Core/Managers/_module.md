@@ -12,17 +12,17 @@ The four singleton owners of state that is **global to the plugin and not parame
 
 ## Design reasoning
 
-**One owning collection per object type.** Each Manager is the single place its kind of state lives, vended through a `get(Type)`-style accessor rather than copied around. This is the same principle `ConfigFactory` follows on the Graphics side, and it is the reason components never hold their own colours or fonts — they ask.
+**One owning collection per object type.** Each Manager is the single place its kind of state lives, vended through a `get(Type)`-style accessor rather than copied around. This is the same principle [`ConfigFactory`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) follows on the Graphics side, and it is the reason components never hold their own colours or fonts — they ask.
 
 **A Manager owns, vends, *and* loads/saves its own file format.** This is the current rule, and it is the *outcome of a reversal* rather than the starting design (below). The generic "read → parse → validate it's a JSON object" boilerplate is shared via [`JsonFileLoader`](docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md); everything format-specific — which keys exist, what they mean, what a missing one implies — stays in the Manager that owns the format. `JsonFileLoader` deliberately does **not** log, so each Manager's failure wording stays its own.
 
-**Per-field accessors, not bulk structs.** `UserSettingsManager` exposes one getter/setter pair per preference rather than a `setSettings(const UserSettings&)`. A bulk struct was actually built and then **rejected by explicit developer override** during the split (`ff65816`), in favour of per-field setters matching `ColorManager::set()`'s shape — the reasoning being that preferences are expected to grow, and a uniform per-field design scales the same way at any count. The struct was dissolved entirely at the merge.
+**Per-field accessors, not bulk structs.** [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) exposes one getter/setter pair per preference rather than a `setSettings(const UserSettings&)`. A bulk struct was actually built and then **rejected by explicit developer override** during the split (`ff65816`), in favour of per-field setters matching `ColorManager::set()`'s shape — the reasoning being that preferences are expected to grow, and a uniform per-field design scales the same way at any count. The struct was dissolved entirely at the merge.
 
 **Missing input is not an error.** Both file-backed Managers treat an absent or unparseable file as "stay at current values," matching a fresh install that has never saved anything. This is deliberate and stated in both headers.
 
 ## History & evolution
 
-**Two of the four are the oldest code in the project.** `ColourManager` and `FontManager` were born on **day one** of the old repository (2025-10-26, `9f210f0`) in `Source/Graphics/` — the interface-first origin of the whole project. They moved to `Core/Managers/` at the CMake migration (`d01275f`). The **`ColourManager` → `ColorManager` rename** (British → American) came later and separately, in `cb3710c` "Standardise code conventions," *not* as part of the move — the British spelling survived roughly eight months. The `Type` enum itself (`Background_1` … `Transparent`) is essentially unchanged since 2025.
+**Two of the four are the oldest code in the project.** `ColourManager` and [`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md) were born on **day one** of the old repository (2025-10-26, `9f210f0`) in `Source/Graphics/` — the interface-first origin of the whole project. They moved to `Core/Managers/` at the CMake migration (`d01275f`). The **`ColourManager` → [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md) rename** (British → American) came later and separately, in `cb3710c` "Standardise code conventions," *not* as part of the move — the British spelling survived roughly eight months. The `Type` enum itself (`Background_1` … `Transparent`) is essentially unchanged since 2025.
 
 **`GraphicsImporter` — born early, dissolved late.** The skin-JSON loader arrived 2025-10-27 (`ae72bbf`, "crude implementation… for handling graphics settings with .json files"), one day after the project started. It was carried into `Core/Importers/` at `d01275f`, and finally **dissolved into `ColorManager`** at `f30ccf1`.
 
@@ -32,7 +32,7 @@ This is the clearest abandoned-approach/successor pair in `Core/`, and both side
 
 **The split (`ff65816`, 2026-07-06).** Under the component-manager consolidation plan, `UserSettingsManager` was **split** into a Manager (state + per-field setters) and an Importer (JSON parsing), explicitly "matching the `ColorManager`/`GraphicsImporter` split." The stated benefit: **clearer seams** — each part independently editable.
 
-**The reversal (`f30ccf1`, 2026-07-12) — six days later.** The resizes plan §5 undid it. `ColorManager` and `UserSettingsManager` now load and save their own format directly via the shared `JsonFileLoader` helper, and `GraphicsImporter`, `UserSettingsImporter`, and `UserSettings.h` were **all dissolved into their owning Managers**.
+**The reversal (`f30ccf1`, 2026-07-12) — six days later.** The resizes plan §5 undid it. `ColorManager` and `UserSettingsManager` now load and save their own format directly via the shared [`JsonFileLoader`](docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md) helper, and `GraphicsImporter`, `UserSettingsImporter`, and `UserSettings.h` were **all dissolved into their owning Managers**.
 
 **Why the successor won — two reasons, both the developer's own:**
 1. **File-structure cost.** One file per Manager "simplifies the file structure massively." The seam benefit was real but not worth the file count.
@@ -46,7 +46,7 @@ This is the clearest abandoned-approach/successor pair in `Core/`, and both side
 
 ## Open questions / friction with Plugin-vision
 
-- **The singleton choice is provisional, and the two halves of it have different confidence.** For `ColorManager`/`FontManager` the developer does **not recall** the reasoning — they are the pattern of their time (day-one code), and everything since has matched them. For **`GlobalScaleManager` he is actively doubtful**: it was an **AI-suggested decision he accepted on trust**, and he now reads it as "a bit much for 1 value" given it holds editor-lifetime state that `PluginEditor` could simply own. → Treat the singleton posture here as **provisional-pending-demo**, and specifically flag `GlobalScaleManager` as a candidate to become editor-owned.
+- **The singleton choice is provisional, and the two halves of it have different confidence.** For `ColorManager`/`FontManager` the developer does **not recall** the reasoning — they are the pattern of their time (day-one code), and everything since has matched them. For **[`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) he is actively doubtful**: it was an **AI-suggested decision he accepted on trust**, and he now reads it as "a bit much for 1 value" given it holds editor-lifetime state that [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) could simply own. → Treat the singleton posture here as **provisional-pending-demo**, and specifically flag `GlobalScaleManager` as a candidate to become editor-owned.
 
   > **`[ENRICH FROM CHATGPT EXPORT]`** — the *original* reasoning for making the root Managers singletons is unrecalled and may be recoverable from the early ChatGPT history the developer is exporting. Do not reconstruct it from the code; see `docs/plans/2026-07-17_codebase-cleanup.md` §2.2(b).
 
@@ -58,3 +58,21 @@ This is the clearest abandoned-approach/successor pair in `Core/`, and both side
 - [`docs/human-documentation/src/Core/Managers/FontManager.md`](docs/human-documentation/src/Core/Managers/FontManager.md) — the five font aliases, loaded once.
 - [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) — the single editor-wide downscale step.
 - [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) — user-scoped preferences (oversampling factor, editor size).
+
+## Source files
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+- [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
+- [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
+- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
+- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- [`src/Core/FileHandling/JsonFileLoader.h`](src/Core/FileHandling/JsonFileLoader.h)
+- [`src/Core/FileHandling/JsonFileLoader.cpp`](src/Core/FileHandling/JsonFileLoader.cpp)
+- [`src/PluginEditor.h`](src/PluginEditor.h)
+- [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+- [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
+- [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)

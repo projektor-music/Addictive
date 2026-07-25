@@ -16,9 +16,9 @@
 
 > **So today's code fuses two levels, and that is transitional rather than intended.** [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) currently owns both type-specific content ([`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md)) and things §5 calls **shared lane components** ([`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md), and the placeholder output section). Read any lane-level responsibility here as "not yet moved," not as settled ownership. A dedicated lanes area is expected inside the future `Generate/` folder, owning swapping, moving, and the panel oscillators are dropped into.
 
-**A container positions blocks; each block positions its own children.** This is the folder's organizing layout principle and it has a concrete origin (see History): `OvertoneComponent` decides *where the blocks go* and nothing more, while each block — the tuning panel, the harmonic editor — lays out its own interior. It is why [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) exists as a wrapper at all, and it predates and motivated `BaseComponent::layoutRow()`, which is the generalized form of the same idea.
+**A container positions blocks; each block positions its own children.** This is the folder's organizing layout principle and it has a concrete origin (see History): [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) decides *where the blocks go* and nothing more, while each block — the tuning panel, the harmonic editor — lays out its own interior. It is why [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) exists as a wrapper at all, and it predates and motivated `BaseComponent::layoutRow()`, which is the generalized form of the same idea.
 
-**A Unit lives with its owner when only its owner can use it.** [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) is a composite built from Graphics components, exactly like `TuningComponent` and `PresetBrowserComponent` — but those live in `src/Graphics/Units/` and this one does not. The rule the developer confirmed: **`Graphics/` holds what is reusable across the plugin; a feature folder holds its own `Units/` for composites only that feature can use.** A harmonic editor is meaningless outside an additive generator, so it stays here.
+**A Unit lives with its owner when only its owner can use it.** [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) is a composite built from Graphics components, exactly like [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) and [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md) — but those live in `src/Graphics/Units/` and this one does not. The rule the developer confirmed: **`Graphics/` holds what is reusable across the plugin; a feature folder holds its own `Units/` for composites only that feature can use.** A harmonic editor is meaningless outside an additive generator, so it stays here.
 
 **The engine talks to parameters, never to the interface.** [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) reads through [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md); [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) writes through it. Neither knows the other exists. This is the 2025 modular-design rule — the Editor talks only to the APVTS — and it is what lets the engine be tested headlessly and the editor be re-skinned independently.
 
@@ -26,13 +26,13 @@
 
 ## History & evolution
 
-**The generator and the tab system arrive in the same commit** — `0b13e01` (2025-11-02, "Added Tab system & started additive generator") in the old repository. `OvertoneComponent` and `OvertoneEngine` all carry a `Created: 1 Nov 2025 4:22pm` stamp, minutes apart: the interface and the DSP were conceived as a pair from the start, not one retrofitted onto the other. The folder moved to `src/Generators/` unchanged at the CMake migration (`d01275f`, 2026-06-26).
+**The generator and the tab system arrive in the same commit** — `0b13e01` (2025-11-02, "Added Tab system & started additive generator") in the old repository. `OvertoneComponent` and [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) all carry a `Created: 1 Nov 2025 4:22pm` stamp, minutes apart: the interface and the DSP were conceived as a pair from the start, not one retrofitted onto the other. The folder moved to `src/Generators/` unchanged at the CMake migration (`d01275f`, 2026-06-26).
 
 **The engine passed through four implementations.** In order of *intent*: `std::sin` per sample → CORDIC → Fourier/IFFT → the recurrence relation still in use. Full detail, including why each was abandoned and why git's commit order disagrees with that narrative, is in [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) and [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md).
 
 ### The 2026-06-25 extraction — this folder's defining structural event
 
-For most of its life there was **no `HarmonicEditor` file**. From `58de49f` (2025-11-09) through the old repo's end, the entire harmonic editor lived *inside* `OvertoneComponent`: the slider, label and switch arrays, the viewport, the zoom and slope controls, and the slope conversion functions were all members of that one class.
+For most of its life there was **no [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) file**. From `58de49f` (2025-11-09) through the old repo's end, the entire harmonic editor lived *inside* `OvertoneComponent`: the slider, label and switch arrays, the viewport, the zoom and slope controls, and the slope conversion functions were all members of that one class.
 
 **What prompted the split was building `TuningComponent`, and the reasoning was about layout, not file size.** The developer realized the positioning system "would be much easier if [`OvertoneComponent`] only had to take care of the positioning & sizing of the **blocks** that make up the oscillator, instead of directly handling the actual sliders & other elements all in one block." That is the block/child contract stated above — and `HarmonicEditor` exists because the extraction is what *made* it a block.
 
@@ -63,3 +63,21 @@ For most of its life there was **no `HarmonicEditor` file**. From `58de49f` (202
 - [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) — the DSP: voice pool, tuning, and the recurrence-relation oscillator bank.
 - [`docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) — headerless wrapper giving the tuning component a fixed, opaque row slot.
 - [`docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) — the 512-harmonic volume/phase editor, with zoom and slope.
+
+## Source files
+
+**Related — source for files this doc refers to:**
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
+- [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)
+- [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
+- [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)

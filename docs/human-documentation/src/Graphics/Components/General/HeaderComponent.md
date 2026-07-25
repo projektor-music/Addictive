@@ -10,26 +10,26 @@
 - [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](docs/overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix backing the close/minimize migration noted below.
 
 ## Role
-Renders a panel's title bar and hosts its optional close/minimize buttons and preset browser, driven entirely by `HeaderConfig` plus `floating`/state pushed in from the owning `PanelComponent`.
+Renders a panel's title bar and hosts its optional close/minimize buttons and preset browser, driven entirely by [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md) plus `floating`/state pushed in from the owning [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md).
 
 ## Design reasoning
 
 **The floating vs. docked decorative-bar styles are a deliberate visual signal, not a performance shortcut.** `paint()` calls one of two very different renderers depending on `floating`: `drawHeaderBars` (a gradient fill, five lines with sine-varying opacity, and edge glow) for a docked header, or `drawHeaderBarsFloating` (a plain repeating dashed line, no gradient or glow) for a floating one. The simpler floating style is intentional — it's meant to visually read as "this window is now floating/detached," distinct from a docked panel's normal look, rather than being a cheaper render path chosen because a floating window repaints more often during dragging.
 
-**close/minimize are `ButtonTextComponent`s with hardcoded "X"/"-" glyphs — a known migration candidate, not a permanent choice.** This predates `ButtonIconComponent` (added in the icon-button system work). Now that icon buttons exist as a sibling widget family, close/minimize are expected to migrate to `ButtonIconComponent` once suitable icon assets exist for them — flagged below rather than changed now, since it's a cross-cutting asset/config change, not a doc-session-scoped fix.
+**close/minimize are [`ButtonTextComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md)s with hardcoded "X"/"-" glyphs — a known migration candidate, not a permanent choice.** This predates [`ButtonIconComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonIconComponent.md) (added in the icon-button system work). Now that icon buttons exist as a sibling widget family, close/minimize are expected to migrate to `ButtonIconComponent` once suitable icon assets exist for them — flagged below rather than changed now, since it's a cross-cutting asset/config change, not a doc-session-scoped fix.
 
 ## History & evolution
 
-**Extracted from a monolithic `PanelComponent` in the first config session (2026-06-27, header-panel-config plan).** Before configs existed, `PanelComponent` was monolithic: it drew its own header, owned the close/minimize `ButtonComponent`s, and used its own `mouseUp` to work out which button had been hit. `PluginEditor` constructed 7 such panels inline with 15+ arguments each, where the five tab panels were identical *except for the header text*. Removing that duplication is what created `HeaderComponent`: the header was pulled into its own component, and the close/minimize hooks became `std::function<void()> onClose`/`onMinimize` callbacks — chosen deliberately to match the `ButtonComponent::onClick` pattern already in the codebase rather than inventing a listener interface. This is the same session, and the same duplication problem, that created the whole `Configs/` system (see [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md)).
+**Extracted from a monolithic `PanelComponent` in the first config session (2026-06-27, header-panel-config plan).** Before configs existed, `PanelComponent` was monolithic: it drew its own header, owned the close/minimize `ButtonComponent`s, and used its own `mouseUp` to work out which button had been hit. [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) constructed 7 such panels inline with 15+ arguments each, where the five tab panels were identical *except for the header text*. Removing that duplication is what created `HeaderComponent`: the header was pulled into its own component, and the close/minimize hooks became `std::function<void()> onClose`/`onMinimize` callbacks — chosen deliberately to match the `ButtonComponent::onClick` pattern already in the codebase rather than inventing a listener interface. This is the same session, and the same duplication problem, that created the whole `Configs/` system (see [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md)).
 
 **close/minimize have been `ButtonTextComponent`s ("X"/"-") from the start** — they predate `ButtonIconComponent` entirely. That's why they're the pre-icon-system leftover flagged for migration below; it was never a considered choice of text over icons, just chronology.
 
-**Gained `BaseComponent` ancestry in the 2026-07-05 consolidation.** Like every `Components/` widget, `HeaderComponent` became a `BaseComponent` descendant when the base hierarchy was introduced. It's a plain (non-interactive-family) descendant, so it sits in `General/`; its own paint-fresh color reads never needed the `BaseInteractiveComponent` treatment. The floating-vs-docked decorative-bar split (Design reasoning above) is a later addition tied to the panel `floating` system.
+**Gained [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) ancestry in the 2026-07-05 consolidation.** Like every `Components/` widget, `HeaderComponent` became a `BaseComponent` descendant when the base hierarchy was introduced. It's a plain (non-interactive-family) descendant, so it sits in `General/`; its own paint-fresh color reads never needed the [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) treatment. The floating-vs-docked decorative-bar split (Design reasoning above) is a later addition tied to the panel `floating` system.
 
 ## Open questions / friction with Plugin-vision
 
 - **Migrate close/minimize buttons from `ButtonTextComponent` to `ButtonIconComponent`** once icon assets for them exist, to match the rest of the header's icon-button-driven controls (randomize, manual, etc. per `docs/overviews/2026-07-04_future-architecture-snapshot.md`'s header component list) instead of staying the pre-icon-system leftover.
-- **That migration should target the future `IconManager`, not a raw hardcoded glyph.** See the `IconManager` entry in `docs/overviews/2026-07-04_future-architecture-snapshot.md` §2 — the plan is for icons to be resolved by key through a manager (which internally fetches from `FontManager`) rather than passed as a hardcoded `juce::String` codepoint at each construction site, the same scattered-values-to-single-manager pattern already applied to colors and fonts. Not yet studied as a concrete redesign; close/minimize migrating straight to a raw icon literal (skipping `IconManager`) would just recreate the same hardcoding problem one level later.
+- **That migration should target the future `IconManager`, not a raw hardcoded glyph.** See the `IconManager` entry in `docs/overviews/2026-07-04_future-architecture-snapshot.md` §2 — the plan is for icons to be resolved by key through a manager (which internally fetches from [`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md)) rather than passed as a hardcoded `juce::String` codepoint at each construction site, the same scattered-values-to-single-manager pattern already applied to colors and fonts. Not yet studied as a concrete redesign; close/minimize migrating straight to a raw icon literal (skipping `IconManager`) would just recreate the same hardcoding problem one level later.
 
 ## Reference
 
@@ -55,3 +55,20 @@ Every member of `HeaderComponent`, one line each:
 **Documents this file:**
 - [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
 - [`src/Graphics/Components/General/HeaderComponent.cpp`](src/Graphics/Components/General/HeaderComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Graphics/Components/BaseInteractiveComponent.h`](src/Graphics/Components/BaseInteractiveComponent.h)
+- [`src/Graphics/Components/BaseInteractiveComponent.cpp`](src/Graphics/Components/BaseInteractiveComponent.cpp)
+- [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](src/Graphics/Components/Interactive/ButtonIconComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp)
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.cpp`](src/Graphics/Components/Interactive/ButtonTextComponent.cpp)
+- [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
+- [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
+- [`src/Graphics/Configs/Components/HeaderConfig.h`](src/Graphics/Configs/Components/HeaderConfig.h)
+- [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
+- [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
+- [`src/PluginEditor.h`](src/PluginEditor.h)
+- [`src/PluginEditor.cpp`](src/PluginEditor.cpp)

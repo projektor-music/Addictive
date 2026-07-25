@@ -22,7 +22,7 @@ Owns **user-scoped preferences** — settings that belong to the person, not to 
 
 **`save()` creates its own parent directory** rather than requiring every caller to know that a fresh install has no settings folder yet. Harmless when it already exists.
 
-**Restoring the persisted editor size is not this class's job.** It owns and vends the value; `PluginEditor`'s constructor decides to apply it. The header states this explicitly — the Manager is a store, not an actor.
+**Restoring the persisted editor size is not this class's job.** It owns and vends the value; [`PluginEditor`](docs/human-documentation/src/PluginEditor.md)'s constructor decides to apply it. The header states this explicitly — the Manager is a store, not an actor.
 
 ## History & evolution
 
@@ -30,7 +30,7 @@ Owns **user-scoped preferences** — settings that belong to the person, not to 
 
 **It is the class the manager split→consolidate reversal happened to** — the fullest version of that story is in [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md), but this file is where both halves landed:
 
-- **Split (`ff65816`, 2026-07-06).** Divided into a Manager (state + setters) and a `UserSettingsImporter` (JSON parsing), explicitly "matching the `ColorManager`/`GraphicsImporter` split." That commit was the *final* chapter of the component-manager consolidation plan.
+- **Split (`ff65816`, 2026-07-06).** Divided into a Manager (state + setters) and a `UserSettingsImporter` (JSON parsing), explicitly "matching the [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)/`GraphicsImporter` split." That commit was the *final* chapter of the component-manager consolidation plan.
 - **Reversed (`f30ccf1`, 2026-07-12), six days later.** `UserSettingsImporter` and `UserSettings.h` were dissolved back into this class, which now loads and saves its own format directly through the shared [`JsonFileLoader`](docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md). The winning reasons: one file per Manager simplifies the file structure massively, and making configuration editable would have needed an "input surface" that under the split layout "would maybe mean another file."
 
 **A rejected design inside that arc, worth keeping.** During the split, a **bulk `UserSettings` struct** with `setSettings(const UserSettings&)` was built — and **rejected by explicit developer override** in favour of the per-field setters this class still has, for future expandability. The struct was then dissolved entirely at the merge. So the per-field shape survived two opportunities to become a struct, which is stronger evidence of intent than the code alone shows.
@@ -60,3 +60,13 @@ Owns **user-scoped preferences** — settings that belong to the person, not to 
 **Documents this file:**
 - [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
 - [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+- [`src/Core/FileHandling/JsonFileLoader.h`](src/Core/FileHandling/JsonFileLoader.h)
+- [`src/Core/FileHandling/JsonFileLoader.cpp`](src/Core/FileHandling/JsonFileLoader.cpp)
+- [`src/PluginEditor.h`](src/PluginEditor.h)
+- [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+- [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
+- [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)

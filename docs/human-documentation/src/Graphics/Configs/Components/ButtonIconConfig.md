@@ -6,7 +6,7 @@
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role
-Visual style data for `ButtonIconComponent` — background/outline/icon colour roles, icon font, and outline geometry. Mirrors `ButtonTextConfig` with icon colour states in place of text colour states.
+Visual style data for [`ButtonIconComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonIconComponent.md) — background/outline/icon colour roles, icon font, and outline geometry. Mirrors [`ButtonTextConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md) with icon colour states in place of text colour states.
 
 ## Design reasoning
 
@@ -40,3 +40,9 @@ Every member of `ButtonIconConfig`, one line each:
 
 **Documents this file:**
 - [`src/Graphics/Configs/Components/ButtonIconConfig.h`](src/Graphics/Configs/Components/ButtonIconConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](src/Graphics/Components/Interactive/ButtonIconComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp)
+- [`src/Graphics/Configs/Components/ButtonTextConfig.h`](src/Graphics/Configs/Components/ButtonTextConfig.h)
+- [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)

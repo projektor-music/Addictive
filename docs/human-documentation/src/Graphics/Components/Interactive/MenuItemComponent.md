@@ -7,21 +7,21 @@
 - [`docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) — the config this component styles from.
 
 ## Role
-One selectable row inside an opened `MenuDropdownComponent`'s list, styled by `MenuItemConfig` with its label and index as per-instance content.
+One selectable row inside an opened [`MenuDropdownComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md)'s list, styled by [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) with its label and index as per-instance content.
 
 ## Design reasoning
 
-**Font height is correctly config-driven here, unlike its sibling `MenuDropdownComponent`.** `paint()` calls `config.getTextHeight()` rather than a hardcoded literal — `MenuItemConfig` has the field, `MenuDropdownConfig` doesn't. Both files were written in the same batch (1 Jul 2026), which reinforces that the trigger's hardcoded `14.0f` (see `_module.md`) is an inconsistency rather than an intentional shortcut — the row sitting right next to it in the same feature already does this the "right" way.
+**Font height is correctly config-driven here, unlike its sibling `MenuDropdownComponent`.** `paint()` calls `config.getTextHeight()` rather than a hardcoded literal — `MenuItemConfig` has the field, [`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md) doesn't. Both files were written in the same batch (1 Jul 2026), which reinforces that the trigger's hardcoded `14.0f` (see `_module.md`) is an inconsistency rather than an intentional shortcut — the row sitting right next to it in the same feature already does this the "right" way.
 
 **`getIndex()` is unused today, kept as groundwork for a future consumer.** `MenuDropdownComponent` currently gets a row's index by capturing it directly in the `onClick` lambda at construction (`[rowClicked, i]() { rowClicked(i); }`), not by reading `getIndex()` back off the row — so nothing calls it today. Confirmed as deliberate groundwork (e.g. for keyboard navigation or highlighting the currently-selected row by comparing against a stored index), not dead code to remove.
 
-**No corner rounding — a divider line instead, because rows tile edge-to-edge.** `MenuItemConfig` mirrors `ButtonTextConfig`'s colour-role shape but drops rounding: `outlineWidth` is reused as a bottom divider line's thickness rather than a rounded-rect stroke, since adjacent rows in an open list sit flush against each other.
+**No corner rounding — a divider line instead, because rows tile edge-to-edge.** `MenuItemConfig` mirrors [`ButtonTextConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md)'s colour-role shape but drops rounding: `outlineWidth` is reused as a bottom divider line's thickness rather than a rounded-rect stroke, since adjacent rows in an open list sit flush against each other.
 
 ## History & evolution
 
 **Created 2026-07-01 as part of the dropdown/preset-browser menu system**, in the same batch as `MenuDropdownComponent` and `MenuItemConfig` (all stamped `1 Jul 2026`). It has always been a bare-`Component` widget rather than a `juce::PopupMenu` row — that "build custom from bare `Component`" call for the menu family was, per the developer (2026-07-23 grill), an assistant recommendation accepted on trust (the developer hadn't read JUCE's `PopupMenu`/`ComboBox`), explicitly reversible later if wrapping the real JUCE components proves better. See [`docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md).
 
-**Its interaction/color bookkeeping moved to `BaseInteractiveComponent` in the 2026-07-05 consolidation.** Originally it carried its own mouse handlers + `resolveColor()`; those were confirmed identical across the four interactive widgets and lifted into the base, so this class now owns only its row-specific `paint()`, `getIndex()`, and content fields.
+**Its interaction/color bookkeeping moved to [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) in the 2026-07-05 consolidation.** Originally it carried its own mouse handlers + `resolveColor()`; those were confirmed identical across the four interactive widgets and lifted into the base, so this class now owns only its row-specific `paint()`, `getIndex()`, and content fields.
 
 ## Reference
 
@@ -41,3 +41,12 @@ One selectable row inside an opened `MenuDropdownComponent`'s list, styled by `M
 **Documents this file:**
 - [`src/Graphics/Components/Interactive/MenuItemComponent.h`](src/Graphics/Components/Interactive/MenuItemComponent.h)
 - [`src/Graphics/Components/Interactive/MenuItemComponent.cpp`](src/Graphics/Components/Interactive/MenuItemComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseInteractiveComponent.h`](src/Graphics/Components/BaseInteractiveComponent.h)
+- [`src/Graphics/Components/BaseInteractiveComponent.cpp`](src/Graphics/Components/BaseInteractiveComponent.cpp)
+- [`src/Graphics/Configs/Components/ButtonTextConfig.h`](src/Graphics/Configs/Components/ButtonTextConfig.h)
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h)
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)
+- [`src/Graphics/Configs/Components/MenuDropdownConfig.h`](src/Graphics/Configs/Components/MenuDropdownConfig.h)
+- [`src/Graphics/Configs/Components/MenuItemConfig.h`](src/Graphics/Configs/Components/MenuItemConfig.h)

@@ -7,13 +7,13 @@
 - [`docs/conventions.md`](docs/conventions.md) → "Standardized behavioral config fields" — this config is one of the two existing correct examples (`TextLabelStaticConfig` is the other).
 
 ## Role
-Visual style data for `MenuItemComponent` rows: colours (shared with `MenuDropdownConfig`'s trigger where co-located), font, row height, and a bottom-divider line in place of the rounded-rect border its colour-role shape otherwise mirrors from `ButtonTextConfig`.
+Visual style data for [`MenuItemComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuItemComponent.md) rows: colours (shared with [`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md)'s trigger where co-located), font, row height, and a bottom-divider line in place of the rounded-rect border its colour-role shape otherwise mirrors from [`ButtonTextConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md).
 
 ## Design reasoning
 
-**`textHeight` correctly drives font size here — a reference example, not a gap.** `MenuItemComponent::paint()` reads `config.getTextHeight()` directly, unlike its sibling `MenuDropdownConfig` (no such field) built in the same commit. Along with `TextLabelStaticConfig`, this is one of the two configs the future font-size standardization pass should generalize outward from.
+**`textHeight` correctly drives font size here — a reference example, not a gap.** `MenuItemComponent::paint()` reads `config.getTextHeight()` directly, unlike its sibling `MenuDropdownConfig` (no such field) built in the same commit. Along with [`TextLabelStaticConfig`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelStaticConfig.md), this is one of the two configs the future font-size standardization pass should generalize outward from.
 
-**`rowHeight` is a layout value stored on the config, not a purely visual one** — it drives `ListHolder::getPreferredHeight()`'s total list height, making row sizing itself part of the shared style rather than something `MenuDropdownComponent` computes independently.
+**`rowHeight` is a layout value stored on the config, not a purely visual one** — it drives `ListHolder::getPreferredHeight()`'s total list height, making row sizing itself part of the shared style rather than something [`MenuDropdownComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md) computes independently.
 
 ## History & evolution
 
@@ -48,3 +48,13 @@ Every member of `MenuItemConfig`, one line each:
 
 **Documents this file:**
 - [`src/Graphics/Configs/Components/MenuItemConfig.h`](src/Graphics/Configs/Components/MenuItemConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Configs/Components/ButtonTextConfig.h`](src/Graphics/Configs/Components/ButtonTextConfig.h)
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h)
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)
+- [`src/Graphics/Configs/Components/MenuDropdownConfig.h`](src/Graphics/Configs/Components/MenuDropdownConfig.h)
+- [`src/Graphics/Components/Interactive/MenuItemComponent.h`](src/Graphics/Components/Interactive/MenuItemComponent.h)
+- [`src/Graphics/Components/Interactive/MenuItemComponent.cpp`](src/Graphics/Components/Interactive/MenuItemComponent.cpp)
+- [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
+- [`src/Graphics/Configs/Components/TextLabelStaticConfig.h`](src/Graphics/Configs/Components/TextLabelStaticConfig.h)

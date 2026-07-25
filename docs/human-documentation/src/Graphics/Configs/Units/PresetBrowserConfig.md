@@ -8,7 +8,7 @@
 - [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](docs/overviews/2026-07-04_future-architecture-snapshot.md) — the `IconManager` proposal; `PresetBrowserComponent.cpp` hardcodes its back/forward/menu icon glyphs as raw Phosphor codepoint literals (`0xE138`, `0xE13A`, `0xE2F0`), another concrete instance of the problem that idea would fix.
 
 ## Role
-Style/layout data for `PresetBrowserComponent`: the shared icon-button key for its back/forward/menu buttons, the dropdown key for the preset-name menu, and how the whole unit wants to be sized by its host.
+Style/layout data for [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md): the shared icon-button key for its back/forward/menu buttons, the dropdown key for the preset-name menu, and how the whole unit wants to be sized by its host.
 
 ## Design reasoning
 
@@ -16,19 +16,19 @@ Style/layout data for `PresetBrowserComponent`: the shared icon-button key for i
 
 ## History & evolution
 
-**Repaired a convention gap, then had the repair superseded within a week — worth keeping precisely for that.** At 2026-07-04 (`9e5666e`) `PresetBrowserConfig` had **no `resizable` field at all** — an isolated omission against the then-current convention (`TuningConfig`, the only other `Units/` config, already had it), not a systemic `Units/` gap. It was fixed by mirroring `TuningConfig`'s exact shape. Six days later (`3bd0dec`, 2026-07-10) both were superseded when the whole-component `bool resizes` flag gave way to per-axis `std::optional<int>` `fixedWidth`/`fixedHeight` (resizes §4.2, the reversal traced in [`docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md)'s History). So this config shows a convention being repaired and then replaced in the same week.
+**Repaired a convention gap, then had the repair superseded within a week — worth keeping precisely for that.** At 2026-07-04 (`9e5666e`) `PresetBrowserConfig` had **no `resizable` field at all** — an isolated omission against the then-current convention ([`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md), the only other `Units/` config, already had it), not a systemic `Units/` gap. It was fixed by mirroring `TuningConfig`'s exact shape. Six days later (`3bd0dec`, 2026-07-10) both were superseded when the whole-component `bool resizes` flag gave way to per-axis `std::optional<int>` `fixedWidth`/`fixedHeight` (resizes §4.2, the reversal traced in [`docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md)'s History). So this config shows a convention being repaired and then replaced in the same week.
 
-**`fixedHeight = 28` and `fixedWidth` migrated in from elsewhere (`a21a62e`/`e1ec39f`, 2026-07-09).** `28` was the value `ScreenshotTestRunner` had been hardcoding per entry — and the nominal height of both real host rows (tab row, header row) — so the config became the single source the test harness now reads instead of a duplicate constant. The widths (300/500) are absolute pixels against the 1300×700 reference. This is the same "component/harness stops owning its own size, the config owns it" direction as [`docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md)'s migration.
+**`fixedHeight = 28` and `fixedWidth` migrated in from elsewhere (`a21a62e`/`e1ec39f`, 2026-07-09).** `28` was the value [`ScreenshotTestRunner`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md) had been hardcoding per entry — and the nominal height of both real host rows (tab row, header row) — so the config became the single source the test harness now reads instead of a duplicate constant. The widths (300/500) are absolute pixels against the 1300×700 reference. This is the same "component/harness stops owning its own size, the config owns it" direction as [`docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md)'s migration.
 
 ## Reference
 
 Every member of `PresetBrowserConfig`, one line each:
 
 - `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, verticalOffset)` — constructs the value object.
-- `getButtonIconKey() const` — returns `buttonIconKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
+- `getButtonIconKey() const` — returns `buttonIconKey`; parent-holds-child-key, same pattern as [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md).
 - `getMenuDropdownKey() const` — returns `menuDropdownKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::optional<int>` since resizes plan §4.2 — was a plain `int`); the unit's own layout-fit description for whatever hosts it, an absolute pixel constant authored against the 1300×700 reference, never derived from the live window size. Both real call sites always set it (300/500), so callers today still dereference unconditionally.
-- `getFixedHeight() const` — returns `fixedHeight`, same rule. Set to 28 at both `ConfigFactory.cpp` call sites, the value the screenshot harness had been hardcoding per-entry and the nominal height of both real host rows (tab row, header row).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule. Set to 28 at both [`ConfigFactory.cpp`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) call sites, the value the screenshot harness had been hardcoding per-entry and the nominal height of both real host rows (tab row, header row).
 - `getVerticalOffset() const` — returns `verticalOffset`; symmetric top/bottom inset within the host's area.
 - `buttonIconKey` *(private)* — shared style key for the back/forward/menu buttons.
 - `menuDropdownKey` *(private)* — style key for the preset-name dropdown.
@@ -40,3 +40,13 @@ Every member of `PresetBrowserConfig`, one line each:
 
 **Documents this file:**
 - [`src/Graphics/Configs/Units/PresetBrowserConfig.h`](src/Graphics/Configs/Units/PresetBrowserConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+- [`src/Graphics/Configs/Components/HeaderConfig.h`](src/Graphics/Configs/Components/HeaderConfig.h)
+- [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
+- [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp)
+- [`src/Tests/ScreenshotTestRunner.h`](src/Tests/ScreenshotTestRunner.h)
+- [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
+- [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)

@@ -62,7 +62,7 @@ resolved its concrete shape — the test-case format, the preset/settings split,
 [`PresetSerializer`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md) and
 [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) both had open questions that had to be
 settled before a test case could name a preset and a settings file at all. **This runner is why
-`PresetSerializer` has a plain-text flavour** — and, less happily, the null-testing work is also where
+[`PresetSerializer`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md) has a plain-text flavour** — and, less happily, the null-testing work is also where
 preset serialization **diverged from the 2025 human-readable-domain-value contract**, adopting the standard
 JUCE normalized-APVTS path "to make everything easier." So this system's convenience is the direct cause of
 a still-open architectural question; see that file's History.
@@ -134,3 +134,11 @@ often specifiable in advance — but no null test has yet been written before th
 **Documents this file:**
 - [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h)
 - [`src/Tests/NullTestRunner.cpp`](src/Tests/NullTestRunner.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
+- [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)
+- [`src/Tests/ScreenshotTestRunner.h`](src/Tests/ScreenshotTestRunner.h)
+- [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
+- [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
+- [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)

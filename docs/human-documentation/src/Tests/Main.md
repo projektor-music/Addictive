@@ -77,7 +77,7 @@ day one.
 **Two build-system lessons shaped how this binary is invoked, and both live outside this file.** The
 executable lands at `tests/bin/<Config>/Addictive_Tests.exe`, not the flat path originally assumed, because
 a multi-config generator appends `/$<CONFIG>/` to `RUNTIME_OUTPUT_DIRECTORY` — so wrappers search both.
-And `build_debug_tests.py` **always reconfigures**, because a targeted build against a Visual Studio
+And [`build_debug_tests.py`](docs/human-documentation/scripts/build_debug_tests.md) **always reconfigures**, because a targeted build against a Visual Studio
 generator invokes the `.vcxproj` directly, bypassing the `.sln`'s `ZERO_CHECK` edge, and therefore silently
 misses new files added under `file(GLOB_RECURSE … CONFIGURE_DEPENDS)` — which showed up as an unresolved
 external rather than a missing file.
@@ -119,3 +119,6 @@ All functions are in an anonymous namespace except `main`.
 
 **Documents this file:**
 - [`src/Tests/Main.cpp`](src/Tests/Main.cpp)
+
+**Related — source for files this doc refers to:**
+- [`scripts/build_debug_tests.py`](scripts/build_debug_tests.py)

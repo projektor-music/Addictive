@@ -22,7 +22,7 @@ would otherwise notice that `file(GLOB_RECURSE … CONFIGURE_DEPENDS)` picked up
 re-run CMake. Skip it, and a stale project file silently keeps building the old source list.
 
 > **The failure mode is what makes this worth a paragraph rather than a line: it surfaces as an unresolved
-> external symbol, not as a missing file.** Confirmed the hard way — `NullTestRunner.cpp`/`.h` were added
+> external symbol, not as a missing file.** Confirmed the hard way — [`NullTestRunner.cpp`](docs/human-documentation/src/Tests/NullTestRunner.md)/`.h` were added
 > under `src/Tests/` and simply never linked in, because an earlier "skip configure if `CMakeCache.txt`
 > exists" optimization meant no reconfigure ever ran. The chosen fix is deliberately blunt: **reconfigure
 > every run** rather than trying to detect when a reconfigure is needed. A few seconds per run against a
@@ -100,3 +100,7 @@ Functions:
 
 **Documents this file:**
 - [`scripts/build_debug_tests.py`](scripts/build_debug_tests.py)
+
+**Related — source for files this doc refers to:**
+- [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h)
+- [`src/Tests/NullTestRunner.cpp`](src/Tests/NullTestRunner.cpp)

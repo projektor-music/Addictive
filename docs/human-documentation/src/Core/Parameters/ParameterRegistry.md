@@ -12,7 +12,7 @@ Wraps the plugin's single `AudioProcessorValueTreeState`, owns the parameter lay
 
 ## Design reasoning
 
-**It is a wrapper with a stated architectural job, not a convenience.** The 2025 modular-design work (see [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md)) set the rule that the **Editor talks only to the APVTS, never to engines**. This class is that boundary made concrete: `PluginProcessor` owns one registry, and everything else — editor components and `OvertoneEngine` alike — reaches parameters through it rather than through each other.
+**It is a wrapper with a stated architectural job, not a convenience.** The 2025 modular-design work (see [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md)) set the rule that the **Editor talks only to the APVTS, never to engines**. This class is that boundary made concrete: [`PluginProcessor`](docs/human-documentation/src/PluginProcessor.md) owns one registry, and everything else — editor components and [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) alike — reaches parameters through it rather than through each other.
 
 **Three access shapes, deliberately different in cost.** `getParameterValue()` does a string lookup and a load, which is fine for one-off reads such as note-on. `getRawParameterPointer()` hands back the underlying `std::atomic<float>*` so a caller can resolve the string **once** and then read it every sample without touching the map again — this is the "cache parameters, don't read the APVTS per sample" rule from the 2025 design, and it is what makes `SampleAccurate` pitch retuning affordable. `getAudioProcessorValueTreeState()` is the escape hatch for callers needing the full JUCE surface (listener registration, `getParameter()` for host gestures), used by [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md).
 
@@ -28,7 +28,7 @@ Wraps the plugin's single `AudioProcessorValueTreeState`, owns the parameter lay
 
 **Moved to `Core/Parameters/` at the CMake migration** (`d01275f`, 2026-06-26). The migration also removed empty stub files left at `src/` root after the contents moved.
 
-**The tuning parameters were registered later** (`00dbac6`, 2026-06-27): `AudioParameterInt` for octave/semitone/cent/frequencyOffset and `AudioParameterFloat` for coarsePitch, added together with `TuningComponent` and the draggable-label interaction. So the harmonic parameters predate the tuning ones by a year.
+**The tuning parameters were registered later** (`00dbac6`, 2026-06-27): `AudioParameterInt` for octave/semitone/cent/frequencyOffset and `AudioParameterFloat` for coarsePitch, added together with [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) and the draggable-label interaction. So the harmonic parameters predate the tuning ones by a year.
 
 **`getRawParameterPointer()` is the newest addition and has a measured motivation** (`ddd39da`, 2026-07-13). `OvertoneEngine` had been doing a **string-keyed lookup on every read** of the five tuning parameters; the pointer accessor let it resolve them once in its constructor and read through cached atomics afterwards. This is a direct, traceable application of the 2025 ChatGPT-doc rule about not reading the APVTS per sample — the first time that principle showed up as an actual optimization rather than as a design note.
 
@@ -58,3 +58,13 @@ Wraps the plugin's single `AudioProcessorValueTreeState`, owns the parameter lay
 **Documents this file:**
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/PluginProcessor.h`](src/PluginProcessor.h)
+- [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)

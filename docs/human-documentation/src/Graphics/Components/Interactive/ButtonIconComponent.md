@@ -9,15 +9,15 @@
 - [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](docs/overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix for this component's icon glyph currently being a hardcoded literal at each construction site.
 
 ## Role
-A clickable icon button with hover/pressed color states, styled by `ButtonIconConfig` and given its icon glyph as per-instance content — the icon counterpart to `ButtonTextComponent`.
+A clickable icon button with hover/pressed color states, styled by [`ButtonIconConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md) and given its icon glyph as per-instance content — the icon counterpart to [`ButtonTextComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md).
 
 ## Design reasoning
 
-**Kept a separate file from `ButtonTextComponent`, even though they now share a base.** Both derive `BaseInteractiveComponent`, which owns the interaction/color plumbing once; only each widget's own `paint()` content (icon vs. text) and config/content fields stay separate — the "what you see is what you edit" reasoning (see `_module.md`) now applies to the drawing code, not the mouse-handling that was lifted into the base.
+**Kept a separate file from `ButtonTextComponent`, even though they now share a base.** Both derive [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md), which owns the interaction/color plumbing once; only each widget's own `paint()` content (icon vs. text) and config/content fields stay separate — the "what you see is what you edit" reasoning (see `_module.md`) now applies to the drawing code, not the mouse-handling that was lifted into the base.
 
 **Icon is `juce::String`, not `std::string`, because it must hold a wide codepoint.** The icon is a single glyph from the `FontManager::Icon` (Phosphor) typeface's private-use-area codepoints (e.g. `juce::String::charToString((juce::juce_wchar) 0xE138)`) — not narrow text, so it needs `juce::String`'s wide-character support, unlike `ButtonTextComponent::label`, which is ordinary ASCII text and stays `std::string`.
 
-**The icon glyph is a hardcoded literal per call site today — an identified, not-yet-executed redesign target.** Every construction site passes its own raw codepoint literal directly. See the `IconManager` proposal in `docs/overviews/2026-07-04_future-architecture-snapshot.md` for the planned fix: resolving icons by a named key through a manager (which internally calls `FontManager`) instead, the same scattered-values-to-single-manager pattern already applied to colors (`ColorManager`) and fonts (`FontManager`) themselves.
+**The icon glyph is a hardcoded literal per call site today — an identified, not-yet-executed redesign target.** Every construction site passes its own raw codepoint literal directly. See the `IconManager` proposal in `docs/overviews/2026-07-04_future-architecture-snapshot.md` for the planned fix: resolving icons by a named key through a manager (which internally calls [`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md)) instead, the same scattered-values-to-single-manager pattern already applied to colors ([`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)) and fonts (`FontManager`) themselves.
 
 ## Open questions / friction with Plugin-vision
 
@@ -49,3 +49,14 @@ A clickable icon button with hover/pressed color states, styled by `ButtonIconCo
 **Documents this file:**
 - [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](src/Graphics/Components/Interactive/ButtonIconComponent.h)
 - [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseInteractiveComponent.h`](src/Graphics/Components/BaseInteractiveComponent.h)
+- [`src/Graphics/Components/BaseInteractiveComponent.cpp`](src/Graphics/Components/BaseInteractiveComponent.cpp)
+- [`src/Graphics/Configs/Components/ButtonIconConfig.h`](src/Graphics/Configs/Components/ButtonIconConfig.h)
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.cpp`](src/Graphics/Components/Interactive/ButtonTextComponent.cpp)
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+- [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
+- [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)

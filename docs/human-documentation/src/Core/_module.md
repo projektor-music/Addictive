@@ -19,17 +19,17 @@
 
 **The folder structure is needs-driven and demonstrably still moving.** Its shape follows "what I have needed so far, as the design progressed" — the developer is explicit that "it did not start like this, and might not end like this either." The code agrees: `Core/Importers/` and `Core/Settings/` both existed and were later dissolved, and `Core/FileHandling/` was *added* at the 2026-07-12 manager merge. So the five subfolders here (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/`) are a snapshot, not a taxonomy.
 
-**Everything here is provisional-pending-demo**, in the same sense as the rest of the codebase — see [`docs/plugin-vision.md`](docs/plugin-vision.md) §1's go-and-fix-later posture. Two specific instances are called out in the per-file docs: the singleton choice for the Managers, and whether `Cordic` survives at all.
+**Everything here is provisional-pending-demo**, in the same sense as the rest of the codebase — see [`docs/plugin-vision.md`](docs/plugin-vision.md) §1's go-and-fix-later posture. Two specific instances are called out in the per-file docs: the singleton choice for the Managers, and whether [`Cordic`](docs/human-documentation/src/Core/Util/Cordic.md) survives at all.
 
 ## History & evolution
 
-**`Core/` did not exist before this repository.** It was created at the Projucer→CMake migration (`d01275f`, 2026-06-26 — this repo's first commit). In the old repo there was no `Core/` at all: `ColourManager`/`FontManager`/`GraphicsImporter` lived in `Source/Graphics/`, `ParameterRegistry` sat at `Source/` root, and `Cordic`/`ScopedTimer` were in `Source/Util/`. The migration regrouped these into `Core/Managers/`, `Core/Importers/`, `Core/Parameters/`, and `Core/Util/`. So **`Core/` is an organizational structure introduced *with* this repo** — a grouping applied to code that already existed, not a design that code was written into.
+**`Core/` did not exist before this repository.** It was created at the Projucer→CMake migration (`d01275f`, 2026-06-26 — this repo's first commit). In the old repo there was no `Core/` at all: `ColourManager`/[`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md)/`GraphicsImporter` lived in `Source/Graphics/`, [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) sat at `Source/` root, and `Cordic`/`ScopedTimer` were in `Source/Util/`. The migration regrouped these into `Core/Managers/`, `Core/Importers/`, `Core/Parameters/`, and `Core/Util/`. So **`Core/` is an organizational structure introduced *with* this repo** — a grouping applied to code that already existed, not a design that code was written into.
 
 **Two of its files predate the repo but not the folder.** `ParameterConfigs.h` and `Constants.h` first enter git here, though their headers date them 2026-05-03 — gap-period files, created after the old repo's last commit and only tracked once the CMake repo began. See [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md) and [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 
 **`ScopedTimer` was dropped in the move.** It had been added in the old repo in the *same commit* as the recurrence-relation generator (`d726e8c`, 2025-12-29), alongside inline high-resolution-tick instrumentation logging per-block render time — i.e. it existed **to measure that work**, against the CORDIC implementation it replaced. It did not survive to this repo. _(The developer's own read: retired for good. Whether timing instrumentation is wanted back is not a live question today.)_
 
-**A documented 2025 design decision shaped this folder before it existed.** The old repo's Obsidian vault contains `ChatGPT Summary on modular PluginProcessor design.md`, in which the developer worked out the architecture: `PluginProcessor` as a "conductor" delegating to engines; the Editor talking **only** to the APVTS, never to engines; **caching parameters once per block, not per sample** (with an explicit cost concern about 512 parameters); no allocations, locks, or UI calls on the audio thread; `prepareToPlay`-not-constructor for DSP state; and isolating CORDIC in its own file so "`OvertoneEngine` never cares *how* sine is computed." Those are the stated origin of Core's shape — [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) as the APVTS wrapper both Editor and engines go through, [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md) as a standalone utility, and the per-block parameter caching that later became cached atomic pointers.
+**A documented 2025 design decision shaped this folder before it existed.** The old repo's Obsidian vault contains `ChatGPT Summary on modular PluginProcessor design.md`, in which the developer worked out the architecture: [`PluginProcessor`](docs/human-documentation/src/PluginProcessor.md) as a "conductor" delegating to engines; the Editor talking **only** to the APVTS, never to engines; **caching parameters once per block, not per sample** (with an explicit cost concern about 512 parameters); no allocations, locks, or UI calls on the audio thread; `prepareToPlay`-not-constructor for DSP state; and isolating CORDIC in its own file so "[`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) never cares *how* sine is computed." Those are the stated origin of Core's shape — [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) as the APVTS wrapper both Editor and engines go through, [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md) as a standalone utility, and the per-block parameter caching that later became cached atomic pointers.
 
 **Important caveat on that source:** the developer questioned the document critically while working through it — pushing back on parts of it — so it is **a consulted source he reasoned against, not a spec he copied**.
 
@@ -50,3 +50,19 @@ Subsystems, one line each (per-file detail lives in the linked docs):
 - [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) — the APVTS wrapper and the parameter ID/range/default definitions.
 - [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md) — APVTS state ↔ packed binary XML (real persistence) and plain-text XML (test fixtures).
 - [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md) — project-wide constants, and the dead `Cordic` implementation awaiting removal.
+
+## Source files
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
+- [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h)
+- [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp)
+- [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
+- [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
+- [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
+- [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)
+- [`src/PluginProcessor.h`](src/PluginProcessor.h)
+- [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)

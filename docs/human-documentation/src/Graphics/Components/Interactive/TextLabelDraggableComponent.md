@@ -9,20 +9,20 @@
 - [`docs/conventions.md`](docs/conventions.md) → "Modifier keys — consistent meaning across every control" — the project-wide Ctrl-for-finer-control convention this component doesn't yet implement (see Open questions).
 
 ## Role
-A vertical-drag text field bound to a `juce::RangedAudioParameter`, displaying its current value and letting the user drag up/down to change it — the field-level building block behind clusters like `TuningComponent`.
+A vertical-drag text field bound to a `juce::RangedAudioParameter`, displaying its current value and letting the user drag up/down to change it — the field-level building block behind clusters like [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md).
 
 ## Design reasoning
 
-**Value-change sensitivity is config-driven; font height is not.** `sensitivity` (value change per pixel of vertical drag) lives on `TextLabelDraggableConfig` alongside the other style fields — a deliberate, properly-externalized parameter. Font height is the opposite case: `paint()` hardcodes `.withHeight(18.0f)`, and the config doesn't even have a text-height field to move it into (see `_module.md`'s hardcoded-font-height entry, now covering three widgets with the same gap).
+**Value-change sensitivity is config-driven; font height is not.** `sensitivity` (value change per pixel of vertical drag) lives on [`TextLabelDraggableConfig`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelDraggableConfig.md) alongside the other style fields — a deliberate, properly-externalized parameter. Font height is the opposite case: `paint()` hardcodes `.withHeight(18.0f)`, and the config doesn't even have a text-height field to move it into (see `_module.md`'s hardcoded-font-height entry, now covering three widgets with the same gap).
 
-**The drag reuses the base's interaction plumbing rather than tracking press state itself.** Because it derives `BaseInteractiveComponent` and leaves the base's `final` `mouseDown/Up` in place, the base's own `pressed` flag is already true for exactly the mouse-down-to-up span — i.e. the whole drag — so the inherited `resolveColor()` reflects "actively dragged" as `Select` with no bookkeeping here. The drag delta is computed in `mouseDrag` from `MouseEvent::getMouseDownPosition()` (not a hand-captured start Y), and the inherited `onClick` (fired unconditionally by the base's `mouseUp`) is wired in the constructor as the "gesture ended" hook. So the earlier "no hover state, single-state roles throughout" framing is superseded: whether any hover/select role is *populated* is a `TextLabelDraggableConfig` decision, but the component now does resolve state through the base rather than only ever reading `.getBase()`.
+**The drag reuses the base's interaction plumbing rather than tracking press state itself.** Because it derives [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) and leaves the base's `final` `mouseDown/Up` in place, the base's own `pressed` flag is already true for exactly the mouse-down-to-up span — i.e. the whole drag — so the inherited `resolveColor()` reflects "actively dragged" as `Select` with no bookkeeping here. The drag delta is computed in `mouseDrag` from `MouseEvent::getMouseDownPosition()` (not a hand-captured start Y), and the inherited `onClick` (fired unconditionally by the base's `mouseUp`) is wired in the constructor as the "gesture ended" hook. So the earlier "no hover state, single-state roles throughout" framing is superseded: whether any hover/select role is *populated* is a `TextLabelDraggableConfig` decision, but the component now does resolve state through the base rather than only ever reading `.getBase()`.
 
 ## Open questions / friction with Plugin-vision
 
 - **Ctrl-for-finer-control isn't implemented here, and per `conventions.md` it should be.** `mouseDrag()` computes `dragStartValue + dy * config.getSensitivity()` with no read of `ModifierKeys::getCurrentModifiersRealtime()` and no value-snap bypass — the project's documented modifier-key convention says Ctrl should give finer/higher-resolution dragging (and bypass snapping) "where a control can sensibly support it," and a draggable value field is exactly that case. Confirmed as an unimplemented gap, not a deliberate exception for this component.
 - **No hover feedback signaling the field is draggable — planned, not yet added.** Unlike buttons/menu items, there's no visual change on mouse-enter. Confirmed as a planned addition rather than a deliberate omission.
 - **Shares the hardcoded-font-height gap described in `_module.md`.**
-- **No settled pattern vs. `BoxSliderHorizontalComponent` for "drag to change a value" widgets — see `_module.md`.** This component does not wrap `juce::Slider` (the box sliders do, via `BaseInteractiveSliderComponent`); it derives `BaseInteractiveComponent` and implements only the drag delta itself. Confirmed as an artifact of the two being written at different phases, not a deliberate split — the wrap-`juce::Slider` decision was the developer's, while the "which base does the draggable label use" side never got the same deliberate treatment.
+- **No settled pattern vs. [`BoxSliderHorizontalComponent`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md) for "drag to change a value" widgets — see `_module.md`.** This component does not wrap `juce::Slider` (the box sliders do, via [`BaseInteractiveSliderComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md)); it derives `BaseInteractiveComponent` and implements only the drag delta itself. Confirmed as an artifact of the two being written at different phases, not a deliberate split — the wrap-`juce::Slider` decision was the developer's, while the "which base does the draggable label use" side never got the same deliberate treatment.
 
 ## History & evolution
 
@@ -51,3 +51,16 @@ A vertical-drag text field bound to a `juce::RangedAudioParameter`, displaying i
 **Documents this file:**
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseInteractiveComponent.h`](src/Graphics/Components/BaseInteractiveComponent.h)
+- [`src/Graphics/Components/BaseInteractiveComponent.cpp`](src/Graphics/Components/BaseInteractiveComponent.cpp)
+- [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h)
+- [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp)
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h)
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp)
+- [`src/Graphics/Configs/Components/TextLabelDraggableConfig.h`](src/Graphics/Configs/Components/TextLabelDraggableConfig.h)
+- [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
+- [`src/Graphics/Components/General/TextLabelStaticComponent.cpp`](src/Graphics/Components/General/TextLabelStaticComponent.cpp)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)

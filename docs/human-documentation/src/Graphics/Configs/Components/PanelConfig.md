@@ -6,11 +6,11 @@
 - [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md) — the removed `PanelComponent`→`HeaderComponent` outline-sharing dependency this file's unused fields are a leftover of.
 
 ## Role
-Visual style data for `PanelComponent`: an optional header key, and the panel's colour palette.
+Visual style data for [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md): an optional header key, and the panel's colour palette.
 
 ## Design reasoning
 
-**`outlineAccentKey`, `selectedKey`, and `backgroundHoverKey` are unused leftovers of a removed design, not forward groundwork.** Nothing in the codebase calls `getOutlineAccentKey()`, `getSelectedKey()`, or `getBackgroundHoverKey()` — `PanelComponent::paint()` only ever reads `getBackgroundKey()` and `getOutlineMainKey()`. More specifically than "shared with the header" (the doc comment's own framing): these date from an earlier design where a component's hosted children took visual properties **directly from the parent's config** instead of resolving their own — the same general anti-pattern as the reverted "parent resolves child's config" approach documented in `src/Graphics/Components/_module.md`, applied here at the colour-palette level rather than the whole-config level. `HeaderComponent`'s removed outline-signaling dependency (`src/Graphics/_module.md`) was one concrete instance of it. Once components were required to resolve their own style independently, these three fields lost their consumer but were never cleaned up alongside that change. **Confirmed as dead, not planned groundwork; already flagged by the developer for proper removal** (removing them touches the constructor signature and all six `PanelType` `ConfigFactory::emplace()` call sites — treat as a deliberate future cleanup pass, not an incidental edit).
+**`outlineAccentKey`, `selectedKey`, and `backgroundHoverKey` are unused leftovers of a removed design, not forward groundwork.** Nothing in the codebase calls `getOutlineAccentKey()`, `getSelectedKey()`, or `getBackgroundHoverKey()` — `PanelComponent::paint()` only ever reads `getBackgroundKey()` and `getOutlineMainKey()`. More specifically than "shared with the header" (the doc comment's own framing): these date from an earlier design where a component's hosted children took visual properties **directly from the parent's config** instead of resolving their own — the same general anti-pattern as the reverted "parent resolves child's config" approach documented in `src/Graphics/Components/_module.md`, applied here at the colour-palette level rather than the whole-config level. [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md)'s removed outline-signaling dependency (`src/Graphics/_module.md`) was one concrete instance of it. Once components were required to resolve their own style independently, these three fields lost their consumer but were never cleaned up alongside that change. **Confirmed as dead, not planned groundwork; already flagged by the developer for proper removal** (removing them touches the constructor signature and all six `PanelType` `ConfigFactory::emplace()` call sites — treat as a deliberate future cleanup pass, not an incidental edit).
 
 ## History & evolution
 
@@ -45,3 +45,9 @@ Every member of `PanelConfig`, one line each:
 
 **Documents this file:**
 - [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
+- [`src/Graphics/Components/General/HeaderComponent.cpp`](src/Graphics/Components/General/HeaderComponent.cpp)
+- [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
+- [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)

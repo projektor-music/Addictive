@@ -19,13 +19,13 @@ A `juce::Viewport` that remaps plain vertical mouse-wheel input to horizontal sc
 
 **One of the oldest files in the project** — stamped `Created: 8 Nov 2025`, it's an old-repo survivor (`HorizontalViewport`), one of the few `Graphics/` classes that ever had a real consumer there. **Horizontal-only from the start, by the single-functionality granularity principle (2026-07-23 grill):** "it was initially needed in only one direction, so that is how it was built." Directionality is treated as a functional axis to split on — a future `ViewportVertical` would be a *separate* component, not a configurable 2-axis one — the same call behind `Button`→`ButtonText`/`ButtonIcon` and `BoxSlider`→horizontal/vertical. A both-axis viewport is expected to be rare ("maybe only an effects patcher").
 
-**Forced `BaseViewportComponent` into existence mid-Chapter 3 of the 2026-07-05 consolidation.** The plan assumed this class would be a plain `BaseComponent` descendant, but `: public BaseComponent` hit the *identical* diamond as the sliders (via `juce::Viewport`, `juce_Viewport.h:53`). So `BaseViewportComponent` was added and this class moved from `General/` to `Viewport/` — the two-step move visible in `efa8156` → `3aabe4f`. It's the case that generalized the diamond lesson from "just `juce::Slider`" to any second `Component`-rooted JUCE branch. See [`docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md).
+**Forced `BaseViewportComponent` into existence mid-Chapter 3 of the 2026-07-05 consolidation.** The plan assumed this class would be a plain [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) descendant, but `: public BaseComponent` hit the *identical* diamond as the sliders (via `juce::Viewport`, `juce_Viewport.h:53`). So `BaseViewportComponent` was added and this class moved from `General/` to `Viewport/` — the two-step move visible in `efa8156` → `3aabe4f`. It's the case that generalized the diamond lesson from "just `juce::Slider`" to any second `Component`-rooted JUCE branch. See [`docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md).
 
 ## Reference
 
 Every member of `ViewportHorizontalComponent`, one line each:
 
-- `explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key)` — resolves `ViewportHorizontalConfig`, which currently carries only the shared per-axis fixed-size fields (no colour styling of its own; a viewport has no visible chrome beyond its scrolled content).
+- `explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key)` — resolves [`ViewportHorizontalConfig`](docs/human-documentation/src/Graphics/Configs/Components/ViewportHorizontalConfig.md), which currently carries only the shared per-axis fixed-size fields (no colour styling of its own; a viewport has no visible chrome beyond its scrolled content).
 - `~ViewportHorizontalComponent() override` — empty; default member teardown.
 - `bool isResizable() const override` — duplicated derivation (`!config.getFixedWidth().has_value() && !config.getFixedHeight().has_value()`), not forwarded: this class stands outside the `BaseComponent` hierarchy (derives `BaseViewportComponent : public juce::Viewport`), so it can't share `BaseComponent`'s own derived `isResizable()`.
 - `void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override` — remaps `wheel.deltaY` to horizontal `setViewPosition()`, scaled by a local hardcoded `scrollAmount` (150.0f); no-op if nothing is set as the viewed component.
@@ -36,3 +36,10 @@ Every member of `ViewportHorizontalComponent`, one line each:
 **Documents this file:**
 - [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.h`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.h)
 - [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Graphics/Components/BaseViewportComponent.h`](src/Graphics/Components/BaseViewportComponent.h)
+- [`src/Graphics/Components/BaseViewportComponent.cpp`](src/Graphics/Components/BaseViewportComponent.cpp)
+- [`src/Graphics/Configs/Components/ViewportHorizontalConfig.h`](src/Graphics/Configs/Components/ViewportHorizontalConfig.h)

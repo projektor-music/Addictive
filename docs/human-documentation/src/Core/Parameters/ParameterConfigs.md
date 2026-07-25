@@ -14,7 +14,7 @@ A header-only namespace holding every parameter's ID, range, and default, plus t
 
 **IDs are constructed, not enumerated.** With 512 harmonics there is no listing 1024 parameter names, so `harmonicVolumeID(i)`/`harmonicPhaseID(i)` build them (`harmonic_<i>_volume`), and `harmonicIndexFromVolumeID()`/`harmonicIndexFromPhaseID()` parse the index back out. The round trip matters because JUCE's listener callback hands back a `juce::String` ID, so [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) has to recover *which* harmonic changed — the parse functions exist for exactly that callback.
 
-**Defaults are formulas, and they encode musical intent.** `harmonicVolumeDefault(i) = 0.67f / (i + 1)` is a **sawtooth** amplitude series — this is the "standard series" the slope control blends toward and that the 0.5 snap in `HarmonicEditor` snaps to, so the same expression is load-bearing in three places. `harmonicPhaseDefault(i)` alternates `0.5f`/`0.0f` on even/odd harmonics: the alternating-sign construction that gives the default preset a deliberately **low peak-to-RMS crest factor**. That is not incidental tidiness — it is why applying `frequencyOffset` was once reported as a volume bug, and the investigation confirmed RMS stays flat while the peak moves because the offset breaks the exact-integer ratios that phase relationship depends on.
+**Defaults are formulas, and they encode musical intent.** `harmonicVolumeDefault(i) = 0.67f / (i + 1)` is a **sawtooth** amplitude series — this is the "standard series" the slope control blends toward and that the 0.5 snap in [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) snaps to, so the same expression is load-bearing in three places. `harmonicPhaseDefault(i)` alternates `0.5f`/`0.0f` on even/odd harmonics: the alternating-sign construction that gives the default preset a deliberately **low peak-to-RMS crest factor**. That is not incidental tidiness — it is why applying `frequencyOffset` was once reported as a volume bug, and the investigation confirmed RMS stays flat while the peak moves because the offset breaks the exact-integer ratios that phase relationship depends on.
 
 **Ranges are stated as separate min/max/default triples rather than range objects**, so the same numbers can be read by both the registry (to build parameters) and any UI that needs to display or clamp them, without either owning the other's representation.
 
@@ -30,7 +30,7 @@ A header-only namespace holding every parameter's ID, range, and default, plus t
 
 **A casing fix came with the convention pass**: `FrequencyOffsetID` → `frequencyOffsetID` at `cb3710c` (2026-06-27), part of the same standardization sweep that renamed `ColourManager`.
 
-**The tuning parameter definitions arrived at `00dbac6`** (2026-06-27), alongside `TuningComponent` — the five ID/min/max/default groups.
+**The tuning parameter definitions arrived at `00dbac6`** (2026-06-27), alongside [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) — the five ID/min/max/default groups.
 
 **The three strategy fields are the newest content and came out of a debugging arc**, not a design session. They were added at `8cbc7dd` (2026-07-16) with the live-retuning work, and each is a decision forced by a bug found in manual testing:
 - `pitchUpdateStrategy`/`pitchRetunePeriodSamples` exist because live retuning needed a dispatch policy at all.
@@ -70,3 +70,9 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 
 **Documents this file:**
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h) *(header-only namespace; no `.cpp`)*
+
+**Related — source for files this doc refers to:**
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)

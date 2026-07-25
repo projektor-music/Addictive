@@ -54,7 +54,7 @@ why its header still carries the generic *"This file contains the basic framewor
 processor"* comment rather than a description of this plugin.
 
 **The 2025 modular-design work is the reason the class stayed thin.** Working through the conductor/engine
-split before much code existed is what kept DSP out of this file — `OvertoneEngine` was created as a separate
+split before much code existed is what kept DSP out of this file — [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) was created as a separate
 class from the start (both files are stamped within minutes of each other, 2025-11-01), rather than being
 extracted later from a processor that had grown too big. See [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 
@@ -69,7 +69,7 @@ processor to state a ceiling, so the constant landed here.
 ## Open questions / friction with Plugin-vision
 
 - **`maxNotes = 32` is in the wrong file, and is not user-selectable.**
-  [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 (LOCKED) states the 32 ceiling **is a `Constants.h`
+  [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 (LOCKED) states the 32 ceiling **is a [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md)
   value**, and additionally requires voice count to be **user-selectable 1–32 with a default of 8**. Today
   32 is both the ceiling and the fixed pool size, hardcoded here. Two conformance gaps against a locked
   chapter — see [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md).
@@ -115,3 +115,10 @@ processor to state a ceiling, so the constant landed here.
 **Documents this file:**
 - [`src/PluginProcessor.h`](src/PluginProcessor.h)
 - [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
+- [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)

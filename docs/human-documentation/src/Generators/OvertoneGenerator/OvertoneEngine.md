@@ -50,7 +50,7 @@ In order of *intent*, as the developer narrates it:
 
 **The recurrence work was measured, not guessed.** `ScopedTimer` was added in the *same commit* as the recurrence relation (`d726e8c`), alongside inline high-resolution-tick instrumentation bracketing `readSample()` and a per-block `"render time"` log line — i.e. it existed specifically to benchmark this against the CORDIC baseline. It did not survive the migration to this repo.
 
-**At `d01275f` the engine returns in cleaner form**: coefficients and running state promoted `float` → `double` (volumes and phases stay `float`), the harmonic count moved out to `Constants.h` and **doubled from 256 to 512**, and the `reccuranceCoefficients` typo still present (fixed at `cb3710c`). Parameter IDs changed from ad-hoc strings (`"Harmonic 3 volume"`) to [`ParameterConfigs`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md) helpers.
+**At `d01275f` the engine returns in cleaner form**: coefficients and running state promoted `float` → `double` (volumes and phases stay `float`), the harmonic count moved out to [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) and **doubled from 256 to 512**, and the `reccuranceCoefficients` typo still present (fixed at `cb3710c`). Parameter IDs changed from ad-hoc strings (`"Harmonic 3 volume"`) to [`ParameterConfigs`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md) helpers.
 
 ### The pitch-modulation arc (2026-07-13 → 07-16)
 
@@ -71,7 +71,7 @@ Four commits, each fixing something real, and the abandoned approach is recorded
 - **No envelope, and that is known.** `noteOff()` sets `isActive = false` and the partials stop mid-cycle. There is no VCA, no release, and velocity is `juce::ignoreUnused`. The developer's position: the envelope is **simply not built yet** and the instant cutoff is a **known temporary issue**. A **global AHDSR (five-stage)** is scheduled next. ⚠ Note [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 is marked LOCKED and says four-stage **ADSR**, **per-voice-scoped** — both the stage count and the scope wording need reconciling **before** that work starts.
 - **⚠ `noteOff()` can silence two voices at once (unconfirmed).** It clears `isActive` on **every** slot whose `midiNote` matches, and `allocateNote()` never checks whether that pitch is already sounding. One MIDI note can therefore occupy two slots — reachable with fast repeats or overlapping/sustained MIDI — and a single note-off silences both. Today's instant cutoff keeps the window narrow; **a release phase widens it considerably**, so this is worth resolving alongside the AHDSR rather than after it. Raised from code reading, not yet confirmed by the developer.
 - **Voice handling may move to `Core/`** as a separated system rather than each oscillator owning its own — see [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
-- **`maxNotes` is 32, hardcoded in `PluginProcessor.h`.** §7 requires it to be a `Constants.h` value *and* user-selectable 1–32 with a default of 8; today 32 is both the ceiling and the fixed pool size.
+- **`maxNotes` is 32, hardcoded in [`PluginProcessor.h`](docs/human-documentation/src/PluginProcessor.md).** §7 requires it to be a `Constants.h` value *and* user-selectable 1–32 with a default of 8; today 32 is both the ceiling and the fixed pool size.
 - **The third array is missing.** The 2025 design specified `Volume`, `Phase`, **`Frequency`** per generator, with data-level effects manipulating them. Frequency here is derived (`fundamental × (h+1) + offset`), and `frequencyOffset` is explicitly only a partial stand-in — "not to the extent I have in mind for the plugin." The **demo's remapper effect** will edit all three and is what forces the array to exist. *Cost analysis for that work: the recurrence relation itself is **already fully per-harmonic** and needs no change; what breaks is `computeActiveHarmonicCount()`'s monotonic early `break`, and the five-value dirty check, which does not scale to 512 independently editable frequencies — a dirty-flag push from the editor is the obvious replacement for the engine-side poll. Memory cost is +512 doubles per voice.*
 - **`SampleAccurate` is capped at host-block granularity** by JUCE's own VST3 wrapper, not by this code — traced and filed in the active plan (Chapter 6.5), awaiting an accept-versus-bypass decision.
 - **No oversampling here**, consistent with §18's exemption for additive (partials are computed directly).
@@ -102,3 +102,9 @@ Four commits, each fixing something real, and the abandoned approach is recorded
 **Documents this file:**
 - [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
 - [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
+- [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
+- [`src/PluginProcessor.h`](src/PluginProcessor.h)
+- [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)

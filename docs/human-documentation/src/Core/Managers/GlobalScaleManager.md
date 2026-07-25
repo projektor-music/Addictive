@@ -32,14 +32,14 @@ Owns a single editor-wide downscale step, recomputed once per editor resize, tha
 1. Originally, each fixed-axis component checked whether it fit **its own allotted space** (`BaseComponent::selectScaleStep()`) and stepped down locally.
 2. That missed a whole class of case: a component could stay at full authored size while the entire editor shrank well below its reference, as long as its own row happened to have slack — which `tuningPanel`'s row always does.
 3. `2daaa59` added this class and composed the two: `BaseComponent::effectiveScaleStep()` took **whichever was smaller**, so either constraint could force a smaller rendering.
-4. That composition then produced the failure the local mechanism could not avoid. `TuningPanelComponent` propagated its own local step outward through `getFixedWidth()` so its row siblings could reclaim freed space — and its parent's `layoutRow()` treated that already-shrunk value as an ordinary authored size and applied *its* step on top. **Two ~0.7 steps compound to ~0.5; three to ~0.34.** Observed live at roughly **0.2× against an intended 0.5× floor**.
+4. That composition then produced the failure the local mechanism could not avoid. [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) propagated its own local step outward through `getFixedWidth()` so its row siblings could reclaim freed space — and its parent's `layoutRow()` treated that already-shrunk value as an ordinary authored size and applied *its* step on top. **Two ~0.7 steps compound to ~0.5; three to ~0.34.** Observed live at roughly **0.2× against an intended 0.5× floor**.
 5. `62b413a` (2026-07-12) **removed the local system outright.** `selectScaleStep()` and `effectiveScaleStep()` were deleted along with `layoutRow()`'s per-child allotted-space computation. Every fixed-axis child now renders at this one editor-wide step, uniformly — and FlexBox's own remainder distribution handles the rest correctly once every fixed sibling agrees on one number.
 
 **So the abandoned approach is "per-component local starvation measurement," and it lost because it was multiplicative in a tree.** The successor is not merely simpler; it removes the bug class rather than fixing an instance of it. The same commit rewrote `BaseComponentLayoutRowTests.cpp` and `TuningPanelComponentTests.cpp` to trigger through this class instead, and repurposed the `TuningComponent_Starved` screenshot baseline — which reproduced **byte-for-byte identical** to the already-approved image, confirming the replacement was behaviour-preserving where it mattered.
 
 ## Open questions / friction with Plugin-vision
 
-- **The developer doubts the singleton.** This was an **AI-suggested decision he accepted on trust**, and his current read is that it is "a bit much for 1 value" — it holds editor-lifetime state that `PluginEditor` could simply own, and unlike [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)/[`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md) it has no day-one precedent behind it. → A genuine candidate to become editor-owned; see [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md)'s Open questions.
+- **The developer doubts the singleton.** This was an **AI-suggested decision he accepted on trust**, and his current read is that it is "a bit much for 1 value" — it holds editor-lifetime state that [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) could simply own, and unlike [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)/[`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md) it has no day-one precedent behind it. → A genuine candidate to become editor-owned; see [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md)'s Open questions.
 - **The ordering requirement is undefended.** Nothing prevents a future component from reading `getScale()` during a layout pass that ran before `updateFromEditorSize()`; the result would be a silently stale scale for one frame.
 - **A user-facing global zoom is expected** ([`docs/plugin-vision.md`](docs/plugin-vision.md)) and must not extend this ladder — see the downscale-only note above.
 
@@ -57,3 +57,13 @@ Owns a single editor-wide downscale step, recomputed once per editor resize, tha
 **Documents this file:**
 - [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
 - [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+- [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
+- [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
+- [`src/PluginEditor.h`](src/PluginEditor.h)
+- [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)

@@ -19,10 +19,10 @@ configuration and after deployment, with no installed file to find), and
 this class assumes those are already populated.
 
 **It holds no config members of its own** — and the header says why: every panel references a config owned
-by the `ConfigFactory` singleton, which outlives the editor. This is the payoff of the key-based config
+by the [`ConfigFactory`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) singleton, which outlives the editor. This is the payoff of the key-based config
 system; an earlier design had the editor owning config objects and passing them down.
 
-**`GlobalScaleManager` is updated first in `resized()`, before any child layout**, and this ordering is a
+**[`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) is updated first in `resized()`, before any child layout**, and this ordering is a
 hard requirement rather than a tidiness preference: the cascade of child `resized()` calls that follows
 reads `getScale()` to decide what to render at, so a stale value would be used for a whole pass. It is
 temporal coupling the type system cannot express, which is why it carries a comment.
@@ -37,7 +37,7 @@ trade, documented in place. JUCE has no clean "resize gesture ended" callback; `
 never losing the latest size to a crash or host-kill mid-drag was judged worth the repeated small writes.
 Flagged in-code as revisitable with a debounce if it ever costs anything.
 
-**Tabs are visibility toggles, not a tab component.** Four `ButtonTextComponent`s each set one panel visible
+**Tabs are visibility toggles, not a tab component.** Four [`ButtonTextComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md)s each set one panel visible
 and the other three hidden. There is no `TabList`/`Tab` widget — the 2025 component taxonomy planned one and
 it was never built, because plain visibility switching covers what the interface actually needs today.
 
@@ -67,7 +67,7 @@ window-size persistence arrived with [`UserSettingsManager`](docs/human-document
 it is built from.
 
 **The generator has always been provisional here.** It is held as `testGenerator`, a single hardcoded
-`OvertoneComponent`, and positioned with literal offsets (`setBounds(5, 25, width - 100, height - 150)`) —
+[`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md), and positioned with literal offsets (`setBounds(5, 25, width - 100, height - 150)`) —
 untouched by the `layoutRow()` work that rationalized layout *inside* the generator. So the newest layout
 machinery stops at this file's boundary.
 
@@ -102,7 +102,7 @@ machinery stops at this file's boundary.
 
 ## Reference
 
-- `AddictiveAudioProcessorEditor(AddictiveAudioProcessor&)` — wakes `FontManager`/`ColorManager`, loads the
+- `AddictiveAudioProcessorEditor(AddictiveAudioProcessor&)` — wakes [`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md)/[`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md), loads the
   embedded default skin, loads user settings, constructs every child, wires the four tab callbacks, clamps
   and applies the restored window size, sets resize limits, and assembles the component tree under
   `mainPanel`.
@@ -110,7 +110,7 @@ machinery stops at this file's boundary.
 - `void paint(juce::Graphics&) override` — empty; `mainPanel` paints the background.
 - `void resized() override` — updates `GlobalScaleManager` **first**, then lays out the tab row, preset
   browser, tab panels, generator and modulator panel, and finally writes the current size back to
-  `UserSettingsManager` and saves.
+  [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) and saves.
 - `AddictiveAudioProcessor& audioProcessor` *(private)*.
 - `int headerHeight = 28` *(private)* — **unused in practice** (see Open questions).
 - `float modulatorDividerPercentage = 0.6f` *(private)* — the generator/modulator vertical split.
@@ -134,3 +134,19 @@ machinery stops at this file's boundary.
 **Documents this file:**
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.cpp`](src/Graphics/Components/Interactive/ButtonTextComponent.cpp)
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+- [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
+- [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
+- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
+- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
+- [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)

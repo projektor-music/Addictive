@@ -12,9 +12,9 @@
 
 ## Design reasoning
 
-**A Unit is where audio-parameter wiring to named domain concepts actually happens — not just component composition.** `TuningComponent` doesn't just arrange five `TextLabelDraggableComponent`s; its constructor resolves *specific* parameters by ID from `ParameterRegistry` (`ParameterConfigs::octaveID`, `::semitoneID`, ...) and wires each to a specific child. A `TextLabelDraggableComponent` itself only knows about a generic `juce::RangedAudioParameter&` — it has no idea it's "the octave field." That translation from generic widget to named domain meaning is a Unit-level responsibility, not a `Components/`-level one.
+**A Unit is where audio-parameter wiring to named domain concepts actually happens — not just component composition.** [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) doesn't just arrange five [`TextLabelDraggableComponent`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md)s; its constructor resolves *specific* parameters by ID from [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) (`ParameterConfigs::octaveID`, `::semitoneID`, ...) and wires each to a specific child. A `TextLabelDraggableComponent` itself only knows about a generic `juce::RangedAudioParameter&` — it has no idea it's "the octave field." That translation from generic widget to named domain meaning is a Unit-level responsibility, not a `Components/`-level one.
 
-**Internal layout-proportion math stays a component-internal implementation detail, not part of the config-driven "style surface" — a deliberately drawn boundary, not an oversight.** `TuningComponent::resized()` hardcodes its own arrangement math (ratios, gaps) as local constants rather than `TuningConfig` fields, even though Plugin-vision §9 describes skins exposing the "full config surface." This was confirmed during this documentation session as a genuine scope boundary: colors/fonts/named sizes/outline geometry belong in config because they're things a skin should be able to restyle, but the internal proportional math of how a Unit lays out its own children is not considered part of that surface — promoting it into config was explicitly not wanted, seen as adding complexity (positional-editing-via-config) without a clear need. Distinguish this from the *font-height* gaps found elsewhere (`Components/_module.md`), which are real, confirmed omissions from the style surface — this is a boundary decision about what the style surface even includes.
+**Internal layout-proportion math stays a component-internal implementation detail, not part of the config-driven "style surface" — a deliberately drawn boundary, not an oversight.** `TuningComponent::resized()` hardcodes its own arrangement math (ratios, gaps) as local constants rather than [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) fields, even though Plugin-vision §9 describes skins exposing the "full config surface." This was confirmed during this documentation session as a genuine scope boundary: colors/fonts/named sizes/outline geometry belong in config because they're things a skin should be able to restyle, but the internal proportional math of how a Unit lays out its own children is not considered part of that surface — promoting it into config was explicitly not wanted, seen as adding complexity (positional-editing-via-config) without a clear need. Distinguish this from the *font-height* gaps found elsewhere (`Components/_module.md`), which are real, confirmed omissions from the style surface — this is a boundary decision about what the style surface even includes.
 
 ## History & evolution
 
@@ -26,7 +26,7 @@
 
 ## Open questions / friction with Plugin-vision
 
-- ~~**`PresetBrowserComponent`'s `registry` field is unused speculative groundwork...**~~ **Resolved
+- ~~**[`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md)'s `registry` field is unused speculative groundwork...**~~ **Resolved
   2026-07-04**: the unused `ParameterRegistry* registry` field/parameter was removed from
   `PresetBrowserComponent`'s constructor (`docs/plans/2026-07-04_state-color-config-refactor.md`
   Phase 3.1) — it was speculative groundwork for a **randomization system** with no existing design
@@ -37,3 +37,18 @@
 ## Reference
 
 - **`src/Graphics/Units/`**: `PresetBrowserComponent` (purely compositional, draws nothing itself), `TuningComponent` (composes children *and* draws its own outline, the only Unit with a colour of its own today).
+
+## Source files
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
+- [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)
+- [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
+- [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp)
+- [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
+- [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
+- [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)

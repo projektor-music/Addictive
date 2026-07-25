@@ -6,7 +6,7 @@
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role
-Visual style data plus drag behaviour for `BoxSliderHorizontalComponent`: background/outline/value-bar colour roles, drag sensitivity, and forward flags for planned modulation-display/reversed-fill features. The value range itself is supplied by the caller at the component level, not stored here.
+Visual style data plus drag behaviour for [`BoxSliderHorizontalComponent`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md): background/outline/value-bar colour roles, drag sensitivity, and forward flags for planned modulation-display/reversed-fill features. The value range itself is supplied by the caller at the component level, not stored here.
 
 ## Design reasoning
 
@@ -18,7 +18,7 @@ Visual style data plus drag behaviour for `BoxSliderHorizontalComponent`: backgr
 
 **The horizontal half of a `BoxSlider` → `BoxSliderHorizontal`/`BoxSliderVertical` split — directionality counts as a functional axis.** Rather than one configurable slider that takes an orientation flag, the project split by direction, the same single-functionality granularity principle behind `Button` → `ButtonText`/`ButtonIcon` (see [`docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md)'s History). The component this styles *wraps* `juce::Slider` — and that wrap, unlike the bare-`Component` buttons/menus, was a deliberate developer decision to reuse "a lot of the boilerplate of a fully-functional slider already being in the JUCE base class," not an AI-delegated one.
 
-**`modulatable`/`reverseValue` are deliberate groundwork**, unread today, kept for the planned modulation-display and reversed-fill features — the same capability-now-consumer-later posture as the per-axis fixed-size fields. The one interaction detail worth noting for the family: **Ctrl-drag for finer control is a reusable slider-level behavior**, and the developer expects a bypassable-0.5-snap (for panning) to become a sibling `BaseInteractiveSliderComponent`-level affordance — reusable interaction primitives, not per-config values.
+**`modulatable`/`reverseValue` are deliberate groundwork**, unread today, kept for the planned modulation-display and reversed-fill features — the same capability-now-consumer-later posture as the per-axis fixed-size fields. The one interaction detail worth noting for the family: **Ctrl-drag for finer control is a reusable slider-level behavior**, and the developer expects a bypassable-0.5-snap (for panning) to become a sibling [`BaseInteractiveSliderComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md)-level affordance — reusable interaction primitives, not per-config values.
 
 ## Reference
 
@@ -45,3 +45,9 @@ Every member of `BoxSliderHorizontalConfig`, one line each:
 
 **Documents this file:**
 - [`src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h`](src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h)
+- [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp)
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h)
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp)

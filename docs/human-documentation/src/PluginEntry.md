@@ -13,7 +13,7 @@ The plugin's actual entry point: the one factory function every JUCE plugin form
 smallest possible one. `createPluginFilter()` is what each format wrapper — VST3, Standalone — calls to
 obtain the processor. Everything above it is JUCE's; everything below is this plugin's.
 
-**It is a separate file rather than a few lines at the bottom of `PluginProcessor.cpp`**, which is the more
+**It is a separate file rather than a few lines at the bottom of [`PluginProcessor.cpp`](docs/human-documentation/src/PluginProcessor.md)**, which is the more
 common JUCE arrangement. The reason is the shared-core build split: `Addictive` is compiled once as a
 library that several targets link against — the plugin formats *and*
 [`Addictive_Tests`](docs/human-documentation/src/Tests/_module.md). The test binary needs every class in `src/` but must **not** define a
@@ -57,3 +57,7 @@ excludable symbol has no reason to grow.
 
 **Documents this file:**
 - [`src/PluginEntry.cpp`](src/PluginEntry.cpp) *(no header — six lines, one function)*
+
+**Related — source for files this doc refers to:**
+- [`src/PluginProcessor.h`](src/PluginProcessor.h)
+- [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)

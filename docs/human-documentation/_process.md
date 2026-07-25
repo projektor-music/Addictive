@@ -81,12 +81,14 @@ keep that pointer in mind if this file is ever renamed or restructured.
   `scripts/`, and the root plugin files.** What remains for the documentation system is not new folders but
   the plan's own late passes — a correction pass, the ChatGPT-export triage grill, and the two-part link
   pass (see `docs/plans/2026-07-17_codebase-cleanup.md` §2.2).
-- **`## Source files` migration — DONE 2026-07-25.** All **56** docs that carried a `**Source**:` line
-  inside `## Related docs` had it moved to the trailing `## Source files` chapter; `## Related docs` is
-  now documentation-only, as the template requires. The 10 files without one (the `_module.md`s and this
-  file) were untouched. **Still owed:** the chapter's **"Related"** half — other source files a doc's body
-  mentions — which needs per-doc prose reading and is therefore folded into the missing-link sweep
-  (plan §2.2(c2)) rather than done as a second pass over the same 66 files.
+- **`## Source files` chapter — COMPLETE 2026-07-25.** All **56** docs that carried a `**Source**:` line
+  inside `## Related docs` had it moved to the trailing chapter, and the **Related** half was then
+  populated across **63 docs** — including the 9 `_module.md`s, which gained a Related-only chapter
+  (they document a folder, so they have no "Documents" half). `## Related docs` is documentation-only
+  throughout.
+- **Missing-link sweep — DONE 2026-07-25.** **310 inline links added** across the tree, linking the first
+  backticked mention of every class/file that has a doc. Tree total went from 693 to **1592 link targets,
+  0 problems.**
 - **Link-check note:** every link in the tree was converted to project-root-relative on 2026-07-25
   (see "Linking" below) — **691 targets rewritten across 65 files**. A clean run is now **0 broken and
   0 exceptions**: the illustrative placeholders that used to be permanently "broken" are gone, because
@@ -168,9 +170,23 @@ The single rule: **every link target is a path from the project root**, and noth
   deliberately does not log`); only labels that *are* a path get normalized. A stale `../../` label
   misleads exactly as much as a stale target.
 - **Body prose links to documentation; source files live in one trailing chapter.** See the template
-  below. Backticked terms in the body — class names, file names, convention names — should link to
-  the doc that explains them wherever one exists; an unlinked backticked term that *has* a doc is a
-  miss, not a style choice.
+  below. Backticked terms in the body — class names, file names — should link to the doc that
+  explains them wherever one exists; an unlinked backticked term that *has* a doc is a miss, not a
+  style choice.
+- **Link the first occurrence per doc, not every occurrence.** A class named twelve times becomes
+  twelve identical links otherwise, which reads as noise and buries the links that matter. The first
+  mention in the body carries the link; later mentions stay plain backticks. Two exclusions: don't
+  link a doc to **itself**, and don't add an inline link when **the same target is already linked on
+  that line** (a "see `X.md`" reference at the end of a sentence already covers the term at its
+  start).
+- **`## Related docs` at the top does not suppress a prose link below it.** The two serve different
+  purposes — one is a navigation header, the other is a term the reader hits mid-sentence.
+- **`_module` is not linkable as a term.** Nine docs share that filename, so a bare `` `_module` ``
+  cannot identify one; link module docs by their full path instead.
+- **Glossary terms cannot be anchor-linked.** `docs/glossary.md` defines terms as **bold text**, not
+  headings, so there is no `#anchor` to target — a link can only reach the file as a whole. Linking
+  every glossary term to the whole glossary was judged noise and deliberately skipped; link it only
+  where the term is genuinely the subject of the sentence.
 - **Verifying a linking pass** — existence alone is not enough, and this is established rather than
   theoretical. A 2026-07-25 check reported the whole tree "0 broken" while the developer was looking
   at links that did not work. Check all three:
@@ -241,12 +257,15 @@ line so a reader knows the list is complete at that granularity, not truncated.
 
 ## Source files
 **Always the last chapter.** Every source file this doc documents, mentions, or is closely related
-to — one link each, root-relative, grouped as below. This is the doc's index into `src/`; the body
-above it links only to other documentation.
+to — one link each, root-relative. This is the doc's index into `src/`; the body above it links
+only to other documentation. Two labelled halves, `.h` before `.cpp`:
 
-- **Documents**: the `.h`/`.cpp` pair this doc mirrors. Omitted in an `_module.md`, which mirrors a
-  folder rather than one file.
-- **Related**: any other source file the body refers to by name.
+**Documents this file:**
+- the `.h`/`.cpp` pair this doc mirrors. Omitted in an `_module.md`, which mirrors a folder rather
+  than one file — such a doc carries only the Related half.
+
+**Related — source for files this doc refers to:**
+- every other source file whose class/file name the body mentions.
 ```
 
 Module docs (`_module.md`) use the same rough shape (Related docs, Role,

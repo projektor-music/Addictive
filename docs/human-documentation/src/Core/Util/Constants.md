@@ -23,7 +23,7 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 
 **A gap-period file.** Its header dates it **2026-05-03**, but it first enters git at `d01275f` (2026-06-26) — created after the old repository's last commit and only tracked once the CMake repo began, the same story as [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 
-**Its job at creation was de-duplication.** In the old repo the harmonic count was a raw `static const int harmonicAmount = 256` declared **twice, independently** — once in `OvertoneComponent.h` and once in `OvertoneEngine.h`. Centralizing it here removed a genuine two-source-of-truth hazard.
+**Its job at creation was de-duplication.** In the old repo the harmonic count was a raw `static const int harmonicAmount = 256` declared **twice, independently** — once in [`OvertoneComponent.h`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) and once in [`OvertoneEngine.h`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md). Centralizing it here removed a genuine two-source-of-truth hazard.
 
 **`harmonicAmount` went 256 → 512 in the gap period, and the reason is unusually well documented.** The original 256 rested on a **mistaken belief** — that 256 harmonics would cover the whole audible range when played at a low octave. That assumption survived from 2025-11 through the entire old-repo era untouched. It broke the first time it had to be defended: while **researching the status video**, the developer had to justify the number for the first time, found the **Harmor** precedent, and realized he needed to **double it**. So Harmor is the reference discovered while checking an undefended number, not the origin of the choice.
 
@@ -36,7 +36,7 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 ## Open questions / friction with Plugin-vision
 
 - **This file is a named target of the Chapter 4 centralization pass**, alongside [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md). The criterion for what earns a place here is a Chapter 4 question and is deliberately not guessed at.
-- **`maxNotes` should be here and isn't.** [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 states that the 32-voice ceiling **is a `Constants.h` value**; today it lives as `int maxNotes = 32` in `PluginProcessor.h`. That is drift against a locked decision, and §7 additionally requires voice count to be **user-selectable 1–32 with a default of 8**, where today 32 is both ceiling and fixed pool size.
+- **`maxNotes` should be here and isn't.** [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 states that the 32-voice ceiling **is a `Constants.h` value**; today it lives as `int maxNotes = 32` in [`PluginProcessor.h`](docs/human-documentation/src/PluginProcessor.md). That is drift against a locked decision, and §7 additionally requires voice count to be **user-selectable 1–32 with a default of 8**, where today 32 is both ceiling and fixed pool size.
 - **`draggableTextLabelSensitivity` arguably belongs in a config, not here.** Every other widget-tuning value has been migrating into the config system; this one is a single component's drag feel sitting among genuinely global constants. It is also demonstrably *not* one value that suits all fields, per the octave bug above.
 - **A user-facing global zoom is expected** and must not extend `componentScaleSteps` — see the header's own note and the Design reasoning above.
 
@@ -47,7 +47,7 @@ All members are `constexpr` in `namespace Constants`.
 - `int width = 1300` / `int height = 700` — the reference editor size.
 - `int minWidth = width / 2` / `int minHeight = height / 2` — lower resize bounds, derived.
 - `int maxWidth = width * 2` / `int maxHeight = height * 2` — upper resize bounds, derived.
-- `float draggableTextLabelSensitivity = 0.0005f` — normalized value per pixel of drag for `TextLabelDraggableComponent`.
+- `float draggableTextLabelSensitivity = 0.0005f` — normalized value per pixel of drag for [`TextLabelDraggableComponent`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md).
 - `int harmonicAmount = 512` — partials per voice; also the multiplier on the registered parameter count.
 - `std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f }` — the downscale-only ladder; **not** the place for a future global-zoom feature.
 
@@ -55,3 +55,19 @@ All members are `constexpr` in `namespace Constants`.
 
 **Documents this file:**
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h) *(header-only namespace; no `.cpp`)*
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
+- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
+- [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)
+- [`src/PluginProcessor.h`](src/PluginProcessor.h)
+- [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)
+- [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
+- [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
+- [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
+- [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)

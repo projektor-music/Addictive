@@ -12,9 +12,9 @@ The sibling base for components that need real `juce::Viewport` API (scrolling, 
 
 ## Design reasoning
 
-**It's a standalone sibling purely because of the inheritance constraint — not because it's a behavioral family.** Unlike the interactive bases (which share real hover/press/color logic), `BaseViewportComponent` exists only so a `Viewport`-rooted widget can still answer the same `isResizable()` query every other `Components/` widget answers, letting callers treat the whole folder uniformly. C++ can't cleanly multiple-inherit both a `Component`-rooted base and `juce::Viewport` (JUCE doesn't declare `Component` as a virtual base in `Viewport`, `juce_Viewport.h:53`), the *same* diamond that made `BaseInteractiveSliderComponent` a standalone sibling. So it stands outside the `BaseComponent` hierarchy and re-declares `isResizable()` (pure virtual) locally.
+**It's a standalone sibling purely because of the inheritance constraint — not because it's a behavioral family.** Unlike the interactive bases (which share real hover/press/color logic), `BaseViewportComponent` exists only so a `Viewport`-rooted widget can still answer the same `isResizable()` query every other `Components/` widget answers, letting callers treat the whole folder uniformly. C++ can't cleanly multiple-inherit both a `Component`-rooted base and `juce::Viewport` (JUCE doesn't declare `Component` as a virtual base in `Viewport`, `juce_Viewport.h:53`), the *same* diamond that made [`BaseInteractiveSliderComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md) a standalone sibling. So it stands outside the [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) hierarchy and re-declares `isResizable()` (pure virtual) locally.
 
-**A family of one still gets its own base and its own folder.** `ViewportHorizontalComponent` is currently the only descendant; the base and the `Components/Viewport/` folder exist anyway, matching how every other family is structured, so a future `ViewportVertical` (or any second viewport) drops in without a reorganization.
+**A family of one still gets its own base and its own folder.** [`ViewportHorizontalComponent`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md) is currently the only descendant; the base and the `Components/Viewport/` folder exist anyway, matching how every other family is structured, so a future `ViewportVertical` (or any second viewport) drops in without a reorganization.
 
 ## History & evolution
 
@@ -38,3 +38,11 @@ Every member of `BaseViewportComponent`, one line each:
 **Documents this file:**
 - [`src/Graphics/Components/BaseViewportComponent.h`](src/Graphics/Components/BaseViewportComponent.h)
 - [`src/Graphics/Components/BaseViewportComponent.cpp`](src/Graphics/Components/BaseViewportComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h)
+- [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp)
+- [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.h`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.h)
+- [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp)

@@ -7,15 +7,15 @@
 - [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](docs/overviews/2026-07-04_future-architecture-snapshot.md) — `IconManager`; this file hardcodes its own back/forward/menu icon glyphs as raw Phosphor codepoints.
 
 ## Role
-A back/forward/menu icon-button cluster plus a preset-name dropdown, composed from `ButtonIconComponent` and `MenuDropdownComponent` — the header-hosted (or standalone) preset browser widget.
+A back/forward/menu icon-button cluster plus a preset-name dropdown, composed from [`ButtonIconComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonIconComponent.md) and [`MenuDropdownComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md) — the header-hosted (or standalone) preset browser widget.
 
 ## Design reasoning
 
 **`registry` was unused speculative groundwork — removed 2026-07-04.** The constructor used to accept `ParameterRegistry* registry = nullptr`, stored on the component but never read anywhere. Investigating this surfaced that it was placeholder groundwork for an undesigned future randomization system (see `_module.md` and the "Randomization (OPEN)" section in `docs/plugin-vision.md` §7). Per `docs/plans/2026-07-04_state-color-config-refactor.md` Phase 3.1, the field/parameter was deleted rather than left as unconsumed groundwork; it will be re-added once randomization is actually designed and it's clear what shape the dependency should take.
 
-**`paint()` is empty — matches `PresetBrowserConfig` holding no colours of its own.** This Unit draws nothing itself; its entire visual identity comes from its composed children.
+**`paint()` is empty — matches [`PresetBrowserConfig`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md) holding no colours of its own.** This Unit draws nothing itself; its entire visual identity comes from its composed children.
 
-**Derives `BaseComponent` directly (2026-07-09, resizes plan Chapter 1) — there is deliberately no `BaseUnit` intermediate.** Same migration as `TuningComponent`'s, same reasoning (see `TuningComponent.md`): the shared fixed-size contract, two one-line forwards to `PresetBrowserConfig`'s `fixedWidth`/`fixedHeight` fields (`std::optional<int>` since resizes plan §4.2; `isResizable()` is derived from these, non-virtual, not forwarded), and `applyFixedSizeFromConfig()` at the end of the constructor. Its two real host call sites (`PluginEditor`'s tab row, `HeaderComponent`'s header row) still do their own hand-written `getFixedWidth()` reads (now dereferencing the optional, since both are always set) rather than a `layoutRow()` call — retrofitting them is the resizes plan's explicitly optional stretch scope, not part of the migration.
+**Derives [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) directly (2026-07-09, resizes plan Chapter 1) — there is deliberately no `BaseUnit` intermediate.** Same migration as [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md)'s, same reasoning (see `TuningComponent.md`): the shared fixed-size contract, two one-line forwards to `PresetBrowserConfig`'s `fixedWidth`/`fixedHeight` fields (`std::optional<int>` since resizes plan §4.2; `isResizable()` is derived from these, non-virtual, not forwarded), and `applyFixedSizeFromConfig()` at the end of the constructor. Its two real host call sites ([`PluginEditor`](docs/human-documentation/src/PluginEditor.md)'s tab row, [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md)'s header row) still do their own hand-written `getFixedWidth()` reads (now dereferencing the optional, since both are always set) rather than a `layoutRow()` call — retrofitting them is the resizes plan's explicitly optional stretch scope, not part of the migration.
 
 ## History & evolution
 
@@ -45,3 +45,18 @@ Every member of `PresetBrowserComponent`, one line each:
 **Documents this file:**
 - [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
 - [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](src/Graphics/Components/Interactive/ButtonIconComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp)
+- [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
+- [`src/Graphics/Components/General/HeaderComponent.cpp`](src/Graphics/Components/General/HeaderComponent.cpp)
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h)
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)
+- [`src/PluginEditor.h`](src/PluginEditor.h)
+- [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+- [`src/Graphics/Configs/Units/PresetBrowserConfig.h`](src/Graphics/Configs/Units/PresetBrowserConfig.h)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)

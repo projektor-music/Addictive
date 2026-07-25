@@ -12,8 +12,8 @@ Creates a new `.h`/`.cpp` pair from project-standard templates, and — for a co
 ## Design reasoning
 
 **It exists because adding a component touches five files, four of them far from the new one.** A new
-component needs its own `.h`/`.cpp`, a `<Name>Config.h`, a `ConfigKeys.h` enum entry (in the right pool, in
-alphabetical order), `ConfigFactory.h` map and accessor declarations, and `ConfigFactory.cpp` include plus
+component needs its own `.h`/`.cpp`, a `<Name>Config.h`, a [`ConfigKeys.h`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md) enum entry (in the right pool, in
+alphabetical order), [`ConfigFactory.h`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) map and accessor declarations, and `ConfigFactory.cpp` include plus
 constructor `emplace` entries. Doing that by hand is not hard, but it is **exactly the kind of task where one
 forgotten site produces a confusing failure later** — and the config system's whole value depends on those
 sites staying consistent. Mechanizing it removes a class of mistake rather than saving typing.
@@ -45,8 +45,8 @@ roles. Names, timestamps, author, include guards and the header comment block ar
 convention `cb3710c` enforced across the codebase.
 
 **Colour selection is a picker over real values, not free text.** `load_skin_colors()` reads
-`res/Skins/Default.json`, `all_color_manager_types()` parses `ColorManager.h`'s enum, and
-`all_state_color_states()` parses `StateColorConfig.h` — so the choices offered are always the ones that
+`res/Skins/Default.json`, `all_color_manager_types()` parses [`ColorManager.h`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s enum, and
+`all_state_color_states()` parses [`StateColorConfig.h`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md) — so the choices offered are always the ones that
 actually exist, and adding a colour role to the codebase automatically offers it here. `print_color_picker`
 renders them with ANSI colour (`_enable_windows_ansi()` exists solely so this works in a Windows terminal),
 which turns an abstract role name into something a person can judge.
@@ -142,3 +142,13 @@ anything) and `apply_edits()`.
 
 **Documents this file:**
 - [`scripts/new_file.py`](scripts/new_file.py)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+- [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)

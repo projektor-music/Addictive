@@ -12,7 +12,7 @@ A fixed-point-style rotation algorithm computing sine and cosine without a trig 
 
 > **Read this file as history, not as architecture.** Nothing in the audio path uses it. It is documented because deleting it removes the last in-repo evidence of a real step in the generator's design, and that step is worth keeping once the code is gone.
 
-**Why CORDIC was tried at all.** The first generator evaluated `std::sin` per harmonic per sample — roughly **10 million calls per second** for a single 100 Hz note at 512 partials. CORDIC replaces that with shifts and adds: 16 iterations of rotate-by-a-precomputed-angle, each step choosing direction by the sign of the remaining angle. The 2025 design work also wanted it **isolated in its own file** specifically so that "`OvertoneEngine` never cares *how* sine is computed" — which is exactly why it survives as a standalone namespace with no engine coupling, and why removing it is clean.
+**Why CORDIC was tried at all.** The first generator evaluated `std::sin` per harmonic per sample — roughly **10 million calls per second** for a single 100 Hz note at 512 partials. CORDIC replaces that with shifts and adds: 16 iterations of rotate-by-a-precomputed-angle, each step choosing direction by the sign of the remaining angle. The 2025 design work also wanted it **isolated in its own file** specifically so that "[`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) never cares *how* sine is computed" — which is exactly why it survives as a standalone namespace with no engine coupling, and why removing it is clean.
 
 **The structure follows the algorithm.** `reduceAngleForCordic()` folds an arbitrary angle into the first quadrant plus a sign, because the core rotation only converges over a limited domain; `core_cordic()` runs the 16 rotations starting from the precomputed gain constant `0.607252935f` (the product of the per-iteration scaling factors, applied upfront so the result needs no final normalization); `sin()`/`cos()` pick the imaginary or real component and re-apply the sign.
 
@@ -54,3 +54,7 @@ All members are namespace-scope entities in `namespace Cordic`.
 **Documents this file:**
 - [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h)
 - [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)

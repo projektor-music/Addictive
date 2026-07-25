@@ -13,7 +13,7 @@ A headerless, fixed-size panel that wraps [`TuningComponent`](docs/human-documen
 
 ## Design reasoning
 
-**It exists to make a 50/50 split survive a `layoutRow()` call.** Without the wrapper, `TuningComponent` would be a direct row member and `layoutRow()`'s cross-axis handling would decide its vertical placement — silently changing the split. With it, the row sees **one opaque member**, and the split stays an internal, hand-written concern. That is the whole reason the class exists: it is a *seam*, not a widget.
+**It exists to make a 50/50 split survive a `layoutRow()` call.** Without the wrapper, [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) would be a direct row member and `layoutRow()`'s cross-axis handling would decide its vertical placement — silently changing the split. With it, the row sees **one opaque member**, and the split stays an internal, hand-written concern. That is the whole reason the class exists: it is a *seam*, not a widget.
 
 **It is invisible by palette, not by special-casing.** Its five `TuningPanel_*` `StateColorType` roles point at `ColorManager::Transparent`, which means "don't draw." No painting code knows this panel is invisible — see [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md). It also reuses existing colour types, so no skin-JSON surface was touched to add it.
 
@@ -21,7 +21,7 @@ A headerless, fixed-size panel that wraps [`TuningComponent`](docs/human-documen
 
 **`resized()` reads the child's own fixed height rather than a literal**, so the split stays correct if `TuningComponent`'s authored size ever changes — the number lives in one place.
 
-**It overrides neither `getFixedWidth()` nor `getFixedHeight()`, and that is the point.** `PanelComponent`'s default — forwarding the config values verbatim — is exactly right, and the header says so explicitly, contrasting itself with "an earlier version of this class." The panel's row-claimed size is a plain authored constant. Whatever global downscale step its parent's `layoutRow()` applies to it **cascades to its entire subtree automatically**, because a JUCE component's transform affects everything painted inside it. So `resized()` positions `TuningComponent` in this panel's own *logical* (unscaled) bounds, and **no starvation or step logic is needed here at all**.
+**It overrides neither `getFixedWidth()` nor `getFixedHeight()`, and that is the point.** [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md)'s default — forwarding the config values verbatim — is exactly right, and the header says so explicitly, contrasting itself with "an earlier version of this class." The panel's row-claimed size is a plain authored constant. Whatever global downscale step its parent's `layoutRow()` applies to it **cascades to its entire subtree automatically**, because a JUCE component's transform affects everything painted inside it. So `resized()` positions `TuningComponent` in this panel's own *logical* (unscaled) bounds, and **no starvation or step logic is needed here at all**.
 
 > That last paragraph is the residue of a five-commit reversal. The class is much simpler than it was, and the simplicity is the fix — see History.
 
@@ -29,7 +29,7 @@ A headerless, fixed-size panel that wraps [`TuningComponent`](docs/human-documen
 
 ## History & evolution
 
-**New to this repository** (`8c07679`, 2026-07-09), created as Chapter 2 of the resizes plan and committed as a whole chapter at the developer's direction. It was the **first fixed-size panel** — `PanelConfig` gained optional trailing `fixedWidth`/`fixedHeight` fields in the same commit, defaulting to `nullopt` so none of the six existing call sites changed.
+**New to this repository** (`8c07679`, 2026-07-09), created as Chapter 2 of the resizes plan and committed as a whole chapter at the developer's direction. It was the **first fixed-size panel** — [`PanelConfig`](docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md) gained optional trailing `fixedWidth`/`fixedHeight` fields in the same commit, defaulting to `nullopt` so none of the six existing call sites changed.
 
 ### The five-commit arc that ended in a reversal
 
@@ -41,7 +41,7 @@ This is the clearest abandoned-approach/successor pair in the folder, and every 
 4. **`6c29b75`** — split the step computation in two. `getFixedWidth()` runs *before* the row assigns this pass's width, so it can only check height (checking its own width would be circular); `resized()` runs *after* both axes are known and has no such excuse. Sharing one helper between them had silently dropped width-based starvation entirely. *The general lesson: when a helper exists to avoid circularity for one caller, check whether that constraint applies to the others before reusing it.*
 5. **`62b413a`** — **the whole local mechanism was deleted.** Propagating a step outward meant the parent's `layoutRow()` treated an already-shrunk value as an ordinary authored size and applied *its own* step on top. Two ~0.7 factors compound to ~0.5, three to ~0.34; the developer observed `TuningComponent` rendering at roughly **0.2× against an intended 0.5× floor**. The fix was not a better calculation but **removing the layer**: `BaseComponent::selectScaleStep()`/`effectiveScaleStep()` and `layoutRow()`'s per-child accounting all went, leaving one editor-wide step applied at exactly one point per component.
 
-**So the current class is the post-reversal shape**: no overrides, no step computation, `resized()` a plain unconditional `removeFromTop()`. Its tests (`TuningPanelComponentTests.cpp`, added at `dbd5f0a` with a real `OvertoneComponent` integration case confirming `HarmonicEditor` absorbs exactly the freed width) were rewritten to trigger through `GlobalScaleManager` instead, and the `TuningComponent_Starved` screenshot baseline was repurposed — reproducing **byte-for-byte identical** to the approved image.
+**So the current class is the post-reversal shape**: no overrides, no step computation, `resized()` a plain unconditional `removeFromTop()`. Its tests (`TuningPanelComponentTests.cpp`, added at `dbd5f0a` with a real [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) integration case confirming [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) absorbs exactly the freed width) were rewritten to trigger through [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) instead, and the `TuningComponent_Starved` screenshot baseline was repurposed — reproducing **byte-for-byte identical** to the approved image.
 
 **A screenshot-testing wrinkle worth knowing:** this panel's own screenshot entry renders through a `FixedSizeHarness` — a resizable wrapper whose `resized()` runs a real `layoutRow()` pass — because the screenshot runner force-`setSize()`s entries, which would otherwise defeat the very fixed-size behaviour under test.
 
@@ -66,3 +66,16 @@ This is the clearest abandoned-approach/successor pair in the folder, and every 
 **Documents this file:**
 - [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
 - [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
+- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
+- [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
+- [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)

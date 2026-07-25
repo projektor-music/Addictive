@@ -23,11 +23,11 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 
 ## History & evolution
 
-**Created 2025-11-01, first committed at `0b13e01`** (2025-11-02) in the old repository — the same commit that added the tab system. It has been a `PanelComponent` subclass since that moment, which is the origin of the inheritance-vs-composition split later noticed across the codebase (Units use composition; this uses inheritance, and no decision was ever made between them).
+**Created 2025-11-01, first committed at `0b13e01`** (2025-11-02) in the old repository — the same commit that added the tab system. It has been a [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md) subclass since that moment, which is the origin of the inheritance-vs-composition split later noticed across the codebase (Units use composition; this uses inheritance, and no decision was ever made between them).
 
 **Its constructor collapsed in three steps**, tracking the Graphics config work rather than anything generator-specific: **16 positional arguments** in the old repo (header text, five booleans, text metrics, six `ColourManager::Type` values, the APVTS) → a single `const PanelConfig&` at `c4901a0` → a single `ConfigKeys::PanelType` key at `a7d2200` → today's `(key, registry)`.
 
-**It used to be the harmonic editor.** From `58de49f` (2025-11-09) until the 2026-06-25 extraction, the slider/label/switch arrays, the viewport, the zoom and slope controls and the slope conversion functions were all members of *this* class. The extraction — prompted by building `TuningComponent` and reasoned about as a layout problem — is covered in [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md). Its most important consequence for this file is that the slope conversion left: **this file was "too macro… to handle details like conversions of individual parameters,"** and that reasoning is now a general principle in the project.
+**It used to be the harmonic editor.** From `58de49f` (2025-11-09) until the 2026-06-25 extraction, the slider/label/switch arrays, the viewport, the zoom and slope controls and the slope conversion functions were all members of *this* class. The extraction — prompted by building [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) and reasoned about as a layout problem — is covered in [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md). Its most important consequence for this file is that the slope conversion left: **this file was "too macro… to handle details like conversions of individual parameters,"** and that reasoning is now a general principle in the project.
 
 **The layout arc.** `resized()` originally used an `OvertoneLayout` fraction struct — percentage math, including a `waveformWidthFraction` field reserving space for a waveform viewer that **did not exist**. `a2df52c` (2026-07-09) deleted that struct and made this class the **first production consumer of `layoutRow()`**; the commit's stated purpose was that "TuningComponent no longer scales with the window." `3bd0dec` then moved the row onto per-axis fixed sizes.
 
@@ -38,7 +38,7 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 ## Open questions / friction with Plugin-vision
 
 - **This class fuses the lane and the generator.** It owns [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) (type-specific) alongside [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) and the output placeholder — both of which §5 calls **shared lane components** that persist across a type switch. The developer's evaluation: `OvertoneComponent` **is the swappable content**, with lanes deferred to V1 and a dedicated lanes area expected in the future `Generate/` folder. So the lane-level responsibilities here are **transitional**. Whether the carried-over *parameters* end up owned by the lane (as §5 currently says) or by the generator (his lean, motivated by moving oscillators between lanes) is explicitly undecided until V1 planning.
-- **`PluginEditor` owns exactly one, named `testGenerator`.** The eight-lane model has no representation yet.
+- **[`PluginEditor`](docs/human-documentation/src/PluginEditor.md) owns exactly one, named `testGenerator`.** The eight-lane model has no representation yet.
 - **⚠ Dead `APVTS::Listener` inheritance.** The class declares `public juce::AudioProcessorValueTreeState::Listener` with an empty `parameterChanged`, and **nothing ever registers it** — `addParameterListener` appears only in [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md). It is a leftover of the extraction, when the sliders lived here and genuinely needed it. Confirmed for removal; filed in the active plan's Chapter 5.
 - **⚠ `registry` is a public data member.** Confirmed an oversight; it should be private, and if outside access is ever needed it should come through a getter rather than a public field. Also filed in Chapter 5.
 - **No per-child weighting in `layoutRow()`.** The two flexible children split the remainder evenly because that is the only option; a real waveform display and harmonic editor may not want a 50/50 split.
@@ -62,3 +62,15 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 **Documents this file:**
 - [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
 - [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
+- [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
+- [`src/PluginEditor.h`](src/PluginEditor.h)
+- [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)

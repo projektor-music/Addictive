@@ -39,7 +39,7 @@ The editing surface for all 512 harmonics: a scrollable bank of paired volume an
 
 Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare." The interaction model "is very unique and relies on a lot of audio background knowledge to understand why both input methods should work the way they do," and the assisting LLM "was not familiar with this part" and "had a hard time nailing where in the codebase it should implement the slope feature." It was tried, in order:
 
-1. **The parent class** — i.e. `OvertoneComponent`, where `calculateSlopedSliderValue`/`calculateInverseSlopedSliderValue` were private members right through the old repo's end.
+1. **The parent class** — i.e. [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md), where `calculateSlopedSliderValue`/`calculateInverseSlopedSliderValue` were private members right through the old repo's end.
 2. **The sliders' `LookAndFeel`** — the 2025 `SlopedBoxSliderLookAndFeel`, which computed the visual value inside `drawLinearSlider()`. This failed concretely and is the best-documented failure: the scaling worked and morphed smoothly, but **the sliders stopped responding usably at any slope above 0**. Because the transform lived in the *drawing* code, the slider's own value resolution was unchanged, and after scaling, individual value steps became so large that sliders snapped straight from 0 to 0.5. Attempts to fix it by raising slider resolution (`setRange(0.0, 1.0, 0.0000001f)`) and drag sensitivity **both failed**, and the developer's own conclusion at the time was that the fix was "untying it" — moving the scaling out of the drawing and into the component's logic.
 3. **The slider function itself.**
 4. **`HarmonicEditor` owns it** ← current. It "feels correct because it is behavior local to that component and all the controls are captured in there."
@@ -53,11 +53,11 @@ Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare.
 **Later fixes worth keeping:**
 - **`a7d2200`** — the control bar's layout was corrected from a two-way half-split to a four-way quarter-split, and the slope functions were made `static` during a clang-tidy pass.
 - **`717ba34`** — a **crash on window resize**. `repositionViewport()` called `jlimit(0, contentWidth - viewWidth, x)`, whose range **inverts** when the content panel is narrower than the viewport (reachable when zoomed far out on a wide window). `jlimit`'s precondition is only a `jassert`, so this was a silent no-op in a normal run but a fatal exit under an attached debugger. The `jmax(0, ...)` guard is still in the code. *General rule that came out of it: a runtime-computed `jlimit` range needs the guard; a fixed literal range does not.*
-- **`3aabe4f`/`8c07679`** — migrated onto `BaseComponent` and made unconditionally resizable, so it could be the flexible member of `OvertoneComponent`'s row.
+- **`3aabe4f`/`8c07679`** — migrated onto [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) and made unconditionally resizable, so it could be the flexible member of `OvertoneComponent`'s row.
 
 ## Open questions / friction with Plugin-vision
 
-- **⚠ It is the only Unit in the codebase with no config.** There is no `HarmonicEditorConfig` and no `ConfigKeys::` argument in its constructor — unlike `TuningComponent` and `PresetBrowserComponent`. Its ten authored values live in a private `Layout` struct instead. **Confirmed an oversight.** It stayed invisible because the console/live-editing system does not exist yet, so a missing config currently has **no symptom at all** — which means config coverage has to be checked structurally rather than discovered through use. The cause was geography: this file was extracted on 2026-06-25, days before the config system arrived (`c4901a0`, `a7d2200`), and every conversion pass afterwards was scoped to `Graphics/`, which it had just left. Chapter 4.3's audit is scoped the same way and would miss it again unless widened.
+- **⚠ It is the only Unit in the codebase with no config.** There is no `HarmonicEditorConfig` and no `ConfigKeys::` argument in its constructor — unlike [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) and [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md). Its ten authored values live in a private `Layout` struct instead. **Confirmed an oversight.** It stayed invisible because the console/live-editing system does not exist yet, so a missing config currently has **no symptom at all** — which means config coverage has to be checked structurally rather than discovered through use. The cause was geography: this file was extracted on 2026-06-25, days before the config system arrived (`c4901a0`, `a7d2200`), and every conversion pass afterwards was scoped to `Graphics/`, which it had just left. Chapter 4.3's audit is scoped the same way and would miss it again unless widened.
 - **Not all ten `Layout` values should become config fields.** Some "might stay as hard coded values not to be edited via the live UI editing system later" — config-worthiness is decided per value, by whether it should be live-editable.
 - **⚠ `harmonicTextScale = 0.561f` is temporary and disowned.** It was "an attempt at a **first fix** to the text size changing when the harmonicEditor zooms in or out," and the developer is "not happy with it now… a better system should be implemented." **This matters for Chapter 6.1(b)**, which currently prescribes lowering `maxZoom` from 40 to ~32 to stop labels bleeding into the phase row — that would trade away zoom range to preserve a mechanism he has since rejected, so it should not be implemented as written.
 - **Chapter 6.1(a)** — the control bar computes `controlWidth = width/4` but only ever slices two zones, leaving half the bar as dead space, and label widths are a fixed fraction with no measured-text floor, so "Zoom:"/"Slope:" ellipsize below a large enough window width.
@@ -91,3 +91,13 @@ Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare.
 **Documents this file:**
 - [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
 - [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
+- [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp)
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)

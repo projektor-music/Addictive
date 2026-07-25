@@ -59,3 +59,9 @@ Owns the plugin's colour palette as a `Type` → `juce::Colour` map, and loads s
 **Documents this file:**
 - [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
 - [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/FileHandling/JsonFileLoader.h`](src/Core/FileHandling/JsonFileLoader.h)
+- [`src/Core/FileHandling/JsonFileLoader.cpp`](src/Core/FileHandling/JsonFileLoader.cpp)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)

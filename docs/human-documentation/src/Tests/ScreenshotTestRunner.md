@@ -63,12 +63,12 @@ colour everywhere," and both can be 3% differing.
 
 **Scoped down during implementation, with the developer, on the same day it was built.** The original design
 was idle/hover/select across all keys; it shipped idle-only for the architectural reason above. All 24
-component/unit keys were registered at that point — every `ConfigKeys` enum except `StateColorType`, which is
+component/unit keys were registered at that point — every [`ConfigKeys`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md) enum except `StateColorType`, which is
 a colour role rather than a component.
 
 **The suite grew with the resizes work**, and one addition is worth knowing because it documents a real
-limitation. `a2df52c` added a `TuningPanelComponent` entry that renders through a **`FixedSizeHarness`** — a
-resizable `BaseComponent` wrapper whose `resized()` runs a real `layoutRow()` pass — because `renderEntry()`
+limitation. `a2df52c` added a [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) entry that renders through a **`FixedSizeHarness`** — a
+resizable [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) wrapper whose `resized()` runs a real `layoutRow()` pass — because `renderEntry()`
 force-`setSize()`s every entry, which would otherwise defeat the very fixed-size behaviour under test. So a
 component whose contract *is* "I refuse to be resized" cannot be tested by a harness that resizes everything;
 the wrapper restores a real layout context around it. Suite went 24 → 25 entries.
@@ -90,7 +90,7 @@ specifying a screenshot suite in advance is genuinely hard. See [`docs/human-doc
 
 - **Hover/select coverage is blocked** on the console/command system
   ([`docs/plugin-vision.md`](docs/plugin-vision.md) §14). Until then every interactive widget is tested
-  in exactly one of its three visual states — and the `StateColorConfig` base/hover/select triple that
+  in exactly one of its three visual states — and the [`StateColorConfig`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md) base/hover/select triple that
   defines the other two is verified only by a unit test on the config, never by rendering.
 - **Coverage silently tracks the config system.** A component with no config key is not in the suite and
   nothing reports its absence. [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) —
@@ -99,7 +99,7 @@ specifying a screenshot suite in advance is genuinely hard. See [`docs/human-doc
 - **Entry sizes are magic numbers** with no recorded rationale per entry, so a baseline that looks wrong is
   hard to distinguish from a size that was always unrepresentative.
 - **A skin change invalidates every baseline at once.** Baselines encode the current palette, so editing
-  `ColorManager`'s defaults or loading a different skin fails all 25 entries simultaneously — correct, but it
+  [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s defaults or loading a different skin fails all 25 entries simultaneously — correct, but it
   makes deliberate palette work (Chapter 6.3's header/preset-browser colour alignment) a mass re-approval.
 - **No tolerance threshold.** Any non-zero difference is a failure. Fine while rendering is deterministic;
   a font-rasterisation or driver difference across machines would make the suite machine-specific.
@@ -138,3 +138,17 @@ specifying a screenshot suite in advance is genuinely hard. See [`docs/human-doc
 **Documents this file:**
 - [`src/Tests/ScreenshotTestRunner.h`](src/Tests/ScreenshotTestRunner.h)
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
+- [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h)
+- [`src/Tests/NullTestRunner.cpp`](src/Tests/NullTestRunner.cpp)
+- [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
+- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)

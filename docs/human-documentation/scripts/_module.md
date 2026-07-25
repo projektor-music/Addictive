@@ -27,9 +27,9 @@ CLion/terminal split, and because the scaffolding work that followed would have 
 | Tier | Scripts | Purpose |
 |---|---|---|
 | **Dev-loop launchers** | `launch_host_debug.py`, `launch_standalone_debug.py`, `build_release_vst3.py` | Build and run the plugin the way a developer wants it right now. Thin by design. |
-| **Build helpers** | `build_debug_tests.py` | Shared, not run directly — imported by the test wrappers. |
-| **Checkers** | `run_screenshot_tests.py`, `run_null_tests.py`, `run_pluginval.py`, `check_warnings.py` | Run a real tool, capture raw output, exit non-zero on failure. |
-| **Authoring tools** | `new_file.py`, `manage_lessons.py` | Create or maintain project artifacts, enforcing conventions mechanically. |
+| **Build helpers** | [`build_debug_tests.py`](docs/human-documentation/scripts/build_debug_tests.md) | Shared, not run directly — imported by the test wrappers. |
+| **Checkers** | `run_screenshot_tests.py`, `run_null_tests.py`, `run_pluginval.py`, [`check_warnings.py`](docs/human-documentation/scripts/check_warnings.md) | Run a real tool, capture raw output, exit non-zero on failure. |
+| **Authoring tools** | [`new_file.py`](docs/human-documentation/scripts/new_file.md), `manage_lessons.py` | Create or maintain project artifacts, enforcing conventions mechanically. |
 
 **Tool discovery is defensive and consistent.** Several scripts look for `cmake`/`ninja`/`clang-tidy`/`claude`
 on `PATH` first, then fall back to CLion's bundled copies via a glob over
@@ -120,7 +120,7 @@ One line per script. The three with their own docs are linked.
 
 - [`docs/human-documentation/scripts/new_file.md`](docs/human-documentation/scripts/new_file.md) — **1142 lines.** Creates a `.h`/`.cpp` pair from templates and, for
   `--type component`, runs a full config-scaffolding interview that also writes `<Name>Config.h` and wires
-  `ConfigKeys.h`/`ConfigFactory.h`/`ConfigFactory.cpp`.
+  [`ConfigKeys.h`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md)/[`ConfigFactory.h`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md)/`ConfigFactory.cpp`.
 - [`docs/human-documentation/scripts/check_warnings.md`](docs/human-documentation/scripts/check_warnings.md) — **462 lines.** Runs clang-tidy over files changed since a ref,
   then calls Claude to triage the warnings into a dated fix plan. The origin of the agent-invokable pattern.
 - [`docs/human-documentation/scripts/build_debug_tests.md`](docs/human-documentation/scripts/build_debug_tests.md) — **72 lines.** Shared helper (not run directly): builds
@@ -141,3 +141,13 @@ One line per script. The three with their own docs are linked.
   Reused by `run_pluginval.py` rather than duplicated.
 - `launch_standalone_debug.py` — **45 lines.** Builds `Addictive_Standalone` (Debug) and launches the exe
   directly — the fastest loop, with no host in the way.
+
+## Source files
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+- [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
+- [`scripts/build_debug_tests.py`](scripts/build_debug_tests.py)
+- [`scripts/check_warnings.py`](scripts/check_warnings.py)
+- [`scripts/new_file.py`](scripts/new_file.py)
