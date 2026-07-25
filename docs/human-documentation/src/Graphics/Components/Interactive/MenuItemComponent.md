@@ -1,7 +1,6 @@
 # MenuItemComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/Interactive/MenuItemComponent.h`](src/Graphics/Components/Interactive/MenuItemComponent.h) / [`src/Graphics/Components/Interactive/MenuItemComponent.cpp`](src/Graphics/Components/Interactive/MenuItemComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) — the interactive-family base this derives from; `onClick`, the mouse handlers, `hovering`/`pressed`, `currentState()`, and `resolveColor()` are inherited from there.
 - [`docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md) — the owner that builds rows of this type via `ListHolder::rebuildRows()`; shares `StateColorType` keys with this config via the `PresetBrowserMenu_*` co-located naming pattern (`conventions.md` rules 7–8).
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — shared the hover-state/live-repaint gap, resolved 2026-07-04; **does not** share the hardcoded-font-height gap (see Design reasoning — this file already does it correctly).
@@ -36,3 +35,9 @@ One selectable row inside an opened `MenuDropdownComponent`'s list, styled by `M
 - `const MenuItemConfig& config` *(private)* — resolved style data.
 - `juce::String label` *(private)* — the row text, per-instance content.
 - `int index` *(private)* — the row's position, per-instance content.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/Interactive/MenuItemComponent.h`](src/Graphics/Components/Interactive/MenuItemComponent.h)
+- [`src/Graphics/Components/Interactive/MenuItemComponent.cpp`](src/Graphics/Components/Interactive/MenuItemComponent.cpp)

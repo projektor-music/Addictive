@@ -1,7 +1,6 @@
 # Cordic
 
 ## Related docs
-- **Source**: [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h) / [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp).
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - The implementation that superseded it: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
 - Its only remaining consumer: `src/Tests/UnitTests/CordicTests.cpp`.
@@ -49,3 +48,9 @@ All members are namespace-scope entities in `namespace Cordic`.
 - `float cos(float angle)` — reduces, runs the core, returns `sign * x`. **Incorrect in quadrants II and IV** (see Open questions).
 - `ReducedAngle reduceAngleForCordic(float phi)` — quadrant fold; sign is `+1` for quadrants I/II and `−1` for III/IV, which is the sine convention.
 - `std::pair<float, float> core_cordic(float domainAngle)` — the 16-iteration rotation loop; returns `{x, y}` ≈ `{cos, sin}` of the reduced angle.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h)
+- [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp)

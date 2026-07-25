@@ -1,7 +1,6 @@
 # BoxSliderVerticalComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h) / [`src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md) — the family base both sliders derive from; `hovering`/`pressed`, `currentState()`, and `resolveColor()` are inherited from there.
 - [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md) — the sibling this mirrors almost field-for-field; read that doc first for the shared reasoning (juce::Slider-based drag with live Ctrl-modifier reads, `modulatable`/`reverseValue` as deliberate groundwork, the base-class migration, and the History). This doc only covers what's different.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the "duplicated code may diverge, interfaces should stay in sync" principle this pair is the reference example for.
@@ -33,3 +32,9 @@ Everything else — Ctrl-for-finer-control implementation, unread `modulatable`/
 - `const BoxSliderVerticalConfig& config` *(private)* — resolved style/behaviour data.
 - `juce::Point<float> lastDragPos` *(private)* — previous mouse position, for incremental drag deltas.
 - `double dragProportion` *(private)* — accumulated 0..1 position, unsnapped.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h)
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.cpp)

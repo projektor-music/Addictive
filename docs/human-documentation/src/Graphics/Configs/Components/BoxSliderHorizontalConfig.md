@@ -1,7 +1,6 @@
 # BoxSliderHorizontalConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h`](src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h).
 - [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md) — the component this styles; covers `modulatable`/`reverseValue` as confirmed groundwork, and the correct Ctrl-modifier implementation.
 - [`docs/human-documentation/src/Graphics/Configs/Components/BoxSliderVerticalConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/BoxSliderVerticalConfig.md) — the sibling config for the vertical variant; near-identical, see that file's own doc for what differs (the hardcoded 0..1 range lives on the component, not either config).
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
@@ -41,3 +40,8 @@ Every member of `BoxSliderHorizontalConfig`, one line each:
 - `reverseValue` *(private)* — whether the value bar fills from the opposite end; groundwork.
 - `dragSensitivity` *(private)* — pixels of drag for the full range.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h`](src/Graphics/Configs/Components/BoxSliderHorizontalConfig.h)

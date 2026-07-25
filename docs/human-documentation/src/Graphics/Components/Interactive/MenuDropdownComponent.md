@@ -1,7 +1,6 @@
 # MenuDropdownComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h) / [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) — the interactive-family base the *trigger* derives from; `onClick`, the mouse handlers, `hovering`/`pressed`, `currentState()`, and `resolveColor()` are inherited. The trigger wires its `toggle()` through the inherited `onClick` rather than overriding `mouseUp`.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — shared the hover-state/live-repaint gap (resolved 2026-07-04) and shares the hardcoded-font-height gap; also another instance of the "near-identical to a button, kept separate" duplication pattern (the trigger's `paint()` is structurally the same rounded-rect + hover-cycled-text shape as `ButtonTextComponent`, left-aligned instead of centred).
 - [`docs/human-documentation/src/Graphics/Components/Interactive/MenuItemComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuItemComponent.md) — the row widget `ListHolder` builds; the trigger and its rows are permanently co-located and share `StateColorType` keys via the `PresetBrowserMenu_*` naming pattern (`conventions.md` rule 8).
@@ -59,3 +58,9 @@ A click-to-open dropdown trigger showing the current selection, which opens a re
 - `void updateListBounds()` *(private)* — computes and applies `list`'s screen bounds relative to the top-level component.
 - `ListHolder` (private nested `Component`) — builds/owns `MenuItemComponent` rows, resolves `MenuItemConfig` from `config.getItemKey()`; its own members: ctor/dtor, `rebuildRows()`, `getPreferredHeight() const`, `paint()`, `resized()`, and private fields `dropdownConfig`, `itemConfig`, `rows`.
 - `OutsideClickWatcher` (private nested `MouseListener`) — see Design reasoning for why it's a separate class; its own members: ctor/dtor, `start()`, `stop()`, private `mouseDown()` override, and private fields `owner`, `listening`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h)
+- [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)

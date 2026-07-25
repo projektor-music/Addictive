@@ -1,7 +1,6 @@
 # TextLabelStaticConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Components/TextLabelStaticConfig.h`](src/Graphics/Configs/Components/TextLabelStaticConfig.h).
 - [`docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md`](docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md) — the component this styles.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](docs/conventions.md) → "Standardized behavioral config fields" — this config is one of the two existing correct examples (`MenuItemConfig` is the other) the standardization effort should bring every other text-rendering config in line with.
@@ -37,3 +36,8 @@ Every member of `TextLabelStaticConfig`, one line each:
 - `italic` *(private)* — whether the font renders italicised.
 - `justification` *(private)* — text alignment within the component's bounds.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Components/TextLabelStaticConfig.h`](src/Graphics/Configs/Components/TextLabelStaticConfig.h)

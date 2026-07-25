@@ -1,7 +1,6 @@
 # ButtonTextComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h) / [`src/Graphics/Components/Interactive/ButtonTextComponent.cpp`](src/Graphics/Components/Interactive/ButtonTextComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) — the interactive-family base this now derives from; `onClick`, the mouse handlers, `hovering`/`pressed`, `currentState()`, and `resolveColor()` all live there, not on this class.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — two shared points that apply directly to this file: (1) why near-identical widgets like this one and `ButtonIconComponent` are kept as separate files even though their *interaction* logic is now shared via the base; (2) the hover-stateful-widgets/live-command-repaint gap this component used to have, resolved 2026-07-04.
 - [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) — the primary consumer today (close/minimize buttons); notes the plan to migrate those two specific uses to `ButtonIconComponent`.
@@ -41,3 +40,9 @@ A clickable text-label button with hover/pressed color states, styled by `Button
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent; the button has no internal layout of its own.
 - `const ButtonTextConfig& config` *(private)* — resolved style data.
 - `std::string label` *(private)* — the button text, per-instance content.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.cpp`](src/Graphics/Components/Interactive/ButtonTextComponent.cpp)

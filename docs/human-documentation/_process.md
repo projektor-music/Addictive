@@ -81,6 +81,12 @@ keep that pointer in mind if this file is ever renamed or restructured.
   `scripts/`, and the root plugin files.** What remains for the documentation system is not new folders but
   the plan's own late passes — a correction pass, the ChatGPT-export triage grill, and the two-part link
   pass (see `docs/plans/2026-07-17_codebase-cleanup.md` §2.2).
+- **`## Source files` migration — DONE 2026-07-25.** All **56** docs that carried a `**Source**:` line
+  inside `## Related docs` had it moved to the trailing `## Source files` chapter; `## Related docs` is
+  now documentation-only, as the template requires. The 10 files without one (the `_module.md`s and this
+  file) were untouched. **Still owed:** the chapter's **"Related"** half — other source files a doc's body
+  mentions — which needs per-doc prose reading and is therefore folded into the missing-link sweep
+  (plan §2.2(c2)) rather than done as a second pass over the same 66 files.
 - **Link-check note:** every link in the tree was converted to project-root-relative on 2026-07-25
   (see "Linking" below) — **691 targets rewritten across 65 files**. A clean run is now **0 broken and
   0 exceptions**: the illustrative placeholders that used to be permanently "broken" are gone, because

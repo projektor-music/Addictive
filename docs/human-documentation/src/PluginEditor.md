@@ -1,7 +1,6 @@
 # PluginEditor
 
 ## Related docs
-- **Source**: [`src/PluginEditor.h`](src/PluginEditor.h) / [`src/PluginEditor.cpp`](src/PluginEditor.cpp).
 - Its processor: [`docs/human-documentation/src/PluginProcessor.md`](docs/human-documentation/src/PluginProcessor.md).
 - Singletons it bootstraps: [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md), [`docs/human-documentation/src/Core/Managers/FontManager.md`](docs/human-documentation/src/Core/Managers/FontManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md).
 - What it lays out: [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md), [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md).
@@ -129,3 +128,9 @@ machinery stops at this file's boundary.
   shared by the constructor's load and `resized()`'s save.
 - `void initialize()` *(private)*.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
+
+## Source files
+
+**Documents this file:**
+- [`src/PluginEditor.h`](src/PluginEditor.h)
+- [`src/PluginEditor.cpp`](src/PluginEditor.cpp)

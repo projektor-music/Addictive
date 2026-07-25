@@ -1,7 +1,6 @@
 # JsonFileLoader
 
 ## Related docs
-- **Source**: [`src/Core/FileHandling/JsonFileLoader.h`](src/Core/FileHandling/JsonFileLoader.h) / [`src/Core/FileHandling/JsonFileLoader.cpp`](src/Core/FileHandling/JsonFileLoader.cpp).
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - [`docs/conventions.md`](docs/conventions.md) → "A Manager owns, vends, and loads/saves its own file format" — this helper is the *shared* half of that rule.
 - Its two callers: [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md) and [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md).
@@ -41,3 +40,9 @@ Both members are `static`; the class holds no state and is never instantiated.
 
 - `static std::optional<juce::var> loadObject(const juce::File&)` — returns `std::nullopt` if the file does not exist, is zero bytes, or does not parse to a JSON object; otherwise the parsed `var`. Delegates the parse to `parseObject()`.
 - `static std::optional<juce::var> parseObject(const juce::String&)` — returns `std::nullopt` unless `juce::JSON::parse` yields something for which `isObject()` holds.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/FileHandling/JsonFileLoader.h`](src/Core/FileHandling/JsonFileLoader.h)
+- [`src/Core/FileHandling/JsonFileLoader.cpp`](src/Core/FileHandling/JsonFileLoader.cpp)

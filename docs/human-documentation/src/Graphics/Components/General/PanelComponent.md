@@ -1,7 +1,6 @@
 # PanelComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h) / [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the shared Components/ reasoning; note its inheritance-vs-composition "open tension" is now **resolved** (see this doc's History).
 - [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) — the folder root `PanelComponent` derives from; its per-axis `getFixedWidth()`/`getFixedHeight()` overrides forward `PanelConfig`'s fields into `BaseComponent`'s `layoutRow()`.
 - [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) (next in the documentation order) — `PanelComponent` owns and drives a `HeaderComponent` when `PanelConfig::hasHeader()`.
@@ -59,3 +58,9 @@ Every member of `PanelComponent`, one line each:
 - `int headerStripHeight() const` *(private)* — resolves `HeaderConfig::getHeight()` via `ConfigFactory`, or 0 when headerless.
 - `void updateChildVisibility(bool force = false)` *(private)* — shows/hides children based on whether they sit below `getContentTop()` and whether the panel is minimized; `force` re-applies even to already-hidden children; a child in `childrenHiddenBySelf` is always re-evaluated regardless of `force` (see Design reasoning).
 - `std::set<juce::Component*> childrenHiddenBySelf` *(private)* — children this panel's own `updateChildVisibility()` pass hid, kept in sync (`erase` on show, `insert` on hide) so a transient starvation doesn't hide a child forever.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
+- [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)

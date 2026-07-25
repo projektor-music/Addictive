@@ -1,7 +1,6 @@
 # OvertoneEngine
 
 ## Related docs
-- **Source**: [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h) / [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp).
 - Module doc: [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md).
 - Parameters it reads: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 - `harmonicAmount` and the reference constants: [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md).
@@ -97,3 +96,9 @@ Four commits, each fixing something real, and the abandoned approach is recorded
 - `struct TuningParameterPointers { octave, semitone, cent, coarsePitch, frequencyOffset }` *(private)* — the cached atomics.
 - `std::array<float, 5> lastSeenTuningValues`, `int samplesSinceLastPeriodicRetune`, `ParameterRegistry& registry`, `std::vector<ActiveNote> activeNotes`, `std::uint64_t nextNoteOnSequence`, `double sampleRate = 44100.0` *(private)*.
 - `static int roundToInt(float)` *(file-local)* — `std::lround` wrapper used for the integer tuning parameters.
+
+## Source files
+
+**Documents this file:**
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
+- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)

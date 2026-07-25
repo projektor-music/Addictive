@@ -1,7 +1,6 @@
 # PresetBrowserComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h) / [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Units/_module.md`](docs/human-documentation/src/Graphics/Units/_module.md) — the now-removed `registry` field's connection to the newly-captured, undesigned randomization system.
 - [`docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md) — the purely compositional config this pairs with (no colours of its own).
 - [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) — the sibling Unit with a mandatory, immediately-consumed registry reference — the contrasting case this file's removed, never-consumed one used to be.
@@ -40,3 +39,9 @@ Every member of `PresetBrowserComponent`, one line each:
 - `const PresetBrowserConfig& config` *(private)* — resolved style data.
 - `std::unique_ptr<ButtonIconComponent> backButton`, `forwardButton`, `menuButton` *(private)* — the three icon buttons; back/forward/menu glyphs (`0xE138`, `0xE13A`, `0xE2F0`) are hardcoded Phosphor codepoint literals at construction — the `IconManager` candidate fix applies here too.
 - `std::unique_ptr<MenuDropdownComponent> presetDropdown` *(private)* — the preset-name dropdown.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
+- [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp)

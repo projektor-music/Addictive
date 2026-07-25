@@ -1,7 +1,6 @@
 # ColorManager
 
 ## Related docs
-- **Source**: [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h) / [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp).
 - Module doc: [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md) — the Manager pattern and the split→consolidate reversal this file was on the winning side of.
 - [`docs/conventions.md`](docs/conventions.md) → "A Manager owns, vends, and loads/saves its own file format".
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §13 "Skin / Config System" — the system this file is the loading half of.
@@ -54,3 +53,9 @@ Owns the plugin's colour palette as a `Type` → `juce::Colour` map, and loads s
 - `ColorManager()` *(private)* — populates `colorMap` with all 16 defaults.
 - `bool applyGraphicsObject(const juce::var&)` *(private)* — walks `Graphics` → `Colours` in the parsed skin, maps each name to a `Type` via a static string map (which omits `Transparent`), parses `RRGGBB`, and applies it.
 - `std::map<Type, juce::Colour> colorMap` *(private)* — the palette itself.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
+- [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)

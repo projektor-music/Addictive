@@ -41,13 +41,13 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > ### What is left in Chapter 2 — §2.2's late passes, in this order
 > 1. **(c1) Link targets — ✅ DONE 2026-07-25.** 691 targets rewritten across 65 files, 434 labels
 >    normalized, doc root renamed. Verified: **692 live targets, 0 problems, 0 permanent exceptions.**
-> 2. **(c3) Split source links into a trailing `## Source files` chapter — NEXT, and do it before (c2).**
->    New scope, dictated by the developer 2026-07-25. `_process.md`'s template is already updated; the
->    **66 existing docs are not** — they still carry `**Source**:` inside `## Related docs`. (c2) adds links
->    to body prose and (c3) removes a class of link from it, so running (c2) first means re-touching
->    every doc.
-> 3. **(c2) Missing links** — sweep backticked terms that have a real doc/convention/glossary entry behind
->    them and link them.
+> 2. **(c3) Trailing `## Source files` chapter — ✅ MECHANICAL HALF DONE 2026-07-25.** All 56 docs with a
+>    `**Source**:` line migrated; `## Related docs` is documentation-only now.
+> 3. **(c2) Missing links — NEXT, and it now carries (c3)'s leftover.** Sweep backticked terms that have a
+>    real doc / `conventions.md` section / `glossary.md` entry behind them and link them — **and, in the
+>    same per-doc read, populate the `## Source files` chapter's "Related" half** (the other source files
+>    that doc's body mentions). Both need the same per-doc prose reading, so they are one pass over the
+>    66 files, not two.
 > 4. **(a) Correction pass** over everything Chapter 2 wrote, explicitly including cross-folder
 >    contradictions — the class of error per-folder writing cannot catch. *(One was already caught and fixed
 >    this session: `src/Tests/_module.md` described the agent-integration layer as built. It is not.)*
@@ -2789,10 +2789,14 @@ writing on information that hasn't arrived.
     linked. Sweep for backticked class/file/term references that have a real doc, a `conventions.md`
     section, or a `glossary.md` entry behind them, and link them. **Run this after the last folder is
     written**, so newly-created docs are link targets by then rather than misses.
-  - [ ] **(c3) Split source-file links out into a trailing `## Source files` chapter — NEW, dictated by
-    the developer 2026-07-25.** Today every per-file doc opens with a `**Source**:` line inside
-    `## Related docs`, mixing two different kinds of destination in one list. The new shape, already
-    written into `_process.md`'s template:
+  - [x] **(c3) Split source-file links out into a trailing `## Source files` chapter — NEW, dictated by
+    the developer 2026-07-25. MECHANICAL HALF DONE the same day: all 56 docs carrying a `**Source**:`
+    line were migrated**, leaving `## Related docs` documentation-only. The 10 files without one (the
+    `_module.md`s and `_process.md`) needed no change. **The chapter's "Related" half is deliberately
+    NOT done here** — listing the *other* source files a doc's body mentions requires reading each doc's
+    prose, which is exactly what (c2) does, so it is folded into that pass rather than re-reading all 66
+    files twice. Previously every per-file doc opened with a `**Source**:` line inside `## Related docs`,
+    mixing two different kinds of destination in one list. The shape, now also in `_process.md`'s template:
     - **`## Related docs` (top) links to documentation only** — `_module.md`s, `docs/conventions.md`
       sections, `docs/glossary.md` terms, sibling Component/Config docs.
     - **`## Source files` (always last) is the doc's index into `src/`** — the `.h`/`.cpp` pair the doc

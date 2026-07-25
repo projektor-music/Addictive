@@ -1,7 +1,6 @@
 # UserSettingsManager
 
 ## Related docs
-- **Source**: [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h) / [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp).
 - Module doc: [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md) — this is the class the split→consolidate reversal was performed *on*.
 - [`docs/conventions.md`](docs/conventions.md) → "A Manager owns, vends, and loads/saves its own file format".
 - Parsing helper: [`docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md`](docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md).
@@ -55,3 +54,9 @@ Owns **user-scoped preferences** — settings that belong to the person, not to 
 - `int oversamplingFactor = 1` *(private)*.
 - `int editorWidth = Constants::width` *(private)*.
 - `int editorHeight = Constants::height` *(private)*.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
+- [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)

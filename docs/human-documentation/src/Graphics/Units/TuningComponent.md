@@ -1,7 +1,6 @@
 # TuningComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h) / [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Units/_module.md`](docs/human-documentation/src/Graphics/Units/_module.md) — the audio-parameter-wiring characteristic this file is the reference example for, and the internal-layout-math-stays-internal boundary decision.
 - [`docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) — the config this pairs with; the one Unit config with a colour field of its own.
 - [`docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md) — the generic widget this wires to specific named parameters.
@@ -41,3 +40,9 @@ Every member of `TuningComponent`, one line each:
 - `std::unique_ptr<TextLabelStaticComponent> octaveLabel`, `semitoneLabel`, `centLabel`, `coarsePitchLabel`, `frequencyOffsetLabel` *(private)* — the five descriptor labels.
 - `void drawLeftComponent(int width, int height, int gap)` *(private)* — lays out octave/semitone/cent and their labels; internal proportions hardcoded (`widthDivideRatio`).
 - `void drawRightComponent(int width, int height, int gap, int xOffset)` *(private)* — lays out coarsePitch/frequencyOffset and their labels.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
+- [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)

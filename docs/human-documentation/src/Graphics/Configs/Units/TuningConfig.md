@@ -1,7 +1,6 @@
 # TuningConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h).
 - [`docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md) — the sibling Unit config with a purely compositional shape (no colour of its own); this file is the contrasting case.
 - [`docs/human-documentation/src/Graphics/Configs/Components/TextLabelDraggableConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelDraggableConfig.md) — three of this config's four child keys point at that type.
 - [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) — the component this styles.
@@ -38,3 +37,8 @@ Every member of `TuningConfig`, one line each:
 - `descriptorKey` *(private)* — `TextLabelStaticType` key shared by every descriptor label.
 - `outlineKey` *(private)* — the unit's own box outline colour.
 - `fixedWidth`, `fixedHeight` *(private)* — `std::optional<int>`, this unit's per-axis fixed size.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)

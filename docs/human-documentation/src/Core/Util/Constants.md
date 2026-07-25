@@ -1,7 +1,6 @@
 # Constants.h
 
 ## Related docs
-- **Source**: [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h) *(header-only namespace; no `.cpp`)*.
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - [`docs/conventions.md`](docs/conventions.md) → the "global downscale step" entry, which `componentScaleSteps` backs.
 - Its main consumers: [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
@@ -51,3 +50,8 @@ All members are `constexpr` in `namespace Constants`.
 - `float draggableTextLabelSensitivity = 0.0005f` — normalized value per pixel of drag for `TextLabelDraggableComponent`.
 - `int harmonicAmount = 512` — partials per voice; also the multiplier on the registered parameter count.
 - `std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f }` — the downscale-only ladder; **not** the place for a future global-zoom feature.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h) *(header-only namespace; no `.cpp`)*

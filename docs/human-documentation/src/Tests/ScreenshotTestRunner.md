@@ -1,7 +1,6 @@
 # ScreenshotTestRunner
 
 ## Related docs
-- **Source**: [`src/Tests/ScreenshotTestRunner.h`](src/Tests/ScreenshotTestRunner.h) / [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp).
 - Module doc: [`docs/human-documentation/src/Tests/_module.md`](docs/human-documentation/src/Tests/_module.md) — the four systems, and why screenshot tests are the least TDD-amenable of them.
 - Dispatched from: [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md). Sibling regression system: [`docs/human-documentation/src/Tests/NullTestRunner.md`](docs/human-documentation/src/Tests/NullTestRunner.md).
 - What it enumerates: [`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md); the pattern that makes this possible: [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md).
@@ -133,3 +132,9 @@ specifying a screenshot suite in advance is genuinely hard. See [`docs/human-doc
 - `Result diffEntry(const Entry&, bool writeDetails) const` *(private)* — renders, compares, and assembles
   one `Result`.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Tests/ScreenshotTestRunner.h`](src/Tests/ScreenshotTestRunner.h)
+- [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)

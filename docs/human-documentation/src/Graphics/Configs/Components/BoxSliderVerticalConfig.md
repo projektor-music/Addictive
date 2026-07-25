@@ -1,7 +1,6 @@
 # BoxSliderVerticalConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Components/BoxSliderVerticalConfig.h`](src/Graphics/Configs/Components/BoxSliderVerticalConfig.h).
 - [`docs/human-documentation/src/Graphics/Configs/Components/BoxSliderHorizontalConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/BoxSliderHorizontalConfig.md) — identical field shape and reasoning; read that file first.
 - [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md) — the component this styles, including the hardcoded 0..1 range (a component-level decision, not reflected in this config).
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
@@ -34,3 +33,8 @@ Every member of `BoxSliderVerticalConfig`, one line each — identical shape to 
 - `modulatable`, `reverseValue` *(private)* — groundwork, unread.
 - `dragSensitivity` *(private)* — pixels of drag for the full range.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Components/BoxSliderVerticalConfig.h`](src/Graphics/Configs/Components/BoxSliderVerticalConfig.h)

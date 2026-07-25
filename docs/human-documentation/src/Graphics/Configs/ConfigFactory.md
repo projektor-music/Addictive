@@ -1,7 +1,6 @@
 # ConfigFactory
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h) / [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp).
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — why the setters exist ahead of a decided command-system mechanism, and the `StateColorConfig` fallback design this factory vends.
 - [`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md) — the key vocabulary this factory resolves.
 - [`docs/conventions.md`](docs/conventions.md) → "Ownership — `ConfigFactory`" and "Known exception to rule 1" — the singleton pattern and the one documented out-of-order `emplace()` call.
@@ -49,3 +48,9 @@ Every member of `ConfigFactory`, one line per config type (getter + setter + bac
 - **PresetBrowserConfig**: `getPresetBrowserConfig(key)` / `setPresetBrowserConfig(key, config)`, backed by `presetBrowserConfigs`.
 - **TuningConfig**: `getTuningConfig(key)` / `setTuningConfig(key, config)`, backed by `tuningConfigs`.
 - **StateColorConfig**: `getStateColorConfig(key)` / `setStateColorConfig(key, config)`, backed by `stateColorConfigs`; setters exist for every type above but none are called anywhere yet (see `_module.md`'s Open questions). All 14 maps/getters/setters are declared in the same alphabetical order as the key enums in `ConfigKeys.h`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)

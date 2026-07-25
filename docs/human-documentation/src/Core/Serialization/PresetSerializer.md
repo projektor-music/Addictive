@@ -1,7 +1,6 @@
 # PresetSerializer
 
 ## Related docs
-- **Source**: [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h) / [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp).
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - The state it serializes: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §11 "Preset System" and §12 "Serialization" — the design this file currently diverges from.
@@ -62,3 +61,9 @@ All four members are `static`; the class is never instantiated and holds no stat
 - `static void loadPacked(juce::AudioProcessorValueTreeState&, const void* data, int sizeInBytes)` — `getXmlFromBinary`, then `replaceState(ValueTree::fromXml(...))`; no-ops if the data does not yield XML.
 - `static void saveXmlFile(juce::AudioProcessorValueTreeState&, const juce::File&)` — same tree written as plain-text XML. **Test fixtures only.**
 - `static void loadXmlFile(juce::AudioProcessorValueTreeState&, const juce::File&)` — `XmlDocument::parse`, then `replaceState`; no-ops on a parse failure. **Test fixtures only.**
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
+- [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)

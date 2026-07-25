@@ -1,7 +1,6 @@
 # ParameterConfigs.h
 
 ## Related docs
-- **Source**: [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h) *(header-only namespace; no `.cpp`)*.
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - Its consumer: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md).
 - The engine whose behaviour the strategy fields switch: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
@@ -66,3 +65,8 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 - `PitchUpdateStrategy pitchUpdateStrategy` — currently `SampleAccurate`.
 - `int pitchRetunePeriodSamples = 64` — `Periodic` only; independent of host buffer size.
 - `bool frequencyOffsetAliasingEnabled = false` — when true, harmonics driven to non-positive frequency fold back to their positive mirror instead of being silenced.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h) *(header-only namespace; no `.cpp`)*

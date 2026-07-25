@@ -1,7 +1,6 @@
 # NullTestRunner
 
 ## Related docs
-- **Source**: [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h) / [`src/Tests/NullTestRunner.cpp`](src/Tests/NullTestRunner.cpp).
 - Module doc: [`docs/human-documentation/src/Tests/_module.md`](docs/human-documentation/src/Tests/_module.md). Dispatched from: [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md). Sibling regression system: [`docs/human-documentation/src/Tests/ScreenshotTestRunner.md`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §15 "Null Testing System" — the only one of the four systems the vision doc specifies, and §21 "Demo Scope" for the two-test-case deliverable.
 - What it loads and renders through: [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
@@ -129,3 +128,9 @@ often specifiable in advance — but no null test has yet been written before th
 - `static std::vector<WindowDiff> worstWindows(const juce::AudioBuffer<float>&, const juce::AudioBuffer<float>&, int windowSize)` *(private)* —
   the ten highest-peak-difference windows, for locating a regression in time.
 - `Result diffCase(const TestCase&, int index, bool writeDetails) const` *(private)*.
+
+## Source files
+
+**Documents this file:**
+- [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h)
+- [`src/Tests/NullTestRunner.cpp`](src/Tests/NullTestRunner.cpp)

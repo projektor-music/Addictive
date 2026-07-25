@@ -1,7 +1,6 @@
 # TextLabelStaticComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h) / [`src/Graphics/Components/General/TextLabelStaticComponent.cpp`](src/Graphics/Components/General/TextLabelStaticComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — this component is referenced there as the counter-example to the button family's hover-state/live-repaint gap.
 - [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) — the folder root it derives from (a plain `BaseComponent` descendant, in `General/`).
 - [`docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md) — the interactive sibling it was split *out of* (see History).
@@ -34,3 +33,9 @@ Every member of `TextLabelStaticComponent`, one line each:
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent.
 - `const TextLabelStaticConfig& config` *(private)* — resolved style data.
 - `juce::String text` *(private)* — the displayed string, per-instance content, mutable via `setText()`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
+- [`src/Graphics/Components/General/TextLabelStaticComponent.cpp`](src/Graphics/Components/General/TextLabelStaticComponent.cpp)

@@ -1,7 +1,6 @@
 # HarmonicEditor
 
 ## Related docs
-- **Source**: [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h) / [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp).
 - Module doc: [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md) — including why this Unit lives here rather than in `Graphics/Units/`.
 - Base class: [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
 - Components it composes: [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md), [`docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md), [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md), [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md).
@@ -86,3 +85,9 @@ Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare.
 - `static float calculateSlopedSliderValue(double, int, double, bool snapToHalf = true)` *(private)* — parameter → display; blends linear and relative-to-default by `slopeAmount`, snapping to 0.5 only at slope 1.0.
 - `static float calculateInverseSlopedSliderValue(double, int, double, bool snapToHalf = true)` *(private)* — display → parameter; the inverse, pivoting on the slope-interpolated default.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)

@@ -1,7 +1,6 @@
 # TextLabelDraggableComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h) / [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) — the interactive-family base this derives from. It does **not** override the base's `final` `mouseDown/Up/Enter/Exit`; the drag lives in `mouseDrag`, and the inherited `onClick` (fired by the base's `mouseUp`) is used as the gesture-ended hook.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the hardcoded-font-height gap listed there now includes this file's `.withHeight(18.0f)` as a third occurrence.
 - [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md) — the sibling "drag to change a value" widget with the opposite implementation approach and the correct Ctrl-modifier behavior this file is missing.
@@ -46,3 +45,9 @@ A vertical-drag text field bound to a `juce::RangedAudioParameter`, displaying i
 - `float dragStartValue` *(private)* — parameter's normalised value at drag start.
 - `bool dragging = false` *(private)* — whether a drag is in progress (so the change gesture is begun once, on the first `mouseDrag`).
 - `std::optional<juce::MouseInputSource> dragSource` *(private)* — captured for `enableUnboundedMouseMovement`, since the inherited `onClick` has no `MouseEvent` of its own to read `e.source` from.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
+- [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)

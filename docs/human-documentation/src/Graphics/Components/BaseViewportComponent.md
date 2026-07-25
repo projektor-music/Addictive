@@ -1,7 +1,6 @@
 # BaseViewportComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/BaseViewportComponent.h`](src/Graphics/Components/BaseViewportComponent.h) / [`src/Graphics/Components/BaseViewportComponent.cpp`](src/Graphics/Components/BaseViewportComponent.cpp).
 - Hierarchy root: [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) — this class stands *outside* that hierarchy but honors the same `isResizable()` contract. Analogous sibling: [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md) (same diamond, against `juce::Slider`).
 - Descendant: [`docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md) — the only member so far.
 - [`docs/conventions.md`](docs/conventions.md) → "Component family / base-class structure".
@@ -33,3 +32,9 @@ Every member of `BaseViewportComponent`, one line each:
 - `BaseViewportComponent() = default` / `~BaseViewportComponent() override` — trivial ctor; empty dtor.
 - `virtual bool isResizable() const = 0` — the sole shared surface; same contract as `BaseComponent::isResizable()`, duplicated here (not shared) because of the inheritance constraint; the concrete viewport derives it from its config.
 - *(private)* `JUCE_DECLARE_NON_COPYABLE(BaseViewportComponent)`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/BaseViewportComponent.h`](src/Graphics/Components/BaseViewportComponent.h)
+- [`src/Graphics/Components/BaseViewportComponent.cpp`](src/Graphics/Components/BaseViewportComponent.cpp)

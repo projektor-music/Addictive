@@ -1,7 +1,6 @@
 # OvertoneComponent
 
 ## Related docs
-- **Source**: [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h) / [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp).
 - Module doc: [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md) — the block/child layout contract this class is the container half of.
 - Base class: [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md); the row mechanism it calls: [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
 - Its children: [`docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md).
@@ -57,3 +56,9 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 - `std::unique_ptr<PanelComponent> waveformDisplayPanel` *(private)* — throwaway placeholder, flexible; stands in for the wavecycle display.
 - `std::unique_ptr<PanelComponent> outputSectionPanel` *(private)* — throwaway placeholder, fixed width; stands in for the output/routing section.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
+- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)

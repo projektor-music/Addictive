@@ -1,7 +1,6 @@
 # check_warnings.py
 
 ## Related docs
-- **Source**: [`scripts/check_warnings.py`](scripts/check_warnings.py).
 - Module doc: [`docs/human-documentation/scripts/_module.md`](docs/human-documentation/scripts/_module.md) — including the design-versus-reality gap this script sits at the centre of.
 - Its output folder: `docs/clang tidy check/` (dated fix plans).
 - [`docs/conventions.md`](docs/conventions.md) — the coding conventions the warnings are judged against.
@@ -139,3 +138,8 @@ Grouped as the file itself is, by section comment.
 - `main()` — parses `--all`/`--since`, ensures auth and a compilation database, selects files, runs
   clang-tidy, **exits 0 immediately if clean**, and otherwise builds a dated output path and invokes
   `claude --print --allowedTools Write` with the prompt on stdin.
+
+## Source files
+
+**Documents this file:**
+- [`scripts/check_warnings.py`](scripts/check_warnings.py)

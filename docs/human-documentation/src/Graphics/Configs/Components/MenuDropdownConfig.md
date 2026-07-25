@@ -1,7 +1,6 @@
 # MenuDropdownConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Components/MenuDropdownConfig.h`](src/Graphics/Configs/Components/MenuDropdownConfig.h).
 - [`docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md) — the component this styles; the outside-click-detection open question and hover-state/live-repaint gap live there.
 - [`docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) — shares `StateColorType` keys with this config via the `PresetBrowserMenu_*` co-located naming pattern (`conventions.md` rules 7–8); the dropdown trigger and its rows are permanently co-located by design.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
@@ -46,3 +45,8 @@ Every member of `MenuDropdownConfig`, one line each:
 - `textOffset` *(private)* — selected text's left x-offset.
 - `listBackgroundKey`, `listOutlineKey` *(private)* — the opened list panel's own colour keys.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Components/MenuDropdownConfig.h`](src/Graphics/Configs/Components/MenuDropdownConfig.h)

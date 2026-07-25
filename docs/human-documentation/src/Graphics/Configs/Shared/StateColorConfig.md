@@ -1,7 +1,6 @@
 # StateColorConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h).
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the fallback reasoning in full; this file summarizes and points there rather than duplicating.
 - [`docs_old/plans/2026-07-04_state-color-config-refactor.md`](docs_old/plans/2026-07-04_state-color-config-refactor.md) — the grilled, now-implemented (2026-07-04) plan that replaced this class's old fixed base/hover/select shape with the open-ended state map described below.
 - [`docs/overviews/2026-07-04_state-color-config-refactor-research-appendix.md`](docs/overviews/2026-07-04_state-color-config-refactor-research-appendix.md) — that plan's research appendix, including a flagged follow-up question (its A.1 section) about whether the per-component `resolveColor()` helper components now use belongs on this class instead.
@@ -41,3 +40,8 @@ Every member of `StateColorConfig`, one line each:
 - `base` *(private)* — mandatory, always present.
 - `states` *(private)* — `std::map<State, ColorManager::Type>`; states left out resolve to `base`.
 - No `resizable` field — not a rendered element with its own bounds, just a colour lookup.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)

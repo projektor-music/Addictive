@@ -1,7 +1,6 @@
 # BaseComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h) / [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the `Components/` folder reasoning; this is the folder's architectural root.
 - Sibling bases: [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) (derives `BaseComponent`), [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md) and [`docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md) (stand *outside* this hierarchy by a JUCE constraint, but honor the same `isResizable()` contract).
 - [`docs/conventions.md`](docs/conventions.md) → "Component family / base-class structure" — the mechanical spec of the hierarchy, `layoutRow()`, the per-axis fixed-size getters, and the global downscale step. This doc holds the *why*/*history*; that section holds the current rules.
@@ -56,3 +55,9 @@ Every member of `BaseComponent`, one line each:
 - `void applyFixedSizeFromConfig()` *(protected)* — `setSize(getFixedWidth().value_or(getWidth()), getFixedHeight().value_or(getHeight()))`; **must** be called from the end of each concrete constructor body (never a base constructor — virtual dispatch would resolve to the base getters).
 - *(private)* `JUCE_DECLARE_NON_COPYABLE(BaseComponent)`.
 - *(in `layoutRow()`)* the global downscale step = `GlobalScaleManager::getInstance().getScale()`; applied via `AffineTransform::scale(step)` with logical bounds pre-divided by `step` so the transformed footprint lands on the intended slot; a step of `1.0` clears any previous transform; recomputed statelessly every pass, no hysteresis.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)

@@ -1,7 +1,6 @@
 # MenuItemConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Components/MenuItemConfig.h`](src/Graphics/Configs/Components/MenuItemConfig.h).
 - [`docs/human-documentation/src/Graphics/Components/Interactive/MenuItemComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuItemComponent.md) — the component this styles, including why `getIndex()` is unused groundwork.
 - [`docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md) — shares `StateColorType` keys with this config via `PresetBrowserMenu_*`; that file's trigger has the font-size gap this one doesn't.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
@@ -44,3 +43,8 @@ Every member of `MenuItemConfig`, one line each:
 - `outlineWidth` *(private)* — bottom-divider thickness.
 - `rowHeight` *(private)* — fixed pixel height of one row.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Components/MenuItemConfig.h`](src/Graphics/Configs/Components/MenuItemConfig.h)

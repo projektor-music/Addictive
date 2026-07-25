@@ -1,7 +1,6 @@
 # HeaderConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Components/HeaderConfig.h`](src/Graphics/Configs/Components/HeaderConfig.h).
 - [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) — the component this styles; height-authority, floating-as-pushed-state, and the outlineMain/outlineAccent role split are covered there and in this file's own doc comment, not repeated here.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](docs/conventions.md) → "Standardized behavioral config fields" — the general convention this file's central finding motivated.
@@ -49,3 +48,8 @@ Every member of `HeaderConfig`, one line each:
 - `textOffset` *(private)* — title's left x-offset in pixels.
 - `height` *(private)* — the header's fixed total height.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Components/HeaderConfig.h`](src/Graphics/Configs/Components/HeaderConfig.h)

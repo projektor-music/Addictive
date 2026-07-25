@@ -1,7 +1,6 @@
 # ParameterRegistry
 
 ## Related docs
-- **Source**: [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h) / [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp).
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - The IDs, ranges, and defaults it registers: [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §16 "Parameter Pre-allocation Strategy" — the future model this class is the current, partial implementation of.
@@ -53,3 +52,9 @@ Wraps the plugin's single `AudioProcessorValueTreeState`, owns the parameter lay
 - `juce::AudioProcessorValueTreeState apvts` *(private)* — the single owned state tree, id `"PARAMETERS"`.
 - `juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()` *(private)* — registers, in this order: for each of `Constants::harmonicAmount` harmonics a volume then a phase `AudioParameterFloat` over the shared 0..1 range; then octave, semitone, cent (`AudioParameterInt`), coarsePitch (`AudioParameterFloat`), frequencyOffset (`AudioParameterInt`). The in-code comment notes that parameter ordering reflects function-call ordering.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
+- [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)

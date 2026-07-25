@@ -1,7 +1,6 @@
 # PluginProcessor
 
 ## Related docs
-- **Source**: [`src/PluginProcessor.h`](src/PluginProcessor.h) / [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp).
 - The entry point that constructs it: [`docs/human-documentation/src/PluginEntry.md`](docs/human-documentation/src/PluginEntry.md). Its UI counterpart: [`docs/human-documentation/src/PluginEditor.md`](docs/human-documentation/src/PluginEditor.md).
 - What it owns: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
 - How it persists state: [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md).
@@ -110,3 +109,9 @@ processor to state a ceiling, so the constant landed here.
 - `ParameterRegistry registry` *(private)* — declared **before** the engine, which depends on it.
 - `OvertoneEngine overtoneEngine` *(private)*.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
+
+## Source files
+
+**Documents this file:**
+- [`src/PluginProcessor.h`](src/PluginProcessor.h)
+- [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)

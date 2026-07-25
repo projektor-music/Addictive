@@ -1,7 +1,6 @@
 # GlobalScaleManager
 
 ## Related docs
-- **Source**: [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h) / [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp).
 - Module doc: [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md).
 - [`docs/conventions.md`](docs/conventions.md) → the "global downscale step" entry.
 - The ladder it snaps to: [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md) (`componentScaleSteps`).
@@ -52,3 +51,9 @@ Owns a single editor-wide downscale step, recomputed once per editor resize, tha
 - `[[nodiscard]] float getScale() const` — the current step.
 - `GlobalScaleManager() = default` *(private)*.
 - `float scale = 1.0f` *(private)* — the single owned value.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
+- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)

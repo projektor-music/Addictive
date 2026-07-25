@@ -1,7 +1,6 @@
 # PanelConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h).
 - [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md) — the component this styles; covers the outline-via-transparency mechanism (why `PanelConfig` has no `hasOutline` field) in full, not repeated here.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md) — the removed `PanelComponent`→`HeaderComponent` outline-sharing dependency this file's unused fields are a leftover of.
@@ -41,3 +40,8 @@ Every member of `PanelConfig`, one line each:
 - `backgroundKey`, `outlineMainKey` *(private)* — the two colour keys actually consumed by `PanelComponent::paint()` today.
 - `outlineAccentKey`, `selectedKey`, `backgroundHoverKey` *(private)* — unused, see Design reasoning.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)

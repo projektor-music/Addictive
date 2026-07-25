@@ -1,7 +1,6 @@
 # Main.cpp
 
 ## Related docs
-- **Source**: [`src/Tests/Main.cpp`](src/Tests/Main.cpp).
 - Module doc: [`docs/human-documentation/src/Tests/_module.md`](docs/human-documentation/src/Tests/_module.md) — the four systems and the shared agent-invokable pattern.
 - The two runners it dispatches to: [`docs/human-documentation/src/Tests/ScreenshotTestRunner.md`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md), [`docs/human-documentation/src/Tests/NullTestRunner.md`](docs/human-documentation/src/Tests/NullTestRunner.md).
 - [`docs/lessons.md`](docs/lessons.md) — the entries on the `Addictive_Tests` output path and the always-reconfigure build requirement.
@@ -115,3 +114,8 @@ All functions are in an anonymous namespace except `main`.
 - `int main(int, char*[])` — creates `juce::ScopedJuceInitialiser_GUI` (needed for a graphics context to exist
   headlessly at all), collects `argv` into a `StringArray`, and dispatches on `args[0]`; unknown or empty
   prints usage and returns 1.
+
+## Source files
+
+**Documents this file:**
+- [`src/Tests/Main.cpp`](src/Tests/Main.cpp)

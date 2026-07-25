@@ -1,7 +1,6 @@
 # ConfigKeys
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h).
 - [`docs/conventions.md`](docs/conventions.md) → "Config key & naming conventions" — the nine rules themselves, verbatim (mirrored again as a comment at the top of `ConfigKeys.h` and above the first `emplace()` in `ConfigFactory.cpp`). This file does not repeat the rules; it captures the reasoning behind them.
 - [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) — the class that consumes these keys.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture these keys are the vocabulary for.
@@ -49,3 +48,8 @@ Every `ConfigKeys::XxxType` enum, one line each (one line per **type**, not per 
 - `TuningType` (1 entry) — keys for `TuningConfig`; today just the default tuning unit configuration.
 - Declared in `Graphics/Configs/ConfigKeys.h`, not `ConfigFactory.h`, specifically so configs can hold child keys as fields without a circular include against the factory.
 - The nine naming/ordering rules are mirrored verbatim as a comment at the top of this file and above the first `emplace()` in `ConfigFactory.cpp` — keep both comments and `docs/conventions.md` in sync if a rule changes.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)

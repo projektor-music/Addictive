@@ -1,7 +1,6 @@
 # ButtonTextConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Components/ButtonTextConfig.h`](src/Graphics/Configs/Components/ButtonTextConfig.h).
 - [`docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md) — the component this styles; the hover-state/live-repaint gap and hardcoded-font-height gap are covered there and in `_module.md`, not repeated here.
 - [`docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md) — the sibling this mirrors field-for-field.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
@@ -43,3 +42,8 @@ Every member of `ButtonTextConfig`, one line each:
 - `font` *(private)* — the label typeface.
 - `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Components/ButtonTextConfig.h`](src/Graphics/Configs/Components/ButtonTextConfig.h)

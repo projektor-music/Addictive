@@ -1,7 +1,6 @@
 # ViewportHorizontalComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.h`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.h) / [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md) — the (currently single-member) family base this derives from (`: public juce::Viewport`, outside the `BaseComponent` hierarchy), whose only shared surface is the `isResizable()` contract this class implements.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the framing note on accumulating input/behavior hardcodes (this file's remap + scroll amount) until a unified accessibility/input pass, rather than fixing them one at a time.
 - [`docs/human-documentation/src/Graphics/Configs/Components/ViewportHorizontalConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/ViewportHorizontalConfig.md) — the config this component styles from (currently only the shared per-axis fixed-size fields).
@@ -31,3 +30,9 @@ Every member of `ViewportHorizontalComponent`, one line each:
 - `bool isResizable() const override` — duplicated derivation (`!config.getFixedWidth().has_value() && !config.getFixedHeight().has_value()`), not forwarded: this class stands outside the `BaseComponent` hierarchy (derives `BaseViewportComponent : public juce::Viewport`), so it can't share `BaseComponent`'s own derived `isResizable()`.
 - `void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override` — remaps `wheel.deltaY` to horizontal `setViewPosition()`, scaled by a local hardcoded `scrollAmount` (150.0f); no-op if nothing is set as the viewed component.
 - `const ViewportHorizontalConfig& config` *(private)* — resolved style/behaviour data.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.h`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.h)
+- [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp)

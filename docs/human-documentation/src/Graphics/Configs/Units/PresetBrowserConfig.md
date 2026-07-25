@@ -1,7 +1,6 @@
 # PresetBrowserConfig
 
 ## Related docs
-- **Source**: [`src/Graphics/Configs/Units/PresetBrowserConfig.h`](src/Graphics/Configs/Units/PresetBrowserConfig.h).
 - [`docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md) — this config follows the same two patterns `HeaderConfig` established: parent-holds-child-key for its buttons/dropdown, and child-describes-its-own-layout-fit (`fixedWidth`/`fixedHeight`/`verticalOffset`) for whatever hosts it.
 - [`docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md) — the component this styles.
 - [`docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) — the sibling Unit config with a colour field of its own; this file is the purely-compositional contrasting case.
@@ -36,3 +35,8 @@ Every member of `PresetBrowserConfig`, one line each:
 - `fixedWidth` *(private)* — `std::optional<int>` fixed pixel width the browser occupies within its host.
 - `fixedHeight` *(private)* — `std::optional<int>` fixed pixel height the browser keeps.
 - `verticalOffset` *(private)* — symmetric top/bottom inset in pixels.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Units/PresetBrowserConfig.h`](src/Graphics/Configs/Units/PresetBrowserConfig.h)

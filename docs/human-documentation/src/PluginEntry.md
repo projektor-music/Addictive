@@ -1,7 +1,6 @@
 # PluginEntry.cpp
 
 ## Related docs
-- **Source**: [`src/PluginEntry.cpp`](src/PluginEntry.cpp) *(no header — six lines, one function)*.
 - What it constructs: [`docs/human-documentation/src/PluginProcessor.md`](docs/human-documentation/src/PluginProcessor.md).
 - Build definition that makes it the entry point: `CMakeLists.txt`.
 
@@ -53,3 +52,8 @@ excludable symbol has no reason to grow.
 
 - `juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()` — returns `new AddictiveAudioProcessor()`.
   The only symbol in the file; ownership passes to the JUCE format wrapper that calls it.
+
+## Source files
+
+**Documents this file:**
+- [`src/PluginEntry.cpp`](src/PluginEntry.cpp) *(no header — six lines, one function)*

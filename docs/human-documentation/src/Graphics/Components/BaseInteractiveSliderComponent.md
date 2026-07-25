@@ -1,7 +1,6 @@
 # BaseInteractiveSliderComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h) / [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp).
 - Sibling family root: [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) (same *interactive* family; this one derives `juce::Slider` instead of `BaseComponent`). Hierarchy root: [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
 - Descendants: [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md), [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md).
 - [`docs/conventions.md`](docs/conventions.md) → "Component family / base-class structure".
@@ -45,3 +44,9 @@ Every member of `BaseInteractiveSliderComponent`, one line each:
 - `juce::Colour resolveColor(ConfigKeys::StateColorType key) const` *(protected)* — `ConfigFactory::getStateColorConfig(key).getColor(currentState())`.
 - `bool hovering = false` / `bool pressed = false` *(private)* — interaction state (duplicated from the sibling family by necessity, not sloppiness).
 - *(private)* `JUCE_DECLARE_NON_COPYABLE(BaseInteractiveSliderComponent)`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h)
+- [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp)

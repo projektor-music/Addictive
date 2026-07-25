@@ -1,7 +1,6 @@
 # build_debug_tests.py
 
 ## Related docs
-- **Source**: [`scripts/build_debug_tests.py`](scripts/build_debug_tests.py).
 - Module doc: [`docs/human-documentation/scripts/_module.md`](docs/human-documentation/scripts/_module.md).
 - Its importers: `run_screenshot_tests.py`, `run_null_tests.py` (and a planned `run_unit_tests.py`).
 - What it builds: [`docs/human-documentation/src/Tests/_module.md`](docs/human-documentation/src/Tests/_module.md), [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md).
@@ -96,3 +95,8 @@ Functions:
   exits with a message naming both if neither is present.
 - `build() -> Path` — configures (always) with the Visual Studio 17 2022 generator, builds the
   `Addictive_Tests` target in Debug, exits on either failure, and returns `find_test_exe()`.
+
+## Source files
+
+**Documents this file:**
+- [`scripts/build_debug_tests.py`](scripts/build_debug_tests.py)

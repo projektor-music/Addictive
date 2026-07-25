@@ -1,7 +1,6 @@
 # BoxSliderHorizontalComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h) / [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md) — the family base this derives from (`: public juce::Slider`, standing outside the `BaseComponent` hierarchy by the diamond constraint); `hovering`/`pressed`, `currentState()`, and `resolveColor()` are inherited from there.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the "no settled drag-widget pattern" open question this component is one half of (the other half is `TextLabelDraggableComponent`).
 - [`docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md) — the sibling "drag to change a value" widget that takes the opposite implementation approach (manual reimplementation instead of building on `juce::Slider`); also the one **missing** the Ctrl-for-finer-control behavior this component implements correctly — worth using this file as the reference when fixing that gap there.
@@ -42,3 +41,9 @@ A horizontal box slider — a `juce::Slider` styled as a filled box rather than 
 - `juce::Point<float> lastDragPos` *(private)* — previous mouse position, for incremental drag deltas.
 - `double dragProportion` *(private)* — accumulated 0..1 position, unsnapped, so snapping never stalls fine drags.
 - `isModulatable()` / `isReverseValue()` (on `config`, not this class) — groundwork, not yet consumed (see Design reasoning).
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h)
+- [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp)

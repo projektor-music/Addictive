@@ -1,7 +1,6 @@
 # FontManager
 
 ## Related docs
-- **Source**: [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h) / [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp).
 - Module doc: [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md).
 - [`docs/conventions.md`](docs/conventions.md) → "General engineering conventions" → "Single owning collection per object type (the Manager/Factory pattern)".
 - Sibling with the same shape and origin date: [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md).
@@ -45,3 +44,9 @@ Owns the plugin's five font aliases, each backed by an `.otf` compiled into `Bin
 - `FontManager() = default` *(private)*.
 - `void loadFonts()` *(private)* — creates all five typefaces from `BinaryData`.
 - `std::map<Type, juce::Font> fonts` *(private)* — the cache; emptiness is the "not loaded yet" flag.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
+- [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)

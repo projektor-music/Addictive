@@ -1,7 +1,6 @@
 # HeaderComponent
 
 ## Related docs
-- **Source**: [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h) / [`src/Graphics/Components/General/HeaderComponent.cpp`](src/Graphics/Components/General/HeaderComponent.cpp).
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the shared Components/ reasoning (self-resolving keys, near-identical-widgets-stay-separate) this file builds on.
 - [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) — the folder root `HeaderComponent` now derives from (a plain `BaseComponent` descendant, so it lives in `General/`).
 - [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md) — the owning component; `floating`/`minimized` are `PanelComponent`'s state, pushed down here via `setFloating()`.
@@ -50,3 +49,9 @@ Every member of `HeaderComponent`, one line each:
 - `void drawHeaderBarsFloating(juce::Graphics&, int x, int width, int height) const` *(private)* — the simpler dashed-line style used while floating.
 - `void drawHeaderBars(juce::Graphics&, int x, int y, int width, int height) const` *(private)* — the gradient + five-line + edge-glow style used while docked.
 - `int rightReservedWidth() const` *(private)* — total width reserved right-to-left for whichever of close/minimize/presetBrowser are present, so the decorative bars don't draw behind them.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
+- [`src/Graphics/Components/General/HeaderComponent.cpp`](src/Graphics/Components/General/HeaderComponent.cpp)

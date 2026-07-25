@@ -1,7 +1,6 @@
 # new_file.py
 
 ## Related docs
-- **Source**: [`scripts/new_file.py`](scripts/new_file.py).
 - Module doc: [`docs/human-documentation/scripts/_module.md`](docs/human-documentation/scripts/_module.md).
 - What it scaffolds into: [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md), [`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md), [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md).
 - The colour roles it offers: [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md), [`docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md).
@@ -138,3 +137,8 @@ them and returns a `ScaffoldPlan`.
 
 **Application** — `compute_all_edits()` (the atomicity gate — computes everything, raises before touching
 anything) and `apply_edits()`.
+
+## Source files
+
+**Documents this file:**
+- [`scripts/new_file.py`](scripts/new_file.py)
