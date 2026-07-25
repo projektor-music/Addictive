@@ -51,3 +51,7 @@ tests/**/*.diff.png
 __pycache__/
 *.pyc
 
+
+# Obsidian vault config (the project root doubles as an Obsidian vault --
+# see docs/conventions.md "Markdown links in docs"). Local editor state only.
+.obsidian/

@@ -272,15 +272,26 @@ overview lifecycle" for exactly when a plan or overview makes that move.
 
 - **Every link target is a path from the project root** — `docs/conventions.md`,
   `src/Core/Managers/ColorManager.h` — never file-relative (`../../conventions.md`) and never
-  absolute (`/docs/...`). **Reason: CLion's markdown preview resolves link targets from the project
-  root**, and root-relative is the *only* form it navigates correctly. Obsidian handles both forms
-  equally well, so root-relative is the one that satisfies every reader the developer actually uses.
+  absolute (`/docs/...`).
+- **Reason: Obsidian is the designated reader for this doc tree, and the project root doubles as the
+  Obsidian vault root** (`.obsidian/` sits at the repo root, gitignored). Obsidian resolves a
+  vault-root-relative path, so root-relative targets navigate correctly there. **Verified by the
+  developer 2026-07-25.**
+- **⚠ CLion's markdown preview does *not* resolve these links, and that is a known, accepted cost.**
+  An earlier version of this section claimed root-relative paths were the form CLion navigates —
+  **that was wrong**, and the developer disproved it by testing after the conversion. Neither form
+  works there. He chose to read the tree in Obsidian instead. **The cost is real and worth stating:
+  the `## Source files` chapter is least useful in the reader that works** — Obsidian navigates the
+  doc-to-doc links well but cannot usefully open a `.h`/`.cpp`, while CLion could open source
+  files and won't follow the links to them. **Do not "fix" the convention back toward CLion without
+  a tested demonstration**; the last untested renderer assumption cost a full tree rewrite.
 - **The rejected alternative was the previous convention**: a root-relative *label* over a
-  file-relative *target*. It lost for two independent reasons. It didn't work in CLion at all. And
-  the depth was hand-counted per doc (five `../` from `src/Core/Managers/`, six from
+  file-relative *target*. It lost on a reason that has nothing to do with any renderer: the depth was
+  hand-counted per doc (five `../` from `src/Core/Managers/`, six from
   `src/Graphics/Components/General/`), so copying a link between docs silently broke it — the
   mechanism behind the 22-broken-link incident of 2026-07-06, and behind an error in the template's
-  own worked example that stood until 2026-07-25.
+  own worked example that stood until 2026-07-25. Root-relative targets are identical from every doc,
+  so copying one is the safe operation. That benefit stands regardless of which reader is used.
 - **A path-shaped link label matches its target exactly.** `[`docs/conventions.md`](docs/conventions.md)`
   — backticked, full path, identical on both sides. Labels woven into prose (`see [`JsonFileLoader`](…)`)
   stay prose; only labels that *are* a path get normalized, since a stale `../../` label is as

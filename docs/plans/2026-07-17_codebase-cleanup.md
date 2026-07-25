@@ -38,6 +38,11 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > `/…`. **This is the convention now**; `docs/conventions.md` → "Markdown links in docs" and
 > `_process.md` → "Linking" are the sources of truth. Cause and full reasoning: §2.2(c1).
 >
+> **Read this tree in Obsidian.** The repo root doubles as the vault root, so root-relative = vault-relative.
+> **CLion's markdown preview resolves neither link form** — this was tested after the conversion and
+> corrected in §2.2(c1); an earlier claim that CLion wanted root-relative paths was wrong. Accepted cost:
+> `## Source files` links are least useful in Obsidian, which can't usefully open a `.h`/`.cpp`.
+>
 > ### What is left in Chapter 2 — §2.2's late passes, in this order
 > 1. **(c1) Link targets — ✅ DONE 2026-07-25.** 691 targets rewritten across 65 files, 434 labels
 >    normalized, doc root renamed. Verified: **692 live targets, 0 problems, 0 permanent exceptions.**
@@ -2759,10 +2764,22 @@ writing on information that hasn't arrived.
     (693 targets), **case-exact** resolution was clean, there were **no anchor fragments** anywhere in the
     tree, and **no target contained a space** (file-relative links climbed *past* the doc root without ever
     naming it — which is exactly why the space hypothesis looked dead).
-    - **The actual cause: the reader.** Per the developer — **CLion's markdown preview resolves link targets
-      from the project root**, and root-relative targets are the only ones it navigates. Obsidian resolves
-      both forms, so the breakage was invisible in one of his two readers. No filesystem test could ever
-      have found this; it is a renderer contract, not a path error.
+    - **The cause is the reader, not the path** — no filesystem test could ever have found it.
+    - **⚠ CORRECTED 2026-07-25, same day.** The first version of this entry stated as fact that *"CLion's
+      markdown preview resolves link targets from the project root."* **That was wrong.** It came from the
+      developer's own hedged guess ("clion expects paths from the project root I believe"), and I converted
+      all 691 targets and wrote the claim into `conventions.md`, `_process.md` and `lessons.md` before
+      anything tested it. He tested afterwards: **CLion's preview resolves neither form.**
+    - **What is actually true:** the conversion works because **the project root doubles as the Obsidian
+      vault root** (`.obsidian/` at the repo root), so a root-relative path *is* a vault-relative path.
+      **Obsidian is the designated reader for this tree**; the developer has accepted that and moved to it.
+    - **The rule survived the correction, but only on its renderer-independent merit** — root-relative
+      targets are identical from every doc, killing the hand-counted-`../` failure mode. Had that not held,
+      the whole conversion would have rested on a fiction.
+    - **Accepted cost, stated plainly:** the new `## Source files` chapter is least useful in the reader
+      that works. Obsidian follows doc-to-doc links but cannot usefully open a `.h`/`.cpp`; CLion could
+      open the source file and won't follow the link. The developer called this "a bit annoying" and chose
+      it anyway. **Do not revert toward CLion without a tested demonstration.**
     - **Decision — every link target in the tree is now project-root-relative** (`docs/…`, `src/…`).
       **691 targets rewritten across 65 files.** Path-shaped *labels* were normalized to match their
       targets exactly (434 of them); the 65 prose labels woven into sentences were left alone.

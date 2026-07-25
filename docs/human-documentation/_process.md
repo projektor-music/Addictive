@@ -145,17 +145,24 @@ The single rule: **every link target is a path from the project root**, and noth
 [`/docs/conventions.md`](/docs/conventions.md)                         ❌ leading slash
 ```
 
-- **Why root-relative:** CLion's markdown preview — the developer's primary reader — resolves link
-  targets **from the project root**, and root-relative is the only form it navigates. Obsidian
-  handles either form, so this is the one that works everywhere he actually reads these docs.
-- **What it replaced, and why that lost:** the previous convention paired a root-relative *label*
-  with a file-relative *target*. It failed twice over. It never worked in CLion. And its depth was
+- **Why root-relative — read this tree in Obsidian.** The project root doubles as the Obsidian vault
+  root (`.obsidian/` at the repo root, gitignored), and Obsidian resolves vault-root-relative paths,
+  so these links navigate correctly there. Confirmed by the developer 2026-07-25.
+- **⚠ CLion's markdown preview does not resolve them — known and accepted.** An earlier draft of this
+  section asserted the opposite (that root-relative was the form CLion wanted); **that was wrong**,
+  and testing after the conversion disproved it. Neither link form works in CLion's preview. **The
+  honest cost:** the `## Source files` chapter is least useful in the reader that does work —
+  Obsidian follows doc-to-doc links but won't usefully open a `.h`/`.cpp`, while CLion could open the
+  source file and won't follow the link. **Do not revert toward CLion on an untested hunch** — the
+  last one cost a whole-tree rewrite.
+- **What it replaced, and why that lost — a reason independent of any renderer:** the previous
+  convention paired a root-relative *label* with a file-relative *target*, and its depth was
   hand-counted per doc — five `../` from `src/Core/Managers/`, six from
   `src/Graphics/Components/General/` — so copying a link between docs of different depths broke it
   invisibly. That is the mechanism behind the 22-broken-link incident of 2026-07-06, and behind the
   fact that this file's own worked example was wrong (five where it needed six) for three weeks.
   Root-relative paths are **identical from every doc**, so copying one is now the *safe* operation
-  rather than the dangerous one.
+  rather than the dangerous one. This benefit holds whichever reader you use.
 - **A path-shaped label matches its target exactly** — backticked, full path, same on both sides.
   Labels woven into a sentence stay prose (`this is why [`JsonFileLoader`](docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md)
   deliberately does not log`); only labels that *are* a path get normalized. A stale `../../` label
