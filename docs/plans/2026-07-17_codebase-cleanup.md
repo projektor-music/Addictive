@@ -47,24 +47,33 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >    `[ENRICH FROM CHATGPT EXPORT]` gaps in `Core/_module.md` and `Core/Managers/_module.md`.
 >
 > ### Owed to other chapters — already written into them, listed here so they are not lost
-> - **Chapter 3** — a grep-able sweep for **comments naming deleted symbols**. `GlobalScaleManager.h` (×4)
->   and `PluginEditor.cpp` still describe `effectiveScaleStep()`/`selectScaleStep()`, deleted at `62b413a`.
+> - **Chapter 3** — **widen** the existing Doxygen-staleness checkbox to cover **single-line `//` comments**,
+>   where both known instances live: `GlobalScaleManager.h` (×4) and `PluginEditor.cpp` still describe
+>   `effectiveScaleStep()`/`selectScaleStep()`, deleted at `62b413a`. Grep-able; needs no grilling.
 > - **Chapter 4.3** — scope now widened past `src/Graphics/`, plus a **config-coverage-per-component** check.
 >   `HarmonicEditor` has **no config at all** and therefore **no screenshot coverage** either; missing configs
 >   currently have *no symptom* because the console/live-editing system doesn't exist.
-> - **Chapter 5** — four confirmed cleanups: `OvertoneComponent`'s dead `APVTS::Listener` and public
->   `registry`; `PluginEditor`'s orphaned `settingsPanel` (**ask first** — abandoned or groundwork?); and the
->   decorative `headerHeight`.
+> - **Chapter 5** — five cleanups, all now confirmed: `OvertoneComponent`'s dead `APVTS::Listener` and public
+>   `registry`; the decorative `headerHeight`; **delete** `PluginEditor`'s orphaned `settingsPanel`; and
+>   **record the settings-panel deferral in `plugin-vision.md`** so deleting the member doesn't lose the idea.
 > - **Chapter 6.1(b)** — **do not implement as written.** "Lower `maxZoom` to ~32" would trade zoom range to
 >   preserve `harmonicTextScale`, which the developer has disowned; a better text-sizing system is wanted.
 >
-> ### Blocking decisions waiting on the developer
-> - **⚠ `plugin-vision.md` §7 is marked LOCKED but disagrees with the imminent work.** It says four-stage
->   **ADSR**, **per-voice**; the developer described a **global AHDSR, five-stage**. **Settle before the
->   AHDSR is built** — it is also the named candidate for the first TDD-style test set, which would force
->   the ambiguity out before implementation rather than after.
-> - **`OvertoneComponent`'s orphaned `settingsPanel`** (above) and the **`src/Tests/` catalogue's
->   classification** of existing tests are both awaiting a yes/no.
+> ### ✅ No blocking decisions remain — all findings were answered 2026-07-25
+> - **§7 AHDSR — SETTLED and the LOCKED chapter is updated.** Five stages including Hold, everywhere.
+>   Reasoning recorded at §6.1/RD2: hold is a common need, and a *fixed-in-place* envelope must be
+>   correspondingly flexible. The separate "per-voice vs global" half of that flag **was Claude's error** —
+>   §6.1 already distinguished identity ("global" = the one anchor card) from scope ("per-voice"), and now
+>   says so explicitly.
+> - **`settingsPanel` — ANSWERED.** Not abandoned, not groundwork: the *feature* is gated on a
+>   settings/menu-action/constants/resources **inventory that doesn't exist yet**, which will decide both the
+>   structure and whether a panel is warranted at all. Member deleted in Chapter 5, reasoning preserved in
+>   `plugin-vision.md`.
+> - **`PluginEntry.cpp` — CONFIRMED** as the model for the future §17 section plugins, which is exactly why
+>   it must stay a separate, minimal, excludable file.
+> - *Still open but not blocking:* whether the `src/Tests/` catalogue's design-derived/bug-derived
+>   classification of existing tests should be annotated per test (Claude's inference from "I agree with the
+>   separation," not an explicit instruction).
 >
 > ### Two conventions settled this session, not yet graduated into `conventions.md`
 > Both are in `docs/extra/2026-07-25_tests-handling-grill.md`'s graduation list, along with the Generators
@@ -2803,11 +2812,16 @@ block coverage.
 >   `effectiveScaleStep()`. The *requirement is still real* (`layoutRow()` reads `getScale()`), only the
 >   named function is gone, so this one needs rewording rather than deleting.
 >
-> **Add a sweep for comments naming deleted symbols** to this chapter's mechanical work — it is grep-able
-> (`grep -rn "effectiveScaleStep\|selectScaleStep" src/`) and needs no grilling, unlike the convention work
-> below. Worth generalizing into the convention itself: a refactor that deletes a function must also grep
-> for comments that name it, since nothing else surfaces them. *(The mirrored docs are already correct —
-> `GlobalScaleManager.md` documents the removal as history rather than repeating the stale claim.)*
+> **Confirmed as this chapter's work (developer, 2026-07-25): "stale comments should already be mentioned as
+> a thing to check for."** They are — but only for **Doxygen blocks** (see the "Cross-check existing `/** */`
+> blocks against current code behavior for staleness" checkbox below). **Widen that checkbox to cover
+> single-line `//` comments too**, which is where both known instances live, and work the two together rather
+> than as separate passes. This case is grep-able
+> (`grep -rn "effectiveScaleStep\|selectScaleStep" src/`) and needs **no grilling**, unlike the convention
+> work below. Worth generalizing into the convention itself: **a refactor that deletes a function must grep
+> for comments naming it**, since nothing else surfaces them — no compiler, no test.
+> *(The mirrored docs are already correct: `GlobalScaleManager.md` documents the removal as history rather
+> than repeating the stale claim.)*
 
 **Needs a grilling session before any of the standard-setting/coverage work starts** (flagged by the
 developer 2026-07-17, same reasoning as Chapter 4.4 — and, on a second pass, explicitly widened: "rigid
@@ -3062,11 +3076,22 @@ left its parameter-listening scaffolding behind:
 
 **Further confirmed scope added 2026-07-25** (found while writing the root plugin-file docs):
 
-- [ ] **Resolve `PluginEditor`'s dead `settingsPanel`.** It is declared (`PluginEditor.h:52`) and
-  constructed with `ConfigKeys::TabPanel` (`PluginEditor.cpp:43`), then **never added to a parent and never
-  laid out** — an allocated, orphaned `PanelComponent`. **Ask the developer first**: either the settings tab
-  was started and abandoned (delete it) or it is deliberate groundwork (leave it, and say so in a comment).
-  Nothing in the code or history records which.
+- [ ] **Delete `PluginEditor`'s orphaned `settingsPanel`** — the member declaration (`PluginEditor.h:52`) and
+  its construction (`PluginEditor.cpp:43`). It is never added to a parent and never laid out.
+  **ANSWERED 2026-07-25 — it is neither abandoned work nor groundwork; the *feature* is deferred pending an
+  inventory that doesn't exist yet.** The developer: a settings panel is "only to be implemented if we find
+  an actual use for it **and enough features to populate it well** — would be strange to have that tab for
+  one or 2 settings." The decision naturally comes later, once "a list of settings, menu actions, constants
+  & other resources is made"; **from that list** he'll decide how to structure the information and whether a
+  settings panel is even the right shape for it.
+  → So the *decision* is genuinely open, but the *dead member* is not load-bearing to it — re-adding is one
+  line if the inventory says yes, and a constructed-but-orphaned `unique_ptr` reads as an oversight to every
+  future reader. Deleting is Claude's call from that reasoning, not an explicit instruction; the reasoning
+  itself is preserved in `plugin-vision.md` (below) so it survives the deletion.
+- [ ] **Record the settings-panel deferral in `docs/plugin-vision.md`** (§22 backlog is the likely home), with
+  the criterion stated: **it is gated on a settings/menu-action/constants/resources inventory**, and that
+  inventory decides both the structure *and* whether a panel is warranted at all. Without this, deleting the
+  member above loses the only trace that the idea was considered.
 - [ ] **`headerHeight = 28` (`PluginEditor.h:40`) is decorative** — `resized()` uses the literal `28` twice
   instead. Either use the member or delete it. Note the literal is also a Chapter 4.3 extraction candidate,
   so sequence this after that decision rather than fixing it twice.
@@ -3456,7 +3481,10 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 
 - **⚠ UNCONFIRMED BUG — `OvertoneEngine::noteOff()` can silence two voices at once (from the 2026-07-25 Generators history grill, Q5).** `noteOff()` (`OvertoneEngine.cpp:256-263`) loops **every** slot and clears `isActive` on **all** whose `midiNote` matches, while `allocateNote()` (`:175-187`) never checks whether that pitch is already sounding. So when one MIDI note occupies two slots — reachable when a second note-on for a pitch arrives before its note-off (fast repeats, overlapping or sustained MIDI) — a **single note-off silences both**. Today's instant cutoff (no release phase) keeps the exposure window narrow; **the incoming global AHDSR widens it a lot**, since a still-ringing released voice can then share a pitch with a freshly struck one. **Not confirmed by the developer** — raised by Claude from code reading; he noted he'd need to investigate what "multi-slot kill" means concretely. **Distinct from the already-fixed unbounded-voice-growth bug** (`e2cb1cb`, "`activeNotes` grew unboundedly via `push_back`… never shrunk on note-off"), which is what he initially recalled. Worth resolving **alongside** the AHDSR work rather than after it.
 
-- **⚠ `plugin-vision.md` §7 drift — ADSR vs AHDSR, per-voice vs global (from the 2026-07-25 Generators history grill, Q5).** §7 is marked **LOCKED** and states *"the per-voice VCA is the protected anchor **ADSR**… always-present amp envelope is **per-voice-scoped**."* The developer described the imminent work as a **"global AHDSR (5 stage instead of 4)."** Two mismatches: **(a)** stage count — ADSR (4) vs AHDSR (5); **(b)** scope wording — "per-voice" vs "global," which may be a benign wording difference (a plugin-wide envelope *module* instantiated per voice) or a real scope change, but the readings differ materially. **Resolve before the AHDSR is implemented**, since it is about to be built against a locked chapter that disagrees with the plan. Also note §7's related open item (voice count × unison) is untouched by this.
+- **✅ RESOLVED 2026-07-25 — `plugin-vision.md` §7 drift. Both halves closed, one of them by retracting a bad flag.**
+  **(a) Stage count — real, and it was the document disagreeing with *itself*, not with the developer.** §22.6 already specified **AHDSR (5-stage)** for V1 while §6.1/§7 still said "anchor ADSR." The developer settled it in favour of **AHDSR everywhere** and authorised editing the LOCKED chapter. His reasoning is now recorded at the §6.1/RD2 definition: **hold is a common need**, and — the load-bearing argument — **because this envelope is fixed in place, it must be correspondingly flexible** (a modulator you can delete and replace can afford to be minimal; one protected from removal cannot, since its limits become the instrument's limits). How much of the envelope's full feature set the *demo* ships is deliberately left open; the Hold stage itself is settled. Renamed throughout (`anchor ADSR` → `anchor AHDSR`, 6 sites), leaving §6.1's one generic "the ADSR-per-voice case is widespread" as-is since that describes the industry norm, not this envelope.
+  **(b) "per-voice vs global" — NOT a conflict; this flag was Claude's error.** §6.1's RD2 bullet already disambiguated it and had done so all along: *"global"* is the **identity/UI** sense (it is the one anchor card of §4.5), *"per-voice"* is the **scope**. Two different axes. The flag was raised without reading that line. §6.1 now says so explicitly so the same false alarm can't recur.
+  *(Original entry, superseded:)* ~~**⚠ `plugin-vision.md` §7 drift — ADSR vs AHDSR, per-voice vs global (from the 2026-07-25 Generators history grill, Q5).**~~ §7 is marked **LOCKED** and states *"the per-voice VCA is the protected anchor **ADSR**… always-present amp envelope is **per-voice-scoped**."* The developer described the imminent work as a **"global AHDSR (5 stage instead of 4)."** Two mismatches: **(a)** stage count — ADSR (4) vs AHDSR (5); **(b)** scope wording — "per-voice" vs "global," which may be a benign wording difference (a plugin-wide envelope *module* instantiated per voice) or a real scope change, but the readings differ materially. **Resolve before the AHDSR is implemented**, since it is about to be built against a locked chapter that disagrees with the plan. Also note §7's related open item (voice count × unison) is untouched by this.
 
 - **Voicing may move to `Core/` as a separated system (from the 2026-07-25 Generators history grill, Q5).** Developer-volunteered forward note: "the voicing system might be one of the parts of the plugin that later needs to be part of the core files, as a separated system, rather than having each oscillator doing voice handling itself." Today `OvertoneEngine` owns its own fixed pool, allocation, and oldest-note stealing. A future extraction would fit `Core/`'s own stated identity (Core grill Q1: a bag of independent general systems any plugin could use) and would touch `plugin-vision.md` §7. Not scheduled — recorded so the eventual `Core/_module.md` and the Overtone docs both carry it as an open direction rather than presenting today's per-engine ownership as settled.
 

@@ -74,9 +74,14 @@ machinery stops at this file's boundary.
 
 ## Open questions / friction with Plugin-vision
 
-- **⚠ `settingsPanel` is dead.** It is declared and constructed with `ConfigKeys::TabPanel`, and then
-  **never added to a parent and never laid out** — an allocated, orphaned `PanelComponent`. Either the
-  settings tab was started and abandoned, or it is groundwork; nothing records which.
+- **`settingsPanel` is orphaned, and the reason is a decision that hasn't been reached yet.** It is declared
+  and constructed with `ConfigKeys::TabPanel`, then **never added to a parent and never laid out**. It is
+  *not* abandoned work: a settings panel is **gated on an inventory that does not exist yet** — it will be
+  built "only if we find an actual use for it **and enough features to populate it well**," since "it would
+  be strange to have that tab for one or 2 settings." That call comes later, once a list of settings, menu
+  actions, constants and other resources has been made; **that list then decides both how the information is
+  structured and whether a settings panel is the right shape for it at all.** *(Scheduled for deletion in
+  Chapter 5 — the reasoning lives in `plugin-vision.md`, so removing the member does not lose the idea.)*
 - **⚠ A stale comment describes a mechanism that no longer exists.** `resized()`'s comment attributes the
   ordering requirement to `BaseComponent::effectiveScaleStep()`, which was **deleted at `62b413a`** along
   with `selectScaleStep()` when the local starvation system was removed. The *requirement* is still real —
