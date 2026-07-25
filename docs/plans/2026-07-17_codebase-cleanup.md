@@ -66,6 +66,23 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > order, they're independent):** `Generators/` **(b) grill** against that gap list (11 items — needs no
 > export), or `Core/` **(c)** the moment the ChatGPT export lands. Everything in the paragraph above about
 > `Core/` still holds unchanged.
+>
+> **▶ UPDATE 2026-07-25 (same day, later) — `Generators/` (b) grill DONE. All 11 gaps cleared.** Export still
+> not landed (developer re-checked), so `Core/` (c) remains blocked and untouched. The grill transcript is
+> `docs/extra/2026-07-25_generators-history-grill.md` — read it, not this summary, before writing (c). **The
+> `Generators/` branch is now ready to write:** only step **(c)** remains (the
+> `docs/human documentation/src/Generators/OvertoneGenerator/` mirror + a `_process.md` ordering section);
+> the transcript's closing "NEXT STEP" section is the transfer checklist. **Frame the `_module.md` as "the
+> additive generator — one oscillator type among several," with today's lane/type fusion described as
+> transitional** (grill Q6). **Already filed elsewhere, do not re-file:** three new **Known issues** (an
+> unconfirmed `noteOff()` double-silence bug; a §7 ADSR-vs-AHDSR + per-voice-vs-global drift in a LOCKED
+> chapter, to resolve *before* the imminent AHDSR work; and voicing possibly moving to `Core/`), two new
+> **Chapter 5** checkboxes (the dead `APVTS::Listener`, the public `registry`), and an **in-place correction**
+> to the Graphics 2.1(a) 64-harmonics claim. **Still owed, not actioned:** Chapter 4.3 needs its scope
+> widened beyond `Graphics/` plus a config-coverage check (`HarmonicEditor` has no config at all), and
+> Chapter 6.1(b)'s "lower `maxZoom`" fix should not be implemented as written — the developer has disowned
+> `harmonicTextScale` as the mechanism. **So the two branches now stand as:** `Generators/` → write (c);
+> `Core/` → still waiting on the export.
 
 Expanded from a two-chapter skeleton into six chapters, then Chapter 6 was fully grounded: the developer
 reported six concrete UI bugs, and root causes were traced for all of them (parallel codebase exploration,
@@ -2060,8 +2077,18 @@ alongside the CORDIC include. **Do not reconcile this by inference** — a grill
 conversion-layering problem above, not as generic infrastructure. `HorizontalViewport` and the harmonic-series
 editor arrive together (`58de49f`, 2025-11-09), and the editor had **no file of its own** — it lived inside
 `OvertoneComponent` until this repo split out `HarmonicEditor`. `ScopedTimer` (`d726e8c`) shows the
-recurrence work was measured, not guessed. The generator was scoped at **64 harmonics with 512 as the
-target**, chosen because Harmor uses 512 ("Image Line knows what they're doing").
+recurrence work was measured, not guessed. ~~The generator was scoped at **64 harmonics with 512 as the
+target**, chosen because Harmor uses 512 ("Image Line knows what they're doing").~~
+
+> **⚠ CORRECTED 2026-07-25** (Generators grill, Q9) — the struck-through claim above misread the video.
+> **64 harmonics was only ever implemented *for the video*** ("I never actually tested like this during the
+> actual development"): a presentation artifact, not a development scope, and never a step toward 512. The
+> real sequence: the generator ran at **256** throughout the old repo, on a **mistaken belief** that 256
+> would cover the audible range when played at a low octave. Researching the video was **the first time the
+> number had to be justified** — that is where the **Harmor** reference came from, and that is when the
+> developer realized he **needed to double it**. So Harmor is the reference found while checking an
+> undefended number, not the origin of the choice. **512 is now LOCKED**, on two stated grounds: it matches
+> another plugin's convention (user familiarity), and it covers most use cases.
 
 **Revised gap list after this pass** — still do **not** fill by inference:
 - **Why percentage-normalized layout was abandoned** for FlexBox + absolute pixels against 1300×700. The
@@ -2248,8 +2275,23 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
     threads in the Graphics 2.1(a) findings; findings + an explicit gap list recorded below, **no invented
     "why."** Run *out of the plan's folder order* (ahead of `Core/`'s write step) because `Core/` (c) is
     paused on the ChatGPT export and this work is fully independent of it.
-  - [ ] **(b) Grill the developer** to clear the gap list below — stream live into a `docs/extra/` working
-    doc, as with the Graphics and Core grills.
+  - [x] **(b) Grill the developer** to clear the gap list below — DONE 2026-07-25, streamed live into
+    `docs/extra/2026-07-25_generators-history-grill.md` (9 questions; **all 11 gaps cleared**, one of them —
+    `maxNotes` — resolved from `plugin-vision.md` §7 without spending a question). Headline results: the
+    `HarmonicEditor` extraction was a **layout** decision (`OvertoneComponent` positions *blocks*, blocks
+    position their own children — the origin of the `layoutRow()` contract) and the placement rule
+    *`Graphics/` = reusable, feature folder = feature-local* is **confirmed and asked to be written down**;
+    `harmonic_switches` were never-built per-harmonic mute toggles, **killed in-session** in favor of a
+    right-click menu path; parameter attachment has **no strategy** and is a **provisional
+    implementation-only** rule with a named revisit condition, while *never ship half-wired bindings* is
+    design-valued; the third array is **deferred**, with the **demo remapper effect** as what forces it;
+    the envelope is simply unbuilt and **voicing may later move to `Core/`**; `OvertoneComponent` **is the
+    swappable content** (lanes deferred to V1), though the developer leans *against* §5's lane-owns-the-
+    parameters wording; `HarmonicEditor`'s missing config is a **confirmed oversight** that stayed invisible
+    only because the console/live-editing system doesn't exist yet; and 256→512 happened because
+    **researching the video forced him to justify a number he'd never defended** — correcting a 2.1(a) claim
+    in place. Three items were routed out of the grill into the plan (Known issues ×3, Chapter 5 ×2) and two
+    of Claude's own hypotheses were recorded as rejected.
   - [ ] **(c) Write the docs** — create the `docs/human documentation/src/Generators/OvertoneGenerator/`
     mirror (a folder `_module.md` first, then `Units/`), each file with the full template incl. History,
     sourced from (a)+(b), inlined so nothing depends on `docs/extra/`. Add a `_process.md` "Ordering of work
@@ -2714,6 +2756,25 @@ chapter (not acted on): (1) `conventions.md` line ~142 uses `ButtonComponent` as
 - [ ] Clean up the two stale `ButtonComponent → LabelButtonComponent` references above (rewrite the
   `conventions.md` example; flag the `structure.md` / overview ones for the developer).
 
+**Confirmed scope added 2026-07-25** (from the Generators history grill, Q8 — the developer's own routing:
+"both fixes are small enough that we can put them as part of the general codebase cleanup chapter"). Both are
+residue of the 2026-06-25 `HarmonicEditor` extraction, which moved the sliders out of `OvertoneComponent` but
+left its parameter-listening scaffolding behind:
+
+- [ ] **Remove `OvertoneComponent`'s dead `AudioProcessorValueTreeState::Listener` inheritance.** Delete the
+  base class from the declaration (`OvertoneComponent.h:34-36`) and the empty `parameterChanged` override
+  (`.h:43`, `.cpp:38-40`). **Nothing registers it** — `addParameterListener` appears only in
+  `HarmonicEditor.cpp` (verified by grep across `src/`), so this is an empty interface implementation that
+  falsely advertises the component as parameter-reactive. Developer: *"clearly remove, leftover code from old
+  implementation."*
+- [ ] **Make `OvertoneComponent::registry` private** (`OvertoneComponent.h:45`, currently in the `public:`
+  section). Nothing outside the class reads it. Developer: **"if future access is needed that should be
+  provided through a get method, not by having the field public, mark as oversight."** So if a later consumer
+  (lane system, preset/randomization enumeration) needs it, add a `getRegistry()` accessor rather than
+  reverting to a public field.
+- [ ] **Verify** both: `python scripts/run_screenshot_tests.py --details` (no visual change expected) plus a
+  successful build — these are declaration-level changes with no behavioral surface.
+
 ### 5.1 — Section-folder convention (SEP8, confirmed 2026-07-18)
 
 Establishes the flat per-tab `src/` folder layout from the section-separability grilling (SEP1–SEP8, Chapter
@@ -3078,5 +3139,11 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 - **Preset serialization drifted from the 2025 human-readable-domain-value contract (from the Graphics history grill, Q7).** The 2025 design (old-repo issue doc) specified storing *human-readable domain values* in presets so a later parameter-range change wouldn't break existing presets. Current `PresetSerializer` instead saves the **raw normalized APVTS** ValueTree/XML (its "readable" flavor is git-diffable *test fixtures*, not human-readable domain values) — a deliberate pragmatic simplification made during null-testing work to use the standard JUCE import path. Consequence: presets today **would break on a parameter range change**, the exact failure the 2025 reasoning set out to prevent. Left open, not a bug to fix blindly: whether to switch back is "something the demo should answer," and a live pressure keeps it open — cross-plugin preset compatibility between the separable plugins (§17 SEP) may push toward a more portable (possibly human-readable) representation. **Core / plugin-vision territory (§12), flagged for that pass.**
 
 - **Cordic removal (from the Graphics history grill; Core/Util topic).** `src/Core/Util/Cordic.*` is **dead code** — referenced only by its own `CordicTests.cpp`, unused by the audio path (the recurrence relation superseded it; see the generator arc in 2.1(a)), and carrying a **known unfixed `Cordic::cos()` sign bug** that survives precisely because nothing consumes it. The developer intends to remove it for the demo release / open-source cut — deleting the last trace of the abandoned intermediate generator implementation. Do it in the `Core/` documentation/cleanup pass (Chapter 4/5), not here; capturing the *reason* Cordic existed (the ~10M-`std::sin`-calls/sec → CORDIC → Fourier/IFFT → recurrence-relation arc) into the `Core/Generate` History docs should happen *before* the code is deleted, since deletion removes the last in-repo evidence of that step.
+
+- **⚠ UNCONFIRMED BUG — `OvertoneEngine::noteOff()` can silence two voices at once (from the 2026-07-25 Generators history grill, Q5).** `noteOff()` (`OvertoneEngine.cpp:256-263`) loops **every** slot and clears `isActive` on **all** whose `midiNote` matches, while `allocateNote()` (`:175-187`) never checks whether that pitch is already sounding. So when one MIDI note occupies two slots — reachable when a second note-on for a pitch arrives before its note-off (fast repeats, overlapping or sustained MIDI) — a **single note-off silences both**. Today's instant cutoff (no release phase) keeps the exposure window narrow; **the incoming global AHDSR widens it a lot**, since a still-ringing released voice can then share a pitch with a freshly struck one. **Not confirmed by the developer** — raised by Claude from code reading; he noted he'd need to investigate what "multi-slot kill" means concretely. **Distinct from the already-fixed unbounded-voice-growth bug** (`e2cb1cb`, "`activeNotes` grew unboundedly via `push_back`… never shrunk on note-off"), which is what he initially recalled. Worth resolving **alongside** the AHDSR work rather than after it.
+
+- **⚠ `plugin-vision.md` §7 drift — ADSR vs AHDSR, per-voice vs global (from the 2026-07-25 Generators history grill, Q5).** §7 is marked **LOCKED** and states *"the per-voice VCA is the protected anchor **ADSR**… always-present amp envelope is **per-voice-scoped**."* The developer described the imminent work as a **"global AHDSR (5 stage instead of 4)."** Two mismatches: **(a)** stage count — ADSR (4) vs AHDSR (5); **(b)** scope wording — "per-voice" vs "global," which may be a benign wording difference (a plugin-wide envelope *module* instantiated per voice) or a real scope change, but the readings differ materially. **Resolve before the AHDSR is implemented**, since it is about to be built against a locked chapter that disagrees with the plan. Also note §7's related open item (voice count × unison) is untouched by this.
+
+- **Voicing may move to `Core/` as a separated system (from the 2026-07-25 Generators history grill, Q5).** Developer-volunteered forward note: "the voicing system might be one of the parts of the plugin that later needs to be part of the core files, as a separated system, rather than having each oscillator doing voice handling itself." Today `OvertoneEngine` owns its own fixed pool, allocation, and oldest-note stealing. A future extraction would fit `Core/`'s own stated identity (Core grill Q1: a bag of independent general systems any plugin could use) and would touch `plugin-vision.md` §7. Not scheduled — recorded so the eventual `Core/_module.md` and the Overtone docs both carry it as an open direction rather than presenting today's per-engine ownership as settled.
 
 - **Reflect the evolved working cycle in `CLAUDE.md` (not yet done — capture provided here).** Recent workflow has shifted toward **more automated design**: plans implemented by the agent after adequate discussion + grilling beforehand; **grilling top-level design downward** to establish a shared plugin vision that implementation plans are based on; and a future **detailed roadmap with dates & estimates**, tracked automatically by the AI system. The intended cycle: **1.** find a plan to implement based on the roadmap; **2.** gather project knowledge; **3.** discuss with the programmer; **4.** grill until a final, checkpoint-based plan is established; **5.** execute; **6.** review the plan once finished; **7.** fix directly-fixable bugs/issues, and turn deferred items into the next plan or record them in a longer-term document; **8.** update documentation — code docs, human-readable docs & overviews, conventions, plugin-vision, lessons, glossary, and the future roadmap (progress tracked in a single, human-readable file). The workflow will keep evolving — user testing, GitHub issues, and other things open-sourcing enables.
