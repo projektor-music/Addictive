@@ -43,9 +43,22 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >   specifically in any future pass.
 > - **Verification that scaled:** all **51 commit hashes** cited in the tree resolve against the two repos
 >   and all hash/date pairs match except the FFT/IFFT pair (actually 2026-01, not December).
+> - **⚠ That last one grew into the pass's biggest finding.** Challenged by the developer, cross-checked
+>   against the **ChatGPT export**, and the result overturned the generator's whole narrative order: it is
+>   `std::sin` → CORDIC → **recurrence relation** → **Fourier/IFFT (abandoned, January 2026)**, not
+>   `… → Fourier/IFFT → recurrence`. The docs had reconciled git against recollection by **inventing an
+>   unsourced mechanism** ("data loss") which then hardened into fact in two docs. Three docs corrected.
+>   Data loss remains true of the old repo's broken *ending*, never of the *ordering*. His end-of-December
+>   memory was accurate — it belongs to the CORDIC + recurrence burst, not the FFT half.
 > - **Leftover-marker grep is clean** — no `[ENRICH…]`, no `**Unknown**`. Both parked gaps really are closed.
 > - **Link tree re-verified after the edits: 1603 targets, 0 problems** (the only two hits are `_process.md`
 >   prose *describing* the `](target)` syntax in inline code, not links).
+>
+> ### ✅ Cordic removal is now actually scheduled (2026-07-26)
+> It had **no checkbox anywhere** — only a Known-issues note saying "do it in Chapter 4/5," which no chapter
+> ever picked up. Now filed in **Chapter 5** alongside the other dead-code deletions. Its precondition
+> (capture the reasoning first) is satisfied by `Cordic.md`. **Open: the timing** — the grill said "for the
+> demo / open-source cut," but the red-test finding below is an argument for now.
 >
 > ### ⚠ The one thing that needs a decision from the developer
 > **`CordicTests` is almost certainly RED and has been all along** — filed in full at the end of this plan.
@@ -2812,10 +2825,13 @@ writing on information that hasn't arrived.
       credited `ParameterRegistry` with "the parameter ID/range/default definitions," which
       `ParameterConfigs.md` and the code both put in `ParameterConfigs.h`. Its Reference list was also
       missing `ParameterConfigs.md` and `Cordic.md` entirely; both added.
-    - **Contradicted by git (1).** "All four generator implementations were written **in December**"
-      (in `OvertoneEngine.md` *and* `Cordic.md`) — `daf07d8` is **2026-01-09** and `f3a3369` is
-      **2026-01-21**. Corrected to "December 2025 – January 2026" in both, keeping the developer's own
-      "December" framing but marking it as describing the *search*, not the calendar.
+    - **Contradicted by git (1) — and this one grew into the pass's largest finding on follow-up.** "All
+      four generator implementations were written **in December**" (in `OvertoneEngine.md` *and*
+      `Cordic.md`) — `daf07d8` is **2026-01-09** and `f3a3369` is **2026-01-21**. First corrected to
+      "December 2025 – January 2026". **Then the developer challenged it** (he recalled working at his
+      parents' at end of December) and asked for a cross-check against the ChatGPT export — **which
+      confirmed the correction and, unexpectedly, overturned the whole narrative order.** See the
+      follow-up entry below.
     - **Stale — flagging a drift that was since resolved (3).** `OvertoneEngine.md`, `Generators/_module.md`
       and `Tests/_module.md` all still warned that `plugin-vision.md` §7 "says four-stage ADSR, per-voice —
       needs reconciling." That was settled 2026-07-25 and §6.1/§7 now reads AHDSR-five-stage with the
@@ -2830,6 +2846,32 @@ writing on information that hasn't arrived.
       each other, 2025-11-01" reads as *PluginProcessor + OvertoneEngine*, which is false —
       `PluginProcessor.h` carries **no** `Created:` stamp (untouched JUCE template) and predates the engine
       by a week. Clarified to the engine's own `.h`/`.cpp` pair.
+  - **⚠ FOLLOW-UP 2026-07-26 — the generator's four-implementation order was WRONG, and the docs had
+    invented the mechanism that hid it.** Prompted by the developer challenging the December/January
+    correction above, the **ChatGPT export was cross-checked against git** — the first time either had been
+    tested against a primary source rather than against recollection.
+    - **Three sources now agree, and none of them is memory.** Git author dates equal commit dates (no
+      rebase distortion). CORDIC: threads **2025-12-03** and **12-18→20**, commits `8c99041` 12-21 /
+      `5c1d917` 12-27. Recurrence relation: thread **2025-12-25 → 12-31**, commit `d726e8c` 12-29.
+      Fourier/IFFT: threads **"FFT IFFT Issue" 2026-01-13**, **"FFT Points Explanation" 01-20**, **"IFFT
+      Phase Continuity Fix" 01-21**, commits `daf07d8` 01-09 / `f3a3369` 01-21. **There is no FFT/IFFT
+      conversation anywhere in December.**
+    - **The order is therefore `std::sin` → CORDIC → recurrence relation → Fourier/IFFT (abandoned)** — not
+      the `…→ Fourier/IFFT → recurrence` the docs carried. **Developer ruled in favour of the evidence over
+      his own recollection, 2026-07-26.** Corrected in `OvertoneEngine.md`, `Cordic.md`, and
+      `Generators/_module.md`, each carrying a visible ⚠ note so a future reader knows the order changed.
+    - **The failure mode is the point.** Git and the recollection disagreed, and instead of being marked
+      unresolved, the gap was closed by **inferring a mechanism** — "data loss, not a design reversal" —
+      which was plausible, was never sourced, and hardened into stated fact across two docs. This is exactly
+      what `CLAUDE.md` forbids: *never invent a plausible-sounding rationale to fill a "why"*. **Data loss is
+      still true of the old repo's broken *ending*** (HEAD on the FFT branch, conflict markers, recurrence
+      recovered from chats and reimplemented) — it was never true of the *ordering*.
+    - **The developer's memory was not wrong either**, which is why it survived review: end-of-December work
+      at his parents' is real and well-evidenced — it is the CORDIC + recurrence burst of 12-18→12-31,
+      including the 12-25 abandonment of the per-sample model. The **FFT half** had drifted onto those dates.
+    - **Also corrected while in there:** `OvertoneEngine.md` called 2025-12-25 "the moment this search
+      actually started." CORDIC was under discussion from 12-03 and committed 12-21 — four days *earlier*.
+      12-25 is the **pivot** (per-sample model ruled out), not the opening.
   - **⚠ One finding escalated to Known issues rather than fixed here: `CordicTests` should be failing
     today.** Two docs claimed the suite "does not catch" the `Cordic::cos()` sign bug. It does — it sweeps
     all four quadrants. What is actually true is that **nothing runs it**, because unit tests are the one
@@ -3301,6 +3343,39 @@ left its parameter-listening scaffolding behind:
   instead. Either use the member or delete it. Note the literal is also a Chapter 4.3 extraction candidate,
   so sequence this after that decision rather than fixing it twice.
 
+**Cordic removal — added 2026-07-26.** This was carried as a Known-issues entry only (routed there from the
+Graphics history grill, "do it in the `Core/` documentation/cleanup pass, Chapter 4/5"), but **no chapter
+ever grew a checkbox for it**, so it would have fallen off the end of the plan. Filed here rather than in
+Chapter 4 because it is dead-code deletion, exactly like the three items above — not constants
+centralization. **Its stated precondition is now satisfied:** the grill required the *reason* Cordic existed
+to be captured before the code is deleted, since deletion removes the last in-repo evidence of that step —
+and `docs/human-documentation/src/Core/Util/Cordic.md` now holds the full arc, the ADC21 source, the
+`400% → 300%` figure, and the quadrant-sign bug. **Nothing blocks the deletion.**
+
+- [ ] **Decide the timing first — this is the developer's call, and the checkbox below is written for
+  "now."** The grill recorded the intent as removing it *"for the demo release / open-source cut."* Doing it
+  now is defensible for a different reason that only appeared later: `CordicTests` is a **red test** (see
+  Known issues), so `Cordic` is not inert dead code, it is dead code that breaks the unit suite. Deleting it
+  now is also the cheapest of the three fixes for that. If the answer is "wait for the demo cut," leave this
+  section unchecked and say so here.
+- [ ] **Delete `src/Core/Util/Cordic.h` / `Cordic.cpp` and `src/Tests/UnitTests/CordicTests.cpp`.** The test
+  is the file's only consumer anywhere in `src/` (verified by grep 2026-07-26), so the three files leave
+  together and nothing else needs an include change. No CMake edit is required — source discovery is
+  `file(GLOB_RECURSE ...)`.
+- [ ] **Delete the mirrored doc? No — keep `Cordic.md`, and update it.** It exists *specifically* to outlive
+  the code (its own opening line: "Read this file as history, not as architecture"). Rewrite its `## Source
+  files` chapter to record that the source is gone and name the commit that removed it, and change the Role
+  line from "dead code … scheduled for removal" to removed-at-`<hash>`. **Deleting the doc would destroy the
+  only remaining record of the abandoned intermediate implementation** — the exact outcome the precondition
+  above was written to prevent.
+- [ ] **Update the docs that point at it**: `docs/human-documentation/src/Core/_module.md`'s Reference and
+  Source-files lists, `src/Tests/_module.md`'s unit-test catalogue (drops from 10 files to 9, and its
+  provenance table's "Initial coverage" row from 6 to 5), and `docs/structure.md`. Re-run the three-assertion
+  link check afterwards — removing files is the case most likely to leave dangling `src/` targets.
+- [ ] **Verify**: `Addictive_Tests.exe unittest` now passes (it should go green the moment the red suite
+  leaves), plus a successful build. Note this is the one verification step with **no wrapper script** — see
+  the `run_unit_tests.py` gap in Known issues.
+
 ### 5.1 — Section-folder convention (SEP8, confirmed 2026-07-18)
 
 Establishes the flat per-tab `src/` folder layout from the section-separability grilling (SEP1–SEP8, Chapter
@@ -3681,6 +3756,12 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 - **Testing gap — repeated open/close of the same "thing" is untested (from the 2026-07-23 Graphics history grill, Q13).** Repeatedly opening and closing the *same* UI thing — where "thing" ranges from a component *type* down to something as granular as "the 3rd `OvertoneGenerator` in a row with no other generators in between" — has no test coverage today. The developer worries some earlier-implemented functionality "is not up to par," which is part of why the retroactive design/documentation pass is valuable. Feed this into a future test case (screenshot and/or unit) once the testing system can drive repeated construct/destruct cycles. Related concrete symptom already in the record: `PanelComponent`'s `updateChildVisibility` one-way-hide bug (fixed 2026-07-10) was exactly a repeated-state-transition defect.
 
 - **Preset serialization drifted from the 2025 human-readable-domain-value contract (from the Graphics history grill, Q7).** The 2025 design (old-repo issue doc) specified storing *human-readable domain values* in presets so a later parameter-range change wouldn't break existing presets. Current `PresetSerializer` instead saves the **raw normalized APVTS** ValueTree/XML (its "readable" flavor is git-diffable *test fixtures*, not human-readable domain values) — a deliberate pragmatic simplification made during null-testing work to use the standard JUCE import path. Consequence: presets today **would break on a parameter range change**, the exact failure the 2025 reasoning set out to prevent. Left open, not a bug to fix blindly: whether to switch back is "something the demo should answer," and a live pressure keeps it open — cross-plugin preset compatibility between the separable plugins (§17 SEP) may push toward a more portable (possibly human-readable) representation. **Core / plugin-vision territory (§12), flagged for that pass.**
+
+- **✅ SCHEDULED 2026-07-26 — Cordic removal now has real checkboxes in Chapter 5** (it had none anywhere;
+  this entry said "do it in Chapter 4/5" and no chapter ever picked it up). Its precondition — capture the
+  reasoning before deleting the code — **is satisfied** by `docs/human-documentation/src/Core/Util/Cordic.md`.
+  The open part is *timing* (now, versus the demo/open-source cut as originally intended), which Chapter 5's
+  first checkbox puts to the developer. *(Original entry kept below for its reasoning.)*
 
 - **Cordic removal (from the Graphics history grill; Core/Util topic).** `src/Core/Util/Cordic.*` is **dead code** — referenced only by its own `CordicTests.cpp`, unused by the audio path (the recurrence relation superseded it; see the generator arc in 2.1(a)), and carrying a **known unfixed `Cordic::cos()` sign bug** that survives precisely because nothing consumes it. The developer intends to remove it for the demo release / open-source cut — deleting the last trace of the abandoned intermediate generator implementation. Do it in the `Core/` documentation/cleanup pass (Chapter 4/5), not here; capturing the *reason* Cordic existed (the ~10M-`std::sin`-calls/sec → CORDIC → Fourier/IFFT → recurrence-relation arc) into the `Core/Generate` History docs should happen *before* the code is deleted, since deletion removes the last in-repo evidence of that step.
 

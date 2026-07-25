@@ -39,15 +39,30 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 ### The four implementations
 
-In order of *intent*, as the developer narrates it:
+**⚠ This order was corrected 2026-07-26 and now differs from earlier versions of this doc.** It was
+previously written as `std::sin` → CORDIC → **Fourier/IFFT** → recurrence, described as the developer's
+order of *intent*, with git's disagreement explained away as data loss. **That explanation was an
+inference, and it was wrong.** The ChatGPT export dates every step independently (see below), and it
+agrees with git exactly: **Fourier/IFFT came last, after the recurrence relation was already working.**
+The developer confirmed the correction rather than the recollection.
 
 1. **`std::sin` per harmonic per sample** — rejected on cost: roughly **10 million calls per second** for one 100 Hz note.
-2. **CORDIC** — worked and was faster, but only took CPU from about **400% to 300%**. See [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md).
-3. **Fourier/IFFT** — rejected on two grounds: the mathematics was beyond what he was willing to build the core generator on without being able to reason about it, and **windowing** — the optimal block size depends on the frequency being generated, with no clean way to carry a partial window across a `processBlock()` boundary.
-4. **The recurrence relation** — the winner, and what is still here.
+2. **CORDIC** — worked and was faster, but only took CPU from about **400% to 300%**. See [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md). *(2025-12: threads 12-03 and 12-18→20; commits `8c99041` 12-21, `5c1d917` 12-27.)*
+3. **The recurrence relation** — the winner, and what is still here. *(2025-12-25 → 12-31; commit `d726e8c` 12-29.)*
+4. **Fourier/IFFT** — tried **after** the recurrence relation and abandoned, rejected on two grounds: the mathematics was beyond what he was willing to build the core generator on without being able to reason about it, and **windowing** — the optimal block size depends on the frequency being generated, with no clean way to carry a partial window across a `processBlock()` boundary. *(2026-01: threads "FFT IFFT Issue" 01-13, "FFT Points Explanation" 01-20, "IFFT Phase Continuity Fix" 01-21; commits `daf07d8` 01-09, `f3a3369` 01-21.)*
 
-**The moment this search actually started is dated: 2025-12-25** — recovered from the ChatGPT export
-2026-07-25, and recorded nowhere else. Step 1 above was not abandoned on a quick estimate; he had
+**So the shape of the search is not "four candidates, then a winner."** It is: a viability crisis (below),
+two attempts at *removing per-sample cost* that landed on the recurrence relation, and then — with a
+working implementation already in hand — a **late excursion into a fundamentally different synthesis
+method**, which is what the Fourier/IFFT work was. That excursion failing is why the recurrence relation
+is not merely the last thing tried but the thing that survived being competed against.
+
+**The pivot has a date: 2025-12-25** — recovered from the ChatGPT export 2026-07-25, and recorded nowhere
+else. *(Corrected 2026-07-26: this was previously called the moment "this search actually started," which
+the export contradicts — CORDIC was being discussed from **2025-12-03** and was committed **2025-12-21**,
+four days before. 12-25 is when the per-sample **computational model itself** was ruled out, i.e. the
+pivot that produced the recurrence relation, not the opening of the search.)* Step 1 above was not
+abandoned on a quick estimate; he had
 **already spent two days optimizing it** — stripping trig, moving to recursive oscillators, adding
 normalization and block processing — before establishing that the *computational model itself*, not his
 implementation of it, could not carry Harmor-like harmonic counts with polyphony in real time on a
@@ -58,8 +73,10 @@ consumer CPU. In his own words at the time:
 > earlier on and you suggested optimizations, not a redesign."
 
 **This reframes the whole list above.** It is not a survey of four options weighed in advance — it is the
-recovery from having optimized inside a model that was never viable, which is why steps 2–4 are all about
-*removing per-sample cost* rather than exploring synthesis techniques. It also explains why
+recovery from having optimized inside a model that was never viable, which is why steps 2–3 are both about
+*removing per-sample cost* rather than exploring synthesis techniques. (Step 4, the January Fourier/IFFT
+excursion, is the one that *does* leave the per-sample model — and it comes after the crisis was already
+solved, not during it.) It also explains why
 `computeActiveHarmonicCount()`'s frequency-dependent limiting exists at all: the CPU boundary found here
 is the thing it defends against.
 
@@ -68,7 +85,11 @@ followed: settle **architecture and feasibility before implementing**, precisely
 two days of optimization before revealing it was never going to work. That principle is why this project
 grills a design before building it.
 
-**Git's commit order contradicts that narrative, and the contradiction is resolved.** The old repo shows CORDIC (`8c99041`, 2025-12-21 / `5c1d917`, 2025-12-27) → recursive sine (`d726e8c`, 2025-12-29) → FFT (`daf07d8`, **2026-01-09**) → IFFT (`f3a3369`, **2026-01-21**), with `renderBlockIFFT()` still present at its `HEAD` and the recurrence fields deleted from `ActiveNote`. This is **data loss, not a design reversal**: all four were written on a laptop across **December 2025 – January 2026** (the developer's own telling says "December"; git puts the FFT/IFFT half in January, so read "December" as *the search*, not the calendar); moving between machines lost the recurrence implementation and left the FFT version incomplete, so the surviving commits end on the abandoned branch. That repo's final state is literally broken — unresolved conflict markers in the header and the `.cpp` deleted by the last merge. The recurrence code was recovered from old ChatGPT chats and reimplemented cleanly once this repository began. **Git recorded the wreckage; the video narrates the intent.**
+**Git's commit order was never wrong — an earlier version of this doc explained it away.** The old repo shows CORDIC (`8c99041`, 2025-12-21 / `5c1d917`, 2025-12-27) → recurrence relation (`d726e8c`, 2025-12-29) → FFT (`daf07d8`, **2026-01-09**) → IFFT (`f3a3369`, **2026-01-21**), with `renderBlockIFFT()` still present at its `HEAD` and the recurrence fields deleted from `ActiveNote`. This doc used to call that ordering **"data loss, not a design reversal"** and assert all four were written in December. **Three independent sources now say otherwise** and agree with each other: git author dates (identical to commit dates — no rebase distortion), the ChatGPT thread timestamps, and the developer's own ruling on 2026-07-26. **The FFT/IFFT work genuinely came last, in January 2026.**
+
+**What data loss *does* explain is the old repo's broken final state** — that part survives. Its `HEAD` sits on the abandoned FFT branch with the recurrence fields stripped from `ActiveNote`, unresolved conflict markers in the header, and the `.cpp` deleted by the last merge. Work moved between a laptop and a desktop; the recurrence implementation did not survive the move intact and had to be **recovered from the ChatGPT threads and reimplemented cleanly** once this repository began. So: git recorded the wreckage of the *ending*, not a scrambled *order*.
+
+> **Worth keeping as a general lesson.** The conflict here was between git and a recollection, and it was resolved by *inventing a mechanism* (data loss) that plausibly explained the discrepancy — which then hardened into documented fact across two docs. The primary source, when finally consulted, backed git. **A reconciliation that no source states is a hypothesis; label it as one.** _(The developer's end-of-December memory was itself accurate — it attaches to the CORDIC + recurrence burst of 12-18→12-31, which the export confirms in detail. It was the *FFT half* that had drifted onto those dates.)_
 
 **The recurrence work was measured, not guessed.** `ScopedTimer` was added in the *same commit* as the recurrence relation (`d726e8c`), alongside inline high-resolution-tick instrumentation bracketing `readSample()` and a per-block `"render time"` log line — i.e. it existed specifically to benchmark this against the CORDIC baseline. It did not survive the migration to this repo.
 
