@@ -67,8 +67,15 @@ keep that pointer in mind if this file is ever renamed or restructured.
   sibling of `src/`, not under it. `_module.md` plus per-file docs for `new_file.py`, `check_warnings.py`
   and `build_debug_tests.py`; the other seven scripts are catalogued in the module doc. Applied the same
   reasoning-density rule as `src/Tests/` — two scripts are 76% of the folder.
-- Next candidate: the **root plugin files** (`PluginEditor`, `PluginEntry`, `PluginProcessor`), which mirror
-  to `.../src/` directly since they have no subfolder. After that, Chapter 2's late passes.
+- **Root plugin files — WRITTEN 2026-07-25.** `PluginProcessor.md`, `PluginEditor.md`, `PluginEntry.md`,
+  placed **directly at `docs/human documentation/src/`** (no subfolder, mirroring their source location).
+  **No `src/_module.md` was created** — with four well-documented subfolders and three root files, it would
+  be a table of contents; the root-level architecture (the conductor/engine split, Editor-talks-only-to-APVTS)
+  lives in `PluginProcessor.md`, which is the class it describes.
+- **✅ Every folder is now covered: `src/Graphics/`, `src/Core/`, `src/Generators/`, `src/Tests/`,
+  `scripts/`, and the root plugin files.** What remains for the documentation system is not new folders but
+  the plan's own late passes — a correction pass, the ChatGPT-export triage grill, and the two-part link
+  pass (see `docs/plans/2026-07-17_codebase-cleanup.md` §2.2).
 - **Link-check note:** the tree-wide check reports 4 "broken" targets that are **expected and correct** —
   all four are illustrative placeholders inside this file's own template (`../path.md`, `target`, and the
   `HeaderComponent.h` example, which is written for a doc six levels deep and so cannot resolve from this

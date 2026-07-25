@@ -26,6 +26,61 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
+> # ▶▶ START HERE — 2026-07-25 (end of session). Read this block, then stop reading Status.
+>
+> **CHAPTER 2 IS COMPLETE EXCEPT §2.2.** Every folder now has human documentation:
+> `src/Graphics/` · `src/Core/` · `src/Generators/` · `src/Tests/` · `scripts/` · the root plugin files.
+> **66 docs, 696 link targets, 0 broken** (outside `_process.md`'s own 4 illustrative placeholders — that
+> count is the expected clean result, not a failure).
+>
+> ### What is left in Chapter 2 — §2.2's three late passes, in this order
+> 1. **(c) Link pass — needs the developer.** The tree-wide filesystem check reports **0 broken**, and the
+>    developer has **confirmed broken links remain**, including in docs written 2026-07-25. So the failure is
+>    something a path-existence test cannot see. **He will supply concrete examples; do not guess and mass-edit
+>    before then.** Leading untested hypothesis: the doc root contains a **space** (`human documentation`),
+>    which breaks unencoded relative links in many renderers while resolving fine on disk. See §2.2(c1).
+> 2. **(a) Correction pass** over everything Chapter 2 wrote, explicitly including cross-folder
+>    contradictions — the class of error per-folder writing cannot catch. *(One was already caught and fixed
+>    this session: `src/Tests/_module.md` described the agent-integration layer as built. It is not.)*
+> 3. **(b) ChatGPT-export triage grill** — **only when the export lands.** It had still not arrived as of
+>    2026-07-25. Treat it as a source to **interrogate**, not to transfer wholesale; it closes the two
+>    `[ENRICH FROM CHATGPT EXPORT]` gaps in `Core/_module.md` and `Core/Managers/_module.md`.
+>
+> ### Owed to other chapters — already written into them, listed here so they are not lost
+> - **Chapter 3** — a grep-able sweep for **comments naming deleted symbols**. `GlobalScaleManager.h` (×4)
+>   and `PluginEditor.cpp` still describe `effectiveScaleStep()`/`selectScaleStep()`, deleted at `62b413a`.
+> - **Chapter 4.3** — scope now widened past `src/Graphics/`, plus a **config-coverage-per-component** check.
+>   `HarmonicEditor` has **no config at all** and therefore **no screenshot coverage** either; missing configs
+>   currently have *no symptom* because the console/live-editing system doesn't exist.
+> - **Chapter 5** — four confirmed cleanups: `OvertoneComponent`'s dead `APVTS::Listener` and public
+>   `registry`; `PluginEditor`'s orphaned `settingsPanel` (**ask first** — abandoned or groundwork?); and the
+>   decorative `headerHeight`.
+> - **Chapter 6.1(b)** — **do not implement as written.** "Lower `maxZoom` to ~32" would trade zoom range to
+>   preserve `harmonicTextScale`, which the developer has disowned; a better text-sizing system is wanted.
+>
+> ### Blocking decisions waiting on the developer
+> - **⚠ `plugin-vision.md` §7 is marked LOCKED but disagrees with the imminent work.** It says four-stage
+>   **ADSR**, **per-voice**; the developer described a **global AHDSR, five-stage**. **Settle before the
+>   AHDSR is built** — it is also the named candidate for the first TDD-style test set, which would force
+>   the ambiguity out before implementation rather than after.
+> - **`OvertoneComponent`'s orphaned `settingsPanel`** (above) and the **`src/Tests/` catalogue's
+>   classification** of existing tests are both awaiting a yes/no.
+>
+> ### Two conventions settled this session, not yet graduated into `conventions.md`
+> Both are in `docs/extra/2026-07-25_tests-handling-grill.md`'s graduation list, along with the Generators
+> grill's list in `docs/extra/2026-07-25_generators-history-grill.md`:
+> - **Design-derived tests lead; bug-derived tests complement.** TDD is **opt-in, gated on "can the design be
+>   specified in advance?"** — not a global default. Screenshot tests stay regression-shaped *by nature*.
+> - **Parameters are manually attached** — but explicitly as a **provisional, implementation-only** rule with
+>   **no design value** and a named revisit condition. Distinct from the design-valued **"never ship
+>   half-wired bindings."** Preserve that distinction; flattening it would misrepresent it as settled
+>   architecture.
+>
+> Everything below this block is accreted session history, kept for the record. **You do not need to read it.**
+
+<details>
+<summary>Earlier status entries (2026-07-17 → 2026-07-25) — historical record</summary>
+
 > **▶ START HERE (2026-07-24).** **Chapter 1 is COMPLETE.** **Chapter 2 — Human Documentation is UNDERWAY.**
 > **The ENTIRE `src/Graphics/` history is DONE** (all component/base/Configs/Units/`_module` docs; 313 links, 0
 > broken). **`Core/` is now UNDERWAY, reconstruct→grill→write like Graphics:** **(a) mechanical reconstruction
@@ -436,6 +491,8 @@ waiting), `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonabl
 `https://github.com/projektor-music/Addictive.git`; the video transcript + script are committed in
 `docs/extra/`.
 -->
+
+</details>
 
 ---
 
@@ -2642,10 +2699,11 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   therefore new link targets, and §2.2(c2) — the sweep for backticked terms that *should* link somewhere —
   is explicitly meant to run once every doc that could be a target already exists. Running §2.2 first would
   mean sweeping twice. Same logic that puts §2.2 at the end of the chapter in the first place.
-- [ ] Document the root plugin files (`PluginEditor.h/.cpp`, `PluginEntry.cpp`, `PluginProcessor.h/.cpp`) —
-  decide their mirrored path under the existing "mirror the repo root, including the `src/` segment"
-  rule (likely `docs/human documentation/src/PluginEditor.md` etc., directly at that mirror root since
-  they have no subfolder).
+- [x] Document the root plugin files — **DONE 2026-07-25.** `PluginProcessor.md`, `PluginEditor.md`,
+  `PluginEntry.md`, placed directly at `docs/human documentation/src/` as anticipated. **No `src/_module.md`**
+  — with four documented subfolders plus three root files it would be a table of contents; the root-level
+  architecture lives in `PluginProcessor.md`. Link check: **66 docs, 696 targets, 0 broken** outside
+  `_process.md`'s placeholders. Two code findings filed below.
 - [ ] Update `_process.md`'s "Root & mirroring" status line and "Ordering of work" section as each folder
   above is completed, the same way it already tracks `src/Graphics/`'s completion.
 - [ ] Commit per completed subsystem/folder (matches how `src/Graphics/` was originally built up
@@ -2731,6 +2789,25 @@ provenance (e.g. "(see `docs/plans/...` for the full discussion)"), never as the
 comment's meaning. These 7 hits are themselves single-line `//` comments, not Doxygen blocks — the
 concrete case that prompted the developer to want single-line comment conventions grilled too, not just
 block coverage.
+
+> **⚠ A third comment problem, found 2026-07-25 while writing the root plugin-file docs — and it is worse
+> than the two above, because these comments are actively *wrong* rather than merely thin or
+> pointer-shaped.** Comments still describe `BaseComponent::effectiveScaleStep()` and
+> `BaseComponent::selectScaleStep()` as live mechanisms. **Both were deleted at `62b413a`** when the local
+> starvation-scaling system was removed in favour of the single global step. Known occurrences:
+> - **`src/Core/Managers/GlobalScaleManager.h` — 4 references** (lines ~22, 25, 27, 41). Its whole header
+>   comment still explains the local/global *composition* ("whichever is smaller wins") that no longer
+>   exists. This is the most misleading instance in the codebase: a class's own documentation describing a
+>   collaboration that was deliberately removed.
+> - **`src/PluginEditor.cpp` (~line 140)** — attributes the `resized()` ordering requirement to
+>   `effectiveScaleStep()`. The *requirement is still real* (`layoutRow()` reads `getScale()`), only the
+>   named function is gone, so this one needs rewording rather than deleting.
+>
+> **Add a sweep for comments naming deleted symbols** to this chapter's mechanical work — it is grep-able
+> (`grep -rn "effectiveScaleStep\|selectScaleStep" src/`) and needs no grilling, unlike the convention work
+> below. Worth generalizing into the convention itself: a refactor that deletes a function must also grep
+> for comments that name it, since nothing else surfaces them. *(The mirrored docs are already correct —
+> `GlobalScaleManager.md` documents the removal as history rather than repeating the stale claim.)*
 
 **Needs a grilling session before any of the standard-setting/coverage work starts** (flagged by the
 developer 2026-07-17, same reasoning as Chapter 4.4 — and, on a second pass, explicitly widened: "rigid
@@ -2982,6 +3059,17 @@ left its parameter-listening scaffolding behind:
   reverting to a public field.
 - [ ] **Verify** both: `python scripts/run_screenshot_tests.py --details` (no visual change expected) plus a
   successful build — these are declaration-level changes with no behavioral surface.
+
+**Further confirmed scope added 2026-07-25** (found while writing the root plugin-file docs):
+
+- [ ] **Resolve `PluginEditor`'s dead `settingsPanel`.** It is declared (`PluginEditor.h:52`) and
+  constructed with `ConfigKeys::TabPanel` (`PluginEditor.cpp:43`), then **never added to a parent and never
+  laid out** — an allocated, orphaned `PanelComponent`. **Ask the developer first**: either the settings tab
+  was started and abandoned (delete it) or it is deliberate groundwork (leave it, and say so in a comment).
+  Nothing in the code or history records which.
+- [ ] **`headerHeight = 28` (`PluginEditor.h:40`) is decorative** — `resized()` uses the literal `28` twice
+  instead. Either use the member or delete it. Note the literal is also a Chapter 4.3 extraction candidate,
+  so sequence this after that decision rather than fixing it twice.
 
 ### 5.1 — Section-folder convention (SEP8, confirmed 2026-07-18)
 

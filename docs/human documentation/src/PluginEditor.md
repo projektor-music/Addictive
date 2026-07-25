@@ -1,0 +1,126 @@
+# PluginEditor
+
+## Related docs
+- **Source**: [`src/PluginEditor.h`](../../../src/PluginEditor.h) / [`.cpp`](../../../src/PluginEditor.cpp).
+- Its processor: [`PluginProcessor.md`](PluginProcessor.md).
+- Singletons it bootstraps: [`Core/Managers/ColorManager.md`](Core/Managers/ColorManager.md), [`Core/Managers/FontManager.md`](Core/Managers/FontManager.md), [`Core/Managers/UserSettingsManager.md`](Core/Managers/UserSettingsManager.md), [`Core/Managers/GlobalScaleManager.md`](Core/Managers/GlobalScaleManager.md).
+- What it lays out: [`Graphics/_module.md`](Graphics/_module.md), [`Graphics/Configs/ConfigFactory.md`](Graphics/Configs/ConfigFactory.md), [`Generators/OvertoneGenerator/OvertoneComponent.md`](Generators/OvertoneGenerator/OvertoneComponent.md).
+- [`docs/plugin-vision.md`](../../plugin-vision.md) §4 "Interface Layout" (LOCKED) — the design this file is an early sketch of.
+
+## Role
+The plugin window: bootstraps the global managers, owns the tab panels and top bar, and is the single place the editor-wide scale and the persisted window size are updated.
+
+## Design reasoning
+
+**It is the application's composition root.** Four singletons are touched here and essentially nowhere else:
+[`FontManager`](Core/Managers/FontManager.md) and [`ColorManager`](Core/Managers/ColorManager.md) are woken
+in the constructor, the **default skin is loaded from embedded binary data** (so it works in every build
+configuration and after deployment, with no installed file to find), and
+[`UserSettingsManager`](Core/Managers/UserSettingsManager.md) loads the user's preferences. Everything below
+this class assumes those are already populated.
+
+**It holds no config members of its own** — and the header says why: every panel references a config owned
+by the `ConfigFactory` singleton, which outlives the editor. This is the payoff of the key-based config
+system; an earlier design had the editor owning config objects and passing them down.
+
+**`GlobalScaleManager` is updated first in `resized()`, before any child layout**, and this ordering is a
+hard requirement rather than a tidiness preference: the cascade of child `resized()` calls that follows
+reads `getScale()` to decide what to render at, so a stale value would be used for a whole pass. It is
+temporal coupling the type system cannot express, which is why it carries a comment.
+
+**The restored window size is clamped explicitly**, because a programmatic `setSize()` **bypasses the resize
+constrainer** — `setResizeLimits()` only governs user drags. So a hand-edited or corrupted `settings.json`,
+or a size saved on a larger monitor, would otherwise open the editor outside its own limits. The clamp is
+`jlimit` against `Constants::min/maxWidth/Height`.
+
+**Settings are saved on every `resized()` call, including continuously during a live drag** — a deliberate
+trade, documented in place. JUCE has no clean "resize gesture ended" callback; `settings.json` is tiny, and
+never losing the latest size to a crash or host-kill mid-drag was judged worth the repeated small writes.
+Flagged in-code as revisitable with a debounce if it ever costs anything.
+
+**Tabs are visibility toggles, not a tab component.** Four `ButtonTextComponent`s each set one panel visible
+and the other three hidden. There is no `TabList`/`Tab` widget — the 2025 component taxonomy planned one and
+it was never built, because plain visibility switching covers what the interface actually needs today.
+
+**`getSettingsFile()` is `static` and shared by both users** — the constructor's `load()` and `resized()`'s
+`save()` — so the two cannot disagree about where preferences live. It resolves to
+`<userApplicationDataDirectory>/Addictive/settings.json`.
+
+**`paint()` is deliberately empty.** `mainPanel` covers the whole editor and paints its own background, so
+the editor drawing anything itself would be overdrawn immediately.
+
+**`FontManager::cleanup()` is called from the destructor**, giving JUCE font objects a defined release point
+rather than leaving them to static-destruction order.
+
+## History & evolution
+
+**Its layout has been rewritten repeatedly as the config system matured.** The tab panels once took long
+inline argument lists, then a `const PanelConfig&` (`c4901a0`), then a `ConfigKeys::PanelType` key
+(`a7d2200`) — this file changed with each, and the "editor owns no config members" note is the residue of
+the last of those.
+
+**The resizes work added both of its most important behaviours.** `2daaa59` introduced
+[`GlobalScaleManager`](Core/Managers/GlobalScaleManager.md) and the `resized()` ordering requirement, and the
+window-size persistence arrived with [`UserSettingsManager`](Core/Managers/UserSettingsManager.md)
+(`c6665ed`) — which is *why* that manager exists at all.
+
+**`presetBrowser` was wired in at `a7d2200`/`717ba34`**, along with the icon-button and menu-dropdown systems
+it is built from.
+
+**The generator has always been provisional here.** It is held as `testGenerator`, a single hardcoded
+`OvertoneComponent`, and positioned with literal offsets (`setBounds(5, 25, width - 100, height - 150)`) —
+untouched by the `layoutRow()` work that rationalized layout *inside* the generator. So the newest layout
+machinery stops at this file's boundary.
+
+## Open questions / friction with Plugin-vision
+
+- **⚠ `settingsPanel` is dead.** It is declared and constructed with `ConfigKeys::TabPanel`, and then
+  **never added to a parent and never laid out** — an allocated, orphaned `PanelComponent`. Either the
+  settings tab was started and abandoned, or it is groundwork; nothing records which.
+- **⚠ A stale comment describes a mechanism that no longer exists.** `resized()`'s comment attributes the
+  ordering requirement to `BaseComponent::effectiveScaleStep()`, which was **deleted at `62b413a`** along
+  with `selectScaleStep()` when the local starvation system was removed. The *requirement* is still real —
+  `layoutRow()` reads `getScale()` — but the named function is gone. **The same stale references appear four
+  times in `GlobalScaleManager.h`'s own header comment**, which still describes the local/global composition
+  as current. A Chapter 3 (code comments) item.
+- **Layout is hardcoded pixels, and this file is the last place that is true.** `28`px tab row, `80`px tab
+  buttons, `2`px gaps, `0.6f` divider, and the generator's `5, 25, -100, -150` offsets are literals in
+  `resized()`, while everything below has moved to configs and `layoutRow()`. A Chapter 4.3 target — and the
+  audit's widened scope now reaches root files.
+- **`headerHeight = 28` is declared but the literal `28` is used anyway** in `resized()` (twice), so the
+  member is decorative.
+- **This is a sketch of §4, not an implementation of it.** [`docs/plugin-vision.md`](../../plugin-vision.md)
+  §4 is LOCKED and specifies eight oscillator lanes, a Mod Matrix tab, a persistent modulator panel with two
+  tiers, and an always-visible keyboard strip. Here there are four empty tab panels, one modulator panel, and
+  one hardcoded generator. The gap is expected — but it means this file will be substantially rewritten, and
+  little of its current structure should be treated as settled.
+- **`mixPanel`/`effectPanel`/`matrixPanel` are empty shells** whose only behaviour is being shown and hidden.
+
+## Reference
+
+- `AddictiveAudioProcessorEditor(AddictiveAudioProcessor&)` — wakes `FontManager`/`ColorManager`, loads the
+  embedded default skin, loads user settings, constructs every child, wires the four tab callbacks, clamps
+  and applies the restored window size, sets resize limits, and assembles the component tree under
+  `mainPanel`.
+- `~AddictiveAudioProcessorEditor() override` — calls `FontManager::getInstance().cleanup()`.
+- `void paint(juce::Graphics&) override` — empty; `mainPanel` paints the background.
+- `void resized() override` — updates `GlobalScaleManager` **first**, then lays out the tab row, preset
+  browser, tab panels, generator and modulator panel, and finally writes the current size back to
+  `UserSettingsManager` and saves.
+- `AddictiveAudioProcessor& audioProcessor` *(private)*.
+- `int headerHeight = 28` *(private)* — **unused in practice** (see Open questions).
+- `float modulatorDividerPercentage = 0.6f` *(private)* — the generator/modulator vertical split.
+- `std::unique_ptr<PanelComponent> mainPanel` *(private)* — the full-window background and parent of
+  everything else.
+- `generatePanel`, `mixPanel`, `effectPanel`, `matrixPanel`, `settingsPanel` *(private)* — the five
+  `ConfigKeys::TabPanel` panels; **`settingsPanel` is never added or laid out**.
+- `std::unique_ptr<PanelComponent> modulatorPanel` *(private)* — the persistent lower third.
+- `generateTabButton`, `mixTabButton`, `effectTabButton`, `matrixTabButton` *(private)* — labelled
+  "GENERATE", "MIX", "EFFECT", "ASSIGN"; each shows one panel and hides the other three.
+- `std::unique_ptr<PresetBrowserComponent> presetBrowser` *(private)* — sized from its config's
+  `getFixedWidth()`/`getVerticalOffset()`.
+- `std::unique_ptr<OvertoneComponent> testGenerator` *(private)* — the single hardcoded generator instance.
+- `static juce::File getSettingsFile()` *(private)* — `<userApplicationDataDirectory>/Addictive/settings.json`,
+  shared by the constructor's load and `resized()`'s save.
+- `void initialize()` *(private)*.
+- `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
