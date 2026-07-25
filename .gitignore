@@ -55,3 +55,8 @@ __pycache__/
 # Obsidian vault config (the project root doubles as an Obsidian vault --
 # see docs/conventions.md "Markdown links in docs"). Local editor state only.
 .obsidian/
+
+# Raw ChatGPT export (personal history, far beyond this project; the zip is
+# already covered by *.zip above). Findings get inlined into real docs --
+# docs/extra/ is volatile scratch by convention, so nothing may depend on it.
+docs/extra/chatgpt/

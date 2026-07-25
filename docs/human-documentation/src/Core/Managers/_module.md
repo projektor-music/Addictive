@@ -48,7 +48,14 @@ This is the clearest abandoned-approach/successor pair in `Core/`, and both side
 
 - **The singleton choice is provisional, and the two halves of it have different confidence.** For `ColorManager`/`FontManager` the developer does **not recall** the reasoning — they are the pattern of their time (day-one code), and everything since has matched them. For **[`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) he is actively doubtful**: it was an **AI-suggested decision he accepted on trust**, and he now reads it as "a bit much for 1 value" given it holds editor-lifetime state that [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) could simply own. → Treat the singleton posture here as **provisional-pending-demo**, and specifically flag `GlobalScaleManager` as a candidate to become editor-owned.
 
-  > **`[ENRICH FROM CHATGPT EXPORT]`** — the *original* reasoning for making the root Managers singletons is unrecalled and may be recoverable from the early ChatGPT history the developer is exporting. Do not reconstruct it from the code; see `docs/plans/2026-07-17_codebase-cleanup.md` §2.2(b).
+  > **✅ RECOVERED 2026-07-25 from the ChatGPT export — and the answer weakens the pattern rather than justifying it.** The origin is a single exchange on **2025-10-26** (thread "Additive synth project vault"), in which the developer wrote: *"ok let's do design principles a bit cus I see a font manager coming up. Essentially I want one of those `getInstance()` functions for a font manager class so I can call it whenever and just store the font data in one place & call it in many places in the code. **I do recall that design having an actual design name also**."*
+  >
+  > Three things follow, none of which the code could have told us:
+  > - **He arrived at the mechanism from the requirement, not from a pattern.** He described `getInstance()` before he had a name for it; the assistant supplied the *name* ("Singleton"), not the architecture. He was asking what the thing was called.
+  > - **The origin is `FontManager` alone**, driven by a concrete need — fonts loaded once from binary data, used across many components. `ColorManager` inherited the shape **by precedent**, not by a fresh decision.
+  > - **There was never a deliberate stance on global state.** It was the shape that fit "load once, use everywhere."
+  >
+  > **So the singleton posture has no architectural argument defending it** — which makes the "provisional" reading above *stronger*, not weaker. A future refactor should treat it as a 2025 convenience choice that propagated, not as settled principle. Full triage: `docs/extra/2026-07-25_chatgpt-export-triage.md` (volatile — this summary is the durable record).
 
 - **Skin saving is unbuilt.** `ColorManager::save()` is an unimplemented stub. [`docs/plugin-vision.md`](docs/plugin-vision.md) §13's skin system assumes a round trip that does not exist yet.
 

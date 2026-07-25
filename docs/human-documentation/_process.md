@@ -52,10 +52,20 @@ keep that pointer in mind if this file is ever renamed or restructured.
   **History & evolution** section. `FileHandling/`, `Parameters/`, `Serialization/` and `Util/` got **no**
   module doc — each holds one or two files with no shared pattern to factor out, per the "created as work
   reaches them" rule below.
-  - **Two `[ENRICH FROM CHATGPT EXPORT]` gaps are deliberately left marked** in `Core/_module.md` and
-    `Managers/_module.md` (how binding the 2025 ChatGPT-consulted architecture became; why the root
-    Managers are singletons). They are **not** to be filled by inference — see
-    `docs/plans/2026-07-17_codebase-cleanup.md` §2.2(a)/(b).
+  - **Both `[ENRICH FROM CHATGPT EXPORT]` gaps are now CLOSED (2026-07-25)** — the export landed and was
+    triaged rather than transferred. *Why the root Managers are singletons*: the developer described
+    `getInstance()` from the requirement and asked what the pattern was **called** (2025-10-26); the name
+    came from the assistant, the architecture did not — so the posture has no design argument behind it.
+    *How binding the modular-engine architecture became*: **principles yes, interface no** — two of six
+    proposed functions survived, both with changed signatures. Findings are **inlined** into
+    `Core/_module.md`, `Core/Managers/_module.md`, `PluginProcessor.md` and `OvertoneEngine.md`; the
+    triage itself is `docs/extra/2026-07-25_chatgpt-export-triage.md`, which is **volatile scratch and may
+    be deleted** — nothing depends on it.
+  - **Method worth reusing:** the export was 427 conversations, only **47** carrying any JUCE/DSP marker
+    and roughly **6** holding real design history. Filter by domain markers (`JUCE`, `APVTS`,
+    `processBlock`, …), not by "C++"; then read the developer's *own* messages first — his questions
+    reveal what was already decided before the answer arrived, which is exactly what distinguishes a
+    consulted source from a followed one.
 - **`src/Generators/OvertoneGenerator/` — WRITTEN 2026-07-25.** `_module.md` plus `OvertoneComponent`,
   `OvertoneEngine`, `TuningPanelComponent`, and `Units/HarmonicEditor`. Sourced from the mechanical
   reconstruction and the grill transcript (`docs/extra/2026-07-25_generators-history-grill.md`), inlined so

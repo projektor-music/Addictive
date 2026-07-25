@@ -51,14 +51,22 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > - **(c2) Missing links — ✅ DONE 2026-07-25.** 310 inline links added, first-mention-per-doc.
 > - **Tree now: 1592 link targets, 0 problems.** Up from 693. The sweep is idempotent.
 >
-> **Still to do:**
+> - **(b) ChatGPT-export triage — ✅ DONE 2026-07-25**, the day it landed. **Both `[ENRICH FROM CHATGPT
+>   EXPORT]` gaps are CLOSED** and the markers removed from `Core/_module.md` and
+>   `Core/Managers/_module.md`. 427 conversations → 47 plugin-relevant → ~6 real design history. Raw
+>   export **gitignored** (`docs/extra/chatgpt/`). Details in §2.2(b).
+>
+> **Still to do — ONE pass left in Chapter 2:**
 > 1. **(a) Correction pass** over everything Chapter 2 wrote, explicitly including cross-folder
 >    contradictions — the class of error per-folder writing cannot catch. *(One was already caught and fixed
 >    earlier: `src/Tests/_module.md` described the agent-integration layer as built. It is not.)*
->    **This is the next actionable step.**
-> 2. **(b) ChatGPT-export triage grill** — **only when the export lands.** It had still not arrived as of
->    2026-07-25. Treat it as a source to **interrogate**, not to transfer wholesale; it closes the two
->    `[ENRICH FROM CHATGPT EXPORT]` gaps in `Core/_module.md` and `Core/Managers/_module.md`.
+>    **This is the next actionable step, and now the last one in Chapter 2.** The export findings just
+>    inlined into four docs are themselves fresh input to it.
+>
+> ### Open question for the developer (from the export triage)
+> **Why was the third harmonic array (`Frequency[]`) dropped?** The project's inception message
+> (2025-10-26) specifies `Volume[X]`, `Phase[X]`, `Frequency[X]`; the engine has two. The export confirms
+> three were day-one intent but **does not say why one went** — do not infer it.
 >
 > ### Owed to other chapters — already written into them, listed here so they are not lost
 > - **Chapter 3** — **widen** the existing Doxygen-staleness checkbox to cover **single-line `//` comments**,
@@ -2750,7 +2758,37 @@ writing on information that hasn't arrived.
   it. Explicitly in scope: **cross-folder contradictions** (a claim in `Core/` that a `Generators/` doc
   states differently), since per-folder writing can't catch those — the same class of problem that writing
   the Graphics docs surfaced (`lessons.md` 2026-07-04, inheritance-vs-composition).
-- [ ] **(b) Grill the ChatGPT export itself when it arrives — a relevance-triage session, not a transfer.**
+- [x] **(b) ChatGPT export triage — DONE 2026-07-25, the day it landed. BOTH parked gaps closed.**
+  Triage doc: `docs/extra/2026-07-25_chatgpt-export-triage.md` (volatile; all findings are **inlined**
+  into `Core/_module.md`, `Core/Managers/_module.md`, `PluginProcessor.md`, `OvertoneEngine.md`).
+  - **Scale:** 427 conversations (2023-05 → 2026-07); **47** carry any JUCE/DSP marker; **~6** are real
+    design history; ~30 are implementation debugging (deliberately not mined — the code and `git log` are
+    the better record); the rest is non-plugin personal history. **The raw export is gitignored**
+    (`docs/extra/chatgpt/`, 44 MB) — it is the developer's entire chat history, most of it out of scope.
+  - **Gap 1 — root Managers as singletons: ANSWERED, and it *weakens* the pattern.** 2025-10-26, thread
+    "Additive synth project vault": the developer described `getInstance()` **from the requirement**
+    ("store the font data in one place & call it in many places") and asked what the design was **called**
+    — "I do recall that design having an actual design name also." The assistant supplied the *name*, not
+    the architecture. Origin is `FontManager` alone; `ColorManager` inherited it by precedent. **There was
+    never a deliberate stance on global state**, so the "provisional" reading in `Managers/_module.md` is
+    now better supported than before.
+  - **Gap 2 — how binding the modular-engine architecture became: ANSWERED — principles yes, interface
+    no.** The vault's `ChatGPT Summary on modular PluginProcessor design.md` is a **paste of one
+    conversation** ("Modular audio engine design", 2025-12-10) — proven by the developer's closing message
+    asking how to paste the responses into Obsidian. He was **validating an already-made decision**
+    (`OvertoneEngine` was split out 2025-11-01, over a month earlier) and **challenged the assistant's
+    evidence** verbatim: *"did you verify their use of this architecture prior to listing them?"* Against
+    today's `OvertoneEngine.h`, **two of six proposed functions survived by name, both with changed
+    signatures**; the whole voice/MIDI model is his own. The *principles* (conductor split, Editor→APVTS
+    only, per-block caching, no audio-thread allocation, isolated CORDIC) all survived.
+  - **Bonus finds:** project inception is dated **2025-10-26** and already contains most of
+    `plugin-vision.md` §2/§4 in one paragraph; **the three-array (`Volume`/`Phase`/`Frequency`) spec is
+    from that same inception message**, confirming three arrays were day-one intent rather than a
+    vault-doc error — **but the export does not say why the third was dropped, and it must not be
+    inferred**; and the word **"conductor"** is a borrowed metaphor from the 2025-12-10 thread, not the
+    developer's own coinage.
+  - **Follow-up for the developer:** why *was* `Frequency[]` dropped? Not answerable from the export.
+- [x] *(b — original scope statement, kept for the reasoning behind it.)* **Grill the ChatGPT export itself when it arrives — a relevance-triage session, not a transfer.**
   The developer's own read: "once the transcript arrives we might need an individual grill session even on
   that to see which information is **actually relevant**." So the export is **not** assumed to be
   authoritative or wholesale-usable. Treat it as a **primary source to be interrogated**, exactly as the old

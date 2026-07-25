@@ -33,7 +33,28 @@
 
 **Important caveat on that source:** the developer questioned the document critically while working through it — pushing back on parts of it — so it is **a consulted source he reasoned against, not a spec he copied**.
 
-> **`[ENRICH FROM CHATGPT EXPORT]`** — **how much of that architecture actually became binding** (which principles were adopted, which were adapted or rejected, and which proved right or wrong in practice) is not yet recorded. The developer is exporting his full early-development ChatGPT history; when it lands it gets a **relevance-triage grill of its own** before anything from it enters these docs (see `docs/plans/2026-07-17_codebase-cleanup.md` §2.2(b)). Do **not** fill this by inference from the shape of the code.
+**✅ How binding it became — RECOVERED 2026-07-25 from the ChatGPT export. The short answer: the principles were binding, the interface was not.**
+
+The vault doc's provenance is now established. It is a **paste of one conversation** ("Modular audio engine design", **2025-12-10**) — the developer's closing message in that thread is *"Is there a way i can get all your responses and paste them into an obsidian note?"*. So it is a transcript, not an authored specification.
+
+**He was validating a decision he had already made.** His opening message states the modular split as settled — *"I have a class where I want to implement my audio related code… I want to use the OvertoneEngine files for handling its respective part of the audio engine"* — and only then asks *"Is it a good idea to make modular audio engines like this?"*. The caveat above is now backed by a verbatim quote: he challenged the assistant's evidence directly, asking *"did you verify their use of this architecture prior to listing them?"* about its list of comparable synths.
+
+**Measured against `OvertoneEngine.h` as it stands, two of six proposed functions survived by name, both with changed signatures:**
+
+| Proposed 2025-12-10 | Today | Verdict |
+|---|---|---|
+| `prepareToPlay(sampleRate, blockSize)` | `prepareToPlay(sampleRate, samplesPerBlock, maxNotes)` | adopted, **extended** for polyphony |
+| `reset()` | `clear()` | adopted, **renamed** |
+| `processBlock(buffer, startSample, numSamples)` | `processBlock(buffer, midiMessages)` | **signature rejected** — the engine owns MIDI and voices |
+| `updateParameters(const APVTS&)` | *absent* | **rejected** — `ParameterRegistry&` injected once, cached atomics instead |
+| `setNoteFrequency(midiNote, freq)` | `noteOn()`/`noteOff()` + `ActiveNote` pool | **replaced** by his own voice model |
+| `applySmoothing()` | *absent* | **never adopted** |
+
+**The principles, by contrast, are all still visible in the code**: conductor/engine split, Editor→APVTS only, per-block (not per-sample) parameter caching, nothing allocated on the audio thread, CORDIC isolated behind its own file.
+
+**One provenance note worth carrying:** the word **"conductor"** — load-bearing in [`docs/human-documentation/src/PluginProcessor.md`](docs/human-documentation/src/PluginProcessor.md) — comes from the assistant's reply in this thread (*"Think of the PluginProcessor as the 'conductor'"*), not from the developer. It is a borrowed metaphor with a date.
+
+_(Full triage: `docs/extra/2026-07-25_chatgpt-export-triage.md` — volatile scratch; this section is the durable record.)_
 
 ## Open questions / friction with Plugin-vision
 

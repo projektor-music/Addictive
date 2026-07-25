@@ -58,6 +58,18 @@ split before much code existed is what kept DSP out of this file — [`OvertoneE
 class from the start (both files are stamped within minutes of each other, 2025-11-01), rather than being
 extracted later from a processor that had grown too big. See [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 
+**"Conductor" is a borrowed word, and it has a date — 2025-12-10.** Recovered from the ChatGPT export
+2026-07-25: the term comes from the assistant's reply in the "Modular audio engine design" thread
+(*"Think of the PluginProcessor as the 'conductor'"*), the same conversation the old vault's
+`ChatGPT Summary on modular PluginProcessor design.md` is a paste of. Worth knowing because the metaphor
+is load-bearing in these docs and reads like settled project vocabulary; it is an adopted framing, not one
+the developer coined. **What he did coin is the decision itself** — he had already split
+`OvertoneEngine` out on 2025-11-01, more than a month *before* that conversation, and went into it asking
+whether the split was a good idea rather than what the architecture should be. The interface the thread
+proposed was then largely rejected in practice (see
+[`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md) for the
+six-function comparison); the *principle* is what survived.
+
 **`getStateInformation`/`setStateInformation` were empty stubs until 2026-07-05.** The plugin genuinely did
 not persist anything before [`PresetSerializer`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md) was built
 (`b547ea6`) — closing them was that commit's stated purpose.
