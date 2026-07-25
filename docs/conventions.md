@@ -143,7 +143,7 @@ Keep the class block's prose brief (what the config is for) above the duplicated
 
 **Per-axis fixed size (settled 2026-07-10, resizes plan §4.2 — replaces the earlier `resizes` bool).** Every config carries two `std::optional<int>` fields, `fixedWidth`/`fixedHeight`, with matching `getFixedWidth()`/`getFixedHeight()` getters — `std::nullopt` (the default) means that axis flexes with its parent; a value means the element keeps exactly that many pixels on that axis, authored against the 1300×700 default (100%) reference, never derived from the window's actual size at runtime. This replaces the old single `bool resizable`/`isResizable()` pair: a component is no longer either "fully fixed" or "fully resizable" — a `PanelConfig` entry can, for instance, fix its width while its height flexes (`TuningPanel`'s own entry is exactly this). The config classes themselves carry **no** `isResizable()` of their own any more — it was a derived convenience, and the two optionals are the actual single source of truth; a caller that needs a yes/no answer computes it from them directly (`BaseComponent::isResizable()` below does this once, for every `BaseComponent`-hierarchy class; the two sibling bases outside that hierarchy — see "Component family" below — each duplicate the same one-line derivation locally). Fields are **duplicated per config** rather than held in a base class — configs stay flat, independent value objects; revisit a base config only if genuinely-universal fields multiply. **Exception:** `StateColorConfig` has no fixed-size fields — it isn't a rendered element with its own bounds, just a color lookup, so the concept doesn't apply. Two configs (`HeaderConfig::height`, `MenuItemConfig::rowHeight`) keep their own separate, bespoke fixed-height field alongside the new pair — deliberately left unmerged in this pass (a future unification candidate, not a bug).
 
-**Standardized behavioral config fields.** When a behavioral concept applies to more than one component/config, it gets the same field name, getter shape, and semantics on every config it applies to — not reinvented per file. Per-axis fixed size above is the reference example: threaded identically through every rendered-element config, with `StateColorConfig` the one documented exception (and exceptions are expected to stay explicit and called out, not silent). This is *not* a claim that a standardized field must be literally universal forever — it may eventually pick up its own exceptions beyond `StateColorConfig` as the plugin grows. `textHeight`-style fields (driving the actual rendered font size used in a text-size calculation, not just a layout box) are the next concrete candidate for this treatment: several text-rendering configs currently disagree on whether/how a text-height-like field drives the font size actually painted (see `docs/human documentation/src/Graphics/Configs/Components/HeaderConfig.md` and `docs/human documentation/src/Graphics/Components/_module.md`'s hardcoded-font-height entries for the concrete inconsistencies this should eventually resolve).
+**Standardized behavioral config fields.** When a behavioral concept applies to more than one component/config, it gets the same field name, getter shape, and semantics on every config it applies to — not reinvented per file. Per-axis fixed size above is the reference example: threaded identically through every rendered-element config, with `StateColorConfig` the one documented exception (and exceptions are expected to stay explicit and called out, not silent). This is *not* a claim that a standardized field must be literally universal forever — it may eventually pick up its own exceptions beyond `StateColorConfig` as the plugin grows. `textHeight`-style fields (driving the actual rendered font size used in a text-size calculation, not just a layout box) are the next concrete candidate for this treatment: several text-rendering configs currently disagree on whether/how a text-height-like field drives the font size actually painted (see `docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md` and `docs/human-documentation/src/Graphics/Components/_module.md`'s hardcoded-font-height entries for the concrete inconsistencies this should eventually resolve).
 
 **Shared widget shape, not independent near-duplicates.** When two or more areas of the plugin
 independently need the same interaction/rendering shape — a live meter, a curve plot, a bipolar drag
@@ -197,7 +197,7 @@ follow (see that doc's own note). Expect ambiguous cases at the boundary between
 How the interface should behave, so interactions stay consistent as the plugin grows. Some of these describe systems that don't exist yet — treat them as the agreed direction to build toward.
 
 **Modifier keys — consistent meaning across every control.** Where a control can sensibly support it:
-- **Ctrl → finer control** of the current action: slower/higher-resolution dragging, and bypassing value snapping (e.g. the harmonic volume sliders' 0.5 standard-series snap). Always read **live** (`ModifierKeys::getCurrentModifiersRealtime()`), so it engages/disengages mid-gesture, never only at gesture start. The target of the refinement **need not be a parameter** — Ctrl can equally refine a non-parameter gesture (a zoom or pan on a canvas, say); it means "finer control of whatever this drag does," not specifically "finer parameter adjustment." (Confirmed 2026-07-23; `BoxSliderHorizontalComponent` is the working reference implementation, `TextLabelDraggableComponent` the one still missing it — see `docs/human documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`.)
+- **Ctrl → finer control** of the current action: slower/higher-resolution dragging, and bypassing value snapping (e.g. the harmonic volume sliders' 0.5 standard-series snap). Always read **live** (`ModifierKeys::getCurrentModifiersRealtime()`), so it engages/disengages mid-gesture, never only at gesture start. The target of the refinement **need not be a parameter** — Ctrl can equally refine a non-parameter gesture (a zoom or pan on a canvas, say); it means "finer control of whatever this drag does," not specifically "finer parameter adjustment." (Confirmed 2026-07-23; `BoxSliderHorizontalComponent` is the working reference implementation, `TextLabelDraggableComponent` the one still missing it — see `docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`.)
 - **Alt → alternative tool / alternate action** for the control (e.g. marquee-select = Alt-drag on a canvas).
 - **Shift → modulation-related** interactions (exact behavior TBD, pending the modulation system design).
 - **Ctrl+click (a click, not a drag) → toggle multi-select** on canvas-style surfaces. This coexists with Ctrl-as-finer-control (a *drag* modifier) because the gestures differ; don't treat them as a conflict.
@@ -242,19 +242,54 @@ Cross-cutting principles settled across the 2026-07-18 vision-upgrade grilling (
 `docs/` trustworthy to read at face value: if it's there, it's current. See `CLAUDE.md`'s "Plan &
 overview lifecycle" for exactly when a plan or overview makes that move.
 
-- **Folder names use spaces between words, never hyphens** — `human documentation/`,
-  `clang tidy check/`, not `human-documentation/`/`clang-tidy-check/`. Reads as a label rather than
-  a slug, and visually distinguishes a folder from a file at a glance.
+- **Folder names use hyphens between words, never spaces** — `human-documentation/`, not
+  `human documentation/`. **This reverses the previous rule** (spaces "read as a label rather than a
+  slug, and visually distinguish a folder from a file at a glance"), which was overturned 2026-07-25:
+  every link in `docs/human-documentation/` is now a **project-root-relative path** (below), so a link
+  target necessarily *names its own containing folders* — and a raw space inside a markdown link
+  destination terminates the destination in most parsers. The old scheme only appeared to work because
+  file-relative targets climbed past the doc root without ever spelling it out; the moment the paths
+  became root-relative, 463 of 693 targets broke at once. **Rejected alternative:** keep the spaces and
+  percent-encode (`human%20documentation`) — it parses, but it makes every link visually noisy and any
+  hand-written link that forgets the encoding fails *silently*, which is the exact invisible-failure
+  mode this whole pass existed to remove. Renaming fixes it once, permanently.
+  - **`docs/clang tidy check/` is the one folder still spaced**, and it is a live counter-example
+    rather than an exception on principle: nothing links into it yet (it is empty), but its path is
+    hardcoded in `scripts/check_warnings.py`, so renaming it is a code change rather than a docs
+    change. Rename it the moment anything needs to link to a report inside it.
 - **File names use hyphens between words, all lowercase** — `plugin-vision.md`, `conventions.md`,
   and the free-form part of a dated filename (below). No spaces, no `PascalCase`, in a `docs/`
   filename.
 - **Dated files** (one per planning/review session) follow `YYYY-MM-DD_short-hyphenated-name.md` —
   an underscore separates the date from the name, hyphens separate words within the name itself,
   e.g. `2026-07-04_state-color-config-refactor.md`.
-- **Exception: `docs/human documentation/`'s per-file docs mirror `src/`'s exact filenames**,
+- **Exception: `docs/human-documentation/`'s per-file docs mirror `src/`'s exact filenames**,
   including their `PascalCase` (`HeaderComponent.md`, not `header-component.md`) — the doc's name
-  *is* the source file's name, by design (see `docs/human documentation/_process.md`), so it
+  *is* the source file's name, by design (see `docs/human-documentation/_process.md`), so it
   follows the code-style casing rule instead of the lowercase-hyphenated rule above.
+
+### Markdown links in docs (settled 2026-07-25)
+
+- **Every link target is a path from the project root** — `docs/conventions.md`,
+  `src/Core/Managers/ColorManager.h` — never file-relative (`../../conventions.md`) and never
+  absolute (`/docs/...`). **Reason: CLion's markdown preview resolves link targets from the project
+  root**, and root-relative is the *only* form it navigates correctly. Obsidian handles both forms
+  equally well, so root-relative is the one that satisfies every reader the developer actually uses.
+- **The rejected alternative was the previous convention**: a root-relative *label* over a
+  file-relative *target*. It lost for two independent reasons. It didn't work in CLion at all. And
+  the depth was hand-counted per doc (five `../` from `src/Core/Managers/`, six from
+  `src/Graphics/Components/General/`), so copying a link between docs silently broke it — the
+  mechanism behind the 22-broken-link incident of 2026-07-06, and behind an error in the template's
+  own worked example that stood until 2026-07-25.
+- **A path-shaped link label matches its target exactly.** `[`docs/conventions.md`](docs/conventions.md)`
+  — backticked, full path, identical on both sides. Labels woven into prose (`see [`JsonFileLoader`](…)`)
+  stay prose; only labels that *are* a path get normalized, since a stale `../../` label is as
+  misleading as a stale target.
+- **A path-existence check is necessary but not sufficient.** Resolve every `](target)` against the
+  filesystem *case-exactly* — Windows is case-insensitive and will happily resolve a link that fails
+  on GitHub — and separately assert no target contains a raw space. The 2026-07-25 pass found the
+  tree "0 broken" on a plain existence check while the developer was looking at links that did not
+  work; existence alone cannot see a renderer-level failure.
 
 ---
 

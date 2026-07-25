@@ -6,7 +6,7 @@ _Live-streamed Q&A session, 2026-07-24. Chapter 2 of `docs/plans/2026-07-17_code
 **Purpose.** Clear the Core/ reconstruction gap list — the *why* behind decisions that code + git +
 the old repo record only as facts. This file is the raw record, written live as the session happens
 (the lesson of the lost history-grill: capture live or lose it). It is an **input**; the distilled
-reasoning lands in the `History & evolution` sections of the `docs/human documentation/src/Core/` docs
+reasoning lands in the `History & evolution` sections of the `docs/human-documentation/src/Core/` docs
 afterward, inlined so nothing depends on this file.
 
 **Rule for this session:** nothing here is inferred. Every answer is the developer's own words or a

@@ -1,0 +1,51 @@
+# Cordic
+
+## Related docs
+- **Source**: [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h) / [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp).
+- Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
+- The implementation that superseded it: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
+- Its only remaining consumer: `src/Tests/UnitTests/CordicTests.cpp`.
+
+## Role
+A fixed-point-style rotation algorithm computing sine and cosine without a trig call — **dead code**, retained only by its own unit test, and scheduled for removal.
+
+## Design reasoning
+
+> **Read this file as history, not as architecture.** Nothing in the audio path uses it. It is documented because deleting it removes the last in-repo evidence of a real step in the generator's design, and that step is worth keeping once the code is gone.
+
+**Why CORDIC was tried at all.** The first generator evaluated `std::sin` per harmonic per sample — roughly **10 million calls per second** for a single 100 Hz note at 512 partials. CORDIC replaces that with shifts and adds: 16 iterations of rotate-by-a-precomputed-angle, each step choosing direction by the sign of the remaining angle. The 2025 design work also wanted it **isolated in its own file** specifically so that "`OvertoneEngine` never cares *how* sine is computed" — which is exactly why it survives as a standalone namespace with no engine coupling, and why removing it is clean.
+
+**The structure follows the algorithm.** `reduceAngleForCordic()` folds an arbitrary angle into the first quadrant plus a sign, because the core rotation only converges over a limited domain; `core_cordic()` runs the 16 rotations starting from the precomputed gain constant `0.607252935f` (the product of the per-iteration scaling factors, applied upfront so the result needs no final normalization); `sin()`/`cos()` pick the imaginary or real component and re-apply the sign.
+
+**Why it lost.** It worked, and it was faster — but only enough to take CPU usage from roughly **400% to 300%**. That is a real improvement and still nowhere near viable, so the search continued. The eventual winner was the **recurrence relation** now in [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md), which computes one `cos()` and two `sin()` per harmonic **at note-on only** and derives every later sample from the previous two — reducing per-sample work to a multiply and a subtract, a different order of magnitude rather than a constant-factor win.
+
+## History & evolution
+
+**Born in the old repository** at `8c99041` (2025-12-21, "implemented Cordic algorithm for sine wave generation & started OvertoneEngine") and completed at `5c1d917` (2025-12-27, "Implemented full Cordic algorithm for harmonic generation"). It was in `Source/Util/`, and moved to `Core/Util/` at the CMake migration (`d01275f`).
+
+**It is the *intermediate* step in a four-implementation arc**, and its place in that arc is the reason it exists: `std::sin` per sample → **CORDIC** → Fourier/IFFT → the recurrence relation. The Fourier/IFFT route was rejected on two grounds — the mathematics was beyond what the developer was willing to build the core generator on without being able to reason about it, and **windowing**: the optimal block size depends on the frequency being generated, with no clean way to carry a partial window across a `processBlock()` boundary.
+
+**Git's commit order disagrees with that narrative, and the disagreement is explained.** The old repo shows CORDIC → recursive sine (`d726e8c`, 2025-12-29) → FFT (`daf07d8`) → IFFT (`f3a3369`), i.e. the FFT work coming *after* the recurrence relation, with `renderBlockIFFT()` still present at that repo's `HEAD`. That ordering is an artifact of **data loss, not a design reversal**: all four implementations were written in December on a laptop; moving the project between machines lost the recurrence implementation and left the FFT version incomplete, so the surviving commits end on the abandoned branch. The recurrence code was later recovered from old ChatGPT chats and reimplemented cleanly once this repository began. **Git recorded the wreckage; the narrative records the intent.**
+
+**It has been dead since that reimplementation.** `OvertoneEngine` has never called it in this repository.
+
+**A live artifact worth preserving in the record:** the header's own comment on `angleTable` — *"was also constexpr but that causes compile errors, see if there is a way to keep that maybe or if it is ok like this"* — because `std::atan` is not `constexpr`. It is an unresolved note from the original author, left in place.
+
+## Open questions / friction with Plugin-vision
+
+- **Scheduled for removal.** The developer intends to delete it for the demo release or the open-source cut — removing the last trace of the abandoned intermediate implementation. **The history above should be considered the thing being preserved**, since deletion removes the code that currently evidences it.
+- **`cos()` is wrong in two quadrants, and has been all along.** `reduceAngleForCordic()` returns a single `sign` that is correct for **sine** (positive in quadrants I and II, negative in III and IV). Cosine has a different sign pattern — positive in I and **IV**, negative in II and III — so `cos()` returns the wrong sign for angles in quadrants II and IV. The bug has survived precisely because **nothing consumes it**: the audio path never used `cos()`, and it is the clearest possible demonstration of why dead code with a passing-looking test is a liability rather than a harmless leftover.
+- **`angleTable` is a mutable global.** It is `inline` and non-`const` (forced by the `constexpr` problem above), so it is writable by anything that includes the header. Irrelevant given the removal plan, but it would be a real hazard if the code were ever revived.
+
+## Reference
+
+All members are namespace-scope entities in `namespace Cordic`.
+
+- `constexpr int iterations = 16` — rotation count, setting the precision.
+- `std::array<float, iterations> angleTable` — precomputed `atan(2^-i)` rotation angles. `inline`, **not** `constexpr` (see the in-code comment).
+- `struct ReducedAngle { float theta; float sign; }` — a first-quadrant angle plus the sign to re-apply.
+- `constexpr float gain = 0.607252935f` — the cumulative scaling factor, applied as the starting `x` so no final normalization is needed.
+- `float sin(float angle)` — reduces, runs the core, returns `sign * y`.
+- `float cos(float angle)` — reduces, runs the core, returns `sign * x`. **Incorrect in quadrants II and IV** (see Open questions).
+- `ReducedAngle reduceAngleForCordic(float phi)` — quadrant fold; sign is `+1` for quadrants I/II and `−1` for III/IV, which is the sine convention.
+- `std::pair<float, float> core_cordic(float domainAngle)` — the 16-iteration rotation loop; returns `{x, y}` ≈ `{cos, sin}` of the reduced angle.

@@ -33,16 +33,25 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > **66 docs, 696 link targets, 0 broken** (outside `_process.md`'s own 4 illustrative placeholders — that
 > count is the expected clean result, not a failure).
 >
-> ### What is left in Chapter 2 — §2.2's three late passes, in this order
-> 1. **(c) Link pass — needs the developer.** The tree-wide filesystem check reports **0 broken**, and the
->    developer has **confirmed broken links remain**, including in docs written 2026-07-25. So the failure is
->    something a path-existence test cannot see. **He will supply concrete examples; do not guess and mass-edit
->    before then.** Leading untested hypothesis: the doc root contains a **space** (`human documentation`),
->    which breaks unencoded relative links in many renderers while resolving fine on disk. See §2.2(c1).
-> 2. **(a) Correction pass** over everything Chapter 2 wrote, explicitly including cross-folder
+> ### ⚠ THE DOC ROOT WAS RENAMED 2026-07-25: `docs/human documentation/` → **`docs/human-documentation/`**
+> Every link in the tree is now a **project-root-relative path** (`docs/…`, `src/…`) — never `../`, never
+> `/…`. **This is the convention now**; `docs/conventions.md` → "Markdown links in docs" and
+> `_process.md` → "Linking" are the sources of truth. Cause and full reasoning: §2.2(c1).
+>
+> ### What is left in Chapter 2 — §2.2's late passes, in this order
+> 1. **(c1) Link targets — ✅ DONE 2026-07-25.** 691 targets rewritten across 65 files, 434 labels
+>    normalized, doc root renamed. Verified: **692 live targets, 0 problems, 0 permanent exceptions.**
+> 2. **(c3) Split source links into a trailing `## Source files` chapter — NEXT, and do it before (c2).**
+>    New scope, dictated by the developer 2026-07-25. `_process.md`'s template is already updated; the
+>    **66 existing docs are not** — they still carry `**Source**:` inside `## Related docs`. (c2) adds links
+>    to body prose and (c3) removes a class of link from it, so running (c2) first means re-touching
+>    every doc.
+> 3. **(c2) Missing links** — sweep backticked terms that have a real doc/convention/glossary entry behind
+>    them and link them.
+> 4. **(a) Correction pass** over everything Chapter 2 wrote, explicitly including cross-folder
 >    contradictions — the class of error per-folder writing cannot catch. *(One was already caught and fixed
 >    this session: `src/Tests/_module.md` described the agent-integration layer as built. It is not.)*
-> 3. **(b) ChatGPT-export triage grill** — **only when the export lands.** It had still not arrived as of
+> 5. **(b) ChatGPT-export triage grill** — **only when the export lands.** It had still not arrived as of
 >    2026-07-25. Treat it as a source to **interrogate**, not to transfer wholesale; it closes the two
 >    `[ENRICH FROM CHATGPT EXPORT]` gaps in `Core/_module.md` and `Core/Managers/_module.md`.
 >
@@ -104,7 +113,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > wait for the export, then finish (b)'s ENRICH items and write (c) once**, rather than writing now and reopening
 > the docs in days. **To resume once the transcripts land:** (1) read `docs/extra/2026-07-24_core-history-grill.md`
 > (the grill digest) + the Core reconstruction findings under the `Document src/Core/` checkbox; (2) mine the new
-> ChatGPT export for the two ENRICH items; (3) write (c) — the `docs/human documentation/src/Core/` mirror
+> ChatGPT export for the two ENRICH items; (3) write (c) — the `docs/human-documentation/src/Core/` mirror
 > (subsystem `_module.md`s first, each file full template incl. History, inlined so nothing depends on
 > `docs/extra/`) + a `_process.md` "Ordering of work (src/Core/)" section. Old-repo clone (pre-repo Core source +
 > Obsidian vault) is re-clonable from `https://github.com/projektor-music/Addictive.git`. After Core: `Generate/`,
@@ -135,7 +144,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > not landed (developer re-checked), so `Core/` (c) remains blocked and untouched. The grill transcript is
 > `docs/extra/2026-07-25_generators-history-grill.md` — read it, not this summary, before writing (c). **The
 > `Generators/` branch is now ready to write:** only step **(c)** remains (the
-> `docs/human documentation/src/Generators/OvertoneGenerator/` mirror + a `_process.md` ordering section);
+> `docs/human-documentation/src/Generators/OvertoneGenerator/` mirror + a `_process.md` ordering section);
 > the transcript's closing "NEXT STEP" section is the transfer checklist. **Frame the `_module.md` as "the
 > additive generator — one oscillator type among several," with today's lane/type fusion described as
 > transitional** (grill Q6). **Already filed elsewhere, do not re-file:** three new **Known issues** (an
@@ -381,7 +390,7 @@ written against. The checkbox was expanded into sub-steps (a)–(d).
 re-resolved tree-wide via an old→new path map (moved docs changed depth by one level, so up-links,
 `_module.md` links, sibling cross-links, and the inbound links from `Configs/`/`Units/` all shifted); 24
 stale backticked relative-path **labels** synced to their corrected targets; `_process.md`'s template example
-path updated. Verified with a link-existence check over the whole `docs/human documentation/` tree: **188
+path updated. Verified with a link-existence check over the whole `docs/human-documentation/` tree: **188
 links checked, 0 genuinely broken** (the 2 remaining hits are `_process.md`'s illustrative template examples
 inside a code fence, incl. the literal `../path.md` placeholder — not real links).
 
@@ -475,7 +484,7 @@ developer decision (they're already in this repo's history — see the volatilit
 mechanical reconstruction is DONE and committed** — findings + gap list under the `Document src/Core/` checkbox
 above (reconstruct→grill→write, mirroring Graphics 2.1(a)→(b)→write). **Next: (b) grill the developer** to clear
 the Core gap list (stream live into a `docs/extra/` working doc, as the Graphics grill was), then **(c) write**
-the `docs/human documentation/src/Core/` mirror — subsystem `_module.md`s first where warranted, each file with
+the `docs/human-documentation/src/Core/` mirror — subsystem `_module.md`s first where warranted, each file with
 the full template incl. History, inlined so nothing depends on `docs/extra/`; add a `_process.md` "Ordering of
 work (src/Core/)" section. After Core: `Generate/`, `Tests/`, root plugin files. Old-repo clone is re-clonable
 from `https://github.com/projektor-music/Addictive.git` (its Obsidian vault under `Docs/` is the key pre-repo
@@ -512,9 +521,9 @@ list isn't meaningful up front — see each chapter's own detail for what it's e
 concrete targets so far:
 
 - `docs/structure.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/plugin-vision.md` — Chapter 1.
-- `docs/human documentation/src/**` — Chapter 2, extending into `Core/`, `Generators/`, `Tests/`, and the
+- `docs/human-documentation/src/**` — Chapter 2, extending into `Core/`, `Generators/`, `Tests/`, and the
   root plugin files (`PluginEditor.*`, `PluginEntry.cpp`, `PluginProcessor.*`) not yet covered.
-- `docs/human documentation/_process.md` — Chapter 2, updating its "Root & mirroring" status line and
+- `docs/human-documentation/_process.md` — Chapter 2, updating its "Root & mirroring" status line and
   "Ordering of work" section as each new folder is picked up.
 - Doc comments (`/** */` and `//`) across `src/**` — Chapter 3. Confirmed touch points for the
   standalone-comment sub-item: `src/Tests/NullTestRunner.h`, `src/Tests/Main.cpp`,
@@ -1073,7 +1082,7 @@ more of a drift/coherency check.
     - **MAN2. Hierarchical, component-tree-shaped (LOCKED):** each documentable component (anything owning a
       header) = a chapter with an **overview** entry; each parameter/control/sub-component = a **leaf** entry
       under it. Full manual = depth-first walk. Maps 1:1 to the live component tree, the manual-mode click
-      target, and the `docs/human documentation/` mirror.
+      target, and the `docs/human-documentation/` mirror.
     - **MAN3. Global expertise setting drives both surfaces (LOCKED):** a single machine-wide
       **Beginner / Advanced / Expert** preference (see MAN9) renders both the tooltip and the full manual at
       that level. Tooltip stays compact and carries an **escape link into the full manual** at the same spot.
@@ -1109,7 +1118,7 @@ more of a drift/coherency check.
       may link interface functionality to actual source sections, doubling as a **contributor-onboarding
       bridge** (interface ↔ code) against the public GPLv3 repo. Reinforces the §1 "full control &
       customization" identity — *seeing the code = deeper control over the sound.* Authored as a **sibling to**
-      `docs/human documentation/` (different audience — producer sonic-implications vs. dev design-rationale),
+      `docs/human-documentation/` (different audience — producer sonic-implications vs. dev design-rationale),
       cross-informing but not generated from it.
     - **MAN8. No always-on inline descriptor — the terse-most layer is L1 (LOCKED — dropped the "L0"
       concept):** the FM/PM-style disambiguation lives in the **L1 manual entry** (surfaced via manual mode),
@@ -1160,7 +1169,7 @@ more of a drift/coherency check.
       (`.png`/etc.) for manual assets; the generated PDF (MAN6) carries these images.
     - **MAN14. Phased, human-driven authoring (LOCKED):** **during development** — author a **skeleton**
       (keyed stubs per MAN13) and **capture inner-workings notes** while the code is fresh (raw L3 material;
-      synergizes with the `docs/human documentation/` docs written in the same sessions, per MAN7's "siblings
+      synergizes with the `docs/human-documentation/` docs written in the same sessions, per MAN7's "siblings
       that cross-inform"). **Factory-preset phase** — sound designers build the factory presets; **harvest
       sound-design use-cases** from that process (even for the deepest parameters) into L1/L2 "settings to try"
       and use-case entries. **Final authoring** — polished manual written once **sound-designer feedback is
@@ -1690,7 +1699,7 @@ reasoning locked in):
 
 ## Chapter 2 — Human Documentation: finish Graphics, then the rest of `src/`
 
-`docs/human documentation/` currently covers only `src/Graphics/` (marked complete as of 2026-07-04 in
+`docs/human-documentation/` currently covers only `src/Graphics/` (marked complete as of 2026-07-04 in
 `_process.md`). `src/Core/`, `src/Generators/`, `src/Tests/`, and the root plugin files
 (`PluginEditor.h/.cpp`, `PluginEntry.cpp`, `PluginProcessor.h/.cpp`) have no mirrored docs at all yet. Per
 the developer's own read, grilling sessions are the main tool here (per `_process.md`'s own "How reasoning
@@ -1714,7 +1723,7 @@ pitch-modulation plan's five-bug, three-round debugging arc.
     docs change depth by one level, so their up-links (`../../../../conventions.md`), their `_module.md`
     link, and every sibling cross-link shift — as do the inbound links from `Configs/`, `Units/`, and
     `Components/_module.md`. Update the display labels on `**Source**:` lines to the real new paths too, not
-    just the targets. Verify with a link-existence check over the whole `docs/human documentation/` tree
+    just the targets. Verify with a link-existence check over the whole `docs/human-documentation/` tree
     (0 broken) before committing. Note Chapter 5.1 will re-mirror some `Configs/` docs a second time when it
     relocates section-specific configs — that's a separate, smaller set and is expected.
   - [x] **(b) Document the 4 missing base classes** — DONE 2026-07-23. `BaseComponent.md`,
@@ -2677,7 +2686,7 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   thorough-without-false-positives, VST3-only), §8's one-binary-subcommand decision, §9's agent-integration
   layer. **Permission to read `docs_old/` granted 2026-07-25**; the standing rule is that it may be read
   **on request**, asked each time — not a blanket exemption.
-- [x] **NEW (2026-07-25) — the `docs/human documentation/scripts/` pass — DONE 2026-07-25.** `_module.md`
+- [x] **NEW (2026-07-25) — the `docs/human-documentation/scripts/` pass — DONE 2026-07-25.** `_module.md`
   plus per-file docs for `new_file.py` (1142 lines), `check_warnings.py` (462) and `build_debug_tests.py`
   (72, small but shared and lesson-bearing); the other seven scripts are catalogued in the module doc, per
   the reasoning-density rule `src/Tests/` established. Link check: **63 docs, 657 targets, 0 broken**
@@ -2709,7 +2718,7 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   is explicitly meant to run once every doc that could be a target already exists. Running §2.2 first would
   mean sweeping twice. Same logic that puts §2.2 at the end of the chapter in the first place.
 - [x] Document the root plugin files — **DONE 2026-07-25.** `PluginProcessor.md`, `PluginEditor.md`,
-  `PluginEntry.md`, placed directly at `docs/human documentation/src/` as anticipated. **No `src/_module.md`**
+  `PluginEntry.md`, placed directly at `docs/human-documentation/src/` as anticipated. **No `src/_module.md`**
   — with four documented subfolders plus three root files it would be a table of contents; the root-level
   architecture lives in `PluginProcessor.md`. Link check: **66 docs, 696 targets, 0 broken** outside
   `_process.md`'s placeholders. Two code findings filed below.
@@ -2721,7 +2730,7 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
 ### 2.2 — Late-chapter passes (NEW, added 2026-07-25)
 
 > **Runs LAST in Chapter 2 — after every folder above, including the deferred
-> `docs/human documentation/scripts/` pass.** Confirmed 2026-07-25. Anything that creates new docs creates
+> `docs/human-documentation/scripts/` pass.** Confirmed 2026-07-25. Anything that creates new docs creates
 > new link targets, and (c2) is specifically the sweep that assumes they all already exist.
 
 Three passes that deliberately run **near the end of Chapter 2**, not per-folder as it goes. The reason is
@@ -2744,28 +2753,35 @@ writing on information that hasn't arrived.
   spec he copied (per the `Core/` (a) findings). Expected output: which threads are real design history,
   which are discarded exploration, and specifically the two parked items (root singleton "why"; how binding
   the modular-engine architecture became). **Do not fold export content into docs without this triage.**
-- [ ] **(c) Link pass over `docs/human documentation/` — two distinct problems, don't conflate them.**
-  - [ ] **(c1) Broken relative targets.** Per the developer: links break where the path **does not
-    originate from the project root**. The tree's own convention (`_process.md`, "Per-file doc template") is
-    that a `**Source**:` link shows a **project-root-relative label** while its actual **target** must be a
-    working **file-relative** path — so the failure mode is a target written as if it were root-relative
-    (or a target left stale after a depth change). Fix by resolving **every** `](target)` in the tree
-    against the filesystem, not by eyeballing. *(This is the same check the 2026-07-23 re-mirror ran at
-    313 links / 0 broken — so it is a regression guard as much as a fix. **Confirm the exact failure the
-    developer has in mind against real examples before mass-editing**, since a blind rewrite of link targets
-    is precisely how the 22-broken-link incident happened.)*
-    - **⚠ A filesystem-resolution check is NOT sufficient — this is now established.** A tree-wide check run
-      2026-07-25 reported **554 targets, 0 broken** (outside `_process.md`'s own illustrative placeholders),
-      and the developer **confirmed broken links remain**, including in the docs written that same day. So
-      the failure mode is something a path-existence test cannot see. **He will supply concrete examples
-      when this pass runs** — do not guess and mass-edit before then.
-    - **Leading hypothesis to test first (unverified):** the doc root is `docs/human documentation/`, which
-      contains a **space**. An unencoded space in a relative markdown link breaks in many renderers even when
-      the path resolves perfectly on disk — which would explain a check passing while real navigation fails,
-      and would affect *every* link that crosses the doc root. If confirmed, the fix is percent-encoding
-      (`human%20documentation`) or renaming the folder — the latter being a `src/`-mirror-adjacent rename
-      that would itself need the full link sweep. Other candidates worth ruling out: anchor fragments
-      (`#section`) that no longer match a heading, and case-sensitivity differences that Windows tolerates.
+- [ ] **(c) Link pass over `docs/human-documentation/` — two distinct problems, don't conflate them.**
+  - [x] **(c1) Broken relative targets — RESOLVED 2026-07-25.** The cause was **not** any of the four
+    hypotheses recorded below, all of which were tested and eliminated first: path existence was clean
+    (693 targets), **case-exact** resolution was clean, there were **no anchor fragments** anywhere in the
+    tree, and **no target contained a space** (file-relative links climbed *past* the doc root without ever
+    naming it — which is exactly why the space hypothesis looked dead).
+    - **The actual cause: the reader.** Per the developer — **CLion's markdown preview resolves link targets
+      from the project root**, and root-relative targets are the only ones it navigates. Obsidian resolves
+      both forms, so the breakage was invisible in one of his two readers. No filesystem test could ever
+      have found this; it is a renderer contract, not a path error.
+    - **Decision — every link target in the tree is now project-root-relative** (`docs/…`, `src/…`).
+      **691 targets rewritten across 65 files.** Path-shaped *labels* were normalized to match their
+      targets exactly (434 of them); the 65 prose labels woven into sentences were left alone.
+    - **Consequence that forced a second decision: the doc root was renamed
+      `human documentation/` → `human-documentation/`.** Root-relative targets *name their own containing
+      folders*, so the moment the rewrite landed, **463 of 693 targets contained a raw space** and broke at
+      once. The developer chose the rename over percent-encoding: `%20` parses, but it makes every link
+      noisy and any hand-written link that forgets it fails **silently** — the exact invisible-failure mode
+      this pass existed to remove. **This reversed `docs/conventions.md`'s "folder names use spaces, never
+      hyphens" rule**, which is now rewritten with the reversal and its reasoning recorded in place.
+    - **Bonus durability win, recorded in `_process.md`:** the old scheme's depth was hand-counted per doc
+      (five `../` from `src/Core/Managers/`, six from `src/Graphics/Components/General/`), so copying a link
+      between docs of different depths broke it silently — the mechanism behind the 22-broken-link incident,
+      and behind `_process.md`'s own worked example being wrong for three weeks. Root-relative targets are
+      identical from every doc, so copying one is now the safe operation.
+    - **Verification is now a three-part assertion, not one** (`_process.md` → "Linking"): every target
+      resolves **case-exactly**, no target contains a **raw space**, no target starts with `.` or `/`.
+      Current state: **692 live targets, 0 problems, 0 permanent exceptions** — the old "4 expected broken
+      placeholders" are gone, since `_process.md`'s examples are now fenced code blocks rather than live links.
   - [ ] **(c2) Missing links that ought to exist.** Many terms written in `` `backticks` `` **could** point
     at other documentation and don't. Two causes, and only one is now fixable: some targets **did not
     exist** (which this chapter is expected to fix by creating the `Core/`/`Generators/`/`Tests/`/root-file
@@ -2773,6 +2789,22 @@ writing on information that hasn't arrived.
     linked. Sweep for backticked class/file/term references that have a real doc, a `conventions.md`
     section, or a `glossary.md` entry behind them, and link them. **Run this after the last folder is
     written**, so newly-created docs are link targets by then rather than misses.
+  - [ ] **(c3) Split source-file links out into a trailing `## Source files` chapter — NEW, dictated by
+    the developer 2026-07-25.** Today every per-file doc opens with a `**Source**:` line inside
+    `## Related docs`, mixing two different kinds of destination in one list. The new shape, already
+    written into `_process.md`'s template:
+    - **`## Related docs` (top) links to documentation only** — `_module.md`s, `docs/conventions.md`
+      sections, `docs/glossary.md` terms, sibling Component/Config docs.
+    - **`## Source files` (always last) is the doc's index into `src/`** — the `.h`/`.cpp` pair the doc
+      documents, plus every other source file the body mentions or is closely related to, one
+      root-relative link each. Omitted-for-`_module.md` applies only to the "Documents" half; a module
+      doc can still carry a "Related" half.
+    - **Rationale is the developer's own framing, recorded as given and not embellished:** the body prose
+      is for navigating *between docs*, and direct source links are a separate concern that belongs
+      collected in one place rather than scattered through it. *(He did not state a deeper why; do not
+      invent one.)*
+    - **Sequencing: do (c3) before (c2).** (c2) adds links into body prose, and (c3) moves a class of link
+      *out* of it — running (c2) first means re-touching every doc.
 
 ---
 
@@ -2847,7 +2879,7 @@ covering at minimum:
 - Record the settled outcome in `docs/conventions.md` once decided — that's the artifact the rest of this
   chapter (and every future new file) works against, not a one-off decision re-litigated per session.
 
-- [ ] Re-run the plan/doc-reference grep (`docs/plans|docs/overviews|docs/human documentation|
+- [ ] Re-run the plan/doc-reference grep (`docs/plans|docs/overviews|docs/human-documentation|
   docs/plugin-vision|TODO\.txt` across `src/`) to catch anything added since this plan was written, then
   rewrite each hit so the comment is self-contained. (No grilling needed for this part — purely mechanical.)
 - [ ] **Grilling session**: settle both halves of the convention above (Doxygen block coverage/content
@@ -3128,7 +3160,7 @@ relative paths).
   stay in `Graphics/Configs/`; section-specific configs live under their section folder" (the SEP8
   reconciliation flag recorded under the Chapter 1 SEP record).
 - [ ] Update any doc/path references to the old `Generators/OvertoneGenerator/` location (e.g. Chapter 2's
-  Human-Documentation checkboxes, `docs/human documentation/` mirror paths, `docs/glossary.md` if it names
+  Human-Documentation checkboxes, `docs/human-documentation/` mirror paths, `docs/glossary.md` if it names
   the path) so nothing points at the renamed folder.
 - [ ] Run the screenshot + unit suites to confirm the move is behavior-neutral, then commit (one commit,
   scoped to the folder move + its doc updates).
@@ -3467,7 +3499,7 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 
 ## Known issues / follow-ups (for whatever plan comes next)
 
-- **Stale `§`-references after the 2026-07-18 `plugin-vision.md` reorder (deferred, do after the reasoning-grill).** The vision doc was reordered/renumbered (new §-order: Interface→§4; Global Scale→§8, Manual→§9, Section Separability→§17; planning chapters clustered at §20–§23; a new §2 Roadmap and a top Index added). This left genuine plugin-vision `§X` refs stale in the **auto-maintained** docs — `glossary.md` (~15, e.g. §6.3→§4.3, §12→§16, §8→§12, §7→§11, §2→§3, §20→§8, §15→§19, §6.5/§6.6→§4.5/§4.6), `conventions.md` (§14→§10, §6.3→§4.3, §2→§3, §17, §7→§11, §15→§19, §10→§14, §12→§16), `lessons.md` (§9→§13), and `docs/human documentation/**` (§7→§11, §9→§13, §10→§14, §2→§3). **Critical:** these docs also carry `§4.x` refs to the *resizes plan* and `§2` to `future-architecture-snapshot.md` — a blind sweep corrupts those, so reconcile per-line, plugin-vision refs only. The old→new top-level map: `{1:1,2:3,3:5,4:6,5:7,6:4,7:11,8:12,9:13,10:14,11:15,12:16,13:18,14:10,15:19,16:20,17:23,18:21,19:22,20:8,21:9,22:17}` (sub-numbers unchanged). Overviews (`docs/overviews/**`) also drifted but are left for the developer to handle manually per the lifecycle rules.
+- **Stale `§`-references after the 2026-07-18 `plugin-vision.md` reorder (deferred, do after the reasoning-grill).** The vision doc was reordered/renumbered (new §-order: Interface→§4; Global Scale→§8, Manual→§9, Section Separability→§17; planning chapters clustered at §20–§23; a new §2 Roadmap and a top Index added). This left genuine plugin-vision `§X` refs stale in the **auto-maintained** docs — `glossary.md` (~15, e.g. §6.3→§4.3, §12→§16, §8→§12, §7→§11, §2→§3, §20→§8, §15→§19, §6.5/§6.6→§4.5/§4.6), `conventions.md` (§14→§10, §6.3→§4.3, §2→§3, §17, §7→§11, §15→§19, §10→§14, §12→§16), `lessons.md` (§9→§13), and `docs/human-documentation/**` (§7→§11, §9→§13, §10→§14, §2→§3). **Critical:** these docs also carry `§4.x` refs to the *resizes plan* and `§2` to `future-architecture-snapshot.md` — a blind sweep corrupts those, so reconcile per-line, plugin-vision refs only. The old→new top-level map: `{1:1,2:3,3:5,4:6,5:7,6:4,7:11,8:12,9:13,10:14,11:15,12:16,13:18,14:10,15:19,16:20,17:23,18:21,19:22,20:8,21:9,22:17}` (sub-numbers unchanged). Overviews (`docs/overviews/**`) also drifted but are left for the developer to handle manually per the lifecycle rules.
 
 - **`plugin-vision.md` reasoning-grill — progress (2026-07-18 session).** A top-to-bottom grilling pass is enriching the vision doc with the *why* behind each decision (tracked by the ✅/◑/⬜ markers in the doc's new Index). **Done this session (now ✅):** §1 Core Identity, §3 Signal Chain, §5 Oscillator Types, §6 Modulation, §7 Voice Model, §11 Preset System, §12 Serialization, §13 Skin/Config, §14 Command System, §15 Null Testing, §16 Parameter Pre-allocation (plus §8/§9/§17 already ✅ from prior grills). **Still ⬜ for a future session:** §10 Accessibility, §18 Oversampling, §19 Technical Constraints (fold in the flagged *"simple + honest limitation over a clever system"* pragmatism principle here), §20 Development Priority Stack, §22 Backlog & Staging, §23 Open Questions; then **§4 Interface Layout deliberately last** (a synthesis chapter capturing global UI patterns from the other chapters), and **§2 Roadmap at the very end** (summary of everything). Cadence in use: grill one chapter → write it in → mark ✅; foundational/dependency order, not chapter-number order.
 
@@ -3489,3 +3521,20 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 - **Voicing may move to `Core/` as a separated system (from the 2026-07-25 Generators history grill, Q5).** Developer-volunteered forward note: "the voicing system might be one of the parts of the plugin that later needs to be part of the core files, as a separated system, rather than having each oscillator doing voice handling itself." Today `OvertoneEngine` owns its own fixed pool, allocation, and oldest-note stealing. A future extraction would fit `Core/`'s own stated identity (Core grill Q1: a bag of independent general systems any plugin could use) and would touch `plugin-vision.md` §7. Not scheduled — recorded so the eventual `Core/_module.md` and the Overtone docs both carry it as an open direction rather than presenting today's per-engine ownership as settled.
 
 - **Reflect the evolved working cycle in `CLAUDE.md` (not yet done — capture provided here).** Recent workflow has shifted toward **more automated design**: plans implemented by the agent after adequate discussion + grilling beforehand; **grilling top-level design downward** to establish a shared plugin vision that implementation plans are based on; and a future **detailed roadmap with dates & estimates**, tracked automatically by the AI system. The intended cycle: **1.** find a plan to implement based on the roadmap; **2.** gather project knowledge; **3.** discuss with the programmer; **4.** grill until a final, checkpoint-based plan is established; **5.** execute; **6.** review the plan once finished; **7.** fix directly-fixable bugs/issues, and turn deferred items into the next plan or record them in a longer-term document; **8.** update documentation — code docs, human-readable docs & overviews, conventions, plugin-vision, lessons, glossary, and the future roadmap (progress tracked in a single, human-readable file). The workflow will keep evolving — user testing, GitHub issues, and other things open-sourcing enables.
+
+- **`docs/clang tidy check/` is now the only spaced folder left, and it is a latent link bug (found
+  2026-07-25 during the §2.2(c1) link pass).** `docs/conventions.md`'s folder-naming rule was reversed to
+  hyphens because a raw space breaks a project-root-relative markdown link target. That folder was **not**
+  renamed with the doc root, for one concrete reason: its path is **hardcoded in
+  `scripts/check_warnings.py`** (line 56, `DOCS_DIR`, and the line-452 status print), so renaming it is a
+  code change rather than a docs change and did not belong in a documentation pass. It causes no symptom
+  today only because the folder is **empty and nothing links into it** — the moment a generated fix-plan
+  report needs linking to, every link to it breaks the same way the doc tree's did. **Rename it together
+  with the two `check_warnings.py` references** whenever that script is next touched.
+
+- **No automated link checker exists — the three-assertion check is currently a throwaway script.**
+  `_process.md` → "Linking" now specifies exactly what a valid check asserts (case-exact resolution, no
+  raw spaces, no `.`/`/` prefixes), but nothing in `scripts/` implements it, so it is re-written ad hoc
+  each time. Given the doc tree is now 692 links across 66 files and `CLAUDE.md` requires a link check
+  after **any** `src/` move, this is a good candidate for `scripts/check_doc_links.py`. **Not created here
+  — new scripts are only added when the developer asks for one.**

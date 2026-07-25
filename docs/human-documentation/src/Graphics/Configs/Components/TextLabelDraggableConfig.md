@@ -1,0 +1,41 @@
+# TextLabelDraggableConfig
+
+## Related docs
+- **Source**: [`src/Graphics/Configs/Components/TextLabelDraggableConfig.h`](src/Graphics/Configs/Components/TextLabelDraggableConfig.h).
+- [`docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md) — the component this styles; the missing Ctrl-modifier support and hover-feedback gaps live there, not here.
+- [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
+- [`docs/conventions.md`](docs/conventions.md) → "Standardized behavioral config fields" — this config's missing font-size field is tracked under the same convention as `ButtonTextConfig`/`ButtonIconConfig`.
+
+## Role
+Visual style data for `TextLabelDraggableComponent`: background/outline/value-display colour roles, font typeface, decimal precision, and drag sensitivity. The bound `juce::RangedAudioParameter&` is never config data (per `conventions.md`, live `juce` references are always ctor args).
+
+## Design reasoning
+
+**No font-size field, same gap as the button configs.** `TextLabelDraggableComponent::paint()` hardcodes `.withHeight(18.0f)` with no config field to read from — see `_module.md` and `conventions.md`'s "Standardized behavioral config fields."
+
+**`sensitivity` and `decimalPlaces` are correctly externalized**, same pattern as `ButtonTextConfig`'s outline geometry — reinforcing that the font-size omission is an isolated gap in this family of configs, not general under-configuration.
+
+## History & evolution
+
+**The draggable is the original; the static label was split out of it.** When `TuningComponent` was redesigned (`a7d2200`, 2026-07-01) it needed non-interactive descriptors, so [`TextLabelStaticConfig`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelStaticConfig.md) was carved off — the `TextLabel` → `TextLabelStatic`/`TextLabelDraggable` split, the same single-functionality granularity principle as `Button` → `ButtonText`/`ButtonIcon` (see [`docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md)'s History). `sensitivity` and `decimalPlaces` are the fields that make this the *draggable, value-bearing* half.
+
+**Missing font-size field, same gap as the button configs** (`paint()` hardcodes `.withHeight(18.0f)`) — tracked under `conventions.md`'s "Standardized behavioral config fields," not an isolated oversight; `sensitivity`/`decimalPlaces` being correctly externalized shows the omission is specific to font size. The component's own missing Ctrl-fine drag support is a separate, component-level gap (see the component doc): Ctrl-drag = finer control is a plugin-wide interaction convention, and "finer control" need not even map to a parameter — so it belongs at a shared interactive-input layer, not re-invented per config.
+
+## Reference
+
+Every member of `TextLabelDraggableConfig`, one line each:
+
+- `TextLabelDraggableConfig(backgroundKey, outlineKey, valueDisplayKey, font, decimalPlaces, sensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `getBackgroundKey() const` — returns `backgroundKey`, a single-state `StateColorType` role.
+- `getOutlineKey() const` — returns `outlineKey`, a single-state `StateColorType` role.
+- `getValueDisplayKey() const` — returns `valueDisplayKey`, a single-state `StateColorType` role (no hover/select; matches the component having no hover feedback today).
+- `getFont() const` — returns `font`; typeface only, no rendered-size field.
+- `getDecimalPlaces() const` — returns `decimalPlaces`; correctly config-driven display precision.
+- `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
+- `getFixedHeight() const` — returns `fixedHeight`, same rule.
+- `getSensitivity() const` — returns `sensitivity`; value change per pixel of vertical drag, correctly config-driven.
+- `backgroundKey`, `outlineKey`, `valueDisplayKey` *(private)* — single-state `StateColorType` roles.
+- `font` *(private)* — the value-text typeface.
+- `decimalPlaces` *(private)* — display precision.
+- `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+- `sensitivity` *(private)* — value change per pixel of vertical drag.

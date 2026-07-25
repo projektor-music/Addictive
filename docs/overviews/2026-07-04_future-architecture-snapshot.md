@@ -1210,7 +1210,7 @@ Only two non-UI systems exist in `src/Core/` and `src/Generators/` today: `Color
   (`floating`, `minimized`) may end up being driven from outside the panel itself (not only from the
   header's own close/minimize buttons), so a headerless panel still needs to support being minimized
   programmatically. The code doesn't fully handle that case yet (see the in-code "Needs attention"
-  comment on `minimize()`, and `docs/human documentation/src/Graphics/Components/PanelComponent.md`).
+  comment on `minimize()`, and `docs/human-documentation/src/Graphics/Components/PanelComponent.md`).
   Both this and `minimizeDirection` belong to the same future implementation pass on this system.
 - **Oversampling per element** — **[VISION §13]** Each aliasing-prone oscillator type (Basic,
   Wavetable) and aliasing-prone effect type (distortion, saturation, waveshaper) gets its own
@@ -1514,7 +1514,7 @@ Addictive/
 ## 5. Open design questions surfaced during the Graphics human-documentation grilling (2026-07-04)
 
 Everything below was flagged in a per-file "Open questions / friction with Plugin-vision" section
-while writing `docs/human documentation/src/Graphics/`. Unlike §§1–4 above (forward synthesis from
+while writing `docs/human-documentation/src/Graphics/`. Unlike §§1–4 above (forward synthesis from
 `plugin-vision.md`), these are gaps or undecided patterns in *existing* code, surfaced by writing
 its design-reasoning docs. Each needs a decision, a prototype, or research before it's plan-ready —
 the two items from that same session that already had a decision made are implemented as Phase 3 of

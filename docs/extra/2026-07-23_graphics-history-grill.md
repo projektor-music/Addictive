@@ -6,7 +6,7 @@ _Live-streamed Q&A session, 2026-07-23. Chapter 2.1(b) of `docs/plans/2026-07-17
 reversals that git and the archived plans record only as facts. This file is the raw record, written as the
 session happens (the direct lesson of a previous history-grill whose output was lost by not being captured
 live). It is an **input**; the distilled reasoning lands in the `History & evolution` sections of the
-`docs/human documentation/src/Graphics/` docs afterward.
+`docs/human-documentation/src/Graphics/` docs afterward.
 
 **Rule for this session:** nothing here is inferred. Every answer is the developer's own words or a faithful
 paraphrase confirmed with him. Gaps he can't fill stay marked as gaps.
@@ -54,7 +54,7 @@ paraphrase confirmed with him. Gaps he can't fill stay marked as gaps.
 
 **➡ NEXT STEP (a fresh session): transfer this working doc into the real docs.** This file is the
 self-contained input; the raw chat is disposable. The transfer = write `History & evolution` sections into
-the `docs/human documentation/src/Graphics/` docs (plan steps 2(b)/(c)), graduate the flagged conventions
+the `docs/human-documentation/src/Graphics/` docs (plan steps 2(b)/(c)), graduate the flagged conventions
 (Ctrl-fine; granularity rationale; control-shape-follows-data; go-&-fix-later methodology into
 `plugin-vision.md`), and file the Known-issue candidates (repeated open/close testing gap; preset-serialization
 drift; Cordic removal) into the plan's Known issues. Do it **all at once** when the Graphics history is
@@ -114,7 +114,7 @@ mark lost-and-accepted like the rest of the Nov/Dec era.
 ## Session direction & handling (developer, after Q10)
 
 - **Keep everything in THIS working doc until the whole `src/Graphics/` history is finished** and detailed
-  enough; then commit and write into the real `docs/human documentation/` History sections **all at once**,
+  enough; then commit and write into the real `docs/human-documentation/` History sections **all at once**,
   not piecemeal — because later answers are expected to cross-reference and refine earlier ones ("more
   crossover between different thoughts… on why things work a certain way"). So: no partial graduation, no
   per-question commits; this file accumulates until 2.1(b) is called done.

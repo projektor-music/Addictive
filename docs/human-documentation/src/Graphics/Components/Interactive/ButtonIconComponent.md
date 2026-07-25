@@ -1,0 +1,46 @@
+# ButtonIconComponent
+
+## Related docs
+- **Source**: [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](src/Graphics/Components/Interactive/ButtonIconComponent.h) / [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp).
+- [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) — the interactive-family base this derives from; `onClick`, the mouse handlers, `hovering`/`pressed`, `currentState()`, and `resolveColor()` all live there, not on this class.
+- [`docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md) — the sibling this mirrors field-for-field (`ButtonIconConfig` mirrors `ButtonTextConfig`); see that doc and `_module.md` for why the two stay separate files even though their interaction logic is now shared via the base.
+- [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — shared open questions that apply here too: the hover-state/live-repaint gap (resolved 2026-07-04), and the hardcoded font-height gap.
+- [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) — the header's close/minimize buttons are planned to migrate from `ButtonTextComponent` to this component.
+- [`docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md) — the config this component styles from.
+- [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](docs/overviews/2026-07-04_future-architecture-snapshot.md) §2 "IconManager" — the planned fix for this component's icon glyph currently being a hardcoded literal at each construction site.
+
+## Role
+A clickable icon button with hover/pressed color states, styled by `ButtonIconConfig` and given its icon glyph as per-instance content — the icon counterpart to `ButtonTextComponent`.
+
+## Design reasoning
+
+**Kept a separate file from `ButtonTextComponent`, even though they now share a base.** Both derive `BaseInteractiveComponent`, which owns the interaction/color plumbing once; only each widget's own `paint()` content (icon vs. text) and config/content fields stay separate — the "what you see is what you edit" reasoning (see `_module.md`) now applies to the drawing code, not the mouse-handling that was lifted into the base.
+
+**Icon is `juce::String`, not `std::string`, because it must hold a wide codepoint.** The icon is a single glyph from the `FontManager::Icon` (Phosphor) typeface's private-use-area codepoints (e.g. `juce::String::charToString((juce::juce_wchar) 0xE138)`) — not narrow text, so it needs `juce::String`'s wide-character support, unlike `ButtonTextComponent::label`, which is ordinary ASCII text and stays `std::string`.
+
+**The icon glyph is a hardcoded literal per call site today — an identified, not-yet-executed redesign target.** Every construction site passes its own raw codepoint literal directly. See the `IconManager` proposal in `docs/overviews/2026-07-04_future-architecture-snapshot.md` for the planned fix: resolving icons by a named key through a manager (which internally calls `FontManager`) instead, the same scattered-values-to-single-manager pattern already applied to colors (`ColorManager`) and fonts (`FontManager`) themselves.
+
+## Open questions / friction with Plugin-vision
+
+- ~~**Shared the hover-state/live-repaint gap described in `_module.md`.**~~ **Resolved 2026-07-04**:
+  `paint()` now calls a private `resolveColor()` helper fresh every call instead of reading cached
+  `current*` members — see the module doc.
+- **Shares the hardcoded-font-height gap described in `_module.md`.** `paint()` hardcodes `.withHeight(14.0f)` instead of reading it from `ButtonIconConfig`.
+- **Icon-glyph hardcoding should route through the future `IconManager` once it exists**, rather than staying a raw literal at each call site — see Design reasoning above.
+
+## History & evolution
+
+**Younger than its text sibling — created 2026-07-01, after the granularity split named it.** Unlike `ButtonTextComponent` (which dates to the old repo's first day as plain `Button`), `ButtonIconComponent` was added once buttons were split by role into text/icon variants under the single-functionality granularity principle (see `_module.md`). It was born into the matured config system, so it never carried the early cached-color bug its text sibling had to be fixed for.
+
+**Its interaction/color plumbing lives on the base from the start of the base's existence (2026-07-05).** When `BaseInteractiveComponent` was introduced, `ButtonIconComponent` was one of the four widgets whose identical mouse/color bookkeeping was lifted into it, so this class owns only its icon-drawing `paint()` and its `config`/`icon` fields. See [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md).
+
+## Reference
+
+`ButtonIconComponent`'s own members (interaction/color members are inherited from [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) — `onClick`, `mouseDown/Up/Enter/Exit`, `currentState()`, `resolveColor()`, `hovering`/`pressed` — and documented there, not restated here):
+
+- `ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon)` — resolves `ButtonIconConfig`; `icon` is per-instance content; sets pointing-hand cursor and click interception.
+- `~ButtonIconComponent() override` — empty; default member teardown.
+- `void paint(juce::Graphics&) override` — draws background/outline/icon via the inherited `resolveColor()` (fresh every call, no caching) with `.withHeight(14.0f)` hardcoded.
+- `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent.
+- `const ButtonIconConfig& config` *(private)* — resolved style data.
+- `juce::String icon` *(private)* — the glyph, per-instance content.

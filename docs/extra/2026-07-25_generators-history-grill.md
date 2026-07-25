@@ -7,7 +7,7 @@ _Live-streamed Q&A session, 2026-07-25. Chapter 2 of `docs/plans/2026-07-17_code
 **Purpose.** Clear the `Generators/` reconstruction gap list — the *why* behind decisions that code + git +
 the old repo record only as facts. This file is the raw record, written live as the session happens (the
 lesson of the lost history-grill: capture live or lose it). It is an **input**; the distilled reasoning lands
-in the `History & evolution` sections of the `docs/human documentation/src/Generators/OvertoneGenerator/`
+in the `History & evolution` sections of the `docs/human-documentation/src/Generators/OvertoneGenerator/`
 docs afterward, inlined so nothing depends on this file.
 
 **Rule for this session:** nothing here is inferred. Every answer is the developer's own words or a faithful
@@ -91,7 +91,7 @@ entries); and the five pitch-modulation bugs (`8cbc7dd`'s own message + five `le
 This file is the self-contained input; the raw chat is disposable. Per the Graphics-grill precedent, do the
 transfer **all at once**, not piecemeal:
 
-1. **Write the `docs/human documentation/src/Generators/OvertoneGenerator/` mirror** — folder `_module.md`
+1. **Write the `docs/human-documentation/src/Generators/OvertoneGenerator/` mirror** — folder `_module.md`
    first, then `Units/`; full template incl. **History & evolution**, sourced from the step-(a)
    reconstruction + this file, **inlined** so nothing depends on `docs/extra/`. Frame the `_module.md` as
    *"the additive generator — one oscillator type among several"* (Q6), and describe today's fusion of
