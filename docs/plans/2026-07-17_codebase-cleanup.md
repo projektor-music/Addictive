@@ -49,6 +49,24 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > Note: Chapter 2's paths still say `Generators/OvertoneGenerator/`; the `src/Generate/Overtone/` rename is
 > Chapter 5.1's job and hasn't happened, so Chapter 2 works against the current tree.)
 
+> **▶ UPDATE 2026-07-25 — `Generators/` (a) DONE while `Core/` stays paused.** The ChatGPT export had **not**
+> landed in `docs/extra/` as of this session, so `Core/` (c) is still correctly blocked. Rather than idle, the
+> developer chose to run the **`src/Generators/OvertoneGenerator/` mechanical reconstruction out of folder
+> order** — it depends on nothing `Core/` is waiting for. **DONE:** findings + an explicit gap list are
+> recorded under the `Document src/Generators/OvertoneGenerator/` checkbox (sourced from code + this-repo
+> `git log -p` + the old repo incl. its Obsidian vault + `lessons.md` + the generator threads already
+> recovered in the Graphics 2.1(a) findings; no invented "why"). Headline recoveries: the engine's
+> implementation arc gained hard mechanical detail (**`ScopedTimer` was born in the same commit as the
+> recurrence relation** — this also bears on `Core/`'s own open `ScopedTimer` question); `HarmonicEditor` had
+> **no file of its own** until a gap-period extraction on 2026-06-25 with no commit and no recorded rationale,
+> losing `harmonic_switches`, the `SliderAttachment` bindings, and two `LookAndFeel`s along the way;
+> `TuningPanelComponent`'s five-commit arc **ending in a full reversal** (local starvation scaling removed
+> entirely after compounding transforms rendered at ~0.2× instead of the 0.5× floor); and the 2025 vault spec
+> named **three** internal arrays (`Volume`/`Phase`/`Frequency`) where the engine has two. **NEXT (either
+> order, they're independent):** `Generators/` **(b) grill** against that gap list (11 items — needs no
+> export), or `Core/` **(c)** the moment the ChatGPT export lands. Everything in the paragraph above about
+> `Core/` still holds unchanged.
+
 Expanded from a two-chapter skeleton into six chapters, then Chapter 6 was fully grounded: the developer
 reported six concrete UI bugs, and root causes were traced for all of them (parallel codebase exploration,
 2026-07-17) — see 6.1–6.4, each with exact file:line references and a proposed fix. One item (6.4(b),
@@ -2223,7 +2241,243 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
 - [ ] Document `src/Generators/OvertoneGenerator/` (`OvertoneComponent`, `OvertoneEngine`,
   `TuningPanelComponent`, `Units/HarmonicEditor`) — grilling session(s), leaning heavily on
   `git log -p` against the pitch-modulation plan's commits for `OvertoneEngine`'s design reasoning in
-  particular.
+  particular. **Approach: same reconstruct → grill → write sequence as `src/Graphics/` and `src/Core/`.**
+  Sub-steps:
+  - [x] **(a) Mechanical reconstruction** — DONE 2026-07-25. Drafted from code + this-repo `git log -p` +
+    the old GitHub repo (incl. its Obsidian vault) + `docs/lessons.md` + the already-recovered generator
+    threads in the Graphics 2.1(a) findings; findings + an explicit gap list recorded below, **no invented
+    "why."** Run *out of the plan's folder order* (ahead of `Core/`'s write step) because `Core/` (c) is
+    paused on the ChatGPT export and this work is fully independent of it.
+  - [ ] **(b) Grill the developer** to clear the gap list below — stream live into a `docs/extra/` working
+    doc, as with the Graphics and Core grills.
+  - [ ] **(c) Write the docs** — create the `docs/human documentation/src/Generators/OvertoneGenerator/`
+    mirror (a folder `_module.md` first, then `Units/`), each file with the full template incl. History,
+    sourced from (a)+(b), inlined so nothing depends on `docs/extra/`. Add a `_process.md` "Ordering of work
+    (src/Generators/)" section.
+
+  #### `src/Generators/OvertoneGenerator/` reconstruction — findings (recovered 2026-07-25)
+
+  Sources: this repo's `git log -p` (`d01275f`, `cb3710c`, `00dbac6`, `c4901a0`, `a0bcf0e`, `a7d2200`,
+  `717ba34`, `3aabe4f`, `8c07679`, `a2df52c`, `3bd0dec`, `54cda4f`, `dbd5f0a`, `6c29b75`, `2daaa59`,
+  `62b413a`, `0d65ca2`, `e2cb1cb`, `ddd39da`, `3e1ac84`, `8cbc7dd`); the old GitHub repo (`0b13e01`,
+  `58de49f`, `a423a14`, `8c99041`, `5c1d917`, `d726e8c`, `daf07d8`, `f3a3369`, `ae7b21c`, plus its Obsidian
+  vault — esp. `Docs/Architecture/Architecture.md` §1 and `Docs/Issues/Harmonic slider scaling issue.md`);
+  `docs/lessons.md`; and the generator threads already recovered under the **Graphics 2.1(a) findings**
+  above. Everything below is **stated** in one of those sources; nothing is inferred.
+
+  **Already recovered — do NOT re-derive or re-ask.** Four generator-bound threads are settled and written
+  up elsewhere in this plan; the write step should cite them, and the (b) grill should skip them:
+  (1) the **four generator implementations** (`std::sin` → CORDIC → Fourier/IFFT → recurrence relation) and
+  the **data-loss resolution** of git's disagreeing commit order — see the boxed RESOLVED note in the
+  Graphics 2.1(a) findings; (2) the **slope feature's four homes** (parent class → slider `LookAndFeel` →
+  slider function → `HarmonicEditor`) and *why* `HarmonicEditor` won — Graphics grill Q13; (3) the **slope
+  interaction design** (absolute↔relative-to-saw blend, Ctrl-fine, 0.5 snap, slope-aware reset, and its
+  three reuse tiers) — Graphics grill Q8; (4) the **local→global scale-step reversal** — five commit
+  messages plus four `lessons.md` entries, summarized below.
+
+  **Folder origin: `Source/Generators/` was created in the old repo at `0b13e01` (2025-11-02, "Added Tab
+  system & started additive generator")** — the tab system and the additive generator arrive in the *same*
+  commit. `OvertoneComponent.h/.cpp` and `OvertoneEngine.h/.cpp` all carry a `Created: 1 Nov 2025 4:22pm`
+  header stamp, i.e. component and engine were created minutes apart and conceived as a pair from the
+  start. The folder moved to `src/Generators/` unchanged at `d01275f` (Projucer→CMake). *(Chapter 5.1 will
+  rename it to `src/Generate/Overtone/`; that has not happened, so this pass works against the current
+  tree.)*
+
+  **The engine's implementation arc — new mechanical detail on top of the already-resolved narrative.**
+  - `8c99041` (2025-12-21) is the **first `OvertoneEngine`**: `std::array<float, 256>` phases/volumes, a
+    hardcoded `baseFrequency = 440.0f`, `Cordic::sin(phases[i])` evaluated per harmonic per sample, no
+    note/voice concept at all, and output written to **channel 0 only**. It also carries a visible
+    phase-wrap bug (both `if` branches subtract `twoPi`).
+  - `d726e8c` (2025-12-29) is where **the recurrence relation is born** — and **`ScopedTimer` is added in
+    the very same commit**, alongside inline `juce::Time::getHighResolutionTicks()` instrumentation
+    bracketing `readSample()` and a per-block `"render time: secondsReadSample="` log line. So the
+    recurrence work was **measured in-code against the CORDIC baseline, not guessed**. → This is direct
+    evidence bearing on the **`Core/` gap list's `ScopedTimer` question**: the timer was born *for* this
+    work, which makes "the recurrence work was done being measured" the mechanically-supported reading —
+    still the developer's to confirm, but no longer an open guess.
+  - `daf07d8` (2026-01-09) **replaced** the recurrence entirely: the `recurrenceCoefficients`/`lastSample`/
+    `secondLastSample` fields were deleted from `ActiveNote`, `processAudioBlock` split into
+    `handleMidiMessage()` + `renderBlockIFFT()`, and debug scaffolding left in place (`fftBuffer[2*10] =
+    1000.0f` force-writing bin 10, with before/after `Logger::writeToLog` calls). `f3a3369` (2026-01-21)
+    then marked it "semi functional."
+  - The old repo's `HEAD` (`ae7b21c`, 2026-05-01) is **broken**: `OvertoneEngine.h` carries unresolved
+    `>>>>>>> parent of 5c1d917` conflict markers, `OvertoneEngine.cpp` was deleted by the last merge, and
+    the merge even deleted the `harmonicAmount` constant the surviving header still references — so the
+    file could not compile. This is the wreckage the RESOLVED note describes.
+  - At `d01275f` the recurrence is **back and cleanly reimplemented**: coefficients and running state
+    promoted `float` → `double` (volumes/phases stay `float`), `harmonicAmount` moved out to `Constants.h`,
+    and the `reccuranceCoefficients` typo still present (fixed later at `cb3710c`).
+
+  **`harmonicAmount`: 256 → 512.** The old repo hardcoded `static const int harmonicAmount = 256`
+  **twice** (independently in `OvertoneComponent.h` and `OvertoneEngine.h`). Today it is a single
+  `Constants::harmonicAmount = 512`. The *reasoning* for 512 is already recovered in the Graphics 2.1(a)
+  findings (scoped at 64 with 512 as the target; 512 because Harmor uses 512). **What is not recorded
+  anywhere is when or why 256 became 512** — it happened in the gap period, between the old repo's last
+  generator commit and `d01275f`.
+
+  **`HarmonicEditor` had no file of its own until the gap period.** From `58de49f` (2025-11-09, "started
+  implementation of harmonic series editor on interface" — the same commit that added `HorizontalViewport`)
+  through the old repo's `HEAD`, the entire harmonic editor lived **inside `OvertoneComponent`**: the
+  slider/label/switch arrays, the viewport, the zoom/slope sliders, and `calculateSlopedSliderValue`/
+  `calculateInverseSlopedSliderValue` were all members of that class. `Units/HarmonicEditor.h/.cpp` carry a
+  `Created: 25 Jun 2026` stamp — **one day before this repo's first commit** — and are already present at
+  `d01275f`. So the extraction is a **gap-period decision with no commit of its own** and no recorded
+  rationale.
+
+  **Three things the old in-component editor had that `HarmonicEditor` does not.** All three disappeared
+  across the gap period; none is explained by any commit message:
+  - **`harmonic_switches`** — a per-harmonic `std::array<std::unique_ptr<juce::Button>, harmonicAmount>`,
+    present from `58de49f` to the old repo's `HEAD`, absent by `d01275f`. Its purpose is stated nowhere.
+  - **`SliderAttachment` arrays** (`harmonic_volumes_attachment`/`harmonic_phases_attachment`) — the
+    JUCE-standard slider↔parameter binding. Today `HarmonicEditor` drives parameters **by hand**
+    (`beginChangeGesture()` → `setValueNotifyingHost()` → `endChangeGesture()`) and listens back via
+    `APVTS::Listener` + `MessageManager::callAsync`. This is the mechanical consequence of the slope
+    contract — an attachment has no hook to apply the slope↔normalized conversion — and it is consistent
+    with the four-home slope arc already captured, but **the switch itself is narrated nowhere**, and
+    `conventions.md` states no rule either way.
+  - **Two `LookAndFeel` members** (`BoxSliderLookAndFeel`, `SlopedBoxSliderLookAndFeel`). Both classes were
+    deleted at `a0bcf0e` ("Split BoxSlider into Vertical/Horizontal components + configs; delete
+    BoxSliderLookAndFeel and the LookAndFeels folder (sliders self-paint)") — the Graphics-side half of the
+    slope-location arc.
+
+  **`OvertoneComponent` today carries two artifacts of that extraction.** It still declares
+  `public juce::AudioProcessorValueTreeState::Listener` with an **empty `parameterChanged`**, and
+  **nothing ever registers it** — `addParameterListener` appears only in `HarmonicEditor.cpp`. The
+  inheritance dates from the old repo (present at `ae7b21c`), where the harmonic sliders lived in this
+  class; it survived the split as dead weight. Separately, `ParameterRegistry& registry` is a **public**
+  data member.
+
+  **`OvertoneComponent`'s constructor collapsed in three steps**, tracking the Graphics config work rather
+  than anything generator-specific: 16 positional args in the old repo → a `const PanelConfig&` at
+  `c4901a0` → a single `ConfigKeys::PanelType` key at `a7d2200` → today's `(key, registry)`.
+
+  **The layout arc.** `OvertoneComponent::resized()` originally used an `OvertoneLayout` fraction struct
+  (percentage math), including a **`waveformWidthFraction` field reserving space for a waveform viewer that
+  did not exist**. `a2df52c` (resizes plan Chapter 3) deleted that struct and made this the **first
+  production consumer of `layoutRow()`** — the plan's actual stated fix being "TuningComponent no longer
+  scales with the window." Per-axis fixed sizes followed at `3bd0dec`.
+
+  **`TuningPanelComponent` (new this repo, `8c07679` 2026-07-09) exists for one structural reason**, stated
+  in its own header and its commit: keep the 50/50 split (TuningComponent on top, the **future scale/key-lock
+  component** reserved below) an *internal, hand-written* concern, so the panel participates in
+  `OvertoneComponent`'s `layoutRow()` call as **one opaque, non-resizable row member** — without the
+  wrapper, `layoutRow()`'s default cross-axis centering would silently change the split. It was made
+  invisible by palette (its five `TuningPanel_*` `StateColorType` roles point at `ColorManager::Transparent`,
+  reusing existing types so no skin-JSON surface was touched), and it is the **first fixed-size panel**
+  (200×120 = TuningComponent's 200×60 top half plus an equal reserved half).
+
+  **Then a five-commit correctness arc that ended in a full reversal** — the strongest "abandoned attempt +
+  why the successor won" pair in this folder, and already fully evidenced by commit messages plus four
+  `lessons.md` entries (2026-07-12, ×3, plus the multi-fixed-sibling one):
+  1. `3bd0dec` — `fixedWidth=200`/`fixedHeight=nullopt` replaces fixed-both-axes, so the panel stretches to
+     fill its row's cross axis instead of centering or starving at a frozen 120px.
+  2. `dbd5f0a` — `getFixedWidth()` propagates the internal child's scale step outward so row siblings can
+     reclaim freed width, with a `height == 0` guard (a fresh instance's first layout pass would otherwise
+     floor the step; caught by a **screenshot-baseline regression**, not by reasoning).
+  3. `6c29b75` — split into `outerWidthClaimStep()` (height-only, because checking its own width would be
+     circular) and a full `selectScaleStep()` restored inside `resized()` (which runs after both axes are
+     known). Sharing one helper had silently dropped width-based starvation entirely.
+  4. `2daaa59` — `GlobalScaleManager` adds a single editor-wide step, composed with the local check
+     (smaller wins).
+  5. `62b413a` — **the local starvation system is removed entirely.** The two mechanisms compounded: the
+     panel propagated its own ~0.7 step outward, and its parent's `layoutRow()` then treated that
+     already-shrunk value as an ordinary authored size and applied *its* step on top. Observed live at
+     roughly **0.2× instead of the intended 0.5× floor**. Today's class is the **post-reversal** shape — it
+     overrides neither `getFixedWidth()` nor `getFixedHeight()`, computes no step, and `resized()` is a
+     plain unconditional `removeFromTop()`; whatever transform its parent applies cascades down for free,
+     since a JUCE component's transform affects everything painted inside it. The header comment says
+     exactly this, explicitly contrasting itself with "an earlier version of this class."
+
+  **The dummy panels are placeholders for a 2025-specified design.** `0d65ca2` added
+  `waveformDisplayPanel` (resizable) and `outputSectionPanel` (fixed-width) as **deliberately throwaway**
+  outline-only scaffolding, specifically to exercise `layoutRow()` with more than two members — which is
+  what surfaced the multi-fixed-sibling and compounding-transform bugs above. What they stand in for was
+  already written down in 2025: the old vault's `Docs/Architecture/Architecture.md` §1 "Generators Panel"
+  specifies "a harmonic editor **and a wavecycle display** similar to a wavetable display but without the
+  ability to show changes over time due to non harmonic frequency values," plus per-generator volume,
+  panning, unison (detune & width), tuning, and a key-tracking graph.
+
+  **The 2025 vault spec named THREE internal arrays, and the engine has two.** Same document: "Each
+  generator produces a set of sine waves defined by three internal arrays: `Volume[X]`, `Phase[X]`,
+  `Frequency[X]`", where X is "either a global setting or per generator" — plus **data-level effects** (its
+  examples: phaser, filter, multiplier) that "manipulate the internal arrays instead of raw audio." Today's
+  `ActiveNote` carries `volumes` and `phases`; there is **no per-harmonic frequency array** — frequency is
+  derived as `fundamental × (h + 1) + frequencyOffset`. Whether the third array was dropped, deferred, or is
+  what `frequencyOffset` partially stands in for is **stated nowhere** → gap below. It bears directly on
+  `plugin-vision.md` §5/§22.8's harmonic-domain effects chain, which is the same "data-level effects" idea.
+
+  **The pitch-modulation era (this repo, 2026-07-13 → 07-16) is the best-documented stretch in the folder** —
+  four commits whose own messages already carry the abandoned-attempt reasoning, backed by five
+  `lessons.md` entries. Summarized so the write step doesn't have to re-mine it:
+  - `e2cb1cb` — `activeNotes` grew unboundedly via `push_back` on every note-on ever played and was never
+    shrunk on note-off, **reallocating on the audio thread**. Replaced with a fixed-size pool sized once in
+    `prepareToPlay()`, `allocateNote()` reusing free slots or stealing the oldest-triggered note.
+  - `ddd39da` — per-read string-keyed APVTS lookup → **5 cached atomic pointers** resolved once in the
+    constructor. This is a direct application of the 2025 ChatGPT modular-design doc's "don't read APVTS per
+    sample" rule (the same doc recovered in the `Core/` reconstruction).
+  - `3e1ac84` — `computeTunedFrequency()` (the pitch-combination formula) and `retuneHarmonics()` as the
+    **shared helper both note-on and live retuning funnel through**; `noteOn()` now reads harmonic
+    volume/phase **unconditionally**, fixing a latent silent-mute bug for harmonics that only become active
+    after a later retune; `activeHarmonicCount` gates `readSample()` instead of a per-sample Nyquist
+    recompute.
+  - `8cbc7dd` — `PitchUpdateStrategy` (`SampleAccurate`/`Periodic`) plus **five correctness bugs found by
+    manual testing across three rounds**, each with its discarded approach recorded:
+    (i) *coefficient swap alone preserves amplitude* — **false**, and the research doc this plan initially
+    built on assumed it; audible volume drift on every retune → exact algebraic phase/amplitude recovery
+    from the **outgoing** angle, at unchanged per-sample cost;
+    (ii) `frequencyOffset` folded into the fundamental **before** the per-harmonic multiply, which kept the
+    series perfectly harmonic regardless of offset → moved to a **per-harmonic additive Hz shift**, with
+    `frequencyOffsetAliasingEnabled` making negative-frequency fold-back an explicit opt-in;
+    (iii) reactivating a harmonic reset its phase from the note-on default → a first fix approximating from
+    elapsed-time-since-note-on **shipped, was tested against a real pitch-bend sweep, and broke** for any
+    harmonic that left and returned mid-sweep → replaced with a **live phase accumulator advanced for all
+    harmonics regardless of activity** (cheap arithmetic, no trig), which is the loop at the top of today's
+    `retuneHarmonics()`;
+    (iv) the octave drag sensitivity constant was **25× smaller** than every other tuning field despite
+    covering the narrowest range (sensitivity is normalized-value-per-pixel, so a narrower range needs a
+    *larger* constant — the intuitive reading is backwards);
+    (v) a separately-investigated `frequencyOffset` peak-level swing was **confirmed not a bug** — RMS flat
+    within 0.02 dB across all tested offsets; detuning breaks the default preset's tuned low-crest-factor
+    phase relationship → logged as expected behavior for the planned output normalizer.
+
+  **Open items already filed elsewhere — reference, don't re-derive:** Chapter 6.1 (`HarmonicEditor` zoom/
+  slope control-bar sizing), 6.5 (`SampleAccurate` capped at host-block granularity — traced to JUCE's own
+  VST3 wrapper, awaiting the developer's accept-vs-bypass decision), 6.7 (`HarmonicEditor` outline doesn't
+  cover its control bar, drops a pixel on scroll), and the `docs/lessons.md` 2026-07-04 `jlimit`
+  inverted-range crash whose guard is still live in `repositionViewport()`.
+
+  **Gap list for the Generators/ grill (do NOT fill by inference):**
+  - **`harmonic_switches`** — what were the per-harmonic buttons *for* (per-harmonic mute/enable? something
+    else?), and why were they dropped? Roadmap or abandoned outright? (Parallel to the Graphics
+    16-primitive-taxonomy question.)
+  - **`SliderAttachment` → manual gesture/listener wiring** — deliberate consequence of the slope contract,
+    or incidental to the rewrite? And is manual wiring now the **convention for every parameter-bound
+    control**, or a `HarmonicEditor` special case? `conventions.md` states no rule.
+  - **The `HarmonicEditor` extraction itself** (2026-06-25, gap period, no commit) — what prompted splitting
+    it out of `OvertoneComponent`, and why into a `Units/` folder *inside the generator* rather than
+    `Graphics/Units/`? This is the unresolved `Components/`-vs-`Units/` criterion applied in a **third**
+    place, so it may sharpen that answer too.
+  - **The third array (`Frequency[X]`)** from the 2025 vault spec — dropped, deferred, or partially
+    superseded by `frequencyOffset`? Directly gates how `plugin-vision.md` §22.8's harmonic-domain effects
+    would attach.
+  - **256 → 512 `harmonicAmount`** — when and why did the bump happen (gap period, unrecorded)? The *why 512*
+    is already answered; the *when/what prompted it* is not.
+  - **`OvertoneComponent`'s vestigial `APVTS::Listener`** — safe to delete, or a placeholder for intended
+    work? And is the **public `registry` member** deliberate or leftover?
+  - **`HarmonicEditor::Layout`** — 9 hardcoded values plus `snapAmount` living in a private struct rather
+    than a config. Is this Chapter 4.3's extraction target, or deliberately component-local? `harmonicTextScale
+    = 0.561f` in particular reads as an empirically-tuned magic number whose origin isn't recorded.
+  - **`maxNotes = 32`** is hardcoded in `PluginProcessor.h`, not `Constants.h`, and is not user-selectable —
+    is that a Chapter 4 centralization target, and how does it meet §7's "user-selectable 1–32 voices"?
+  - **Voice-model divergence from §7** — `noteOff()` deactivates *every* slot matching that MIDI note and
+    cuts instantly (no release), there is no ADSR/VCA, and velocity is `juce::ignoreUnused`. Is this simply
+    "not built yet," or an accepted interim shape? §7 requires a protected per-voice anchor ADSR, so the
+    write step needs to know which.
+  - **`PluginEditor`'s single hardcoded `testGenerator`** (`ConfigKeys::OscillatorPanel`) — when does §3/§4.1's
+    8-lane model replace it, and does `OvertoneComponent` become *the lane* or *the swappable content*? This
+    determines whether the folder's `_module.md` is written as "the additive generator" or "one generator
+    type among several."
+  - Anything predating the old repo's first commit (2025-10-26) is unreachable, as with Graphics and Core.
 - [ ] Decide how `src/Tests/` should be handled before documenting it — genuinely open whether the same
   per-file design-reasoning template applies to individual `*Tests.cpp` `UnitTest` subclasses (likely
   low-value, mechanical) versus the test *runners*/harness shape (`NullTestRunner`, `ScreenshotTestRunner`,

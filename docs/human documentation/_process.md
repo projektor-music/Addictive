@@ -44,6 +44,11 @@ keep that pointer in mind if this file is ever renamed or restructured.
 - Next candidate top-level folder: `src/Core/` (it has the most captured-but-unwritten reasoning
   waiting — the manager split→consolidate reversal, ParameterConfigs/Constants centralization, the
   Cordic removal), then `src/Generators/`, `src/Tests/`, and the root plugin files.
+  - **Note (2026-07-25): reconstruction ran ahead of that write order for `src/Generators/`.** `Core/`'s
+    write step is blocked on an external source (an early-dev ChatGPT export), so the
+    `src/Generators/OvertoneGenerator/` *mechanical reconstruction* was done first — its findings and gap
+    list live in `docs/plans/2026-07-17_codebase-cleanup.md`, not here. **The write order above is
+    unchanged**: `Core/` docs still come before `Generators/` docs. Only the research ran out of order.
 
 ## Granularity
 
