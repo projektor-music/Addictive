@@ -55,11 +55,22 @@ keep that pointer in mind if this file is ever renamed or restructured.
   `OvertoneEngine`, `TuningPanelComponent`, and `Units/HarmonicEditor`. Sourced from the mechanical
   reconstruction and the grill transcript (`docs/extra/2026-07-25_generators-history-grill.md`), inlined so
   the docs stand alone.
-- Next candidate top-level folders: **`src/Tests/`** (first settle whether the per-file template even
-  applies to individual `*Tests.cpp` `UnitTest` subclasses, versus only to the runners/harness — a genuinely
-  open question, don't default to "document everything identically"), then the **root plugin files**
-  (`PluginEditor`, `PluginEntry`, `PluginProcessor`), which mirror to `.../src/` directly since they have
-  no subfolder.
+- **`src/Tests/` — WRITTEN 2026-07-25, and it is the first folder documented *non*-uniformly.**
+  `_module.md` plus per-file docs for `Main.cpp`, `ScreenshotTestRunner`, `NullTestRunner` — and
+  **deliberately no per-file docs for the 10 `*Tests.cpp`** under `UnitTests/`. The reasoning is in that
+  module doc's scope note; the short version is that a doc for a 28-line one-assertion test would be longer
+  than the test, and where a test file *is* the best statement of a component's contract, that belongs next
+  to the component rather than in a parallel file that decays when a `beginTest` name changes. Per-test
+  reasoning lives as a **catalogue inside `_module.md`** instead.
+- Next candidate top-level folders: **`scripts/`** (see below — its own deferred pass, and it runs *before*
+  the plan's §2.2 link passes), then the **root plugin files** (`PluginEditor`, `PluginEntry`,
+  `PluginProcessor`), which mirror to `.../src/` directly since they have no subfolder.
+- **`scripts/` is in scope and always was.** The mirroring rule above covers the **repo root**, not just
+  `src/` — so `docs/human documentation/scripts/` is legal and simply unwritten. It holds real undocumented
+  reasoning: `check_warnings.py` is the **origin** of the agent-invokable pattern every test wrapper copies,
+  `build_debug_tests.py`'s always-reconfigure works around a real build-system trap, and the
+  baseline-approval workflow lives in the wrapper scripts rather than in `src/Tests/`. Scheduled as its own
+  pass; sources are `docs/lessons.md`, commit messages, and the archived plans.
 - **Link-check note:** the tree-wide check reports 4 "broken" targets that are **expected and correct** —
   all four are illustrative placeholders inside this file's own template (`../path.md`, `target`, and the
   `HeaderComponent.h` example, which is written for a doc six levels deep and so cannot resolve from this
@@ -324,3 +335,29 @@ narratives stayed consistent across them.
 4. **No `src/Generators/_module.md` was created.** With one generator type it
    would only duplicate `OvertoneGenerator/_module.md`; revisit when a second
    type or the lanes area exists.
+
+## Ordering of work (src/Tests/)
+
+**This folder breaks the one-doc-per-file rule, and that is the decision to
+carry forward — not an exception made once.** Decided 2026-07-25 (see
+`docs/extra/2026-07-25_tests-handling-grill.md`).
+
+1. `Tests/_module.md` first, and it carries **more** than a normal module doc:
+   the four testing systems and the triage rule between them, the
+   design-derived vs bug-derived convention, **and a per-test catalogue** (one
+   line per `*Tests.cpp`, with provenance). The catalogue is where per-test
+   reasoning lives instead of in per-file docs.
+2. Then the three harness files: `Main.md` → `ScreenshotTestRunner.md` →
+   `NullTestRunner.md`. `Main` first because the other two are things it
+   dispatches to; the two runners are independent of each other.
+3. **No per-file docs for `UnitTests/*.cpp`.** Where one is genuinely the best
+   spec of a component's contract, link to it **from that component's doc**
+   (e.g. `BaseComponent.md` → `BaseComponentLayoutRowTests.cpp`).
+4. **A fourth system has no source file here at all** — `pluginval` is an
+   external binary plus `scripts/run_pluginval.py`. It is covered in
+   `Tests/_module.md` anyway: the four systems are one subject, and splitting
+   one out to mirror a thin wrapper would fragment the thing worth capturing.
+5. **General principle this folder establishes:** a folder where files differ
+   enormously in reasoning-density (here ~1146 lines of harness against
+   28-line tests) should be documented by *reasoning*, not by file count.
+   Check for that shape before starting any future folder.

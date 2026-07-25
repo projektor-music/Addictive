@@ -2591,13 +2591,26 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
     first would force the §7 ADSR-vs-AHDSR / per-voice-vs-global ambiguity out *before* implementation.
     *(Claude's proposal, consistent with the developer's criterion; not explicitly confirmed as the first
     target.)*
-- [ ] Write the four `src/Tests/` docs decided above. Pull harness reasoning from
-  `docs_old/plans/2026-07-04_testing-system.md` (**permission granted 2026-07-25**; standing rule is that
-  `docs_old/` may be read **on request**, asked each time) rather than re-deriving it — §1's
-  agent-invokable pattern and the "don't invoke Claude on a clean pass" departure, §7's pluginval rationale
-  (strictness 5 as thorough-without-false-positives, VST3-only), §8's one-binary-subcommand decision, and
-  §9's agent-integration layer. **State both the current bug-derived reality and the design-derived
-  direction** — writing only the aspiration would misrepresent the code.
+- [x] Write the four `src/Tests/` docs decided above — **DONE 2026-07-25.** `Tests/_module.md` (four
+  systems + triage rule + the design-derived/bug-derived convention + a per-test catalogue), `Main.md`,
+  `ScreenshotTestRunner.md`, `NullTestRunner.md`. Link check: **59 docs, 618 targets, 0 broken** outside
+  `_process.md`'s own placeholders. **A provenance check refined the developer's own impression** (recorded
+  in the catalogue): of the 10 unit-test files, **6** are initial coverage written together when the system
+  was built (`a825db4`), **2** accompany the feature they test (`BaseComponentLayoutRowTests`,
+  `GlobalScaleManagerTests`), and **2** are bug-derived (`PanelComponentTests`, `TuningPanelComponentTests`).
+  So "most tests are bug-derived" is accurate for **everything written after 2026-07-06** but not for the
+  older half — and `BaseComponentLayoutRowTests`, though born with its feature, was substantially rewritten
+  at `62b413a` for the reversal, so its current content is largely bug-shaped anyway. **None of the ten was
+  written before its implementation**, which is the gap the new convention exists to close. Two further
+  coverage gaps surfaced while writing: `HarmonicEditor` has **no screenshot coverage at all** (the suite
+  enumerates `ConfigKeys`, and it has no key — the same root cause as its missing config, see 4.3), and the
+  `StateColorConfig` hover/select states are verified only as config values, never rendered.
+  *Sources used (recorded for the §2.2(a) correction pass):* `docs_old/plans/2026-07-04_testing-system.md`
+  — §1's agent-invokable pattern and the "don't invoke Claude on a clean pass" departure, §5/§6 the two
+  runners' design and their two deliberate scope reductions, §7's pluginval rationale (strictness 5 as
+  thorough-without-false-positives, VST3-only), §8's one-binary-subcommand decision, §9's agent-integration
+  layer. **Permission to read `docs_old/` granted 2026-07-25**; the standing rule is that it may be read
+  **on request**, asked each time — not a blanket exemption.
 - [ ] **NEW (2026-07-25) — a deferred `docs/human documentation/scripts/` pass, its own later sub-pass.**
   `_process.md`'s mirroring rule covers the **repo root**, not just `src/`, so `scripts/` was always in
   scope and simply has never been written. It holds real, currently-undocumented design reasoning:
@@ -2608,6 +2621,10 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   human arbitrates a diff. **Sources named by the developer:** `docs/lessons.md`, commit messages, and the
   archived plans (esp. `docs_old/plans/2026-07-04_testing-system.md` §9). Do **not** fold this into the
   `src/Tests/` work — it is a separate pass on a separate top-level folder.
+  **Ordering (confirmed 2026-07-25): this pass runs BEFORE §2.2**, not after. It creates new docs and
+  therefore new link targets, and §2.2(c2) — the sweep for backticked terms that *should* link somewhere —
+  is explicitly meant to run once every doc that could be a target already exists. Running §2.2 first would
+  mean sweeping twice. Same logic that puts §2.2 at the end of the chapter in the first place.
 - [ ] Document the root plugin files (`PluginEditor.h/.cpp`, `PluginEntry.cpp`, `PluginProcessor.h/.cpp`) —
   decide their mirrored path under the existing "mirror the repo root, including the `src/` segment"
   rule (likely `docs/human documentation/src/PluginEditor.md` etc., directly at that mirror root since
@@ -2618,6 +2635,10 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   incrementally, and keeps each commit reviewable).
 
 ### 2.2 — Late-chapter passes (NEW, added 2026-07-25)
+
+> **Runs LAST in Chapter 2 — after every folder above, including the deferred
+> `docs/human documentation/scripts/` pass.** Confirmed 2026-07-25. Anything that creates new docs creates
+> new link targets, and (c2) is specifically the sweep that assumes they all already exist.
 
 Three passes that deliberately run **near the end of Chapter 2**, not per-folder as it goes. The reason is
 the same in each case: they operate on the *whole* doc tree, and doing them early means doing them
