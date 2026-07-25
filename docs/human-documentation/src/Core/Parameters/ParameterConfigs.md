@@ -28,6 +28,24 @@ A header-only namespace holding every parameter's ID, range, and default, plus t
 
 **A gap-period file.** Its header dates it **2026-05-03**, but it first enters git at `d01275f` (2026-06-26) — created after the old repository's last commit and only tracked once the CMake repo began. In the old repo, parameter IDs were **raw string literals built at the call site**: `OvertoneEngine::noteOn()` read `registry.getParameterValue("Harmonic " + juce::String(harmonicIndex) + " volume")`. So this file's real contribution was replacing an ad-hoc string convention duplicated across engine and editor with one authoritative construction point — and the ID format changed in the process (`"Harmonic 3 volume"` → `harmonic_3_volume`).
 
+**The idea predates the file by five months, and it was asked for explicitly — 2025-12-25.** Recovered
+from the ChatGPT export 2026-07-25: while debugging MIDI iteration, the developer broke off to ask for
+exactly this file, and named its model outright:
+
+> "instead of using strings in place, a much better approach for me would be to have a singular place
+> where these strings are initialized, such that I can reference them **in a similar vein I do my
+> ColorManager or FontManager** … I'd like being able to do that in some sort of ParameterManager that
+> does the same thing but allows for **dynamic assignment**, so if I ever update the harmonicAmount
+> parameter, it just works"
+
+Three things follow. This was a **deliberate 2025 decision**, not incidental tidying during the
+repo migration — the gap-period file above is the *implementation* of a request made months earlier.
+It is another instance of the **Manager pattern spreading by precedent** rather than by fresh argument
+(see [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md)).
+And the **"dynamic assignment"** requirement — IDs that keep working when `harmonicAmount` changes — is
+the direct ancestor of the centralization work in `docs/plans/2026-07-17_codebase-cleanup.md` Chapter 4,
+which is still finishing the job he described here.
+
 **A casing fix came with the convention pass**: `FrequencyOffsetID` → `frequencyOffsetID` at `cb3710c` (2026-06-27), part of the same standardization sweep that renamed `ColourManager`.
 
 **The tuning parameter definitions arrived at `00dbac6`** (2026-06-27), alongside [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) — the five ID/min/max/default groups.

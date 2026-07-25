@@ -117,12 +117,73 @@ date, not a term the developer coined.
 - **CORDIC has its own thread** ("CORDIC implementation pointers", 2025-12-18) plus later follow-ups
   ("Cordic ReducedAngle Explanation", 2026-05-01), consistent with the isolate-CORDIC principle.
 
-## Deliberately NOT mined
+## ⚠ CORRECTION — the debugging threads were NOT all noise
 
-- **~30 debugging threads** (`Fix class constructor`, `CPP string concatenation fix`,
-  `Write access violation cause`, `Jassert NormalisableRange issue`, slider-fix threads, …). These are
-  implementation support, not design history — the code and `git log` are the better record, and mining
-  them would produce narrative about bugs that no longer exist.
+The first version of this triage dismissed ~30 debugging threads wholesale as "implementation support,
+not design history." **The developer challenged that, and he was right.** A second pass — scanning the
+*developer's own* messages in every plugin-relevant thread for redesign/refactor signals — found **three
+architectural changes that were born inside debugging sessions.** Dismissing a thread by its title is
+exactly the mistake; a debugging session is one of the most likely places for a redesign to be triggered,
+because that is when a design's cost becomes concrete.
+
+### 1. The per-sample additive model was abandoned on cost — 2025-12-25, "MidiBuffer Debugging Tips"
+
+**The largest design reversal in the project's history, and it is recorded nowhere else.** He had
+implemented straightforward per-sample additive synthesis and spent **two days optimizing it** — removing
+trig, moving to recursive oscillators, normalization, block processing — before learning the
+*computational model itself* could not scale to Harmor-like harmonic counts with polyphony in real time
+on a consumer CPU. In his own words:
+
+> "an algorithm that doesn't run on any consumer CPU is flawed when working on a consumer synth. did you
+> think I was coding this for a supercomputer? … I specifically asked about performance of this approach
+> earlier on and you suggested optimizations, not a redesign. **you generally talk about the architecture
+> before you start implementation of your algorithm, to prevent cases like this, where you implement an
+> algorithm for 2 days in a row and optimize it, only to find out it would never work in the first
+> place!!!**"
+
+The assistant conceded the point outright: *"the approach you were pursuing is the wrong architecture for
+your stated goal… I should have made that explicit earlier."*
+
+**This is the origin of the engine's whole cost posture** — the recurrence relation, the `ScopedTimer`
+that was born in the same commit to measure it, and `computeActiveHarmonicCount()`'s frequency-dependent
+harmonic limiting all descend from this boundary. It also explains why the CORDIC work exists.
+
+**And it is the origin of a working-practice rule he still applies today**: settle architecture *before*
+implementing, which is why this project grills a design before building it.
+
+### 2. Parameter-ID centralization — 2025-12-25, "JUCE processBlock MIDI iteration"
+
+The ask that became `ParameterConfigs.h`, and it explicitly propagates the Manager precedent:
+
+> "instead of using strings in place, a much better approach for me would be to have a singular place
+> where these strings are initialized, such that I can reference them **in a similar vein I do my
+> ColorManager or FontManager**… I'd like being able to do that in some sort of ParameterManager that does
+> the same thing but allows for **dynamic assignment**, so if I ever update the harmonicsAmount parameter,
+> it just works"
+
+Two things this pins down: parameter-ID centralization was a **deliberate 2025 decision**, not incidental
+tidying; and it is more evidence for the singleton/Manager pattern spreading **by precedent** rather than
+by fresh argument (see Gap 1). The "dynamic assignment" requirement — IDs that survive changing
+`harmonicAmount` — is the direct ancestor of Chapter 4.1's work.
+
+### 3. A `paint()` redesign triggered by a bug — 2025-11-02, "Jassert NormalisableRange issue"
+
+Smaller, but the same shape: *"I figured I would redesign my paint function given that seems to be both
+bugging and a cause for the problem."* A bug prompting a rewrite rather than a patch.
+
+### Also worth noting — the JUCE-wrapping decision has a date
+
+"Additive synth project vault", msg 38 (2025-10-26): *"should every component of mine also extend the JUCE
+component or storing a reference to the matching component… or should I, from scratch, without any
+references to the JUCE framework itself, make my own library"* — the origin of `src/Graphics/` as "a
+library on top of JUCE," **and** the first appearance of the inheritance-vs-composition question that
+`lessons.md` (2026-07-04) later flagged as "two incompatible extension mechanisms coexisting with no
+decision ever made between them." There *was* a decision point; it was 2025-10-26.
+
+## Genuinely not mined
+
+- The remaining debugging threads, after the redesign-signal scan above cleared them — pure
+  implementation support whose outcome is visible in the code.
 - **"OvertoneEngine Code Reconstruction" (2026-05-27)** — this is *recovery* work, not original design.
 - **Anything non-plugin** — the export is personal history and most of it is out of scope.
 

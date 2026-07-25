@@ -63,10 +63,19 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >    **This is the next actionable step, and now the last one in Chapter 2.** The export findings just
 >    inlined into four docs are themselves fresh input to it.
 >
-> ### Open question for the developer (from the export triage)
-> **Why was the third harmonic array (`Frequency[]`) dropped?** The project's inception message
-> (2025-10-26) specifies `Volume[X]`, `Phase[X]`, `Frequency[X]`; the engine has two. The export confirms
-> three were day-one intent but **does not say why one went** — do not infer it.
+> ### ✅ No open questions from the export triage — all answered 2026-07-25
+> **`Frequency[]`** was dropped to test pure saw setups and because nothing in the current algorithm used
+> it — **deferred, not rejected**, with a live carried-forward requirement that **the plugin still opens on
+> a saw wave by default**.
+>
+> ### ⚠ Fresh input the correction pass (a) must account for
+> A second triage pass — prompted by the developer catching the first one dismissing debugging threads by
+> title — recovered **three architectural findings that changed four docs after they were already
+> written**: the **2025-12-25 abandonment of the per-sample additive model** (the project's largest
+> reversal, now in `OvertoneEngine.md`), the **2025-12-25 origin of `ParameterConfigs.h`** (now in
+> `ParameterConfigs.md`, and the ancestor of Chapter 4.1), and the **2025-10-26 wrap-or-rebuild-JUCE
+> decision** (now in `Graphics/_module.md`, sharpening the `lessons.md` inheritance-vs-composition item).
+> **These four docs are the newest and least cross-checked in the tree — start (a) there.**
 >
 > ### Owed to other chapters — already written into them, listed here so they are not lost
 > - **Chapter 3** — **widen** the existing Doxygen-staleness checkbox to cover **single-line `//` comments**,
@@ -2787,7 +2796,31 @@ writing on information that hasn't arrived.
     vault-doc error — **but the export does not say why the third was dropped, and it must not be
     inferred**; and the word **"conductor"** is a borrowed metaphor from the 2025-12-10 thread, not the
     developer's own coinage.
-  - **Follow-up for the developer:** why *was* `Frequency[]` dropped? Not answerable from the export.
+  - **✅ `Frequency[]` — ANSWERED by the developer 2026-07-25.** Dropped **(1)** to test pure saw setups
+    and **(2)** because there was no use for the array in the current algorithm yet — so it is **deferred,
+    not rejected**. **Live requirement carried forward: the plugin must still open by default on a saw
+    wave.** Inlined into `OvertoneEngine.md`.
+  - **⚠ CORRECTION to this triage's own method — the ~30 "just debugging" threads were NOT all noise.**
+    The first pass dismissed them by title, reasoning that the code and `git log` already record bug fixes.
+    **The developer challenged that and was right.** A second pass scanning the *developer's own* messages
+    for redesign signals found **three architectural changes born inside debugging threads**:
+    - **The per-sample additive model was abandoned on cost — 2025-12-25, thread "MidiBuffer Debugging
+      Tips". This is the largest design reversal in the project's history and it is recorded nowhere
+      else.** He had spent **two days optimizing** that model (stripping trig, recursive oscillators,
+      normalization, block processing) before establishing the *computational model itself* could not
+      carry Harmor-like harmonic counts polyphonically in real time on a consumer CPU. This is the origin
+      of the recurrence relation, the `ScopedTimer` born in the same commit to measure it,
+      `computeActiveHarmonicCount()`'s limiting, and the CORDIC work. **Inlined into `OvertoneEngine.md`.**
+      It also produced a still-applied working rule: settle architecture and feasibility **before**
+      implementing — the reason this project grills a design before building it.
+    - **`ParameterConfigs.h` was explicitly requested on 2025-12-25**, inside a MIDI-debugging thread,
+      modelled on `ColorManager`/`FontManager`, with a **"dynamic assignment"** requirement (IDs that
+      survive a changed `harmonicAmount`) that is **the direct ancestor of Chapter 4.1**. Inlined into
+      `ParameterConfigs.md`.
+    - **The wrap-or-rebuild-JUCE fork was decided 2025-10-26**, day one. This sharpens the
+      inheritance-vs-composition item in `lessons.md`: the *JUCE-boundary* half was decided immediately;
+      only the *internal* half (subclassing `PanelComponent` vs composing in `Units/`) was never settled.
+      Inlined into `Graphics/_module.md`.
 - [x] *(b — original scope statement, kept for the reasoning behind it.)* **Grill the ChatGPT export itself when it arrives — a relevance-triage session, not a transfer.**
   The developer's own read: "once the transcript arrives we might need an individual grill session even on
   that to see which information is **actually relevant**." So the export is **not** assumed to be
