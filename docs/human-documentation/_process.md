@@ -27,83 +27,37 @@ keep that pointer in mind if this file is ever renamed or restructured.
   means documenting a different top-level source folder later (e.g.
   `src/Generators/`) needs no restructuring — it just becomes a sibling of
   `src/Graphics/` under the same mirrored root.
-- `src/Graphics/` **coverage** (every `.h`/`.cpp` pair under `Components/`, `Configs/`, and `Units/`
-  has a doc, plus all applicable `_module.md`s) has been complete since 2026-07-04 — but that flat
-  "complete" claim went stale within two days and sat wrong for ~3 weeks (see the drift note below), so
-  the status is now tracked more precisely:
-  - **Mirror restored (2026-07-23):** `Components/` mirrors its source subfolders 1:1 —
-    `General/`, `Interactive/`, `InteractiveSlider/`, `Viewport/` — with the four **base-class docs**
-    (`BaseComponent`, `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`,
-    `BaseViewportComponent`) at the `Components/` root, matching `src/`. These four classes are the
-    folder's architectural spine (every component/unit inherits from one) and were undocumented until
-    Chapter 2 of `docs/plans/2026-07-17_codebase-cleanup.md`.
-  - **History & evolution sections** (the template's required chapter, added 2026-07-23): **done** for
-    the four base-class docs and all 11 component docs. **Still owed to finish the whole `src/Graphics/`
-    history:** the `Configs/`/`Units/` per-file docs and `Graphics/_module.md` itself (percentage→FlexBox
-    layout + the `BaseUIComponent` ancestry) — none of those carry a History section yet.
-  - **Drift lesson:** the original one-line "complete as of 2026-07-04" claim silently went stale — a
-    2026-07-06 `Components/` split into subfolders (`efa8156`) left the docs flat, breaking the mirror
-    and 22 `**Source**:` links, and eight component docs predated their source's last change — none of
-    which any test or compiler surfaces. A doc's own claim to be current is not evidence; re-run the
-    link-existence check (below) after any source-folder move.
-- **`src/Core/` — WRITTEN 2026-07-25.** Full mirror: `_module.md`, `Managers/_module.md`, and per-file
-  docs for `ColorManager`, `FontManager`, `GlobalScaleManager`, `UserSettingsManager`, `JsonFileLoader`,
-  `ParameterRegistry`, `ParameterConfigs`, `PresetSerializer`, `Constants`, `Cordic`. All carry a
-  **History & evolution** section. `FileHandling/`, `Parameters/`, `Serialization/` and `Util/` got **no**
-  module doc — each holds one or two files with no shared pattern to factor out, per the "created as work
-  reaches them" rule below.
-  - **Both `[ENRICH FROM CHATGPT EXPORT]` gaps are now CLOSED (2026-07-25)** — the export landed and was
-    triaged rather than transferred. *Why the root Managers are singletons*: the developer described
-    `getInstance()` from the requirement and asked what the pattern was **called** (2025-10-26); the name
-    came from the assistant, the architecture did not — so the posture has no design argument behind it.
-    *How binding the modular-engine architecture became*: **principles yes, interface no** — two of six
-    proposed functions survived, both with changed signatures. Findings are **inlined** into
-    `Core/_module.md`, `Core/Managers/_module.md`, `PluginProcessor.md` and `OvertoneEngine.md`; the
-    triage itself is `docs/extra/2026-07-25_chatgpt-export-triage.md`, which is **volatile scratch and may
-    be deleted** — nothing depends on it.
-  - **Method worth reusing:** the export was 427 conversations, only **47** carrying any JUCE/DSP marker
-    and roughly **6** holding real design history. Filter by domain markers (`JUCE`, `APVTS`,
-    `processBlock`, …), not by "C++"; then read the developer's *own* messages first — his questions
-    reveal what was already decided before the answer arrived, which is exactly what distinguishes a
-    consulted source from a followed one.
-- **`src/Generators/OvertoneGenerator/` — WRITTEN 2026-07-25.** `_module.md` plus `OvertoneComponent`,
-  `OvertoneEngine`, `TuningPanelComponent`, and `Units/HarmonicEditor`. Sourced from the mechanical
-  reconstruction and the grill transcript (`docs/extra/2026-07-25_generators-history-grill.md`), inlined so
-  the docs stand alone.
-- **`src/Tests/` — WRITTEN 2026-07-25, and it is the first folder documented *non*-uniformly.**
-  `_module.md` plus per-file docs for `Main.cpp`, `ScreenshotTestRunner`, `NullTestRunner` — and
-  **deliberately no per-file docs for the 10 `*Tests.cpp`** under `UnitTests/`. The reasoning is in that
-  module doc's scope note; the short version is that a doc for a 28-line one-assertion test would be longer
-  than the test, and where a test file *is* the best statement of a component's contract, that belongs next
-  to the component rather than in a parallel file that decays when a `beginTest` name changes. Per-test
-  reasoning lives as a **catalogue inside `_module.md`** instead.
-- **`scripts/` — WRITTEN 2026-07-25, and the first folder outside `src/`.** This is the mirroring rule's
-  "repo root, not just `src/`" clause finally being used: `docs/human-documentation/scripts/` sits as a
-  sibling of `src/`, not under it. `_module.md` plus per-file docs for `new_file.py`, `check_warnings.py`
-  and `build_debug_tests.py`; the other seven scripts are catalogued in the module doc. Applied the same
-  reasoning-density rule as `src/Tests/` — two scripts are 76% of the folder.
-- **Root plugin files — WRITTEN 2026-07-25.** `PluginProcessor.md`, `PluginEditor.md`, `PluginEntry.md`,
-  placed **directly at `docs/human-documentation/src/`** (no subfolder, mirroring their source location).
-  **No `src/_module.md` was created** — with four well-documented subfolders and three root files, it would
-  be a table of contents; the root-level architecture (the conductor/engine split, Editor-talks-only-to-APVTS)
-  lives in `PluginProcessor.md`, which is the class it describes.
-- **✅ Every folder is now covered: `src/Graphics/`, `src/Core/`, `src/Generators/`, `src/Tests/`,
-  `scripts/`, and the root plugin files.** What remains for the documentation system is not new folders but
-  the plan's own late passes — a correction pass, the ChatGPT-export triage grill, and the two-part link
-  pass (see `docs/plans/2026-07-17_codebase-cleanup.md` §2.2).
-- **`## Source files` chapter — COMPLETE 2026-07-25.** All **56** docs that carried a `**Source**:` line
-  inside `## Related docs` had it moved to the trailing chapter, and the **Related** half was then
-  populated across **63 docs** — including the 9 `_module.md`s, which gained a Related-only chapter
-  (they document a folder, so they have no "Documents" half). `## Related docs` is documentation-only
-  throughout.
-- **Missing-link sweep — DONE 2026-07-25.** **310 inline links added** across the tree, linking the first
-  backticked mention of every class/file that has a doc. Tree total went from 693 to **1592 link targets,
-  0 problems.**
-- **Link-check note:** every link in the tree was converted to project-root-relative on 2026-07-25
-  (see "Linking" below) — **691 targets rewritten across 65 files**. A clean run is now **0 broken and
-  0 exceptions**: the illustrative placeholders that used to be permanently "broken" are gone, because
-  this file's examples are now fenced code blocks rather than live links. Anything the check reports
-  is real.
+### Coverage
+
+Every folder is documented, as of 2026-07-25: `src/Graphics/`, `src/Core/`, `src/Generators/`,
+`src/Tests/`, `scripts/`, and the three root plugin files. Each doc carries the full template including
+**History & evolution**.
+
+Three placement decisions are worth stating, because they are precedents rather than one-offs:
+
+- **`scripts/` mirrors as a *sibling* of `src/`**, not under it — the mirroring rule's "repo root, not just
+  `src/`" clause. Its link depths are one level shallower than the `src/…` docs as a result.
+- **No `src/_module.md` exists.** With four documented subfolders and three root files it would be a table
+  of contents; the root-level architecture (the conductor/engine split, Editor-talks-only-to-APVTS) lives
+  in `PluginProcessor.md`, the class it describes.
+- **Only `Managers/` earned a module doc inside `Core/`.** `FileHandling/`, `Parameters/`,
+  `Serialization/` and `Util/` hold one or two files each with no shared pattern to factor out — a module
+  doc there would restate the per-file docs rather than lift anything out of them.
+
+> **A doc's own claim to be complete or current is not evidence.** This file previously carried a flat
+> "`src/Graphics/` complete as of 2026-07-04" line. Two days later the `Components/` source folder was
+> split into subfolders (`efa8156`, 2026-07-06); the docs stayed flat, 22 source links broke, and eight
+> component docs fell behind their source — none of which a compiler or test surfaces. The claim sat wrong
+> for roughly three weeks. **Verify against the code before trusting a status line here, and re-run the
+> link check (below) after any source-folder move.**
+
+### Link maintenance
+
+The tree is fully cross-linked: every doc's `## Related docs` and `## Source files` chapters are
+populated, and the first backticked mention of any class or file that has a doc carries an inline link.
+
+A clean link check is **0 broken and 0 exceptions** — this file's examples are fenced code blocks rather
+than live links, so nothing in the tree is expected to fail. **Anything the check reports is real.**
 
 ## Granularity
 
@@ -160,21 +114,19 @@ The single rule: **every link target is a path from the project root**, and noth
 - **Why root-relative — read this tree in Obsidian.** The project root doubles as the Obsidian vault
   root (`.obsidian/` at the repo root, gitignored), and Obsidian resolves vault-root-relative paths,
   so these links navigate correctly there. Confirmed by the developer 2026-07-25.
-- **⚠ CLion's markdown preview does not resolve them — known and accepted.** An earlier draft of this
-  section asserted the opposite (that root-relative was the form CLion wanted); **that was wrong**,
-  and testing after the conversion disproved it. Neither link form works in CLion's preview. **The
-  honest cost:** the `## Source files` chapter is least useful in the reader that does work —
+- **CLion's markdown preview resolves neither form — known and accepted.** Tested directly, not assumed.
+  **The honest cost:** the `## Source files` chapter is least useful in the reader that does work —
   Obsidian follows doc-to-doc links but won't usefully open a `.h`/`.cpp`, while CLion could open the
-  source file and won't follow the link. **Do not revert toward CLion on an untested hunch** — the
-  last one cost a whole-tree rewrite.
+  source file and won't follow the link. **Do not switch schemes for CLion's benefit without testing
+  first**; a whole-tree conversion is the unit of work at stake.
 - **What it replaced, and why that lost — a reason independent of any renderer:** the previous
   convention paired a root-relative *label* with a file-relative *target*, and its depth was
   hand-counted per doc — five `../` from `src/Core/Managers/`, six from
   `src/Graphics/Components/General/` — so copying a link between docs of different depths broke it
-  invisibly. That is the mechanism behind the 22-broken-link incident of 2026-07-06, and behind the
-  fact that this file's own worked example was wrong (five where it needed six) for three weeks.
-  Root-relative paths are **identical from every doc**, so copying one is now the *safe* operation
-  rather than the dangerous one. This benefit holds whichever reader you use.
+  invisibly. That is the mechanism behind the 22-broken-link incident of 2026-07-06, and behind this
+  file's own worked example carrying the wrong depth for three weeks. Root-relative paths are
+  **identical from every doc**, so copying one is now the *safe* operation rather than the dangerous
+  one. This benefit holds whichever reader you use.
 - **A path-shaped label matches its target exactly** — backticked, full path, same on both sides.
   Labels woven into a sentence stay prose (`this is why [`JsonFileLoader`](docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md)
   deliberately does not log`); only labels that *are* a path get normalized. A stale `../../` label
@@ -312,6 +264,34 @@ Per file, interactively:
 3. Cross-check against `docs/plugin-vision.md` deliberately (see above) and
    surface any friction found as an "Open questions" entry rather than
    silently documenting the status quo.
+
+### Mining a large source archive
+
+The 2026-07-25 ChatGPT export was 427 conversations, of which **47** carried any
+JUCE/DSP marker and roughly **6** held real design history. Two rules came out of
+working through it, both of which generalize:
+
+- **Filter by domain markers** (`JUCE`, `APVTS`, `processBlock`, …), never by
+  "C++" and never by thread *title*. A title describes the symptom that opened a
+  thread, not what was decided in it — the project's single largest design
+  reversal was recorded in a thread called "MidiBuffer Debugging Tips." A
+  debugging session is one of the *most* likely places for a redesign, because
+  that is when a design's cost stops being theoretical.
+- **Read the developer's own messages before the answers.** His questions reveal
+  what had already been decided before the reply arrived, which is the only
+  reliable way to tell a **consulted** source from a **followed** one. A document
+  that reads like an authored architecture spec may be a verbatim transcript.
+
+### When a source contradicts a recollection
+
+Record the conflict; do not close it with an invented mechanism. If git says one
+thing and memory says another, the reconciliation ("the history must have been
+lost when work moved between machines") is a **hypothesis** until a source states
+it — and an unlabelled hypothesis hardens into documented fact within one
+session. This is the same failure `CLAUDE.md` forbids for a "why", wearing the
+clothes of a "how". Check the primary source first, and note that an imprecise
+recollection is not a wrong one: a date can attach to the right events and the
+wrong half of them.
 
 ## Staying in sync
 
@@ -462,7 +442,7 @@ carry forward — not an exception made once.** Decided 2026-07-25 (see
 depths are one level shallower than the `src/...` docs as a result.
 
 1. `scripts/_module.md` first. It carries the folder's shared reasoning — the
-   three tiers, the defensive tool-discovery pattern, the Debug-vs-Release
+   four tiers, the defensive tool-discovery pattern, the Debug-vs-Release
    split, the **baseline-approval workflow** (which spans the scripts *and*
    the C++ runners, so it belongs to neither alone), and a catalogue of every
    script with one line each.

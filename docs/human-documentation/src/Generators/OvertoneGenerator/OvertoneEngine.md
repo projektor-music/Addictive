@@ -39,57 +39,57 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 ### The four implementations
 
-**⚠ This order was corrected 2026-07-26 and now differs from earlier versions of this doc.** It was
-previously written as `std::sin` → CORDIC → **Fourier/IFFT** → recurrence, described as the developer's
-order of *intent*, with git's disagreement explained away as data loss. **That explanation was an
-inference, and it was wrong.** The ChatGPT export dates every step independently (see below), and it
-agrees with git exactly: **Fourier/IFFT came last, after the recurrence relation was already working.**
-The developer confirmed the correction rather than the recollection.
+The oscillator was rewritten four times. Dates come from the old repository's git history and from the
+ChatGPT export, which agree with each other — git's author dates are identical to its commit dates, so
+there is no rebase distortion to account for.
 
 1. **`std::sin` per harmonic per sample** — rejected on cost: roughly **10 million calls per second** for one 100 Hz note.
-2. **CORDIC** — worked and was faster, but only took CPU from about **400% to 300%**. See [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md). *(2025-12: threads 12-03 and 12-18→20; commits `8c99041` 12-21, `5c1d917` 12-27.)*
+2. **CORDIC** — worked and was faster, but only took CPU from about **400% to 300%**. See [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md). *(Discussed 2025-12-03 and 12-18→20; commits `8c99041` 12-21, `5c1d917` 12-27.)*
 3. **The recurrence relation** — the winner, and what is still here. *(2025-12-25 → 12-31; commit `d726e8c` 12-29.)*
-4. **Fourier/IFFT** — tried **after** the recurrence relation and abandoned, rejected on two grounds: the mathematics was beyond what he was willing to build the core generator on without being able to reason about it, and **windowing** — the optimal block size depends on the frequency being generated, with no clean way to carry a partial window across a `processBlock()` boundary. *(2026-01: threads "FFT IFFT Issue" 01-13, "FFT Points Explanation" 01-20, "IFFT Phase Continuity Fix" 01-21; commits `daf07d8` 01-09, `f3a3369` 01-21.)*
+4. **Fourier/IFFT** — tried **after** the recurrence relation was already working, and abandoned. Rejected on two grounds: the mathematics was beyond what he was willing to build the core generator on without being able to reason about it, and **windowing** — the optimal block size depends on the frequency being generated, with no clean way to carry a partial window across a `processBlock()` boundary. *(Threads "FFT IFFT Issue" 2026-01-13, "FFT Points Explanation" 01-20, "IFFT Phase Continuity Fix" 01-21; commits `daf07d8` 01-09, `f3a3369` 01-21.)*
 
-**So the shape of the search is not "four candidates, then a winner."** It is: a viability crisis (below),
-two attempts at *removing per-sample cost* that landed on the recurrence relation, and then — with a
+**That is not four candidates weighed in advance, then a winner.** It is a viability crisis (below), then
+two attempts at *removing per-sample cost* which landed on the recurrence relation, and then — with a
 working implementation already in hand — a **late excursion into a fundamentally different synthesis
 method**, which is what the Fourier/IFFT work was. That excursion failing is why the recurrence relation
 is not merely the last thing tried but the thing that survived being competed against.
 
-**The pivot has a date: 2025-12-25** — recovered from the ChatGPT export 2026-07-25, and recorded nowhere
-else. *(Corrected 2026-07-26: this was previously called the moment "this search actually started," which
-the export contradicts — CORDIC was being discussed from **2025-12-03** and was committed **2025-12-21**,
-four days before. 12-25 is when the per-sample **computational model itself** was ruled out, i.e. the
-pivot that produced the recurrence relation, not the opening of the search.)* Step 1 above was not
-abandoned on a quick estimate; he had
-**already spent two days optimizing it** — stripping trig, moving to recursive oscillators, adding
-normalization and block processing — before establishing that the *computational model itself*, not his
-implementation of it, could not carry Harmor-like harmonic counts with polyphony in real time on a
-consumer CPU. In his own words at the time:
+### The viability crisis — 2025-12-25
+
+The pivot has a date, and the ChatGPT export is the only place it is recorded. CORDIC was already under
+discussion from **2025-12-03** and committed on **12-21**; **12-25** is the day the per-sample
+*computational model itself* was ruled out — the pivot that produced the recurrence relation, not the
+opening of the search.
+
+Step 1 was not abandoned on a quick estimate. The developer had **already spent two days optimizing it** —
+stripping trig, moving to recursive oscillators, adding normalization and block processing — before
+establishing that the *computational model itself*, not his implementation of it, could not carry
+Harmor-like harmonic counts with polyphony in real time on a consumer CPU. In his own words at the time:
 
 > "an algorithm that doesn't run on any consumer CPU is flawed when working on a consumer synth. did you
 > think I was coding this for a supercomputer? … I specifically asked about performance of this approach
 > earlier on and you suggested optimizations, not a redesign."
 
-**This reframes the whole list above.** It is not a survey of four options weighed in advance — it is the
-recovery from having optimized inside a model that was never viable, which is why steps 2–3 are both about
-*removing per-sample cost* rather than exploring synthesis techniques. (Step 4, the January Fourier/IFFT
-excursion, is the one that *does* leave the per-sample model — and it comes after the crisis was already
-solved, not during it.) It also explains why
-`computeActiveHarmonicCount()`'s frequency-dependent limiting exists at all: the CPU boundary found here
-is the thing it defends against.
+**This is what shapes the list above.** Steps 2 and 3 are both about *removing per-sample cost* rather than
+exploring synthesis techniques, because they are the recovery from having optimized inside a model that was
+never viable. (Step 4, the January Fourier/IFFT excursion, is the one that *does* leave the per-sample
+model — and it comes after the crisis was already solved, not during it.) It also explains why
+`computeActiveHarmonicCount()`'s frequency-dependent limiting exists at all: the CPU boundary found here is
+the thing it defends against.
 
 **A working practice came out of it too**, stated by the developer in that same exchange and still
 followed: settle **architecture and feasibility before implementing**, precisely so a design cannot absorb
 two days of optimization before revealing it was never going to work. That principle is why this project
 grills a design before building it.
 
-**Git's commit order was never wrong — an earlier version of this doc explained it away.** The old repo shows CORDIC (`8c99041`, 2025-12-21 / `5c1d917`, 2025-12-27) → recurrence relation (`d726e8c`, 2025-12-29) → FFT (`daf07d8`, **2026-01-09**) → IFFT (`f3a3369`, **2026-01-21**), with `renderBlockIFFT()` still present at its `HEAD` and the recurrence fields deleted from `ActiveNote`. This doc used to call that ordering **"data loss, not a design reversal"** and assert all four were written in December. **Three independent sources now say otherwise** and agree with each other: git author dates (identical to commit dates — no rebase distortion), the ChatGPT thread timestamps, and the developer's own ruling on 2026-07-26. **The FFT/IFFT work genuinely came last, in January 2026.**
+### The old repository's ending
 
-**What data loss *does* explain is the old repo's broken final state** — that part survives. Its `HEAD` sits on the abandoned FFT branch with the recurrence fields stripped from `ActiveNote`, unresolved conflict markers in the header, and the `.cpp` deleted by the last merge. Work moved between a laptop and a desktop; the recurrence implementation did not survive the move intact and had to be **recovered from the ChatGPT threads and reimplemented cleanly** once this repository began. So: git recorded the wreckage of the *ending*, not a scrambled *order*.
-
-> **Worth keeping as a general lesson.** The conflict here was between git and a recollection, and it was resolved by *inventing a mechanism* (data loss) that plausibly explained the discrepancy — which then hardened into documented fact across two docs. The primary source, when finally consulted, backed git. **A reconciliation that no source states is a hypothesis; label it as one.** _(The developer's end-of-December memory was itself accurate — it attaches to the CORDIC + recurrence burst of 12-18→12-31, which the export confirms in detail. It was the *FFT half* that had drifted onto those dates.)_
+The old repo's `HEAD` sits on the abandoned FFT branch: `renderBlockIFFT()` still present, the recurrence
+fields stripped from `ActiveNote`, unresolved conflict markers in the header, and the `.cpp` deleted by the
+last merge. Work moved between a laptop and a desktop, and the recurrence implementation did not survive
+the move intact — it was **recovered from the ChatGPT threads and reimplemented cleanly** once this
+repository began. So the old repo preserves the wreckage of the project's ending, not a working snapshot of
+it; the code here is a clean reimplementation rather than a continuation.
 
 **The recurrence work was measured, not guessed.** `ScopedTimer` was added in the *same commit* as the recurrence relation (`d726e8c`), alongside inline high-resolution-tick instrumentation bracketing `readSample()` and a per-block `"render time"` log line — i.e. it existed specifically to benchmark this against the CORDIC baseline. It did not survive the migration to this repo.
 
@@ -111,13 +111,16 @@ Four commits, each fixing something real, and the abandoned approach is recorded
 
 ## Open questions / friction with Plugin-vision
 
-- **No envelope, and that is known.** `noteOff()` sets `isActive = false` and the partials stop mid-cycle. There is no VCA, no release, and velocity is `juce::ignoreUnused`. The developer's position: the envelope is **simply not built yet** and the instant cutoff is a **known temporary issue**. A **global AHDSR (five-stage)** is scheduled next. *(The §7/§6.1 drift this entry used to flag was **settled 2026-07-25** and [`docs/plugin-vision.md`](docs/plugin-vision.md) now reads accordingly: **five stages including Hold, everywhere** — because a **fixed-in-place** envelope must be correspondingly flexible — and "global" vs "per-voice" are stated there as **different axes**, identity versus scope, not a contradiction. The anchor AHDSR is global in identity and **per-voice in scope**.)*
-- **⚠ `noteOff()` can silence two voices at once (unconfirmed).** It clears `isActive` on **every** slot whose `midiNote` matches, and `allocateNote()` never checks whether that pitch is already sounding. One MIDI note can therefore occupy two slots — reachable with fast repeats or overlapping/sustained MIDI — and a single note-off silences both. Today's instant cutoff keeps the window narrow; **a release phase widens it considerably**, so this is worth resolving alongside the AHDSR rather than after it. Raised from code reading, not yet confirmed by the developer.
+- **No envelope, and that is known.** `noteOff()` sets `isActive = false` and the partials stop mid-cycle. There is no VCA, no release, and velocity is `juce::ignoreUnused`. The developer's position: the envelope is **simply not built yet** and the instant cutoff is a **known temporary issue**. A **global AHDSR** is scheduled next — five stages including Hold, because a *fixed-in-place* envelope must be correspondingly flexible. [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 treats "global" and "per-voice" as **different axes**, identity versus scope: the anchor AHDSR is global in identity and per-voice in scope.
+- **`noteOff()` can silence two voices at once — raised from code reading, not confirmed by the developer.** It clears `isActive` on **every** slot whose `midiNote` matches, and `allocateNote()` never checks whether that pitch is already sounding. One MIDI note can therefore occupy two slots — reachable with fast repeats or overlapping/sustained MIDI — and a single note-off silences both. Today's instant cutoff keeps the window narrow; **a release phase widens it considerably**, so this is worth resolving alongside the AHDSR rather than after it.
 - **Voice handling may move to `Core/`** as a separated system rather than each oscillator owning its own — see [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - **`maxNotes` is 32, hardcoded in [`PluginProcessor.h`](docs/human-documentation/src/PluginProcessor.md).** §7 requires it to be a `Constants.h` value *and* user-selectable 1–32 with a default of 8; today 32 is both the ceiling and the fixed pool size.
-- **The third array is missing.** The 2025 design specified `Volume`, `Phase`, **`Frequency`** per generator, with data-level effects manipulating them. **Primary source recovered 2026-07-25:** this traces to the project's *inception message* — "Additive synth project vault", **2025-10-26**, the first thing the developer ever wrote about the plugin — which specifies "3 arrays for `Volume[X]`, `Phase[X]` & `Frequency[X]`" and the data-not-audio framing ("this oscilator to look like a wavetable oscilator but internally not generate a sound yet just this data"). So three arrays were the **original intent from day one**, not a later embellishment or a vault-doc transcription error — which is what the discrepancy could otherwise have been. **✅ Why the third was dropped — ANSWERED by the developer 2026-07-25.** Two reasons, both provisional rather than architectural: **(1) to test pure saw setups**, and **(2) there was simply no use for the array in the current algorithm yet.** So `Frequency[]` was **deferred, not rejected** — it is absent because nothing had yet asked for it, not because the design changed its mind.
-  - **Carried forward as a live requirement: the plugin must still open by default on a saw wave.** That constraint outlives the missing array and applies to whatever replaces the current defaults — it is not an artifact of the two-array shape. *(Consistent with the current defaults — `ParameterConfigs::harmonicVolumeDefault()` returns `0.67f / (h + 1)`, the 1/n amplitude series of a sawtooth, and `ParameterRegistry::createParameterLayout()` reads it when building the layout.)*
-  - **Why the two reasons hang together, technically:** a saw needs only integer-multiple partials at 1/n amplitude, which the derived `fundamental × (h+1) + offset` already produces. A per-harmonic `Frequency[]` only starts earning its keep once partials are detuned away from the harmonic series — i.e. once inharmonic content is wanted, which the demo's remapper effect is what finally forces. Frequency here is derived (`fundamental × (h+1) + offset`), and `frequencyOffset` is explicitly only a partial stand-in — "not to the extent I have in mind for the plugin." The **demo's remapper effect** will edit all three and is what forces the array to exist. *Cost analysis for that work: the recurrence relation itself is **already fully per-harmonic** and needs no change; what breaks is `computeActiveHarmonicCount()`'s monotonic early `break`, and the five-value dirty check, which does not scale to 512 independently editable frequencies — a dirty-flag push from the editor is the obvious replacement for the engine-side poll. Memory cost is +512 doubles per voice.*
+- **The third array is missing — deferred, not rejected.** The design specified three per-generator arrays, `Volume`, `Phase` and **`Frequency`**, with data-level effects manipulating them. The engine has two; frequency is derived as `fundamental × (h+1) + offset`.
+  - **Three arrays were the intent from day one.** The specification traces to the project's inception message — "Additive synth project vault", **2025-10-26**, the first thing the developer ever wrote about the plugin — which asks for "3 arrays for `Volume[X]`, `Phase[X]` & `Frequency[X]`" and frames the oscillator as data rather than audio: *"this oscilator to look like a wavetable oscilator but internally not generate a sound yet just this data."*
+  - **Why the third was dropped** (the developer, 2026-07-25) — two reasons, both provisional rather than architectural: **(1) to test pure saw setups**, and **(2) nothing in the algorithm had a use for the array yet.** It is absent because nothing had asked for it, not because the design changed its mind.
+  - **Those two reasons hang together technically.** A saw needs only integer-multiple partials at 1/n amplitude, which the derived frequency already produces. A per-harmonic `Frequency[]` only starts earning its keep once partials are detuned away from the harmonic series — and `frequencyOffset` is explicitly only a partial stand-in for that, "not to the extent I have in mind for the plugin." The **demo's remapper effect** edits all three arrays, and is what will force the third into existence.
+  - **Live requirement carried forward: the plugin must still open by default on a saw wave.** That constraint outlives the missing array and applies to whatever replaces the current defaults. It holds today — `ParameterConfigs::harmonicVolumeDefault()` returns `0.67f / (h + 1)`, the 1/n amplitude series of a sawtooth, and `ParameterRegistry::createParameterLayout()` reads it when building the layout.
+  - **Cost of adding it:** the recurrence relation is **already fully per-harmonic** and needs no change. What breaks is `computeActiveHarmonicCount()`'s monotonic early `break`, and the five-value dirty check, which does not scale to 512 independently editable frequencies — a dirty-flag push from the editor is the obvious replacement for the engine-side poll. Memory cost is +512 doubles per voice.
 - **`SampleAccurate` is capped at host-block granularity** by JUCE's own VST3 wrapper, not by this code — traced and filed in the active plan (Chapter 6.5), awaiting an accept-versus-bypass decision.
 - **No oversampling here**, consistent with §18's exemption for additive (partials are computed directly).
 

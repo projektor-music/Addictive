@@ -19,19 +19,16 @@ A clickable icon button with hover/pressed color states, styled by [`ButtonIconC
 
 **The icon glyph is a hardcoded literal per call site today — an identified, not-yet-executed redesign target.** Every construction site passes its own raw codepoint literal directly. See the `IconManager` proposal in `docs/overviews/2026-07-04_future-architecture-snapshot.md` for the planned fix: resolving icons by a named key through a manager (which internally calls [`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md)) instead, the same scattered-values-to-single-manager pattern already applied to colors ([`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)) and fonts (`FontManager`) themselves.
 
-## Open questions / friction with Plugin-vision
-
-- ~~**Shared the hover-state/live-repaint gap described in `_module.md`.**~~ **Resolved 2026-07-04**:
-  `paint()` now calls a private `resolveColor()` helper fresh every call instead of reading cached
-  `current*` members — see the module doc.
-- **Shares the hardcoded-font-height gap described in `_module.md`.** `paint()` hardcodes `.withHeight(14.0f)` instead of reading it from `ButtonIconConfig`.
-- **Icon-glyph hardcoding should route through the future `IconManager` once it exists**, rather than staying a raw literal at each call site — see Design reasoning above.
-
 ## History & evolution
 
 **Younger than its text sibling — created 2026-07-01, after the granularity split named it.** Unlike `ButtonTextComponent` (which dates to the old repo's first day as plain `Button`), `ButtonIconComponent` was added once buttons were split by role into text/icon variants under the single-functionality granularity principle (see `_module.md`). It was born into the matured config system, so it never carried the early cached-color bug its text sibling had to be fixed for.
 
 **Its interaction/color plumbing lives on the base from the start of the base's existence (2026-07-05).** When `BaseInteractiveComponent` was introduced, `ButtonIconComponent` was one of the four widgets whose identical mouse/color bookkeeping was lifted into it, so this class owns only its icon-drawing `paint()` and its `config`/`icon` fields. See [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md).
+
+## Open questions / friction with Plugin-vision
+
+- **Shares the hardcoded-font-height gap described in `_module.md`.** `paint()` hardcodes `.withHeight(14.0f)` instead of reading it from `ButtonIconConfig`.
+- **Icon-glyph hardcoding should route through the future `IconManager` once it exists**, rather than staying a raw literal at each call site — see Design reasoning above.
 
 ## Reference
 

@@ -10,7 +10,7 @@ Owns the plugin's five font aliases, each backed by an `.otf` compiled into `Bin
 
 ## Design reasoning
 
-**Aliases, not typefaces.** Like [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s roles, the `Type` enum names *jobs* — [`Main`](docs/human-documentation/src/Tests/Main.md), `Header`, `Header_italic`, `Small`, `Icon` — not font families. Which physical weight backs each alias is documented in `res/Fonts/FONTS.txt`, deliberately outside the code, so swapping a face is a resource change rather than a code change.
+**Aliases, not typefaces.** Like [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s roles, the `Type` enum names *jobs* — `Main`, `Header`, `Header_italic`, `Small`, `Icon` — not font families. Which physical weight backs each alias is documented in `res/Fonts/FONTS.txt`, deliberately outside the code, so swapping a face is a resource change rather than a code change.
 
 **Fonts are loaded once, lazily, on first `get()`.** `loadFonts()` runs only when the map is empty. This matters because `juce::Typeface::createSystemTypefaceFor` is not free and the alternative — constructing typefaces at each use site — was the original behaviour and was explicitly fixed (see History).
 

@@ -110,7 +110,7 @@ All functions are in an anonymous namespace except `main`.
   first; otherwise resolves the test-case JSON relative to the working directory, reads `--index`/`--details`,
   runs, and prints per-case verdicts with RMS diff, worst-window peaks, artifact paths, and a reproduce hint.
   A case that failed to load or render prints its `error` and counts as a failure.
-- `void printUsage()` — the seven supported invocations.
+- `void printUsage()` — the six supported invocations (one `unittest`, two `screenshot`, three `nulltest`).
 - `int main(int, char*[])` — creates `juce::ScopedJuceInitialiser_GUI` (needed for a graphics context to exist
   headlessly at all), collects `argv` into a `StringArray`, and dispatches on `args[0]`; unknown or empty
   prints usage and returns 1.

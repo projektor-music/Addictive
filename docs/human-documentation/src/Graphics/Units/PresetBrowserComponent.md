@@ -1,7 +1,7 @@
 # PresetBrowserComponent
 
 ## Related docs
-- [`docs/human-documentation/src/Graphics/Units/_module.md`](docs/human-documentation/src/Graphics/Units/_module.md) — the now-removed `registry` field's connection to the newly-captured, undesigned randomization system.
+- [`docs/human-documentation/src/Graphics/Units/_module.md`](docs/human-documentation/src/Graphics/Units/_module.md) — what a Unit is, and why `Components/` and `Units/` are separate folders.
 - [`docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md) — the purely compositional config this pairs with (no colours of its own).
 - [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) — the sibling Unit with a mandatory, immediately-consumed registry reference — the contrasting case this file's removed, never-consumed one used to be.
 - [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](docs/overviews/2026-07-04_future-architecture-snapshot.md) — `IconManager`; this file hardcodes its own back/forward/menu icon glyphs as raw Phosphor codepoints.
@@ -11,7 +11,7 @@ A back/forward/menu icon-button cluster plus a preset-name dropdown, composed fr
 
 ## Design reasoning
 
-**`registry` was unused speculative groundwork — removed 2026-07-04.** The constructor used to accept `ParameterRegistry* registry = nullptr`, stored on the component but never read anywhere. Investigating this surfaced that it was placeholder groundwork for an undesigned future randomization system (see `_module.md` and the "Randomization (OPEN)" section in `docs/plugin-vision.md` §7). Per `docs/plans/2026-07-04_state-color-config-refactor.md` Phase 3.1, the field/parameter was deleted rather than left as unconsumed groundwork; it will be re-added once randomization is actually designed and it's clear what shape the dependency should take.
+**This Unit holds no `ParameterRegistry` reference**, unlike its sibling [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md), which takes one and consumes it immediately. The browser deals in preset *names* and emits callbacks; nothing it does today needs parameter access. It once carried an unused registry pointer, removed in 2026-07-04 — see History.
 
 **`paint()` is empty — matches [`PresetBrowserConfig`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md) holding no colours of its own.** This Unit draws nothing itself; its entire visual identity comes from its composed children.
 
@@ -21,7 +21,7 @@ A back/forward/menu icon-button cluster plus a preset-name dropdown, composed fr
 
 **Deleted: the stored-but-never-read `ParameterRegistry*` (`9e5666e`, 2026-07-04).** The constructor used to accept `ParameterRegistry* registry = nullptr`, held on the component, read nowhere. Investigating *why* it existed found it was speculative groundwork for a **randomization system that had not been designed** (now [`docs/plugin-vision.md`](docs/plugin-vision.md) §7's "Randomization (OPEN)"). The reasoning generalizes and is the point worth keeping: the project *does* tolerate groundwork ahead of its consumer (the `resizable` flag lived unconsumed for six weeks and was kept) — but here there was **no consuming logic anywhere and no near-term design**, so it was deleted outright, with explicit intent to re-add once randomization is actually designed and the dependency's shape is clear. This is the same "capability now, consumer later" judgement applied in the *other* direction: keep groundwork when a consumer is coming, drop it when none is.
 
-**A lesson landed alongside it:** the plan asserted no call site passed a real registry pointer, but `PluginEditor.cpp` did — so a call-site claim made during a planning session needs re-verifying at implementation time, not trusted.
+The removal was less trivial than the plan expected: it had recorded that no call site passed a real registry pointer, and [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) did. A call-site claim written during planning needs re-verifying when the change is actually made.
 
 **Fixed-size migration + `BaseComponent` (2026-07-09, resizes plan Chapter 1).** Like `TuningComponent`, the browser's size authority moved into its config (`PresetBrowserConfig` gained `fixedWidth`/`fixedHeight`; the `28` height was the value the screenshot harness had been hardcoding per entry) and it derived `BaseComponent` for the shared fixed-size contract — see the Design reasoning above and [`docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md)'s History.
 
@@ -29,7 +29,7 @@ A back/forward/menu icon-button cluster plus a preset-name dropdown, composed fr
 
 Every member of `PresetBrowserComponent`, one line each:
 
-- `explicit PresetBrowserComponent(ConfigKeys::PresetType type)` — see Design reasoning re: the removed `registry` parameter; builds back/forward/menu `ButtonIconComponent`s and the preset `MenuDropdownComponent`; ends with `applyFixedSizeFromConfig()` (after the children exist — `setSize()` fires `resized()` immediately).
+- `explicit PresetBrowserComponent(ConfigKeys::PresetType type)` — takes only its config key (see History for the removed `registry` parameter); builds back/forward/menu `ButtonIconComponent`s and the preset `MenuDropdownComponent`; ends with `applyFixedSizeFromConfig()` (after the children exist — `setSize()` fires `resized()` immediately).
 - `~PresetBrowserComponent() override` — empty; default member teardown.
 - `std::function<void()> onBack`, `onForward`, `onMenu` — forwarded from the composed `ButtonIconComponent`s' `onClick`.
 - `std::function<void(int)> onPresetSelected` — forwarded from the composed `MenuDropdownComponent`'s `onSelect`.

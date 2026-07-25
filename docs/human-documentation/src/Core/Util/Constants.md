@@ -39,6 +39,13 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 - **`maxNotes` should be here and isn't.** [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 states that the 32-voice ceiling **is a `Constants.h` value**; today it lives as `int maxNotes = 32` in [`PluginProcessor.h`](docs/human-documentation/src/PluginProcessor.md). That is drift against a locked decision, and §7 additionally requires voice count to be **user-selectable 1–32 with a default of 8**, where today 32 is both ceiling and fixed pool size.
 - **`draggableTextLabelSensitivity` arguably belongs in a config, not here.** Every other widget-tuning value has been migrating into the config system; this one is a single component's drag feel sitting among genuinely global constants. It is also demonstrably *not* one value that suits all fields, per the octave bug above.
 - **A user-facing global zoom is expected** and must not extend `componentScaleSteps` — see the header's own note and the Design reasoning above.
+- **`componentScaleSteps`' own header comment is stale.** It still describes the ladder as "for
+  `BaseComponent`'s starved-fixed-axis scale steps… when a component's fixed axis doesn't fit **its
+  allotted space**" — the per-component local mechanism deleted at `62b413a`. The ladder's rungs are still
+  correct, but the described trigger is not: the step now comes from the editor's overall size via
+  [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md), not from any
+  component's allotted space. Same class of drift as the four stale `effectiveScaleStep()` references in
+  `GlobalScaleManager.h` and the one in `PluginEditor.cpp` — a Chapter 3 (code comments) item.
 
 ## Reference
 

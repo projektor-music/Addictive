@@ -4,7 +4,7 @@
 - [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md) — why `Units/` is a top-level sibling at all: composition (built from other Components/Units) vs. `Components/`'s primitives.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the "no settled pattern for drag-to-edit widgets" and Panel-inheritance-vs-composition tensions that Units sit downstream of.
 - [`docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md), [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) — the two per-file docs for this subsystem.
-- [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 "Preset System" → "Randomization (OPEN)" — added during this documentation session; the undesigned future feature `PresetBrowserComponent`'s unused `registry` field is groundwork for.
+- [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 "Preset System" → "Randomization (OPEN)" — the undesigned future feature that [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md)'s since-removed `registry` field was groundwork for.
 - [`docs/glossary.md`](docs/glossary.md) — **Config**, **Key** terms.
 
 ## Role
@@ -14,11 +14,11 @@
 
 **A Unit is where audio-parameter wiring to named domain concepts actually happens — not just component composition.** [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) doesn't just arrange five [`TextLabelDraggableComponent`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md)s; its constructor resolves *specific* parameters by ID from [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) (`ParameterConfigs::octaveID`, `::semitoneID`, ...) and wires each to a specific child. A `TextLabelDraggableComponent` itself only knows about a generic `juce::RangedAudioParameter&` — it has no idea it's "the octave field." That translation from generic widget to named domain meaning is a Unit-level responsibility, not a `Components/`-level one.
 
-**Internal layout-proportion math stays a component-internal implementation detail, not part of the config-driven "style surface" — a deliberately drawn boundary, not an oversight.** `TuningComponent::resized()` hardcodes its own arrangement math (ratios, gaps) as local constants rather than [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) fields, even though Plugin-vision §9 describes skins exposing the "full config surface." This was confirmed during this documentation session as a genuine scope boundary: colors/fonts/named sizes/outline geometry belong in config because they're things a skin should be able to restyle, but the internal proportional math of how a Unit lays out its own children is not considered part of that surface — promoting it into config was explicitly not wanted, seen as adding complexity (positional-editing-via-config) without a clear need. Distinguish this from the *font-height* gaps found elsewhere (`Components/_module.md`), which are real, confirmed omissions from the style surface — this is a boundary decision about what the style surface even includes.
+**Internal layout-proportion math stays a component-internal implementation detail, not part of the config-driven "style surface" — a deliberately drawn boundary, not an oversight.** `TuningComponent::resized()` hardcodes its own arrangement math (ratios, gaps) as local constants rather than [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) fields, even though Plugin-vision §9 describes skins exposing the "full config surface." The developer confirmed this as a genuine scope boundary (2026-07-04): colours, fonts, named sizes and outline geometry belong in config because a skin should be able to restyle them, but the internal proportional math of how a Unit lays out its own children is not part of that surface — promoting it was explicitly not wanted, as it adds positional-editing-via-config complexity with no clear need. **Distinguish this from the font-height gaps** in `Components/_module.md`, which are real omissions from the style surface; this one is a boundary decision about what the surface includes at all.
 
 ## History & evolution
 
-**The `Components/` vs `Units/` split originated as a folder-scale decision, not the domain-wiring definition this doc leads with.** It emerged "pretty much immediately once we started on the `TuningComponent`" — the moment the first composite existed, primitives and composites were sharing one folder, and "quickly it would be a 100+ file folder with just everything if it kept going." So the *original* cut was **primitive-vs-composite**, a pure organization decision to stop `Graphics/` becoming one giant flat folder. The sharper "a Unit is where generic widgets get bound to named audio parameters" criterion (the Role/Design reasoning above) is a **later rationalization** — accurate about what Units turned out to be, but written during the 2026-07-04 human-doc grill, well after the folder existed, and not why it was created. Present the scale motive as the origin and the domain-wiring definition as an after-the-fact sharpening.
+**The `Components/` vs `Units/` split originated as a folder-scale decision, not the domain-wiring definition this doc leads with.** It emerged "pretty much immediately once we started on the `TuningComponent`" — the moment the first composite existed, primitives and composites were sharing one folder, and "quickly it would be a 100+ file folder with just everything if it kept going." So the *original* cut was **primitive-vs-composite**, a pure organization decision to stop `Graphics/` becoming one giant flat folder. The sharper "a Unit is where generic widgets get bound to named audio parameters" criterion (the Role and Design reasoning above) is a **later rationalization**: accurate about what Units turned out to be, but articulated well after the folder existed, and not why it was created. The scale motive is the origin; the domain-wiring definition is an after-the-fact sharpening of it.
 
 **A this-repo invention with no pre-history.** The old GitHub repo's `Graphics/` was flat and had no `TuningComponent`; the split has no existence before 2026-06-27. (Consistent with the pre-repo era generally: `Graphics/` predates the DSP work, but the composite/primitive distinction is new to this codebase.)
 
@@ -26,13 +26,7 @@
 
 ## Open questions / friction with Plugin-vision
 
-- ~~**[`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md)'s `registry` field is unused speculative groundwork...**~~ **Resolved
-  2026-07-04**: the unused `ParameterRegistry* registry` field/parameter was removed from
-  `PresetBrowserComponent`'s constructor (`docs/plans/2026-07-04_state-color-config-refactor.md`
-  Phase 3.1) — it was speculative groundwork for a **randomization system** with no existing design
-  (see `docs/plugin-vision.md` §7's "Randomization (OPEN)" subsection). No call site passed a real
-  registry pointer, so this is a pure signature simplification. Re-add once the randomization system
-  is actually designed, per that same posture as `resizable`-style groundwork elsewhere.
+*(None currently open.)*
 
 ## Reference
 

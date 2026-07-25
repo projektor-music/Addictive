@@ -121,7 +121,7 @@ does not exist. Rather than punch a test-only hole in that separation, hover/sel
 settings file) was never built because its defaults and baseline-naming scheme were never pinned down.
 Explicit test-case files were the real deliverable.
 
-### How the current suite actually came to be — and it refines the "all bug-derived" impression
+### Where the current suite came from
 
 Provenance of all 10 unit-test files, from their introducing commits:
 
@@ -131,12 +131,12 @@ Provenance of all 10 unit-test files, from their introducing commits:
 | **Feature-accompanying** — written *with* the feature they test | `BaseComponentLayoutRowTests` (`78eebe6`, "Add `BaseComponent::layoutRow()`"), `GlobalScaleManagerTests` (`2daaa59`, "Add a global downscale step") | 2 |
 | **Bug-derived** — written to verify a fix | `PanelComponentTests` (`78516e1`, "**Fix** PanelComponent's one-way child-visibility hide"), `TuningPanelComponentTests` (`dbd5f0a`, the scale-step dead-zone fix) | 2 |
 
-**So the honest picture is more nuanced than "most tests are bug-derived" — but the trend is real.** The
-six oldest were coverage-driven. **Everything written after 2026-07-06 is tied to a specific feature or
-fix**, and `BaseComponentLayoutRowTests`, though born with its feature, was substantially **rewritten** at
-`62b413a` for the compounding-transform reversal — so its current content is largely bug-shaped even though
-its origin was not. The developer's impression describes the recent direction accurately; it is the older
-half of the suite that does not fit it.
+**The suite splits by era.** The six oldest were coverage-driven, written in one batch with the system
+itself. **Everything written after 2026-07-06 is tied to a specific feature or fix** — and
+`BaseComponentLayoutRowTests`, though born with its feature, was substantially **rewritten** at `62b413a`
+for the compounding-transform reversal, so its current content is largely bug-shaped even though its origin
+was not. This is why the suite reads as bug-derived despite only two files being bug-derived outright: the
+trend describes the recent half accurately, and the older half is what does not fit it.
 
 **None of the ten was written before its implementation.** That is the gap the convention above exists to
 close.
@@ -147,12 +147,10 @@ close.
   specifies null testing; the unit, screenshot, and pluginval systems came from `TODO.txt` and from this
   folder's own design session. Three of four testing systems therefore have no representation in the
   architectural vision.
-- **The first TDD target is unchosen.** The **global AHDSR** is the obvious candidate — the next substantial
-  new behaviour, and one whose contract is highly specifiable in advance — and it is now **specifiable in
-  fact**: the §7 **ADSR-vs-AHDSR / per-voice-vs-global** ambiguity this entry used to lean on was settled
-  2026-07-25 (five stages including Hold; "global" identity vs "per-voice" scope are different axes), so
-  [`docs/plugin-vision.md`](docs/plugin-vision.md) §7/§6.1 is now a written contract to test against rather
-  than a question to force open. *(Proposed, not confirmed.)*
+- **The first TDD target is unchosen.** The **global AHDSR** is the obvious candidate: the next substantial
+  new behaviour, and one whose contract is specifiable in advance. [`docs/plugin-vision.md`](docs/plugin-vision.md)
+  §7/§6.1 already states that contract in enough detail to test against — five stages including Hold, with
+  "global" identity and "per-voice" scope as separate axes. *(Proposed, not confirmed.)*
 - **Existing tests are classified but not reconciled.** The catalogue above marks provenance; nothing has
   been rewritten, deliberately — bug-derived tests keep their regression value. The open question is whether
   the design-derived set gets written retroactively for the components that matter most, or only for new work.
@@ -186,7 +184,7 @@ close.
 - `PresetSerializerTests.cpp` (62) — packed and plain-text state round-trips.
 - `GlobalScaleManagerTests.cpp` (52) — ladder snapping from editor size.
 - `StateColorConfigTests.cpp` (42) — the base/hover/select colour-role triple.
-- `CordicTests.cpp` (33) — the only consumer of `Cordic`, which is otherwise dead code slated for removal; see [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md). **⚠ This suite should be failing today.** It sweeps `[0, 2π)` in 32 steps at a `0.001` tolerance, so it *does* land in quadrants II and IV — where `Cordic::cos()` returns the wrong sign (e.g. at `2π·9/32 ≈ 1.767 rad` it returns `+0.195` against `std::cos`'s `−0.195`). **Corrected 2026-07-26**: an earlier version of this line said the suite "does not catch" that bug. It catches it; nothing *runs* it. There is no `run_unit_tests.py` wrapper (see below), so the only red suite in the project has stayed invisible — which is a sharper version of the same point, and an argument for the missing wrapper rather than for the test.
+- `CordicTests.cpp` (33) — the only consumer of `Cordic`, which is otherwise dead code slated for removal; see [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md). **This suite should be failing today.** It sweeps `[0, 2π)` in 32 steps at a `0.001` tolerance, so it lands in quadrants II and IV — where `Cordic::cos()` returns the wrong sign (at `2π·9/32 ≈ 1.767 rad` it returns `+0.195` against `std::cos`'s `−0.195`). The suite catches the bug; nothing *runs* the suite. There is no `run_unit_tests.py` wrapper (see below), so the project's one red test has stayed invisible — an argument for building the missing wrapper, not against the test.
 - `ColorManagerTests.cpp` (28) — palette set/get round-trip.
 
 **Test data** lives outside `src/` in `tests/`: `audio/baselines/`, `screenshots/`, `presets/`, `settings/`, and `bin/` for the built executable.

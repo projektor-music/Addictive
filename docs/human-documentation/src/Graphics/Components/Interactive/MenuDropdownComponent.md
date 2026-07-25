@@ -14,22 +14,18 @@ A click-to-open dropdown trigger showing the current selection, which opens a re
 
 **The open list (`ListHolder`) is reparented to `getTopLevelComponent()` while open, not left as a normal child.** This lets the list escape clipping from whatever bounded/scrollable parent the trigger itself lives in — an open dropdown needs to visually extend beyond its trigger's containing panel. `ListHolder` is owned by `MenuDropdownComponent` for its whole lifetime regardless; only its *parentage* changes on `open()`/`close()`.
 
-**Outside-click detection uses a global mouse listener — this is now considered a candidate for replacement, not settled.** `OutsideClickWatcher` is a separate class (not `MenuDropdownComponent` itself implementing `MouseListener`, since `Component` already *is* one and reusing `this` would collide with the trigger's own local click handling) that registers via `Desktop::getInstance().addGlobalMouseListener()` and checks whether each app-wide click landed inside the trigger or list. **Open question, raised during this documentation session**: an invisible full-screen backdrop component behind the open list (closing on any click it receives) was not the original approach, but is now considered potentially preferable — particularly if it would help with future optimizations. This was the first approach that worked, not a comparison that concluded the global listener was better; revisit if/when the backdrop alternative is worth prototyping.
-
-## Open questions / friction with Plugin-vision
-
-- **Outside-click detection: global listener vs. backdrop component — worth prototyping the alternative.** See Design reasoning above.
-- ~~**Shared the hover-state/live-repaint gap described in `_module.md`.**~~ **Resolved 2026-07-04**:
-  `paint()` now calls a private `resolveColor()` helper fresh every call instead of reading cached
-  `current*` members — see the module doc. `ListHolder::paint()` was already unaffected (it always
-  resolved fresh).
-- **Shares the hardcoded-font-height gap described in `_module.md`** (`paint()`'s `.withHeight(14.0f)` for the selected-text display).
+**Outside-click detection uses a global mouse listener — this is now considered a candidate for replacement, not settled.** `OutsideClickWatcher` is a separate class (not `MenuDropdownComponent` itself implementing `MouseListener`, since `Component` already *is* one and reusing `this` would collide with the trigger's own local click handling) that registers via `Desktop::getInstance().addGlobalMouseListener()` and checks whether each app-wide click landed inside the trigger or list. **The alternative is an open question, not a rejected option**: an invisible full-screen backdrop component behind the open list, closing on any click it receives, is considered potentially preferable — particularly if it would help with future optimizations. The global listener was the first approach that worked, not the winner of a comparison; revisit if the backdrop is worth prototyping.
 
 ## History & evolution
 
 **Created 2026-07-01 as the trigger half of the dropdown/preset-browser menu system** (with `MenuItemComponent`/[`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md), all `1 Jul 2026`). The whole menu family is built on bare `juce::Component`, not `juce::PopupMenu`/`ComboBox` — per the developer (2026-07-23 grill) an assistant recommendation accepted on trust rather than a reasoned rejection of the JUCE widgets, and explicitly reversible ("if the need arises to later have them inherit from their actual component we can do that later still"). Recorded with the honest provenance rather than a back-filled rationale.
 
 **The trigger's interaction/color plumbing moved to [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) (2026-07-05).** It originally cached resolved colors on mouse events (the stale-cache bug fixed generally 2026-07-04, `9e5666e`; `ListHolder::paint()` was always unaffected since it resolved fresh). The consolidation then lifted the flags + handlers + `resolveColor()` into the base, so the trigger now wires its `toggle()` through the inherited `onClick` rather than owning `mouseUp`. The `ListHolder`/`OutsideClickWatcher` nested helpers are unaffected by that migration — they're the dropdown's own list-hosting and outside-click machinery.
+
+## Open questions / friction with Plugin-vision
+
+- **Outside-click detection: global listener vs. backdrop component — worth prototyping the alternative.** See Design reasoning above.
+- **Shares the hardcoded-font-height gap described in `_module.md`** (`paint()`'s `.withHeight(14.0f)` for the selected-text display).
 
 ## Reference
 

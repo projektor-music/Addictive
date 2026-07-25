@@ -80,8 +80,9 @@ from each dir's `CMakeCache.txt`. That has a second consequence documented in
 - **Debug only.** There is no way to build the test binary in Release, so nothing exercises the tests against
   the optimized build — which is where a floating-point or timing difference in the null tests would most
   plausibly appear.
-- **The build directory is not in `.gitignore` by name.** `cmake-build-*`, `VST Build/` and `VST3 Release/`
-  are listed; `Addictive_Tests Debug/` should be checked.
+- **Nothing outstanding on the ignore rules.** `/Addictive_Tests Debug/` is listed in `.gitignore`
+  alongside `cmake-build*/`, `VST Build/` and `/VST3 Release/`, and the binary's output path `tests/bin/`
+  has its own entry.
 
 ## Reference
 

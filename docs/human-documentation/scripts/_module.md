@@ -22,7 +22,7 @@ The project's developer tooling: launching debug builds, scaffolding new files, 
 External Tools. The folder was PowerShell first and migrated to Python at `c4901a0` — portability across the
 CLion/terminal split, and because the scaffolding work that followed would have been painful in PowerShell.
 
-**Three tiers, with different purposes and different lifetimes.**
+**Four tiers, with different purposes and different lifetimes.**
 
 | Tier | Scripts | Purpose |
 |---|---|---|
