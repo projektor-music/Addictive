@@ -81,12 +81,13 @@ machinery stops at this file's boundary.
   actions, constants and other resources has been made; **that list then decides both how the information is
   structured and whether a settings panel is the right shape for it at all.** *(Scheduled for deletion in
   Chapter 5 — the reasoning lives in `plugin-vision.md`, so removing the member does not lose the idea.)*
-- **A stale in-code comment describes a mechanism that no longer exists.** `resized()`'s comment attributes
-  the ordering requirement to `BaseComponent::effectiveScaleStep()`, **deleted at `62b413a`** along with
-  `selectScaleStep()` when the local starvation system was removed. The *requirement* is still real —
-  `layoutRow()` reads `getScale()` — but the named function is gone. **The same stale references appear
-  four times in `GlobalScaleManager.h`'s header comment**, which still describes the local/global
-  composition as current. A Chapter 3 (code comments) item.
+- ~~**A stale in-code comment describes a mechanism that no longer exists.**~~ **Resolved 2026-07-26.**
+  `resized()`'s comment had attributed the ordering requirement to `BaseComponent::effectiveScaleStep()`,
+  **deleted at `62b413a`** along with `selectScaleStep()`. The requirement itself was always real, so the
+  comment was **reworded rather than deleted**: it now states that every `setBounds()` below triggers a
+  cascade of child `resized()` calls which read the global step, so the step must already reflect this
+  pass's size — without naming a function that no longer exists. The four matching references in
+  `GlobalScaleManager.h` were closed in the same pass.
 - **Layout is hardcoded pixels, and this file is the last place that is true.** `28`px tab row, `80`px tab
   buttons, `2`px gaps, `0.6f` divider, and the generator's `5, 25, -100, -150` offsets are literals in
   `resized()`, while everything below has moved to configs and `layoutRow()`. A Chapter 4.3 target — and the
@@ -119,7 +120,9 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 **Private helpers**
 - `static juce::File getSettingsFile()` — `<userApplicationDataDirectory>/Addictive/settings.json`, shared
   by the constructor's load and `resized()`'s save so the two cannot disagree.
-- `void initialize()`
+- ~~`void initialize()`~~ — **deleted 2026-07-26.** It was declared and never defined or called, so calling
+  it would have been a link error. Removed during the Chapter 3 comment pass rather than given an invented
+  doc block.
 
 **Owned components** *(private)*
 - `std::unique_ptr<PanelComponent> mainPanel` — the full-window background, and parent of everything else.

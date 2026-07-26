@@ -42,6 +42,29 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > **That is now a gate, not a survey.** A non-zero result means something regressed — treat it as a
 > failure, not as work still outstanding.
 >
+> ### ▶ What Chapter 3 handed directly to Chapter 4 — start 4.3 from this list
+> Reading `src/` line by line to write contracts turned up every uncentralized value in it. These are
+> already located, so 4.3's audit does **not** need to rediscover them, and each site now carries a
+> comment saying why the literal is there:
+>
+> | site | value | why it is hardcoded |
+> |---|---|---|
+> | `ButtonTextComponent::paint` | `14.0f` | `ButtonTextConfig` has `getFont()` but **no text-height field** |
+> | `ButtonIconComponent::paint` | `14.0f` | same — `ButtonIconConfig` has no height field |
+> | `MenuDropdownComponent::paint` | `14.0f` | same — so a dropdown's trigger and its own rows can disagree in size, since `MenuItemConfig` **does** have `getTextHeight()` |
+> | `TextLabelDraggableComponent::paint` | `18.0f` | same — `TextLabelDraggableConfig` has no height field |
+> | `ViewportHorizontalComponent::mouseWheelMove` | `150.0f` | `ViewportHorizontalConfig` carries **no styling at all**, only a fixed size |
+> | `TuningComponent::resized` + both column helpers | `0.6f`, gaps of `3`/`10`, ratio `0.6f` | interior proportions are local constants, so not live-editable |
+> | `PresetBrowserComponent::resized` | `gap = 2` | local constant |
+> | `HarmonicEditor::Layout` | ten values | **the whole struct is the missing `HarmonicEditorConfig`** — already 4.3's named candidate. Do **not** extract `harmonicTextScale`; it is disowned |
+>
+> **4.3's audit is scoped to `Graphics/` and would miss `HarmonicEditor` again** — it sits under
+> `Generators/OvertoneGenerator/Units/`. Widen the scope or name the file explicitly.
+>
+> Also for 4.2: `PluginProcessor::maxNotes = 32` is drift against a locked vision decision that says it
+> belongs in `Constants.h`, and `PanelComponentTests` duplicates `PanelComponent::lowerOffset` as a bare
+> literal `3` because the field is private with no accessor.
+>
 > ### The five folders, all done 2026-07-26 (286 findings → 0, in seven commits)
 >
 > | # | folder | was | notes |

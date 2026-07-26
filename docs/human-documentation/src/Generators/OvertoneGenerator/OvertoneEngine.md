@@ -31,7 +31,7 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 **`frequencyOffset` is a per-harmonic additive Hz shift, not a fundamental shift.** Adding it to the fundamental before the harmonic multiply would keep the series perfectly harmonic at every offset — defeating the control. Applied per harmonic it detunes the series inharmonically, which is the intended effect.
 
-**Mono by construction.** `processBlock()` computes one sample and writes it to every channel; the in-code comment says so. This matches [`docs/plugin-vision.md`](docs/plugin-vision.md) §5's current lean that oscillators stay mono until the mixer output stage.
+**Mono by construction.** `processBlock()` computes one sample and writes it to every channel; its `/** */` block says so at the declaration, where a caller sees it. (It was a `//` above the definition in the `.cpp` until 2026-07-26 — it survives any rewrite, so it is contract, not implementation.) This matches [`docs/plugin-vision.md`](docs/plugin-vision.md) §5's current lean that oscillators stay mono until the mixer output stage.
 
 ## History & evolution
 

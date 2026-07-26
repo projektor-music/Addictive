@@ -30,7 +30,7 @@ CORDIC lost on *insufficient* gain rather than on comprehensibility, which is wh
 
 **It has been dead since the move to this repository.** The old repo's `HEAD` sits on the abandoned FFT branch with `renderBlockIFFT()` still present and the recurrence fields stripped from `ActiveNote`; work had moved between a laptop and a desktop and the recurrence implementation did not survive intact, so it was recovered from the ChatGPT threads and reimplemented cleanly when this repository began. `Cordic` came across with that migration but `OvertoneEngine` has never called it here.
 
-**A live artifact worth preserving in the record:** the header's own comment on `angleTable` — *"was also constexpr but that causes compile errors, see if there is a way to keep that maybe or if it is ok like this"* — because `std::atan` is not `constexpr`. It is an unresolved note from the original author, left in place.
+**An artifact preserved here rather than in the code.** `angleTable` used to carry the developer's own unresolved note — *"was also constexpr but that causes compile errors, see if there is a way to keep that maybe or if it is ok like this"* — the cause being that `std::atan` is not `constexpr`. The 2026-07-26 comment pass replaced it with a stated contract (a mutable global, non-`const` because it cannot be `constexpr`, harmless only because the file is going away). **This doc is now the only place the original wording survives**, which is the point of recording it: the uncertainty was real and predates the answer.
 
 ## Open questions / friction with Plugin-vision
 

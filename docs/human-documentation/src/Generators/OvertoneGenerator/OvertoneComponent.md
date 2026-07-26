@@ -19,7 +19,7 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 
 **`paint()` exists only to delegate.** It calls `PanelComponent::paint(g)` so the base can draw its outline — an explicit override rather than an omission, because omitting it would be indistinguishable from forgetting.
 
-**Two of the four children are deliberate throwaway scaffolding.** `waveformDisplayPanel` and `outputSectionPanel` are outline-only placeholders with no content, added specifically to exercise `layoutRow()` with more than two members. They are documented as disposable in both the header and the `.cpp` — but what they *stand in for* was specified in 2025, not invented for the test (see History).
+**Two of the four children are deliberate throwaway scaffolding.** `waveformDisplayPanel` and `outputSectionPanel` are outline-only placeholders with no content, added specifically to exercise `layoutRow()` with more than two members. The header documents them as disposable and says why to keep them anyway — a four-member row with mixed fixed and flexible children is what exercises `layoutRow()`'s hard cases, and it has already caught two layout bugs a two-member row could not have surfaced. What they *stand in for* was specified in 2025, not invented for the test (see History). *(Until 2026-07-26 the `.cpp` carried a second copy of this note; it was removed as a duplicate, leaving the header as the single statement.)*
 
 ## History & evolution
 
