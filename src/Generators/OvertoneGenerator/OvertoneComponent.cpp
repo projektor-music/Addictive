@@ -32,7 +32,9 @@ OvertoneComponent::~OvertoneComponent()
 
 void OvertoneComponent::paint (juce::Graphics& g)
 {
-    PanelComponent::paint(g); // Call the resized function of the base class to make sure it can draw the outline.
+    // Overridden purely to delegate, so that "this component paints nothing of its own" is
+    // stated rather than being indistinguishable from having forgotten to implement paint().
+    PanelComponent::paint(g);
 }
 
 void OvertoneComponent::parameterChanged(const juce::String& /*parameterID*/, float /*newValue*/)
@@ -42,16 +44,17 @@ void OvertoneComponent::parameterChanged(const juce::String& /*parameterID*/, fl
 void OvertoneComponent::resized()
 {
     auto bounds = getLocalBounds();
-    bounds.removeFromTop(getContentTop());   // start our content below the header strip
+
+    // Keep our content clear of the header strip the base class draws into.
+    bounds.removeFromTop(getContentTop());
 
     auto top = bounds.removeFromTop((bounds.getHeight() / 5) * 3);
 
-    // The tuning panel keeps a fixed width (200px) but flexes on height, stretching to fill the
-    // row's cross axis; HarmonicEditor and waveformDisplayPanel flex on both axes, splitting
-    // whatever's left evenly (layoutRow()'s default -- no per-child weighting exists yet);
-    // outputSectionPanel keeps a fixed width (150px) like the tuning panel.
-    // waveformDisplayPanel/outputSectionPanel are dummy outline-only placeholders standing in for
-    // real widgets -- see OvertoneComponent.h's own comment on those members.
+    // No widths are computed here on purpose. The tuning panel and outputSectionPanel each
+    // declare a fixed width and a flexible height, so they keep their width and stretch to fill
+    // the row's cross axis; HarmonicEditor and waveformDisplayPanel declare no fixed axis and
+    // split whatever remains evenly, which is layoutRow()'s only distribution -- no per-child
+    // weighting mechanism exists yet.
     layoutRow({ tuningPanel.get(), harmonicEditor.get(), waveformDisplayPanel.get(), outputSectionPanel.get() }, top);
 
     // Base layout (header bounds + child-visibility pass) must run AFTER our children

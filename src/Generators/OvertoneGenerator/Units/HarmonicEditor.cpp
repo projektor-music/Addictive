@@ -48,10 +48,13 @@ void HarmonicEditor::resized()
     auto bounds = getLocalBounds();
 
     // 1. Slice control bar and gap off the bottom
-    auto controlBar = bounds.removeFromBottom(layout.controlBarHeight); // NOLINT(clang-analyzer-deadcode.DeadStores)
+    // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
+    auto controlBar = bounds.removeFromBottom(layout.controlBarHeight);
     bounds.removeFromBottom(layout.controlGap);
 
-    // 2. Size viewport first so getMaximumVisibleHeight() is accurate
+    // 2. The viewport has to be sized before the sliders are, because its visible height is what
+    //    the slider heights below are derived from -- and that height is only correct once its
+    //    own bounds and scrollbar state are settled.
     repositionViewport(bounds);
 
     // 3. Lay out sliders inside the content panel using the actual visible height
@@ -81,10 +84,12 @@ void HarmonicEditor::resized()
     const int controlWidth = controlBar.getWidth() / 4;
     const int labelWidth = controlWidth / 4;
 
-    auto zoomZone = controlBar.removeFromLeft(controlWidth); // NOLINT(clang-analyzer-deadcode.DeadStores)
+    // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
+    auto zoomZone = controlBar.removeFromLeft(controlWidth);
     zoomLabel->setBounds(zoomZone.removeFromLeft(labelWidth));
     zoomSlider->setBounds(zoomZone);
-    auto slopeZone = controlBar.removeFromLeft(controlWidth); // NOLINT(clang-analyzer-deadcode.DeadStores)
+    // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
+    auto slopeZone = controlBar.removeFromLeft(controlWidth);
     slopeLabel->setBounds(slopeZone.removeFromLeft(labelWidth));
     slopeSlider->setBounds(slopeZone);
 }

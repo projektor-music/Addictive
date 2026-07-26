@@ -34,7 +34,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >
 > ### Step 0 — before touching anything
 > ```
-> python scripts/check_comments.py                 # 244 findings, ~1s, exits 1
+> python scripts/check_comments.py                 # 205 findings, ~1s, exits 1
 > python scripts/check_comments.py --list          # what each check means
 > ```
 > Then read **`docs/conventions.md` → "Code comments"** (the full settled rules) and **`CLAUDE.md` → "Code
@@ -46,7 +46,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > | # | folder | findings | notes |
 > |---|---|---|---|
 > | ~~1~~ | ~~`src/Core/`~~ | **✅ 0** | done 2026-07-26; the `GlobalScaleManager.h` stale site is closed |
-> | 2 | `src/Generators/` | 39 | **`OvertoneEngine` is the priority file in the whole chapter** |
+> | ~~2~~ | ~~`src/Generators/`~~ | **✅ 0** | done 2026-07-26; `OvertoneEngine` included. Two real bugs found — see Known issues |
 > | 3 | `src/Graphics/` | 145 | the 14 `param-on-class` are all here; largest but most repetitive |
 > | 4 | `src/Tests/` | 53 | 13 of the 17 `no-block-class` are here |
 > | 5 | `src/` root | 7 | `PluginEditor.*`, `PluginProcessor.*`; includes the second stale site |
@@ -126,6 +126,33 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > - **Deliberately not asserted:** no "audio-thread only" claims beyond what the code proves. The Managers
 >   got "not synchronized" (verifiable: unlocked mutation) rather than a thread name. `coarsePitch`'s units
 >   were left unstated because nothing in reach confirms them — flagged below rather than guessed.
+>
+> ### ✅ Folder 2 record — `src/Generators/`, 39 → 0 (2026-07-26)
+> All eight files. Verified with `run_screenshot_tests.py`: 26 baselines, all 0.00%.
+>
+> - **`OvertoneEngine` is done, and it was the file the mirrored-doc prediction held best for.** A 22KB doc
+>   against a 2.5KB header meant almost nothing needed inventing: the recurrence's performance argument, the
+>   three retune branches, the phase accumulator's purpose, the fixed pool, and the missing envelope all came
+>   straight across. The header now states RT safety, call order, ownership and units explicitly.
+> - **⚠ Two real bugs came out of reading it closely enough to write the contracts** — both filed in Known
+>   issues, neither fixed here (out of scope for a comment pass): `noteOn()` allocating on the audio thread
+>   1024 times per note-on via `juce::String` parameter IDs, and `retuneHarmonics()`'s positive-root sine
+>   recovery being wrong for negative-frequency harmonics when `frequencyOffsetAliasingEnabled` is on.
+>   **This is the argument for the pass itself:** writing "allocates nothing" required checking, and the
+>   check failed.
+> - **`ActiveNote` is the case the convention was settled on**, and it earned it — the header now explains
+>   why `phaseAccumulator` exists separately from the live oscillator state, which is the single least
+>   self-evident thing in the project and was previously only in the mirrored doc.
+> - **Three trailing `// NOLINT(...)` comments became `// NOLINTNEXTLINE(...)`** rather than being suppressed
+>   with `check-comments-ignore`. A bare `// NOLINT` on its own line does not apply to the following line, so
+>   the mechanical move would have silently disabled three clang-tidy suppressions.
+> - **One contract-shaped comment was in the wrong file**: `.cpp`'s "generates a fully mono signal, should be
+>   mapped to all channels" sat above the `processBlock` *definition*. It survives any rewrite, so it moved
+>   to the declaration and the `.cpp` copy is gone.
+> - **`HarmonicEditor`'s floating comment about *not* overriding `getFixedWidth()`/`getFixedHeight()`** was
+>   orphaned in `public:` with no declaration under it. Both it and `TuningPanelComponent`'s equivalent are
+>   now in the class block as an explicit "do not add these" — the second one names the compounding-scale
+>   failure that adding them caused before.
 >
 > **One item still needs the developer's answer** — `PluginEntry.md`'s split rationale; see Known issues.
 > It does not block any of the above.
@@ -3966,6 +3993,38 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **⚠ `OvertoneEngine::noteOn()` allocates on the audio thread — every note-on, 1024 times (found in
+  the 2026-07-26 `src/Generators/` comment pass).** It reads each harmonic's volume and phase with
+  `registry.getParameterValue(ParameterConfigs::harmonicVolumeID(h))`, and those ID helpers *build* a
+  `juce::String` (`"harmonic_" + juce::String(h) + "_volume"`). **`juce::String` has no small-string
+  optimisation** — `StringHolderUtils::createUninitialisedBytes()` is a plain `new char[]`
+  (`lib/JUCE/modules/juce_core/text/juce_String.cpp:82`) — so each concatenation heap-allocates. `noteOn()`
+  is called from `processBlock()`, so that is ~2048 harmonic reads' worth of allocation plus 1024 string
+  lookups per note-on, on the audio thread.
+  - **This is the same defect `ddd39da` fixed, left half-done.** That commit cached the *five tuning*
+    parameters as atomic pointers precisely to stop per-read string lookups; the 1024 harmonic reads were
+    never given the same treatment. The header now states the hazard rather than implying the path is clean.
+  - **The fix is the same shape:** resolve the 1024 pointers once (constructor or `prepareToPlay()`) and
+    read through them. Cheap, and it removes the last allocation from the audio path.
+  - **Found by reading, not by measurement** — no dropout has been observed. Worth doing before the AHDSR
+    work, since an envelope makes note-ons more frequent rather than less.
+
+- **⚠ `retuneHarmonics()`'s amplitude recovery is wrong for negative-frequency harmonics (latent; found in
+  the same pass).** The already-running branch recovers the outgoing angle's sine as
+  `std::sqrt(std::max(0.0, 1.0 - cosOld * cosOld))` — always non-negative. That is correct only while the
+  angle is in `(0, pi)`. With **`frequencyOffsetAliasingEnabled == true`**, a harmonic driven to negative
+  frequency is still counted active by `computeActiveHarmonicCount()` (which tests only
+  `< sampleRate / 2.0`, and a negative number passes) and still audible by `isAudibleNow`, giving it a
+  *negative* angular frequency — so `sinOld` takes the wrong sign, `y` comes out phase-reflected, and the
+  rebuilt `secondLastSample` is wrong for that harmonic on every retune.
+  - **Gated entirely on that flag, which defaults to false.** On the default path a harmonic crossing to
+    non-positive frequency is zeroed instead, and crossing back re-enters through the *newly-active* branch,
+    which does not use this algebra. So it is genuinely latent, not currently broken.
+  - **Anyone turning that flag on inherits this**, and the symptom would look like the wandering-amplitude
+    bug `8cbc7dd` fixed — worth knowing, since that one is documented as solved. The comment at the site now
+    states the precondition and names the flag as the case it does not cover.
+  - **Derived by reading the reduction logic, not by running audio.**
 
 - **❓ `coarsePitch`'s unit is unrecorded (found in the 2026-07-26 `src/Core/` comment pass).** Every other
   tuning parameter's unit is self-evident from its name (`octave`, `semitone`, `cent`, `frequencyOffset` in

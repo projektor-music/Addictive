@@ -12,9 +12,10 @@
 
 #include <algorithm>
 
-static int roundToInt(float value) { return static_cast<int>(std::lround(value)); }
-
 //==============================================================================
+
+/** Rounds a parameter's float value to the nearest int, for the integer tuning parameters. */
+static int roundToInt(float value) { return static_cast<int>(std::lround(value)); }
 
 OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
     : registry(registry)
@@ -70,7 +71,10 @@ int OvertoneEngine::computeActiveHarmonicCount(double fundamentalFrequency) cons
         if (harmonicFrequency < sampleRate / 2.0)
             count = h + 1;
         else
-            break; // still monotonic in h -- a constant additive offset doesn't change that
+            // Safe to stop at the first miss rather than scanning the rest: harmonic frequency
+            // is monotonic in h, and adding a constant offset to every harmonic does not change
+            // that.
+            break;
     }
     return count;
 }
@@ -126,17 +130,30 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
         }
         else
         {
-            // Already running: recover this harmonic's true current amplitude/phase from its
-            // existing state and the OUTGOING angle (still encoded in recurrenceCoefficients[h],
-            // not yet overwritten), then rebuild secondLastSample for the new angle. lastSample
-            // itself is untouched -- click-free -- and amplitude is recovered exactly, not
-            // forced, so it can no longer drift.
+            // Already running: rebuild only secondLastSample for the new angle and leave
+            // lastSample exactly as it is, so the output never jumps. recurrenceCoefficients[h]
+            // still holds the OUTGOING angle at this point, which is what makes the recovery
+            // below possible at all -- it is overwritten a few lines further down.
             const double cosOld = note.recurrenceCoefficients[h] * 0.5;
-            const double sinOld = std::sqrt(std::max(0.0, 1.0 - cosOld * cosOld)); // theta in (0,pi)
+
+            // sin of the outgoing angle, recovered from its cosine without a trig call. Taking
+            // the positive root is correct while the angle is in (0, pi), which holds for any
+            // harmonic at a positive frequency below Nyquist. It does NOT hold for a
+            // negative-frequency harmonic, which only exists when
+            // frequencyOffsetAliasingEnabled is on. The max() is not part of that reasoning --
+            // it only stops floating-point drift from pushing the radicand slightly below zero.
+            const double sinOld = std::sqrt(std::max(0.0, 1.0 - cosOld * cosOld));
             const double sinNew = std::sin(angularFrequency);
 
-            const double x = note.lastSample[h];                              // amplitude * sin(phase)
-            const double y = (x * cosOld - note.secondLastSample[h]) / sinOld; // amplitude * cos(phase)
+            // x and y are amplitude*sin(phase) and amplitude*cos(phase) -- the harmonic's true
+            // current amplitude and phase, solved out of its two state samples and the outgoing
+            // angle, since neither is stored anywhere. Rebuilding secondLastSample from them by
+            // the angle-sum identity is what makes amplitude survive a retune exactly. Handing
+            // the two raw samples to the new coefficient instead preserves amplitude only when
+            // the angle is unchanged, and the error compounds over successive retunes -- audible
+            // within seconds as wandering harmonic volume.
+            const double x = note.lastSample[h];
+            const double y = (x * cosOld - note.secondLastSample[h]) / sinOld;
 
             note.secondLastSample[h] = x * cosNew - y * sinNew;
         }
@@ -186,7 +203,6 @@ OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
     return *oldest;
 }
 
-// generates a fully mono signal, should be mapped to all channels of the output buffer
 void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     auto midiIterator = midiMessages.cbegin();

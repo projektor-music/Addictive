@@ -17,27 +17,134 @@
 #include "Core/Util/Constants.h"
 
 //==============================================================================
-/*
-*/
+/**
+    The additive DSP engine: a fixed pool of voices, each running up to
+    Constants::harmonicAmount harmonic oscillators, summed to one mono signal.
 
+    Each harmonic is a two-pole recurrence, y[n] = 2*cos(theta)*y[n-1] - y[n-2], so the
+    per-sample cost is one multiply and one subtract with no trigonometry at all. Trig is paid
+    only at note-on and at retunes, where a harmonic needs one cos() and two sin() to establish
+    its coefficient and its two seed samples. That is the design's entire performance argument,
+    and it is why per-sample work must never be added back into readSample().
+
+    Call order:
+    - prepareToPlay() must run before anything else. Before it, the voice pool is empty, and
+      noteOn() on an empty pool dereferences the end iterator -- undefined behaviour, not a
+      no-op.
+    - The registry passed to the constructor must outlive this object: the engine holds it by
+      reference and caches raw atomic pointers into it.
+
+    Threading and real-time safety:
+    - prepareToPlay() allocates the whole voice pool and must not be called from the audio
+      thread.
+    - processBlock()/noteOff()/readSample() allocate nothing, and the pool is never resized
+      afterwards.
+    - noteOn() is the exception, and it is called from processBlock(): it builds a juce::String
+      parameter ID per harmonic and looks each one up by name, which allocates on the audio
+      thread. That is a real-time hazard, not a documented allowance.
+    - Nothing here is safe to call concurrently with itself. Parameters are read through
+      atomics, but voice state is plain memory.
+
+    Units: frequencies are Hz, angles radians, phases stored as a 0..1 fraction of a cycle and
+    converted on use. readSample() returns an unnormalised sum -- it grows with harmonic count
+    and voice count and is not bounded to [-1, 1].
+
+    Deliberately not handled: there is no envelope and no VCA. noteOff() stops a voice
+    mid-cycle, and velocity is ignored. Both are known gaps awaiting the global AHDSR, not
+    design decisions.
+*/
 class OvertoneEngine
 {
 public:
+    /**
+        Caches the five tuning parameters' atomic pointers from `registryReference`.
+
+        Does not size the voice pool -- prepareToPlay() does that, and until it runs this object
+        cannot accept notes.
+    */
     OvertoneEngine(ParameterRegistry& registryReference);
+
     ~OvertoneEngine();
 
-	void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes);
+    /**
+        Stores the sample rate and allocates a fixed pool of `maxNotes` voices.
 
+        Allocates, so it must not run on the audio thread. `maxNotes` is both the polyphony
+        ceiling and the allocation size: the pool is never resized afterwards, which is what
+        keeps the audio path allocation-free. `samplesPerBlock` is accepted for signature
+        symmetry with JUCE and is unused.
+
+        Calling it again re-allocates and silences everything currently sounding.
+    */
+    void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes);
+
+    /** Silences every voice by resetting each slot to a default state. Keeps the pool size. */
     void clear();
 
-	void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages);
+    /**
+        Renders `buffer` and consumes `midiMessages`, sample by sample.
 
+        Per sample: dispatches any MIDI events at that position, applies the pitch-update
+        strategy, then writes one value to every channel -- the engine is mono by construction,
+        and the same sample is duplicated rather than a stereo image being generated.
+
+        Overwrites `buffer` rather than adding to it. `midiMessages` is read, not modified.
+    */
+    void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages);
+
+    /**
+        Starts a note, taking a free voice or stealing the oldest-triggered one.
+
+        Reads every harmonic's volume and phase from the registry unconditionally -- the cheap
+        UI-value read is deliberately not gated by the Nyquist test that limits the expensive
+        coefficient math, because a harmonic that only drops below Nyquist mid-note would
+        otherwise keep a zero volume forever.
+
+        `velocity` is currently ignored. Allocates: see the class block.
+    */
     void noteOn(int noteNumber, float velocity);
+
+    /**
+        Stops every voice whose note number matches -- plural, deliberately or not.
+
+        Nothing prevents one pitch from occupying two slots, since noteOn() does not check
+        whether that pitch is already sounding, and this clears all matches. With no release
+        phase the window for that is narrow.
+    */
     void noteOff(int noteNumber);
 
+    /**
+        Advances every active voice by one sample and returns their sum.
+
+        Mutates: this is not a peek. Each call steps every harmonic's two-sample recurrence
+        state and increments each voice's retune counter, so calling it twice for one output
+        sample advances the oscillators twice.
+
+        The result is unnormalised, and scales with how many harmonics and voices are sounding.
+    */
     double readSample();
 
 private:
+    /**
+        One voice's complete state.
+
+        Everything is sized to Constants::harmonicAmount up front and reset in place, so a
+        voice never allocates. Reusing a slot means assigning a default ActiveNote over it.
+
+        Three groups of per-harmonic state, and the distinction between the last two matters:
+        - volumes/phases are the note-on snapshot of the UI values.
+        - recurrenceCoefficients/lastSample/secondLastSample are the live oscillator state,
+          which readSample() steps.
+        - phaseAccumulator is a parallel, trig-free record of where each harmonic's phase
+          *would* be, advanced for every harmonic whether or not it is currently audible. That
+          is what lets a harmonic which fell silent and came back resume at the correct phase
+          instead of at its note-on phase; an approximation from elapsed time cannot, because it
+          has no record of the frequency path taken while dormant.
+
+        frequency and frequencyOffsetAtLastRetune together describe the interval since the last
+        retune, and must stay the *outgoing* values until the accumulators have been advanced
+        over that interval.
+    */
     struct ActiveNote
     {
         int midiNote = 0;
@@ -61,15 +168,64 @@ private:
         std::array<double, Constants::harmonicAmount> phaseAccumulator{};
     };
 
+    /**
+        Returns a slot to use for a new note: the first inactive one, else the oldest-triggered.
+
+        The returned reference is not reset -- the caller owns clearing it. Undefined behaviour
+        if the pool is empty, i.e. before prepareToPlay(). `noteNumber` is ignored; it is kept
+        because a smarter policy would want it.
+    */
     ActiveNote& allocateNote(int noteNumber);
 
+    /**
+        The sounding frequency in Hz for `midiNote`, with all four pitch parameters applied.
+
+        Octave, semitone, cent and coarsePitch are summed into a single semitone offset and
+        applied as one 2^(n/12) ratio, so they compose rather than being applied in stages.
+        frequencyOffset is deliberately absent here -- it is additive per harmonic, not a
+        fundamental shift.
+    */
     double computeTunedFrequency(int midiNote) const;
+
+    /**
+        How many harmonics of `frequency` stay below Nyquist, counted from the first.
+
+        Stops at the first harmonic that does not fit and returns the count, which is valid only
+        because harmonic frequency is monotonic in h -- a constant additive offset preserves
+        that. A future per-harmonic frequency array would break this early exit.
+    */
     int computeActiveHarmonicCount(double frequency) const;
+
+    /**
+        Repoints one voice at `newFrequency`, preserving each harmonic's audible continuity.
+
+        Must be called while note.frequency and note.frequencyOffsetAtLastRetune still hold the
+        *outgoing* values: the phase accumulators are advanced over the elapsed interval using
+        them before anything is overwritten. It updates all four of frequency,
+        activeHarmonicCount, frequencyOffsetAtLastRetune and samplesSinceLastRetune on the way
+        out, so a caller must not pre-set them.
+
+        Calls sin()/cos() per harmonic, so it is far more expensive than a sample of playback,
+        but allocates nothing.
+    */
     void retuneHarmonics(ActiveNote& note, double newFrequency);
 
+    /**
+        Whether any of the five tuning parameters has changed since the last call.
+
+        Not a pure query: it latches the current values, so a change is reported exactly once
+        and a second call returns false. That makes it usable as the retune trigger but not as
+        an inspection.
+    */
     bool tuningParametersChanged();
+
+    /** Retunes every active voice to its freshly computed frequency. Cost scales with polyphony. */
     void retuneAllActiveNotes();
 
+    /**
+        The five tuning parameters' atomics, resolved once by name in the constructor so that no
+        string lookup happens per read.
+    */
     struct TuningParameterPointers
     {
         std::atomic<float>* octave = nullptr;
