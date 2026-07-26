@@ -414,3 +414,11 @@ Nothing else surfaces them — not the compiler, not the tests. Removing `BaseCo
 `scripts/check_comments.py` checks the mechanically-decidable half: coverage gaps, empty stubs, `/*`-instead-of-`/**`, banned citations, `@param` on a class, `@param` names not matching the signature, and trailing comments outside an enum. It needs no build, no clang-tidy and no `claude` CLI, so it runs instantly.
 
 **It cannot check the half that matters most.** Whether a block states the *contract*, whether a comment is contract or implementation, which dimensions apply, and whether prose is history that belongs in the mirrored doc are all judgment. Those live in `CLAUDE.md` as working instructions, because a clean script run is not evidence that the comments are any good.
+
+**It also has three blind spots within the mechanical half**, all found by hand during the 2026-07-26 sweep that took `src/` from 286 findings to 0. A clean run does not mean these are clean, so check them yourself when working in a file:
+
+1. **A `//` run above a declaration counts as coverage for a method.** `preceding_block()` classifies it as `line-prose`, which is only *reported* for classes (as `missing-asterisk`), never for methods. So a method documented with `//` satisfies the script while violating the convention. Four existed in `src/Core/` alone and appeared in none of that folder's 42 findings.
+2. **Nothing checks namespace-scope declarations.** The declaration tracker only descends into classes, so `/*` or `//` prose above a namespace, a namespace-scope constant, or a free function is invisible. `ConfigKeys.h`'s entire naming-convention block was a `/*` that no IDE ever showed.
+3. **Nothing checks the mandated file-header banner or the `//====` separator.** Ten files were missing a banner — `PresetSerializer.cpp`, `PluginEntry.cpp`, and every file under `src/Tests/UnitTests/`.
+
+**One trap when relocating a trailing comment:** a bare `// NOLINT(...)` moved onto its own line silently stops applying. clang-tidy needs `// NOLINTNEXTLINE(...)` for the line below. Six of these had to be converted during the sweep, and nothing would have surfaced six quietly-disabled suppressions.

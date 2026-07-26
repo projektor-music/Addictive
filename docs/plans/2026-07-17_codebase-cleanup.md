@@ -390,9 +390,12 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > </details>
 >
 > ### Owed to other chapters — already written into them, listed here so they are not lost
-> - **Chapter 3** — **widen** the existing Doxygen-staleness checkbox to cover **single-line `//` comments**,
->   where both known instances live: `GlobalScaleManager.h` (×4) and `PluginEditor.cpp` still describe
->   `effectiveScaleStep()`/`selectScaleStep()`, deleted at `62b413a`. Grep-able; needs no grilling.
+> - ~~**Chapter 3**~~ — **✅ DONE 2026-07-26.** The staleness checkbox was widened to cover single-line `//`
+>   comments, and both known instances are closed: `GlobalScaleManager.h` (×4, rewritten contract-only) and
+>   `PluginEditor.cpp` (×1, reworded — the ordering requirement is real, only the named function was gone).
+>   The widened sweep also caught three the list did not know about: `ColorManager`'s enum warning naming the
+>   wrong function, `ColorManager.md`'s "opaque black" claim, and a Projucer template comment in
+>   `TextLabelDraggableComponent::resized()`.
 > - **Chapter 4.3** — scope now widened past `src/Graphics/`, plus a **config-coverage-per-component** check.
 >   `HarmonicEditor` has **no config at all** and therefore **no screenshot coverage** either; missing configs
 >   currently have *no symptom* because the console/live-editing system doesn't exist.
@@ -4116,6 +4119,23 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **Empty user-declared destructors, 22 of them, codebase-wide (found while closing Chapter 3, 2026-07-26).**
+  Nearly every class in `src/` defines `~Foo() {}` out of line where an implicit destructor would do:
+  `ParameterRegistry`, `OvertoneEngine`, `OvertoneComponent`, `TuningPanelComponent`, all four
+  `Base*Component`s, all eleven concrete components, `ListHolder`, both `Units/`, and
+  `AddictiveAudioProcessor`. **Zero classes use `= default`.**
+  - **Filed here because it was about to fall through.** `ParameterRegistry.md`'s Open questions predicted
+    "the kind of thing the Chapter 3 comment/cleanup pass would flag" — but it is a code change, not a
+    comment, so Chapter 3 was never going to fix it, and it was recorded nowhere actionable. Chapter 5.
+  - **⚠ Its stated rationale there was wrong, and is corrected.** The claim was that an empty destructor
+    "suppresses implicit move operations for no benefit". It does not: `JUCE_DECLARE_NON_COPYABLE*` already
+    declares a deleted **copy** constructor (`juce_PlatformDefs.h:250`), and declaring a copy constructor is
+    what suppresses the implicit moves. The moves were already gone. So this is **noise to remove, not a cost
+    to recover** — which changes its priority from "real if cosmetic" to "purely cosmetic".
+  - **Do not blanket-replace with `= default`.** For a polymorphic base, an out-of-line destructor definition
+    deliberately anchors the vtable to a single translation unit rather than emitting it in every one. The
+    four `Base*Component`s and any other polymorphic base are a separate judgement from the leaf classes.
 
 - **⚠ `void AddictiveAudioProcessorEditor::initialize()` was declared, never defined, never called —
   deleted (2026-07-26 `src/` root comment pass).** A leftover declaration with no symbol behind it: calling
