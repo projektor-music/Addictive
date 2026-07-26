@@ -25,24 +25,47 @@
 #include "Graphics/Configs/Units/TuningConfig.h"
 
 //==============================================================================
-/*
-*/
+/**
+    The pitch-editing panel: five drag-to-edit numeric fields with their descriptors.
 
+    Octave, semitone and cent sit in a three-row left column; coarse pitch and frequency offset in
+    a four-row right column. Each field is bound straight to its parameter, so this class holds no
+    value state of its own and never needs to be told a parameter changed.
+
+    Fixed on both axes -- it forwards its config's sizes, so it is an opaque, non-flexing member of
+    whatever row lays it out. Its authored size is what its interior geometry is proportioned
+    against.
+*/
 class TuningComponent  : public BaseComponent
 {
 public:
+    /**
+        Resolves `key`'s config and builds all ten children, binding five of them to parameters.
+
+        Every tuning parameter must already be registered: the constructor dereferences the
+        parameter lookup for each one, so an unregistered ID is a null dereference rather than a
+        recoverable error.
+
+        `registry` and the config are both held by reference and must outlive this component.
+        Throws if `key` was never registered. Adopts its fixed size before returning, so the
+        component already claims its space before any layout pass.
+    */
     TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry);
+
     ~TuningComponent() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    /** Forwards the config's own per-axis optional verbatim. */
     [[nodiscard]] std::optional<int> getFixedWidth() const override { return config.getFixedWidth(); }
+
+    /** Forwards the config's own per-axis optional verbatim. */
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
 private:
     const TuningConfig& config;
-	ParameterRegistry& registry;
+    ParameterRegistry& registry;
 
     std::unique_ptr<TextLabelDraggableComponent> octave;
     std::unique_ptr<TextLabelDraggableComponent> semitone;
@@ -56,7 +79,23 @@ private:
     std::unique_ptr<TextLabelStaticComponent> coarsePitchLabel;
     std::unique_ptr<TextLabelStaticComponent> frequencyOffsetLabel;
 
+    /**
+        Positions the left column's three rows -- octave, semitone, cent -- within `width`.
+
+        Despite the name it draws nothing; it only sets bounds. `width` is the column's width, not
+        the component's, and `gap` is used as both the outer inset and the row spacing, so the
+        available height is reduced by four of them.
+    */
     void drawLeftComponent(int width, int height, int gap);
+
+    /**
+        Positions the right column's four rows -- coarse pitch and frequency offset, each with its
+        descriptor above it -- starting at `xOffset`.
+
+        Draws nothing, same as its sibling. Unlike the left column, descriptors here are stacked
+        above their fields rather than beside them, which is why the row count is four rather than
+        two.
+    */
     void drawRightComponent(int width, int height, int gap, int xOffset);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TuningComponent)

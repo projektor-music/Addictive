@@ -34,7 +34,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >
 > ### Step 0 — before touching anything
 > ```
-> python scripts/check_comments.py                 # 205 findings, ~1s, exits 1
+> python scripts/check_comments.py                 # 60 findings, ~1s, exits 1
 > python scripts/check_comments.py --list          # what each check means
 > ```
 > Then read **`docs/conventions.md` → "Code comments"** (the full settled rules) and **`CLAUDE.md` → "Code
@@ -47,7 +47,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > |---|---|---|---|
 > | ~~1~~ | ~~`src/Core/`~~ | **✅ 0** | done 2026-07-26; the `GlobalScaleManager.h` stale site is closed |
 > | ~~2~~ | ~~`src/Generators/`~~ | **✅ 0** | done 2026-07-26; `OvertoneEngine` included. Two real bugs found — see Known issues |
-> | 3 | `src/Graphics/` | 145 | the 14 `param-on-class` are all here; largest but most repetitive |
+> | ~~3~~ | ~~`src/Graphics/`~~ | **✅ 0** | done 2026-07-26 in three commits (Configs / Components / Units). Two bugs found — see Known issues |
 > | 4 | `src/Tests/` | 53 | 13 of the 17 `no-block-class` are here |
 > | 5 | `src/` root | 7 | `PluginEditor.*`, `PluginProcessor.*`; includes the second stale site |
 >
@@ -153,6 +153,34 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >   orphaned in `public:` with no declaration under it. Both it and `TuningPanelComponent`'s equivalent are
 >   now in the class block as an explicit "do not add these" — the second one names the compounding-scale
 >   failure that adding them caused before.
+>
+> ### ✅ Folder 3 record — `src/Graphics/`, 145 → 0 (2026-07-26)
+> **Split into three commits** rather than one — Configs, Components, Units — because 145 findings across
+> 30 files is more diff than is reviewable in one go, and each sub-group compiles independently. Each was
+> verified with `run_screenshot_tests.py` before committing: 26 baselines, all 0.00%.
+>
+> - **The `@param` reversal went as predicted: all 14 were deletions.** 13 class-block copies were
+>   byte-identical to their constructor's. **`MenuItemConfig` was the exception the rule exists for** — the
+>   class copy carried a `fixedHeight`-vs-`rowHeight` disambiguation the constructor copy lacked, and the
+>   constructor's is the one CLion shows while you type the arguments. Merged before deleting.
+> - **`ConfigFactory`'s 30 accessors got one shared contract in the class block, not 30 copies.** Repeating
+>   a genuinely uniform contract 30 times is the filler this chapter warns against. What that block says was
+>   read off the `.cpp`: getters are `map::at()` so a missing key **throws** with no default, and setters are
+>   `insert_or_assign` so **a held config reference is not a snapshot** — it sees the new value.
+> - **Contracts that existed nowhere before**, all read off the code: `PanelComponent::close()` **may
+>   `delete this`** (undocumented, and the single most dangerous thing in the folder);
+>   `currentState()` tests pressed before hovered *specifically* so dragging off a control keeps its Select
+>   colour; and `HeaderComponent::drawHeaderBarsFloating()` sets no colour of its own, so it silently draws
+>   in whatever `paint()` last set — unlike its non-floating sibling, which sets the accent colour.
+> - **⚠ Two bugs found, filed in Known issues, not fixed here:** the `endChangeGesture()`-without-begin
+>   assert on any plain click of a tuning field, and the four configs missing a text-height field that force
+>   four hardcoded font sizes.
+> - **`conventions.md` gained the rule this pass needed and did not have** — which comment form a *data
+>   member* takes (public → `/** */`, private → `//`, decided by the rewrite test, private methods
+>   unaffected). Both forms were in use within a single file, and no check covers members at all.
+> - **Three `// NOLINT(...)` → `// NOLINTNEXTLINE(...)`** here too, same trap as folder 2.
+> - **Deleted, not rewritten:** the Projucer template comment in `TextLabelDraggableComponent::resized()`
+>   explaining where to put child bounds, in a body with no children.
 >
 > **One item still needs the developer's answer** — `PluginEntry.md`'s split rationale; see Known issues.
 > It does not block any of the above.
@@ -3993,6 +4021,32 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **⚠ `TextLabelDraggableComponent` calls `endChangeGesture()` unmatched on every plain click —
+  asserts in Debug (found in the 2026-07-26 `src/Graphics/` comment pass).** The constructor wires the
+  inherited `onClick` as its gesture-end hook, but `BaseInteractiveComponent::mouseUp()` fires `onClick`
+  **unconditionally**, drag or no drag. `mouseDrag()` is what calls `beginChangeGesture()`, and it only
+  runs if the mouse actually moved. So clicking a tuning field without dragging it calls
+  `endChangeGesture()` with no matching begin, which trips
+  `jassert (isPerformingGesture)` in `AudioProcessorParameter::endChangeGesture()`
+  (`lib/JUCE/modules/juce_audio_processors/processors/juce_AudioProcessorParameter.cpp:97`). JUCE's own
+  comment there says it "might be fine in most hosts, but it would be better to keep the calls matched".
+  - **Reachable by an ordinary user action** — a single click on any of the five tuning fields.
+  - **The fix is one line**: return early from the `onClick` lambda when `dragging` is false, before
+    touching the gesture. Left unfixed because this was a comment pass; the hazard is now stated at the
+    site instead.
+  - **Also note `dragStartValue` is uninitialised** until the first drag. Harmless today, since it is only
+    read while `dragging`, but it is one guard away from mattering.
+
+- **❓ Four configs lack a text-height field, so four font sizes are hardcoded (same pass).**
+  `ButtonTextConfig`, `ButtonIconConfig`, `MenuDropdownConfig` and `TextLabelDraggableConfig` all carry a
+  `getFont()` but no height, so their components hardcode `withHeight(14.0f)` (the two buttons and the
+  dropdown trigger) and `withHeight(18.0f)` (the draggable label). `MenuItemConfig` **does** have
+  `getTextHeight()`, which is why a dropdown's trigger and its own rows can disagree in size. Every
+  button in the plugin therefore renders text at one fixed size regardless of its bounds.
+  **Chapter 4 territory** — the sites are now commented to say why the literal is there. Related:
+  `ViewportHorizontalComponent`'s scroll rate (`150.0f`) and `TuningComponent`'s interior ratios/gaps are
+  local constants for the same reason, and `ViewportHorizontalConfig` carries no styling at all.
 
 - **⚠ `OvertoneEngine::noteOn()` allocates on the audio thread — every note-on, 1024 times (found in
   the 2026-07-26 `src/Generators/` comment pass).** It reads each harmonic's volume and phase with

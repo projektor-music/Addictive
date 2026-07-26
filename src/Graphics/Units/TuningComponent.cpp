@@ -19,7 +19,9 @@
 TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry) :
 	config(ConfigFactory::getInstance().getTuningConfig(key)), registry(registry)
 {
-    // Parameters must be registered before the TuningComponent is created.
+    // Every getParameter() result below is dereferenced immediately, so all five tuning parameters
+    // have to be registered before this runs. The registry populates its layout at construction, so
+    // in practice that means: construct the registry first.
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
     octave          = std::make_unique<TextLabelDraggableComponent>(config.getWholeFieldOctaveKey(),         *apvts.getParameter(ParameterConfigs::octaveID));
@@ -62,6 +64,9 @@ void TuningComponent::paint (juce::Graphics& g)
 
 void TuningComponent::resized()
 {
+    // Split into two columns by ratio, then hand each its own slice. The ratio and gaps are local
+    // constants rather than config fields, so this component's interior proportions are not
+    // live-editable the way its colours are.
     constexpr float middleRatio = 0.6f;
     constexpr int gap           = 3;
     constexpr int middleGap     = 10;
@@ -81,6 +86,9 @@ void TuningComponent::resized()
 
 void TuningComponent::drawLeftComponent(const int width, const int height, const int gap)
 {
+    // Note the two width variables are named the wrong way round for what they are applied to
+    // below: firstHalfDragLabelWidth sizes the static descriptors, and firstHalfTextLabelWidth
+    // sizes the draggable fields. The geometry is correct; only the names are inverted.
     constexpr float widthDivideRatio = 0.6f;
     int firstHalfDragLabelWidth      = width * widthDivideRatio;
     int firstHalfTextLabelX          = gap * 2 + firstHalfDragLabelWidth;

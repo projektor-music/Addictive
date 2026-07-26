@@ -56,6 +56,9 @@ void PresetBrowserComponent::paint (juce::Graphics& g)
 
 void PresetBrowserComponent::resized()
 {
+    // Buttons are square, taking their side length from the bar's height, and are carved off the
+    // ends first. The dropdown then takes whatever is left, so it absorbs the whole remainder
+    // rather than having a width of its own.
     constexpr int gap = 2;
     auto bounds = getLocalBounds();
     int sz = bounds.getHeight();
