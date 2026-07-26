@@ -24,11 +24,12 @@ Style/layout data for [`PresetBrowserComponent`](docs/human-documentation/src/Gr
 
 Every member of `PresetBrowserConfig`, one line each:
 
-- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, verticalOffset)` — constructs the value object.
+- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, verticalOffset, gap)` — constructs the value object.
 - `getButtonIconKey() const` — returns `buttonIconKey`; parent-holds-child-key, same pattern as [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md).
 - `getMenuDropdownKey() const` — returns `menuDropdownKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::optional<int>` since resizes plan §4.2 — was a plain `int`); the unit's own layout-fit description for whatever hosts it, an absolute pixel constant authored against the 1300×700 reference, never derived from the live window size. Both real call sites always set it (300/500), so callers today still dereference unconditionally.
 - `getFixedHeight() const` — returns `fixedHeight`, same rule. Set to 28 at both [`ConfigFactory.cpp`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) call sites, the value the screenshot harness had been hardcoding per-entry and the nominal height of both real host rows (tab row, header row).
+- `getGap() const` — returns `gap`, the horizontal spacing between the browser's buttons and its dropdown; `2` in both entries. Promoted from a `constexpr` local in `PresetBrowserComponent::resized()` on 2026-07-26.
 - `getVerticalOffset() const` — returns `verticalOffset`; symmetric top/bottom inset within the host's area.
 - `buttonIconKey` *(private)* — shared style key for the back/forward/menu buttons.
 - `menuDropdownKey` *(private)* — style key for the preset-name dropdown.

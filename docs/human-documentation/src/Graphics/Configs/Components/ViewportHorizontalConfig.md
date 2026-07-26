@@ -5,11 +5,13 @@
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 
 ## Role
-Carries only the shared per-axis fixed-size fields for [`ViewportHorizontalComponent`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md).
+Scroll feel and the shared per-axis fixed-size fields for [`ViewportHorizontalComponent`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md).
 
 ## Design reasoning
 
-No colour or layout fields exist because a viewport has no visible chrome of its own beyond its scrolled content — there is nothing else for this config to hold today. The one behavior-tuning value that arguably belongs here (`scrollAmount`, currently a hardcoded local constant in the component) is deliberately not yet promoted into this config — see `ViewportHorizontalComponent.md`'s note on deferring input/behavior hardcodes until a unified accessibility pass.
+No colour or layout fields exist because a viewport has no visible chrome of its own beyond its scrolled content. `scrollAmount` — pixels travelled per unit of wheel movement — is the one behaviour value it carries, promoted from a hardcoded local constant in the component on 2026-07-26.
+
+**That promotion reverses an earlier deferral, and the reasoning behind the deferral still stands for everything else it covered.** `scrollAmount` had been deliberately left in the component pending a unified accessibility/input-device pass, on the argument that the several small input hardcodes across `Components/` should be consolidated as one set of behavioural rules rather than fixed one file at a time (see [`ViewportHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md) and `Components/_module.md`). What changed is narrower than that argument: the config-extraction sweep's question was only *where the value lives*, and moving it does not decide *what it should be* or how wheel input should behave — which is the part the accessibility pass owns. **The remap logic itself is untouched and still deferred.**
 
 ## History & evolution
 
@@ -21,10 +23,12 @@ No colour or layout fields exist because a viewport has no visible chrome of its
 
 Every member of `ViewportHorizontalConfig`, one line each:
 
-- `explicit ViewportHorizontalConfig(std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)` — constructs the value object.
+- `explicit ViewportHorizontalConfig(scrollAmount, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `getScrollAmount() const` — returns `scrollAmount`, pixels travelled per unit of wheel movement; `150.0f`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes); groundwork, not yet consumed by `resized()`.
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
-- `fixedWidth`, `fixedHeight` *(private)* — the only fields (resizes plan §4.2).
+- `scrollAmount` *(private)* — `float`; pixels per unit of wheel movement.
+- `fixedWidth`, `fixedHeight` *(private)* — the per-axis fixed-size pair (resizes plan §4.2).
 
 ## Source files
 

@@ -53,6 +53,24 @@ namespace Constants
     /** Fraction of the editor's height given to the tab panel, with the rest going to modulators. */
     constexpr float modulatorDividerPercentage = 0.6f;
 
+    /**
+        Where the generator sits inside its tab panel: an offset from the panel's top-left, and how
+        much narrower and shorter than the panel it is.
+
+        These are here for the same reason the tab-row values above are: PluginEditor resolves no
+        config of its own, so its chrome has nowhere else to go. That is a stated exception rather
+        than a pattern to copy -- a component that does resolve a config puts values like these on it.
+
+        Deliberately not symmetric insets. The generator is offset by 5/25 from the top-left but
+        gives up 100/150 of the panel's size, so the space left on its right and bottom is the
+        larger share. That asymmetry is the existing layout, preserved verbatim here; naming it does
+        not endorse it, and it is the kind of thing the interface pass is expected to revisit.
+    */
+    constexpr int generatorOffsetX = 5;
+    constexpr int generatorOffsetY = 25;
+    constexpr int generatorWidthReduction = 100;
+    constexpr int generatorHeightReduction = 150;
+
     constexpr int harmonicAmount = 512;
 
     /**

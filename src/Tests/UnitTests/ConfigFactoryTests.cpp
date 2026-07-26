@@ -187,7 +187,7 @@ public:
             const auto key = ConfigKeys::HarmonicViewportHorizontal;
             const auto original = factory.getViewportHorizontalConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const ViewportHorizontalConfig modified(flippedWidth, original.getFixedHeight());
+            const ViewportHorizontalConfig modified(original.getScrollAmount(), flippedWidth, original.getFixedHeight());
             factory.setViewportHorizontalConfig(key, modified);
             expect(factory.getViewportHorizontalConfig(key).getFixedWidth() == flippedWidth);
             factory.setViewportHorizontalConfig(key, original);
@@ -211,7 +211,8 @@ public:
             const auto original = factory.getPresetBrowserConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const PresetBrowserConfig modified(original.getButtonIconKey(), original.getMenuDropdownKey(),
-                                                 flippedWidth, original.getFixedHeight(), original.getVerticalOffset());
+                                                 flippedWidth, original.getFixedHeight(), original.getVerticalOffset(),
+                                                 original.getGap());
             factory.setPresetBrowserConfig(key, modified);
             expect(factory.getPresetBrowserConfig(key).getFixedWidth() == flippedWidth);
             factory.setPresetBrowserConfig(key, original);

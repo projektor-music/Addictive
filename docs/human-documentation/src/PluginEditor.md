@@ -67,9 +67,12 @@ window-size persistence arrived with [`UserSettingsManager`](docs/human-document
 it is built from.
 
 **The generator has always been provisional here.** It is held as `testGenerator`, a single hardcoded
-[`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md), and positioned with literal offsets (`setBounds(5, 25, width - 100, height - 150)`) —
-untouched by the `layoutRow()` work that rationalized layout *inside* the generator. So the newest layout
-machinery stops at this file's boundary.
+[`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md), and positioned by four raw offsets — untouched by the `layoutRow()` work that rationalized layout *inside*
+the generator. So the newest layout machinery stops at this file's boundary. **Those four offsets were
+named in `Constants.h` on 2026-07-26** (`generatorOffsetX`/`OffsetY`/`WidthReduction`/`HeightReduction`),
+which makes the geometry readable but changes nothing about it — including its asymmetry: the generator is
+offset `5`/`25` from the top-left yet gives up `100`/`150` of the panel's size, so the space left on its
+right and bottom is much the larger share. Naming a value is not endorsing it.
 
 ## Open questions / friction with Plugin-vision
 
@@ -88,10 +91,17 @@ machinery stops at this file's boundary.
   cascade of child `resized()` calls which read the global step, so the step must already reflect this
   pass's size — without naming a function that no longer exists. The four matching references in
   `GlobalScaleManager.h` were closed in the same pass.
-- **Layout is hardcoded pixels, and this file is the last place that is true.** `28`px tab row, `80`px tab
-  buttons, `2`px gaps, `0.6f` divider, and the generator's `5, 25, -100, -150` offsets are literals in
-  `resized()`, while everything below has moved to configs and `layoutRow()`. A Chapter 4.3 target — and the
-  audit's widened scope now reaches root files.
+- ~~**Layout is hardcoded pixels, and this file is the last place that is true.**~~ **Resolved 2026-07-26.**
+  The `28`px tab row, `80`px tab buttons, `2`px gaps and `0.6f` divider were named in Chapter 4.2; the
+  generator's `5, 25, -100, -150` offsets followed in 4.3's extraction sweep, which was the last set of bare
+  literals in `resized()`. **They live in `Constants.h` rather than a config because `PluginEditor` resolves
+  none** — it is a `juce::AudioProcessorEditor`, not a `BaseComponent`, so there is nothing for it to read
+  from. That is a **stated exception, not a pattern to copy**: a component that does resolve a config puts
+  values like these on it. Whether `PluginEditor` should have a config of its own is a separate, unanswered
+  design question, deliberately not settled by naming these.
+  - Worth keeping: this is structurally the **same gap `HarmonicEditor` had** before 4.3 gave it a config —
+    a component with authored values and nowhere to put them — one level up, and it is the one instance the
+    awarding rule does not resolve, because the blocker is the base class rather than whether it deserves one.
 - ~~**`headerHeight = 28` is declared but never read.**~~ **Resolved 2026-07-26.** All five sites — the
   `removeFromTop()` tab row and the four tab panels' `setBounds(0, …)` — now read
   `Constants::headerHeight`, and the unread member is gone. The duplication was worse than "a decorative

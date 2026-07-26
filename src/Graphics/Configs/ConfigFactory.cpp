@@ -320,16 +320,16 @@ ConfigFactory::ConfigFactory()
                               juce::Justification::centredLeft));
 
     viewportHorizontalConfigs.emplace(HarmonicViewportHorizontal,
-        ViewportHorizontalConfig());
+        ViewportHorizontalConfig(150.0f));
 
     harmonicEditorConfigs.emplace(HarmonicEditor,
         HarmonicEditorConfig(5, 40, 15, 0.01, 0.0, 0.03f));
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2, 2));
 
     presetBrowserConfigs.emplace(PresetBrowserComponentMain,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, 0));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, 0, 2));
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,

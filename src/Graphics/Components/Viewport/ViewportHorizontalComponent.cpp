@@ -28,10 +28,7 @@ void ViewportHorizontalComponent::mouseWheelMove(const juce::MouseEvent& event, 
 {
     if (auto* content = getViewedComponent())
     {
-        // Pixels travelled per unit of wheel movement. A hardcoded constant rather than a config
-        // field -- this config carries no styling values at all yet.
-        const float scrollAmount = 150.0f;
-        auto newX = getViewPositionX() - int(wheel.deltaY * scrollAmount);
+        auto newX = getViewPositionX() - int(wheel.deltaY * config.getScrollAmount());
         setViewPosition(newX, getViewPositionY());
     }
 }

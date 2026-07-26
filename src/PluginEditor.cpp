@@ -173,7 +173,9 @@ void AddictiveAudioProcessorEditor::resized()
     effectPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
     matrixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
 
-    testGenerator->setBounds(5, 25, generatePanel.get()->getBounds().getWidth() - 100, generatePanel.get()->getBounds().getHeight() - 150);
+    testGenerator->setBounds(Constants::generatorOffsetX, Constants::generatorOffsetY,
+                             generatePanel->getBounds().getWidth() - Constants::generatorWidthReduction,
+                             generatePanel->getBounds().getHeight() - Constants::generatorHeightReduction);
 
     modulatorPanel->setBounds(0, modulatorBoundryY + 2, bounds.getWidth(), (bounds.getHeight() * (1 - Constants::modulatorDividerPercentage)) - 2);
 
