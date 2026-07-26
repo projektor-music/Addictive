@@ -21,47 +21,124 @@
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
 
 //==============================================================================
-/*
-*/
+/**
+    A dropdown: a trigger box showing the current selection, and a list that opens beneath it.
 
+    The open list is deliberately NOT a child of this component. It is reparented onto the
+    top-level component while open, because a list drawn as a child would be clipped by whatever
+    panel the trigger sits in -- and a dropdown that cannot overflow its container is useless. The
+    list object itself is owned here for this component's whole lifetime; only its parentage
+    changes.
+
+    Closing is driven from three directions: clicking the trigger toggles, clicking a row selects
+    and closes, and clicking anywhere else closes via a global mouse listener. That listener is
+    never left running while the dropdown is closed.
+
+    A dropdown only opens once it is inside a real component hierarchy. open() is a no-op while
+    this component is still its own top-level, which is the normal state during construction.
+*/
 class MenuDropdownComponent  : public BaseInteractiveComponent
 {
 public:
-    // items is per-instance content (e.g. placeholder preset names); initialSelectedIndex
-    // picks what's shown before the user opens the list (use 0 rather than -1 so the trigger
-    // isn't blank on first paint).
+    /**
+        Resolves `key`'s config, takes `items` as this instance's content, and builds the rows.
+
+        `initialSelectedIndex` is what the trigger shows before the user opens anything. It
+        defaults to 0 rather than -1 deliberately, so the trigger is not blank on first paint.
+
+        Holds the config by reference for this object's lifetime. Throws if `key` was never
+        registered. Does not open the list.
+    */
     MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<juce::String> items,
                           int initialSelectedIndex = 0);
+
     ~MenuDropdownComponent() override;
 
+    /**
+        Fired with the chosen index after a row is clicked -- and after the list has already
+        closed, so a handler may safely repopulate or destroy this dropdown.
+
+        The index refers to the current item list. Not fired by setItems(), nor by any
+        programmatic change: only by a user selection.
+    */
     std::function<void(int index)> onSelect;
 
+    /**
+        Replaces the item list and rebuilds every row.
+
+        Clamps the selection: an index past the new end becomes 0, or -1 when the list is empty.
+        Does not fire onSelect even when the selection changes as a result. Safe to call while
+        open -- the list is re-measured and repositioned.
+    */
     void setItems(std::vector<juce::String> newItems);
+
+    /** The selected index, or -1 when the item list is empty. */
     [[nodiscard]] int getSelectedIndex() const { return selectedIndex; }
+
+    /** The selected item's text, or an empty string when the index is out of range or unset. */
     [[nodiscard]] juce::String getSelectedText() const;
 
+    /** Whether the list is currently open. */
     [[nodiscard]] bool isOpened() const { return opened; }
+
+    /**
+        Opens the list beneath the trigger, reparenting it onto the top-level component.
+
+        No-op if already open, or if this component is still its own top-level -- there would be
+        nothing to reparent onto. Starts the global click watcher.
+    */
     void open();
+
+    /**
+        Closes the list, detaching it from the top-level component and stopping the global watcher.
+
+        No-op if already closed, so it is safe to call without checking -- which the destructor
+        relies on.
+    */
     void close();
 
     void paint (juce::Graphics&) override;
     void resized() override;
-    void moved() override;   // keeps the open list positioned correctly if the trigger itself moves
+
+    /** Repositions the open list. Needed because the list is not a child, so it does not follow. */
+    void moved() override;
 
 private:
-    // Holds the row components while the list is open. Owned for the whole lifetime of the
-    // MenuDropdownComponent; only its *parentage* changes on open()/close() (added as a child of
-    // getTopLevelComponent() while open, removed when closed) — see MenuDropdownComponent.cpp for
-    // why this escapes clipping and why it's never left dangling.
+    /**
+        The container the rows live in -- a plain component, so it can be reparented onto the
+        top-level component while open and escape the owning panel's clipping.
+
+        Owned by the dropdown for its whole lifetime; only its parentage changes. It knows nothing
+        about the dropdown: rows report clicks through a callback rather than back up an owner
+        pointer.
+    */
     class ListHolder  : public juce::Component
     {
     public:
+        /**
+            Resolves the row style once from the dropdown's own config, so every row shares it.
+
+            Holds both configs by reference, so `dropdownConfig` must outlive this object.
+        */
         explicit ListHolder(const MenuDropdownConfig& dropdownConfig);
+
         ~ListHolder() override;
 
-        // Rebuilds row components to match items; rowClicked(i) fires when row i is clicked.
+        /**
+            Destroys every existing row, builds one per entry of `items`, then lays them out.
+
+            `rowClicked` is invoked with a row's index when that row is clicked. It is copied into
+            each row's own callback, so it must stay valid for as long as the rows do. Calling this
+            invalidates any pointer to a previous row.
+        */
         void rebuildRows(const std::vector<juce::String>& items, const std::function<void(int)>& rowClicked);
 
+        /**
+            The height needed to show every row at its configured height.
+
+            Reflects the rows built by the last rebuildRows() call rather than the current bounds --
+            the dropdown uses it to decide what bounds to give this holder.
+        */
         [[nodiscard]] int getPreferredHeight() const;
 
         void paint (juce::Graphics&) override;
@@ -75,18 +152,28 @@ private:
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ListHolder)
     };
 
-    // Detects clicks outside the trigger/list to close the dropdown. A separate MouseListener
-    // (not MenuDropdownComponent itself) because Component already IS-A MouseListener, so
-    // registering `this` globally would make Component::mouseDown fire for every click anywhere,
-    // colliding with its use for the trigger's own local click handling.
+    /**
+        Closes the dropdown when a click lands outside both the trigger and the open list.
+
+        A separate object rather than the dropdown itself, and that is not a style choice:
+        juce::Component already IS-A MouseListener, so registering the dropdown globally would make
+        its own mouseDown fire for every click anywhere on screen, colliding with the trigger's own
+        local click handling.
+    */
     class OutsideClickWatcher  : private juce::MouseListener
     {
     public:
+        /** Stores `owner` by reference. The watcher is a member of it, so it cannot outlive it. */
         explicit OutsideClickWatcher(MenuDropdownComponent& owner);
-        ~OutsideClickWatcher() override;   // calls stop()
 
-        void start();   // Desktop::getInstance().addGlobalMouseListener(this)
-        void stop();    // Desktop::getInstance().removeGlobalMouseListener(this)
+        /** Stops listening if still active, so no global listener can outlive this object. */
+        ~OutsideClickWatcher() override;
+
+        /** Begins listening to every click on the desktop. Idempotent. */
+        void start();
+
+        /** Stops listening. Idempotent, so it is safe to call without knowing the current state. */
+        void stop();
 
     private:
         void mouseDown(const juce::MouseEvent& event) override;
@@ -105,8 +192,25 @@ private:
     std::unique_ptr<ListHolder> list;
     OutsideClickWatcher outsideClickWatcher;
 
+    /** Opens if closed, closes if open. Wired to the base class's onClick. */
     void toggle();
+
+    /**
+        Records `index` as the selection, closes the list, then fires onSelect.
+
+        Closing before the callback is deliberate: it leaves a handler free to repopulate or
+        destroy this dropdown without the list still attached to the top-level component.
+    */
     void selectItem(int index);
+
+    /**
+        Positions the list directly below the trigger, converting this component's coordinates into
+        the top-level component's.
+
+        Must run before the list is first shown, and again on any move or resize -- the list is not
+        a child of this component, so nothing repositions it automatically. No-op while this
+        component is still its own top-level.
+    */
     void updateListBounds();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MenuDropdownComponent)

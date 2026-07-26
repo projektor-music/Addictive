@@ -19,16 +19,30 @@
 #include "Graphics/Components/BaseInteractiveComponent.h"
 
 //==============================================================================
-/*
-*/
+/**
+    A clickable button whose face is a single icon glyph.
 
+    Icons are text, not images: they are glyphs in an icon typeface, so they inherit the same colour
+    roles and sizing machinery as any label and need no separate asset pipeline. That is the whole
+    reason this is a sibling of the text button rather than a different kind of thing.
+
+    Click handling and hover/press colouring come from the interactive base -- assign its onClick.
+*/
 class ButtonIconComponent  : public BaseInteractiveComponent
 {
 public:
-    // icon is a single glyph from the FontManager::Icon (Phosphor) typeface's private-use-area
-    // codepoints, e.g. juce::String::charToString((juce::juce_wchar) 0xE138) -- not narrow text,
-    // hence juce::String here rather than ButtonTextComponent's std::string label.
+    /**
+        Resolves `key`'s style config and takes `icon` as this instance's glyph.
+
+        `icon` is a single glyph from the icon typeface's private-use-area codepoints -- built with
+        juce::String::charToString on a codepoint, not typed as literal text. It is a juce::String
+        rather than a narrow std::string precisely because those codepoints are outside ASCII.
+
+        Holds the config by reference for this object's lifetime. Throws if `key` was never
+        registered.
+    */
     ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon);
+
     ~ButtonIconComponent() override;
 
     void paint (juce::Graphics&) override;

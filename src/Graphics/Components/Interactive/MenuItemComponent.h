@@ -19,17 +19,33 @@
 #include "Graphics/Components/BaseInteractiveComponent.h"
 
 //==============================================================================
-/*
-*/
+/**
+    One row inside an opened dropdown.
 
+    It carries the same three-state colour model as a text button but draws a bottom divider line
+    instead of a rounded outline, because rows tile edge-to-edge in a list.
+
+    Rows do not handle their own selection: the owning dropdown reads getIndex() from whichever row
+    was clicked. That keeps a row ignorant of the list it belongs to.
+*/
 class MenuItemComponent  : public BaseInteractiveComponent
 {
 public:
-    // One row inside an opened MenuDropdownComponent. label and index are per-instance content
-    // supplied at construction — a MenuItemConfig styles every row built from the same key.
+    /**
+        Resolves `key`'s style config and takes this row's own `label` and `index`.
+
+        `index` is the row's position in the item list its dropdown was given, and is what the
+        dropdown maps back to a selection -- so it must match that list's ordering. One config
+        styles every row built from the same key.
+
+        Holds the config by reference for this object's lifetime. Throws if `key` was never
+        registered.
+    */
     MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index);
+
     ~MenuItemComponent() override;
 
+    /** This row's position in its dropdown's item list, as passed to the constructor. */
     [[nodiscard]] int getIndex() const { return index; }
 
     void paint (juce::Graphics&) override;

@@ -25,43 +25,102 @@
 #include "Core/Managers/FontManager.h"
 
 //==============================================================================
-/*
-*/
+/**
+    The base container widget for the plugin's panelled UI.
 
+    It draws its own background and outline, optionally owns a header, and hands subclasses a
+    getContentTop() layout anchor plus minimize, floating and close behaviour for free.
+
+    A subclass laying out its own children MUST place them at getContentTop() or below. That Y is
+    also the visibility threshold, so a child positioned above it is hidden as "inside the header"
+    -- silently, with no error.
+
+    Call order for a subclass's resized(): position your own children first, then call this class's
+    resized() last. Its child-visibility pass reads the positions your pass just set, so running it
+    first hides everything still sitting at y = 0.
+
+    Whether the panel draws an outline is derived from a colour, not from a flag: paint() skips the
+    border when the outline role resolves to the palette's transparent colour. PanelConfig has no
+    hasOutline field and cannot have one, because answering the question needs a ConfigFactory
+    lookup that would make the include circular -- so the check lives where the colour is already
+    being resolved in order to paint it.
+*/
 class PanelComponent  : public BaseComponent
 {
 public:
+    /**
+        Resolves `key`'s config and builds a header if that config names one.
+
+        Holds the config by reference for this object's lifetime. Throws if `key` was never
+        registered. Both header callbacks are wired unconditionally -- the header only creates, and
+        so only ever fires, a button it actually has, which keeps this class from needing to read
+        the header's own config.
+    */
     explicit PanelComponent(ConfigKeys::PanelType key);
+
     ~PanelComponent() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    // Forwards PanelConfig's own per-axis optionals verbatim -- std::nullopt (that axis flexes)
-    // forwards through just as cleanly as a real value, so any future fixed panel only needs its
-    // PanelConfig entry to carry fixedWidth/fixedHeight, no override needed here beyond this pair.
+    /**
+        Forwards the config's own per-axis optional verbatim.
+
+        std::nullopt forwards as cleanly as a real value, so making a panel fixed on one axis is
+        purely a config edit -- no subclass needs to override this pair again.
+    */
     [[nodiscard]] std::optional<int> getFixedWidth() const override { return config.getFixedWidth(); }
+
+    /** Forwards the config's own per-axis optional verbatim. */
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
+    /**
+        Closes the panel, which may destroy it.
+
+        Two distinct behaviours depending on the parent. Under the plugin editor it closes the
+        surrounding window, or quits when running standalone -- it does not detach itself. Under any
+        other parent it detaches AND calls delete on itself. A caller must therefore treat this
+        object as dead afterwards.
+    */
     void close();
+
+    /**
+        Toggles between full height and header-only height.
+
+        Restoring returns to the height captured at the moment of minimizing rather than to a
+        configured one, so a resize while minimized is discarded on restore. Assumes a header
+        exists, since the minimize button lives on it.
+    */
     void minimize();
 
-    // The panel is the single source of truth for floating state; setFloating
-    // forwards it to the header (when present) so the header restyles its bars.
+    /** Whether this panel is currently floating. The panel is the source of truth for that state. */
     [[nodiscard]] bool isFloating() const { return floating; }
+
+    /**
+        Sets the floating state and pushes it down to the header, which restyles its bars.
+
+        The panel owns this state and the header only mirrors it, so never set it on the header
+        directly -- the two would disagree with nothing to detect it.
+    */
     void setFloating(bool shouldFloat);
 
 protected:
     const PanelConfig& config;
 
-    // Y at which child content should start: below the header strip (0 height when
-    // headerless) plus lowerOffset. This is the same threshold updateChildVisibility()
-    // uses, so a subclass laying out its own children must place them at this Y or
-    // lower, otherwise they get hidden as "inside the header".
+    /**
+        The Y at which child content must start: below the header strip -- zero-height when
+        headerless -- plus a small offset.
+
+        This is the same threshold the visibility pass uses, which is why placing a child above it
+        hides the child rather than merely overlapping the header.
+    */
     int getContentTop() const;
 
 private:
     int lowerOffset = 3;
+
+    // Captured on minimize so restore can return to it. Only ever read after being written, since
+    // minimized starts false.
     int oldHeight;
 
     bool minimized = false;
@@ -69,21 +128,26 @@ private:
 
     std::unique_ptr<HeaderComponent> header;
 
-    // Header strip height (textOffset + textHeight), or 0 when headerless. The panel only
-    // holds the header key, so this resolves the HeaderConfig from the ConfigFactory.
+    /** The header strip's height, or 0 when headerless. Resolves the header's own config to ask. */
     int headerStripHeight() const;
 
-    // force = true applies visibility authoritatively (used by minimize/restore, an
-    // explicit action); force = false leaves already-hidden children alone unless this
-    // panel is the one that hid them (childrenHiddenBySelf), so a routine resize doesn't
-    // resurrect children hidden by external logic (e.g. inactive tab panels managed by
-    // their parent) but does re-show a child this panel itself starved on an earlier pass
-    // once its bounds become valid again.
+    /**
+        Re-evaluates which children should be visible, hiding any sitting above getContentTop().
+
+        `force` distinguishes an explicit action from a routine pass. Forced, visibility is applied
+        authoritatively -- that is what lets restoring from minimized re-show what minimizing hid.
+        Unforced, an already-hidden child is left alone *unless this panel is the one that hid it*.
+
+        That distinction is the whole point and cannot be inferred from isVisible() alone: a child
+        hidden by external logic (an inactive tab, managed by its parent) must stay hidden through a
+        resize, while a child this panel transiently starved must come back once its bounds are
+        valid again. Treating both the same way made a transient starvation permanent.
+    */
     void updateChildVisibility(bool force = false);
 
-    // Children this panel's own updateChildVisibility() pass has hidden (as opposed to
-    // hidden by external logic) — re-evaluated on every pass regardless of the `force`
-    // guard above, so a transient starvation never permanently swallows a child.
+    // The children this panel's own visibility pass hid, as opposed to ones hidden externally.
+    // Re-evaluated on every pass regardless of `force`, so a transient starvation can never swallow
+    // a child permanently.
     std::set<juce::Component*> childrenHiddenBySelf;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PanelComponent)

@@ -36,19 +36,24 @@ BoxSliderVerticalComponent::~BoxSliderVerticalComponent()
 
 void BoxSliderVerticalComponent::mouseDown(const juce::MouseEvent& e)
 {
-    BaseInteractiveSliderComponent::mouseDown(e);   // chains to juce::Slider::mouseDown -- fires onDragStart / begins the drag gesture
+    // Chain first: this reaches juce::Slider::mouseDown, which fires onDragStart and begins the
+    // host's change gesture. Skipping it would also lose the base's press-state tracking.
+    BaseInteractiveSliderComponent::mouseDown(e);
     lastDragPos = e.position;
     dragProportion = valueToProportionOfLength(getValue());
 }
 
 void BoxSliderVerticalComponent::mouseDrag(const juce::MouseEvent& e)
 {
-    // Drive the drag ourselves so the modifier is read live every event: each mouse delta is
-    // scaled by the sensitivity in effect *now*, accumulated in proportion space so toggling
-    // Ctrl mid-drag changes speed seamlessly without a jump.
-    const int sensitivity = e.mods.isCtrlDown() ? config.getDragSensitivity() * 4   // Ctrl → 1/4 responsiveness
+    // The drag is driven here rather than by juce::Slider so the modifier can be read live on
+    // every event: each delta is scaled by whatever sensitivity is in effect *now*, and the result
+    // accumulated in proportion space, so toggling Ctrl mid-drag changes speed without a jump.
+    // Sensitivity is pixels per full range, so multiplying it makes the drag slower, not faster.
+    const int sensitivity = e.mods.isCtrlDown() ? config.getDragSensitivity() * 4
                                                 : config.getDragSensitivity();
-    const float delta = lastDragPos.y - e.position.y;   // dragging up increases the value
+
+    // Dragging up increases the value.
+    const float delta = lastDragPos.y - e.position.y;
     lastDragPos = e.position;
 
     dragProportion = juce::jlimit(0.0, 1.0, dragProportion + delta / (double) sensitivity);
@@ -61,10 +66,10 @@ void BoxSliderVerticalComponent::paint (juce::Graphics& g)
     double val = (getValue() - getMinimum()) / (getMaximum() - getMinimum());
     val = juce::jlimit(0.0, 1.0, val);
 
-    g.fillAll (resolveColor(config.getBackgroundKey()));   // clear the background
+    g.fillAll (resolveColor(config.getBackgroundKey()));
 
     g.setColour (resolveColor(config.getOutlineKey()));
-    g.drawRect (getLocalBounds(), 1);   // draw an outline around the component
+    g.drawRect (getLocalBounds(), 1);
 
     g.setColour (resolveColor(config.getValueDisplayKey()));
 

@@ -67,12 +67,17 @@ void HeaderComponent::paint (juce::Graphics& g)
     const int lowerY = getHeight() - 1;
     const int barrierX = textTotal + 5;
 
-    //Draw outline
+    // Top edge, bottom edge, then the vertical rule separating the name from the bars. The
+    // barrier's X is derived from the measured text width, so the bars always start just past
+    // whatever the name happens to be.
     const auto& outlineMain = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineMainKey());
     g.setColour(ColorManager::getInstance().get(outlineMain.getBase()));
     g.drawLine(0, 0, getWidth(), 0, 2);
-    g.drawLine(0, lowerY, getWidth(), lowerY, 2); // draw the lower line
-    g.drawLine(barrierX, 0, barrierX, getHeight(), 2); //Draw the barrier
+    g.drawLine(0, lowerY, getWidth(), lowerY, 2);
+    g.drawLine(barrierX, 0, barrierX, getHeight(), 2);
+
+    // Note that the floating branch below sets no colour of its own, so it draws in the outline
+    // colour just set here.
 
     if (floating)
     {
@@ -149,19 +154,22 @@ void HeaderComponent::drawHeaderBars(juce::Graphics& g, const int x, const int y
     }
     g.setOpacity(1.0f);
 
+    // A soft glow down each vertical edge, to stop the gradient ending in a hard line.
     g.setColour(highlight.withAlpha(0.15f));
-    g.fillRect(juce::Rectangle<float>(x, y, 3.0f, height)); // left edge glow
-    g.fillRect(juce::Rectangle<float>(x + width - 3.0f, y, 3.0f, height)); // right edge glow
+    g.fillRect(juce::Rectangle<float>(x, y, 3.0f, height));
+    g.fillRect(juce::Rectangle<float>(x + width - 3.0f, y, 3.0f, height));
 }
 
 void HeaderComponent::drawHeaderBarsFloating(juce::Graphics& g, const int x, const int width, const int height) const
 {
     const int reserved = rightReservedWidth();
     const int barsRight = reserved > 0 ? width - reserved : width - 1;
+    // One accent line every fourth row, giving an evenly striped fill whose density is fixed
+    // rather than scaled to the strip's height.
     for (int i = 1; i < height; i++)
     {
         if (i % 4 == 0) {
-            g.drawLine(x, i, barsRight, i, 1); //Accent Line
+            g.drawLine(x, i, barsRight, i, 1);
         }
     }
 }

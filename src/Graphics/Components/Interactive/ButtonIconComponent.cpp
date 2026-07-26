@@ -28,11 +28,13 @@ ButtonIconComponent::~ButtonIconComponent()
 
 void ButtonIconComponent::paint (juce::Graphics& g)
 {
-    g.fillAll (resolveColor(config.getBackgroundKey()));   // clear the background
+    g.fillAll (resolveColor(config.getBackgroundKey()));
 
     g.setColour (resolveColor(config.getOutlineKey()));
-    g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());   // draw an outline around the component
+    g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
+    // The 14.0f is hardcoded because this config carries no text-height field, unlike the menu
+    // row's. Every button in the plugin therefore renders at one size regardless of its bounds.
     g.setColour (resolveColor(config.getIconKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(14.0f));
     g.drawText (icon, getLocalBounds(),

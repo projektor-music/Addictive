@@ -377,6 +377,15 @@ Typical triggers by class kind — a hint, not a mandate: engine classes → 1, 
 
 The previous rule duplicated every `@param` verbatim in both the class and the constructor block, for CLion's type-hover popup. It was dropped because it drifted: `MenuItemConfig.h`'s two copies disagreed, and the *constructor* copy — the one the parameter-info popup shows while you are typing the arguments — was the one missing the `rowHeight` vs `fixedHeight` disambiguation. The duplication defeated its own purpose silently. `@param` on a class is also not standard Doxygen (it's a function tag; CLion renders it anyway, which is why it worked).
 
+### Which form on a data member (settled 2026-07-26, during the `src/Graphics/` pass)
+
+The three-surface table covers declarations a *caller* reaches. A data member needs one more distinction, because the coverage rules never mention members and the enforcement script never checks them — so the two forms were being used interchangeably, twice within one file.
+
+- **A public data member gets a `/** */`.** It is part of the type's surface, so the same reasoning as a method applies: a caller sees it on hover and needs its contract. `HeaderComponent::onClose`, `BaseInteractiveComponent::onClick`, `ParameterConfigs`' switches.
+- **A private data member gets a `//`.** It has no caller by definition, so anything worth writing about it is *why the implementation is shaped this way* — which is exactly what the rewrite test sends to a `//`. `PanelComponent::oldHeight`, the box sliders' `dragProportion`.
+- **The test that decides it is still the rewrite test**, not the access specifier: a private member's comment survives only as long as the implementation that needs the member does. If a member's comment *would* survive any reimplementation, that is a signal the fact belongs on the class block instead, where it is stated once about the type rather than about one field.
+- **Private *methods* are unaffected** — they keep their `/** */`. Coverage exempts only one-line inline accessors and bare JUCE overrides, and neither exemption is about visibility.
+
 ### Placement
 
 - **Always on its own line above** the statement, member, or parameter it describes.

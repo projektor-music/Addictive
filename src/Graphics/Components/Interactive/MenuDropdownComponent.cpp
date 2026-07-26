@@ -30,7 +30,9 @@ MenuDropdownComponent::ListHolder::~ListHolder()
 void MenuDropdownComponent::ListHolder::rebuildRows(const std::vector<juce::String>& newItems,
                                                      const std::function<void(int)>& rowClicked)
 {
-    rows.clear(); // each MenuItemComponent detaches itself from this in its own destructor
+    // Safe to drop the rows without removing them as children first: each one detaches itself from
+    // this component in its own destructor, which juce::Component's base does.
+    rows.clear();
     for (int i = 0; i < (int) newItems.size(); ++i)
     {
         auto row = std::make_unique<MenuItemComponent>(dropdownConfig.getItemKey(), newItems[(size_t) i], i);
@@ -94,11 +96,19 @@ void MenuDropdownComponent::OutsideClickWatcher::stop()
 
 void MenuDropdownComponent::OutsideClickWatcher::mouseDown(const juce::MouseEvent& event)
 {
+    // Compared in screen coordinates, because this fires for clicks anywhere on the desktop and
+    // there is no shared parent to convert through. Two exclusions, both of which have their own
+    // handler that would otherwise be fought with:
     auto screenPos = event.getScreenPosition();
+
+    // The trigger's own mouseUp toggles.
     if (owner.getScreenBounds().contains(screenPos))
-        return; // click landed on the trigger itself — its own mouseUp handles toggling
+        return;
+
+    // A row's own click selects, which closes the list anyway.
     if (owner.list != nullptr && owner.list->getScreenBounds().contains(screenPos))
-        return; // click landed inside the open list — row handling manages selection
+        return;
+
     owner.close();
 }
 
@@ -122,8 +132,10 @@ MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, s
 
 MenuDropdownComponent::~MenuDropdownComponent()
 {
-    close(); // detaches `list` from the top-level component and stops the global listener
-             // before member destruction runs.
+    // Must run before member destruction: it detaches `list` from the top-level component, which
+    // would otherwise be left holding a pointer to a destroyed child, and stops the global mouse
+    // listener while this object is still a valid target for it.
+    close();
 }
 
 void MenuDropdownComponent::setItems(std::vector<juce::String> newItems)
@@ -147,8 +159,11 @@ juce::String MenuDropdownComponent::getSelectedText() const
 void MenuDropdownComponent::open()
 {
     if (opened) return;
+    // getTopLevelComponent() returns `this` when the component has no parent, which is the normal
+    // state during construction. There is nothing to reparent the list onto in that case, and
+    // attaching it to ourselves would put it right back inside the clipping we are escaping.
     auto* top = getTopLevelComponent();
-    if (top == this) return; // not yet placed in a real component hierarchy — nothing to reparent onto
+    if (top == this) return;
 
     updateListBounds();
     top->addAndMakeVisible(list.get());
@@ -198,6 +213,8 @@ void MenuDropdownComponent::paint(juce::Graphics& g)
     g.setColour(resolveColor(config.getOutlineKey()));
     g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
+    // The 14.0f is hardcoded because this config carries no text-height field, unlike the menu
+    // row's -- so the trigger's text and its rows' text can disagree in size.
     g.setColour(resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(14.0f));
     g.drawText(getSelectedText(), getLocalBounds().withTrimmedLeft(config.getTextOffset()),

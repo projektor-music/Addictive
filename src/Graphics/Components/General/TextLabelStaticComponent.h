@@ -21,17 +21,30 @@
 #include "Graphics/Components/BaseComponent.h"
 
 //==============================================================================
-/*
-*/
+/**
+    A non-interactive text label -- a field descriptor, a caption, a fixed heading.
 
+    The split between its two constructor arguments is the pattern every config-driven component
+    follows: style is shared and comes from the config key, while the text is per-instance content
+    and is passed in. That is what lets one config style every label of a given kind.
+
+    Non-interactive in the strict sense: it has no hover or press state, so it derives the plain
+    base rather than the interactive one.
+*/
 class TextLabelStaticComponent  : public BaseComponent
 {
 public:
-    // A non-interactive text label (e.g. a field descriptor). The text is per-instance content
-    // and is supplied at construction; setText updates it later. Styling comes from the config key.
+    /**
+        Resolves `key`'s style config and takes `text` as this instance's content.
+
+        Holds the config by reference for this object's lifetime, so a later style edit is picked
+        up. Throws if `key` was never registered.
+    */
     TextLabelStaticComponent(ConfigKeys::TextLabelStaticType key, juce::String text);
+
     ~TextLabelStaticComponent() override;
 
+    /** Replaces the displayed text and repaints. Styling is unaffected. */
     void setText(const juce::String& newText);
 
     void paint (juce::Graphics&) override;

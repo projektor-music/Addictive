@@ -79,7 +79,9 @@ void PanelComponent::updateChildVisibility(bool force)
     int lowerY = getContentTop();
     for (auto* child : getChildren())
     {
-        if (child == header.get())   // the header manages its own visibility
+        // Skip the header: it sits above the threshold by definition, so the rule below would
+        // hide it every pass. It manages its own visibility.
+        if (child == header.get())
             continue;
 
         bool selfHidden = childrenHiddenBySelf.count(child) > 0;

@@ -41,8 +41,9 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
     juce::FlexBox flexBox;
     flexBox.flexDirection = direction;
 
-    // Every fixed-axis child renders at the same single global step -- see this method's own doc
-    // comment in BaseComponent.h for why this replaced the earlier per-child local check.
+    // Read once, outside the loop, and shared by every fixed-axis child. Deriving a step per child
+    // instead -- from its own allotted space -- is what previously let two levels of the tree each
+    // apply one, multiplying them together.
     const float globalStep = GlobalScaleManager::getInstance().getScale();
 
     std::vector<float> steps;

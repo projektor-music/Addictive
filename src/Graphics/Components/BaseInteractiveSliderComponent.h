@@ -15,34 +15,37 @@
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
-/*
-    Sibling of BaseInteractiveComponent for the same "interactive" component family, for
-    components that need real juce::Slider API (onValueChange, onDragStart/onDragEnd,
-    getValue/setValue, setDoubleClickReturnValue) rather than plain juce::Component. C++ cannot
-    cleanly multiple-inherit both a Component-rooted base and juce::Slider -- JUCE does not
-    declare Component as a virtual base in Slider, so combining them would produce two ambiguous
-    Component subobjects (verified directly against the pinned lib/JUCE source, 2026-07-05; the
-    same diamond applies to juce::Viewport). This class therefore duplicates a few lines of hover/press tracking
-    rather than inheriting BaseInteractiveComponent's, but shares the real color-resolution logic
-    with it via StateColorConfig::getColor() -- a value-object method, not tied to either
-    branch's inheritance.
+/**
+    Sibling of BaseInteractiveComponent for the same interactive family, for components that need
+    real juce::Slider API -- onValueChange, onDragStart/onDragEnd, getValue/setValue,
+    setDoubleClickReturnValue -- rather than plain juce::Component.
 
-    mouseDown/mouseUp are deliberately not `final`: concrete descendants (the box sliders) still
-    override both to add their own drag-start-capture/value-update logic, chaining to this
-    class's implementation first -- mirroring how they already chain to juce::Slider::mouseDown()
-    today, just with one more link in the chain. mouseEnter/mouseExit need no such override
-    anywhere today, so they stay `final`.
+    It stands outside the BaseComponent hierarchy because C++ forces it to, not by choice. JUCE
+    declares Component as a plain base in Slider rather than a virtual one (verified against the
+    pinned JUCE source, 2026-07-05), so a class inheriting both a Component-rooted base and
+    juce::Slider would carry two ambiguous Component subobjects. The same diamond applies to
+    juce::Viewport. This class therefore duplicates a few lines of hover/press tracking rather than
+    inheriting them, and shares the colour resolution that actually matters through
+    StateColorConfig::getColor(), a value-object method tied to neither branch's inheritance.
+
+    mouseDown and mouseUp are deliberately not final: the concrete box sliders override both to add
+    drag-start capture and value updates, chaining to this class's implementation first. An
+    override that forgets to chain loses the press state and therefore the Select colour.
+    mouseEnter/mouseExit need no override anywhere, so they stay final.
 */
-
 class BaseInteractiveSliderComponent  : public juce::Slider
 {
 public:
     BaseInteractiveSliderComponent() = default;
     ~BaseInteractiveSliderComponent() override;
 
-    // Same contract as BaseComponent::isResizable() -- forwards to the concrete component's own
-    // config field. Declared here too since this class stands outside the BaseComponent hierarchy
-    // entirely (see the class comment above).
+    /**
+        Whether both axes flex -- the same contract BaseComponent exposes, re-declared here because
+        this class stands outside that hierarchy.
+
+        Pure virtual rather than defaulted: a slider in this family always has a config to forward
+        to, so there is no sensible default and forgetting to answer should not compile.
+    */
     [[nodiscard]] virtual bool isResizable() const = 0;
 
     void mouseDown  (const juce::MouseEvent&) override;
@@ -51,7 +54,20 @@ public:
     void mouseExit  (const juce::MouseEvent&) override final;
 
 protected:
+    /**
+        The interaction state to paint with: Select while pressed, Hover while hovered, and
+        std::nullopt at rest.
+
+        Pressed is tested first, so dragging off a slider keeps its Select colour until release
+        rather than reverting mid-drag.
+    */
     [[nodiscard]] std::optional<StateColorConfig::State> currentState() const;
+
+    /**
+        Resolves `key` to the colour for the slider's current interaction state.
+
+        The one call a paint() should make for a colour. Throws if `key` was never registered.
+    */
     [[nodiscard]] juce::Colour resolveColor(ConfigKeys::StateColorType key) const;
 
 private:

@@ -24,36 +24,72 @@
 #include "Graphics/Components/BaseInteractiveComponent.h"
 
 //==============================================================================
-/*
-    Does not override mouseDown/mouseUp/mouseEnter/mouseExit -- BaseInteractiveComponent's `final`
-    versions run as inherited. The drag gesture lives entirely in mouseDrag (using
-    MouseEvent::getMouseDownPosition() instead of a mouseDown-captured start position) and
-    mouseDoubleClick (untouched by the base either way); the constructor wires the inherited
-    onClick -- fired unconditionally by the base's final mouseUp -- as the "gesture ended" hook.
-    As a side effect, the base's own pressed tracking is already true for the whole
-    mouseDown-to-mouseUp span (i.e. exactly the drag duration), so resolveColor() reflects
-    "actively dragged" as Select with no extra bookkeeping here.
-*/
+/**
+    A numeric readout that is edited by dragging it vertically, like a DAW's tuning field.
 
+    It drives a parameter directly rather than through a JUCE attachment: dragging up raises the
+    value, double-clicking resets it to the parameter's default, and holding Ctrl slows the drag.
+    The mouse is unbound during a drag, so the pointer does not run off the label or hit a screen
+    edge partway through.
+
+    None of the four base mouse handlers are overridden -- they are final, and their behaviour is
+    already what this class wants. The gesture lives entirely in mouseDrag(), which reads the
+    mouse-down position back off the event rather than capturing one, and in mouseDoubleClick(),
+    which the base does not touch. The end of the gesture hangs off the inherited onClick.
+
+    A useful consequence: the base's own press tracking is true for exactly the mouse-down to
+    mouse-up span, which is exactly the drag's duration, so "actively dragging" renders as the
+    Select colour with no extra bookkeeping here.
+*/
 class TextLabelDraggableComponent  : public BaseInteractiveComponent
 {
 public:
+    /**
+        Resolves `key`'s style config and binds to `parameter`.
+
+        `parameter` is held by reference and must outlive this component. Both configs are held by
+        reference too. Throws if `key` was never registered.
+
+        Also claims the inherited onClick as this class's gesture-end hook, so an owner must not
+        reassign it.
+    */
     TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter);
+
     ~TextLabelDraggableComponent() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    /**
+        Applies a vertical drag to the parameter, in normalised 0..1 space, clamped to that range.
+
+        The first call of a gesture is what opens the host change gesture and unbinds the mouse --
+        so a press with no movement never starts one. Displacement is measured from the original
+        mouse-down point rather than accumulated per event, which means a drag is idempotent in
+        position: returning the pointer to where it started returns the value there too.
+
+        Ctrl is read live on every event, so it can be pressed or released mid-drag.
+    */
     void mouseDrag(const juce::MouseEvent& e) override;
+
+    /** Resets the parameter to its default, as one complete host gesture. */
     void mouseDoubleClick(const juce::MouseEvent&) override;
 
 private:
     const TextLabelDraggableConfig& config;
 
     juce::RangedAudioParameter& parameter;
+
+    // The parameter's normalised value when the current drag began. Only meaningful while
+    // `dragging`; uninitialised before the first drag.
     float dragStartValue;
+
     bool dragging = false;
-    std::optional<juce::MouseInputSource> dragSource;   // set for enableUnboundedMouseMovement's sake; onClick has no MouseEvent of its own to read e.source from
+
+    // The input source driving the current drag, kept only so the gesture-end hook can re-bind the
+    // mouse. It has to be stored rather than read from the event, because onClick is a plain
+    // callback with no MouseEvent to take a source from.
+    std::optional<juce::MouseInputSource> dragSource;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TextLabelDraggableComponent)
 };
