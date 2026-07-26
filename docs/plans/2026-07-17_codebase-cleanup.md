@@ -34,7 +34,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >
 > ### Step 0 — before touching anything
 > ```
-> python scripts/check_comments.py                 # 60 findings, ~1s, exits 1
+> python scripts/check_comments.py                 # 12 findings, ~1s, exits 1
 > python scripts/check_comments.py --list          # what each check means
 > ```
 > Then read **`docs/conventions.md` → "Code comments"** (the full settled rules) and **`CLAUDE.md` → "Code
@@ -48,7 +48,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > | ~~1~~ | ~~`src/Core/`~~ | **✅ 0** | done 2026-07-26; the `GlobalScaleManager.h` stale site is closed |
 > | ~~2~~ | ~~`src/Generators/`~~ | **✅ 0** | done 2026-07-26; `OvertoneEngine` included. Two real bugs found — see Known issues |
 > | ~~3~~ | ~~`src/Graphics/`~~ | **✅ 0** | done 2026-07-26 in three commits (Configs / Components / Units). Two bugs found — see Known issues |
-> | 4 | `src/Tests/` | 53 | 13 of the 17 `no-block-class` are here |
+> | ~~4~~ | ~~`src/Tests/`~~ | **✅ 0** | done 2026-07-26. One bug found — see Known issues |
 > | 5 | `src/` root | 7 | `PluginEditor.*`, `PluginProcessor.*`; includes the second stale site |
 >
 > ### ⚠ The counts above under-report the work — learned in folder 1
@@ -181,6 +181,30 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > - **Three `// NOLINT(...)` → `// NOLINTNEXTLINE(...)`** here too, same trap as folder 2.
 > - **Deleted, not rewritten:** the Projucer template comment in `TextLabelDraggableComponent::resized()`
 >   explaining where to put child bounds, in a body with no children.
+>
+> ### ✅ Folder 4 record — `src/Tests/`, 53 → 0 (2026-07-26)
+> All fifteen files. Verified with `run_screenshot_tests.py`: 26 baselines, all 0.00%.
+>
+> - **Every unit-test suite now states what it covers *and what it does not*** — the "deliberately not
+>   handled" dimension is the one that actually applies to a `Tests/` file, and none of the ten suites had
+>   a block at all. `CordicTests` says outright that it is **known red**, which is the honest thing for a
+>   suite nothing runs.
+> - **⚠ One real bug, filed in Known issues:** `buildDiffOverlay()` reads out of bounds when the render
+>   and baseline differ in size — and the path there runs *through* the guard that was supposed to make
+>   size mismatches safe. Writing the "REQUIRES both images to be the same size" contract is what exposed
+>   it, since the next question is who guarantees that, and the answer was nobody.
+> - **The trailing-comment carve-out's boundary bit here.** Both runners annotate their `Result`/`TestCase`
+>   POD fields in an aligned trailing column — the nearest possible neighbour to an enum's lookup-table
+>   shape, and the convention's carve-out is explicitly enumerators only. All 18 moved above their fields.
+>   Worth knowing if the carve-out is ever revisited: a POD field list is the case that argues for widening
+>   it, and the aligned columns did read well.
+> - **Nine `.cpp` files were missing the mandated Projucer banner** — every `UnitTests/` file plus
+>   `Main.cpp`. No check covers that, and the whole folder had drifted together.
+> - **I got a contract wrong and caught it against the code**: I first wrote that a screenshot key with no
+>   baseline exits 0 "while having verified nothing". It does not — `Main.cpp` counts `New` toward its
+>   failure total, deliberately, so an unapproved baseline cannot pass. Both CLI blocks now say so. The
+>   enum's own "neither pass nor fail" wording is still right at the *runner* level; the two layers
+>   genuinely differ, which is why the claim was so easy to get wrong.
 >
 > **One item still needs the developer's answer** — `PluginEntry.md`'s split rationale; see Known issues.
 > It does not block any of the above.
@@ -4021,6 +4045,28 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **⚠ `ScreenshotTestRunner::buildDiffOverlay()` reads out of bounds on a size mismatch (found in the
+  2026-07-26 `src/Tests/` comment pass).** It sizes the overlay from the *baseline* and indexes straight
+  into both bitmaps with `juce::Image::BitmapData::getPixelColour()`, which JUCE documents as doing **no
+  bounds checking** — "it's the caller's responsibility"
+  (`lib/JUCE/modules/juce_graphics/images/juce_Image.h:355`). A smaller `rendered` is therefore an
+  out-of-bounds read, not a garbled image.
+  - **The reachable path is short and ordinary.** `percentPixelsDiffering()` *tolerates* a size
+    mismatch by returning `-1.0`, which `diffEntry()` converts to 100%, which exceeds the threshold, which
+    makes the entry **Fail** — and `writeDetails && Fail` is exactly the condition that calls this. So:
+    change an entry's `width`/`height` in `registerEntries()`, run `run_screenshot_tests.py --details`,
+    and the overlay builder runs on mismatched images. That is precisely the moment a developer *would*
+    pass `--details`.
+  - **Fix is a guard**: return an empty image (or the baseline) when the sizes differ, since there is no
+    meaningful overlay to draw anyway. Left unfixed — comment pass. The contract is now stated on
+    `buildDiffOverlay()` in full, including that its caller is the one that tolerates the mismatch.
+
+- **`PanelComponentTests` hardcodes `PanelComponent::lowerOffset` (same pass).** It computes
+  `headerHeight + 3` because `lowerOffset` is private with no accessor and `getContentTop()` is protected.
+  If that constant ever changes, the test keeps compiling and keeps passing while no longer probing the
+  boundary it exists to probe. Noted at the site. Cheapest real fix is making `getContentTop()` reachable
+  from a test rather than exposing the field.
 
 - **⚠ `TextLabelDraggableComponent` calls `endChangeGesture()` unmatched on every plain click —
   asserts in Debug (found in the 2026-07-26 `src/Graphics/` comment pass).** The constructor wires the

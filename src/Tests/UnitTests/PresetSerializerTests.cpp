@@ -1,3 +1,11 @@
+/*
+  ==============================================================================
+
+    PresetSerializerTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include "Core/Serialization/PresetSerializer.h"
@@ -6,6 +14,17 @@
 
 //==============================================================================
 
+/**
+    Covers both serialization flavours as round trips: a parameter value survives being written and
+    read back, through packed binary and through plain-text XML alike.
+
+    Constructs real processors, which is what makes the round trip meaningful -- the state under test
+    is a genuine parameter tree rather than a hand-built one.
+
+    Not covered, because none of it exists yet: version stamping, refusing a newer preset, section
+    partitioning, or any failure path. Both load functions no-op silently on bad input, so a test for
+    that would only assert that nothing happens.
+*/
 class PresetSerializerTests : public juce::UnitTest
 {
 public:

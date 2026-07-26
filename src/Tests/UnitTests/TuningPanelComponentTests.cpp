@@ -1,3 +1,11 @@
+/*
+  ==============================================================================
+
+    TuningPanelComponentTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include "Core/Managers/ColorManager.h"
@@ -15,6 +23,18 @@
 
 //==============================================================================
 
+/**
+    Covers the post-reversal contract of TuningPanelComponent: that it computes no scale of its own.
+
+    The four cases pin down the three things that replaced the deleted local mechanism -- its fixed
+    width is a plain passthrough of the authored constant regardless of its own current size, its
+    child never carries a transform of its own, and as a real row member the parent's global step
+    scales the whole subtree at once. The fourth checks the consequence a sibling sees: the harmonic
+    editor absorbs exactly the width that the panel's shrink freed.
+
+    Drives the global scale singleton to set up each case, and resets it to the reference size
+    between them, so the cases stay independent.
+*/
 class TuningPanelComponentTests  : public juce::UnitTest
 {
 public:
@@ -73,7 +93,8 @@ public:
             // its own -- visually shrinks along with it purely because JUCE applies a
             // component's transform to everything painted inside it. This is what closes off the
             // earlier double-scaling bug: there is exactly one transform application point.
-            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);   // 0.7
+            // 910/1300 is exactly 0.7, a real ladder rung.
+            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
 
             TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
             const std::vector<BaseComponent*> children { &panel };
@@ -98,7 +119,8 @@ public:
 
         beginTest("OvertoneComponent: harmonicEditor absorbs exactly the width tuningPanel's global-step shrink freed");
         {
-            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);   // 0.7
+            // 910/1300 is exactly 0.7, a real ladder rung.
+            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
 
             OvertoneComponent overtone(ConfigKeys::OscillatorPanel, processor.getParameterRegistry());
             overtone.setBounds(0, 0, 1200, 400);

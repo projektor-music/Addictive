@@ -41,23 +41,32 @@ namespace
     // matches PresetBrowserComponent's own menu-icon glyph (see res/Fonts/Icon.otf).
     constexpr juce::juce_wchar iconList = 0xE2F0;
 
-    // Renders a fixed-size component through a real layoutRow() pass inside larger bounds.
-    // renderEntry() force-setSize()s every entry regardless of isResizable(), so registering a
-    // fixed-size component directly would just stretch it; wrapped in this harness, the child
-    // keeps its own getFixedWidth()/getFixedHeight() and a mis-sizing bug shows up as a visual
-    // diff. This is an indirect proof: the direct fix would be teaching renderEntry() to honor
-    // isResizable() itself, which is a testing-infrastructure change deferred for now.
+    /**
+        Wraps a fixed-size component so it can be screenshotted through a real layout pass.
+
+        Needed because renderEntry() sets every entry's size explicitly, regardless of whether the
+        component claims a fixed one -- registering a fixed-size component directly would simply
+        stretch it, and the very behaviour under test would be defeated. Wrapped, the harness takes
+        the forced size and the child keeps its own, so a mis-sizing bug surfaces as a visual diff.
+
+        This is deliberately indirect proof. The direct fix is teaching renderEntry() to honour a
+        component's own fixed size, which is a testing-infrastructure change deferred for now.
+
+        Takes ownership of the child. Flexes on both axes itself, which it must, since the runner
+        will size it.
+    */
     class FixedSizeHarness : public BaseComponent
     {
     public:
+        /** Adopts `childToWrap` and makes it visible. Do not add further children. */
         explicit FixedSizeHarness(std::unique_ptr<BaseComponent> childToWrap)
             : child(std::move(childToWrap))
         {
             addAndMakeVisible(child.get());
         }
 
-        // No getFixedWidth()/getFixedHeight() override -- BaseComponent's std::nullopt default on
-        // both axes already makes this unconditionally resizable.
+        // Deliberately no getFixedWidth()/getFixedHeight() override: the base's std::nullopt default
+        // already makes this unconditionally resizable, which is what the runner needs.
         void resized() override { layoutRow({ child.get() }, getLocalBounds()); }
 
     private:

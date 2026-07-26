@@ -1,3 +1,11 @@
+/*
+  ==============================================================================
+
+    CordicTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include <cmath>
@@ -6,6 +14,17 @@
 
 //==============================================================================
 
+/**
+    Covers Cordic::sin/cos against the standard library across a full circle.
+
+    KNOWN RED. The sweep covers all four quadrants at a 0.001 tolerance, and Cordic::cos() returns
+    the wrong sign in two of them -- so this suite fails, and has since it was written. It goes
+    unnoticed because unit tests are the one suite with no wrapper script: nothing runs them unless a
+    developer does so by hand.
+
+    Resolving it means deciding about Cordic itself, which is dead code already scheduled for
+    deletion -- not adjusting this test.
+*/
 class CordicTests : public juce::UnitTest
 {
 public:

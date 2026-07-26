@@ -1,10 +1,18 @@
+/*
+  ==============================================================================
+
+    ConfigFactoryTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 #include <optional>
 
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
-/*
+/**
     One round-trip test per ConfigFactory get/set pair: fetch the existing config, construct a
     copy with one field flipped, set() it, get() it back and check the flip stuck, then set()
     the original back — ConfigFactory is a process-wide singleton, so leaving a flipped value

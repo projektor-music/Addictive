@@ -1,3 +1,11 @@
+/*
+  ==============================================================================
+
+    GlobalScaleManagerTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include "Core/Managers/GlobalScaleManager.h"
@@ -5,6 +13,14 @@
 
 //==============================================================================
 
+/**
+    Covers the scale ladder's four decisions: the reference size gives exactly 1.0, the smaller of
+    the two axis ratios wins, an in-between ratio snaps *down*, and nothing goes below the floor.
+
+    Mutates a process-wide singleton, and every layout in the plugin reads it -- so the suite resets
+    it to the reference size on the way out. Without that reset, a component test running afterwards
+    would silently lay out at whatever step the last case here happened to leave behind.
+*/
 class GlobalScaleManagerTests  : public juce::UnitTest
 {
 public:

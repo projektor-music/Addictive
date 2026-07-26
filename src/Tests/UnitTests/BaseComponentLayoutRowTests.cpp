@@ -1,3 +1,11 @@
+/*
+  ==============================================================================
+
+    BaseComponentLayoutRowTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include <cmath>
@@ -9,12 +17,18 @@
 //==============================================================================
 namespace
 {
-    // Per-axis fixed size directly settable, mirroring the std::optional<int> contract every real
-    // component forwards from its own config -- lets these tests cover all four fixed/flex axis
-    // combinations without dragging ConfigFactory into a layout test.
+    /**
+        A component whose per-axis fixed size is set directly at construction rather than read from a
+        config.
+
+        It mirrors the std::optional<int> contract every real component forwards, which is what lets
+        these tests cover all four fixed/flex axis combinations without dragging ConfigFactory into a
+        layout test -- the layout rules are what is under test, not config resolution.
+    */
     class TestRowComponent  : public BaseComponent
     {
     public:
+        /** std::nullopt on an axis means that axis flexes, exactly as in a real component. */
         TestRowComponent(std::optional<int> fixedWidthValue, std::optional<int> fixedHeightValue)
             : fixedWidthValue(fixedWidthValue), fixedHeightValue(fixedHeightValue) {}
 
@@ -36,6 +50,22 @@ namespace
     constexpr int editorWidthForStep0_5 = 715;
 }
 
+/**
+    Covers BaseComponent::layoutRow() across every fixed/flex axis combination, and the global
+    downscale step's effect on each.
+
+    The first group pins down the layout matrix itself: which axis freezes, which stretches, and how a
+    cross-axis-fixed child is aligned rather than stretched. The second group covers the step -- that a
+    fully flexible child is never transformed, that a fixed child's logical bounds are compensated so
+    its transformed footprint still lands on its slot, that a starved child recovers to identity, and
+    that multiple fixed siblings all shrink by the same factor.
+
+    That last case is the one that matters most: it is the regression guard for the compounding
+    double-scale bug, which only became reachable once a row had more than one fixed member.
+
+    Drives the global scale singleton directly, so cases would not be independent unless each reset it
+    -- which they do.
+*/
 class BaseComponentLayoutRowTests  : public juce::UnitTest
 {
 public:
@@ -82,7 +112,8 @@ public:
         beginTest("fixed main / flex cross: frozen main-axis size, cross axis stretches to fill regardless");
         {
             TestRowComponent left(std::nullopt, std::nullopt);
-            TestRowComponent middle(100, std::nullopt);   // fixed width, flex height
+            // Fixed width, flexible height.
+            TestRowComponent middle(100, std::nullopt);
             TestRowComponent right(std::nullopt, std::nullopt);
             const std::vector<BaseComponent*> children { &left, &middle, &right };
 
@@ -101,7 +132,8 @@ public:
         beginTest("flex main / fixed cross: shares main-axis space, cross axis frozen and aligned per fixedChildAlignment");
         {
             TestRowComponent left(std::nullopt, std::nullopt);
-            TestRowComponent middle(std::nullopt, 30);   // flex width, fixed height
+            // Flexible width, fixed height.
+            TestRowComponent middle(std::nullopt, 30);
             TestRowComponent right(std::nullopt, std::nullopt);
             const std::vector<BaseComponent*> children { &left, &middle, &right };
 
@@ -159,7 +191,8 @@ public:
 
         beginTest("layoutRow(): a fully-flexible child is never touched by the global step");
         {
-            GlobalScaleManager::getInstance().updateFromEditorSize(100, 100);   // global step floored at 0.5
+            // Far below the ladder's floor, so the step clamps at 0.5.
+            GlobalScaleManager::getInstance().updateFromEditorSize(100, 100);
 
             TestRowComponent onlyChild(std::nullopt, std::nullopt);
             const std::vector<BaseComponent*> children { &onlyChild };
@@ -176,10 +209,12 @@ public:
         {
             GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
 
-            TestRowComponent middle(200, 60);   // fixed width and height, like TuningComponent's own config
+            // Fixed on both axes, matching the real tuning component's authored size.
+            TestRowComponent middle(200, 60);
             const std::vector<BaseComponent*> children { &middle };
 
-            middle.layoutRow(children, { 0, 0, 1000, 1000 });   // generous local space -- only the global step binds
+            // Generous bounds, so the global step is the only thing that can constrain the child.
+            middle.layoutRow(children, { 0, 0, 1000, 1000 });
 
             expectEquals(middle.getWidth(), 200, "logical width stays at the authored fixed constant");
             expectEquals(middle.getHeight(), 60, "logical height stays at the authored fixed constant");

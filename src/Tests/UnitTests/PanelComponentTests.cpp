@@ -1,16 +1,25 @@
+/*
+  ==============================================================================
+
+    PanelComponentTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
-/*
-    Regression coverage for the one-way-hide bug (fixed 2026-07-10): a child the
-    panel itself hid (because a transient starvation
-    put it above getContentTop()) must be re-shown once its bounds become valid
-    again on a later routine (non-forced) resize -- as opposed to a child hidden by
-    external logic (e.g. an inactive tab), which must stay hidden through a routine
-    resize.
+/**
+    Regression coverage for the one-way-hide bug (fixed 2026-07-10).
+
+    A child the panel hid *itself* -- because a transient starvation put it above getContentTop() --
+    must be re-shown once its bounds are valid again on a later routine, non-forced resize. A child
+    hidden by external logic, an inactive tab say, must stay hidden through that same resize. The two
+    cases exist because those two situations were once indistinguishable from isVisible() alone,
+    which is what made the starvation permanent.
 */
 class PanelComponentTests  : public juce::UnitTest
 {
@@ -25,7 +34,9 @@ public:
         const int headerHeight = ConfigFactory::getInstance()
             .getHeaderConfig(ConfigFactory::getInstance().getPanelConfig(key).getHeaderKey())
             .getHeight();
-        const int lowerY = headerHeight + 3; // matches PanelComponent's own lowerOffset
+        // Duplicates PanelComponent's own lowerOffset, which is private and has no accessor. If
+        // that constant changes, this test silently stops probing the boundary it means to.
+        const int lowerY = headerHeight + 3;
 
         beginTest("a child the panel hid itself is re-shown on a later routine resize");
         {

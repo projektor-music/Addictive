@@ -1,9 +1,26 @@
+/*
+  ==============================================================================
+
+    UserSettingsManagerTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include "Core/Managers/UserSettingsManager.h"
 
 //==============================================================================
 
+/**
+    Covers UserSettingsManager's load/save behaviour, including that a missing file is not an error.
+
+    Writes real files, in the system temp directory rather than anywhere in the repo, and mutates the
+    process-wide settings singleton -- so these cases are not independent of each other by
+    construction, only by the order they are written in.
+
+    Not covered: what any consumer does with the values, or the absence of a version stamp.
+*/
 class UserSettingsManagerTests : public juce::UnitTest
 {
 public:

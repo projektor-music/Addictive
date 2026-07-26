@@ -1,9 +1,25 @@
+/*
+  ==============================================================================
+
+    StateColorConfigTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
 
+/**
+    Covers StateColorConfig's fallback rule: base is mandatory, and any unset state resolves to it.
+
+    The three cases together pin down that there is no fallback *chain* -- an unset Hover resolves to
+    base rather than to Select, and setting one state leaves the others still resolving to base.
+
+    Pure value-object tests: nothing here touches a singleton or a file, so they are order-independent.
+*/
 class StateColorConfigTests : public juce::UnitTest
 {
 public:

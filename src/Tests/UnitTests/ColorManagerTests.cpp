@@ -1,9 +1,26 @@
+/*
+  ==============================================================================
+
+    ColorManagerTests.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include "Core/Managers/ColorManager.h"
 
 //==============================================================================
 
+/**
+    Covers ColorManager's set/get round trip for one palette role.
+
+    It mutates a process-wide singleton, so it restores the original colour on the way out and
+    asserts that the restore took -- otherwise a later test, or real usage in the same process,
+    would inherit the probe colour.
+
+    Not covered: skin loading, the JSON parse, or the name map's omissions. Only the map itself.
+*/
 class ColorManagerTests : public juce::UnitTest
 {
 public:

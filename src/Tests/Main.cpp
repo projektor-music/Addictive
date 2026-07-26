@@ -1,3 +1,11 @@
+/*
+  ==============================================================================
+
+    Main.cpp
+
+  ==============================================================================
+*/
+
 #include <JuceHeader.h>
 
 #include <iostream>
@@ -6,22 +14,40 @@
 #include "NullTestRunner.h"
 
 //==============================================================================
+
 namespace
 {
-    // JUCE's default logMessage() writes to the Logger; capturing it into a buffer instead gives
-    // the scripts/ wrapper scripts (which exist so an agent can run these suites) clean,
-    // structured text (test name, pass/fail, failure message) instead of console-only output.
+    /**
+        A unit-test runner that accumulates JUCE's log output into a string instead of writing it
+        out.
+
+        JUCE's default logMessage() sends everything to the Logger, which is console-only. Capturing
+        it gives the wrapper scripts -- whose whole purpose is letting an agent run these suites --
+        structured text they can parse for test name, verdict and failure message.
+
+        The log only ever grows; nothing clears it. One runner per invocation is the assumption.
+    */
     class CapturingUnitTestRunner : public juce::UnitTestRunner
     {
     public:
+        /** Appends `message` to `log` instead of writing it anywhere. */
         void logMessage(const juce::String& message) override
         {
             log << message << "\n";
         }
 
+        /** Everything logged so far, newline-separated. Public so a caller can print it verbatim. */
         juce::String log;
     };
 
+    /**
+        Runs the juce::UnitTest suites, optionally narrowed by a --filter category.
+
+        Assertions on failure are switched off deliberately: a failing expectation must be reported
+        as a line of output the wrapper script can read, not as a debugger break that stops the run.
+
+        Returns 0 when every test passed, 1 otherwise -- the exit code the wrapper scripts gate on.
+    */
     int runUnitTests(const juce::StringArray& args)
     {
         CapturingUnitTestRunner runner;
@@ -47,6 +73,13 @@ namespace
         return totalFailures == 0 ? 0 : 1;
     }
 
+    /**
+        Runs the screenshot suite, or approves one key's baseline with --approve.
+
+        Returns 0 only when every key passed. Note that New counts toward the failure total here
+        even though the runner itself treats it as neither pass nor fail: an unapproved baseline must
+        not exit 0, or a key nobody ever approved would report success while verifying nothing.
+    */
     int runScreenshotTests(const juce::StringArray& args)
     {
         ScreenshotTestRunner runner;
@@ -105,6 +138,16 @@ namespace
         return failures == 0 ? 0 : 1;
     }
 
+    /**
+        Runs an audio test-case file, or approves one case, or writes a default preset fixture.
+
+        Three modes rather than one, because --write-default-preset is a fixture-authoring helper
+        that renders nothing and reports no verdict.
+
+        Returns 0 only when every case passed. As with screenshots, New counts toward the failure
+        total, so an unapproved baseline cannot exit 0. A case that could not be run at all -- a
+        missing preset or settings file -- is reported before its outcome is even consulted.
+    */
     int runNullTests(const juce::StringArray& args)
     {
         const auto writePresetIndex = args.indexOf("--write-default-preset");
@@ -202,6 +245,7 @@ namespace
         return failures == 0 ? 0 : 1;
     }
 
+    /** Writes the subcommand and flag list to stdout. The only documentation of the CLI surface. */
     void printUsage()
     {
         std::cout << "Usage: Addictive_Tests <subcommand> [options]\n"
@@ -214,6 +258,13 @@ namespace
     }
 }
 
+/**
+    Entry point for the test executable: dispatches on the first argument to one of three suites.
+
+    Initialises JUCE's GUI subsystem for the whole run, which the screenshot suite needs in order to
+    snapshot components -- no window is ever opened. Returns the chosen suite's exit code, or 1 for
+    a missing or unrecognised subcommand.
+*/
 int main(int argc, char* argv[])
 {
     const juce::ScopedJuceInitialiser_GUI juceInit;
