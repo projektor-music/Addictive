@@ -67,7 +67,8 @@ So **"I'd like to edit it" is necessary but not sufficient.** (The standardized 
 - `Configs/Components/` — one config type per `Graphics/Components/` widget, 1:1.
 - `Configs/Units/` — configs for `Graphics/Units/` composites ([`PresetBrowserConfig`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md), [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md)).
 - `Configs/Shared/StateColorConfig.h` — the base + open-ended-state colour-role type described above; referenced by key from nearly every other config.
-- **One config lives outside this folder**: [`HarmonicEditorConfig`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md), in `src/Generators/OvertoneGenerator/Units/`, next to the generator-specific Unit it configures rather than in the reusable library (settled 2026-07-26 — see that doc for the reasoning and the rejected alternative). Its key still lives in `ConfigKeys.h` and it is still vended by `ConfigFactory` like every other config, so the only visible consequence is one `Generators/`-rooted `#include` in `ConfigFactory.h`.
+- **Two configs live outside this folder**, both under `src/Generators/OvertoneGenerator/`, next to the generator-specific components they configure rather than in the reusable library (settled 2026-07-26): [`HarmonicEditorConfig`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md) and [`OvertoneConfig`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneConfig.md). Their keys still live in `ConfigKeys.h` and both are still vended by `ConfigFactory` like every other config, so the only visible consequence is two `Generators/`-rooted `#include`s in `ConfigFactory.h`.
+- **`OvertoneConfig` is the folder's one example of a child key pointing at a *base class's* config** rather than at a composed child's. `OvertoneComponent` derives `PanelComponent`, so it needs a `PanelConfig` as well as its own; holding the panel key here keeps its construction site to one key and passes `getPanelKey()` up to the base. Same mechanism as `TuningConfig`'s four child keys, opposite direction — inheritance rather than composition.
 
 ## Source files
 
@@ -92,3 +93,4 @@ So **"I'd like to edit it" is necessary but not sufficient.** (The standardized 
 - [`src/Graphics/Components/General/TextLabelStaticComponent.cpp`](src/Graphics/Components/General/TextLabelStaticComponent.cpp)
 - [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)
 - [`src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h)
+- [`src/Generators/OvertoneGenerator/OvertoneConfig.h`](src/Generators/OvertoneGenerator/OvertoneConfig.h)

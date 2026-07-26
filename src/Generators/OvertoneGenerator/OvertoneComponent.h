@@ -26,6 +26,7 @@
 
 #include "Units/HarmonicEditor.h"
 #include "TuningPanelComponent.h"
+#include "OvertoneConfig.h"
 
 //==============================================================================
 /**
@@ -38,7 +39,8 @@
 
     Row proportions are not computed here. Each child declares its own per-axis fixed size or
     lack of one, and layoutRow() resolves the row from that, so changing the proportions is a
-    config edit rather than a code edit.
+    config edit rather than a code edit. The one split this class does own -- how much vertical
+    space the editor row takes -- comes from its own config too.
 
     The APVTS::Listener base is currently inert: parameterChanged() is empty and nothing
     registers this object as a listener. It is a leftover from when the sliders lived here.
@@ -48,12 +50,16 @@ class OvertoneComponent  : public PanelComponent,
 {
 public:
     /**
-        Resolves the panel config from `key` through the base class and builds all four children.
+        Resolves `key`'s config, passes its panel key up to the base class, and builds all four
+        children.
 
-        `registry` is held by reference and handed to the children that need it, so it must
-        outlive this component.
+        Takes one key, not two: the PanelConfig the base class needs is reached through
+        OvertoneConfig::getPanelKey() rather than being a second constructor argument.
+
+        `registry` and the config are both held by reference and must outlive this component;
+        `registry` is handed to the children that need it. Throws if `key` was never registered.
     */
-    OvertoneComponent(ConfigKeys::PanelType key, ParameterRegistry& registry);
+    OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry);
 
     ~OvertoneComponent() override;
 
@@ -66,6 +72,8 @@ public:
     ParameterRegistry& registry;
 
 private:
+    const OvertoneConfig& config;
+
     std::unique_ptr<HarmonicEditor> harmonicEditor;
     std::unique_ptr<TuningPanelComponent> tuningPanel;
 

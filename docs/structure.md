@@ -91,6 +91,7 @@ Addictive/
 │   │   └── OvertoneGenerator/           # Additive synth: sums up to 512 harmonics per voice via digital resonators
 │   │       ├── OvertoneEngine           # DSP engine; processes MIDI and fills the audio buffer
 │   │       ├── OvertoneComponent        # UI panel for the generator; extends PanelComponent
+│   │       ├── OvertoneConfig           # Layout data for OvertoneComponent; holds the PanelType key as a child key so the component takes one key, not two
 │   │       ├── TuningPanelComponent     # Headerless fixed-size panel: TuningComponent (top half) + reserved future scale/key-lock slot (bottom half); the first fixed-size layoutRow() row member
 │   │       └── Units/
 │   │           ├── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase; extends BaseComponent, unconditionally resizable

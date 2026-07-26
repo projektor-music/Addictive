@@ -18,11 +18,11 @@
     the original back — ConfigFactory is a process-wide singleton, so leaving a flipped value
     behind would leak into whatever runs next (other tests, or real usage in this process).
 
-    Since the per-axis fixed-size rework (2026-07-10), the flipped field for every config
-    except StateColorConfig and HarmonicEditorConfig is fixedWidth: toggled between std::nullopt
-    and a sentinel value not used by any real config entry, so the round trip is meaningful
-    regardless of whether the entry under test starts out flexible or already fixed on that axis.
-    Those two carry no fixed size at all, so each flips a field it does have instead.
+    Since the per-axis fixed-size rework (2026-07-10), the flipped field for most configs is
+    fixedWidth: toggled between std::nullopt and a sentinel value not used by any real config
+    entry, so the round trip is meaningful regardless of whether the entry under test starts out
+    flexible or already fixed on that axis. StateColorConfig, HarmonicEditorConfig and
+    OvertoneConfig carry no fixed size at all, so each flips a field it does have instead.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -203,6 +203,17 @@ public:
             factory.setHarmonicEditorConfig(key, modified);
             expect(factory.getHarmonicEditorConfig(key).getZoomMax() == flippedZoomMax);
             factory.setHarmonicEditorConfig(key, original);
+        }
+
+        beginTest("OvertoneConfig");
+        {
+            const auto key = ConfigKeys::OvertoneComponent;
+            const auto original = factory.getOvertoneConfig(key);
+            const int flippedNumerator = original.getTopRowNumerator() + 1;
+            const OvertoneConfig modified(original.getPanelKey(), flippedNumerator, original.getTopRowDenominator());
+            factory.setOvertoneConfig(key, modified);
+            expect(factory.getOvertoneConfig(key).getTopRowNumerator() == flippedNumerator);
+            factory.setOvertoneConfig(key, original);
         }
 
         beginTest("PresetBrowserConfig");

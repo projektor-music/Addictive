@@ -29,9 +29,10 @@
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
 #include "Graphics/Configs/Units/TuningConfig.h"
 
-// The one config that lives outside Graphics/, because HarmonicEditor is generator-specific
-// rather than part of the reusable component library.
+// The configs that live outside Graphics/, because their components are generator-specific rather
+// than part of the reusable component library.
 #include "Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h"
+#include "Generators/OvertoneGenerator/OvertoneConfig.h"
 
 //==============================================================================
 
@@ -39,8 +40,8 @@
     The single owner of every component's style config, keyed by the enums in ConfigKeys.h.
 
     One map, one getter and one setter per config type, all held in the same alphabetical order
-    as the key enums themselves. That ordering is the only thing keeping fifteen parallel
-    families navigable, so keep it when adding a sixteenth.
+    as the key enums themselves. That ordering is the only thing keeping sixteen parallel
+    families navigable, so keep it when adding a seventeenth.
 
     Contract shared by every getter below -- stated once here rather than repeated thirty times:
 
@@ -88,6 +89,8 @@ public:
     [[nodiscard]] const ViewportHorizontalConfig&  getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key);
     /** The HarmonicEditorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HarmonicEditorConfig&      getHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key);
+    /** The OvertoneConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const OvertoneConfig&            getOvertoneConfig(ConfigKeys::OvertoneType key);
     /** The PresetBrowserConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const PresetBrowserConfig&       getPresetBrowserConfig(ConfigKeys::PresetType key);
     /** The TuningConfig registered for `key`. Throws if that key was never populated. */
@@ -119,6 +122,8 @@ public:
     void setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config);
     /** Registers or replaces `key`'s HarmonicEditorConfig. Existing references to it see the new value. */
     void setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config);
+    /** Registers or replaces `key`'s OvertoneConfig. Existing references to it see the new value. */
+    void setOvertoneConfig(ConfigKeys::OvertoneType key, const OvertoneConfig& config);
     /** Registers or replaces `key`'s PresetBrowserConfig. Existing references to it see the new value. */
     void setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config);
     /** Registers or replaces `key`'s TuningConfig. Existing references to it see the new value. */
@@ -148,6 +153,7 @@ private:
     std::map<ConfigKeys::TextLabelStaticType,     TextLabelStaticConfig>     textLabelStaticConfigs;
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;
+    std::map<ConfigKeys::OvertoneType,            OvertoneConfig>            overtoneConfigs;
     std::map<ConfigKeys::PresetType,              PresetBrowserConfig>       presetBrowserConfigs;
     std::map<ConfigKeys::TuningType,              TuningConfig>              tuningConfigs;
     std::map<ConfigKeys::StateColorType,          StateColorConfig>          stateColorConfigs;

@@ -223,6 +223,12 @@ namespace ConfigKeys
         HarmonicEditor,                 // The default HarmonicEditor configuration
     };
 
+    /** Which overtone generator instance to configure. */
+    enum OvertoneType
+    {
+        OvertoneComponent,              // The default OvertoneComponent configuration
+    };
+
     /** Which preset browser instance to style. */
     enum PresetType
     {

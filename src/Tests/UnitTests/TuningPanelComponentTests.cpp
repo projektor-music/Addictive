@@ -122,7 +122,7 @@ public:
             // 910/1300 is exactly 0.7, a real ladder rung.
             GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
 
-            OvertoneComponent overtone(ConfigKeys::OscillatorPanel, processor.getParameterRegistry());
+            OvertoneComponent overtone(ConfigKeys::OvertoneComponent, processor.getParameterRegistry());
             overtone.setBounds(0, 0, 1200, 400);
 
             TuningPanelComponent* tuningPanel = nullptr;

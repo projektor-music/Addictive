@@ -325,6 +325,10 @@ ConfigFactory::ConfigFactory()
     harmonicEditorConfigs.emplace(HarmonicEditor,
         HarmonicEditorConfig(5, 40, 15, 0.01, 0.0, 0.03f));
 
+    // Holds OscillatorPanel as a child key, so OvertoneComponent takes one key rather than two.
+    overtoneConfigs.emplace(OvertoneComponent,
+        OvertoneConfig(OscillatorPanel, 3, 5));
+
     presetBrowserConfigs.emplace(PresetBrowserComponent,
         PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2, 2));
 
@@ -402,6 +406,11 @@ const HarmonicEditorConfig& ConfigFactory::getHarmonicEditorConfig(ConfigKeys::H
     return harmonicEditorConfigs.at(key);
 }
 
+const OvertoneConfig& ConfigFactory::getOvertoneConfig(ConfigKeys::OvertoneType key)
+{
+    return overtoneConfigs.at(key);
+}
+
 const PresetBrowserConfig& ConfigFactory::getPresetBrowserConfig(ConfigKeys::PresetType key)
 {
     return presetBrowserConfigs.at(key);
@@ -475,6 +484,11 @@ void ConfigFactory::setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalTy
 void ConfigFactory::setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config)
 {
     harmonicEditorConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setOvertoneConfig(ConfigKeys::OvertoneType key, const OvertoneConfig& config)
+{
+    overtoneConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config)

@@ -44,7 +44,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
 
-    testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OscillatorPanel, p.getParameterRegistry());
+    testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, p.getParameterRegistry());
 
     generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "GENERATE");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "MIX");

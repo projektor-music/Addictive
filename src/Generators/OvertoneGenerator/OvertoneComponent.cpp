@@ -11,10 +11,17 @@
 #include <JuceHeader.h>
 #include "OvertoneComponent.h"
 
+#include "Graphics/Configs/ConfigFactory.h"
+
 //==============================================================================
 
-OvertoneComponent::OvertoneComponent(ConfigKeys::PanelType key, ParameterRegistry& registry)
-    : PanelComponent(key), registry(registry)
+// The base class is constructed before any member of this one, so the panel key has to come from
+// its own factory lookup rather than from `config` -- that reference does not exist yet at the
+// point PanelComponent's constructor runs. Both lookups resolve the same entry.
+OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, ParameterRegistry& registry)
+    : PanelComponent(ConfigFactory::getInstance().getOvertoneConfig(key).getPanelKey()),
+      registry(registry),
+      config(ConfigFactory::getInstance().getOvertoneConfig(key))
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, registry);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry);
@@ -48,7 +55,9 @@ void OvertoneComponent::resized()
     // Keep our content clear of the header strip the base class draws into.
     bounds.removeFromTop(getContentTop());
 
-    auto top = bounds.removeFromTop((bounds.getHeight() / 5) * 3);
+    // Divide-then-multiply, not (height * numerator) / denominator: the two differ by up to a pixel
+    // under integer truncation, and this is the form the layout was authored and eyeballed against.
+    auto top = bounds.removeFromTop((bounds.getHeight() / config.getTopRowDenominator()) * config.getTopRowNumerator());
 
     // No widths are computed here on purpose. The tuning panel and outputSectionPanel each
     // declare a fixed width and a flexible height, so they keep their width and stretch to fill

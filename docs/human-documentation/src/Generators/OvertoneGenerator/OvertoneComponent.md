@@ -11,7 +11,7 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 
 ## Design reasoning
 
-**It positions blocks; it does not lay out controls.** `resized()` reserves the header strip, takes the top three-fifths, and hands four children to `layoutRow()`. Every child then lays out its own interior. This is the folder's organizing principle and the reason this class is short — see [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md). Before the 2026-06-25 extraction this same class held 512 sliders directly.
+**It positions blocks; it does not lay out controls.** `resized()` reserves the header strip, takes the top three-fifths (now `config.getTopRowNumerator()`/`getTopRowDenominator()`), and hands four children to `layoutRow()`. Every child then lays out its own interior. This is the folder's organizing principle and the reason this class is short — see [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md). Before the 2026-06-25 extraction this same class held 512 sliders directly.
 
 **Row composition is expressed entirely through per-axis fixed sizes, not through arithmetic here.** [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) declares a fixed width (200) and a flexible height, so it stretches to fill the row's cross axis while keeping its width; `outputSectionPanel` is likewise fixed-width (150); [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) and `waveformDisplayPanel` declare no fixed axis at all and split whatever remains **evenly** — `layoutRow()`'s default, since no per-child weighting mechanism exists yet. The consequence worth knowing: changing the row's proportions is a config edit, not a code edit.
 
@@ -25,7 +25,7 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 
 **Created 2025-11-01, first committed at `0b13e01`** (2025-11-02) in the old repository — the same commit that added the tab system. It has been a [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md) subclass since that moment, which is the origin of the inheritance-vs-composition split later noticed across the codebase (Units use composition; this uses inheritance, and no decision was ever made between them).
 
-**Its constructor collapsed in three steps**, tracking the Graphics config work rather than anything generator-specific: **16 positional arguments** in the old repo (header text, five booleans, text metrics, six `ColourManager::Type` values, the APVTS) → a single `const PanelConfig&` at `c4901a0` → a single `ConfigKeys::PanelType` key at `a7d2200` → today's `(key, registry)`.
+**Its constructor collapsed in three steps**, tracking the Graphics config work rather than anything generator-specific: **16 positional arguments** in the old repo (header text, five booleans, text metrics, six `ColourManager::Type` values, the APVTS) → a single `const PanelConfig&` at `c4901a0` → a single `ConfigKeys::PanelType` key at `a7d2200` → `(key, registry)`. **On 2026-07-26 that key changed type** from `PanelType` to `OvertoneType`: it now resolves this component's own config, which holds the panel key as a child key. The argument *count* is unchanged — the point of the child key was to keep it that way.
 
 **It used to be the harmonic editor.** From `58de49f` (2025-11-09) until the 2026-06-25 extraction, the slider/label/switch arrays, the viewport, the zoom and slope controls and the slope conversion functions were all members of *this* class. The extraction — prompted by building [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) and reasoned about as a layout problem — is covered in [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md). Its most important consequence for this file is that the slope conversion left: **this file was "too macro… to handle details like conversions of individual parameters,"** and that reasoning is now a general principle in the project.
 
@@ -45,10 +45,10 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 
 ## Reference
 
-- `OvertoneComponent(ConfigKeys::PanelType key, ParameterRegistry& registry)` — resolves the panel config through the base class and constructs all four children.
+- `OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry)` — resolves its own [`OvertoneConfig`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneConfig.md), passes that config's `getPanelKey()` up to the base class, and constructs all four children. **One key, not two** (see below).
 - `~OvertoneComponent() override` — empty.
 - `void paint(juce::Graphics&) override` — delegates to `PanelComponent::paint()` so the base draws its outline.
-- `void resized() override` — reserves `getContentTop()`, takes the top ⅗, calls `layoutRow({ tuningPanel, harmonicEditor, waveformDisplayPanel, outputSectionPanel }, top)`, then calls `PanelComponent::resized()` **last**.
+- `void resized() override` — reserves `getContentTop()`, takes the top `(height / denominator) * numerator` — `⅗` as authored, divide-then-multiply so the integer truncation matches what the layout was eyeballed against — calls `layoutRow({ tuningPanel, harmonicEditor, waveformDisplayPanel, outputSectionPanel }, top)`, then calls `PanelComponent::resized()` **last**.
 - `void parameterChanged(const juce::String&, float) override` — **empty; never invoked** (see Open questions).
 - `ParameterRegistry& registry` — **public** (see Open questions); passed to the children that need it.
 - `std::unique_ptr<HarmonicEditor> harmonicEditor` *(private)* — flexible on both axes.
