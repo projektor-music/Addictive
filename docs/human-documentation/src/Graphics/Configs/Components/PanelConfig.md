@@ -31,7 +31,7 @@ The shared config-system arc (reactive→proactive, the shared-style-layer rejec
 Every member of `PanelConfig`, one line each, grouped by role.
 
 **Constructor**
-- `PanelConfig(headerKey, backgroundKey, outlineMainKey, outlineAccentKey, selectedKey, backgroundHoverKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `PanelConfig(headerKey, backgroundKey, outlineMainKey, outlineAccentKey, selectedKey, backgroundHoverKey, outlineWidth, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 
 **Getters**
 - `hasHeader() const` — returns whether `headerKey` has a value.
@@ -41,11 +41,13 @@ Every member of `PanelConfig`, one line each, grouped by role.
 - `getOutlineAccentKey() const` — returns `outlineAccentKey`; unused, see Design reasoning.
 - `getSelectedKey() const` — returns `selectedKey`; unused, see Design reasoning.
 - `getBackgroundHoverKey() const` — returns `backgroundHoverKey`; unused, see Design reasoning.
+- `getOutlineWidth() const` — returns `outlineWidth`, the border stroke width; `1.0f` in every entry. Unused when `outlineMainKey` resolves to `ColorManager::Transparent`, since `paint()` skips the border entirely. Added 2026-07-26 in the four-config `outlineWidth` standardization pass (`docs/conventions.md` → "Standardized behavioral config fields"), replacing a bare literal `1` in `PanelComponent::paint()`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes); consumed by `PanelComponent::getFixedWidth()` (see `conventions.md`'s "Per-axis fixed size"). `TuningPanel`'s own entry is the one real fixed-width/flex-height panel today.
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
 
 **Private members**
 - `headerKey` — `std::optional<ConfigKeys::HeaderType>`; presence means "build a header," absence means headerless.
+- `outlineWidth` — `float`; the border stroke width.
 - `backgroundKey`, `outlineMainKey` — the two colour keys actually consumed by `PanelComponent::paint()` today.
 - `outlineAccentKey`, `selectedKey`, `backgroundHoverKey` — unused, see Design reasoning.
 - `fixedWidth`, `fixedHeight` — the shared per-axis fixed-size fields (resizes plan §4.2).

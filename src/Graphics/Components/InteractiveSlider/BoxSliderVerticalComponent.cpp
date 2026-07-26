@@ -68,11 +68,15 @@ void BoxSliderVerticalComponent::paint (juce::Graphics& g)
 
     g.fillAll (resolveColor(config.getBackgroundKey()));
 
+    // One value for both the stroke below and the fill's inset further down: the fill has to sit
+    // inside the outline, so reading them from anywhere but the same field lets them disagree.
+    const int outline = static_cast<int>(config.getOutlineWidth());
+
     g.setColour (resolveColor(config.getOutlineKey()));
-    g.drawRect (getLocalBounds(), 1);
+    g.drawRect (getLocalBounds(), outline);
 
     g.setColour (resolveColor(config.getValueDisplayKey()));
 
-    juce::Rectangle bounds = getLocalBounds().reduced(1);
+    juce::Rectangle bounds = getLocalBounds().reduced(outline);
     g.fillRect(bounds.removeFromBottom(int(getHeight() * val)));
 }

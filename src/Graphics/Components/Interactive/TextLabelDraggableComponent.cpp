@@ -91,7 +91,7 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
     g.drawText(juce::String(actualValue, config.getDecimalPlaces()), getLocalBounds(), juce::Justification::centred);
 
     g.setColour(resolveColor(config.getOutlineKey()));
-    g.drawRect(getLocalBounds(), 1);
+    g.drawRect(getLocalBounds(), static_cast<int>(config.getOutlineWidth()));
 }
 
 void TextLabelDraggableComponent::resized()

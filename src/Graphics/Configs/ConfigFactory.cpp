@@ -208,11 +208,11 @@ ConfigFactory::ConfigFactory()
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
-                                  ControlBoxSliderHorizontal_ValueDisplay, false, false, 150));
+                                  ControlBoxSliderHorizontal_ValueDisplay, 1.0f, false, false, 150));
 
     boxSliderVerticalConfigs.emplace(HarmonicBoxSliderVertical,
         BoxSliderVerticalConfig(HarmonicBoxSliderVertical_Background, HarmonicBoxSliderVertical_Outline,
-                                HarmonicBoxSliderVertical_ValueDisplay, false, false, 75));
+                                HarmonicBoxSliderVertical_ValueDisplay, 1.0f, false, false, 75));
 
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
@@ -253,39 +253,39 @@ ConfigFactory::ConfigFactory()
     panelConfigs.emplace(HarmonicBorderPanel,
         PanelConfig(std::nullopt,
                     HarmonicBorderPanel_Background, HarmonicBorderPanel_OutlineMain, HarmonicBorderPanel_OutlineAccent,
-                    HarmonicBorderPanel_Selected, HarmonicBorderPanel_BackgroundHover));
+                    HarmonicBorderPanel_Selected, HarmonicBorderPanel_BackgroundHover, 1.0f));
 
     panelConfigs.emplace(HarmonicContentPanel,
         PanelConfig(std::nullopt,
                     HarmonicContentPanel_Background, HarmonicContentPanel_OutlineMain, HarmonicContentPanel_OutlineAccent,
-                    HarmonicContentPanel_Selected, HarmonicContentPanel_BackgroundHover));
+                    HarmonicContentPanel_Selected, HarmonicContentPanel_BackgroundHover, 1.0f));
 
     panelConfigs.emplace(MainPanel,
         PanelConfig(std::nullopt,
                     MainPanel_Background, MainPanel_OutlineMain, MainPanel_OutlineAccent,
-                    MainPanel_Selected, MainPanel_BackgroundHover));
+                    MainPanel_Selected, MainPanel_BackgroundHover, 1.0f));
 
     panelConfigs.emplace(ModulationPanel,
         PanelConfig(ModulationHeader,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
-                    ModulationPanel_Selected, ModulationPanel_BackgroundHover));
+                    ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f));
 
     panelConfigs.emplace(OscillatorPanel,
         PanelConfig(OscillatorHeader,
                     OscillatorPanel_Background, OscillatorPanel_OutlineMain, OscillatorPanel_OutlineAccent,
-                    OscillatorPanel_Selected, OscillatorPanel_BackgroundHover));
+                    OscillatorPanel_Selected, OscillatorPanel_BackgroundHover, 1.0f));
 
     // Dummy placeholder, fixed-width: doesn't resize on the row's main axis, matching the real
     // output section's eventual behavior (added 2026-07-12 -- see OvertoneComponent).
     panelConfigs.emplace(OutputSectionPanel,
         PanelConfig(std::nullopt,
                     OutputSectionPanel_Background, OutputSectionPanel_OutlineMain, OutputSectionPanel_OutlineAccent,
-                    OutputSectionPanel_Selected, OutputSectionPanel_BackgroundHover, 150, std::nullopt));
+                    OutputSectionPanel_Selected, OutputSectionPanel_BackgroundHover, 1.0f, 150, std::nullopt));
 
     panelConfigs.emplace(TabPanel,
         PanelConfig(std::nullopt,
                     TabPanel_Background, TabPanel_OutlineMain, TabPanel_OutlineAccent,
-                    TabPanel_Selected, TabPanel_BackgroundHover));
+                    TabPanel_Selected, TabPanel_BackgroundHover, 1.0f));
 
     // The first fixed-size panel: width fixed at TuningComponent's own 200 (its 50/50 top half),
     // height flexes so the panel stretches to fill its row's cross axis instead of being centered
@@ -294,26 +294,26 @@ ConfigFactory::ConfigFactory()
     panelConfigs.emplace(TuningPanel,
         PanelConfig(std::nullopt,
                     TuningPanel_Background, TuningPanel_OutlineMain, TuningPanel_OutlineAccent,
-                    TuningPanel_Selected, TuningPanel_BackgroundHover, 200, std::nullopt));
+                    TuningPanel_Selected, TuningPanel_BackgroundHover, 1.0f, 200, std::nullopt));
 
     // Dummy placeholder, fully resizable: both axes flex, matching the real waveform viewer's
     // eventual behavior (added 2026-07-12 -- see OvertoneComponent).
     panelConfigs.emplace(WaveformDisplayPanel,
         PanelConfig(std::nullopt,
                     WaveformDisplayPanel_Background, WaveformDisplayPanel_OutlineMain, WaveformDisplayPanel_OutlineAccent,
-                    WaveformDisplayPanel_Selected, WaveformDisplayPanel_BackgroundHover));
+                    WaveformDisplayPanel_Selected, WaveformDisplayPanel_BackgroundHover, 1.0f));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 0, 0.0005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.0005f));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_CoarsePitch,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 2, 0.0005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 2, 0.0005f));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_Octave,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 0, 0.005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.005f));
 
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,

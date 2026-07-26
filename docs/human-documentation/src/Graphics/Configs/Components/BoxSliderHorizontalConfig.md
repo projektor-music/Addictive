@@ -10,6 +10,8 @@ Visual style data plus drag behaviour for [`BoxSliderHorizontalComponent`](docs/
 
 ## Design reasoning
 
+**`outlineWidth` is read twice per `paint()`, and that is the point of it being one field.** The box's stroke is drawn at this width and the value fill is then inset by the same amount, so the fill sits inside the outline rather than under it. Before 2026-07-26 both were the bare literal `1` in the component, which meant two independent numbers that merely happened to agree; the component now reads the field once into a local and uses it for both. Added in the four-config `outlineWidth` standardization pass (`docs/conventions.md` → "Standardized behavioral config fields"), authored at `1.0f` so nothing rendered changed.
+
 **No font-size gap here — this widget doesn't render text at all**, unlike the button/label family. The "Standardized behavioral config fields" convention (`conventions.md`) doesn't apply to this config for that reason, not because it was overlooked.
 
 **`modulatable`/`reverseValue` are confirmed deliberate groundwork**, same treatment as the per-axis fixed-size fields — see `BoxSliderHorizontalComponent.md`.
@@ -25,12 +27,13 @@ Visual style data plus drag behaviour for [`BoxSliderHorizontalComponent`](docs/
 Every member of `BoxSliderHorizontalConfig`, one line each, grouped by role.
 
 **Constructor**
-- `BoxSliderHorizontalConfig(backgroundKey, outlineKey, valueDisplayKey, modulatable, reverseValue, dragSensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object; field order matches the member list below.
+- `BoxSliderHorizontalConfig(backgroundKey, outlineKey, valueDisplayKey, outlineWidth, modulatable, reverseValue, dragSensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object; field order matches the member list below.
 
 **Getters**
 - `getBackgroundKey() const` — returns `backgroundKey`.
 - `getOutlineKey() const` — returns `outlineKey`.
 - `getValueDisplayKey() const` — returns `valueDisplayKey`.
+- `getOutlineWidth() const` — returns `outlineWidth`; `1.0f`. Drives both the box stroke and the value fill's inset (see Design reasoning).
 - `isModulatable() const` — returns `modulatable`; unread today, confirmed groundwork.
 - `isReverseValue() const` — returns `reverseValue`; unread today, confirmed groundwork.
 - `getDragSensitivity() const` — returns `dragSensitivity`; Ctrl uses 4× of this value (implemented in the component, not this config).
@@ -40,6 +43,7 @@ Every member of `BoxSliderHorizontalConfig`, one line each, grouped by role.
 **Private members**
 - `backgroundKey` — `StateColorType` key for the box's fill colour, single-state.
 - `outlineKey` — `StateColorType` key for the box's outline colour, single-state.
+- `outlineWidth` — `float`; the box stroke width, also used as the value fill's inset.
 - `valueDisplayKey` — `StateColorType` key for the value bar's fill colour, single-state.
 - `modulatable` — whether the slider shows its modulation affordance; groundwork.
 - `reverseValue` — whether the value bar fills from the opposite end; groundwork.

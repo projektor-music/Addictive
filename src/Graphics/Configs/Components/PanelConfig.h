@@ -45,6 +45,8 @@ public:
         @param outlineAccentKey   Key for the accent colour used by the panel's palette and child-widget accents.
         @param selectedKey        Key for the selected-state colour passed down to child widgets.
         @param backgroundHoverKey Key for the hover background colour passed down to child widgets.
+        @param outlineWidth       Border stroke width in pixels. Unused when outlineMainKey resolves to
+                                   ColorManager::Transparent, since the border is skipped entirely.
         @param fixedWidth         Pixel width the panel keeps on that axis — an absolute constant authored
                                    against the 1300x700 default (100%) reference, never derived from the
                                    window's actual size at runtime. std::nullopt (the default) means
@@ -54,11 +56,11 @@ public:
     PanelConfig(const std::optional<ConfigKeys::HeaderType> headerKey,
                 ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineMainKey,
                 ConfigKeys::StateColorType outlineAccentKey, ConfigKeys::StateColorType selectedKey,
-                ConfigKeys::StateColorType backgroundHoverKey,
+                ConfigKeys::StateColorType backgroundHoverKey, float outlineWidth,
                 std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : headerKey(headerKey), backgroundKey(backgroundKey), outlineMainKey(outlineMainKey),
           outlineAccentKey(outlineAccentKey), selectedKey(selectedKey), backgroundHoverKey(backgroundHoverKey),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          outlineWidth(outlineWidth), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
 
@@ -69,6 +71,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getOutlineAccentKey()   const { return outlineAccentKey; }
     [[nodiscard]] ConfigKeys::StateColorType getSelectedKey()        const { return selectedKey; }
     [[nodiscard]] ConfigKeys::StateColorType getBackgroundHoverKey() const { return backgroundHoverKey; }
+    [[nodiscard]] float                      getOutlineWidth()       const { return outlineWidth; }
     [[nodiscard]] std::optional<int>         getFixedWidth()         const { return fixedWidth; }
     [[nodiscard]] std::optional<int>         getFixedHeight()        const { return fixedHeight; }
 
@@ -79,6 +82,7 @@ private:
     ConfigKeys::StateColorType outlineAccentKey;
     ConfigKeys::StateColorType selectedKey;
     ConfigKeys::StateColorType backgroundHoverKey;
+    float outlineWidth;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
 };

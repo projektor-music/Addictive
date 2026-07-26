@@ -40,7 +40,8 @@ public:
             const auto original = factory.getBoxSliderHorizontalConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const BoxSliderHorizontalConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
-                                                       original.getValueDisplayKey(), original.isModulatable(),
+                                                       original.getValueDisplayKey(), original.getOutlineWidth(),
+                                                       original.isModulatable(),
                                                        original.isReverseValue(), original.getDragSensitivity(),
                                                        flippedWidth, original.getFixedHeight());
             factory.setBoxSliderHorizontalConfig(key, modified);
@@ -54,7 +55,8 @@ public:
             const auto original = factory.getBoxSliderVerticalConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const BoxSliderVerticalConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
-                                                     original.getValueDisplayKey(), original.isModulatable(),
+                                                     original.getValueDisplayKey(), original.getOutlineWidth(),
+                                                     original.isModulatable(),
                                                      original.isReverseValue(), original.getDragSensitivity(),
                                                      flippedWidth, original.getFixedHeight());
             factory.setBoxSliderVerticalConfig(key, modified);
@@ -145,7 +147,8 @@ public:
             const PanelConfig modified(original.hasHeader() ? std::optional(original.getHeaderKey()) : std::nullopt,
                                          original.getBackgroundKey(), original.getOutlineMainKey(),
                                          original.getOutlineAccentKey(), original.getSelectedKey(),
-                                         original.getBackgroundHoverKey(), flippedWidth, original.getFixedHeight());
+                                         original.getBackgroundHoverKey(), original.getOutlineWidth(),
+                                         flippedWidth, original.getFixedHeight());
             factory.setPanelConfig(key, modified);
             expect(factory.getPanelConfig(key).getFixedWidth() == flippedWidth);
             factory.setPanelConfig(key, original);
@@ -158,7 +161,7 @@ public:
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const TextLabelDraggableConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
                                                       original.getValueDisplayKey(), original.getFont(),
-                                                      original.getTextHeight(),
+                                                      original.getTextHeight(), original.getOutlineWidth(),
                                                       original.getDecimalPlaces(), original.getSensitivity(),
                                                       flippedWidth, original.getFixedHeight());
             factory.setTextLabelDraggableConfig(key, modified);

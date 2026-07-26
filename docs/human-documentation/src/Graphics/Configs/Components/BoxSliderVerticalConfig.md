@@ -10,6 +10,8 @@ Visual style data plus drag behaviour for [`BoxSliderVerticalComponent`](docs/hu
 
 ## Design reasoning
 
+**`outlineWidth` is read twice per `paint()`, and that is the point of it being one field.** The box's stroke is drawn at this width and the value fill is then inset by the same amount, so the fill sits inside the outline rather than under it. Before 2026-07-26 both were the bare literal `1` in the component, which meant two independent numbers that merely happened to agree; the component now reads the field once into a local and uses it for both. Added in the four-config `outlineWidth` standardization pass (`docs/conventions.md` → "Standardized behavioral config fields"), authored at `1.0f` so nothing rendered changed.
+
 No differences from `BoxSliderHorizontalConfig` at the config level — see that file. The one real divergence between the horizontal/vertical pair (the vertical component's hardcoded `setRange(0.0, 1.0, ...)`) lives in `BoxSliderVerticalComponent`'s constructor, not in this config, since neither `BoxSliderHorizontalConfig` nor this file stores a value range at all.
 
 ## History & evolution
@@ -20,16 +22,18 @@ The vertical half of the `BoxSlider` → `BoxSliderHorizontal`/`BoxSliderVertica
 
 Every member of `BoxSliderVerticalConfig`, one line each — identical shape to `BoxSliderHorizontalConfig`:
 
-- `BoxSliderVerticalConfig(backgroundKey, outlineKey, valueDisplayKey, modulatable, reverseValue, dragSensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `BoxSliderVerticalConfig(backgroundKey, outlineKey, valueDisplayKey, outlineWidth, modulatable, reverseValue, dragSensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 - `getBackgroundKey() const` — returns `backgroundKey`.
 - `getOutlineKey() const` — returns `outlineKey`.
 - `getValueDisplayKey() const` — returns `valueDisplayKey`.
+- `getOutlineWidth() const` — returns `outlineWidth`; `1.0f`. Drives both the box stroke and the value fill's inset (see Design reasoning).
 - `isModulatable() const` — returns `modulatable`; unread today, confirmed groundwork.
 - `isReverseValue() const` — returns `reverseValue`; unread today, confirmed groundwork.
 - `getDragSensitivity() const` — returns `dragSensitivity`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `backgroundKey`, `outlineKey`, `valueDisplayKey` *(private)* — single-state `StateColorType` roles.
+- `outlineWidth` *(private)* — `float`; the box stroke width, also used as the value fill's inset.
 - `modulatable`, `reverseValue` *(private)* — groundwork, unread.
 - `dragSensitivity` *(private)* — pixels of drag for the full range.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).

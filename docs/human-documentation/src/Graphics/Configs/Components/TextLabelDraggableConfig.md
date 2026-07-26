@@ -25,7 +25,7 @@ Visual style data for [`TextLabelDraggableComponent`](docs/human-documentation/s
 Every member of `TextLabelDraggableConfig`, one line each, grouped by role.
 
 **Constructor**
-- `TextLabelDraggableConfig(backgroundKey, outlineKey, valueDisplayKey, font, textHeight, decimalPlaces, sensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `TextLabelDraggableConfig(backgroundKey, outlineKey, valueDisplayKey, font, textHeight, outlineWidth, decimalPlaces, sensitivity, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 
 **Getters**
 - `getBackgroundKey() const` — returns `backgroundKey`, a single-state `StateColorType` role.
@@ -33,6 +33,7 @@ Every member of `TextLabelDraggableConfig`, one line each, grouped by role.
 - `getValueDisplayKey() const` — returns `valueDisplayKey`, a single-state `StateColorType` role (no hover/select; matches the component having no hover feedback today).
 - `getFont() const` — returns `font`, the value-text typeface.
 - `getTextHeight() const` — returns `textHeight`, the value text's rendered pixel height; `18`.
+- `getOutlineWidth() const` — returns `outlineWidth`, the field's border stroke width; `1.0f`. Added 2026-07-26 alongside the three other configs missing it.
 - `getDecimalPlaces() const` — returns `decimalPlaces`; correctly config-driven display precision.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
@@ -42,6 +43,7 @@ Every member of `TextLabelDraggableConfig`, one line each, grouped by role.
 - `backgroundKey`, `outlineKey`, `valueDisplayKey` — single-state `StateColorType` roles.
 - `font` — the value-text typeface.
 - `textHeight` — the value text's rendered pixel height.
+- `outlineWidth` — `float`; the field's border stroke width.
 - `decimalPlaces` — display precision.
 - `fixedWidth`, `fixedHeight` — the shared per-axis fixed-size fields (resizes plan §4.2).
 - `sensitivity` — value change per pixel of vertical drag.

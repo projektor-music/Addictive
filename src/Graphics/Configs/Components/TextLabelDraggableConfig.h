@@ -39,6 +39,7 @@ public:
         @param font             Font used for the displayed value text.
         @param textHeight       Font height in pixels. Independent of the field's bounds -- the value
                                 renders at this size whatever size the field is.
+        @param outlineWidth     Outline stroke width in pixels.
         @param decimalPlaces    Number of decimal places shown for the value.
         @param sensitivity      Value change per pixel of vertical drag.
         @param fixedWidth       Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
@@ -46,10 +47,10 @@ public:
     */
     TextLabelDraggableConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                              ConfigKeys::StateColorType valueDisplayKey, FontManager::Type font, int textHeight,
-                             int decimalPlaces, float sensitivity,
+                             float outlineWidth, int decimalPlaces, float sensitivity,
                              std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey), font(font),
-          textHeight(textHeight), decimalPlaces(decimalPlaces), sensitivity(sensitivity),
+          textHeight(textHeight), outlineWidth(outlineWidth), decimalPlaces(decimalPlaces), sensitivity(sensitivity),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
@@ -59,6 +60,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getValueDisplayKey() const { return valueDisplayKey; }
     [[nodiscard]] FontManager::Type  getFont()         const { return font; }
     [[nodiscard]] int  getTextHeight()                 const { return textHeight; }
+    [[nodiscard]] float getOutlineWidth()              const { return outlineWidth; }
     [[nodiscard]] int  getDecimalPlaces()              const { return decimalPlaces; }
     [[nodiscard]] float getSensitivity()               const { return sensitivity; }
     [[nodiscard]] std::optional<int> getFixedWidth()   const { return fixedWidth; }
@@ -70,6 +72,7 @@ private:
     ConfigKeys::StateColorType valueDisplayKey;
     FontManager::Type  font;
     int  textHeight;
+    float outlineWidth;
     int  decimalPlaces;
     float sensitivity;
     std::optional<int> fixedWidth;

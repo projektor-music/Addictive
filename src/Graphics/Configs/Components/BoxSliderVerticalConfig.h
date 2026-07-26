@@ -31,6 +31,8 @@ public:
         @param backgroundKey   Key for the box's fill colour behind the value bar.
         @param outlineKey      Key for the box's outline colour.
         @param valueDisplayKey Key for the value bar's fill colour.
+        @param outlineWidth    Outline stroke width in pixels. The box slider's value fill is inset
+                               by this same amount, so stroke and fill can never disagree.
         @param modulatable     Whether the slider shows its modulation affordance.
         @param reverseValue    Whether the value bar fills from the opposite end.
         @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
@@ -38,11 +40,11 @@ public:
         @param fixedHeight     Pixel height, same rule as fixedWidth.
     */
     BoxSliderVerticalConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
-                            ConfigKeys::StateColorType valueDisplayKey,
+                            ConfigKeys::StateColorType valueDisplayKey, float outlineWidth,
                             bool modulatable, bool reverseValue, int dragSensitivity,
                             std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey),
-          modulatable(modulatable), reverseValue(reverseValue), dragSensitivity(dragSensitivity),
+          outlineWidth(outlineWidth), modulatable(modulatable), reverseValue(reverseValue), dragSensitivity(dragSensitivity),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
@@ -50,6 +52,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey()   const { return backgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()      const { return outlineKey; }
     [[nodiscard]] ConfigKeys::StateColorType getValueDisplayKey() const { return valueDisplayKey; }
+    [[nodiscard]] float getOutlineWidth()              const { return outlineWidth; }
     [[nodiscard]] bool isModulatable()                 const { return modulatable; }
     [[nodiscard]] bool isReverseValue()                const { return reverseValue; }
     [[nodiscard]] int  getDragSensitivity()            const { return dragSensitivity; }
@@ -60,6 +63,7 @@ private:
     ConfigKeys::StateColorType backgroundKey;
     ConfigKeys::StateColorType outlineKey;
     ConfigKeys::StateColorType valueDisplayKey;
+    float outlineWidth;
     bool modulatable;
     bool reverseValue;
     int  dragSensitivity;
