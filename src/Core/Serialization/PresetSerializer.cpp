@@ -1,4 +1,14 @@
+/*
+  ==============================================================================
+
+    PresetSerializer.cpp
+
+  ==============================================================================
+*/
+
 #include "PresetSerializer.h"
+
+//==============================================================================
 
 juce::MemoryBlock PresetSerializer::savePacked(juce::AudioProcessorValueTreeState& apvts)
 {

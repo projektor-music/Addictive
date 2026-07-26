@@ -13,22 +13,30 @@
 #include "Core/Util/Constants.h"
 
 //==============================================================================
-/*
-    Single owning manager for user-scoped preferences (matching ColorManager/FontManager/
-    ConfigFactory's existing singleton pattern) -- as of the 2026-07-10 Manager/Importer merge, it
-    also owns loading and saving its own file format directly, rather than delegating that to a
-    separate Importer class. A Manager owns, vends, and persists its own format; the shared
-    Core/FileHandling/JsonFileLoader helper covers only the generic parse boilerplate.
+/**
+    Owns user-scoped preferences -- settings that belong to the person rather than to a sound
+    -- and persists them as a small JSON file.
 
-    User-scoped preferences, as opposed to preset content -- e.g. oversamplingFactor is personal
-    to the user, not something a preset should carry (a sound can be deliberately authored around
-    a specific oversampling setting, but the setting itself lives here).
+    The dividing line is personal versus musical, and it is what separates this class from the
+    preset system: oversamplingFactor is a machine/CPU preference, so a preset must not carry
+    it even though a sound can be deliberately authored around one setting. Anything the user
+    would expect to survive *changing presets* belongs here; everything else goes through
+    PresetSerializer.
 
-    One getter/setter pair per preference field (oversamplingFactor, editorWidth, editorHeight
-    today), not a single bulk struct -- matching ColorManager::get(Type)/set(Type)'s per-key
-    shape, since preferences are expected to grow and a uniform per-field design scales the same
-    way regardless of how many eventually exist. Add a new field here alongside its own
-    getter/setter as preferences grow.
+    One getter/setter pair per field rather than a bulk struct, so adding a preference is a
+    local edit whether there are three of them or thirty.
+
+    This is a store, not an actor. It owns and vends values; deciding to *apply* one is the
+    caller's job -- the persisted editor size is restored by the editor's own constructor, not
+    from here.
+
+    Every field has a real default, never a sentinel, so the object is fully usable before any
+    file is read and load() is always an override pass over valid state.
+
+    Ownership: singleton held in a function-local static, so the reference getInstance()
+    returns outlives every caller.
+
+    Not synchronized. Nothing here locks, so concurrent access from two threads is unsafe.
 */
 class UserSettingsManager
 {
@@ -38,20 +46,42 @@ public:
     UserSettingsManager(const UserSettingsManager&) = delete;
     UserSettingsManager& operator=(const UserSettingsManager&) = delete;
 
+    /** The oversampling multiplier, as a bare integer. Unvalidated: any int is accepted. */
     int getOversamplingFactor() const;
+
+    /** Stores the oversampling multiplier. No range check, and nothing is written to disk. */
     void setOversamplingFactor(int value);
 
-    // Defaults to the 1300x700 reference size -- restoring a persisted size is this field's own
-    // job (see PluginEditor's constructor), not this Manager's; a fresh install with no saved
-    // settings file should still open at the documented default.
+    /** Persisted editor width in pixels. Defaults to the 1300x700 reference width. */
     int getEditorWidth() const;
+
+    /** Stores the editor width in pixels. Not clamped, and nothing is written to disk. */
     void setEditorWidth(int value);
+
+    /** Persisted editor height in pixels. Defaults to the 1300x700 reference height. */
     int getEditorHeight() const;
+
+    /** Stores the editor height in pixels. Not clamped, and nothing is written to disk. */
     void setEditorHeight(int value);
 
-    // Missing or unparseable files are not an error: settings simply stay at their current
-    // values, matching a fresh install that hasn't saved any preferences yet.
+    /**
+        Overlays a settings file's values onto the current ones.
+
+        A file that is absent, empty, or unparseable is not an error condition: it logs,
+        returns false, and leaves every field exactly as it was -- deliberately
+        indistinguishable from a fresh install that has never saved. A *partial* file behaves
+        the same way key by key, overriding only what it actually contains.
+    */
     bool load(const juce::File& file);
+
+    /**
+        Writes all fields as JSON, creating the parent directory if it does not exist.
+
+        Creating the directory is done here rather than being required of the caller, because
+        a fresh install has no settings folder yet. Returns whether the write succeeded. The
+        file carries no version stamp, so an older build reading a newer file silently takes
+        only the keys it recognises.
+    */
     bool save(const juce::File& file) const;
 
 private:

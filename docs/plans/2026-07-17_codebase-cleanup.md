@@ -34,7 +34,7 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >
 > ### Step 0 — before touching anything
 > ```
-> python scripts/check_comments.py                 # 286 findings, ~1s, exits 1
+> python scripts/check_comments.py                 # 244 findings, ~1s, exits 1
 > python scripts/check_comments.py --list          # what each check means
 > ```
 > Then read **`docs/conventions.md` → "Code comments"** (the full settled rules) and **`CLAUDE.md` → "Code
@@ -45,11 +45,24 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >
 > | # | folder | findings | notes |
 > |---|---|---|---|
-> | 1 | `src/Core/` | 42 | includes the `GlobalScaleManager.h` stale site below |
+> | ~~1~~ | ~~`src/Core/`~~ | **✅ 0** | done 2026-07-26; the `GlobalScaleManager.h` stale site is closed |
 > | 2 | `src/Generators/` | 39 | **`OvertoneEngine` is the priority file in the whole chapter** |
 > | 3 | `src/Graphics/` | 145 | the 14 `param-on-class` are all here; largest but most repetitive |
 > | 4 | `src/Tests/` | 53 | 13 of the 17 `no-block-class` are here |
 > | 5 | `src/` root | 7 | `PluginEditor.*`, `PluginProcessor.*`; includes the second stale site |
+>
+> ### ⚠ The counts above under-report the work — learned in folder 1
+> `no-block-method` accepts a `//` run above a declaration as coverage (`preceding_block()` returns
+> `line-prose`, which is only reported for *classes*, via `missing-asterisk`). So a method documented with
+> `//` is invisible to the script while still violating the convention. **Four such methods existed in
+> `src/Core/` alone** — `ColorManager::load`/`save`, `UserSettingsManager::getEditorWidth`/`load` — and none
+> appeared in the folder's 42. Read every declaration in a file you open; the reported lines are a floor.
+>
+> Two more classes of thing the script cannot see, both found in folder 1 and both worth fixing in place:
+> `//` prose above **namespace-scope** declarations (`Constants::componentScaleSteps`, every
+> `ParameterConfigs` switch — same defect, no check covers it because the tracker only descends into
+> classes), and **files missing the mandated Projucer banner / `//====` separator** entirely
+> (`PresetSerializer.cpp` had neither).
 >
 > ### Step 2 — the per-folder loop
 > 1. `python scripts/check_comments.py --check <name> --details` — work **one check at a time** across the
@@ -79,17 +92,40 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >   `param-on-class` hits in `Graphics/` are deletions of the class-block copy, not additions.
 >
 > ### Landmines already known
-> - **Two stale-comment sites**, folded into their folder's pass rather than a separate sweep:
->   `GlobalScaleManager.h` (×4 — its body still explains the local/global "whichever is smaller wins"
->   composition that no longer exists) and `PluginEditor.cpp` (×1 — the `resized()` ordering requirement
->   is still real, so reword rather than delete). Both name `effectiveScaleStep()`/`selectScaleStep()`,
->   deleted at `62b413a`. `Constants.h`'s instance was already fixed.
+> - **Two stale-comment sites**, folded into their folder's pass rather than a separate sweep.
+>   `GlobalScaleManager.h` (×4 — its block explained the local/global "whichever is smaller wins"
+>   composition that no longer exists) is **✅ closed 2026-07-26**: rewritten as contract-only, with the
+>   removed five-commit arc already fully present in `GlobalScaleManager.md`, so nothing needed relocating.
+>   Still open: `PluginEditor.cpp` (×1 — the `resized()` ordering requirement is still real, so reword
+>   rather than delete), in folder 5. Both named `effectiveScaleStep()`/`selectScaleStep()`, deleted at
+>   `62b413a`. `Constants.h`'s instance was already fixed.
 > - **Checkbox 1 reported itself clean before it was.** The first grep matched `docs/plans` and `the plan`
 >   but missed `resizes plan §4.2`, `plan Chapter 4.1`, and `this chapter's own checkbox` — 11 hits in 6
 >   files. `banned-citation` now catches all of these; the lesson is to match bare words, never paths.
 > - **If you change `check_comments.py`**, re-run the 15-case `method_name()` check (see checkbox 3, which
 >   also lists five parsing traps that were invisible in the summary counts). Verify a sample of findings
 >   against the source before trusting any total.
+>
+> ### ✅ Folder 1 record — `src/Core/`, 42 → 0 (2026-07-26)
+> Ten files touched. Verified with `run_screenshot_tests.py`: 26 baselines, all 0.00%.
+>
+> - **Six empty `/* */` stubs became real class/namespace blocks** — `ColorManager`, `FontManager`,
+>   `ParameterConfigs`, `ParameterRegistry`, `Constants`, `Cordic`. All six sit on the *most* documented
+>   things in the folder; the mirrored docs carried the contract nearly verbatim, exactly as predicted.
+> - **Nothing needed inventing.** Every contract came from the code or the mirrored doc. Two claims were
+>   checked against the pinned JUCE source rather than assumed: `getRawParameterValue()` really does return
+>   `nullptr` for an unregistered ID (so `getParameterValue()` really is UB there, since it dereferences),
+>   and `juce::Colour`'s default constructor is `PixelARGB{0,0,0,0}` — **fully transparent, not black**.
+> - **That second one corrected `ColorManager.md`**, which claimed "opaque black". It changes the severity
+>   of the `get()`-inserts-on-miss hazard: a missing palette default draws *nothing*, not something wrong.
+> - **`ColorManager`'s enum warning was pointing at the wrong function.** The trailing `//` said the
+>   colour-name map lives in `loadFromString()`; it is one level down, in `applyGraphicsObject()`. Now a
+>   `/** */` block on `enum Type` naming both places that have to agree with it.
+> - **`Cordic`'s known-broken `cos()` is now stated at the declaration**, alongside the file's dead-code
+>   status. It had been documented only in `Cordic.md` — a caller reading the header saw nothing.
+> - **Deliberately not asserted:** no "audio-thread only" claims beyond what the code proves. The Managers
+>   got "not synchronized" (verifiable: unlocked mutation) rather than a thread name. `coarsePitch`'s units
+>   were left unstated because nothing in reach confirms them — flagged below rather than guessed.
 >
 > **One item still needs the developer's answer** — `PluginEntry.md`'s split rationale; see Known issues.
 > It does not block any of the above.
@@ -3930,6 +3966,15 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **❓ `coarsePitch`'s unit is unrecorded (found in the 2026-07-26 `src/Core/` comment pass).** Every other
+  tuning parameter's unit is self-evident from its name (`octave`, `semitone`, `cent`, `frequencyOffset` in
+  Hz). `coarsePitch` is a float over −48.0..48.0 — the same span as `semitone`, which suggests semitones,
+  but nothing states it: not `ParameterConfigs.h`, not `ParameterConfigs.md`, not `TuningComponent`'s docs.
+  **Deliberately left uncommented rather than guessed**, per the "never invent a contract" rule. A one-line
+  answer from the developer closes it, and the `/** */` block on `coarsePitchID` is the place it goes.
+  (Related, and probably the same conversation: the *reason* a float coarse pitch exists next to an integer
+  `semitone` of identical range is also unrecorded.)
 
 - **Stale `§`-references after the 2026-07-18 `plugin-vision.md` reorder (deferred, do after the reasoning-grill).** The vision doc was reordered/renumbered (new §-order: Interface→§4; Global Scale→§8, Manual→§9, Section Separability→§17; planning chapters clustered at §20–§23; a new §2 Roadmap and a top Index added). This left genuine plugin-vision `§X` refs stale in the **auto-maintained** docs — `glossary.md` (~15, e.g. §6.3→§4.3, §12→§16, §8→§12, §7→§11, §2→§3, §20→§8, §15→§19, §6.5/§6.6→§4.5/§4.6), `conventions.md` (§14→§10, §6.3→§4.3, §2→§3, §17, §7→§11, §15→§19, §10→§14, §12→§16), `lessons.md` (§9→§13), and `docs/human-documentation/**` (§7→§11, §9→§13, §10→§14, §2→§3). **Critical:** these docs also carry `§4.x` refs to the *resizes plan* and `§2` to `future-architecture-snapshot.md` — a blind sweep corrupts those, so reconcile per-line, plugin-vision refs only. The old→new top-level map: `{1:1,2:3,3:5,4:6,5:7,6:4,7:11,8:12,9:13,10:14,11:15,12:16,13:18,14:10,15:19,16:20,17:23,18:21,19:22,20:8,21:9,22:17}` (sub-numbers unchanged). Overviews (`docs/overviews/**`) also drifted but are left for the developer to handle manually per the lifecycle rules.
 

@@ -15,25 +15,85 @@
 #include "Core/Util/Constants.h"
 
 //==============================================================================
-/*
-*/
+/**
+    Wraps the plugin's single AudioProcessorValueTreeState and is the one object both the
+    editor and the engines reach parameters through.
 
+    This is an architectural boundary rather than a convenience wrapper: the editor talks to
+    parameters, never to engines, and engines read parameters rather than being driven by the
+    editor. Routing both sides through here is what keeps that true.
+
+    Ownership & lifetime: the processor owns exactly one registry, and the APVTS lives inside
+    it by value. Every pointer and reference vended here is owned by that APVTS and is valid
+    only for as long as this object is -- callers cache them, so a registry must outlive
+    anything holding one.
+
+    Call order: the parameter layout is built in the member-initializer list, before the APVTS
+    exists, so the complete parameter set has to be known at construction. Nothing can be
+    registered afterwards. This is deliberate -- a host's parameter list is fixed for the
+    lifetime of a plugin instance.
+
+    Threading: the accessors read atomics and are safe to call from the audio thread once the
+    object is constructed. Construction itself allocates and is not real-time safe.
+*/
 class ParameterRegistry
 {
 public:
+    /** Constructs the APVTS with the full layout and no undo manager. Allocates. */
     ParameterRegistry(juce::AudioProcessor& processor);
+
+    /**
+        As above, with the APVTS participating in an undo transaction from the start.
+
+        Currently unused. It exists as groundwork: undo has to be wired in at construction,
+        and retrofitting it later would mean changing every construction site.
+    */
     ParameterRegistry(juce::AudioProcessor &processor, juce::UndoManager *undoManager);
-	~ParameterRegistry();
 
-	float getParameterValue(const juce::String& parameterName) const;
+    ~ParameterRegistry();
 
+    /**
+        Reads a parameter's current value: a string lookup plus an atomic load.
+
+        Fine for one-off reads such as note-on. Do not call it per sample -- resolve the ID
+        once with getRawParameterPointer() and read through that instead. Dereferences the
+        result of the lookup, so an unregistered name is undefined behaviour, not a null
+        return.
+    */
+    float getParameterValue(const juce::String& parameterName) const;
+
+    /**
+        The atomic behind a parameter, so a caller can resolve the string once and read it
+        every sample without touching the lookup map again.
+
+        This is the accessor that makes per-sample parameter reads affordable. The pointer is
+        owned by the APVTS and stays valid for this object's lifetime. Returns nullptr for a
+        name that was never registered.
+
+        One JUCE caveat carries through: a value read from inside a parameter-changed callback
+        is not guaranteed to be up to date yet.
+    */
     std::atomic<float>* getRawParameterPointer(const juce::String& parameterName) const;
 
+    /**
+        Direct access to the wrapped state tree, for the parts of JUCE's surface this class
+        does not mirror -- listener registration, host gesture calls, attachment objects.
+
+        The escape hatch, not the default route. Reaching for it means the caller needs JUCE's
+        API rather than a parameter value.
+    */
     juce::AudioProcessorValueTreeState& getAudioProcessorValueTreeState();
 
 private:
     juce::AudioProcessorValueTreeState apvts;
 
+    /**
+        Builds the complete parameter layout, in registration order.
+
+        Registers a volume and a phase float per harmonic over a shared 0..1 range, then the
+        five tuning parameters. Runs once, from the member-initializer list, before apvts is
+        constructed -- so it must not touch any other member.
+    */
     juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ParameterRegistry)

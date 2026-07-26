@@ -65,19 +65,21 @@ std::pair<float, float> Cordic::core_cordic(float angle)
     float y = 0.0f;
     float z = angle;
 
+    // Each iteration rotates (x, y) by a fixed angle whose tangent is exactly 2^-i, so the
+    // multiply by the tangent collapses into a power-of-two scale -- that is the entire reason
+    // CORDIC is cheap. z carries the angle still to be covered, and its sign picks the rotation
+    // direction, so successive over- and under-shoots converge on the target angle. Both
+    // coordinates are computed into temporaries first because each new value needs the other's
+    // old one.
     for (int i = 0; i < Cordic::iterations; ++i)
     {
-		// determine the direction of rotation
         float di = (z >= 0.0f) ? 1.0f : -1.0f;
 
-		// perform the rotation by updating both x and y coordinates
         float xNew = x - di * y * std::ldexp(1.0f, -i);
         float yNew = y + di * x * std::ldexp(1.0f, -i);
 
-        // calculate the next angle increment
         z -= di * Cordic::angleTable[i];
 
-		// update x and y for the next iteration
         x = xNew;
         y = yNew;
     }
