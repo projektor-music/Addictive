@@ -81,12 +81,15 @@ and left the mirror flat for roughly three weeks, since nothing in the build sur
     `paint()` methods now read `config.getTextHeight()`. The authored values are the literals that were
     there before (`14` for the three, `18` for the draggable label), so nothing rendered changed —
     26/26 screenshot baselines stayed at 0.00%.
-  - **⚠ Still open — [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md)
-    has the inverse problem.** [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md)
-    *does* carry `textHeight`, but `paint()` never uses it for font size — it sizes the title font from
-    `getHeaderHeight()` instead, leaving `textHeight` to affect only the `drawText()` bounding box (see
-    `HeaderConfig.md`). Adding a field could not fix this one; it needs a decision about which of the two
-    values should drive the font, which is why it was not swept up with the other four.
+  - **✅ Fixed separately, and differently — [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md)
+    had the inverse problem.** [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md)
+    already carried `textHeight`, but `paint()` never used it for font size — it sized the title from
+    `getHeaderHeight()`, leaving the field to affect only the `drawText()` box. Adding a field could not
+    fix that, so it was ruled on rather than swept up: the field became a **ratio** (`textHeightRatio`,
+    a `float` multiplying the header's own height), authored at `1.0` to reproduce the existing
+    rendering. **A header's font is derived from a dimension its config already owns, which a button's is
+    not** — so it is a genuinely different concept and keeps a different name, rather than one name
+    meaning pixels in four places and a fraction in a fifth. See `HeaderConfig.md`.
 - **No settled pattern for "drag to change a value": `BoxSliderHorizontalComponent` wraps `juce::Slider`, `TextLabelDraggableComponent` reimplements drag from scratch.** Both are "drag the mouse to change a bound value" widgets, but `BoxSliderHorizontalComponent` subclasses `juce::Slider` and reuses its value-range/drag machinery (overriding `mouseDown`/`mouseDrag` only to read modifier keys live), while `TextLabelDraggableComponent` subclasses plain `juce::Component` and reimplements the entire drag gesture itself (`dragStartY`/`dragStartValue` bookkeeping, manual `RangedAudioParameter` calls). **Confirmed as unintentional**: the two were written at different phases with no shared pattern ever established for this category of widget, not a considered split based on their different needs (e.g. decimal-place value display, default-value double-click reset). Worth deciding on one approach — or documenting when each applies — the next time a new drag-to-edit widget is added.
 
 ## Reference

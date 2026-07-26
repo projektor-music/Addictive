@@ -233,12 +233,12 @@ ConfigFactory::ConfigFactory()
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
-                     false, 11, 5, 20));
+                     false, 1.0f, 5, 20));
 
     headerConfigs.emplace(OscillatorHeader,
         HeaderConfig(CloseButton, MinimizeButton, PresetBrowserComponent,
                      "OvertoneGenerator", OscillatorHeader_Text, OscillatorHeader_OutlineMain, OscillatorHeader_OutlineAccent,
-                     false, 11, 5, 20));
+                     false, 1.0f, 5, 20));
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
         MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,

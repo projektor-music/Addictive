@@ -100,7 +100,7 @@ public:
                 original.hasMinimizeButton() ? std::optional(original.getMinimizeButtonKey()) : std::nullopt,
                 original.hasPresetBrowser() ? std::optional(original.getPresetBrowserKey()) : std::nullopt,
                 original.getName(), original.getTextKey(), original.getOutlineMainKey(), original.getOutlineAccentKey(),
-                original.isItalic(), original.getTextHeight(), original.getTextOffset(), original.getHeight(),
+                original.isItalic(), original.getTextHeightRatio(), original.getTextOffset(), original.getHeight(),
                 flippedWidth, original.getFixedHeight());
             factory.setHeaderConfig(key, modified);
             expect(factory.getHeaderConfig(key).getFixedWidth() == flippedWidth);

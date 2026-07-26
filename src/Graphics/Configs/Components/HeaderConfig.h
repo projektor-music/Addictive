@@ -37,9 +37,13 @@
     height is the header's own fixed total height — the single authoritative value both
     PanelComponent (to size the actual HeaderComponent) and HeaderComponent itself (to size its
     close/minimize buttons and preset browser) read, so the two can never drift out of sync.
-    It is deliberately independent of textHeight/textOffset (which describe the title glyph and
-    its left inset, not the component's own size) — a header with room to spare above/below its
-    text is a valid, common case. It is also independent of fixedWidth/fixedHeight below (this
+    textHeightRatio is expressed as a fraction OF that height rather than as its own pixel value,
+    so the title stays proportional to the header at any height: 1.0 is the plain "as tall as the
+    header" default and 0.5 renders the title at half that. This is deliberately NOT the pixel
+    textHeight field the other text-rendering configs carry -- a header's font is derived from a
+    dimension it already owns, which a button's is not, so it is a different concept under a
+    different name rather than the same name meaning two things. textOffset stays an absolute
+    pixel inset. height is also independent of fixedWidth/fixedHeight below (this
     class's own layoutRow()-facing per-axis fixed size, currently unconsumed by any header call
     site — every config carries the per-axis fields for uniformity, whether or not its component
     is laid out through layoutRow() yet).
@@ -56,7 +60,8 @@ public:
         @param outlineMainKey    Key for the header's line colour (top/bottom edges, button-area barrier).
         @param outlineAccentKey  Key for the decorative bar gradient and edge highlight colour.
         @param isItalic          When true, the title text is rendered italic.
-        @param textHeight        Height of the title text in pixels.
+        @param textHeightRatio   Title font height as a fraction of `height`; 1.0 makes the title as
+                                 tall as the header, 0.5 half that.
         @param textOffset        Left x-offset of the title text in pixels.
         @param height            Fixed total height of the header component itself, in pixels.
         @param fixedWidth        Pixel width the header keeps on that axis, or std::nullopt if that axis flexes.
@@ -65,11 +70,11 @@ public:
     HeaderConfig(std::optional<ConfigKeys::ButtonTextType> closeButtonKey, std::optional<ConfigKeys::ButtonTextType> minimizeButtonKey,
                  std::optional<ConfigKeys::PresetType> presetBrowserKey,
                  juce::String name, ConfigKeys::StateColorType textKey, ConfigKeys::StateColorType outlineMainKey,
-                 ConfigKeys::StateColorType outlineAccentKey, bool isItalic, int textHeight, int textOffset, int height,
+                 ConfigKeys::StateColorType outlineAccentKey, bool isItalic, float textHeightRatio, int textOffset, int height,
                  std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : closeButtonKey(closeButtonKey), minimizeButtonKey(minimizeButtonKey), presetBrowserKey(presetBrowserKey),
           name(std::move(name)), textKey(textKey), outlineMainKey(outlineMainKey), outlineAccentKey(outlineAccentKey),
-          italic(isItalic), textHeight(textHeight), textOffset(textOffset), height(height),
+          italic(isItalic), textHeightRatio(textHeightRatio), textOffset(textOffset), height(height),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
@@ -85,7 +90,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getOutlineMainKey()  const { return outlineMainKey; }
     [[nodiscard]] ConfigKeys::StateColorType getOutlineAccentKey() const { return outlineAccentKey; }
     [[nodiscard]] bool isItalic()                            const { return italic; }
-    [[nodiscard]] int  getTextHeight()                       const { return textHeight; }
+    [[nodiscard]] float getTextHeightRatio()                 const { return textHeightRatio; }
     [[nodiscard]] int  getTextOffset()                       const { return textOffset; }
     [[nodiscard]] int  getHeight()                           const { return height; }
     [[nodiscard]] std::optional<int> getFixedWidth()         const { return fixedWidth; }
@@ -100,7 +105,7 @@ private:
     ConfigKeys::StateColorType outlineMainKey;
     ConfigKeys::StateColorType outlineAccentKey;
     bool italic;
-    int textHeight;
+    float textHeightRatio;
     int textOffset;
     int height;
     std::optional<int> fixedWidth;

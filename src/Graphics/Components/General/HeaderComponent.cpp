@@ -55,11 +55,16 @@ void HeaderComponent::setFloating(const bool shouldFloat)
 
 void HeaderComponent::paint (juce::Graphics& g)
 {
+    // The title font is derived from the header's own height rather than authored in pixels, so a
+    // taller header scales its title with it. The ratio is the only authored part: 1.0 means "as
+    // tall as the header", which is what this drew before the ratio existed.
+    const float titleHeight = static_cast<float>(getHeaderHeight()) * config.getTextHeightRatio();
+
     if (config.isItalic()) {
-        g.setFont(FontManager::getInstance().get(FontManager::Header_italic).withHeight(getHeaderHeight()).italicised());
+        g.setFont(FontManager::getInstance().get(FontManager::Header_italic).withHeight(titleHeight).italicised());
     }
     else {
-        g.setFont(FontManager::getInstance().get(FontManager::Header).withHeight(getHeaderHeight()));
+        g.setFont(FontManager::getInstance().get(FontManager::Header).withHeight(titleHeight));
     }
 
     const float textWidth = juce::TextLayout::getStringWidth(g.getCurrentFont(), config.getName());
@@ -91,7 +96,9 @@ void HeaderComponent::paint (juce::Graphics& g)
 
     const auto& text = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
     g.setColour(ColorManager::getInstance().get(text.getBase()));
-    g.drawText(config.getName(), juce::Rectangle(config.getTextOffset(), 0, textTotal + 2, config.getTextHeight()),
+    // The box follows the font rather than carrying its own authored height -- with topLeft
+    // justification and no wrapping its height only has to be enough to not crop the glyphs.
+    g.drawText(config.getName(), juce::Rectangle(config.getTextOffset(), 0, textTotal + 2, juce::roundToInt(titleHeight)),
         juce::Justification::topLeft, false);
 }
 

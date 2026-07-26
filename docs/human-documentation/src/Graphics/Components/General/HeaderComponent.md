@@ -38,7 +38,7 @@ Every member of `HeaderComponent`, one line each, grouped by role.
 **Lifecycle and JUCE overrides**
 - `explicit HeaderComponent(ConfigKeys::HeaderType key)` — resolves `HeaderConfig`, and builds `closeButton`, `minimizeButton` and `presetBrowser` only for the keys `HeaderConfig` actually supplies.
 - `~HeaderComponent() override` — empty; default member teardown.
-- `void paint(juce::Graphics&) override` — sets the title font (italic or not, per `config.isItalic()`), draws the outline lines, dispatches to `drawHeaderBars`/`drawHeaderBarsFloating`, then draws the title text.
+- `void paint(juce::Graphics&) override` — sets the title font (italic or not, per `config.isItalic()`) at `getHeaderHeight() * config.getTextHeightRatio()`, draws the outline lines, dispatches to `drawHeaderBars`/`drawHeaderBarsFloating`, then draws the title text into a box of that same computed height.
 - `void resized() override` — lays out close, minimize and presetBrowser right-to-left, using `getHeaderHeight()` as the square button size.
 
 **Interface to the owning panel**

@@ -4,18 +4,22 @@
 - [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) — the component this styles; height-authority, floating-as-pushed-state, and the outlineMain/outlineAccent role split are covered there and in this file's own doc comment, not repeated here.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
 - [`docs/conventions.md`](docs/conventions.md) → "Standardized behavioral config fields" — the general convention this file's central finding motivated.
-- [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the hardcoded-font-height entry, now covering five widgets including this one.
+- [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the hardcoded-font-height entry, which covered five widgets including this one; all five are now closed.
 
 ## Role
 Visual style data for [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md): optional close/minimize/preset-browser keys, the title string and its colours, and the header's own fixed height.
 
 ## Design reasoning
 
-**`textHeight` doesn't drive the title's rendered font size — `getHeaderHeight()` does.** `HeaderComponent::paint()` sets the title font via `.withHeight(getHeaderHeight())`, i.e. `config.getHeight()`, the header's own total pixel height — not `config.getTextHeight()`. What `textHeight` actually affects is the `drawText()` bounding rectangle's height, which barely matters visually given top-left justification and no wrapping.
+**The title font is a *ratio* of the header's own height, not a pixel value — settled 2026-07-26.** `textHeightRatio` (a `float`) multiplies `getHeight()` to give the rendered font size: `1.0` means "as tall as the header", `0.5` half that. The `drawText()` bounding rectangle follows the same computed height rather than carrying its own authored value.
 
-**Confirmed as a real gap rather than intentional design**, and it is now the **only** one left of the five. It was the motivating example behind `docs/conventions.md`'s **"Standardized behavioral config fields"** convention, and on 2026-07-26 that convention was applied: [`ButtonTextConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md), [`ButtonIconConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md), [`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md) and [`TextLabelDraggableConfig`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelDraggableConfig.md) all gained a `textHeight` field in one pass.
+**Why a ratio and not the pixel `textHeight` every other text config has.** A header's font is derived from a dimension the config already owns; a button's is not, so there is nothing for a button's font to be a fraction *of*. Making this field a ratio keeps the title proportional as the header's height changes, instead of needing two values kept in sync by hand. It is deliberately **named differently** for that reason — `docs/conventions.md`'s "Standardized behavioral config fields" is about one concept keeping one name and one meaning, so a ratio sharing the name `textHeight` with four pixel fields would break exactly the standard it looks like it is joining.
 
-**`HeaderConfig` was deliberately excluded from that pass, because its problem is the inverse and a field cannot fix it.** The other four were missing a field; this one has the field and does not use it for the font. Closing it means *choosing* whether the title font should follow `textHeight` (making the field mean what it says, but changing how the header renders) or `getHeaderHeight()` (making the current behaviour explicit, and demoting `textHeight` to a bounding-box-only value that should then be renamed). **That is a ruling, not a refactor**, and guessing it would silently change the header's appearance — so it waits for a decision rather than being swept along with the mechanical four.
+**It was a real gap rather than intentional design, and it was the last of five to close.** It was the motivating example behind `docs/conventions.md`'s **"Standardized behavioral config fields"** convention, and on 2026-07-26 that convention was applied: [`ButtonTextConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md), [`ButtonIconConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md), [`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md) and [`TextLabelDraggableConfig`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelDraggableConfig.md) all gained a pixel `textHeight` field in one pass.
+
+**`HeaderConfig` was deliberately excluded from that pass and settled separately, because its problem was the inverse and a field could not fix it.** The other four were missing a field; this one had `int textHeight = 11` and did not use it for the font (the font already came from `getHeaderHeight()` = `20`). Closing it meant *choosing* which value owned the font — a ruling, not a refactor, and guessing would have silently changed the header's appearance.
+
+**The developer's ruling (2026-07-26) picked neither of the two options the question was framed around.** Rather than "font follows `textHeight`" or "font follows `getHeaderHeight()`, rename the field", the answer was to make the field a **ratio**: `1` keeps the existing derived calculation and anything else scales it, so `0.5` is 50% size. The authored value became `1.0f`, which reproduces the previous rendering exactly — both header screenshot baselines stayed at 0.00%, including the `drawText()` box growing from `11` to `20`, which turns out to be invisible under `topLeft` justification with no wrapping. The old `11` was never doing visible work.
 
 ## History & evolution
 
@@ -28,7 +32,7 @@ Visual style data for [`HeaderComponent`](docs/human-documentation/src/Graphics/
 Every member of `HeaderConfig`, one line each, grouped by role.
 
 **Constructor**
-- `HeaderConfig(closeButtonKey, minimizeButtonKey, presetBrowserKey, name, textKey, outlineMainKey, outlineAccentKey, isItalic, textHeight, textOffset, height, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `HeaderConfig(closeButtonKey, minimizeButtonKey, presetBrowserKey, name, textKey, outlineMainKey, outlineAccentKey, isItalic, textHeightRatio, textOffset, height, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 
 **Optional-child queries** — the key's presence *is* the "is it shown" signal.
 - `hasCloseButton() const` — whether `closeButtonKey` has a value.
@@ -46,7 +50,7 @@ Every member of `HeaderConfig`, one line each, grouped by role.
 - `getOutlineMainKey() const` — consumed by `paint()`'s line-drawing.
 - `getOutlineAccentKey() const` — consumed by `drawHeaderBars()`.
 - `isItalic() const` — whether the title renders italicised.
-- `getTextHeight() const` — currently affects only the `drawText()` box, not font size (see Design reasoning).
+- `getTextHeightRatio() const` — `float`; multiplied by `getHeight()` to give the rendered title font size, which the `drawText()` box then follows. `1.0` in both real entries (see Design reasoning).
 - `getTextOffset() const` — the title's left x-offset.
 
 **Size getters**
@@ -59,7 +63,7 @@ Every member of `HeaderConfig`, one line each, grouped by role.
 - `name` — the title string.
 - `textKey`, `outlineMainKey`, `outlineAccentKey` — single-state `StateColorType` roles.
 - `italic` — whether the title renders italicised.
-- `textHeight` — see Design reasoning.
+- `textHeightRatio` — `float`; title font height as a fraction of `height`. `1.0` in both real entries. See Design reasoning.
 - `textOffset` — title's left x-offset in pixels.
 - `height` — the header's fixed total height.
 - `fixedWidth`, `fixedHeight` — the shared per-axis fixed-size fields (resizes plan §4.2).
