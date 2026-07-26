@@ -56,10 +56,25 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > still have to compile, and 26 baselines at 0.00% is the cheapest proof. Each folder was then
 > re-checked one check at a time, not just in aggregate.
 >
-> ### ⚠ Six bugs came out of this chapter. **All are filed in Known issues; none is fixed.**
-> Writing a contract means verifying it, and that is what found them — "allocates nothing" and
-> "these images are the same size" both turned out to be false. **Read Known issues before Chapter 4:**
-> two of the six are reachable by ordinary user action, and one asserts in Debug.
+> ### ⚠ Four real defects came out of this chapter, plus three gaps. **Read Known issues before Chapter 4.**
+> Writing a contract means verifying it, and that is what found them — "allocates nothing" and "these two
+> images are the same size" both turned out to be false.
+>
+> **Defects, none fixed (each is a behaviour change, not a comment):**
+> 1. `OvertoneEngine::noteOn()` allocates on the audio thread, ~1024 times per note-on.
+> 2. `retuneHarmonics()`'s amplitude recovery is wrong for negative-frequency harmonics — latent, gated
+>    on `frequencyOffsetAliasingEnabled` being on.
+> 3. `TextLabelDraggableComponent` calls `endChangeGesture()` unmatched on any plain click, which
+>    **asserts in Debug**. Reachable by a single click on a tuning field, and a one-line fix.
+> 4. `ScreenshotTestRunner::buildDiffOverlay()` reads out of bounds when render and baseline differ in
+>    size — reachable via `--details` after editing an entry's dimensions.
+>
+> **Gaps rather than bugs:** four configs lack a text-height field (4 hardcoded font sizes, Chapter 4
+> territory); `PanelComponentTests` hardcodes a private constant; `coarsePitch`'s unit is unrecorded and
+> needs a one-line answer from you.
+>
+> **One thing *was* fixed:** `AddictiveAudioProcessorEditor::initialize()`, declared but never defined or
+> called, was deleted rather than given an invented contract.
 >
 > ### What the script cannot see — three blind spots found the hard way
 > These are why "the script says 0" was never sufficient, and they matter for any future pass:
