@@ -21,6 +21,8 @@ Format: **term** — one or two sentences, plus a pointer to where it's implemen
 
 **Config** — A value object carrying all shared visual style/layout data for one component type (e.g. `PanelConfig`, `HeaderConfig`). Immutable once constructed; one instance is vended by `ConfigFactory` and shared by every component built from the same key. See `docs/conventions.md` → "Component and config architecture".
 
+**Awarded (a config is awarded, not automatic)** — Only components that will actually require live editing get a config; being a component is not itself the qualification. Settled 2026-07-26: `OvertoneComponent` is awarded one (a generator's main surface, its proportions are worth editing), `TuningPanelComponent` is not (a structural util panel that only groups two units). A component with no config puts its layout/style numbers in named constants **in its own header** — not bare literals, and not `Constants.h`. The point is to stop the future live-editing system filling up with parameters nobody will ever edit. Same "deserves it" filter as which values graduate to config fields and which controls earn permanent screen space, applied to whole components. See `docs/conventions.md` → "Component and config architecture".
+
 **Key** — A `ConfigKeys::XxxType` enumerator identifying one specific config instance (e.g. `ConfigKeys::CloseButton`). A component is constructed from a key plus any per-instance content; it resolves its config from `ConfigFactory` using that key.
 
 **ConfigFactory** — The singleton (`src/Graphics/Configs/ConfigFactory.h/.cpp`) that owns and vends every config instance, keyed by its `ConfigKeys` enum value. Same `getInstance()` pattern as `ColorManager`/`FontManager`.
