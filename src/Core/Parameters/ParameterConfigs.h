@@ -37,6 +37,23 @@
 */
 namespace ParameterConfigs
 {
+    /**
+        Type name of the AudioProcessorValueTreeState's root node.
+
+        Part of the saved state, not just an in-memory label: a preset written under one name will
+        not load under another, so this is not free to rename once presets exist in the wild.
+    */
+    inline juce::String parameterTreeID = "PARAMETERS";
+
+    /**
+        How many parameters make up the tuning group -- octave, semitone, cent, coarsePitch and
+        frequencyOffset.
+
+        The engine snapshots exactly this many values per dirty-check, so adding a tuning parameter
+        means changing this and the snapshot that reads it together.
+    */
+    inline constexpr int tuningParameterCount = 5;
+
     /** Builds harmonic `index`'s volume parameter ID. Index is 0-based. */
     inline juce::String harmonicVolumeID(int index)
     {

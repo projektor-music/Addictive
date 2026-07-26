@@ -24,6 +24,10 @@
 
     Units are pixels for the width/height family and dimensionless ratios for the scale
     ladder.
+
+    Widget-level tuning values do not belong here -- those live on a component's own config, so
+    they can differ per instance and become live-editable. This file is for facts that are the
+    same everywhere.
 */
 namespace Constants
 {
@@ -35,9 +39,42 @@ namespace Constants
     constexpr int maxWidth = width * 2;
     constexpr int maxHeight = height * 2;
 
-    constexpr float draggableTextLabelSensitivity = 0.0005f;
+    /**
+        Tab row along the top of the editor: its height, one button's width, and the gap between
+        two buttons.
+
+        headerHeight is also the Y at which every tab's panel starts, so the two cannot drift --
+        a panel positioned below a differently-sized header would overlap it or leave a gap.
+    */
+    constexpr int headerHeight = 28;
+    constexpr int tabButtonWidth = 80;
+    constexpr int tabButtonGap = 2;
+
+    /** Fraction of the editor's height given to the tab panel, with the rest going to modulators. */
+    constexpr float modulatorDividerPercentage = 0.6f;
 
     constexpr int harmonicAmount = 512;
+
+    /**
+        Polyphony ceiling: the fixed size of the engine's voice pool, allocated once in
+        prepareToPlay() and never resized.
+
+        A CPU/practical bound rather than a parameter-model one -- parameters are per-slot, not
+        per-voice, so raising this does not consume the host's parameter budget. Voice count is
+        planned to become user-selectable within 1..this, which is why the ceiling lives here
+        instead of at its single point of use.
+    */
+    constexpr int maxVoices = 32;
+
+    /**
+        The tuning system's two conversion facts, in one place because the pitch math applies both
+        and a scale system is planned that will read them from more places than it does today.
+
+        Twelve-tone equal temperament is assumed throughout: pitch is summed into semitones and
+        applied as one 2^(n/12) ratio.
+    */
+    constexpr double semitonesPerOctave = 12.0;
+    constexpr double centsPerSemitone = 100.0;
 
     /**
         Downscale-only ladder for the single, editor-wide component scale. GlobalScaleManager

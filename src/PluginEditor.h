@@ -58,9 +58,6 @@ public:
 private:
     AddictiveAudioProcessor& audioProcessor;
 
-    int headerHeight = 28;
-    float modulatorDividerPercentage = 0.6f;
-
     // Every panel resolves its own config from the ConfigFactory singleton, which outlives this
     // editor -- so there are deliberately no config members here to keep in sync with the panels.
     std::unique_ptr<PanelComponent>  mainPanel;

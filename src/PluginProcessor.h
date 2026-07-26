@@ -12,6 +12,7 @@
 
 #include "Generators/OvertoneGenerator/OvertoneEngine.h"
 #include "Core/Parameters/ParameterRegistry.h"
+#include "Core/Util/Constants.h"
 
 //==============================================================================
 /**
@@ -83,11 +84,6 @@ public:
     ParameterRegistry& getParameterRegistry();
 
 private:
-    // Polyphony ceiling, passed to the engine as its fixed pool size. Hardcoded here rather than
-    // being a shared constant or a user setting, so it is neither configurable nor visible to
-    // anything that might want to display it.
-    int maxNotes = 32;
-
     ParameterRegistry registry;
     OvertoneEngine overtoneEngine;
 

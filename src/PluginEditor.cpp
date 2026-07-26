@@ -146,16 +146,16 @@ void AddictiveAudioProcessorEditor::resized()
     juce::Rectangle bounds = getLocalBounds();
     mainPanel->setBounds(bounds);
 
-    auto tabrow = bounds.removeFromTop(28);
+    auto tabrow = bounds.removeFromTop(Constants::headerHeight);
     tabrow.reduce(0, 1);
 
-    generateTabButton->setBounds(tabrow.removeFromLeft(80));
-    tabrow.removeFromLeft(2);
-    mixTabButton->setBounds(tabrow.removeFromLeft(80));
-    tabrow.removeFromLeft(2);
-    effectTabButton->setBounds(tabrow.removeFromLeft(80));
-    tabrow.removeFromLeft(2);
-    matrixTabButton->setBounds(tabrow.removeFromLeft(80));
+    generateTabButton->setBounds(tabrow.removeFromLeft(Constants::tabButtonWidth));
+    tabrow.removeFromLeft(Constants::tabButtonGap);
+    mixTabButton->setBounds(tabrow.removeFromLeft(Constants::tabButtonWidth));
+    tabrow.removeFromLeft(Constants::tabButtonGap);
+    effectTabButton->setBounds(tabrow.removeFromLeft(Constants::tabButtonWidth));
+    tabrow.removeFromLeft(Constants::tabButtonGap);
+    matrixTabButton->setBounds(tabrow.removeFromLeft(Constants::tabButtonWidth));
 
     const auto& presetBrowserConfig = ConfigFactory::getInstance().getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent);
     auto presetBrowserArea = tabrow.removeFromRight(*presetBrowserConfig.getFixedWidth());
@@ -164,16 +164,18 @@ void AddictiveAudioProcessorEditor::resized()
 
     bounds.removeFromBottom(1);
 
-    int modulatorBoundryY = bounds.getHeight() * modulatorDividerPercentage;
+    int modulatorBoundryY = bounds.getHeight() * Constants::modulatorDividerPercentage;
 
-    generatePanel->setBounds(0, 28, bounds.getWidth(), modulatorBoundryY);
-    mixPanel->setBounds(0, 28, bounds.getWidth(), modulatorBoundryY);
-    effectPanel->setBounds(0, 28, bounds.getWidth(), modulatorBoundryY);
-    matrixPanel->setBounds(0, 28, bounds.getWidth(), modulatorBoundryY);
+    // All four tab panels occupy the same rectangle and are shown one at a time, so they share the
+    // header offset rather than each computing it.
+    generatePanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
+    mixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
+    effectPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
+    matrixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
 
     testGenerator->setBounds(5, 25, generatePanel.get()->getBounds().getWidth() - 100, generatePanel.get()->getBounds().getHeight() - 150);
 
-    modulatorPanel->setBounds(0, modulatorBoundryY + 2, bounds.getWidth(), (bounds.getHeight() * (1 - modulatorDividerPercentage)) - 2);
+    modulatorPanel->setBounds(0, modulatorBoundryY + 2, bounds.getWidth(), (bounds.getHeight() * (1 - Constants::modulatorDividerPercentage)) - 2);
 
     // JUCE has no clean "resize gesture ended" callback, so this saves on every resized() call --
     // including continuously during a live drag. Deliberate: settings.json is tiny, and correctness

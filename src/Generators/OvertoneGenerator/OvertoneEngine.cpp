@@ -53,8 +53,8 @@ double OvertoneEngine::computeTunedFrequency(int midiNote) const
     const int   cent        = roundToInt(tuningParams.cent->load());
     const float coarsePitch = tuningParams.coarsePitch->load();
 
-    const double totalSemitones = (octave * 12) + semitone + (cent / 100.0) + coarsePitch;
-    const double frequencyRatio = std::pow(2.0, totalSemitones / 12.0);
+    const double totalSemitones = (octave * Constants::semitonesPerOctave) + semitone + (cent / Constants::centsPerSemitone) + coarsePitch;
+    const double frequencyRatio = std::pow(2.0, totalSemitones / Constants::semitonesPerOctave);
 
     return baseFrequency * frequencyRatio;
 }
@@ -170,7 +170,7 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
 
 bool OvertoneEngine::tuningParametersChanged()
 {
-    const std::array<float, 5> current {
+    const std::array<float, ParameterConfigs::tuningParameterCount> current {
         tuningParams.octave->load(), tuningParams.semitone->load(), tuningParams.cent->load(),
         tuningParams.coarsePitch->load(), tuningParams.frequencyOffset->load()
     };

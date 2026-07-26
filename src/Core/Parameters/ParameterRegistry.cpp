@@ -14,12 +14,12 @@
 //==============================================================================
 
 ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor)
-    : apvts(processor, nullptr, "PARAMETERS", createParameterLayout())
+    : apvts(processor, nullptr, ParameterConfigs::parameterTreeID, createParameterLayout())
 {
 }
 
 ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor, juce::UndoManager* undoManager)
-    : apvts(processor, undoManager, "PARAMETERS", createParameterLayout())
+    : apvts(processor, undoManager, ParameterConfigs::parameterTreeID, createParameterLayout())
 {
 }
 

@@ -12,6 +12,8 @@ A header-only namespace holding every parameter's ID, range, step and default, p
 
 ## Design reasoning
 
+**Two group-level facts joined the file 2026-07-26, and both are about the parameter set rather than any one parameter.** `parameterTreeID` (`"PARAMETERS"`) was a string literal repeated in both `ParameterRegistry` constructors; it is part of the **saved state**, so a preset written under one tree name will not load under another, which makes it exactly the kind of value that should not be retyped per constructor. `tuningParameterCount` (5) was the `5` in `OvertoneEngine`'s `std::array<float, 5>` snapshot, which appeared in two places plus a five-element initializer list — adding a sixth tuning parameter needed all three changed together, with nothing to catch a miss. Both live here rather than in [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) because they are parameter-system vocabulary, not plugin-wide facts.
+
 **IDs are constructed, not enumerated.** With 512 harmonics there is no listing 1024 parameter names, so `harmonicVolumeID(i)`/`harmonicPhaseID(i)` build them (`harmonic_<i>_volume`), and `harmonicIndexFromVolumeID()`/`harmonicIndexFromPhaseID()` parse the index back out. The round trip matters because JUCE's listener callback hands back a `juce::String` ID, so [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) has to recover *which* harmonic changed — the parse functions exist for exactly that callback.
 
 **Defaults are formulas, and they encode musical intent.** `harmonicVolumeDefault(i) = 0.67f / (i + 1)` is a **sawtooth** amplitude series — this is the "standard series" the slope control blends toward and that the 0.5 snap in [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) snaps to, so the same expression is load-bearing in three places. `harmonicPhaseDefault(i)` alternates `0.5f`/`0.0f` on even/odd harmonics: the alternating-sign construction that gives the default preset a deliberately **low peak-to-RMS crest factor**. That is not incidental tidiness — it is why applying `frequencyOffset` was once reported as a volume bug, and the investigation confirmed RMS stays flat while the peak moves because the offset breaks the exact-integer ratios that phase relationship depends on.
@@ -95,6 +97,10 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 - `centID` — int, −100..100 **cents** (hundredths of a semitone), default 0. Step of 1, structural.
 - `coarsePitchID` — float, −48.0..48.0 **semitones**, step **0.01**, default 0.0. Continuous, for smooth pitch slides; see Design reasoning for why it is not redundant with `semitoneID`, and for why the step is spelled out.
 - `frequencyOffsetID` — int, −10000..10000 Hz, default 0. Step of 1, structural.
+
+**Parameter-set facts** (not any one parameter):
+- `juce::String parameterTreeID = "PARAMETERS"` — the APVTS root node's type name; part of saved state.
+- `constexpr int tuningParameterCount = 5` — size of the engine's per-block tuning snapshot.
 
 **Engine strategy switches** (not parameters):
 - `enum class PitchUpdateStrategy { SampleAccurate, Periodic }`.

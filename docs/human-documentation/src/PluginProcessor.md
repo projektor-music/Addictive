@@ -82,11 +82,14 @@ processor to state a ceiling, so the constant landed here.
 
 ## Open questions / friction with Plugin-vision
 
-- **`maxNotes = 32` is in the wrong file, and is not user-selectable.**
-  [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 (LOCKED) states the 32 ceiling **is a [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md)
-  value**, and additionally requires voice count to be **user-selectable 1–32 with a default of 8**. Today
-  32 is both the ceiling and the fixed pool size, hardcoded here. Two conformance gaps against a locked
-  chapter — see [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md).
+- **`maxNotes` was two conformance gaps against a locked chapter; one is closed.** ~~It is in the wrong
+  file~~ — **resolved 2026-07-26**: it is now `Constants::maxVoices`, renamed to match
+  [`docs/plugin-vision.md`](docs/plugin-vision.md)'s own "voices" vocabulary, and this class no longer
+  holds a field for it. **Still open:** §7 (LOCKED) requires voice count to be **user-selectable 1–32
+  with a default of 8**, and today `maxVoices` remains both the ceiling and the fixed pool size with no
+  user setting. Note the field's own comment had asserted the opposite of the locked decision — that the
+  value was hardcoded here deliberately "rather than being a shared constant or a user setting" — which is
+  why the move required rewriting the reasoning, not relocating a number.
 - **One generator, hardcoded.** The processor owns a single `OvertoneEngine` member. §3's eight-lane model
   with swappable oscillator types has no representation — adding a second generator means changing this
   class's structure, and the flat parameter IDs would collide (see
@@ -106,7 +109,7 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 - `AddictiveAudioProcessor()` / `~AddictiveAudioProcessor() override` — constructs the bus layout, then
   `registry` and `overtoneEngine` in that order.
 - `void prepareToPlay(double sampleRate, int samplesPerBlock) override` — forwards to
-  `overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, maxNotes)`.
+  `overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, Constants::maxVoices)`.
 - `void releaseResources() override` — empty.
 - `bool isBusesLayoutSupported(const BusesLayout&) const override` — accepts mono or stereo main output
   (guarded by `JucePlugin_PreferredChannelConfigurations`).
@@ -130,7 +133,6 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
   with empty implementations; presets go through this project's own system instead.
 
 **Private fields**
-- `int maxNotes = 32` — the voice-pool ceiling (see Open questions).
 - `ParameterRegistry registry` — declared **before** the engine, which depends on it.
 - `OvertoneEngine overtoneEngine`
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.

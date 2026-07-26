@@ -92,9 +92,13 @@ machinery stops at this file's boundary.
   buttons, `2`px gaps, `0.6f` divider, and the generator's `5, 25, -100, -150` offsets are literals in
   `resized()`, while everything below has moved to configs and `layoutRow()`. A Chapter 4.3 target — and the
   audit's widened scope now reaches root files.
-- **`headerHeight = 28` is declared but never read.** `resized()` writes the literal `28` in all five
-  places that need it — the `removeFromTop(28)` tab row, and the four tab panels' `setBounds(0, 28, …)` —
-  so the member is purely decorative. Scheduled for removal in Chapter 5.
+- ~~**`headerHeight = 28` is declared but never read.**~~ **Resolved 2026-07-26.** All five sites — the
+  `removeFromTop()` tab row and the four tab panels' `setBounds(0, …)` — now read
+  `Constants::headerHeight`, and the unread member is gone. The duplication was worse than "a decorative
+  member": the tab row's height and the panels' Y offset are the *same* quantity, so five independent
+  literals could have drifted into an overlap or a gap with nothing to catch it. `modulatorDividerPercentage`
+  moved to [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) in the same pass. Both are
+  there rather than on a config only because this editor resolves none — see that file's Design reasoning.
 - **This is a sketch of §4, not an implementation of it.** [`docs/plugin-vision.md`](docs/plugin-vision.md)
   §4 is LOCKED and specifies eight oscillator lanes, a Mod Matrix tab, a persistent modulator panel with two
   tiers, and an always-visible keyboard strip. Here there are four empty tab panels, one modulator panel, and
@@ -137,8 +141,7 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 
 **Other private fields**
 - `AddictiveAudioProcessor& audioProcessor`
-- `int headerHeight = 28` — **never read** (see Open questions).
-- `float modulatorDividerPercentage = 0.6f` — the generator/modulator vertical split.
+- *(`headerHeight` and `modulatorDividerPercentage` moved to [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) on 2026-07-26.)*
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
 ## Source files

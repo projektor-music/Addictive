@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/ParameterRegistry.h"
+#include "Core/Parameters/ParameterConfigs.h"
 
 #include "Core/Util/Constants.h"
 
@@ -236,7 +237,7 @@ private:
     };
     TuningParameterPointers tuningParams;
 
-    std::array<float, 5> lastSeenTuningValues { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    std::array<float, ParameterConfigs::tuningParameterCount> lastSeenTuningValues {};
     int samplesSinceLastPeriodicRetune = 0;
 
     ParameterRegistry& registry;

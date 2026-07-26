@@ -93,7 +93,7 @@ void AddictiveAudioProcessor::changeProgramName(int index, const juce::String& n
 
 void AddictiveAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, maxNotes);
+    overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, Constants::maxVoices);
 }
 
 void AddictiveAudioProcessor::releaseResources()

@@ -17,7 +17,15 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 
 **`componentScaleSteps` is a downscale-only ladder, and the header explains at length why it must stay that way.** When a fixed-axis component does not fit, it steps down to the largest rung that does, rendered through a uniform `AffineTransform::scale()`. The header's own warning is the valuable part: **this is not the place for a future user-facing global zoom.** That would need a separate list with values above 1.0 which this ladder's steps apply on top of as a *base* scale — because auto-*upscaling* under an allotted-space rule is circular (flexible siblings would shrink in order to feed fixed ones). A rare case of a constant carrying the reasoning for what it must not become.
 
-**`draggableTextLabelSensitivity` is the odd one out.** It is a single widget's tuning value sitting among project-wide constants, and it is normalized-value-per-pixel — which is why it is not one-size-fits-all across fields of different ranges (see History).
+**The file gained a stated admission criterion 2026-07-26**, because until then it had none and had accumulated a counter-example. The header now says widget-level tuning values do not belong here — those live on a component's own config, where they can differ per instance and become live-editable — and that this file is for facts that are the same everywhere. That rule is what removed `draggableTextLabelSensitivity` (see History) and what admitted the editor-chrome constants.
+
+**The editor's tab row is here rather than on a config, and that is a deliberate exception.** `headerHeight`/`tabButtonWidth`/`tabButtonGap` are layout values, which everywhere else in this codebase means "config field". They are here because [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) is not a `BaseComponent` and resolves no config, so there is nothing to put them on; centralizing them was the available fix for five duplicated `28`s, four `80`s and three `2`s. **Revisit if the editor ever gains a config** — the values would be better there.
+
+**`headerHeight` carries an invariant the constant itself enforces.** It is both the tab row's height and the Y at which all four tab panels start. Those were two separate literals before, free to drift into an overlap or a gap; one constant makes that impossible.
+
+**`maxVoices` is a CPU bound, not a parameter-budget one.** `plugin-vision.md` §7 is explicit that parameters are per-slot rather than per-voice, so raising the voice ceiling does not consume the host's parameter budget the way `harmonicAmount` does. That is why it is freely tunable while `harmonicAmount` is a locked decision.
+
+**`semitonesPerOctave`/`centsPerSemitone` exist for a system that is not built yet.** Two values used in one expression would not normally earn constants, and the pitch math would read fine with `12` in it. They are named because §8 locks a **12-TET Global Scale** as a cross-cutting system, so the assumption is going to be read from more places than the one it has today — and a named constant is where that assumption becomes findable.
 
 ## History & evolution
 
@@ -33,11 +41,13 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 
 **`draggableTextLabelSensitivity` was added with the tuning fields** (`00dbac6`, 2026-06-27), and later turned out to be at the centre of a real bug: the **octave** field's sensitivity was **25× smaller** than every other tuning field despite covering by far the narrowest range, requiring roughly 780px of drag per step. The correction is counter-intuitive and worth stating — sensitivity is normalized-value-per-pixel, so a **narrower** range needs a **larger** constant to keep per-step drag distance consistent, not a smaller one. The in-code comment describing it as "finer sensitivity" read as intentional, which is what made the bug easy to miss.
 
+**And it was deleted 2026-07-26, having become dead without anyone noticing.** The bug above is exactly what killed it: the fix was per-field sensitivity, which meant a config field (`TextLabelDraggableConfig::getSensitivity()`), which left the constant with **zero readers** while every other entry in the file had 2–24. Nothing surfaces a dead `constexpr` — it compiles, it reads as intentional, and its own doc entry above argued it was *misplaced* rather than *unused*. It was found by counting readers per constant during the Chapter 4 audit, not by reading the file. **General lesson: when a value migrates into the config system, the migration is not finished until the original is deleted** — and a centralization pass should count readers, because "is this value in the right place" and "is anything still reading it" are different questions and only the first one is obvious.
+
 ## Open questions / friction with Plugin-vision
 
-- **This file is a named target of the Chapter 4 centralization pass**, alongside [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md). The criterion for what earns a place here is a Chapter 4 question and is deliberately not guessed at.
-- **`maxNotes` should be here and isn't.** [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 states that the 32-voice ceiling **is a `Constants.h` value**; today it lives as `int maxNotes = 32` in [`PluginProcessor.h`](docs/human-documentation/src/PluginProcessor.md). That is drift against a locked decision, and §7 additionally requires voice count to be **user-selectable 1–32 with a default of 8**, where today 32 is both ceiling and fixed pool size.
-- **`draggableTextLabelSensitivity` arguably belongs in a config, not here.** Every other widget-tuning value has been migrating into the config system; this one is a single component's drag feel sitting among genuinely global constants. It is also demonstrably *not* one value that suits all fields, per the octave bug above.
+- ~~**This file is a named target of the Chapter 4 centralization pass.**~~ **Resolved 2026-07-26.** The admission criterion is now stated in the header and in Design reasoning above: facts that are the same everywhere, not widget-level tuning values.
+- ~~**`maxNotes` should be here and isn't.**~~ **Resolved 2026-07-26** — it is now `Constants::maxVoices`, renamed to match [`docs/plugin-vision.md`](docs/plugin-vision.md)'s own vocabulary. **One half of the drift remains open:** §7 requires voice count to be **user-selectable 1–32**, and today `maxVoices` is still both the ceiling *and* the fixed pool size, with no user setting. The constant is now in the right place for that to be built on; nothing else changed about the behaviour.
+- ~~**`draggableTextLabelSensitivity` arguably belongs in a config, not here.**~~ **Resolved 2026-07-26** — it had already moved to `TextLabelDraggableConfig` and the constant was dead. Deleted. See History.
 - **A user-facing global zoom is expected** and must not extend `componentScaleSteps` — see the header's own note and the Design reasoning above.
 - ~~**`componentScaleSteps`' own header comment is stale.**~~ **Resolved 2026-07-26.** It had described the
   ladder as driven by "a component's fixed axis not fitting **its allotted space**" — the per-component local
@@ -55,8 +65,12 @@ All members are `constexpr` in `namespace Constants`.
 - `int width = 1300` / `int height = 700` — the reference editor size.
 - `int minWidth = width / 2` / `int minHeight = height / 2` — lower resize bounds, derived.
 - `int maxWidth = width * 2` / `int maxHeight = height * 2` — upper resize bounds, derived.
-- `float draggableTextLabelSensitivity = 0.0005f` — normalized value per pixel of drag for [`TextLabelDraggableComponent`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md).
+- `int headerHeight = 28` — tab row height, and the Y at which every tab panel starts.
+- `int tabButtonWidth = 80` / `int tabButtonGap = 2` — one tab button, and the space between two.
+- `float modulatorDividerPercentage = 0.6f` — fraction of editor height given to the tab panel.
 - `int harmonicAmount = 512` — partials per voice; also the multiplier on the registered parameter count.
+- `int maxVoices = 32` — polyphony ceiling and the engine's fixed pool size.
+- `double semitonesPerOctave = 12.0` / `double centsPerSemitone = 100.0` — the 12-TET conversion facts.
 - `std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f }` — the downscale-only ladder; **not** the place for a future global-zoom feature.
 
 ## Source files

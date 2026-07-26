@@ -51,7 +51,7 @@ Wraps the plugin's single `AudioProcessorValueTreeState`, owns the parameter lay
 - `float getParameterValue(const juce::String&) const` — string lookup plus atomic load; for one-off reads.
 - `std::atomic<float>* getRawParameterPointer(const juce::String&) const` — the underlying atomic, so callers can resolve once and read per-sample.
 - `juce::AudioProcessorValueTreeState& getAudioProcessorValueTreeState()` — full APVTS access, for listener registration and host gestures.
-- `juce::AudioProcessorValueTreeState apvts` *(private)* — the single owned state tree, id `"PARAMETERS"`.
+- `juce::AudioProcessorValueTreeState apvts` *(private)* — the single owned state tree, id `ParameterConfigs::parameterTreeID` (`"PARAMETERS"`; was a literal in both constructors until 2026-07-26).
 - `juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()` *(private)* — registers, in this order: for each of `Constants::harmonicAmount` harmonics a volume then a phase `AudioParameterFloat` over their respective 0..1 ranges; then octave, semitone, cent (`AudioParameterInt`), coarsePitch (`AudioParameterFloat`, built from an explicit `NormalisableRange` so its `0.01` step is authored rather than inherited from the 3-argument constructor), frequencyOffset (`AudioParameterInt`). The in-code comment notes that parameter ordering reflects function-call ordering.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
