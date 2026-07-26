@@ -56,7 +56,7 @@ void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
     // Read live rather than from e.mods, so pressing or releasing Ctrl part-way through a drag takes
     // effect immediately. Sensitivity is value-per-pixel, so dividing it slows the drag down.
     const bool ctrlDown = juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
-    const float sensitivity = ctrlDown ? config.getSensitivity() / 4.0f
+    const float sensitivity = ctrlDown ? config.getSensitivity() / static_cast<float>(Constants::ctrlFineDragRatio)
                                         : config.getSensitivity();
 
     // Screen Y grows downward, so this subtraction is what makes dragging up increase the value.

@@ -36,7 +36,7 @@ Every member of `BoxSliderHorizontalConfig`, one line each, grouped by role.
 - `getOutlineWidth() const` — returns `outlineWidth`; `1.0f`. Drives both the box stroke and the value fill's inset (see Design reasoning).
 - `isModulatable() const` — returns `modulatable`; unread today, confirmed groundwork.
 - `isReverseValue() const` — returns `reverseValue`; unread today, confirmed groundwork.
-- `getDragSensitivity() const` — returns `dragSensitivity`; Ctrl uses 4× of this value (implemented in the component, not this config).
+- `getDragSensitivity() const` — returns `dragSensitivity`; Ctrl multiplies it by `Constants::ctrlFineDragRatio` (implemented in the component, not this config — the ratio is plugin-wide, so it lives in `Constants.h` rather than being a field here).
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
 

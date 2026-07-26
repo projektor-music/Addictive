@@ -56,6 +56,20 @@ namespace Constants
     constexpr int harmonicAmount = 512;
 
     /**
+        How much finer a drag becomes while Ctrl is held, across every draggable control.
+
+        A plugin-wide interaction feel rather than a per-widget style, which is why it is here and
+        not a config field: three controls read it today and they are expected to agree, so three
+        fields always holding the same number would be a live-editing knob nobody would ever move.
+
+        Whether a reader multiplies or divides by it depends on that control's own sensitivity
+        units, which are inverted between the two families -- the box sliders' dragSensitivity is
+        pixels per full range (so multiplying slows the drag), while TextLabelDraggableComponent's
+        sensitivity is value per pixel (so dividing does). Both mean "four times finer".
+    */
+    constexpr int ctrlFineDragRatio = 4;
+
+    /**
         Polyphony ceiling: the fixed size of the engine's voice pool, allocated once in
         prepareToPlay() and never resized.
 

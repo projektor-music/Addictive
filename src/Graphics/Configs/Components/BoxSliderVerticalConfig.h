@@ -35,7 +35,8 @@ public:
                                by this same amount, so stroke and fill can never disagree.
         @param modulatable     Whether the slider shows its modulation affordance.
         @param reverseValue    Whether the value bar fills from the opposite end.
-        @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
+        @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl multiplies it by
+                               Constants::ctrlFineDragRatio for fine adjustment.
         @param fixedWidth      Pixel width the slider keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight     Pixel height, same rule as fixedWidth.
     */

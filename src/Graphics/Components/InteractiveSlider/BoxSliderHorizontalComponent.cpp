@@ -12,6 +12,7 @@
 #include "BoxSliderHorizontalComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Core/Util/Constants.h"
 
 //==============================================================================
 
@@ -47,7 +48,7 @@ void BoxSliderHorizontalComponent::mouseDrag(const juce::MouseEvent& e)
     // every event: each delta is scaled by whatever sensitivity is in effect *now*, and the result
     // accumulated in proportion space, so toggling Ctrl mid-drag changes speed without a jump.
     // Sensitivity is pixels per full range, so multiplying it makes the drag slower, not faster.
-    const int sensitivity = e.mods.isCtrlDown() ? config.getDragSensitivity() * 4
+    const int sensitivity = e.mods.isCtrlDown() ? config.getDragSensitivity() * Constants::ctrlFineDragRatio
                                                 : config.getDragSensitivity();
 
     // Dragging right increases the value.
