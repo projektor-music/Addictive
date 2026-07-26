@@ -202,6 +202,7 @@ All scripts are Python 3 (`.py`) and live in [`scripts/`](scripts/). Run with `p
 | [`run_screenshot_tests.py`](scripts/run_screenshot_tests.py) | Runs `Addictive_Tests`' `screenshot` subcommand — headless idle-state UI regression against baselines in `tests/screenshots/`. Accepts `--key <name>`, `--details`, `--approve <name>`. |
 | [`run_null_tests.py`](scripts/run_null_tests.py) | Runs `Addictive_Tests`' `nulltest` subcommand — headless audio rendering regression against baselines in `tests/audio/baselines/`. Accepts a test-case JSON path, `--index <n>`, `--details`, `--approve <n>`, `--write-default-preset <path>` (fixture-authoring helper). |
 | [`check_warnings.py`](scripts/check_warnings.py) | Runs `clang-tidy` on C++ files changed since `main`, then calls `claude --print` to judge each warning and write a dated fix plan to `docs/clang tidy check/`. Accepts `--since <ref>` (default: `main`). |
+| [`check_comments.py`](scripts/check_comments.py) | Checks `src/` against `docs/conventions.md`'s "Code comments" section — coverage gaps, empty stubs, `/*` where `/**` is required, banned doc-path citations, `@param` placement and names, trailing-comment placement. Needs no build, no clang-tidy and no `claude` CLI, so it runs instantly; exits 1 on findings. Accepts `--since <ref>`, `--check <names>`, `--details`, `--list`. Put `check-comments-ignore` in a comment to silence a deliberate exception. **Mechanical half only** — see "Code comments — the judgment half" above. |
 
 ---
 

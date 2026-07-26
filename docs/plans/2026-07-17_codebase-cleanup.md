@@ -28,25 +28,30 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 > # ▶▶ START HERE — 2026-07-26. Read this block, then stop reading Status.
 >
-> # ✅ CHAPTER 2 COMPLETE. ▶ CHAPTER 3 — 2 of 5 checkboxes done; the gate is open.
+> # ✅ CHAPTER 2 COMPLETE. ▶ CHAPTER 3 — 3 of 5 checkboxes done; tooling is in place.
 > Chapter 2 finished 2026-07-26 (§2.2(a), then accuracy and readability passes the same day).
 >
-> ## ▶ NEXT: write `scripts/check_comments.py`, then drive it to zero folder by folder.
+> ## ▶ NEXT: drive `check_comments.py` to zero, folder by folder — `src/Core/` and `OvertoneEngine` first.
 >
-> **The grilling session is done (2026-07-26) — nothing in this chapter is blocked any more.** All ten
-> rulings are written up under checkbox 2, and the convention itself now lives in **`docs/conventions.md`
-> → "Code comments"** (a new top-level section) with the non-automatable half in **`CLAUDE.md` → "Code
-> comments — the judgment half"**. Read those two, not this summary, before doing the work.
+> **Run `python scripts/check_comments.py` before anything else** — it prints exactly what is left, per
+> check, per file, in about a second. **Baseline 286 findings across 97 files** (per-check table under
+> checkbox 3). Use `--check <name>` to work one class of problem at a time and `--since main` to verify
+> only what you touched. It exits 1 while anything remains.
 >
-> The three rulings most likely to surprise a future session:
+> **The convention itself is settled and lives in two places — read both before working:**
+> **`docs/conventions.md` → "Code comments"** (the full rules) and **`CLAUDE.md` → "Code comments — the
+> judgment half"** (the part no script can check). All ten rulings are summarised under checkbox 2.
+>
+> The three most likely to surprise a future session:
 > - **`@param` moves to the constructor only** — this *reverses* the old Config-only two-spot duplication
 >   rule. It had already drifted in `MenuItemConfig.h`, in the direction that defeated its own purpose.
-> - **Coverage is universal** — every class/struct in a header, private nested ones included.
+> - **Coverage is universal** — every class/struct, private nested and `.cpp`-local included.
 > - **Non-contract prose gets trimmed out of headers**, but only after verifying the mirrored doc carries
 >   it (or moving it there in the same commit). Never a bare deletion.
 >
-> **The work is measured, not estimated: 266 findings** across 8 mechanical checks, from a validated
-> prototype (table under checkbox 3). Priority order is `src/Core/` and `OvertoneEngine` first.
+> ⚠ **A clean script run is not evidence the comments are good.** It cannot judge whether a block states
+> the actual contract, whether a comment is contract or implementation, or whether prose is history that
+> belongs in the mirrored doc. Those are the judgment half, and they are the point of the exercise.
 >
 > **Checkbox 1 (standalone comments) is done** — but note it was reported clean once *before* it actually
 > was: the first grep matched `docs/plans` and `the plan` yet missed `resizes plan §4.2`, `plan Chapter
@@ -3211,26 +3216,45 @@ covering at minimum:
      it's implementation; a 2-line one is wrong when it's contract.
   10. **Enforcement splits.** New `scripts/check_comments.py` for the mechanical half; the judgment half
       lives in `CLAUDE.md`, explicitly noting that a clean script run is *not* evidence.
-- [ ] **Write `scripts/check_comments.py`** (new deliverable from the grilling — no build, no clang-tidy,
+- [x] **Write `scripts/check_comments.py`** (new deliverable from the grilling — no build, no clang-tidy,
   no `claude` CLI, so it runs instantly; whole tree by default plus `--since <ref>`; exit 1 on findings).
-  A validated prototype already exists and produced the baseline below; promote it rather than starting
-  over. Eight checks, all hand-verified for false positives on 2026-07-26:
+  **Done 2026-07-26.** Also supports `--check <names>`, `--details`, `--list`, and a
+  `check-comments-ignore` marker to silence a deliberate exception. **Measured baseline — this is the
+  size of the remaining work:**
 
   | check | baseline | note |
   |---|---|---|
   | `banned-citation` | **0** | clean; would have caught the 11 the narrow grep missed |
   | `param-name-mismatch` | **0** | no drift today; catches future param renames |
-  | `empty-stub` | 24 | |
-  | `no-block-class` | 25 | all genuine, hand-checked |
-  | `missing-asterisk` | 31 | prose block is `/*` where it must be `/**` |
   | `param-on-class` | 14 | the 14 Configs, per ruling 5 |
-  | `trailing-outside-enum` | 56 | per ruling 8 |
-  | `no-block-method` | 116 | add `getInstance` to the exemption list (×4 false-ish) |
-  | **total** | **266** | the measured size of the work below |
+  | `no-block-class` | 17 | 9 in headers, 8 in `.cpp` |
+  | `empty-stub` | 24 | |
+  | `missing-asterisk` | 39 | prose exists but as `/*` or `//`, so no tooling sees it |
+  | `trailing-outside-enum` | 71 | per ruling 8 |
+  | `no-block-method` | 121 | |
+  | **total** | **286** | 97 files |
 
-  One prototype bug worth not re-introducing: the enum-depth tracker must not reset on the same line that
-  opens the enum (`enum Type // comment` sets pending state before its `{` is seen) — that bug alone
-  inflated `trailing-outside-enum` from 56 to 172.
+  **Ruling 3 was extended while writing this**: its "58 declarations" count came from a headers-only
+  grep, so `.cpp`-local classes (the unit-test classes, `FixedSizeHarness`, `CapturingUnitTestRunner`)
+  had never actually been considered. Confirmed in scope — same rule everywhere; `conventions.md` updated.
+
+  **Five parsing traps found and fixed during the build — do not re-introduce them.** Each was caught by
+  hand-checking findings against the source, not by the script agreeing with itself:
+  1. **Enum-depth reset fired on the line that opens the enum** (`enum Type // comment` sets pending
+     state before its `{` is seen) — inflated `trailing-outside-enum` from 56 to 172.
+  2. **A `;`-terminated line inside a *method body* read as a declaration.** `expect(...)`,
+     `beginTest(...)` etc. produced **209** false `no-block-method` hits. The fix is requiring brace
+     depth to equal the enclosing class body's depth, not merely "inside a class".
+  3. **Non-greedy `/\*\*(.*?)\*/` backtracks across `*/`**, pairing one block's `@param` list with a
+     later declaration's signature — `StateColorConfig.h` read as a mismatch when its two agree. Needs a
+     tempered `((?:(?!\*/).)*?)`.
+  4. **The mandated `//====` separator read as documentation**, so an undocumented class preceded only by
+     it reported as `missing-asterisk` instead of `no-block-class`. Skip separator lines when scanning up.
+  5. **`std::function<void()> onBack;` parsed as a method named `void`** — its first `(` belongs to the
+     template argument. The name must be the identifier before the first paren at angle-bracket depth 0.
+
+  `method_name()` has a 15-case check documented in the commit; re-run it after any change to that
+  function, since every one of these bugs was invisible in the summary counts.
 - [ ] Drive the checks to zero **per top-level folder**, committing per folder. Order — `src/Core/` and
   `src/Generators/OvertoneGenerator/` (`OvertoneEngine` especially) first, per the developer's named
   priority; then `src/Graphics/`, then `src/Tests/` and the root plugin files. Each folder's pass covers,

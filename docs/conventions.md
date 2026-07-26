@@ -349,7 +349,7 @@ Worked example — both of these are correct as written:
 
 ### Coverage
 
-- **Every class and struct declared in a header gets a `/** */` block** — all of them, including private nested ones. Block length scales with how non-obvious the contract is; a one-line block is a legitimate block. The rule is deliberately uniform rather than "only where it's non-obvious", because that judgment is what produced the 23 empty stubs. `OvertoneEngine::ActiveNote` is the case that settles it: a private nested struct with no external caller at all, and the least self-evident code in the project.
+- **Every class and struct gets a `/** */` block** — all of them, including private nested ones, and including classes defined in a `.cpp` (the unit-test classes, `FixedSizeHarness`, `CapturingUnitTestRunner`). Block length scales with how non-obvious the contract is; a one-line block is a legitimate block. The rule is deliberately uniform rather than "only where it's non-obvious", because that judgment is what produced the 23 empty stubs. `OvertoneEngine::ActiveNote` is the case that settles it: a private nested struct with no external caller at all, and the least self-evident code in the project. *(Extended past headers 2026-07-26, when writing `check_comments.py` exposed that the original ruling's count came from a headers-only grep and had never considered `.cpp`-local classes.)*
 - **Every method gets one, except two mechanically-checkable categories:**
   1. one-line inline accessors that just `return field;` (122 of them, nearly all Config getters);
   2. bare JUCE overrides adding no contract of their own (`paint`, `resized`, `mouseDown`…) — JUCE documents those upstream.

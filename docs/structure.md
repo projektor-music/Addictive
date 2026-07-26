@@ -60,6 +60,7 @@ Addictive/
 │   ├── build_release_vst3.py            # Builds Addictive_VST3 (Release) and reports the output path
 │   ├── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
 │   ├── check_warnings.py                # Runs clang-tidy on C++ files changed since main, then has claude --print judge each warning into a dated fix plan under docs/clang tidy check/
+│   ├── check_comments.py                # Checks src/ against conventions.md's "Code comments" section (coverage, empty stubs, /* vs /**, banned citations, @param placement, trailing comments); no build needed, exits 1 on findings
 │   ├── build_debug_tests.py             # Shared helper: builds Addictive_Tests (Debug) and locates its exe; imported by run_screenshot_tests.py/run_null_tests.py
 │   ├── run_screenshot_tests.py          # Builds Addictive_Tests (Debug) and runs its screenshot subcommand
 │   └── run_null_tests.py                # Builds Addictive_Tests (Debug) and runs its nulltest subcommand
