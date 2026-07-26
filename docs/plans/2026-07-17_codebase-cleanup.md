@@ -93,11 +93,14 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >    size — reachable via `--details` after editing an entry's dimensions.
 >
 > **Gaps rather than bugs:** four configs lack a text-height field (4 hardcoded font sizes, Chapter 4
-> territory); `PanelComponentTests` hardcodes a private constant; `coarsePitch`'s unit is unrecorded and
-> needs a one-line answer from you.
+> territory); `PanelComponentTests` hardcodes a private constant.
 >
-> **One thing *was* fixed:** `AddictiveAudioProcessorEditor::initialize()`, declared but never defined or
-> called, was deleted rather than given an invented contract.
+> **Two things *were* fixed:** `AddictiveAudioProcessorEditor::initialize()`, declared but never defined or
+> called, was deleted rather than given an invented contract; and `coarsePitch`'s unit was answered by the
+> developer 2026-07-26 and recorded — **semitones**, the same unit and range as `semitone`, float "for the
+> ability of smooth pitch slides". The pair is therefore not redundant: the difference is continuity, not
+> scale. **Chapter 3 is now waiting on nothing.** (One question remains open overall, but it belongs to
+> Chapter 2 — see the bottom of this block.)
 >
 > ### What the script cannot see — three blind spots found the hard way
 > These are why "the script says 0" was never sufficient, and they matter for any future pass:
@@ -125,9 +128,12 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > on its own line does **not** apply to the following line, so moving them mechanically would have
 > silently disabled six clang-tidy suppressions with nothing to surface it.
 >
-> **One item still needs the developer's answer** — `PluginEntry.md`'s split rationale; see Known
-> issues. `PluginEntry.cpp` is now documented for what it *does*, with the split rationale
-> deliberately left unwritten rather than guessed.
+> ### ❓ The one question still open — and it is Chapter 2's, not Chapter 3's
+> **`PluginEntry.md`'s split rationale**: why the plugin entry point is its own file rather than living in
+> `PluginProcessor.cpp`. See Known issues. `PluginEntry.cpp` is now documented for what it *does* —
+> ownership transfer to the caller, called once per instance on whatever thread the host uses — with the
+> split rationale **deliberately left unwritten rather than guessed**, since a fabricated "why" is worse
+> than a visible gap.
 >
 > ### ⚠ The three things most likely to go wrong
 > - **Do not satisfy the script mechanically.** A clean run is *not* evidence the comments are good — it
@@ -4194,14 +4200,17 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
     states the precondition and names the flag as the case it does not cover.
   - **Derived by reading the reduction logic, not by running audio.**
 
-- **❓ `coarsePitch`'s unit is unrecorded (found in the 2026-07-26 `src/Core/` comment pass).** Every other
-  tuning parameter's unit is self-evident from its name (`octave`, `semitone`, `cent`, `frequencyOffset` in
-  Hz). `coarsePitch` is a float over −48.0..48.0 — the same span as `semitone`, which suggests semitones,
-  but nothing states it: not `ParameterConfigs.h`, not `ParameterConfigs.md`, not `TuningComponent`'s docs.
-  **Deliberately left uncommented rather than guessed**, per the "never invent a contract" rule. A one-line
-  answer from the developer closes it, and the `/** */` block on `coarsePitchID` is the place it goes.
-  (Related, and probably the same conversation: the *reason* a float coarse pitch exists next to an integer
-  `semitone` of identical range is also unrecorded.)
+- ~~**❓ `coarsePitch`'s unit is unrecorded.**~~ **ANSWERED by the developer 2026-07-26 and recorded.**
+  It is **semitones**, the same unit *and* the same range as `semitone`, and float "for the ability of smooth
+  pitch slides". So the pair is not redundant: the difference is continuity, not scale — stepped
+  transposition and continuous pitch movement are separate musical acts, given separate controls rather than
+  one control with a configurable step size. Written into `coarsePitchID`'s block and into
+  `ParameterConfigs.md`'s Design reasoning, along with the consequence that follows: a parameter that only
+  lands on integers never needs a mid-note retune to sound smooth, so `coarsePitch` is what the live-retuning
+  path and the `pitchUpdateStrategy` switch exist to keep up with — which makes `SampleAccurate`'s
+  host-block granularity limit a real constraint rather than a theoretical one. The units of all four pitch
+  parameters are now stated, plus the fact that they sum into one semitone offset rather than composing in
+  stages.
 
 - **Stale `§`-references after the 2026-07-18 `plugin-vision.md` reorder (deferred, do after the reasoning-grill).** The vision doc was reordered/renumbered (new §-order: Interface→§4; Global Scale→§8, Manual→§9, Section Separability→§17; planning chapters clustered at §20–§23; a new §2 Roadmap and a top Index added). This left genuine plugin-vision `§X` refs stale in the **auto-maintained** docs — `glossary.md` (~15, e.g. §6.3→§4.3, §12→§16, §8→§12, §7→§11, §2→§3, §20→§8, §15→§19, §6.5/§6.6→§4.5/§4.6), `conventions.md` (§14→§10, §6.3→§4.3, §2→§3, §17, §7→§11, §15→§19, §10→§14, §12→§16), `lessons.md` (§9→§13), and `docs/human-documentation/**` (§7→§11, §9→§13, §10→§14, §2→§3). **Critical:** these docs also carry `§4.x` refs to the *resizes plan* and `§2` to `future-architecture-snapshot.md` — a blind sweep corrupts those, so reconcile per-line, plugin-vision refs only. The old→new top-level map: `{1:1,2:3,3:5,4:6,5:7,6:4,7:11,8:12,9:13,10:14,11:15,12:16,13:18,14:10,15:19,16:20,17:23,18:21,19:22,20:8,21:9,22:17}` (sub-numbers unchanged). Overviews (`docs/overviews/**`) also drifted but are left for the developer to handle manually per the lifecycle rules.
 

@@ -90,21 +90,41 @@ namespace ParameterConfigs
         return (index % 2 == 0) ? 0.5f : 0.0f;
     }
 
+    // The four pitch parameters below are summed into a single semitone offset and applied as one
+    // 2^(n/12) ratio, so they compose rather than being applied in stages. Each is an independent
+    // control over the same quantity, which is why all four can sit at their own defaults of 0 and
+    // together mean "no transposition".
+
+    /** Octaves. */
     inline juce::String octaveID = "octave";
     inline int octaveMin = -4;
     inline int octaveMax = 4;
     inline int octaveDefault = 0;
 
+    /** Semitones, in integer steps. */
     inline juce::String semitoneID = "semitone";
     inline int semitoneMin = -48;
     inline int semitoneMax = 48;
     inline int semitoneDefault = 0;
 
+    /** Cents -- hundredths of a semitone. */
     inline juce::String centID = "cent";
     inline int centMin = -100;
     inline int centMax = 100;
     inline int centDefault = 0;
 
+    /**
+        Semitones, continuous.
+
+        The same unit and the same range as semitoneID, and deliberately not redundant with it: this
+        one is a float so pitch can slide *smoothly* rather than jumping a step at a time. Stepped
+        transposition and continuous pitch movement are different musical acts, so they get separate
+        controls instead of one control with a step size.
+
+        Being continuous is also what makes this the parameter the live-retuning path has to keep up
+        with -- a value that only ever lands on integers never needs a mid-note retune to sound
+        smooth, and this one does.
+    */
     inline juce::String coarsePitchID = "coarsePitch";
     inline float coarsePitchMin = -48.0f;
     inline float coarsePitchMax = 48.0f;

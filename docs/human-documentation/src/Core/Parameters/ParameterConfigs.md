@@ -18,6 +18,12 @@ A header-only namespace holding every parameter's ID, range, and default, plus t
 
 **Ranges are stated as separate min/max/default triples rather than range objects**, so the same numbers can be read by both the registry (to build parameters) and any UI that needs to display or clamp them, without either owning the other's representation.
 
+**The four pitch parameters are four independent controls over one quantity, not a hierarchy.** `computeTunedFrequency()` sums them into a single semitone offset and applies one `2^(n/12)` ratio, so nothing is applied in stages and all four sitting at 0 is what "no transposition" means. Units: `octave` in octaves, `semitone` in integer semitones, `cent` in hundredths of a semitone, `coarsePitch` in semitones as a float.
+
+**`coarsePitch` and `semitone` share a unit and a range on purpose — the difference is continuity, not scale** (confirmed by the developer 2026-07-26). `coarsePitch` is a float "for the ability of smooth pitch slides"; `semitone` steps. Stepped transposition and continuous pitch movement are different musical acts, so they get separate controls rather than one control with a configurable step size — which would have forced every user of it to pick a side.
+
+That also explains why the live-retuning machinery exists at all. A parameter that only ever lands on integers does not need a mid-note retune to sound right; a sliding one does. So `coarsePitch` is the parameter [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md)'s `retuneHarmonics()` and the `pitchUpdateStrategy` switch below have to keep up with, and the reason `SampleAccurate`'s host-block granularity limit is a real constraint rather than a theoretical one.
+
 **The three trailing fields are not parameters at all — they are engine strategy switches**, and they are mutable (`inline`, non-`const`) rather than `constexpr`: `pitchUpdateStrategy`, `pitchRetunePeriodSamples`, and `frequencyOffsetAliasingEnabled`. They live here because they are *about* parameters (how parameter changes propagate to sound), but they are compile-time-authored developer switches, not user-facing values.
 
 - **`pitchUpdateStrategy`** selects `SampleAccurate` (dirty-check every sample) or `Periodic` (check every `pitchRetunePeriodSamples`). Both exist because the trade-off is real and unsettled: sample-accurate response versus per-sample cost.
@@ -72,10 +78,10 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 - `float harmonicPhaseDefault(int)` — `0.5f` on even indices, `0.0f` on odd; the low-crest-factor alternating construction.
 
 **Tuning parameters** (one line per parameter; each contributes an ID plus min/max/default):
-- `octaveID` — int, −4..4, default 0.
-- `semitoneID` — int, −48..48, default 0.
-- `centID` — int, −100..100, default 0.
-- `coarsePitchID` — float, −48.0..48.0, default 0.0.
+- `octaveID` — int, −4..4 **octaves**, default 0.
+- `semitoneID` — int, −48..48 **semitones**, default 0.
+- `centID` — int, −100..100 **cents** (hundredths of a semitone), default 0.
+- `coarsePitchID` — float, −48.0..48.0 **semitones**, default 0.0. Continuous, for smooth pitch slides; see Design reasoning for why it is not redundant with `semitoneID`.
 - `frequencyOffsetID` — int, −10000..10000 Hz, default 0.
 
 **Engine strategy switches** (not parameters):
