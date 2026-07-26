@@ -27,14 +27,6 @@
     value — it resolves (via ConfigFactory::getStateColorConfig) to a StateColorConfig carrying
     this role's base colour. This is a single-state role (TextLabelStaticComponent only ever
     reads .getBase()); hover/select on its StateColorConfig entry stay std::nullopt.
-
-    @param textKey       Key for the drawn text colour.
-    @param font          Which FontManager font the text uses.
-    @param textHeight    Font height in pixels.
-    @param isItalic      When true, the font is italicised.
-    @param justification How the text is aligned within the component's bounds.
-    @param fixedWidth    Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
-    @param fixedHeight   Pixel height, same rule as fixedWidth.
 */
 class TextLabelStaticConfig
 {

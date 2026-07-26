@@ -17,16 +17,13 @@ ConfigFactory::ConfigFactory()
     using namespace ConfigKeys;
     using enum StateColorConfig::State;
 
-    /*
-        Config key & naming conventions (full version in ConfigKeys.h):
-        enums/maps in alphabetical order (mirroring Graphics/Components); a config shares its
-        component's name with "Config" for "Component"; keys are grouped per element, general
-        first then underscore-specific. Parents hold child KEYS, so construction is flat and
-        order-independent. A StateColorType key names one colour role for one owner; it may be
-        shared across owners only when they are permanently co-located by design, named as
-        <GroupingOwner><ComponentFamily>_<Role> (e.g. HeaderButton_Background), with exactly
-        one underscore before the role no matter how the prefix itself was built.
-    */
+    // Every emplacement below stays in the same alphabetical order as the key enums it uses.
+    // Ordering is the only thing that keeps fourteen parallel families navigable here.
+    //
+    // Colour roles come first because every other family's colour fields are keys into them.
+    // Otherwise the order between families does not matter: a parent config holds its children's
+    // KEYS rather than their configs, so construction is flat and nothing here depends on
+    // anything else here already existing.
 
     stateColorConfigs.emplace(ControlBoxSliderHorizontal_Background,
         StateColorConfig(ColorManager::Background_2));

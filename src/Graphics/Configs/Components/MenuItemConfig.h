@@ -29,18 +29,6 @@
     co-located, so one edit restyles both. Holds only shared style; the row's label text and its
     index are per-instance and stay constructor arguments, so one MenuItemConfig can style every
     row of every dropdown built from the same key.
-
-    @param backgroundKey Key for the fill colour's base/hover/select states.
-    @param outlineKey    Key for the bottom divider line colour's base/hover/select states.
-    @param textKey       Key for the label text colour's base/hover/select states.
-    @param font          Font used for the label text.
-    @param textHeight    Font height in pixels.
-    @param textOffset    Left x-offset of the label text in pixels.
-    @param outlineWidth  Bottom divider line thickness in pixels.
-    @param rowHeight     Fixed pixel height of one row; drives the list container's total height.
-    @param fixedWidth    Pixel width the row keeps on that axis, or std::nullopt if that axis flexes.
-    @param fixedHeight   Pixel height, same rule as fixedWidth. Independent of rowHeight above (which
-                          drives layout math the list container reads; this is layoutRow()'s own contract).
 */
 class MenuItemConfig
 {
@@ -55,7 +43,9 @@ public:
         @param outlineWidth  Bottom divider line thickness in pixels.
         @param rowHeight     Fixed pixel height of one row; drives the list container's total height.
         @param fixedWidth    Pixel width the row keeps on that axis, or std::nullopt if that axis flexes.
-        @param fixedHeight   Pixel height, same rule as fixedWidth.
+        @param fixedHeight   Pixel height, same rule as fixedWidth. Independent of rowHeight above
+                              (which drives layout math the list container reads; this is
+                              layoutRow()'s own contract).
     */
     MenuItemConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                    ConfigKeys::StateColorType textKey, FontManager::Type font,

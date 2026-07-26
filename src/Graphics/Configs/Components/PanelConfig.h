@@ -34,18 +34,6 @@
     now requires a ConfigFactory lookup, which PanelConfig can't do without a circular include
     against ConfigFactory.h, so the check lives at the point where the component already resolves
     the colour to paint it.
-
-    @param headerKey          Optional header key. std::nullopt for a headerless panel; otherwise the panel builds a header from it.
-    @param backgroundKey      Key for the panel's background fill colour.
-    @param outlineMainKey     Key for the panel's border colour (border is skipped when this resolves to ColorManager::Transparent).
-    @param outlineAccentKey   Key for the accent colour used by the panel's palette and child-widget accents.
-    @param selectedKey        Key for the selected-state colour passed down to child widgets.
-    @param backgroundHoverKey Key for the hover background colour passed down to child widgets.
-    @param fixedWidth         Pixel width the panel keeps on that axis — an absolute constant authored
-                               against the 1300x700 default (100%) reference, never derived from the
-                               window's actual size at runtime. std::nullopt (the default) means
-                               that axis flexes.
-    @param fixedHeight        Pixel height, same rule as fixedWidth.
 */
 class PanelConfig
 {

@@ -29,14 +29,6 @@
     read. Both fixed sizes are absolute pixel constants authored against the 1300x700 default
     (100%) reference, never derived from the window's actual size at runtime; std::nullopt on
     either means that axis flexes instead.
-
-    @param buttonIconKey   Key for the shared back/forward/menu icon button style.
-    @param menuDropdownKey Key for the preset-name dropdown shown between the buttons.
-    @param fixedWidth      Fixed pixel width the browser occupies within its host, or std::nullopt if that axis flexes.
-    @param fixedHeight     Fixed pixel height the browser keeps, or std::nullopt if that axis flexes
-                            (hosts may still inset it further via verticalOffset).
-    @param verticalOffset  Inset applied symmetrically to the top and bottom of the browser's
-                            area within its host, so it doesn't fill the host's full height.
 */
 class PresetBrowserConfig
 {

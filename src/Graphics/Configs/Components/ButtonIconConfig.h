@@ -28,15 +28,6 @@
     StateColorType keys rather than raw ColorManager::Type values — each resolves (via
     ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that role's
     base/hover/select colours.
-
-    @param backgroundKey   Key for the fill colour's base/hover/select states.
-    @param outlineKey      Key for the outline colour's base/hover/select states.
-    @param iconKey         Key for the icon glyph colour's base/hover/select states.
-    @param font            Icon font the glyph is drawn with (FontManager::Icon).
-    @param outlineWidth    Outline stroke width in pixels.
-    @param outlineRounding Corner radius of the rounded outline in pixels.
-    @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.
-    @param fixedHeight     Pixel height, same rule as fixedWidth.
 */
 class ButtonIconConfig
 {

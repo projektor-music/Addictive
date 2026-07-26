@@ -37,14 +37,18 @@
     usable ColorManager::Type — never a missing/sentinel value. Callers never need their own
     fallback or presence-checking logic on top of these getters; the fallback-to-base resolution
     happens entirely inside this class (see resolve()).
-
-    @param base   Color for the resting/default state. Always present.
-    @param states Map of any other states this role defines a color for. States left out of the
-                  map resolve to base. Empty by default (single-state role).
 */
 class StateColorConfig
 {
 public:
+    /**
+        The interaction moments a role can define a distinct colour for. The resting state is
+        deliberately absent: it is `base`, which is mandatory rather than optional.
+
+        Adding a fourth state is an additive change confined to this file -- add the enumerator,
+        then add its one-line get<State>() getter. Roles that never define it keep resolving it
+        to base, so no existing constructor call has to change.
+    */
     enum class State
     {
         Hover,
@@ -81,6 +85,7 @@ public:
     }
 
 private:
+    /** The single fallback point: a state absent from the map resolves to base, never to another state. */
     [[nodiscard]] ColorManager::Type resolve(State state) const
     {
         const auto it = states.find(state);

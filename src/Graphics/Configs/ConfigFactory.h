@@ -31,8 +31,27 @@
 
 //==============================================================================
 
-// Key enums and the naming/ordering conventions live in ConfigKeys.h. Maps, getters and
-// setters below stay in the same alphabetical order as those enums.
+/**
+    The single owner of every component's style config, keyed by the enums in ConfigKeys.h.
+
+    One map, one getter and one setter per config type, all held in the same alphabetical order
+    as the key enums themselves. That ordering is the only thing keeping fourteen parallel
+    families navigable, so keep it when adding a fifteenth.
+
+    Contract shared by every getter below -- stated once here rather than repeated thirty times:
+
+    - A key with no entry **throws** std::out_of_range. There is no default config and no
+      fallback; an unpopulated key is a programming error, not a runtime condition to handle.
+    - The returned reference stays valid for the factory's lifetime, which is the program's.
+      But the *value* behind it does not: the matching setter assigns in place, so a caller
+      holding a reference sees the new style rather than keeping the old one. That is what makes
+      live style editing possible, and it means a reference must never be treated as a snapshot.
+    - Configs are populated once, in the private constructor. Nothing is lazily built, so the
+      first getter call is no more expensive than the last.
+
+    Ownership: singleton held in a function-local static. Not synchronized -- the setters mutate
+    maps the getters read, so this is message-thread territory.
+*/
 class ConfigFactory
 {
 public:
@@ -41,37 +60,72 @@ public:
     ConfigFactory(const ConfigFactory&) = delete;
     ConfigFactory& operator=(const ConfigFactory&) = delete;
 
+    /** The BoxSliderHorizontalConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const BoxSliderHorizontalConfig& getBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key);
+    /** The BoxSliderVerticalConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const BoxSliderVerticalConfig&   getBoxSliderVerticalConfig(ConfigKeys::BoxSliderVerticalType key);
+    /** The ButtonIconConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ButtonIconConfig&          getButtonIconConfig(ConfigKeys::ButtonIconType key);
+    /** The ButtonTextConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ButtonTextConfig&          getButtonTextConfig(ConfigKeys::ButtonTextType key);
+    /** The HeaderConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HeaderConfig&              getHeaderConfig(ConfigKeys::HeaderType key);
+    /** The MenuDropdownConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const MenuDropdownConfig&        getMenuDropdownConfig(ConfigKeys::MenuDropdownType key);
+    /** The MenuItemConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const MenuItemConfig&            getMenuItemConfig(ConfigKeys::MenuItemType key);
+    /** The PanelConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const PanelConfig&               getPanelConfig(ConfigKeys::PanelType key);
+    /** The TextLabelDraggableConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const TextLabelDraggableConfig&  getTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key);
+    /** The TextLabelStaticConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const TextLabelStaticConfig&     getTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key);
+    /** The ViewportHorizontalConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ViewportHorizontalConfig&  getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key);
+    /** The PresetBrowserConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const PresetBrowserConfig&       getPresetBrowserConfig(ConfigKeys::PresetType key);
+    /** The TuningConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const TuningConfig&              getTuningConfig(ConfigKeys::TuningType key);
+    /** The StateColorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const StateColorConfig&          getStateColorConfig(ConfigKeys::StateColorType key);
 
+    /** Registers or replaces `key`'s BoxSliderHorizontalConfig. Existing references to it see the new value. */
     void setBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key, const BoxSliderHorizontalConfig& config);
+    /** Registers or replaces `key`'s BoxSliderVerticalConfig. Existing references to it see the new value. */
     void setBoxSliderVerticalConfig(ConfigKeys::BoxSliderVerticalType key, const BoxSliderVerticalConfig& config);
+    /** Registers or replaces `key`'s ButtonIconConfig. Existing references to it see the new value. */
     void setButtonIconConfig(ConfigKeys::ButtonIconType key, const ButtonIconConfig& config);
+    /** Registers or replaces `key`'s ButtonTextConfig. Existing references to it see the new value. */
     void setButtonTextConfig(ConfigKeys::ButtonTextType key, const ButtonTextConfig& config);
+    /** Registers or replaces `key`'s HeaderConfig. Existing references to it see the new value. */
     void setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config);
+    /** Registers or replaces `key`'s MenuDropdownConfig. Existing references to it see the new value. */
     void setMenuDropdownConfig(ConfigKeys::MenuDropdownType key, const MenuDropdownConfig& config);
+    /** Registers or replaces `key`'s MenuItemConfig. Existing references to it see the new value. */
     void setMenuItemConfig(ConfigKeys::MenuItemType key, const MenuItemConfig& config);
+    /** Registers or replaces `key`'s PanelConfig. Existing references to it see the new value. */
     void setPanelConfig(ConfigKeys::PanelType key, const PanelConfig& config);
+    /** Registers or replaces `key`'s TextLabelDraggableConfig. Existing references to it see the new value. */
     void setTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key, const TextLabelDraggableConfig& config);
+    /** Registers or replaces `key`'s TextLabelStaticConfig. Existing references to it see the new value. */
     void setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key, const TextLabelStaticConfig& config);
+    /** Registers or replaces `key`'s ViewportHorizontalConfig. Existing references to it see the new value. */
     void setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config);
+    /** Registers or replaces `key`'s PresetBrowserConfig. Existing references to it see the new value. */
     void setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config);
+    /** Registers or replaces `key`'s TuningConfig. Existing references to it see the new value. */
     void setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config);
+    /** Registers or replaces `key`'s StateColorConfig. Existing references to it see the new value. */
     void setStateColorConfig(ConfigKeys::StateColorType key, const StateColorConfig& config);
 
 private:
+    /**
+        Populates every map with the project's authored styles.
+
+        This is where all style data actually lives -- the configs are constructed here, in one
+        pass, rather than being loaded or built lazily. StateColorConfigs are emplaced first,
+        because every other family's colour fields are keys into them.
+    */
     ConfigFactory();
 
     std::map<ConfigKeys::BoxSliderHorizontalType, BoxSliderHorizontalConfig> boxSliderHorizontalConfigs;

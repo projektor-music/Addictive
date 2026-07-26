@@ -19,9 +19,6 @@
 
     The viewport has no colour styling of its own; this config currently carries only the
     per-axis fixed size.
-
-    @param fixedWidth  Pixel width the viewport keeps on that axis, or std::nullopt if that axis flexes.
-    @param fixedHeight Pixel height, same rule as fixedWidth.
 */
 class ViewportHorizontalConfig
 {

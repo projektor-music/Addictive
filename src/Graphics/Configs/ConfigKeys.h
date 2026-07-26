@@ -12,7 +12,7 @@
 
 //==============================================================================
 
-/*
+/**
     Config key & naming conventions — keep new types, maps and keys consistent with these:
 
     1. Enums (and their maps) are declared in alphabetical order, mirroring the alphabetical

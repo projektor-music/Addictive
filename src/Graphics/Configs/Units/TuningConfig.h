@@ -28,16 +28,6 @@
     to a StateColorConfig carrying this role's base colour. This is a single-state role
     (TuningComponent only ever reads .getBase()); hover/select on its StateColorConfig entry
     stay std::nullopt.
-
-    @param wholeFieldKey       Key for the integer-valued tuning fields.
-    @param wholeFieldOctaveKey Key for the octave field (a finer sensitivity).
-    @param decimalFieldKey     Key for the fractional (coarse pitch) field.
-    @param descriptorKey       Key for the static descriptor labels naming each field.
-    @param outlineKey          Key for the colour of the box the TuningComponent draws around itself.
-    @param fixedWidth          Pixel width the unit keeps on that axis — an absolute constant authored
-                               against the 1300x700 default (100%) reference, never derived from the
-                               window's actual size at runtime. std::nullopt means that axis flexes.
-    @param fixedHeight         Pixel height, same rule as fixedWidth.
 */
 class TuningConfig
 {

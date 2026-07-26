@@ -24,15 +24,6 @@
     resolves (via ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that role's
     base colour. These are single-state roles (BoxSliderHorizontalComponent only ever reads
     .getBase()); hover/select on their StateColorConfig entries stay std::nullopt.
-
-    @param backgroundKey   Key for the box's fill colour behind the value bar.
-    @param outlineKey      Key for the box's outline colour.
-    @param valueDisplayKey Key for the value bar's fill colour.
-    @param modulatable     Whether the slider shows its modulation affordance.
-    @param reverseValue    Whether the value bar fills from the opposite end.
-    @param dragSensitivity Pixels of drag for the full range (lower = more sensitive); Ctrl uses 4x of this for fine adjustment.
-    @param fixedWidth      Pixel width the slider keeps on that axis, or std::nullopt if that axis flexes.
-    @param fixedHeight     Pixel height, same rule as fixedWidth.
 */
 class BoxSliderHorizontalConfig
 {

@@ -32,19 +32,6 @@
     StateColorType keys shared with MenuItemConfig via the PresetBrowserMenu_* keys (the
     dropdown and its rows are permanently co-located, so one edit restyles both); listBackground/
     listOutline have no MenuItemConfig equivalent, so they keep their own StateColorType keys.
-
-    @param itemKey           Key for the shared style of every MenuItemComponent row.
-    @param backgroundKey     Key for the trigger fill colour's base/hover/select states.
-    @param outlineKey        Key for the trigger/list border colour's base/hover/select states.
-    @param textKey           Key for the selected-text colour's base/hover/select states.
-    @param font              Font used for the selected text.
-    @param outlineWidth      Trigger/list border stroke width in pixels.
-    @param outlineRounding   Corner radius of the trigger's rounded outline in pixels (the list panel is square).
-    @param textOffset        Left x-offset of the selected text in pixels.
-    @param listBackgroundKey Key for the fill colour behind the opened row list panel.
-    @param listOutlineKey    Key for the border colour around the opened row list panel.
-    @param fixedWidth        Pixel width the trigger keeps on that axis, or std::nullopt if that axis flexes.
-    @param fixedHeight       Pixel height, same rule as fixedWidth.
 */
 class MenuDropdownConfig
 {

@@ -43,20 +43,6 @@
     class's own layoutRow()-facing per-axis fixed size, currently unconsumed by any header call
     site — every config carries the per-axis fields for uniformity, whether or not its component
     is laid out through layoutRow() yet).
-
-    @param closeButtonKey    Optional key for the close button; without it, no close button is shown.
-    @param minimizeButtonKey Optional key for the minimize button; without it, no minimize button is shown.
-    @param presetBrowserKey  Optional key for a preset browser shown in the header; without it, none is shown.
-    @param name              Title text drawn in the header.
-    @param textKey           Key for the title text colour.
-    @param outlineMainKey    Key for the header's line colour (top/bottom edges, button-area barrier).
-    @param outlineAccentKey  Key for the decorative bar gradient and edge highlight colour.
-    @param isItalic          When true, the title text is rendered italic.
-    @param textHeight        Height of the title text in pixels.
-    @param textOffset        Left x-offset of the title text in pixels.
-    @param height            Fixed total height of the header component itself, in pixels.
-    @param fixedWidth        Pixel width the header keeps on that axis, or std::nullopt if that axis flexes.
-    @param fixedHeight       Pixel height, same rule as fixedWidth.
 */
 class HeaderConfig
 {

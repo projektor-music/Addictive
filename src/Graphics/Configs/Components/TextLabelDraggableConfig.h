@@ -28,15 +28,6 @@
     ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that role's base colour.
     These are single-state roles (TextLabelDraggableComponent only ever reads .getBase());
     hover/select on their StateColorConfig entries stay std::nullopt.
-
-    @param backgroundKey    Key for the field's background fill colour.
-    @param outlineKey       Key for the field's outline colour.
-    @param valueDisplayKey  Key for the displayed value text colour.
-    @param font             Font used for the displayed value text.
-    @param decimalPlaces    Number of decimal places shown for the value.
-    @param sensitivity      Value change per pixel of vertical drag.
-    @param fixedWidth       Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
-    @param fixedHeight      Pixel height, same rule as fixedWidth.
 */
 class TextLabelDraggableConfig
 {
