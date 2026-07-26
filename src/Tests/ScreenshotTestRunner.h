@@ -16,15 +16,15 @@
 
 //==============================================================================
 
-// Headless UI screenshot regression harness (docs/plans/2026-07-04_testing-system.md §6).
-// Renders every ConfigKeys::XxxType component key off-screen via createComponentSnapshot(),
-// diffs the render against a stored baseline PNG under tests/screenshots/, and reports a
-// pass/fail/new verdict per key.
+// Headless UI screenshot regression harness. Renders every ConfigKeys::XxxType component key
+// off-screen via createComponentSnapshot(), diffs the render against a stored baseline PNG under
+// tests/screenshots/, and reports a pass/fail/new verdict per key.
 //
-// Idle state only for now: hover/select rendering was deliberately deferred until the console/
-// command system (§12) exists to drive component state directly through real config changes --
-// components intentionally have no test-only setters for hovering/pressed, since config and
-// component implementation stay separated (see Known Issues in the plan).
+// Idle state only for now. Capturing hover/select states would mean giving components test-only
+// setters for hovering/pressed, which is deliberately refused: config and component
+// implementation stay separated, and a test-only mutation path would be the one hole in that.
+// Those states are therefore deferred until the planned console/command system can drive them
+// the honest way -- through real config changes, exactly as a user would.
 class ScreenshotTestRunner
 {
 public:

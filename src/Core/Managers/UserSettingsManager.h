@@ -15,10 +15,10 @@
 //==============================================================================
 /*
     Single owning manager for user-scoped preferences (matching ColorManager/FontManager/
-    ConfigFactory's existing singleton pattern) -- as of the 2026-07-10 Manager/Importer merge,
-    it also owns loading and saving its own file format directly (see docs/conventions.md's "A
-    Manager owns, vends, and loads/saves its own file format" entry), via the shared
-    Core/FileHandling/JsonFileLoader helper for the generic parse boilerplate.
+    ConfigFactory's existing singleton pattern) -- as of the 2026-07-10 Manager/Importer merge, it
+    also owns loading and saving its own file format directly, rather than delegating that to a
+    separate Importer class. A Manager owns, vends, and persists its own format; the shared
+    Core/FileHandling/JsonFileLoader helper covers only the generic parse boilerplate.
 
     User-scoped preferences, as opposed to preset content -- e.g. oversamplingFactor is personal
     to the user, not something a preset should carry (a sound can be deliberately authored around

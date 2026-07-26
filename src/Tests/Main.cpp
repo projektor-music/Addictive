@@ -9,7 +9,7 @@
 namespace
 {
     // JUCE's default logMessage() writes to the Logger; capturing it into a buffer instead gives
-    // the agent-integration wrapper scripts (docs/plans/2026-07-04_testing-system.md §9) clean,
+    // the scripts/ wrapper scripts (which exist so an agent can run these suites) clean,
     // structured text (test name, pass/fail, failure message) instead of console-only output.
     class CapturingUnitTestRunner : public juce::UnitTestRunner
     {

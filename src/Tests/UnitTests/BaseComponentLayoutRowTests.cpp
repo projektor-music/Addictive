@@ -9,8 +9,9 @@
 //==============================================================================
 namespace
 {
-    // Per-axis fixed size directly settable, mirroring the config-driven std::optional<int>
-    // contract every real component now forwards from its own config (resizes plan §4.2).
+    // Per-axis fixed size directly settable, mirroring the std::optional<int> contract every real
+    // component forwards from its own config -- lets these tests cover all four fixed/flex axis
+    // combinations without dragging ConfigFactory into a layout test.
     class TestRowComponent  : public BaseComponent
     {
     public:

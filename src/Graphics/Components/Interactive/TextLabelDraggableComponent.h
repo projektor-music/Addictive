@@ -32,8 +32,7 @@
     onClick -- fired unconditionally by the base's final mouseUp -- as the "gesture ended" hook.
     As a side effect, the base's own pressed tracking is already true for the whole
     mouseDown-to-mouseUp span (i.e. exactly the drag duration), so resolveColor() reflects
-    "actively dragged" as Select with no extra bookkeeping here. See docs/plans/
-    2026-07-05_component-manager-pattern-consolidation.md Chapter 4 for the full reasoning.
+    "actively dragged" as Select with no extra bookkeeping here.
 */
 
 class TextLabelDraggableComponent  : public BaseInteractiveComponent

@@ -292,7 +292,8 @@ ConfigFactory::ConfigFactory()
 
     // The first fixed-size panel: width fixed at TuningComponent's own 200 (its 50/50 top half),
     // height flexes so the panel stretches to fill its row's cross axis instead of being centered
-    // or starved (settled 2026-07-10, resizes plan §4.2 -- the behavior change B exists for).
+    // or starved (settled 2026-07-10 -- the first entry the per-axis rework exists for; before it,
+    // a fixed-both-axes panel stayed frozen at its authored height and centered on the cross axis).
     panelConfigs.emplace(TuningPanel,
         PanelConfig(std::nullopt,
                     TuningPanel_Background, TuningPanel_OutlineMain, TuningPanel_OutlineAccent,

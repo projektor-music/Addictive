@@ -28,25 +28,32 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 > # ▶▶ START HERE — 2026-07-26. Read this block, then stop reading Status.
 >
-> # ✅ CHAPTER 2 IS COMPLETE — every checkbox ticked, verified 2026-07-26.
-> §2.2(a) finished 2026-07-26, followed by two documentation passes the same day (accuracy, then
-> readability). Six parent checkboxes whose sub-steps were all done had never been ticked; that was
-> reconciled at the same time, so the chapter's checkbox state now matches reality.
+> # ✅ CHAPTER 2 COMPLETE. ▶ CHAPTER 3 STARTED — 1 of 6 checkboxes done.
+> Chapter 2 finished 2026-07-26 (§2.2(a), then accuracy and readability passes the same day; six
+> parent checkboxes whose sub-steps were all done were reconciled at the same time).
 >
-> ## ▶ NEXT: Chapter 3 — code comment conventions & documentation pass
+> ## ▶ NEXT: Chapter 3, checkbox 2 — **the grilling session**. Everything else is blocked on it.
 >
-> **Chapter 3 is gated on a grilling session first** ("which classes need a doc comment and what goes in
-> it" is a codebase-wide convention decision, not a per-file guess), which is why the chapter splits its
-> mechanical cleanup from the grilling-gated decision. Scope reminders carried in from elsewhere:
+> **Checkbox 1 (the standalone-comment rewrite) is done** — 21 files, grep now returns 0 hits, screenshots
+> all pass. Its three scope decisions are written up under the checkbox itself; the one worth carrying
+> forward is that **code comments now cite no documentation path at all** (dropped, not redirected — a
+> finished plan moves to `docs_old/`, which `CLAUDE.md` forbids acting on, so those citations were already
+> decaying). Recorded in `docs/conventions.md` → "Code style".
 >
-> - **Widen the Doxygen-staleness checkbox to cover single-line `//` comments too** — see "Owed to other
->   chapters" below. Grep-able; needs no grilling.
-> - **Three known stale-comment sites, all describing the local scale mechanism deleted at `62b413a`:**
->   `GlobalScaleManager.h` (×4), `PluginEditor.cpp` (×1), and — found 2026-07-26 —
->   `Constants.h`'s `componentScaleSteps` comment. Also `GlobalScaleManager.h`/`PluginEditor.cpp` still
->   name `effectiveScaleStep()`/`selectScaleStep()`, which no longer exist.
+> **The remaining four checkboxes are gated on a grilling session** ("which classes need a doc comment and
+> what goes in it" is a codebase-wide convention decision, not a per-file guess). Scope reminders:
+>
 > - **The grilling must explicitly cover `src/Core/` and `OvertoneEngine`**, not just Graphics/Config
 >   classes — the developer widened it for that reason.
+> - **Widen the Doxygen-staleness checkbox to cover single-line `//` comments too** — see "Owed to other
+>   chapters" below. Grep-able; needs no grilling.
+> - **Two of the three known stale-comment sites are still owed** (the third, `Constants.h`'s
+>   `componentScaleSteps`, was absorbed into checkbox 1 because that comment was being rewritten anyway):
+>   `GlobalScaleManager.h` (×4 — its citation clause was rewritten, but its body still explains the
+>   local/global "whichever is smaller wins" composition that no longer exists) and `PluginEditor.cpp`
+>   (×1 — the `resized()` ordering requirement is still real, only the named function is gone, so this one
+>   needs rewording rather than deleting). Both name `effectiveScaleStep()`/`selectScaleStep()`, deleted at
+>   `62b413a`. A grep for those two names finds every occurrence.
 >
 > **One item still needs your answer before it can be written up** — `PluginEntry.md`'s split rationale;
 > see Known issues. It does not block Chapter 3.
@@ -3147,9 +3154,30 @@ covering at minimum:
 - Record the settled outcome in `docs/conventions.md` once decided — that's the artifact the rest of this
   chapter (and every future new file) works against, not a one-off decision re-litigated per session.
 
-- [ ] Re-run the plan/doc-reference grep (`docs/plans|docs/overviews|docs/human-documentation|
+- [x] Re-run the plan/doc-reference grep (`docs/plans|docs/overviews|docs/human-documentation|
   docs/plugin-vision|TODO\.txt` across `src/`) to catch anything added since this plan was written, then
   rewrite each hit so the comment is self-contained. (No grilling needed for this part — purely mechanical.)
+  **Done 2026-07-26.** The narrow grep still returned exactly the 7 predicted files (no drift), but three
+  developer decisions taken before starting widened the pass to **21 files**:
+  - **Citations are dropped entirely, not redirected.** The considered alternative was pointing them at the
+    mirrored `docs/human-documentation/` doc instead of the plan; rejected so comments can never rot into
+    dead links at all. The deciding argument against keeping `docs/plans/…` paths: a finished plan is
+    eventually moved to `docs_old/`, which `CLAUDE.md` forbids acting on — so those citations were already
+    decaying into pointers at a forbidden file. Bare dates (`settled 2026-07-10`) are kept; they're facts.
+  - **Scope widened past the plan's grep** to `conventions.md`/`lessons.md` references and to bare `§`
+    section numbers / "see Known Issues" / "the plan". Rationale: the defect is *the citation being the sole
+    carrier of meaning*, which is independent of how stable the cited file is. The bare-`§` and
+    "see Known Issues" hits were the worst in the codebase — they don't even name the document.
+  - **`Constants.h`'s `componentScaleSteps` staleness fixed early** (one of the three known stale sites)
+    rather than deferred to the staleness checkbox, since that exact comment was being rewritten anyway.
+    It now describes `GlobalScaleManager`'s actual snap-down behavior instead of the per-component
+    starvation stepping deleted at `62b413a`. **The other two stale sites are untouched and still owed**
+    (`GlobalScaleManager.h`'s 4 refs — only its citation clause was rewritten here, its body still describes
+    the removed local/global composition — and `PluginEditor.cpp`'s `effectiveScaleStep()` attribution).
+  - Settled outcome recorded in `docs/conventions.md` ("Code style") as two new rules — comments-are-
+    standalone, and *deleting a function means grepping for comments that name it* — plus a `lessons.md`
+    entry. Verified: grep returns **0 hits**; `run_screenshot_tests.py` builds clean and all **26 baselines
+    pass at 0.00%**.
 - [ ] **Grilling session**: settle both halves of the convention above (Doxygen block coverage/content
   per class kind, including `Core/` and `OvertoneEngine` explicitly; single-line `//` comment placement
   and when one is warranted at all) and record the outcome in `docs/conventions.md`.

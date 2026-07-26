@@ -24,9 +24,9 @@
     Headerless, fixed-size PanelComponent wrapping TuningComponent (top half) plus a reserved
     slot for the future scale/key-lock component (bottom half). Exists so the 50/50 split stays
     an internal, hand-written concern while the panel participates in OvertoneComponent's
-    layoutRow() call as one opaque, non-resizable row member -- without this wrapper,
-    layoutRow()'s default cross-axis centering would silently change the split. See
-    docs/plans/2026-07-06_resizes-implementation.md Chapter 2.
+    layoutRow() call as one opaque, non-resizable row member -- without this wrapper, the two
+    halves would become siblings in OvertoneComponent's own row and its layout rules, not this
+    class's hand-written split, would decide their proportions.
 
     getFixedWidth()/getFixedHeight() are NOT overridden here (unlike an earlier version of this
     class) -- PanelComponent's own default (forwarding config.getFixedWidth()/getFixedHeight()

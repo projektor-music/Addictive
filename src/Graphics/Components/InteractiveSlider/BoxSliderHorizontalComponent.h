@@ -32,8 +32,9 @@ public:
 
     // Duplicated derivation, not forwarded: BoxSliderHorizontalConfig no longer carries its own
     // isResizable() (the two per-axis optionals are the single source of truth), and this class
-    // stands outside the BaseComponent hierarchy so it can't share BaseComponent's own derived
-    // isResizable() -- see docs/conventions.md's "Component family / base-class structure".
+    // stands outside the BaseComponent hierarchy (it derives juce::Slider, which can't be
+    // multiple-inherited alongside a Component-rooted base) so it can't share BaseComponent's own
+    // derived isResizable(). Keep this expression identical to BaseComponent's.
     [[nodiscard]] bool isResizable() const override
     { return !config.getFixedWidth().has_value() && !config.getFixedHeight().has_value(); }
 

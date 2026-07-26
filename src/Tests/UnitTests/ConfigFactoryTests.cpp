@@ -10,7 +10,7 @@
     the original back — ConfigFactory is a process-wide singleton, so leaving a flipped value
     behind would leak into whatever runs next (other tests, or real usage in this process).
 
-    Since the per-axis resizes rework (resizes plan §4.2), the flipped field for every config
+    Since the per-axis fixed-size rework (2026-07-10), the flipped field for every config
     except StateColorConfig is fixedWidth: toggled between std::nullopt and a sentinel value not
     used by any real config entry, so the round trip is meaningful regardless of whether the
     entry under test starts out flexible or already fixed on that axis.

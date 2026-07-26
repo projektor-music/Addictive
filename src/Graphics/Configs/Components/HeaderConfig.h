@@ -41,7 +41,8 @@
     its left inset, not the component's own size) — a header with room to spare above/below its
     text is a valid, common case. It is also independent of fixedWidth/fixedHeight below (this
     class's own layoutRow()-facing per-axis fixed size, currently unconsumed by any header call
-    site — see docs/conventions.md's "resizes flag" entry).
+    site — every config carries the per-axis fields for uniformity, whether or not its component
+    is laid out through layoutRow() yet).
 
     @param closeButtonKey    Optional key for the close button; without it, no close button is shown.
     @param minimizeButtonKey Optional key for the minimize button; without it, no minimize button is shown.

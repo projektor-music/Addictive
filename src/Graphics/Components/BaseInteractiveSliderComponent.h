@@ -21,8 +21,8 @@
     getValue/setValue, setDoubleClickReturnValue) rather than plain juce::Component. C++ cannot
     cleanly multiple-inherit both a Component-rooted base and juce::Slider -- JUCE does not
     declare Component as a virtual base in Slider, so combining them would produce two ambiguous
-    Component subobjects (see docs/lessons.md's 2026-07-05 entry, verified directly against the
-    pinned lib/JUCE source). This class therefore duplicates a few lines of hover/press tracking
+    Component subobjects (verified directly against the pinned lib/JUCE source, 2026-07-05; the
+    same diamond applies to juce::Viewport). This class therefore duplicates a few lines of hover/press tracking
     rather than inheriting BaseInteractiveComponent's, but shares the real color-resolution logic
     with it via StateColorConfig::getColor() -- a value-object method, not tied to either
     branch's inheritance.

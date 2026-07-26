@@ -14,15 +14,16 @@
 
 //==============================================================================
 
-// Headless audio rendering regression harness (docs/plans/2026-07-04_testing-system.md §5).
-// Loads a JSON test-case file, renders each case through a real, freshly-constructed
-// AddictiveAudioProcessor (never touches PluginEditor/GUI), and diffs the render against a
-// baseline WAV under tests/audio/baselines/.
+// Headless audio rendering regression harness. Loads a JSON test-case file, renders each case
+// through a real, freshly-constructed AddictiveAudioProcessor (never touches PluginEditor/GUI),
+// and diffs the render against a baseline WAV under tests/audio/baselines/.
 //
-// --all matrix mode (every preset x every settings file) is deliberately not built yet -- its
-// note/duration/sampleRate defaults and baseline-naming scheme were never pinned down in the
-// plan; explicit test-case files are the real first deliverable (plugin-vision.md §21's "batch
-// runner against at least two test cases for the OvertoneGenerator"). See Known Issues.
+// --all matrix mode (every preset x every settings file) is deliberately not built yet: its
+// note/duration/sampleRate defaults and baseline-naming scheme were never pinned down, and
+// guessing them would bake arbitrary values into every baseline it generated. Explicit,
+// hand-authored test-case files are the real first deliverable -- a batch runner covering at
+// least two OvertoneGenerator cases -- and the matrix mode only becomes worth building once
+// enough of those exist to show what the defaults should be.
 class NullTestRunner
 {
 public:
@@ -58,7 +59,7 @@ public:
     // Fixture-authoring helper, not part of the pass/fail CLI surface: constructs a fresh
     // AddictiveAudioProcessor (all parameters at their defaults) and saves its state as a
     // plain-text XML preset. Bootstraps a starting-point preset a developer can then hand-edit,
-    // the same way any other test fixture under tests/presets/ is authored (§2).
+    // the same way any other test fixture under tests/presets/ is authored.
     static bool writeDefaultPreset(const juce::File& destination);
 
 private:

@@ -31,10 +31,11 @@
     overriding these.
 
     BaseInteractiveSliderComponent is this family's sibling for components that need real
-    juce::Slider API instead -- see docs/conventions.md's "Component family / base-class
-    structure" for why these can't share one inheritance branch, and docs/lessons.md's 2026-07-05
-    entry for the underlying C++ constraint. Both share the real color-resolution logic via
-    StateColorConfig::getColor() rather than a common base class.
+    juce::Slider API instead. The two cannot share one inheritance branch: JUCE does not declare
+    Component as a virtual base in Slider, so a class inheriting both this branch and juce::Slider
+    would carry two ambiguous Component subobjects. They therefore duplicate a little hover/press
+    bookkeeping, but share the real color-resolution logic via StateColorConfig::getColor() -- a
+    value-object method, so the split costs nothing that actually matters.
 */
 
 class BaseInteractiveComponent  : public BaseComponent

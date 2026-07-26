@@ -45,8 +45,8 @@ namespace
     // renderEntry() force-setSize()s every entry regardless of isResizable(), so registering a
     // fixed-size component directly would just stretch it; wrapped in this harness, the child
     // keeps its own getFixedWidth()/getFixedHeight() and a mis-sizing bug shows up as a visual
-    // diff. An indirect proof -- see the resizes plan's Known Issues for the runner growing
-    // isResizable()-aware rendering as a future testing-infrastructure step.
+    // diff. This is an indirect proof: the direct fix would be teaching renderEntry() to honor
+    // isResizable() itself, which is a testing-infrastructure change deferred for now.
     class FixedSizeHarness : public BaseComponent
     {
     public:
@@ -66,7 +66,8 @@ namespace
 
     // Any single channel differing by more than this (out of 255) counts the pixel as
     // differing -- tolerates anti-aliasing/font-hinting noise at edges. Placeholder threshold,
-    // same "needs calibration against real baselines" caveat as the null-test system (§5).
+    // never calibrated against real baselines -- same caveat as NullTestRunner's own RMS
+    // threshold; both were picked before either harness had caught a genuine regression.
     constexpr int perChannelTolerance = 6;
     constexpr double failThresholdPercent = 0.1;
 }
@@ -201,7 +202,7 @@ void ScreenshotTestRunner::registerEntries()
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry); } });
 
-    // Global downscale step (resizes plan §4.3, simplified 2026-07-12). Rendered via
+    // Automated coverage for the editor-wide downscale step. Rendered via
     // FixedSizeHarness (a real layoutRow() pass) inside a 140x100 canvas, with
     // GlobalScaleManager forced to exactly 0.7 (910/1300 width ratio) before construction --
     // layoutRow() applies that single global step uniformly to every fixed-axis child, so
@@ -218,12 +219,13 @@ void ScreenshotTestRunner::registerEntries()
             return std::make_unique<FixedSizeHarness>(std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry));
         } });
 
-    // Rendered inside a 400x240 canvas via FixedSizeHarness (see above). Per-axis resizes
-    // (resizes plan §4.2): the panel's width stays fixed at 200 -- left-aligned on the row's main
-    // axis -- while its height now flexes and stretches to fill the full 240 cross-axis extent,
-    // rather than staying frozen at 120 and centering. TuningComponent anchors to its own fixed
-    // 60px height at the panel's top; the remaining (now much taller) reserved scale/key-lock slot
-    // stays empty below it. This entry is the automated coverage for the resizes plan's actual fix.
+    // Rendered inside a 400x240 canvas via FixedSizeHarness (see above). Automated coverage for
+    // the per-axis fixed-size rework: the panel's width stays fixed at 200 -- left-aligned on the
+    // row's main axis -- while its height now flexes and stretches to fill the full 240 cross-axis
+    // extent, rather than staying frozen at 120 and centering as it did when a component could
+    // only be fixed on both axes or neither. TuningComponent anchors to its own fixed 60px height
+    // at the panel's top; the remaining (now much taller) reserved scale/key-lock slot stays empty
+    // below it.
     entries.push_back({ "TuningPanelComponent", "TuningPanelComponent", 400, 240,
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry)); } });

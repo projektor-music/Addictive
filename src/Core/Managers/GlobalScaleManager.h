@@ -14,8 +14,8 @@
 /*
     Singleton owning the plugin-wide downscale step applied to every fixed-axis component,
     derived from how far the editor's *overall* current size has shrunk relative to its
-    1300x700 reference (Constants::width/height) -- see docs/conventions.md's "global downscale
-    step" entry (resizes plan follow-up, 2026-07-12).
+    1300x700 reference (Constants::width/height), snapped down to a rung of the authored
+    Constants::componentScaleSteps ladder (settled 2026-07-12).
 
     updateFromEditorSize() is called once per AddictiveAudioProcessorEditor::resized(), before
     any child layout happens -- every fixed component's own step computation

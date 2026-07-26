@@ -19,8 +19,9 @@
 
 namespace
 {
-    // Placeholder threshold -- needs calibration against real baselines once this harness has
-    // real regressions to compare against, same caveat the plan (§5) leaves open.
+    // Placeholder threshold, never calibrated: picked before this harness had any real
+    // regressions to measure against, so it is a guess at what "audibly identical" costs in RMS.
+    // Revisit once a genuine regression has been caught (or missed) by it.
     constexpr double failThresholdRms = 0.0001;
 }
 
@@ -135,8 +136,9 @@ bool NullTestRunner::writeWav(const juce::AudioBuffer<float>& buffer, double sam
 
     juce::WavAudioFormat wavFormat;
     // 32-bit float, not 16-bit int: OvertoneEngine's raw summed-harmonic output regularly
-    // exceeds +/-1.0 (confirmed while calibrating this harness's first baselines -- peaks around
-    // 1.23 for the default preset, see Known Issues). A 16-bit int WAV would silently hard-clip
+    // exceeds +/-1.0 (confirmed while capturing this harness's first baselines -- peaks around
+    // 1.23 for the default preset, which is itself a known open question about the engine's
+    // output gain, not something this harness should paper over). A 16-bit int WAV would silently hard-clip
     // the baseline to +/-1.0, permanently losing the true magnitude and making every future
     // comparison against a fresh (unclipped) render mismatch by a small but fully deterministic
     // amount. Float storage keeps the baseline lossless regardless of how hot the engine runs.
