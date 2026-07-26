@@ -100,10 +100,10 @@ namespace ConfigKeys
         MainPanel,                      // The root container panel that hosts everything
         ModulationPanel,                // The bottom modulation panel
         OscillatorPanel,                // The panel for the overtone component
-        OutputSectionPanel,             // Dummy placeholder for the future oscillator output section -- fixed-width, outline-only (resizes plan test)
+        OutputSectionPanel,             // Dummy placeholder for the future oscillator output section -- fixed-width, outline-only
         TabPanel,                       // The GENERATE/MIX/EFFECT/ASSIGN tab panels
         TuningPanel,                    // The headerless fixed-size panel wrapping TuningComponent + the future scale/key-lock slot
-        WaveformDisplayPanel,           // Dummy placeholder for the future waveform viewer -- fully resizable, outline-only (resizes plan test)
+        WaveformDisplayPanel,           // Dummy placeholder for the future waveform viewer -- fully resizable, outline-only
     };
 
     //Shared

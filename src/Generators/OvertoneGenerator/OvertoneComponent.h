@@ -49,10 +49,12 @@ private:
     std::unique_ptr<TuningPanelComponent> tuningPanel;
 
     // Dummy placeholders exercising layoutRow() with a mix of fixed/flex row members beyond the
-    // tuning/harmonic-editor pair -- outline-only, no real content yet (resizes plan test,
-    // 2026-07-12). Stand in for the waveform viewer (resizable) and output section (fixed-width)
-    // this row's own fraction-math predecessor had reserved space for before the resizes plan
-    // (see the removed OvertoneLayout::waveformWidthFraction field).
+    // tuning/harmonic-editor pair -- outline-only, no real content yet (added 2026-07-12). They
+    // stand in for the waveform viewer (resizable) and output section (fixed-width) that this
+    // row's own fraction-math predecessor had reserved space for, back when widths came from a
+    // OvertoneLayout::waveformWidthFraction field rather than from per-axis fixed sizes. Keeping
+    // them real (rather than commenting the row down to two members) is what stops the four-member
+    // fixed/flex mix from silently regressing until the real widgets are built.
     std::unique_ptr<PanelComponent> waveformDisplayPanel;
     std::unique_ptr<PanelComponent> outputSectionPanel;
 

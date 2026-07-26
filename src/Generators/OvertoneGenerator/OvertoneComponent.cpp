@@ -48,11 +48,10 @@ void OvertoneComponent::resized()
 
     // The tuning panel keeps a fixed width (200px) but flexes on height, stretching to fill the
     // row's cross axis; HarmonicEditor and waveformDisplayPanel flex on both axes, splitting
-    // whatever's left evenly (layoutRow()'s default -- no per-child weighting exists yet, see
-    // the future-architecture-snapshot overview); outputSectionPanel keeps a fixed width (150px)
-    // like the tuning panel. waveformDisplayPanel/outputSectionPanel are dummy outline-only
-    // placeholders standing in for real widgets (resizes plan test, 2026-07-12) -- see
-    // OvertoneComponent.h's own comment on those members.
+    // whatever's left evenly (layoutRow()'s default -- no per-child weighting exists yet);
+    // outputSectionPanel keeps a fixed width (150px) like the tuning panel.
+    // waveformDisplayPanel/outputSectionPanel are dummy outline-only placeholders standing in for
+    // real widgets -- see OvertoneComponent.h's own comment on those members.
     layoutRow({ tuningPanel.get(), harmonicEditor.get(), waveformDisplayPanel.get(), outputSectionPanel.get() }, top);
 
     // Base layout (header bounds + child-visibility pass) must run AFTER our children

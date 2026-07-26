@@ -5,8 +5,8 @@
 
 //==============================================================================
 /*
-    Regression coverage for the one-way-hide bug fixed in resizes-implementation
-    plan Chapter 4.1: a child the panel itself hid (because a transient starvation
+    Regression coverage for the one-way-hide bug (fixed 2026-07-10): a child the
+    panel itself hid (because a transient starvation
     put it above getContentTop()) must be re-shown once its bounds become valid
     again on a later routine (non-forced) resize -- as opposed to a child hidden by
     external logic (e.g. an inactive tab), which must stay hidden through a routine

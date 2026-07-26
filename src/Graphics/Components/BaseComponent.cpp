@@ -86,8 +86,8 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
 
     // Apply each child's chosen step. performLayout() just set every child's bounds to its
     // footprint -- the on-screen rectangle it should occupy (deliberately requested smaller than
-    // the child's authored fixed size(s) above, for any step < 1.0). setTransform()'s doc-verified
-    // semantics (this chapter's own checkbox) scale a component's logical bounds *and position*
+    // the child's authored fixed size(s) above, for any step < 1.0). setTransform()'s semantics
+    // (verified against JUCE's own documentation) scale a component's logical bounds *and position*
     // together, relative to its parent's origin -- so to land back on the same footprint, the
     // logical bounds handed to setBounds() must be the footprint divided by `step` on all four
     // components. Fixed axes then resolve to their authored constant (footprint / step ==

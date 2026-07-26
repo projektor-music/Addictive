@@ -118,7 +118,7 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(OscillatorPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
 
-    // Dummy placeholder for the future oscillator output section (resizes plan test, 2026-07-12):
+    // Dummy placeholder for the future oscillator output section (added 2026-07-12):
     // Background is Transparent so only the outline reveals the panel's bounds -- a deliberately
     // throwaway "where does this row member actually sit" visual, not a real widget's palette.
     stateColorConfigs.emplace(OutputSectionPanel_Background,
@@ -195,7 +195,7 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(TuningTextLabelStatic_Text,
         StateColorConfig(ColorManager::Text_main));
 
-    // Dummy placeholder for the future waveform viewer (resizes plan test, 2026-07-12): same
+    // Dummy placeholder for the future waveform viewer (added 2026-07-12): same
     // outline-only treatment as OutputSectionPanel above, distinguished by outline colour so
     // the two dummy panels read apart from each other while resizing.
     stateColorConfigs.emplace(WaveformDisplayPanel_Background,
@@ -279,7 +279,7 @@ ConfigFactory::ConfigFactory()
                     OscillatorPanel_Selected, OscillatorPanel_BackgroundHover));
 
     // Dummy placeholder, fixed-width: doesn't resize on the row's main axis, matching the real
-    // output section's eventual behavior (resizes plan test, 2026-07-12 -- see OvertoneComponent).
+    // output section's eventual behavior (added 2026-07-12 -- see OvertoneComponent).
     panelConfigs.emplace(OutputSectionPanel,
         PanelConfig(std::nullopt,
                     OutputSectionPanel_Background, OutputSectionPanel_OutlineMain, OutputSectionPanel_OutlineAccent,
@@ -300,7 +300,7 @@ ConfigFactory::ConfigFactory()
                     TuningPanel_Selected, TuningPanel_BackgroundHover, 200, std::nullopt));
 
     // Dummy placeholder, fully resizable: both axes flex, matching the real waveform viewer's
-    // eventual behavior (resizes plan test, 2026-07-12 -- see OvertoneComponent).
+    // eventual behavior (added 2026-07-12 -- see OvertoneComponent).
     panelConfigs.emplace(WaveformDisplayPanel,
         PanelConfig(std::nullopt,
                     WaveformDisplayPanel_Background, WaveformDisplayPanel_OutlineMain, WaveformDisplayPanel_OutlineAccent,
