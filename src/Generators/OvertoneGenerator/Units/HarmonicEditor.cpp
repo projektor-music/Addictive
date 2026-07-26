@@ -12,13 +12,15 @@
 #include "HarmonicEditor.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h"
 
 //==============================================================================
 
-HarmonicEditor::HarmonicEditor(ParameterRegistry& registry)
-    : registry(registry)
+HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key, ParameterRegistry& registry)
+    : config(ConfigFactory::getInstance().getHarmonicEditorConfig(key)), registry(registry),
+      harmonicSliderWidth(config.getZoomDefault())
 {
     harmonic_border_panel  = std::make_unique<PanelComponent>(ConfigKeys::HarmonicBorderPanel);
     harmonic_viewport      = std::make_unique<ViewportHorizontalComponent>(ConfigKeys::HarmonicViewportHorizontal);
@@ -105,7 +107,8 @@ void HarmonicEditor::parameterChanged(const juce::String& paramID, float newValu
             // round-trip back from the parameter.
             const bool snapToHalf = ! juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
             float sloped = juce::jlimit(0.0f, 1.0f,
-                HarmonicEditor::calculateSlopedSliderValue(newValue, i, static_cast<float>(slopeSlider->getValue()), snapToHalf));
+                HarmonicEditor::calculateSlopedSliderValue(newValue, i, static_cast<float>(slopeSlider->getValue()),
+                                                           config.getSnapAmount(), snapToHalf));
             harmonic_volumes[i]->setValue(sloped, juce::dontSendNotification);
         });
     }
@@ -143,7 +146,8 @@ void HarmonicEditor::createControls()
                 const bool snapToHalf = ! juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
 
                 const auto raw = static_cast<float>(harmonic_volumes[i]->getValue());
-                const float deSloped = HarmonicEditor::calculateInverseSlopedSliderValue(raw, i, static_cast<float>(slopeSlider->getValue()), snapToHalf);
+                const float deSloped = HarmonicEditor::calculateInverseSlopedSliderValue(raw, i, static_cast<float>(slopeSlider->getValue()),
+                                                                                          config.getSnapAmount(), snapToHalf);
 
                 if (auto* param = registry.getAudioProcessorValueTreeState()
                     .getParameter(ParameterConfigs::harmonicVolumeID(i)))
@@ -152,7 +156,10 @@ void HarmonicEditor::createControls()
                     param->setValueNotifyingHost(deSloped);
                     param->endChangeGesture();
                 }
-                if (snapToHalf && raw > (0.5f - snapAmount) && raw < (0.5f + snapAmount) && slopeSlider->getValue() == 1.0)
+                // 0.5f is the snap target rather than a configured value: at slope 1.0 the display
+                // is relative to the standard series, so the midpoint is "no deviation from it".
+                const float snap = config.getSnapAmount();
+                if (snapToHalf && raw > (0.5f - snap) && raw < (0.5f + snap) && slopeSlider->getValue() == 1.0)
                     harmonic_volumes[i]->setValue(0.5f, juce::dontSendNotification);
             };
 
@@ -203,9 +210,11 @@ void HarmonicEditor::createControls()
     addAndMakeVisible(zoomLabel.get());
 
     zoomSlider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);
-    zoomSlider->setRange(layout.minZoom, layout.maxZoom, 1.0);
-    zoomSlider->setValue(layout.defaultSliderWidth);
-    zoomSlider->setDoubleClickReturnValue(true, layout.defaultSliderWidth);
+    // The step of 1.0 is not configured: a zoom value is a column width in whole pixels, and the
+    // onValueChange below casts it into an int, so a fractional step could not survive the cast.
+    zoomSlider->setRange(config.getZoomMin(), config.getZoomMax(), 1.0);
+    zoomSlider->setValue(config.getZoomDefault());
+    zoomSlider->setDoubleClickReturnValue(true, config.getZoomDefault());
     zoomSlider->onValueChange = [this]()
         {
             harmonicSliderWidth = static_cast<int>(zoomSlider->getValue());
@@ -218,8 +227,14 @@ void HarmonicEditor::createControls()
     addAndMakeVisible(slopeLabel.get());
 
     slopeSlider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);
-    slopeSlider->setRange(0.0, 1.0, 0.01);
-    slopeSlider->setValue(0.0);
+    // The 0.0..1.0 domain is not configured: calculateSlopedSliderValue() is defined on a 0..1
+    // slopeAmount and its midpoint snap fires only at exactly 1.0, so any other bound would put
+    // the transform outside its own domain and silently disable the snap.
+    slopeSlider->setRange(0.0, 1.0, config.getSlopeStep());
+    slopeSlider->setValue(config.getSlopeDefault());
+    // Resetting here is not the cheap operation it looks like: onValueChange below rewrites every
+    // harmonic slider's display value and its own double-click target, exactly as a drag would.
+    slopeSlider->setDoubleClickReturnValue(true, config.getSlopeDefault());
     slopeSlider->onValueChange = [this]()
         {
             auto& tree = registry.getAudioProcessorValueTreeState();
@@ -232,12 +247,12 @@ void HarmonicEditor::createControls()
                 // the slope — otherwise resetting under a non-zero slope jumps to the slope=0
                 // position instead of the standard series at the current slope.
                 slider->setDoubleClickReturnValue(true, juce::jlimit(0.0f, 1.0f,
-                    HarmonicEditor::calculateSlopedSliderValue(ParameterConfigs::harmonicVolumeDefault(i), i, slope)));
+                    HarmonicEditor::calculateSlopedSliderValue(ParameterConfigs::harmonicVolumeDefault(i), i, slope, config.getSnapAmount())));
 
                 if (auto* param = tree.getParameter(ParameterConfigs::harmonicVolumeID(i)))
                 {
                     double sloped = juce::jlimit(0.0f, 1.0f,
-                        HarmonicEditor::calculateSlopedSliderValue(param->getValue(), i, slope));
+                        HarmonicEditor::calculateSlopedSliderValue(param->getValue(), i, slope, config.getSnapAmount()));
                     slider->setValue(sloped, juce::dontSendNotification);
                     slider->repaint();
                 }
@@ -276,7 +291,8 @@ void HarmonicEditor::repositionViewport(const juce::Rectangle<int> viewportArea)
     harmonic_viewport->setViewPosition(newViewX, oldPos.getY());
 }
 
-float HarmonicEditor::calculateSlopedSliderValue(const double paramValue, const int harmonicIndex, const double slopeAmount, const bool snapToHalf)
+float HarmonicEditor::calculateSlopedSliderValue(const double paramValue, const int harmonicIndex, const double slopeAmount,
+                                                 const float snapAmount, const bool snapToHalf)
 {
     const double defaultValue = 0.67 / (harmonicIndex + 1);
     const double relative = (paramValue < defaultValue)
@@ -290,7 +306,8 @@ float HarmonicEditor::calculateSlopedSliderValue(const double paramValue, const 
     return static_cast<float>(result);
 }
 
-float HarmonicEditor::calculateInverseSlopedSliderValue(const double sliderValue, const int harmonicIndex, const double slopeAmount, const bool snapToHalf)
+float HarmonicEditor::calculateInverseSlopedSliderValue(const double sliderValue, const int harmonicIndex, const double slopeAmount,
+                                                        const float snapAmount, const bool snapToHalf)
 {
     const double defaultValue = 0.67 / (harmonicIndex + 1);
     const double pivot = (1.0 - slopeAmount) * defaultValue + slopeAmount * 0.5;

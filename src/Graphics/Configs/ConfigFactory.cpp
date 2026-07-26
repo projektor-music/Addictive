@@ -322,6 +322,9 @@ ConfigFactory::ConfigFactory()
     viewportHorizontalConfigs.emplace(HarmonicViewportHorizontal,
         ViewportHorizontalConfig());
 
+    harmonicEditorConfigs.emplace(HarmonicEditor,
+        HarmonicEditorConfig(5, 40, 15, 0.01, 0.0, 0.03f));
+
     presetBrowserConfigs.emplace(PresetBrowserComponent,
         PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2));
 
@@ -394,6 +397,11 @@ const ViewportHorizontalConfig& ConfigFactory::getViewportHorizontalConfig(Confi
     return viewportHorizontalConfigs.at(key);
 }
 
+const HarmonicEditorConfig& ConfigFactory::getHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key)
+{
+    return harmonicEditorConfigs.at(key);
+}
+
 const PresetBrowserConfig& ConfigFactory::getPresetBrowserConfig(ConfigKeys::PresetType key)
 {
     return presetBrowserConfigs.at(key);
@@ -462,6 +470,11 @@ void ConfigFactory::setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key
 void ConfigFactory::setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config)
 {
     viewportHorizontalConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config)
+{
+    harmonicEditorConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config)

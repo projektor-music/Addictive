@@ -93,7 +93,8 @@ Addictive/
 │   │       ├── OvertoneComponent        # UI panel for the generator; extends PanelComponent
 │   │       ├── TuningPanelComponent     # Headerless fixed-size panel: TuningComponent (top half) + reserved future scale/key-lock slot (bottom half); the first fixed-size layoutRow() row member
 │   │       └── Units/
-│   │           └── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase; extends BaseComponent, unconditionally resizable
+│   │           ├── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase; extends BaseComponent, unconditionally resizable
+│   │           └── HarmonicEditorConfig # Zoom/slope/snap data for HarmonicEditor; the one config outside Graphics/Configs/, kept next to the generator-specific Unit it configures
 │   │
 │   ├── Graphics/
 │   │   ├── Components/                  # Reusable low-level UI building blocks. Base classes live at this root; concrete components sit in a subfolder mirroring the base-class hierarchy (folder-mirrors-inheritance convention)
@@ -131,7 +132,7 @@ Addictive/
 │   │   │   │   ├── TextLabelDraggableConfig # Style data for TextLabelDraggableComponent; bound parameter is a ctor arg
 │   │   │   │   ├── TextLabelStaticConfig # Style data for TextLabelStaticComponent (colour, font, height, italic, justification)
 │   │   │   │   └── ViewportHorizontalConfig # Behaviour data for ViewportHorizontalComponent (carries the resizes flag)
-│   │   │   ├── Units/                  # Configs for the composite Graphics/Units panels
+│   │   │   ├── Units/                  # Configs for the composite Graphics/Units panels. Generator-specific Unit configs live next to their component instead — see HarmonicEditorConfig above
 │   │   │   │   ├── PresetBrowserConfig  # Style data for PresetBrowserComponent; holds ButtonIconType and MenuDropdownType keys for its buttons and preset dropdown
 │   │   │   │   └── TuningConfig         # Style data for TuningComponent; holds TextLabelDraggable/TextLabelStatic keys for its fields
 │   │   │   └── Shared/                 # Configs referenced by key from many unrelated configs, not tied to one component/unit

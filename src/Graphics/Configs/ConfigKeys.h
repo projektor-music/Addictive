@@ -217,6 +217,12 @@ namespace ConfigKeys
 
     //==============================================================================
 
+    /** Which harmonic editor instance to tune. */
+    enum HarmonicEditorType
+    {
+        HarmonicEditor,                 // The default HarmonicEditor configuration
+    };
+
     /** Which preset browser instance to style. */
     enum PresetType
     {

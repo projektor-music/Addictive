@@ -67,6 +67,7 @@ So **"I'd like to edit it" is necessary but not sufficient.** (The standardized 
 - `Configs/Components/` — one config type per `Graphics/Components/` widget, 1:1.
 - `Configs/Units/` — configs for `Graphics/Units/` composites ([`PresetBrowserConfig`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md), [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md)).
 - `Configs/Shared/StateColorConfig.h` — the base + open-ended-state colour-role type described above; referenced by key from nearly every other config.
+- **One config lives outside this folder**: [`HarmonicEditorConfig`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md), in `src/Generators/OvertoneGenerator/Units/`, next to the generator-specific Unit it configures rather than in the reusable library (settled 2026-07-26 — see that doc for the reasoning and the rejected alternative). Its key still lives in `ConfigKeys.h` and it is still vended by `ConfigFactory` like every other config, so the only visible consequence is one `Generators/`-rooted `#include` in `ConfigFactory.h`.
 
 ## Source files
 
@@ -90,3 +91,4 @@ So **"I'd like to edit it" is necessary but not sufficient.** (The standardized 
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
 - [`src/Graphics/Components/General/TextLabelStaticComponent.cpp`](src/Graphics/Components/General/TextLabelStaticComponent.cpp)
 - [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h)

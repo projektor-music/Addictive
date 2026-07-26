@@ -16,7 +16,7 @@
 OvertoneComponent::OvertoneComponent(ConfigKeys::PanelType key, ParameterRegistry& registry)
     : PanelComponent(key), registry(registry)
 {
-    harmonicEditor = std::make_unique<HarmonicEditor>(registry);
+    harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, registry);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry);
     waveformDisplayPanel = std::make_unique<PanelComponent>(ConfigKeys::WaveformDisplayPanel);
     outputSectionPanel = std::make_unique<PanelComponent>(ConfigKeys::OutputSectionPanel);

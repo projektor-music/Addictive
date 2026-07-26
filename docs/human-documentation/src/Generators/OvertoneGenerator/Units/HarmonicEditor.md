@@ -3,6 +3,7 @@
 ## Related docs
 - Module doc: [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md) — including why this Unit lives here rather than in `Graphics/Units/`.
 - Base class: [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
+- Its config: [`docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md) — the zoom/slope/snap values, and why three related values deliberately are not in it.
 - Components it composes: [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md), [`docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md), [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md), [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md).
 - Parameters it drives: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 - The engine that consumes what it writes: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
@@ -21,11 +22,11 @@ The editing surface for all 512 harmonics: a scrollable bank of paired volume an
 
 **The listener callback is deferred to the message thread.** `parameterChanged` can arrive on the audio thread, so both branches wrap their slider update in `MessageManager::callAsync`. The volume branch re-reads the Ctrl modifier live inside the lambda so a fine-drag is not re-snapped on the round trip.
 
-**Snapping is modal, and Ctrl suspends it.** Values within `snapAmount` (0.03) of 0.5 snap there, **but only at slope exactly 1.0** — the midpoint is only musically meaningful (the standard series) when fully in relative mode. Holding Ctrl disables it, read live via `getCurrentModifiersRealtime()` so it engages mid-drag. This is the general "Ctrl → finer control" convention; the snap itself is the local part.
+**Snapping is modal, and Ctrl suspends it.** Values within the config's `snapAmount` (0.03) of 0.5 snap there, **but only at slope exactly 1.0** — the midpoint is only musically meaningful (the standard series) when fully in relative mode. Holding Ctrl disables it, read live via `getCurrentModifiersRealtime()` so it engages mid-drag. This is the general "Ctrl → finer control" convention; the snap itself is the local part.
 
 **Double-click reset is slope-aware**, and has to be: the reset value lives in *display* space, so under a non-zero slope resetting to the raw default would jump to the slope-0 position rather than to the standard series at the current slope. The slope slider's `onValueChange` therefore re-computes every slider's `setDoubleClickReturnValue` as well as its displayed value. *(The developer's own read: a reset target depending on another parameter is "not a very common pattern, but has to work here" — treat it as component-specific rather than a general pattern.)*
 
-**Zoom is a pixel width per harmonic column, not a fraction** (`minZoom=5`..`maxZoom=40`). `resized()` sizes the content panel to `harmonicSliderWidth × harmonicAmount` and the viewport scrolls it. Below `textWidthThreshold` (12px) the harmonic-number labels are hidden outright rather than shrunk — a legibility floor rather than a continuous scale.
+**Zoom is a pixel width per harmonic column, not a fraction** (the config's `zoomMin=5`..`zoomMax=40`). `resized()` sizes the content panel to `harmonicSliderWidth × harmonicAmount` and the viewport scrolls it. Below `textWidthThreshold` (12px) the harmonic-number labels are hidden outright rather than shrunk — a legibility floor rather than a continuous scale.
 
 **Scroll position is preserved across zoom by *fraction*, not by pixel.** `repositionViewport()` records where the viewport's centre sits within the content, then restores that fraction after resizing — except when anchored near the left edge (x < 10), which pins to 0 so zooming out from the start doesn't drift. Without this, changing zoom would throw the user to an unrelated part of the series.
 
@@ -55,11 +56,18 @@ Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare.
 - **`717ba34`** — a **crash on window resize**. `repositionViewport()` called `jlimit(0, contentWidth - viewWidth, x)`, whose range **inverts** when the content panel is narrower than the viewport (reachable when zoomed far out on a wide window). `jlimit`'s precondition is only a `jassert`, so this was a silent no-op in a normal run but a fatal exit under an attached debugger. The `jmax(0, ...)` guard is still in the code. *General rule that came out of it: a runtime-computed `jlimit` range needs the guard; a fixed literal range does not.*
 - **`3aabe4f`/`8c07679`** — migrated onto [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) and made unconditionally resizable, so it could be the flexible member of `OvertoneComponent`'s row.
 
+### It was the last Unit without a config, and stayed that way for a month (fixed 2026-07-26)
+
+Until 2026-07-26 there was no `HarmonicEditorConfig` and no `ConfigKeys::` argument in the constructor — unlike [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) and [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md) — with ten authored values in a private `Layout` struct instead. **Confirmed an oversight, and the cause was geography, not judgement:** this file was extracted on 2026-06-25, days before the config system arrived (`c4901a0`, `a7d2200`), and every conversion pass afterwards was scoped to `Graphics/`, which it had just left.
+
+**Why it went unnoticed for a month, which is the part that generalizes:** the console/live-editing system does not exist yet, so a missing config has **no symptom at all** at runtime. Nothing exercises configs, so nothing could fail. **Config coverage therefore has to be checked structurally rather than discovered through use** — the structural audit that finally caught this had to be explicitly widened past `Graphics/` to see it, and a folder-scoped audit would have missed it a second time.
+
+**Six of the ten values graduated, not all ten** — the config carries `zoomMin`/`zoomMax`/`zoomDefault`, `slopeStep`/`slopeDefault` and `snapAmount`; see [`HarmonicEditorConfig`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md) for what was left out and why. Two smaller things changed with it: **the slope slider gained a double-click reset** it had never had (zoom always had one, and the reset target is the default already being named, so it needed no new value), and **the two `static` slope helpers gained a `snapAmount` parameter** — a static has no instance whose config it could read, and keeping them static is what lets the listener lambda call them.
+
 ## Open questions / friction with Plugin-vision
 
-- **⚠ It is the only Unit in the codebase with no config.** There is no `HarmonicEditorConfig` and no `ConfigKeys::` argument in its constructor — unlike [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) and [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md). Its ten authored values live in a private `Layout` struct instead. **Confirmed an oversight.** It stayed invisible because the console/live-editing system does not exist yet, so a missing config currently has **no symptom at all** — which means config coverage has to be checked structurally rather than discovered through use. The cause was geography: this file was extracted on 2026-06-25, days before the config system arrived (`c4901a0`, `a7d2200`), and every conversion pass afterwards was scoped to `Graphics/`, which it had just left. Chapter 4.3's audit is scoped the same way and would miss it again unless widened.
-- **Not all ten `Layout` values should become config fields.** Some "might stay as hard coded values not to be edited via the live UI editing system later" — config-worthiness is decided per value, by whether it should be live-editable.
-- **⚠ `harmonicTextScale = 0.561f` is temporary and disowned.** It was "an attempt at a **first fix** to the text size changing when the harmonicEditor zooms in or out," and the developer is "not happy with it now… a better system should be implemented." **This matters for Chapter 6.1(b)**, which currently prescribes lowering `maxZoom` from 40 to ~32 to stop labels bleeding into the phase row — that would trade away zoom range to preserve a mechanism he has since rejected, so it should not be implemented as written.
+- **The five remaining `Layout` values have not been ruled on.** `controlBarHeight`, `controlGap`, `contentPadding`, `labelHeight` and `textWidthThreshold` were *proposed* as config material in a 2026-07-17 pass but never actually decided, and they stayed in `Layout` when the interaction values graduated on 2026-07-26. The criterion when they are decided is the same one used for the six that moved: "might stay as hard coded values not to be edited via the live UI editing system later" — config-worthiness is per value, by whether it should be live-editable.
+- **⚠ `harmonicTextScale = 0.561f` is temporary and disowned.** It was "an attempt at a **first fix** to the text size changing when the harmonicEditor zooms in or out," and the developer is "not happy with it now… a better system should be implemented." **This matters for Chapter 6.1(b)**, which currently prescribes lowering `zoomMax` from 40 to ~32 to stop labels bleeding into the phase row — that would trade away zoom range to preserve a mechanism he has since rejected, so it should not be implemented as written.
 - **Chapter 6.1(a)** — the control bar computes `controlWidth = width/4` but only ever slices two zones, leaving half the bar as dead space, and label widths are a fixed fraction with no measured-text floor, so "Zoom:"/"Slope:" ellipsize below a large enough window width.
 - **Chapter 6.7** — the outline doesn't cover the control bar, and drops a pixel on scroll.
 - **512 live `juce::Slider` children exist at all times**, plus 512 labels, whether visible or not. Nothing virtualizes them. Related in kind to the un-virtualized preset menu flagged in Chapter 6.4(b).
@@ -70,7 +78,7 @@ Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare.
 Every member of `HarmonicEditor`, one line each, grouped by role.
 
 **Lifecycle and JUCE overrides**
-- `HarmonicEditor(ParameterRegistry&)` — builds the border panel, viewport and content panel, then calls `createControls()`. **Takes no config key** (see Open questions).
+- `HarmonicEditor(ConfigKeys::HarmonicEditorType, ParameterRegistry&)` — resolves its config, then builds the border panel, viewport and content panel and calls `createControls()`. Gained the key on 2026-07-26 (see History).
 - `~HarmonicEditor() override` — removes all 1024 parameter listeners.
 - `void paint(juce::Graphics&) override` — fills with `ColorManager::Background_2`.
 - `void resized() override` — slices the control bar and gap off the bottom, positions the viewport, lays out every harmonic's volume slider, phase slider and label against the viewport's actual visible height, then splits the control bar into zoom and slope zones.
@@ -78,18 +86,20 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 - *No `getFixedWidth()`/`getFixedHeight()` overrides* — `BaseComponent`'s `std::nullopt` default already makes it unconditionally flexible, which is what its row slot needs.
 
 **The slope transform** *(private, static)*
-- `float calculateSlopedSliderValue(double, int, double, bool snapToHalf = true)` — parameter → display; blends linear and relative-to-default by `slopeAmount`, snapping to 0.5 only at slope 1.0.
-- `float calculateInverseSlopedSliderValue(double, int, double, bool snapToHalf = true)` — display → parameter; the inverse, pivoting on the slope-interpolated default.
+- `float calculateSlopedSliderValue(double, int, double, float snapAmount, bool snapToHalf = true)` — parameter → display; blends linear and relative-to-default by `slopeAmount`, snapping to 0.5 only at slope 1.0.
+- `float calculateInverseSlopedSliderValue(double, int, double, float snapAmount, bool snapToHalf = true)` — display → parameter; the inverse, pivoting on the slope-interpolated default.
+- Both take `snapAmount` as an argument rather than reading it off the config, because both are `static` and so have no instance to read one from. Staying static is deliberate: it is what lets the `parameterChanged` lambda call them.
 
 **Other private helpers**
 - `void createControls()` — constructs all 1536 harmonic children, registers 1024 parameter listeners, wires drag-scroll suspension and the value-change lambdas, and builds the zoom/slope controls.
 - `void repositionViewport(juce::Rectangle<int>)` — preserves scroll position by centre-fraction across a zoom change, pinning to 0 when anchored left. Guards `jlimit`'s upper bound with `jmax(0, …)`.
 
 **Authored constants** *(private)*
-- `struct Layout` — `controlBarHeight=12`, `controlGap=4`, `contentPadding=2`, `labelHeight=14`, `textWidthThreshold=12`, `defaultSliderWidth=15`, `minZoom=5`, `maxZoom=40`, `harmonicTextScale=0.561f`. **These are the ten values that would live in a config if this Unit had one.**
-- `static constexpr Layout layout`, `static constexpr float snapAmount = 0.03f`.
+- `struct Layout` — `controlBarHeight=12`, `controlGap=4`, `contentPadding=2`, `labelHeight=14`, `textWidthThreshold=12`, `harmonicTextScale=0.561f`. **Geometry only** since 2026-07-26; the zoom/slope/snap values it used to also hold now live in the config.
+- `static constexpr Layout layout`.
 
 **Private fields**
+- `const HarmonicEditorConfig& config`
 - `ParameterRegistry& registry`
 - `harmonic_border_panel`, `harmonic_viewport`, `harmonic_content_panel` — the scrolling frame.
 - `harmonic_volumes[]`, `harmonic_phases[]`, `harmonic_labels[]` — three `Constants::harmonicAmount`-sized arrays of owned children.
@@ -104,6 +114,7 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 - [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
 
 **Related — source for files this doc refers to:**
+- [`src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h)
 - [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
 - [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
 - [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)

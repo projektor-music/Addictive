@@ -23,6 +23,9 @@
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 
+#include "Graphics/Configs/ConfigKeys.h"
+#include "HarmonicEditorConfig.h"
+
 //==============================================================================
 /**
     The editing surface for every harmonic: a scrollable bank of paired volume and phase
@@ -44,7 +47,7 @@
     Threading: parameterChanged() can arrive on the audio thread, so every slider touch it makes
     is deferred to the message thread. Everything else here is message-thread only.
 
-    Flexes on both axes by design. There is no config backing a fixed size, so the base class's
+    Flexes on both axes by design. Its config carries no fixed-size fields, so the base class's
     std::nullopt default already makes it unconditionally resizable -- do not add
     getFixedWidth()/getFixedHeight() overrides.
 
@@ -56,13 +59,13 @@ class HarmonicEditor : public BaseComponent,
 {
 public:
     /**
-        Builds the viewport, the full slider bank and the control bar, and subscribes to every
-        harmonic parameter.
+        Resolves `key`'s config, then builds the viewport, the full slider bank and the control
+        bar, and subscribes to every harmonic parameter.
 
-        `registry` is held by reference and must outlive this component -- the destructor
-        unsubscribes through it.
+        `registry` and the config are both held by reference and must outlive this component --
+        the destructor unsubscribes through the registry. Throws if `key` was never registered.
     */
-    HarmonicEditor(ParameterRegistry& registry);
+    HarmonicEditor(ConfigKeys::HarmonicEditorType key, ParameterRegistry& registry);
 
     ~HarmonicEditor() override;
 
@@ -79,7 +82,12 @@ public:
     void parameterChanged(const juce::String& paramID, float newValue) override;
 
 private:
-    /** The component's authored layout values. Pixels unless stated otherwise. */
+    /**
+        The component's authored geometry values. Pixels unless stated otherwise.
+
+        Geometry only: the zoom, slope and snap values the control bar is tuned by live in
+        HarmonicEditorConfig instead, because those are the ones worth editing live.
+    */
     struct Layout
     {
         /** Height of the zoom/slope bar along the bottom. */
@@ -97,15 +105,6 @@ private:
         /** Column width below which harmonic-number labels are hidden outright, not shrunk. */
         int textWidthThreshold = 12;
 
-        /** Starting column width, and the double-click reset target for the zoom slider. */
-        int defaultSliderWidth = 15;
-
-        /** Narrowest column width the zoom slider allows. */
-        int minZoom = 5;
-
-        /** Widest column width the zoom slider allows. */
-        int maxZoom = 40;
-
         /**
             Label font size as a fraction of column width.
 
@@ -116,17 +115,9 @@ private:
         float harmonicTextScale = 0.561f;
     };
 
-    static inline constexpr Layout layout = { 12, 4, 2, 14, 12, 15, 5, 40, 0.561f };
+    static inline constexpr Layout layout = { 12, 4, 2, 14, 12, 0.561f };
 
-    /**
-        Distance from 0.5 within which a volume snaps to it.
-
-        Only applies at slope exactly 1.0, where the midpoint means "on the standard series" and
-        is therefore worth snapping to; at any other slope it means nothing in particular.
-        Holding Ctrl suspends the snap.
-    */
-    static inline constexpr float  snapAmount = 0.03f;
-
+    const HarmonicEditorConfig& config;
     ParameterRegistry& registry;
 
     std::unique_ptr<PanelComponent>     harmonic_border_panel;
@@ -142,7 +133,7 @@ private:
     std::unique_ptr<juce::Label>  slopeLabel;
     std::unique_ptr<juce::Slider> slopeSlider;
 
-    int harmonicSliderWidth = layout.defaultSliderWidth;
+    int harmonicSliderWidth;
 
     /**
         Constructs every child control and registers this object as a parameter listener.
@@ -170,14 +161,16 @@ private:
         continuously between showing the value as-is (0) and showing it relative to that
         harmonic's default sawtooth amplitude (1), where the default maps to the midpoint.
 
-        `snapToHalf` requests the midpoint snap, which applies only at slope exactly 1.0. Pass
-        false to reproduce a Ctrl-held fine drag; passing true during one would re-snap the value
-        on its round trip back from the parameter.
+        `snapToHalf` requests the midpoint snap, which applies only at slope exactly 1.0, and
+        `snapAmount` is the distance from 0.5 it covers. Pass snapToHalf false to reproduce a
+        Ctrl-held fine drag; passing true during one would re-snap the value on its round trip back
+        from the parameter.
 
         Static and pure: it depends on nothing but its arguments, which is what lets the listener
-        callback use it from a lambda.
+        callback use it from a lambda. That is why `snapAmount` is passed in rather than read from
+        the config -- a static has no instance to read one from.
     */
-    static float calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount, bool snapToHalf = true);
+    static float calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount, float snapAmount, bool snapToHalf = true);
 
     /**
         Slider display value -> parameter value: the inverse of calculateSlopedSliderValue(),
@@ -186,7 +179,7 @@ private:
         Not an exact numerical inverse where the snap fires -- the snap deliberately collapses a
         band of values onto 0.5, and no inverse can undo that.
     */
-    static float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, bool snapToHalf = true);
+    static float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, float snapAmount, bool snapToHalf = true);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicEditor)
 };

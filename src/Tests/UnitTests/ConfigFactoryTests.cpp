@@ -19,9 +19,10 @@
     behind would leak into whatever runs next (other tests, or real usage in this process).
 
     Since the per-axis fixed-size rework (2026-07-10), the flipped field for every config
-    except StateColorConfig is fixedWidth: toggled between std::nullopt and a sentinel value not
-    used by any real config entry, so the round trip is meaningful regardless of whether the
-    entry under test starts out flexible or already fixed on that axis.
+    except StateColorConfig and HarmonicEditorConfig is fixedWidth: toggled between std::nullopt
+    and a sentinel value not used by any real config entry, so the round trip is meaningful
+    regardless of whether the entry under test starts out flexible or already fixed on that axis.
+    Those two carry no fixed size at all, so each flips a field it does have instead.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -183,6 +184,18 @@ public:
             factory.setViewportHorizontalConfig(key, modified);
             expect(factory.getViewportHorizontalConfig(key).getFixedWidth() == flippedWidth);
             factory.setViewportHorizontalConfig(key, original);
+        }
+
+        beginTest("HarmonicEditorConfig");
+        {
+            const auto key = ConfigKeys::HarmonicEditor;
+            const auto original = factory.getHarmonicEditorConfig(key);
+            const int flippedZoomMax = original.getZoomMax() + 1;
+            const HarmonicEditorConfig modified(original.getZoomMin(), flippedZoomMax, original.getZoomDefault(),
+                                                  original.getSlopeStep(), original.getSlopeDefault(), original.getSnapAmount());
+            factory.setHarmonicEditorConfig(key, modified);
+            expect(factory.getHarmonicEditorConfig(key).getZoomMax() == flippedZoomMax);
+            factory.setHarmonicEditorConfig(key, original);
         }
 
         beginTest("PresetBrowserConfig");
