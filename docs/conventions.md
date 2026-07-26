@@ -309,12 +309,99 @@ overview lifecycle" for exactly when a plan or overview makes that move.
 - **Naming:** `camelCase` for members and locals, `PascalCase` for classes and files.
 - **File header:** Projucer-style block comment with filename, date, and author on every `.h` and `.cpp`.
 - **Separator:** `//==============================================================================` with a blank line above and below it, placed between the include block and the first declaration/definition in every file.
-- **Comments:** Only when the *why* is non-obvious — a hidden constraint, a workaround, a subtle invariant. No boilerplate (`// In your constructor...`, etc.).
-- **Comments are standalone — never cite a documentation path (settled 2026-07-26).** A comment must carry its full reasoning inline. Do not write `see docs/conventions.md's "X" entry`, `docs/plans/…md §4.3`, `see Known Issues`, or a bare `(§5)`: a comment whose meaning only resolves by opening another file isn't documentation, it's a pointer.
-  - **Applies to *every* target, including the permanent docs** (`conventions.md`, `lessons.md`, `plugin-vision.md`, `docs/human-documentation/`) — not just to plans. The defect is the citation being the sole carrier of meaning, which is independent of how stable the cited file is.
-  - **Plan citations are the worst case and the reason this rule exists.** A finished plan is eventually moved to `docs_old/`, which `CLAUDE.md` forbids reading or acting on without asking — so a `docs/plans/…` reference in code decays into a pointer at a file nobody is allowed to follow, with nothing (no compiler, no test) to surface it.
-  - **Provenance is dropped, not relocated.** The settled choice (2026-07-26) is to omit the citation entirely rather than redirect it at the mirrored `docs/human-documentation/` doc, so comments can never rot into dead links. The full discussion still lives in the mirrored doc; the code side just doesn't point at it. Keep a bare date (`settled 2026-07-10`) where the *when* matters — that's a fact, not a pointer.
-  - Section numbers and phrases like "the plan" are the same defect in a cheaper disguise, and worse than a path, since they don't even name the document.
-- **Deleting a function means grepping for comments that name it.** Nothing else surfaces them — not the compiler, not the tests. The removal of `BaseComponent::effectiveScaleStep()`/`selectScaleStep()` at `62b413a` left comments describing the deleted mechanism as live in three separate files, undetected for weeks.
+- **Comments:** see "Code comments" below — the full convention, settled 2026-07-26.
 - **Managers:** Singletons accessed via `getInstance()` (`ColorManager`, `FontManager`, `ConfigFactory`). New singletons must follow the same pattern.
 - **Spelling:** American English in all prose, identifiers, and comments (`color`, not `colour`; `behavior`, not `behaviour`) — matches `ColorManager`'s own naming. Exception: JUCE's own API (`juce::Colour`, `ColourGradient`, `Graphics::setColour`) keeps its native British spelling since it's a fixed external name, not ours to rename.
+
+---
+
+## Code comments
+
+Settled in full 2026-07-26. Before that, the codebase had three incompatible styles across 51 headers: 14 Config classes with real Doxygen, 14 headers carrying rich prose in a plain `/* */` that the IDE could not see, and 23 empty `/* */` stubs — including `OvertoneEngine`, the DSP core.
+
+### The division of labour
+
+Three surfaces, three jobs. They must not overlap, because overlapping copies drift and nothing detects it.
+
+| Surface | Job | Answers |
+|---|---|---|
+| `/** */` at a declaration | **the caller's contract** | "how do I use this correctly, and what would surprise me?" |
+| `//` inside a body | **this implementation's reasoning** | "why is the code written *this* way?" |
+| `docs/human-documentation/` | **design history** | "why does this exist, what did we reject, how did it evolve?" |
+
+**The rewrite test decides between the first two.** Reimplement the function correctly, some other way — would the comment still be true?
+
+- **Still true → it's contract.** It belongs in a `/** */` at the declaration, where a caller sees it on hover. A contract-shaped comment found in a `.cpp` body is a signal the header is missing it.
+- **No longer true → it's implementation.** It stays a `//` where it is, however long it runs.
+- **Neither → delete it.** `// loop over the harmonics` explains *what* the code already says.
+
+Worked example — both of these are correct as written:
+
+```cpp
+// implementation: dies with a rewrite, so // is right, at 10 lines
+// setTransform() scales a component's logical bounds *and position* together,
+// relative to its parent's origin -- so to land back on the intended footprint,
+// the bounds handed to setBounds() must be the footprint divided by `step`.
+
+/** Audio-thread only. prepareToPlay() must run before any processBlock(). */
+// contract: survives any rewrite, so it belongs at the declaration
+```
+
+### Coverage
+
+- **Every class and struct declared in a header gets a `/** */` block** — all of them, including private nested ones. Block length scales with how non-obvious the contract is; a one-line block is a legitimate block. The rule is deliberately uniform rather than "only where it's non-obvious", because that judgment is what produced the 23 empty stubs. `OvertoneEngine::ActiveNote` is the case that settles it: a private nested struct with no external caller at all, and the least self-evident code in the project.
+- **Every method gets one, except two mechanically-checkable categories:**
+  1. one-line inline accessors that just `return field;` (122 of them, nearly all Config getters);
+  2. bare JUCE overrides adding no contract of their own (`paint`, `resized`, `mouseDown`…) — JUCE documents those upstream.
+
+  The exemptions are *categories*, not judgment calls, so coverage stays script-checkable.
+- **An empty `/* */` or `/** */` stub is never acceptable.** Delete it or fill it.
+- **A prose block directly above a declaration must be `/**`, not `/*`.** One asterisk is the entire difference between documentation the IDE shows at every call site and documentation nobody sees unless they open the file. 31 blocks were on the wrong side of it.
+
+### Content — the six contract dimensions
+
+A block states every dimension that applies and silently omits the rest. Do not write a heading for a dimension that doesn't apply.
+
+1. **Threading / real-time safety** — which thread may call this; whether it allocates, locks, or blocks.
+2. **Call-order & lifecycle** — what must have run first; what must run after.
+3. **Ownership & lifetime** — who owns what; what outlives what; what a returned reference is valid for.
+4. **Units, ranges, sentinel values** — Hz vs. normalised, radians vs. degrees, what `std::nullopt` means here.
+5. **Invariants the caller must maintain** — what breaks if they don't.
+6. **Deliberately not handled** — deferred scope, so a reader can tell "decided against" from "nobody got to it".
+
+Typical triggers by class kind — a hint, not a mandate: engine classes → 1, 2, 4 · Managers → 1, 2, 3 · Components → 2, 5 · Configs → 4, 5 · `Tests/` → 6.
+
+### `@param`
+
+**On the constructor only.** The class block describes what the type is and holds, in prose.
+
+The previous rule duplicated every `@param` verbatim in both the class and the constructor block, for CLion's type-hover popup. It was dropped because it drifted: `MenuItemConfig.h`'s two copies disagreed, and the *constructor* copy — the one the parameter-info popup shows while you are typing the arguments — was the one missing the `rowHeight` vs `fixedHeight` disambiguation. The duplication defeated its own purpose silently. `@param` on a class is also not standard Doxygen (it's a function tag; CLion renders it anyway, which is why it worked).
+
+### Placement
+
+- **Always on its own line above** the statement, member, or parameter it describes.
+- **One exception: enumerators in an enum list may use a trailing `//`.** An enum is a lookup table, and the aligned column is its readability mechanism — a reader scans names and reads across, which is a different act from reading code. `ConfigKeys.h` is the reference case: 102 annotations that would triple in height and stop being scannable.
+- **No length trigger.** Meaning and location decide, never size. A 10-line `//` run is correct when it is genuinely implementation reasoning; a 2-line one is already wrong when it is contract. A run past ~8 lines is worth a second look — in practice, misplaced contract is what makes body comments sprawl — but it is a smell, not a rule.
+
+### Comments are standalone — never cite a documentation path
+
+A comment must carry its full reasoning inline. Do not write `see docs/conventions.md's "X" entry`, `docs/plans/…md §4.3`, `see Known Issues`, or a bare `(§5)`: a comment whose meaning only resolves by opening another file isn't documentation, it's a pointer.
+
+- **Applies to every target, including the permanent docs** (`conventions.md`, `lessons.md`, `plugin-vision.md`, `docs/human-documentation/`) — not just to plans. The defect is the citation being the sole carrier of meaning, which is independent of how stable the cited file is.
+- **Plan citations are the worst case, and the reason this rule exists.** A finished plan is eventually moved to `docs_old/`, which `CLAUDE.md` forbids reading or acting on without asking — so a `docs/plans/…` reference in code decays into a pointer at a file nobody is allowed to follow, with nothing (no compiler, no test) to surface it.
+- **Provenance is dropped, not relocated.** Omit the citation entirely rather than redirecting it at the mirrored doc, so comments can never rot into dead links. The full discussion still lives in the mirrored doc; the code side just doesn't point at it. Keep a bare date (`settled 2026-07-10`) where the *when* matters — that's a fact, not a pointer.
+- **Section numbers and phrases like "the plan" are the same defect in a cheaper disguise**, and worse than a path, since they don't even name the document. A grep for `docs/plans` misses `resizes plan §4.2` entirely — that exact gap let 11 hits survive a sweep that reported itself clean.
+
+### Removing reasoning from a header
+
+When trimming a header to contract-only, **every line removed must first be confirmed present in the mirrored `docs/human-documentation/` doc — and moved there in the same commit if it isn't.** Never delete reasoning outright. Headers get shorter and stay true; the reasoning is relocated, not lost.
+
+### Deleting a function means grepping for comments that name it
+
+Nothing else surfaces them — not the compiler, not the tests. Removing `BaseComponent::effectiveScaleStep()`/`selectScaleStep()` at `62b413a` left comments describing the deleted mechanism as live in three separate files, undetected for weeks.
+
+### Enforcement
+
+`scripts/check_comments.py` checks the mechanically-decidable half: coverage gaps, empty stubs, `/*`-instead-of-`/**`, banned citations, `@param` on a class, `@param` names not matching the signature, and trailing comments outside an enum. It needs no build, no clang-tidy and no `claude` CLI, so it runs instantly.
+
+**It cannot check the half that matters most.** Whether a block states the *contract*, whether a comment is contract or implementation, which dimensions apply, and whether prose is history that belongs in the mirrored doc are all judgment. Those live in `CLAUDE.md` as working instructions, because a clean script run is not evidence that the comments are any good.

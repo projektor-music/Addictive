@@ -28,35 +28,38 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 > # ▶▶ START HERE — 2026-07-26. Read this block, then stop reading Status.
 >
-> # ✅ CHAPTER 2 COMPLETE. ▶ CHAPTER 3 STARTED — 1 of 6 checkboxes done.
-> Chapter 2 finished 2026-07-26 (§2.2(a), then accuracy and readability passes the same day; six
-> parent checkboxes whose sub-steps were all done were reconciled at the same time).
+> # ✅ CHAPTER 2 COMPLETE. ▶ CHAPTER 3 — 2 of 5 checkboxes done; the gate is open.
+> Chapter 2 finished 2026-07-26 (§2.2(a), then accuracy and readability passes the same day).
 >
-> ## ▶ NEXT: Chapter 3, checkbox 2 — **the grilling session**. Everything else is blocked on it.
+> ## ▶ NEXT: write `scripts/check_comments.py`, then drive it to zero folder by folder.
 >
-> **Checkbox 1 (the standalone-comment rewrite) is done** — 21 files, grep now returns 0 hits, screenshots
-> all pass. Its three scope decisions are written up under the checkbox itself; the one worth carrying
-> forward is that **code comments now cite no documentation path at all** (dropped, not redirected — a
-> finished plan moves to `docs_old/`, which `CLAUDE.md` forbids acting on, so those citations were already
-> decaying). Recorded in `docs/conventions.md` → "Code style".
+> **The grilling session is done (2026-07-26) — nothing in this chapter is blocked any more.** All ten
+> rulings are written up under checkbox 2, and the convention itself now lives in **`docs/conventions.md`
+> → "Code comments"** (a new top-level section) with the non-automatable half in **`CLAUDE.md` → "Code
+> comments — the judgment half"**. Read those two, not this summary, before doing the work.
 >
-> **The remaining four checkboxes are gated on a grilling session** ("which classes need a doc comment and
-> what goes in it" is a codebase-wide convention decision, not a per-file guess). Scope reminders:
+> The three rulings most likely to surprise a future session:
+> - **`@param` moves to the constructor only** — this *reverses* the old Config-only two-spot duplication
+>   rule. It had already drifted in `MenuItemConfig.h`, in the direction that defeated its own purpose.
+> - **Coverage is universal** — every class/struct in a header, private nested ones included.
+> - **Non-contract prose gets trimmed out of headers**, but only after verifying the mirrored doc carries
+>   it (or moving it there in the same commit). Never a bare deletion.
 >
-> - **The grilling must explicitly cover `src/Core/` and `OvertoneEngine`**, not just Graphics/Config
->   classes — the developer widened it for that reason.
-> - **Widen the Doxygen-staleness checkbox to cover single-line `//` comments too** — see "Owed to other
->   chapters" below. Grep-able; needs no grilling.
-> - **Two of the three known stale-comment sites are still owed** (the third, `Constants.h`'s
->   `componentScaleSteps`, was absorbed into checkbox 1 because that comment was being rewritten anyway):
->   `GlobalScaleManager.h` (×4 — its citation clause was rewritten, but its body still explains the
->   local/global "whichever is smaller wins" composition that no longer exists) and `PluginEditor.cpp`
->   (×1 — the `resized()` ordering requirement is still real, only the named function is gone, so this one
->   needs rewording rather than deleting). Both name `effectiveScaleStep()`/`selectScaleStep()`, deleted at
->   `62b413a`. A grep for those two names finds every occurrence.
+> **The work is measured, not estimated: 266 findings** across 8 mechanical checks, from a validated
+> prototype (table under checkbox 3). Priority order is `src/Core/` and `OvertoneEngine` first.
 >
-> **One item still needs your answer before it can be written up** — `PluginEntry.md`'s split rationale;
-> see Known issues. It does not block Chapter 3.
+> **Checkbox 1 (standalone comments) is done** — but note it was reported clean once *before* it actually
+> was: the first grep matched `docs/plans` and `the plan` yet missed `resizes plan §4.2`, `plan Chapter
+> 4.1`, and `this chapter's own checkbox`. 11 hits in 6 more files were fixed on the second pass. Match on
+> bare words, never on paths.
+>
+> **Two stale-comment sites are still owed**, now folded into the per-folder passes rather than a separate
+> sweep: `GlobalScaleManager.h` (×4 — its body still describes the removed local/global composition) and
+> `PluginEditor.cpp` (×1 — needs rewording, since the ordering requirement is still real). `Constants.h`'s
+> instance was absorbed into checkbox 1.
+>
+> **One item still needs your answer** — `PluginEntry.md`'s split rationale; see Known issues. It does not
+> block Chapter 3.
 >
 > ### The 2026-07-26 human-documentation readability pass — what it changed
 > A final pass over all 66 docs for wording, formatting and accuracy. **The dominant defect was not wrong
@@ -3178,19 +3181,67 @@ covering at minimum:
     standalone, and *deleting a function means grepping for comments that name it* — plus a `lessons.md`
     entry. Verified: grep returns **0 hits**; `run_screenshot_tests.py` builds clean and all **26 baselines
     pass at 0.00%**.
-- [ ] **Grilling session**: settle both halves of the convention above (Doxygen block coverage/content
+- [x] **Grilling session**: settle both halves of the convention above (Doxygen block coverage/content
   per class kind, including `Core/` and `OvertoneEngine` explicitly; single-line `//` comment placement
   and when one is warranted at all) and record the outcome in `docs/conventions.md`.
-- [ ] Produce a per-top-level-folder checklist of classes/methods currently missing a `/** */` block per
-  the now-settled standard, starting from the 51-header/15-documented baseline taken during planning —
-  `src/Core/` and `src/Generators/OvertoneGenerator/` (`OvertoneEngine` especially) are the developer's
-  named priorities, so checklist those first regardless of which folder order Chapter 2 ends up using.
-- [ ] Cross-check existing `/** */` blocks against current code behavior for staleness — expect heavy
-  overlap with whatever Chapter 2's per-file grilling turns up, so do this alongside/after Chapter 2
-  rather than as a fully separate investigation from scratch.
-- [ ] Fill the gaps found, prioritizing whichever files Chapter 2 already touched (the design-reasoning
-  interview naturally surfaces the same "why" a code comment wants).
-- [ ] Commit per top-level folder, matching Chapter 2's granularity.
+  **Done 2026-07-26** — 10 questions, recorded as `docs/conventions.md` → "Code comments" (a new
+  top-level section; it outgrew the bullet under "Code style"), plus a "Code comments — the judgment
+  half" block in `CLAUDE.md`. The ten rulings:
+  1. **Three surfaces, three jobs.** `/** */` = the caller's contract; `//` in a body = why this
+     implementation; `docs/human-documentation/` = design history. Chosen so they cannot overlap, since
+     overlapping copies drift undetected.
+  2. **Prescriptive, not permissive.** Non-contract prose is *removed* from headers — but every removed
+     line must be verified present in (or moved to) the mirrored doc first. Never a bare deletion.
+  3. **Coverage: every class/struct in a header**, including private nested ones; length scales with the
+     contract. Settled by `OvertoneEngine::ActiveNote` — a caller-only rule would exempt precisely the
+     least self-evident code in the project.
+  4. **Methods: all, minus two mechanical exemptions** — one-line `return field;` accessors (122) and
+     bare JUCE overrides. ~74 targets, 38 of them a `//` → `/**` conversion of prose that already exists.
+  5. **`@param` on the constructor only** (reverses the Config-only two-spot rule). Evidence: the copies
+     had already drifted in `MenuItemConfig.h`, and the *constructor* copy — the one the popup shows
+     while you type — was the one that lost the `rowHeight`/`fixedHeight` disambiguation.
+  6. **Content = six contract dimensions** (threading/RT, call-order, ownership, units, invariants,
+     deliberately-not-handled), stated only when they apply. Chosen over five per-kind templates so
+     Chapter 5.1's `Mix/`, `Effects/`, `Modulation/` need no new ruling.
+  7. **The rewrite test** decides `//` vs `/** */`: reimplement it differently — still true → contract;
+     no longer true → implementation; neither → delete.
+  8. **Placement: always above**, with one exception — enumerators in an enum list keep trailing `//`.
+     Carve-out settled on `ConfigKeys.h`, where 102 aligned annotations are a lookup table, not code.
+  9. **No length trigger.** Meaning and location decide, never size. A 10-line `//` run is correct when
+     it's implementation; a 2-line one is wrong when it's contract.
+  10. **Enforcement splits.** New `scripts/check_comments.py` for the mechanical half; the judgment half
+      lives in `CLAUDE.md`, explicitly noting that a clean script run is *not* evidence.
+- [ ] **Write `scripts/check_comments.py`** (new deliverable from the grilling — no build, no clang-tidy,
+  no `claude` CLI, so it runs instantly; whole tree by default plus `--since <ref>`; exit 1 on findings).
+  A validated prototype already exists and produced the baseline below; promote it rather than starting
+  over. Eight checks, all hand-verified for false positives on 2026-07-26:
+
+  | check | baseline | note |
+  |---|---|---|
+  | `banned-citation` | **0** | clean; would have caught the 11 the narrow grep missed |
+  | `param-name-mismatch` | **0** | no drift today; catches future param renames |
+  | `empty-stub` | 24 | |
+  | `no-block-class` | 25 | all genuine, hand-checked |
+  | `missing-asterisk` | 31 | prose block is `/*` where it must be `/**` |
+  | `param-on-class` | 14 | the 14 Configs, per ruling 5 |
+  | `trailing-outside-enum` | 56 | per ruling 8 |
+  | `no-block-method` | 116 | add `getInstance` to the exemption list (×4 false-ish) |
+  | **total** | **266** | the measured size of the work below |
+
+  One prototype bug worth not re-introducing: the enum-depth tracker must not reset on the same line that
+  opens the enum (`enum Type // comment` sets pending state before its `{` is seen) — that bug alone
+  inflated `trailing-outside-enum` from 56 to 172.
+- [ ] Drive the checks to zero **per top-level folder**, committing per folder. Order — `src/Core/` and
+  `src/Generators/OvertoneGenerator/` (`OvertoneEngine` especially) first, per the developer's named
+  priority; then `src/Graphics/`, then `src/Tests/` and the root plugin files. Each folder's pass covers,
+  together rather than as separate sweeps: fill missing blocks, convert `/*` → `/**`, apply the rewrite
+  test to existing `//` comments, trim non-contract prose (verify-or-move to the mirrored doc first), and
+  de-duplicate `@param`.
+- [ ] Cross-check existing blocks and single-line comments against current code behavior for staleness —
+  **fold into each folder's pass above, not a separate sweep.** Known outstanding: `GlobalScaleManager.h`
+  (×4, its body still describes the removed local/global composition) and `PluginEditor.cpp` (×1, needs
+  rewording since the ordering requirement is still real). Both name `effectiveScaleStep()`/
+  `selectScaleStep()`, deleted at `62b413a`. `Constants.h`'s instance was already fixed in checkbox 1.
 
 ---
 
