@@ -28,10 +28,63 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 > # ▶▶ START HERE — 2026-07-26. Read this block, then stop reading Status.
 >
-> # ✅ CHAPTER 2 IS COMPLETE. §2.2(a), its last pass, was finished 2026-07-26.
+> # ✅ CHAPTER 2 IS COMPLETE — every checkbox ticked, verified 2026-07-26.
+> §2.2(a) finished 2026-07-26, followed by two documentation passes the same day (accuracy, then
+> readability). Six parent checkboxes whose sub-steps were all done had never been ticked; that was
+> reconciled at the same time, so the chapter's checkbox state now matches reality.
 >
-> **The next actionable step is Chapter 3** (code comment conventions & documentation pass) — starting
-> with the widened Doxygen-staleness checkbox described under "Owed to other chapters" below.
+> ## ▶ NEXT: Chapter 3 — code comment conventions & documentation pass
+>
+> **Chapter 3 is gated on a grilling session first** ("which classes need a doc comment and what goes in
+> it" is a codebase-wide convention decision, not a per-file guess), which is why the chapter splits its
+> mechanical cleanup from the grilling-gated decision. Scope reminders carried in from elsewhere:
+>
+> - **Widen the Doxygen-staleness checkbox to cover single-line `//` comments too** — see "Owed to other
+>   chapters" below. Grep-able; needs no grilling.
+> - **Three known stale-comment sites, all describing the local scale mechanism deleted at `62b413a`:**
+>   `GlobalScaleManager.h` (×4), `PluginEditor.cpp` (×1), and — found 2026-07-26 —
+>   `Constants.h`'s `componentScaleSteps` comment. Also `GlobalScaleManager.h`/`PluginEditor.cpp` still
+>   name `effectiveScaleStep()`/`selectScaleStep()`, which no longer exist.
+> - **The grilling must explicitly cover `src/Core/` and `OvertoneEngine`**, not just Graphics/Config
+>   classes — the developer widened it for that reason.
+>
+> **One item still needs your answer before it can be written up** — `PluginEntry.md`'s split rationale;
+> see Known issues. It does not block Chapter 3.
+>
+> ### The 2026-07-26 human-documentation readability pass — what it changed
+> A final pass over all 66 docs for wording, formatting and accuracy. **The dominant defect was not wrong
+> facts but docs narrating their own revision history** — "this order was corrected 2026-07-26", "an
+> earlier version of this doc said X", struck-through open questions followed by "**Resolved**:". All of
+> it is gone; the docs now record the historical timeline rather than the history of its discovery, and
+> the general lesson moved to `docs/lessons.md` where it belongs. Also fixed:
+> - **Template order violated in 5 docs** — `Open questions` sat *before* `History & evolution` in the four
+>   `Components/Interactive/` docs (History had been appended rather than inserted when §2.1 retrofitted it).
+>   **All 65 docs now match `_process.md`'s section order exactly.**
+> - **`Graphics/Components/_module.md` had no History chapter at all** — the only doc missing one. Written
+>   from facts already in the tree; **flagged in Known issues for your sanity-check**, since it is the one
+>   section assembled by relocation rather than sourced from you.
+> - **A mis-targeted link**: `FontManager`'s `Main` font alias linked to `src/Tests/Main.md`, the test
+>   runner. **Link tree re-verified: 1606 targets, 0 broken, 0 case mismatches, 0 spaces, 0 bad prefixes.**
+> - **A sentence garbled by the automated link pass** in `Configs/_module.md` ("The `docs/conventions.md`
+>   of Chapter 4.4 is…"), where a path-shaped label had replaced a noun phrase.
+> - **`_process.md` de-logged.** Its "Root & mirroring" section had become a progress log of counts that
+>   went stale on the next commit — including a **"still owed"** claim that `Configs/`/`Units/` docs lacked
+>   History sections when every one of them has had one for days. Replaced with durable coverage/precedent
+>   statements; the ChatGPT-mining method it carried moved to "How reasoning gets sourced".
+> - **Eight stale counts corrected** against the code (see Known issues) — plus one genuine mechanism error
+>   in `PluginEntry.md`, **which needs a one-line answer from you** (Known issues).
+>
+> ### A second pass followed, focused purely on how the docs read
+> - **Walls of text: 21 → 2.** Single paragraphs and bullets of 1100–1700 characters were split at existing
+>   sentence boundaries, turned into lists where they carried an inline enumeration, or given sub-headings.
+>   Nothing was cut. The two remaining are a blockquote and a bullet with a nested list — both already fine.
+> - **Reference sections: every list of 14+ members is now grouped by role**, 23 ungrouped → 0.
+>   `scripts/new_file.md` already did this and was the model.
+> - **Long-form duplication removed** where two sections argued the same point at length: `ConfigKeys.md`
+>   stated the `StateColorType` co-location rule twice at ~1500 chars each, and
+>   `BaseInteractiveSliderComponent.md` retold `HarmonicEditor.md`'s "four homes" slope story in full.
+> - **Sub-headings added to the four longest unbroken sections**, which ran 5500–6000 characters of
+>   continuous prose (`Graphics/_module.md`, `Configs/_module.md`, `BaseComponent.md`).
 >
 > ### What §2.2(a) — the correction pass — actually found (2026-07-26)
 > **Eight errors across six docs, all fixed.** Full detail lives under the §2.2(a) checkbox; the headlines:
@@ -1773,7 +1826,7 @@ reasoning gaps), with `git log -p` mined for original intent where it isn't obvi
 `src/Generators/OvertoneGenerator/` in particular has an unusually rich recent history to mine, given the
 pitch-modulation plan's five-bug, three-round debugging arc.
 
-- [ ] **`src/Graphics/` catch-up pass** — the verify step ran 2026-07-23 and `src/Graphics/` is **NOT**
+- [x] **`src/Graphics/` catch-up pass** — the verify step ran 2026-07-23 and `src/Graphics/` is **NOT**
   complete; `_process.md`'s "complete as of 2026-07-04" status line went stale within two days of being
   written. Four drifts found, all traceable to commits `5d5141a`/`3aabe4f`/`efa8156` (2026-07-05/06) plus the
   2026-07-10 component work. The developer chose (2026-07-23) a **full catch-up now**, and to **restore the
@@ -2288,7 +2341,7 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   **preset-serialization drift** from the 2025 human-readable contract. The transcript is the self-contained
   input for the History write-up below; **it and the human-doc History sections are committed together when
   the whole `src/Graphics/` history is written, per the developer — not piecemeal.**
-- [ ] Document `src/Core/` (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/` — 9
+- [x] Document `src/Core/` (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/` — 9
   `.h`/`.cpp` pairs plus `Constants.h`/`ParameterConfigs.h`) — grilling session(s) per `_process.md`'s
   template, `_module.md` first per subsystem where one is warranted. **Approach chosen 2026-07-24: same
   reconstruct → grill → write sequence as `src/Graphics/` (2.1(a)→(b)→write).** Sub-steps:
@@ -2446,7 +2499,7 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   - **Constants/ParameterConfigs centralization criterion** — this is **Chapter 4**; what earns a constant is a
     Chapter-4 / grill question, not to guess here.
   - Anything predating the old repo's first commit (2025-10-26) is unreachable, as with Graphics.
-- [ ] Document `src/Generators/OvertoneGenerator/` (`OvertoneComponent`, `OvertoneEngine`,
+- [x] Document `src/Generators/OvertoneGenerator/` (`OvertoneComponent`, `OvertoneEngine`,
   `TuningPanelComponent`, `Units/HarmonicEditor`) — grilling session(s), leaning heavily on
   `git log -p` against the pitch-modulation plan's commits for `OvertoneEngine`'s design reasoning in
   particular. **Approach: same reconstruct → grill → write sequence as `src/Graphics/` and `src/Core/`.**
@@ -2787,9 +2840,9 @@ target**, chosen because Harmor uses 512 ("Image Line knows what they're doing")
   — with four documented subfolders plus three root files it would be a table of contents; the root-level
   architecture lives in `PluginProcessor.md`. Link check: **66 docs, 696 targets, 0 broken** outside
   `_process.md`'s placeholders. Two code findings filed below.
-- [ ] Update `_process.md`'s "Root & mirroring" status line and "Ordering of work" section as each folder
+- [x] Update `_process.md`'s "Root & mirroring" status line and "Ordering of work" section as each folder
   above is completed, the same way it already tracks `src/Graphics/`'s completion.
-- [ ] Commit per completed subsystem/folder (matches how `src/Graphics/` was originally built up
+- [x] Commit per completed subsystem/folder (matches how `src/Graphics/` was originally built up
   incrementally, and keeps each commit reviewable).
 
 ### 2.2 — Late-chapter passes (NEW, added 2026-07-25)
@@ -2939,7 +2992,7 @@ writing on information that hasn't arrived.
   spec he copied (per the `Core/` (a) findings). Expected output: which threads are real design history,
   which are discarded exploration, and specifically the two parked items (root singleton "why"; how binding
   the modular-engine architecture became). **Do not fold export content into docs without this triage.**
-- [ ] **(c) Link pass over `docs/human-documentation/` — two distinct problems, don't conflate them.**
+- [x] **(c) Link pass over `docs/human-documentation/` — two distinct problems, don't conflate them.**
   - [x] **(c1) Broken relative targets — RESOLVED 2026-07-25.** The cause was **not** any of the four
     hypotheses recorded below, all of which were tested and eliminated first: path existence was clean
     (693 targets), **case-exact** resolution was clean, there were **no anchor fragments** anywhere in the
@@ -3804,6 +3857,49 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
   doc the developer owns and reads constantly, so it was not done unilaterally. Worth a decision: it is
   the difference between the glossary being linkable vocabulary and being a document you have to
   remember to open.
+
+- **⚠ NEEDS YOUR CONFIRMATION — `PluginEntry.md` described a build mechanism that does not exist (found
+  2026-07-26 during the human-doc readability pass).** The doc stated that keeping `createPluginFilter()`
+  in its own file "lets the build include it for the plugin targets and **exclude it for the test target**."
+  **`CMakeLists.txt` contains no such exclusion.** `src/*.cpp` is globbed wholesale into `Addictive`, and
+  the only `list(FILTER … EXCLUDE …)` runs the *other* direction — keeping `/src/Tests/` out of the shipping
+  plugin. The doc has been corrected to describe **translation-unit granularity in static-library linking**
+  instead: `Addictive_Tests` links `Addictive` as a static lib, nothing there calls `createPluginFilter()`,
+  so `PluginEntry.cpp`'s object is never pulled in — whereas at the bottom of `PluginProcessor.cpp` (a TU
+  the tests *do* reference) it would come along. **What I could not verify, and did not assert:** whether
+  the split was *necessary* (would the test binary actually have broken?) or merely tidy. `8296f45`'s
+  message frames it as enabling core reuse, not as fixing a break. Confirming this is a one-line answer
+  from you and would let the doc state the motive rather than the mechanism.
+
+- **`Graphics/Components/_module.md` had no `History & evolution` chapter — I wrote one, please sanity-check
+  it (2026-07-26).** It was the only doc in the tree missing the section. I assembled it **entirely from
+  facts already recorded elsewhere in the tree** (the 2025 inheritance-from-day-one start and the "bit of a
+  mixed mess" period, the 2026-07-05 consolidation and its rejected composition-only proposal, the
+  2026-07-04 colour-resolution change, the 2026-07-06 subfolder split) — **no new "why" was invented.** But
+  it is the one section here assembled by relocation rather than sourced from you, so it is worth a read.
+
+- **New Chapter 3 (code comments) item — `Constants.h`'s `componentScaleSteps` comment is stale
+  (2026-07-26).** It still describes the ladder as being for "`BaseComponent`'s starved-fixed-axis scale
+  steps… when a component's fixed axis doesn't fit **its allotted space**" — the per-component local
+  mechanism deleted at `62b413a`. The rungs are still right; the described *trigger* is not. This is the
+  same drift as the four stale `effectiveScaleStep()`/`selectScaleStep()` references in
+  `GlobalScaleManager.h` and the one in `PluginEditor.cpp` that Chapter 3 already tracks — so it is a third
+  site for that same checkbox, not a new problem. Recorded in `Core/Util/Constants.md`'s Open questions.
+
+- **Eight stale counts corrected in the human docs (2026-07-26, informational — no action needed).** All
+  were accurate when written and went wrong as the code moved: `PluginEditor.md` said `headerHeight`'s
+  literal `28` appears "twice" in `resized()` (it is five times); `Tests/Main.md` said `printUsage()` lists
+  "seven" invocations (six); `scripts/_module.md` said "three tiers" above a four-row table;
+  `build_debug_tests.md` claimed `Addictive_Tests Debug/` was missing from `.gitignore` (it is listed);
+  `PanelConfig.md` said `PanelType` has "six" `emplace()` call sites (nine); `ColorManager.md` put
+  `cb3710c` at "22 files" (41, 25 of them touched by the `Colour`→`Color` rename); and — found during the
+  readability pass, verifying Reference sections against `ConfigKeys.h` — **`ConfigKeys.md` documented
+  `PanelType` as 6 entries (actually 9) and `StateColorType` as 61 (actually 76)**, the latter also stale
+  in `ConfigFactory.md`.
+  - **Worth knowing as a pattern:** every one is a quantity that drifts silently as the interface grows,
+    and none is checkable by any test or link check. Counts in the docs now carry an as-of date, or are
+    phrased as "every X" where the exact number does not matter. **Treat a bare number in these docs as
+    decaying by default.**
 
 - **⚠ `CordicTests` is almost certainly RED right now, and has been all along (found 2026-07-26 during
   §2.2(a)).** The `Cordic::cos()` quadrant-sign bug is real and already recorded — but the claim attached
