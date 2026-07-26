@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    This file contains the basic framework code for a JUCE plugin processor.
+    PluginProcessor.h
 
   ==============================================================================
 */
@@ -14,16 +14,31 @@
 #include "Core/Parameters/ParameterRegistry.h"
 
 //==============================================================================
-/*
-*/
-
 /**
+    The plugin itself: owns the parameter registry, the audio engine, and the plugin's state.
+
+    Ownership runs one way and is fixed at construction. The registry is built first and the engine
+    holds a reference to it, so the declaration order of those two members is load-bearing --
+    reversing it would hand the engine a registry that does not exist yet.
+
+    Everything the editor and the engine share, they share through the registry rather than through
+    each other. The editor is created on demand and may not exist; nothing here assumes it does.
+
+    Threading: prepareToPlay() and processBlock() belong to the host's audio thread, and the state
+    functions to whatever thread the host calls them on -- which is not guaranteed to be either.
 */
 class AddictiveAudioProcessor : public juce::AudioProcessor
 {
 public:
-    //==============================================================================
+    /**
+        Builds the bus layout, then the parameter registry, then the engine on top of it.
+
+        Allocates heavily -- the registry constructs over a thousand parameters here. Does not size
+        the engine's voice pool; prepareToPlay() does that, so the processor cannot render until the
+        host has called it.
+    */
     AddictiveAudioProcessor();
+
     ~AddictiveAudioProcessor() override;
 
     //==============================================================================
@@ -59,9 +74,18 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
-    ParameterRegistry& getParameterRegistry();
-private:
+    /**
+        The registry every parameter read goes through.
 
+        Owned by this processor and valid only for as long as it is. Callers cache references and raw
+        atomic pointers out of it, so nothing holding one may outlive the processor.
+    */
+    ParameterRegistry& getParameterRegistry();
+
+private:
+    // Polyphony ceiling, passed to the engine as its fixed pool size. Hardcoded here rather than
+    // being a shared constant or a user setting, so it is neither configurable nor visible to
+    // anything that might want to display it.
     int maxNotes = 32;
 
     ParameterRegistry registry;

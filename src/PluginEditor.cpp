@@ -136,10 +136,11 @@ void AddictiveAudioProcessorEditor::paint(juce::Graphics& g)
 
 void AddictiveAudioProcessorEditor::resized()
 {
-    // Must run before any child layout below: every fixed-axis component's own step computation
-    // (BaseComponent::effectiveScaleStep()) reads GlobalScaleManager::getScale() as part of
-    // deciding what to render at, so it needs to already reflect *this* pass's size before the
-    // cascade of child resized() calls that setBounds() below triggers.
+    // Must run before any child layout below. Every setBounds() call in this function triggers a
+    // cascade of child resized() calls, and the layout pass inside those reads the global scale step
+    // to decide what each fixed-axis component renders at -- so the step has to already reflect
+    // *this* pass's size. Moving this line down by even one statement gives that first cascade the
+    // previous size's step.
     GlobalScaleManager::getInstance().updateFromEditorSize(getWidth(), getHeight());
 
     juce::Rectangle bounds = getLocalBounds();

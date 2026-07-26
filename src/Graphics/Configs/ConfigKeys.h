@@ -106,7 +106,16 @@ namespace ConfigKeys
         WaveformDisplayPanel,           // Dummy placeholder for the future waveform viewer -- fully resizable, outline-only
     };
 
-    //Shared
+    //==============================================================================
+
+    /**
+        One colour role for one owner -- background, outline, text -- never a whole component.
+
+        Each key resolves to a single StateColorConfig carrying that role's base/hover/select
+        colours. A key may be shared across separate owning keys only when those owners are
+        permanently co-located by design, which is what the <Owner><Family>_<Role> names mark. Two
+        colours merely happening to match today is not a reason to share a key.
+    */
     enum StateColorType
     {
         ControlBoxSliderHorizontal_Background,       // The harmonic editor control bar's zoom/slope sliders' box fill color
@@ -206,7 +215,9 @@ namespace ConfigKeys
         HarmonicViewportHorizontal,     // The horizontal viewport inside the harmonic editor
     };
 
-    //Units
+    //==============================================================================
+
+    /** Which preset browser instance to style. */
     enum PresetType
     {
         PresetBrowserComponent,         // The default PresetBrowserComponent configuration (all except exceptions below)

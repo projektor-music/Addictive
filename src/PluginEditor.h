@@ -1,7 +1,7 @@
 ﻿/*
   ==============================================================================
 
-    This file contains the basic framework code for a JUCE plugin editor.
+    PluginEditor.h
 
   ==============================================================================
 */
@@ -22,13 +22,34 @@
 #include "Generators/OvertoneGenerator/OvertoneComponent.h"
 
 //==============================================================================
-/*
-*/
+/**
+    The plugin's whole UI: builds every panel, positions the top-level layout, and persists the
+    window size.
 
+    It talks to parameters only through the processor's registry, never to the engine -- which is the
+    boundary the registry exists to enforce. Panels it builds are handed that registry when they need
+    one.
+
+    It is also the bootstrap point for editor-lifetime state. The constructor brings up the font and
+    colour managers, loads the embedded default skin, and restores the persisted window size; nothing
+    else does. A component constructed outside an editor -- in a test, say -- has to do that itself
+    before anything reads a colour.
+
+    Created and destroyed freely by the host, possibly several times over one processor's life, so it
+    must own nothing the processor needs and nothing that cannot be rebuilt.
+*/
 class AddictiveAudioProcessorEditor : public juce::AudioProcessorEditor
 {
 public:
+    /**
+        Brings up the managers, restores the saved window size, and builds the entire component tree.
+
+        The restored size is clamped to the allowed range explicitly. A programmatic setSize()
+        bypasses the resize constrainer -- that only governs user drags -- so a hand-edited settings
+        file, or a size saved on a larger monitor, could otherwise open the editor outside its limits.
+    */
     AddictiveAudioProcessorEditor(AddictiveAudioProcessor&);
+
     ~AddictiveAudioProcessorEditor() override;
 
     void paint(juce::Graphics&) override;
@@ -40,8 +61,8 @@ private:
     int headerHeight = 28;
     float modulatorDividerPercentage = 0.6f;
 
-    // Every panel references a config owned by the ConfigFactory singleton, which
-    // outlives this editor — so the editor holds no config members of its own.
+    // Every panel resolves its own config from the ConfigFactory singleton, which outlives this
+    // editor -- so there are deliberately no config members here to keep in sync with the panels.
     std::unique_ptr<PanelComponent>  mainPanel;
 
     std::unique_ptr<PanelComponent>  generatePanel;
@@ -60,11 +81,14 @@ private:
 
     std::unique_ptr<OvertoneComponent>  testGenerator;
 
-    // Shared by the constructor's initial load() and resized()'s save() so both agree on where
-    // user-scoped settings (editor window size, oversampling factor) live on disk.
-    static juce::File getSettingsFile();
+    /**
+        Where user-scoped settings live on disk.
 
-    void initialize();
+        Exists so the constructor's load and resized()'s save cannot disagree about the path. Static
+        because it depends on nothing but the OS's application-data location, and is needed before any
+        editor state is set up.
+    */
+    static juce::File getSettingsFile();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)
 };

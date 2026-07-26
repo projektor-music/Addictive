@@ -26,60 +26,70 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
-> # ▶▶ START HERE — 2026-07-26. Read this block, then stop reading Status.
+> # ▶▶ START HERE — 2026-07-26.
 >
-> # ✅ CHAPTER 2 COMPLETE. ▶ CHAPTER 3 — 3 of 5 done. Convention settled, tooling built.
+> # ✅ CHAPTER 3 COMPLETE. `scripts/check_comments.py` reports **0 findings across all 97 files.**
 >
-> ## ▶ YOUR JOB: drive `scripts/check_comments.py` to zero, one top-level folder per commit.
+> ## ▶ YOUR JOB: Chapter 4 — constants & config centralization. Chapter 3 needs nothing further.
 >
-> ### Step 0 — before touching anything
+> Chapter 3's five checkboxes are all ticked. The comment convention is settled in
+> `docs/conventions.md` → "Code comments", enforced mechanically by `scripts/check_comments.py`, and
+> every file in `src/` now satisfies both it and the judgment half in `CLAUDE.md`.
+>
 > ```
-> python scripts/check_comments.py                 # 12 findings, ~1s, exits 1
-> python scripts/check_comments.py --list          # what each check means
+> python scripts/check_comments.py       # expect: TOTAL 0 (97 files, src/), exit 0
 > ```
-> Then read **`docs/conventions.md` → "Code comments"** (the full settled rules) and **`CLAUDE.md` → "Code
-> comments — the judgment half"**. Do not start from this Status block alone; it is an index, not the rules.
+> **That is now a gate, not a survey.** A non-zero result means something regressed — treat it as a
+> failure, not as work still outstanding.
 >
-> ### Step 1 — pick the next folder, in this order
-> Order is the developer's stated priority (`src/Core/` and `OvertoneEngine` first), not the count.
+> ### The five folders, all done 2026-07-26 (286 findings → 0, in seven commits)
 >
-> | # | folder | findings | notes |
+> | # | folder | was | notes |
 > |---|---|---|---|
-> | ~~1~~ | ~~`src/Core/`~~ | **✅ 0** | done 2026-07-26; the `GlobalScaleManager.h` stale site is closed |
-> | ~~2~~ | ~~`src/Generators/`~~ | **✅ 0** | done 2026-07-26; `OvertoneEngine` included. Two real bugs found — see Known issues |
-> | ~~3~~ | ~~`src/Graphics/`~~ | **✅ 0** | done 2026-07-26 in three commits (Configs / Components / Units). Two bugs found — see Known issues |
-> | ~~4~~ | ~~`src/Tests/`~~ | **✅ 0** | done 2026-07-26. One bug found — see Known issues |
-> | 5 | `src/` root | 7 | `PluginEditor.*`, `PluginProcessor.*`; includes the second stale site |
+> | 1 | `src/Core/` | 42 | `GlobalScaleManager.h`'s four stale `effectiveScaleStep()` refs closed |
+> | 2 | `src/Generators/` | 39 | `OvertoneEngine` included. **2 bugs found** |
+> | 3 | `src/Graphics/` | 145 | three commits (Configs / Components / Units). **2 bugs found** |
+> | 4 | `src/Tests/` | 53 | **1 bug found** |
+> | 5 | `src/` root | 7 | `PluginEditor.cpp`'s stale `resized()` comment reworded, not deleted |
 >
-> ### ⚠ The counts above under-report the work — learned in folder 1
-> `no-block-method` accepts a `//` run above a declaration as coverage (`preceding_block()` returns
-> `line-prose`, which is only reported for *classes*, via `missing-asterisk`). So a method documented with
-> `//` is invisible to the script while still violating the convention. **Four such methods existed in
-> `src/Core/` alone** — `ColorManager::load`/`save`, `UserSettingsManager::getEditorWidth`/`load` — and none
-> appeared in the folder's 42. Read every declaration in a file you open; the reported lines are a floor.
+> Every folder was verified with `run_screenshot_tests.py` before committing — comment-only edits
+> still have to compile, and 26 baselines at 0.00% is the cheapest proof. Each folder was then
+> re-checked one check at a time, not just in aggregate.
 >
-> Two more classes of thing the script cannot see, both found in folder 1 and both worth fixing in place:
-> `//` prose above **namespace-scope** declarations (`Constants::componentScaleSteps`, every
-> `ParameterConfigs` switch — same defect, no check covers it because the tracker only descends into
-> classes), and **files missing the mandated Projucer banner / `//====` separator** entirely
-> (`PresetSerializer.cpp` had neither).
+> ### ⚠ Six bugs came out of this chapter. **All are filed in Known issues; none is fixed.**
+> Writing a contract means verifying it, and that is what found them — "allocates nothing" and
+> "these images are the same size" both turned out to be false. **Read Known issues before Chapter 4:**
+> two of the six are reachable by ordinary user action, and one asserts in Debug.
 >
-> ### Step 2 — the per-folder loop
-> 1. `python scripts/check_comments.py --check <name> --details` — work **one check at a time** across the
->    folder; mixing them in one pass is how the earlier sweep missed things.
-> 2. For each finding, **open the mirrored `docs/human-documentation/src/<same path>.md`** and source the
->    contract from it. `OvertoneEngine.md` is 22KB against a 2.5KB header — the reasoning already exists,
->    so almost nothing here should need inventing.
-> 3. Apply **the rewrite test** to every comment you touch: reimplement the function differently — still
->    true → it is contract, so it belongs in a `/** */` at the declaration; no longer true → implementation,
->    leave it as `//` however long it runs; neither → delete it.
-> 4. State only the **contract dimensions that apply** (threading/RT, call-order, ownership, units,
->    invariants, deliberately-not-handled). An empty heading is worse than a missing one.
-> 5. **Trimming prose: verify-or-move, never delete.** Any line removed from a header must already be in
->    that file's mirrored doc, or be moved there **in the same commit**.
-> 6. Re-run the check for that folder; then `python scripts/run_screenshot_tests.py` — comment-only edits
->    still have to compile, and that script is the cheapest way to prove it (26 baselines, expect 0.00%).
-> 7. Commit that folder. Update this Status block and tick nothing yet — the checkbox covers all folders.
+> ### What the script cannot see — three blind spots found the hard way
+> These are why "the script says 0" was never sufficient, and they matter for any future pass:
+> - **`no-block-method` accepts a `//` run as coverage.** `preceding_block()` returns `line-prose`,
+>   which is only *reported* for classes (via `missing-asterisk`), never for methods. Four such
+>   methods existed in `src/Core/` alone and appeared in none of its 42 findings.
+> - **Nothing checks namespace-scope declarations.** The tracker only descends into classes, so `//`
+>   or `/*` prose above a namespace, a namespace-scope constant, or a free function is invisible.
+>   `ConfigKeys.h`'s entire naming-convention block was a `/*` nobody's IDE ever showed.
+> - **Nothing checks file-header banners.** Ten files were missing the mandated Projucer banner —
+>   `PresetSerializer.cpp`, `PluginEntry.cpp`, and every file in `src/Tests/UnitTests/`.
+>
+> ### Two convention points settled during the work
+> - **`conventions.md` gained the data-member rule** it turned out not to have: public members get
+>   `/** */` (they are surface), private members get `//` (no caller, so it is implementation
+>   reasoning), decided by the rewrite test. Private *methods* keep `/** */`. Both forms had been in
+>   use within a single file.
+> - **The trailing-comment carve-out is enumerators only, and that boundary bit in `src/Tests/`.**
+>   Both runners annotated their POD struct fields in an aligned trailing column — the nearest
+>   possible neighbour to an enum's lookup-table shape. All 18 moved above their fields. If the
+>   carve-out is ever revisited, a POD field list is the case that argues for widening it.
+>
+> ### One trap worth naming: `// NOLINT` does not survive being moved
+> Six trailing `// NOLINT(...)` comments had to become `// NOLINTNEXTLINE(...)`. A bare `// NOLINT`
+> on its own line does **not** apply to the following line, so moving them mechanically would have
+> silently disabled six clang-tidy suppressions with nothing to surface it.
+>
+> **One item still needs the developer's answer** — `PluginEntry.md`'s split rationale; see Known
+> issues. `PluginEntry.cpp` is now documented for what it *does*, with the split rationale
+> deliberately left unwritten rather than guessed.
 >
 > ### ⚠ The three things most likely to go wrong
 > - **Do not satisfy the script mechanically.** A clean run is *not* evidence the comments are good — it
@@ -3398,17 +3408,30 @@ covering at minimum:
 
   `method_name()` has a 15-case check documented in the commit; re-run it after any change to that
   function, since every one of these bugs was invisible in the summary counts.
-- [ ] Drive the checks to zero **per top-level folder**, committing per folder. Order — `src/Core/` and
+- [x] Drive the checks to zero **per top-level folder**, committing per folder. Order — `src/Core/` and
   `src/Generators/OvertoneGenerator/` (`OvertoneEngine` especially) first, per the developer's named
   priority; then `src/Graphics/`, then `src/Tests/` and the root plugin files. Each folder's pass covers,
   together rather than as separate sweeps: fill missing blocks, convert `/*` → `/**`, apply the rewrite
   test to existing `//` comments, trim non-contract prose (verify-or-move to the mirrored doc first), and
   de-duplicate `@param`.
-- [ ] Cross-check existing blocks and single-line comments against current code behavior for staleness —
-  **fold into each folder's pass above, not a separate sweep.** Known outstanding: `GlobalScaleManager.h`
-  (×4, its body still describes the removed local/global composition) and `PluginEditor.cpp` (×1, needs
-  rewording since the ordering requirement is still real). Both name `effectiveScaleStep()`/
-  `selectScaleStep()`, deleted at `62b413a`. `Constants.h`'s instance was already fixed in checkbox 1.
+- [x] Cross-check existing blocks and single-line comments against current code behavior for staleness —
+  **folded into each folder's pass, not a separate sweep.** Both known sites are closed: `GlobalScaleManager.h`
+  (×4 — rewritten as contract-only; the removed local/global composition arc was already recorded in full in
+  its mirrored doc, so nothing needed relocating) and `PluginEditor.cpp` (×1 — reworded rather than deleted,
+  since the ordering requirement is still real; it now states the requirement without naming the deleted
+  function). Both had named `effectiveScaleStep()`/`selectScaleStep()`, deleted at `62b413a`. `Constants.h`'s
+  instance was already fixed in checkbox 1.
+
+  **Staleness the sweep also caught, beyond those two:** `ColorManager`'s enum warning named
+  `loadFromString()` as the home of the colour-name map when it lives one level down in
+  `applyGraphicsObject()`; `ColorManager.md` claimed a missing palette default vends *opaque black* when
+  `juce::Colour`'s default constructor is `PixelARGB{0,0,0,0}`, fully transparent (so the failure draws
+  nothing rather than something visibly wrong); and `TextLabelDraggableComponent::resized()` still carried
+  the Projucer template comment about setting child bounds, in a body with no children.
+
+  **Six real bugs surfaced from writing the contracts** — filed in Known issues, none fixed here, since
+  every one is a behaviour change rather than a comment. The pattern in all six is the same: a claim that
+  had to be verified before it could be written down turned out to be false.
 
 ---
 
@@ -4045,6 +4068,13 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **⚠ `void AddictiveAudioProcessorEditor::initialize()` was declared, never defined, never called —
+  deleted (2026-07-26 `src/` root comment pass).** A leftover declaration with no symbol behind it: calling
+  it would have been a link error. Deleted rather than given a fabricated doc block, since documenting a
+  function that does not exist is worse than no comment. Zero-risk (nothing referenced it, and there was no
+  definition to remove), but recorded here because it is a code deletion made during a comment pass —
+  Chapter 5's territory, done early only because the alternative was inventing a contract for a phantom.
 
 - **⚠ `ScreenshotTestRunner::buildDiffOverlay()` reads out of bounds on a size mismatch (found in the
   2026-07-26 `src/Tests/` comment pass).** It sizes the overlay from the *baseline* and indexes straight
