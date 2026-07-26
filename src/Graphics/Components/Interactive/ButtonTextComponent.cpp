@@ -33,10 +33,8 @@ void ButtonTextComponent::paint (juce::Graphics& g)
     g.setColour (resolveColor(config.getOutlineKey()));
     g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
-    // The 14.0f is hardcoded because this config carries no text-height field, unlike the menu
-    // row's. Every button in the plugin therefore renders at one size regardless of its bounds.
     g.setColour (resolveColor(config.getTextKey()));
-    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(14.0f));
+    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight((float) config.getTextHeight()));
     g.drawText (label, getLocalBounds(),
                 juce::Justification::centred, true);
 }

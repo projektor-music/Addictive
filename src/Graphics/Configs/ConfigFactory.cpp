@@ -216,19 +216,19 @@ ConfigFactory::ConfigFactory()
 
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
-                         FontManager::Icon, 2.0f, 4.0f));
+                         FontManager::Icon, 14, 2.0f, 4.0f));
 
     buttonTextConfigs.emplace(CloseButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 2.0f, 4.0f));
+                         FontManager::Small, 14, 2.0f, 4.0f));
 
     buttonTextConfigs.emplace(MinimizeButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 2.0f, 4.0f));
+                         FontManager::Small, 14, 2.0f, 4.0f));
 
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
-                         FontManager::Main, 2.0f, 4.0f));
+                         FontManager::Main, 14, 2.0f, 4.0f));
 
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent,
@@ -247,7 +247,7 @@ ConfigFactory::ConfigFactory()
     menuDropdownConfigs.emplace(PresetBrowserMenuDropdown,
         MenuDropdownConfig(PresetBrowserMenuItem,
                             PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
-                            FontManager::Main, 2.0f, 4.0f, 6,
+                            FontManager::Main, 14, 2.0f, 4.0f, 6,
                             PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline));
 
     panelConfigs.emplace(HarmonicBorderPanel,
@@ -305,15 +305,15 @@ ConfigFactory::ConfigFactory()
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 0, 0.0005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 0, 0.0005f));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_CoarsePitch,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 2, 0.0005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 2, 0.0005f));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_Octave,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 0, 0.005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 0, 0.005f));
 
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,

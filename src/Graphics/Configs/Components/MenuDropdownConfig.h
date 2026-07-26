@@ -42,6 +42,8 @@ public:
         @param outlineKey        Key for the trigger/list border colour's base/hover/select states.
         @param textKey           Key for the selected-text colour's base/hover/select states.
         @param font              Font used for the selected text.
+        @param textHeight        Font height in pixels for the trigger's own text. Separate from the
+                                 rows' MenuItemConfig::textHeight, so the two can disagree.
         @param outlineWidth      Trigger/list border stroke width in pixels.
         @param outlineRounding   Corner radius of the trigger's rounded outline in pixels (the list panel is square).
         @param textOffset        Left x-offset of the selected text in pixels.
@@ -52,12 +54,12 @@ public:
     */
     MenuDropdownConfig(ConfigKeys::MenuItemType itemKey,
                        ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
-                       ConfigKeys::StateColorType textKey, FontManager::Type font,
+                       ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
                        float outlineWidth, float outlineRounding, int textOffset,
                        ConfigKeys::StateColorType listBackgroundKey, ConfigKeys::StateColorType listOutlineKey,
                        std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
         : itemKey(itemKey),
-          backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font),
+          backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding), textOffset(textOffset),
           listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight)
@@ -69,6 +71,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()        const { return outlineKey; }
     [[nodiscard]] ConfigKeys::StateColorType getTextKey()           const { return textKey; }
     [[nodiscard]] FontManager::Type  getFont()                  const { return font; }
+    [[nodiscard]] int   getTextHeight()                         const { return textHeight; }
     [[nodiscard]] float getOutlineWidth()                       const { return outlineWidth; }
     [[nodiscard]] float getOutlineRounding()                    const { return outlineRounding; }
     [[nodiscard]] int   getTextOffset()                         const { return textOffset; }
@@ -83,6 +86,7 @@ private:
     ConfigKeys::StateColorType outlineKey;
     ConfigKeys::StateColorType textKey;
     FontManager::Type  font;
+    int   textHeight;
     float outlineWidth;
     float outlineRounding;
     int   textOffset;

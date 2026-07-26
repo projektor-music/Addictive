@@ -11,7 +11,7 @@ Visual style data for [`MenuDropdownComponent`](docs/human-documentation/src/Gra
 
 ## Design reasoning
 
-**No font-size field — same gap as the button configs, not `MenuItemConfig`'s.** `MenuDropdownComponent::paint()` hardcodes `.withHeight(14.0f)`; unlike its own row type `MenuItemConfig` (which has and correctly uses `textHeight`), this config has no equivalent field at all. Notable specifically because the trigger and its rows were built in the same commit — see `MenuItemComponent.md` for that contrast.
+**Gained its own `textHeight` on 2026-07-26 — deliberately its own, not the rows'.** `MenuDropdownComponent::paint()` previously hardcoded `.withHeight(14.0f)` while its own row type `MenuItemConfig` had and correctly used `textHeight`; notable specifically because the trigger and its rows were built in the same commit (see `MenuItemComponent.md`). The fix gives the trigger a separate field rather than reading the rows' — the two are permanently co-located and share colour keys, but their text sizes are independent authorial choices, and collapsing them would remove a distinction the design wants.
 
 **`outlineWidth`/`outlineRounding` are deliberately reused for two different visual shapes.** The same two fields size both the trigger's rounded-rect border and the opened list panel's square border (list panel is drawn without rounding "to keep it visually simple," per this config's own doc comment) — one pair of fields serving two related-but-distinct render paths, rather than four separate fields.
 
@@ -19,21 +19,22 @@ Visual style data for [`MenuDropdownComponent`](docs/human-documentation/src/Gra
 
 **The fourth `StateColorConfig`-motivating config, sharing colours with its own rows.** Like the button configs and `MenuItemConfig`, `MenuDropdownConfig` carried the 9-field colour duplication that motivated [`StateColorConfig`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md) (see its History). Its trigger's background/outline/text keys are shared with [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) via the `PresetBrowserMenu_*` co-location rule — the two are permanently co-located because this dropdown owns and builds its rows ([`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md)'s History covers how that rule was settled).
 
-**Missing font-size field — the same gap as the button configs, notable because the *row* type built alongside it doesn't share it.** `MenuDropdownComponent::paint()` hardcodes `.withHeight(14.0f)`, while `MenuItemConfig`, built in the same commit, has and correctly uses `textHeight` (see Design reasoning). Both configs are tracked under the font-size standardization effort, but only the dropdown's trigger is on the "needs fixing" side of it. The bare-`Component`-vs-`juce::ComboBox`/`PopupMenu` choice here is the same AI-delegated, reversible decision as the buttons' (see [`docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md)'s History).
+**Was the odd one out on font size until 2026-07-26**, notable because the *row* type built alongside it never shared the gap: `MenuDropdownComponent::paint()` hardcoded `.withHeight(14.0f)` while `MenuItemConfig`, built in the same commit, had and correctly used `textHeight` (see Design reasoning). Closed in the four-config standardization pass, generalizing outward from `MenuItemConfig` and `TextLabelStaticConfig`. The bare-`Component`-vs-`juce::ComboBox`/`PopupMenu` choice here is the same AI-delegated, reversible decision as the buttons' (see [`docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md)'s History).
 
 ## Reference
 
 Every member of `MenuDropdownConfig`, one line each, grouped by role.
 
 **Constructor**
-- `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, outlineWidth, outlineRounding, textOffset, listBackgroundKey, listOutlineKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, textOffset, listBackgroundKey, listOutlineKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 
 **Getters**
 - `getItemKey() const` — returns `itemKey`, the `MenuItemType` every row is built from.
 - `getBackgroundKey() const` — returns `backgroundKey`; shared with `MenuItemConfig` via `PresetBrowserMenu_*` keys.
 - `getOutlineKey() const` — returns `outlineKey`; shared with `MenuItemConfig` via `PresetBrowserMenu_*` keys.
 - `getTextKey() const` — returns `textKey`; shared with `MenuItemConfig` via `PresetBrowserMenu_*` keys.
-- `getFont() const` — returns `font`; typeface only, no rendered-size field (see Design reasoning).
+- `getFont() const` — returns `font`, the selected-text typeface.
+- `getTextHeight() const` — returns `textHeight`, the trigger text's rendered pixel height; `14`. Separate from the rows' `MenuItemConfig::textHeight` (see Design reasoning).
 - `getOutlineWidth() const` — returns `outlineWidth`; reused for both the trigger's rounded border and the list panel's square border.
 - `getOutlineRounding() const` — returns `outlineRounding`; only the trigger uses rounding.
 - `getTextOffset() const` — returns `textOffset`, the selected text's left x-offset.
@@ -46,6 +47,7 @@ Every member of `MenuDropdownConfig`, one line each, grouped by role.
 - `itemKey` — the `MenuItemType` key for rows.
 - `backgroundKey`, `outlineKey`, `textKey` — `StateColorType` roles, shared with `MenuItemConfig`.
 - `font` — the selected-text typeface.
+- `textHeight` — the trigger text's rendered pixel height.
 - `outlineWidth`, `outlineRounding` — border geometry floats.
 - `textOffset` — selected text's left x-offset.
 - `listBackgroundKey`, `listOutlineKey` — the opened list panel's own colour keys.

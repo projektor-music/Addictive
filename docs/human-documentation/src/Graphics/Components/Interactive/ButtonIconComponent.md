@@ -27,7 +27,7 @@ A clickable icon button with hover/pressed color states, styled by [`ButtonIconC
 
 ## Open questions / friction with Plugin-vision
 
-- **Shares the hardcoded-font-height gap described in `_module.md`.** `paint()` hardcodes `.withHeight(14.0f)` instead of reading it from `ButtonIconConfig`.
+- **The hardcoded-font-height gap described in `_module.md` is closed here (2026-07-26).** `paint()` now reads `config.getTextHeight()`; `ButtonIconConfig` gained the field in the same pass that gave it to the three other affected configs.
 - **Icon-glyph hardcoding should route through the future `IconManager` once it exists**, rather than staying a raw literal at each call site — see Design reasoning above.
 
 ## Reference
@@ -36,7 +36,7 @@ A clickable icon button with hover/pressed color states, styled by [`ButtonIconC
 
 - `ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon)` — resolves `ButtonIconConfig`; `icon` is per-instance content; sets pointing-hand cursor and click interception.
 - `~ButtonIconComponent() override` — empty; default member teardown.
-- `void paint(juce::Graphics&) override` — draws background/outline/icon via the inherited `resolveColor()` (fresh every call, no caching) with `.withHeight(14.0f)` hardcoded.
+- `void paint(juce::Graphics&) override` — draws background/outline/icon via the inherited `resolveColor()` (fresh every call, no caching) at `config.getTextHeight()`.
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent.
 - `const ButtonIconConfig& config` *(private)* — resolved style data.
 - `juce::String icon` *(private)* — the glyph, per-instance content.

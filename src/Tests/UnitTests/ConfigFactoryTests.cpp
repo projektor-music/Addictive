@@ -68,7 +68,8 @@ public:
             const auto original = factory.getButtonIconConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const ButtonIconConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getIconKey(),
-                                              original.getFont(), original.getOutlineWidth(), original.getOutlineRounding(),
+                                              original.getFont(), original.getTextHeight(),
+                                              original.getOutlineWidth(), original.getOutlineRounding(),
                                               flippedWidth, original.getFixedHeight());
             factory.setButtonIconConfig(key, modified);
             expect(factory.getButtonIconConfig(key).getFixedWidth() == flippedWidth);
@@ -81,7 +82,8 @@ public:
             const auto original = factory.getButtonTextConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const ButtonTextConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getTextKey(),
-                                              original.getFont(), original.getOutlineWidth(), original.getOutlineRounding(),
+                                              original.getFont(), original.getTextHeight(),
+                                              original.getOutlineWidth(), original.getOutlineRounding(),
                                               flippedWidth, original.getFixedHeight());
             factory.setButtonTextConfig(key, modified);
             expect(factory.getButtonTextConfig(key).getFixedWidth() == flippedWidth);
@@ -111,7 +113,8 @@ public:
             const auto original = factory.getMenuDropdownConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const MenuDropdownConfig modified(original.getItemKey(), original.getBackgroundKey(), original.getOutlineKey(),
-                                                original.getTextKey(), original.getFont(), original.getOutlineWidth(),
+                                                original.getTextKey(), original.getFont(), original.getTextHeight(),
+                                                original.getOutlineWidth(),
                                                 original.getOutlineRounding(), original.getTextOffset(),
                                                 original.getListBackgroundKey(), original.getListOutlineKey(),
                                                 flippedWidth, original.getFixedHeight());
@@ -155,6 +158,7 @@ public:
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const TextLabelDraggableConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
                                                       original.getValueDisplayKey(), original.getFont(),
+                                                      original.getTextHeight(),
                                                       original.getDecimalPlaces(), original.getSensitivity(),
                                                       flippedWidth, original.getFixedHeight());
             factory.setTextLabelDraggableConfig(key, modified);

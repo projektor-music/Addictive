@@ -10,7 +10,7 @@ Visual style data for [`ButtonIconComponent`](docs/human-documentation/src/Graph
 
 ## Design reasoning
 
-Same reasoning as `ButtonTextConfig`: no font-size field exists (see that file and `_module.md`'s hardcoded-font-height entry), and `outlineWidth`/`outlineRounding` are correctly externalized, isolating the gap to font size specifically.
+Same reasoning as `ButtonTextConfig`, including its font-size field: `textHeight` was added here on 2026-07-26 in the same pass, authored at `14` — the literal `ButtonIconComponent::paint()` previously hardcoded — so the glyph renders unchanged. `outlineWidth`/`outlineRounding` were already correctly externalized.
 
 **The icon glyph itself lives outside this config entirely.** Unlike the colour/font/outline style, the actual glyph (`juce::String`, a Phosphor private-use-area codepoint) is a per-instance constructor argument on `ButtonIconComponent`, not a `ButtonIconConfig` field — consistent with the project's content-vs-style split (`conventions.md`). The proposed future `IconManager` (see `ButtonIconComponent.md`) would change *how* that glyph is looked up at each call site, not move it into this config.
 
@@ -22,17 +22,19 @@ Same arc as [`docs/human-documentation/src/Graphics/Configs/Components/ButtonTex
 
 Every member of `ButtonIconConfig`, one line each:
 
-- `ButtonIconConfig(backgroundKey, outlineKey, iconKey, font, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `ButtonIconConfig(backgroundKey, outlineKey, iconKey, font, textHeight, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `getTextHeight() const` — returns `textHeight`, the glyph's rendered pixel height; `14`.
 - `getBackgroundKey() const` — returns `backgroundKey`, a `StateColorType` role.
 - `getOutlineKey() const` — returns `outlineKey`, a `StateColorType` role.
 - `getIconKey() const` — returns `iconKey`, a `StateColorType` role.
-- `getFont() const` — returns `font`, the icon typeface (`FontManager::Icon`); no rendered-size field, same gap as `ButtonTextConfig`.
+- `getFont() const` — returns `font`, the icon typeface (`FontManager::Icon`).
 - `getOutlineWidth() const` — returns `outlineWidth`; correctly config-driven border geometry.
 - `getOutlineRounding() const` — returns `outlineRounding`; correctly config-driven border geometry.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `backgroundKey`, `outlineKey`, `iconKey` *(private)* — `StateColorType` roles.
 - `font` *(private)* — the icon typeface.
+- `textHeight` *(private)* — the glyph's rendered pixel height.
 - `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
 

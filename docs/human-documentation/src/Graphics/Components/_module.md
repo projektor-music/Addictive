@@ -68,25 +68,25 @@ and left the mirror flat for roughly three weeks, since nothing in the build sur
 > behavioural rules and apply it everywhere in a single pass. Each doc still flags its own specific gap so
 > it isn't lost — but **"fix this file" is not the expected next action for any of them in isolation.**
 
-- **Label/icon font size is hardcoded, breaking the "everything visual lives in config" rule.** Five
-  widgets are affected, in three different ways:
-  - `ButtonTextComponent::paint()` and `ButtonIconComponent::paint()` call `.withHeight(14.0f)` directly
-    instead of reading a config field — even though the font *typeface* is config-driven
-    (`config.getFont()`), and structurally similar values like `outlineWidth`/`outlineRounding` already
-    are. `MenuDropdownComponent::paint()` does the same for its selected-text display.
-  - `TextLabelDraggableComponent::paint()` hardcodes `.withHeight(18.0f)`, and its config has **no**
-    text-height field at all — unlike [`TextLabelStaticConfig`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelStaticConfig.md), which does.
-  - [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) has
-    the **inverse** problem: [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md)
-    *does* carry a `textHeight` field, but `paint()` never uses it for font size — it sizes the title font
-    from `getHeaderHeight()` instead, leaving `textHeight` to affect only the `drawText()` bounding box
-    (see `HeaderConfig.md`).
-
-  Confirmed as a gap across all five rather than intentional, and now the concrete motivating case for
-  `docs/conventions.md`'s **"Standardized behavioral config fields"** convention: a `textHeight`-style
-  field should drive the actual rendered font size consistently across every text-rendering config — the
-  way per-axis fixed-size fields are already standardized across every rendered-element config — rather
-  than each file inventing or skipping its own font-sizing behaviour.
+- **Label/icon font size was hardcoded across five widgets. Four were fixed 2026-07-26; the fifth
+  remains.** This was the concrete motivating case for `docs/conventions.md`'s **"Standardized behavioral
+  config fields"** convention, and it was closed the way that convention prescribes — the same field
+  name, getter shape and semantics added to every affected config in **one pass**, rather than one file
+  at a time.
+  - **✅ Fixed.** `ButtonTextConfig`, `ButtonIconConfig`, `MenuDropdownConfig` and
+    `TextLabelDraggableConfig` each gained an `int textHeight` field, positioned directly after `font`
+    to match [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md)
+    and [`TextLabelStaticConfig`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelStaticConfig.md),
+    which already did this correctly and were the reference examples generalized outward from. All four
+    `paint()` methods now read `config.getTextHeight()`. The authored values are the literals that were
+    there before (`14` for the three, `18` for the draggable label), so nothing rendered changed —
+    26/26 screenshot baselines stayed at 0.00%.
+  - **⚠ Still open — [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md)
+    has the inverse problem.** [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md)
+    *does* carry `textHeight`, but `paint()` never uses it for font size — it sizes the title font from
+    `getHeaderHeight()` instead, leaving `textHeight` to affect only the `drawText()` bounding box (see
+    `HeaderConfig.md`). Adding a field could not fix this one; it needs a decision about which of the two
+    values should drive the font, which is why it was not swept up with the other four.
 - **No settled pattern for "drag to change a value": `BoxSliderHorizontalComponent` wraps `juce::Slider`, `TextLabelDraggableComponent` reimplements drag from scratch.** Both are "drag the mouse to change a bound value" widgets, but `BoxSliderHorizontalComponent` subclasses `juce::Slider` and reuses its value-range/drag machinery (overriding `mouseDown`/`mouseDrag` only to read modifier keys live), while `TextLabelDraggableComponent` subclasses plain `juce::Component` and reimplements the entire drag gesture itself (`dragStartY`/`dragStartValue` bookkeeping, manual `RangedAudioParameter` calls). **Confirmed as unintentional**: the two were written at different phases with no shared pattern ever established for this category of widget, not a considered split based on their different needs (e.g. decimal-place value display, default-value double-click reset). Worth deciding on one approach — or documenting when each applies — the next time a new drag-to-edit widget is added.
 
 ## Reference

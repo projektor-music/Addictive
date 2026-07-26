@@ -37,16 +37,18 @@ public:
         @param outlineKey      Key for the outline colour's base/hover/select states.
         @param iconKey         Key for the icon glyph colour's base/hover/select states.
         @param font            Icon font the glyph is drawn with (FontManager::Icon).
+        @param textHeight      Glyph height in pixels. Independent of the button's bounds -- the icon
+                               renders at this size whatever size the button is.
         @param outlineWidth    Outline stroke width in pixels.
         @param outlineRounding Corner radius of the rounded outline in pixels.
         @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight     Pixel height, same rule as fixedWidth.
     */
     ButtonIconConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
-                      ConfigKeys::StateColorType iconKey, FontManager::Type font,
+                      ConfigKeys::StateColorType iconKey, FontManager::Type font, int textHeight,
                       float outlineWidth, float outlineRounding,
                       std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
-        : backgroundKey(backgroundKey), outlineKey(outlineKey), iconKey(iconKey), font(font),
+        : backgroundKey(backgroundKey), outlineKey(outlineKey), iconKey(iconKey), font(font), textHeight(textHeight),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
     {
     }
@@ -55,6 +57,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()    const { return outlineKey; }
     [[nodiscard]] ConfigKeys::StateColorType getIconKey()       const { return iconKey; }
     [[nodiscard]] FontManager::Type  getFont()              const { return font; }
+    [[nodiscard]] int   getTextHeight()                     const { return textHeight; }
     [[nodiscard]] float getOutlineWidth()                   const { return outlineWidth; }
     [[nodiscard]] float getOutlineRounding()                const { return outlineRounding; }
     [[nodiscard]] std::optional<int> getFixedWidth()        const { return fixedWidth; }
@@ -65,6 +68,7 @@ private:
     ConfigKeys::StateColorType outlineKey;
     ConfigKeys::StateColorType iconKey;
     FontManager::Type  font;
+    int   textHeight;
     float outlineWidth;
     float outlineRounding;
     std::optional<int> fixedWidth;

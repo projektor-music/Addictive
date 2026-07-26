@@ -25,7 +25,7 @@ A clickable text-label button with hover/pressed color states, styled by [`Butto
 
 ## Open questions / friction with Plugin-vision
 
-- **Shares the hardcoded-font-height gap described in `_module.md`.** `paint()` hardcodes `.withHeight(14.0f)` instead of reading it from `ButtonTextConfig` — confirmed as a gap, not intentional; font height should become a config field like `outlineWidth`/`outlineRounding`.
+- **The hardcoded-font-height gap described in `_module.md` is closed here (2026-07-26).** `paint()` now reads `config.getTextHeight()`, which is exactly the "font height should become a config field like `outlineWidth`/`outlineRounding`" fix this doc previously called for.
 
 ## Reference
 
@@ -33,7 +33,7 @@ A clickable text-label button with hover/pressed color states, styled by [`Butto
 
 - `ButtonTextComponent(ConfigKeys::ButtonTextType key, const std::string& label)` — resolves `ButtonTextConfig`; `label` is per-instance content; sets pointing-hand cursor and click interception.
 - `~ButtonTextComponent() override` — empty; default member teardown.
-- `void paint(juce::Graphics&) override` — draws background/outline/label via the inherited `resolveColor()` (fresh every call, no caching) with `.withHeight(14.0f)` hardcoded.
+- `void paint(juce::Graphics&) override` — draws background/outline/label via the inherited `resolveColor()` (fresh every call, no caching) at `config.getTextHeight()`.
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent; the button has no internal layout of its own.
 - `const ButtonTextConfig& config` *(private)* — resolved style data.
 - `std::string label` *(private)* — the button text, per-instance content.

@@ -25,7 +25,7 @@ A click-to-open dropdown trigger showing the current selection, which opens a re
 ## Open questions / friction with Plugin-vision
 
 - **Outside-click detection: global listener vs. backdrop component — worth prototyping the alternative.** See Design reasoning above.
-- **Shares the hardcoded-font-height gap described in `_module.md`** (`paint()`'s `.withHeight(14.0f)` for the selected-text display).
+- **The hardcoded-font-height gap described in `_module.md` is closed here (2026-07-26).** `paint()`'s selected-text display reads `config.getTextHeight()` off `MenuDropdownConfig` — deliberately its own field rather than the rows' `MenuItemConfig::textHeight`, so trigger and rows stay independently authorable.
 
 ## Reference
 
@@ -45,7 +45,7 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 - `void close()` — stops the watcher and detaches `list` from its parent.
 
 **JUCE overrides**
-- `void paint(juce::Graphics&) override` — draws background, outline and selected text via the inherited `resolveColor()`, fresh every call. `.withHeight(14.0f)` is hardcoded.
+- `void paint(juce::Graphics&) override` — draws background, outline and selected text via the inherited `resolveColor()`, fresh every call. Font height comes from `config.getTextHeight()`.
 - `void resized() override` — repositions the open list if `opened`.
 - `void moved() override` — same, so the trigger moving keeps the list aligned.
 

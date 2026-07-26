@@ -81,9 +81,8 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
 {
     g.fillAll(resolveColor(config.getBackgroundKey()));
 
-    // The 18.0f is hardcoded because this config carries no text-height field.
     auto font = FontManager::getInstance().get(config.getFont());
-    g.setFont(font.withHeight(18.0f));
+    g.setFont(font.withHeight((float) config.getTextHeight()));
 
     // Converted out of normalised space for display: the parameter is stored 0..1, but the user
     // reads and reasons about the real quantity.
