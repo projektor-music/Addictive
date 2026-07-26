@@ -128,37 +128,39 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > on its own line does **not** apply to the following line, so moving them mechanically would have
 > silently disabled six clang-tidy suppressions with nothing to surface it.
 >
-> ### ❓ The one question still open — and it is Chapter 2's, not Chapter 3's
-> **`PluginEntry.md`'s split rationale**: why the plugin entry point is its own file rather than living in
-> `PluginProcessor.cpp`. See Known issues. `PluginEntry.cpp` is now documented for what it *does* —
-> ownership transfer to the caller, called once per instance on whatever thread the host uses — with the
-> split rationale **deliberately left unwritten rather than guessed**, since a fabricated "why" is worse
-> than a visible gap.
+> ### ❓ What is actually still open — narrower than it has been described
+> Earlier Status text called this "`PluginEntry.md`'s split rationale", which overstated it. The rationale
+> *is* recorded and was confirmed by the developer 2026-07-25 — it is the model for the future per-section
+> plugins, which is why it must stay separate, minimal and excludable. `PluginEntry.cpp` now carries that
+> reasoning in a `/** */` block, closing an explicit Chapter 3 item that `PluginEntry.md`'s own Open
+> questions had raised and that the folder-5 pass initially missed.
 >
-> ### ⚠ The three things most likely to go wrong
-> - **Do not satisfy the script mechanically.** A clean run is *not* evidence the comments are good — it
->   cannot tell whether a block states the real contract, only that a block exists. Filler to silence a
->   check is worse than the finding it silenced.
-> - **Never invent a contract.** Do not write "audio-thread only" or a units claim because it seems
->   plausible. Read the code, read the mirrored doc, or ask. A wrong contract gets trusted by callers.
->   This matters most in `OvertoneEngine`, where the RT rules are real and unwritten.
-> - **`@param` on the constructor only** — this *reverses* the old Config-only two-spot rule, so the 14
->   `param-on-class` hits in `Graphics/` are deletions of the class-block copy, not additions.
+> **The one thing genuinely unanswered is narrower:** was the split *necessary* or merely tidy — would
+> `Addictive_Tests` actually have failed to link with `createPluginFilter()` at the bottom of
+> `PluginProcessor.cpp`, or would it just have carried a dead symbol? `8296f45`'s message frames it as
+> enabling core reuse, not as fixing a break. **Nothing depends on the answer**; the comment and the doc both
+> state the mechanism and the consequence, and assert nothing about necessity. A one-line answer would let
+> the doc state the motive with confidence.
 >
-> ### Landmines already known
-> - **Two stale-comment sites**, folded into their folder's pass rather than a separate sweep.
->   `GlobalScaleManager.h` (×4 — its block explained the local/global "whichever is smaller wins"
->   composition that no longer exists) is **✅ closed 2026-07-26**: rewritten as contract-only, with the
->   removed five-commit arc already fully present in `GlobalScaleManager.md`, so nothing needed relocating.
->   Still open: `PluginEditor.cpp` (×1 — the `resized()` ordering requirement is still real, so reword
->   rather than delete), in folder 5. Both named `effectiveScaleStep()`/`selectScaleStep()`, deleted at
->   `62b413a`. `Constants.h`'s instance was already fixed.
-> - **Checkbox 1 reported itself clean before it was.** The first grep matched `docs/plans` and `the plan`
->   but missed `resizes plan §4.2`, `plan Chapter 4.1`, and `this chapter's own checkbox` — 11 hits in 6
->   files. `banned-citation` now catches all of these; the lesson is to match bare words, never paths.
-> - **If you change `check_comments.py`**, re-run the 15-case `method_name()` check (see checkbox 3, which
->   also lists five parsing traps that were invisible in the summary counts). Verify a sample of findings
->   against the source before trusting any total.
+> **Also open, and this one is a real decision:** `CordicTests` is red and nothing runs it — see "The one
+> thing that needs a decision from the developer" further down. Chapter 3 documented the suite as known-red
+> rather than resolving it, because the resolution is a choice about `Cordic` itself, not about a comment.
+>
+> ### ⚠ Three rules that outlived Chapter 3 — they apply to Chapter 4 unchanged
+> - **A green script is not evidence the work is good.** `check_comments.py` cannot tell whether a block
+>   states the real contract, only that a block exists. Chapter 4's equivalent: a value living in a config
+>   is not evidence it *belongs* there. Extraction for its own sake is the same defect as filler comments.
+> - **Never invent a rationale.** Do not write a units claim, a threading claim, or a "this is configurable
+>   because…" because it seems plausible. Read the code, read the mirrored doc, or ask. Chapter 3 left
+>   `coarsePitch`'s unit blank for exactly this reason and the developer answered it in one line — that is
+>   the cheaper path than a confident guess that gets trusted.
+> - **Verify a sample of any script's findings against the source before trusting its totals.** This is how
+>   every real problem in Chapter 3 was found. If you change `check_comments.py`, re-run its 15-case
+>   `method_name()` table first (checkbox 3 lists the five parsing traps that were invisible in the counts).
+>
+> <details>
+> <summary><b>📦 Chapter 3 archive — the five per-folder records (click to expand)</b><br>
+> Kept for the reasoning, not because anything is outstanding. Nothing below needs action.</summary>
 >
 > ### ✅ Folder 1 record — `src/Core/`, 42 → 0 (2026-07-26)
 > Ten files touched. Verified with `run_screenshot_tests.py`: 26 baselines, all 0.00%.
@@ -262,6 +264,8 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 >
 > **One item still needs the developer's answer** — `PluginEntry.md`'s split rationale; see Known issues.
 > It does not block any of the above.
+>
+> </details>
 >
 > ### The 2026-07-26 human-documentation readability pass — what it changed
 > A final pass over all 66 docs for wording, formatting and accuracy. **The dominant defect was not wrong
@@ -4270,7 +4274,8 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
   the difference between the glossary being linkable vocabulary and being a document you have to
   remember to open.
 
-- **⚠ NEEDS YOUR CONFIRMATION — `PluginEntry.md` described a build mechanism that does not exist (found
+- **⚠ NEEDS YOUR CONFIRMATION (narrowed 2026-07-26 — the doc and the code are now both correct; only the
+  *necessity* question is left) — `PluginEntry.md` described a build mechanism that does not exist (found
   2026-07-26 during the human-doc readability pass).** The doc stated that keeping `createPluginFilter()`
   in its own file "lets the build include it for the plugin targets and **exclude it for the test target**."
   **`CMakeLists.txt` contains no such exclusion.** `src/*.cpp` is globbed wholesale into `Addictive`, and
@@ -4282,6 +4287,12 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
   the split was *necessary* (would the test binary actually have broken?) or merely tidy. `8296f45`'s
   message frames it as enabling core reuse, not as fixing a break. Confirming this is a one-line answer
   from you and would let the doc state the motive rather than the mechanism.
+  **Update 2026-07-26:** `PluginEntry.cpp` now carries a `/** */` block stating the linker-granularity
+  mechanism, why the file must stay one function long, and that it is the template for the future
+  per-section entry points — closing the "no comment explains why this file is separate" item that
+  `PluginEntry.md`'s own Open questions had raised as a Chapter 3 candidate. It opens with "DO NOT move this
+  back into `PluginProcessor.cpp`", since preventing that tidy-up is the whole point. **Necessity is still
+  the only unasserted part**, in both the code and the doc.
 
 - **`Graphics/Components/_module.md` had no `History & evolution` chapter — I wrote one, please sanity-check
   it (2026-07-26).** It was the only doc in the tree missing the section. I assembled it **entirely from

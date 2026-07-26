@@ -57,9 +57,15 @@ excludable symbol has no reason to grow.
   section manifest. Each derived plugin needs its **own** entry point returning its own processor type, so
   this file becomes the template for a small family rather than a one-off. Worth knowing before anyone
   "simplifies" it back into `PluginProcessor.cpp`.
-- **The file carries no comment explaining why it is separate**, which makes it look like an arbitrary split
-  and therefore a candidate for exactly that mistaken tidy-up. A one-line comment would prevent it — a
-  Chapter 3 (code comments) candidate.
+- ~~**The file carries no comment explaining why it is separate.**~~ **Closed 2026-07-26.** It now carries a
+  `/** */` block on `createPluginFilter()` stating all three durable reasons: the linker-granularity mechanism
+  (not a build-system exclusion), why the file must stay one function long, and that it is the template for
+  the future per-section entry points. It opens with "DO NOT move this back into `PluginProcessor.cpp`",
+  since preventing that specific tidy-up is the comment's whole purpose.
+- **Still unverified: whether the split was *necessary* or merely tidy.** Would the test binary actually have
+  failed to link, or would it just have carried a dead symbol? `8296f45`'s message frames the split as
+  enabling core reuse, not as fixing a break. The comment deliberately states the *mechanism* and the
+  *consequence* — both verifiable — and asserts nothing about necessity.
 
 ## Reference
 
