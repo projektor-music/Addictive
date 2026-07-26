@@ -19,9 +19,18 @@
 
     Header-only and inline: there is no owner and no initialization order to reason about.
 
-    Ranges are stated as separate min/max/default values rather than as range objects, so the
+    Ranges are stated as separate min/max/step/default values rather than as range objects, so the
     registry (building parameters) and the UI (displaying or clamping them) can both read the
     same numbers without either owning the other's representation.
+
+    A step is stated explicitly rather than left to a JUCE constructor default, because a range's
+    interval is not cosmetic: juce::RangedAudioParameter::convertFrom0to1() snaps through it, so it
+    rounds the value the engine reads, and it also decides what getNumSteps() reports to the host.
+
+    The four juce::AudioParameterInt parameters below carry no step constant on purpose. That class
+    builds its own range with an interval of 1 inside its constructor and ignores anything a caller
+    might pass, so their step of 1 is structural rather than authored -- a constant here could not
+    be honoured, and would invite a change that silently did nothing.
 
     IDs are flat and carry no section prefix, so they are unique only as long as there is one
     generator.
@@ -33,6 +42,17 @@ namespace ParameterConfigs
     {
         return "harmonic_" + juce::String(index) + "_volume";
     }
+
+    /**
+        The range every harmonic volume shares: a 0..1 gain.
+
+        Deliberately separate from the phase constants below even though both are 0..1 today. A gain
+        and a fraction of a cycle are different quantities that happen to coincide, so either can be
+        given a different range or step later without disturbing the other.
+    */
+    inline float harmonicVolumeMin = 0.0f;
+    inline float harmonicVolumeMax = 1.0f;
+    inline float harmonicVolumeStep = 0.0000001f;
 
     /**
         Harmonic `index`'s default volume, as a 0..1 gain.
@@ -74,6 +94,11 @@ namespace ParameterConfigs
     {
         return "harmonic_" + juce::String(index) + "_phase";
     }
+
+    /** The range every harmonic phase shares: a 0..1 fraction of a cycle -- not radians. */
+    inline float harmonicPhaseMin = 0.0f;
+    inline float harmonicPhaseMax = 1.0f;
+    inline float harmonicPhaseStep = 0.0000001f;
 
     /**
         Harmonic `index`'s default phase, as a 0..1 fraction of a cycle -- not radians.
@@ -124,10 +149,16 @@ namespace ParameterConfigs
         Being continuous is also what makes this the parameter the live-retuning path has to keep up
         with -- a value that only ever lands on integers never needs a mid-note retune to sound
         smooth, and this one does.
+
+        "Continuous" means 0.01-semitone steps, not infinitely fine. That step and the two decimal
+        places its tuning field displays have to agree, and nothing enforces the match: the field
+        formats to a config-driven decimal count that knows nothing about this constant, so changing
+        either one alone makes the displayed value stop matching the stored one.
     */
     inline juce::String coarsePitchID = "coarsePitch";
     inline float coarsePitchMin = -48.0f;
     inline float coarsePitchMax = 48.0f;
+    inline float coarsePitchStep = 0.01f;
     inline float coarsePitchDefault = 0.0f;
 
     /**

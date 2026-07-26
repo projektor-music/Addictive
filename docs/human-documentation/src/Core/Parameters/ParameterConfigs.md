@@ -8,7 +8,7 @@
 - [`docs/lessons.md`](docs/lessons.md) — the 2026-07-16 pitch-modulation entries, which are where the strategy fields came from.
 
 ## Role
-A header-only namespace holding every parameter's ID, range, and default, plus the harmonic ID-construction/parsing helpers and the engine's pitch-update strategy switches.
+A header-only namespace holding every parameter's ID, range, step and default, plus the harmonic ID-construction/parsing helpers and the engine's pitch-update strategy switches.
 
 ## Design reasoning
 
@@ -16,7 +16,17 @@ A header-only namespace holding every parameter's ID, range, and default, plus t
 
 **Defaults are formulas, and they encode musical intent.** `harmonicVolumeDefault(i) = 0.67f / (i + 1)` is a **sawtooth** amplitude series — this is the "standard series" the slope control blends toward and that the 0.5 snap in [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) snaps to, so the same expression is load-bearing in three places. `harmonicPhaseDefault(i)` alternates `0.5f`/`0.0f` on even/odd harmonics: the alternating-sign construction that gives the default preset a deliberately **low peak-to-RMS crest factor**. That is not incidental tidiness — it is why applying `frequencyOffset` was once reported as a volume bug, and the investigation confirmed RMS stays flat while the peak moves because the offset breaks the exact-integer ratios that phase relationship depends on.
 
-**Ranges are stated as separate min/max/default triples rather than range objects**, so the same numbers can be read by both the registry (to build parameters) and any UI that needs to display or clamp them, without either owning the other's representation.
+**Ranges are stated as separate min/max/step/default values rather than range objects**, so the same numbers can be read by both the registry (to build parameters) and any UI that needs to display or clamp them, without either owning the other's representation.
+
+**Steps became explicit 2026-07-26, and the reason is that an interval is not cosmetic.** `juce::RangedAudioParameter::convertFrom0to1()` wraps its result in `snapToLegalValue()`, and `AudioParameterFloat::setValue()` calls *that* inherited overload rather than `NormalisableRange`'s own non-snapping one — so a range's interval rounds the value the engine reads, and separately decides what `getNumSteps()` reports to the host. Before this, `coarsePitch` was built through `AudioParameterFloat(id, name, min, max, default)`, whose 3-argument form delegates to `{min, max, 0.01f}`: the parameter was quantized to a hundredth of a semitone by a number written nowhere in this project. The change is behaviour-preserving — `coarsePitchStep` is exactly the `0.01f` JUCE was already supplying — and all three null-test baselines stayed bit-identical, which is what makes that claim checkable rather than asserted.
+
+**A coincidence the explicit step converts into a stated relationship.** `coarsePitch`'s tuning field prints two decimal places, from `TextLabelDraggableConfig::getDecimalPlaces()`, and JUCE's implicit interval happened to be `0.01` — also two decimals. They agreed by accident: the component read the config, the parameter read a JUCE default, and neither knew the other existed. Nothing enforces the match even now, so the header states the invariant rather than leaving it to luck.
+
+**The four `AudioParameterInt` parameters deliberately have no step constant.** `AudioParameterInt`'s constructor builds its own `NormalisableRange` with `interval = 1.0f` and a round-to-int snap lambda internally, ignoring anything a caller passes — so `octave`/`semitone`/`cent`/`frequencyOffset` have a step of 1 *structurally*, not by authorship. An `octaveStep = 1` would look like configuration while changing nothing, which is the rejected option here: **a constant nobody can honour invites a change that silently does nothing**, so the fact is stated as prose in the header instead. The same rule was applied twice more in the same pass, to the slope control's `0..1` domain and the zoom slider's integer step.
+
+**Volume and phase get separate range constants despite sharing `0..1`.** `harmonicVolumeMin`/`Max`/`Step` and `harmonicPhaseMin`/`Max`/`Step` duplicate the same three numbers. The rejected alternative was one shared set, which is less typing but assumes the coincidence is permanent: a gain and a fraction of a cycle are different quantities that happen to occupy the same interval today. Separate constants mean either can gain a dB range or a skew by changing a number, instead of needing the shared set unpicked first.
+
+**These six constants also closed a coverage gap, not just a step gap.** Until 2026-07-26 the 1024 harmonic parameters' min and max lived in a `range0to1` local inside `ParameterRegistry::createParameterLayout()` — not here at all, despite this file's own header promising "every parameter's ID, range and default, in one place". That claim only became true when they moved.
 
 **The four pitch parameters are four independent controls over one quantity, not a hierarchy.** `computeTunedFrequency()` sums them into a single semitone offset and applies one `2^(n/12)` ratio, so nothing is applied in stages and all four sitting at 0 is what "no transposition" means. Units: `octave` in octaves, `semitone` in integer semitones, `cent` in hundredths of a semitone, `coarsePitch` in semitones as a float.
 
@@ -76,13 +86,15 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 - `int harmonicIndexFromVolumeID(const juce::String&)` / `int harmonicIndexFromPhaseID(const juce::String&)` — recover the index from an ID, for the parameter-listener callback.
 - `float harmonicVolumeDefault(int)` — `0.67f / (index + 1)`, the sawtooth series.
 - `float harmonicPhaseDefault(int)` — `0.5f` on even indices, `0.0f` on odd; the low-crest-factor alternating construction.
+- `harmonicVolumeMin`/`Max`/`Step` — `0.0f`/`1.0f`/`0.0000001f`, the range shared by all 512 volumes.
+- `harmonicPhaseMin`/`Max`/`Step` — the same three numbers, deliberately duplicated rather than shared.
 
-**Tuning parameters** (one line per parameter; each contributes an ID plus min/max/default):
-- `octaveID` — int, −4..4 **octaves**, default 0.
-- `semitoneID` — int, −48..48 **semitones**, default 0.
-- `centID` — int, −100..100 **cents** (hundredths of a semitone), default 0.
-- `coarsePitchID` — float, −48.0..48.0 **semitones**, default 0.0. Continuous, for smooth pitch slides; see Design reasoning for why it is not redundant with `semitoneID`.
-- `frequencyOffsetID` — int, −10000..10000 Hz, default 0.
+**Tuning parameters** (one line per parameter; each contributes an ID plus min/max/default, and a step where one is authorable):
+- `octaveID` — int, −4..4 **octaves**, default 0. Step of 1, structural.
+- `semitoneID` — int, −48..48 **semitones**, default 0. Step of 1, structural.
+- `centID` — int, −100..100 **cents** (hundredths of a semitone), default 0. Step of 1, structural.
+- `coarsePitchID` — float, −48.0..48.0 **semitones**, step **0.01**, default 0.0. Continuous, for smooth pitch slides; see Design reasoning for why it is not redundant with `semitoneID`, and for why the step is spelled out.
+- `frequencyOffsetID` — int, −10000..10000 Hz, default 0. Step of 1, structural.
 
 **Engine strategy switches** (not parameters):
 - `enum class PitchUpdateStrategy { SampleAccurate, Periodic }`.

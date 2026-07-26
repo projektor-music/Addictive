@@ -47,16 +47,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> parameters;
 
-	juce::NormalisableRange<float> range0to1(0.0f, 1.0f, 0.0000001f);
+    // Built once outside the loop rather than per harmonic: every volume shares one range and every
+    // phase shares another, so this is 2 range objects instead of 1024. They stay separate even though
+    // both are 0..1 today, matching the two independent sets of constants they read from.
+	juce::NormalisableRange<float> volumeRange(ParameterConfigs::harmonicVolumeMin, ParameterConfigs::harmonicVolumeMax, ParameterConfigs::harmonicVolumeStep);
+	juce::NormalisableRange<float> phaseRange(ParameterConfigs::harmonicPhaseMin, ParameterConfigs::harmonicPhaseMax, ParameterConfigs::harmonicPhaseStep);
 
     for (int i = 0; i < Constants::harmonicAmount; i++)
     {
         juce::String harmonicVolumeSliderName = ParameterConfigs::harmonicVolumeID(i);
 		float volumeDefault = ParameterConfigs::harmonicVolumeDefault(i);
-        parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(harmonicVolumeSliderName), harmonicVolumeSliderName, range0to1, volumeDefault));
+        parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(harmonicVolumeSliderName), harmonicVolumeSliderName, volumeRange, volumeDefault));
         juce::String harmonicPhaseSliderName = ParameterConfigs::harmonicPhaseID(i);
 		float phaseDefault = ParameterConfigs::harmonicPhaseDefault(i);
-        parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(harmonicPhaseSliderName), harmonicPhaseSliderName, range0to1, phaseDefault));
+        parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(harmonicPhaseSliderName), harmonicPhaseSliderName, phaseRange, phaseDefault));
     }
 
     //parameter ordering reflects function call ordering.
@@ -78,6 +82,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     float coarsePitchMax = ParameterConfigs::coarsePitchMax;
     int frequencyOffsetMax = ParameterConfigs::frequencyOffsetMax;
 
+    float coarsePitchStep = ParameterConfigs::coarsePitchStep;
+
     int octaveDefault = ParameterConfigs::octaveDefault;
     int semitoneDefault = ParameterConfigs::semitoneDefault;
     int centDefault = ParameterConfigs::centDefault;
@@ -87,7 +93,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(octaveName), octaveName, octaveMin, octaveMax, octaveDefault));
     parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(semitoneName), semitoneName, semitoneMin, semitoneMax, semitoneDefault));
     parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(centName), centName, centMin, centMax, centDefault));
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(coarsePitchName), coarsePitchName, coarsePitchMin, coarsePitchMax, coarsePitchDefault));
+
+    // Built from an explicit NormalisableRange rather than the min/max/default AudioParameterFloat
+    // constructor, which is the one that supplies an interval of 0.01 of its own accord. The value is
+    // the same either way; stating it here is what stops it being a JUCE default nobody can see.
+    juce::NormalisableRange<float> coarsePitchRange(coarsePitchMin, coarsePitchMax, coarsePitchStep);
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(coarsePitchName), coarsePitchName, coarsePitchRange, coarsePitchDefault));
     parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(frequencyOffsetName), frequencyOffsetName, frequencyOffsetMin, frequencyOffsetMax, frequencyOffsetDefault));
 
     return { parameters.begin(), parameters.end() };
