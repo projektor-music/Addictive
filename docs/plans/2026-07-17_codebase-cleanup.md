@@ -28,43 +28,71 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 > # ▶▶ START HERE — 2026-07-26. Read this block, then stop reading Status.
 >
-> # ✅ CHAPTER 2 COMPLETE. ▶ CHAPTER 3 — 3 of 5 checkboxes done; tooling is in place.
-> Chapter 2 finished 2026-07-26 (§2.2(a), then accuracy and readability passes the same day).
+> # ✅ CHAPTER 2 COMPLETE. ▶ CHAPTER 3 — 3 of 5 done. Convention settled, tooling built.
 >
-> ## ▶ NEXT: drive `check_comments.py` to zero, folder by folder — `src/Core/` and `OvertoneEngine` first.
+> ## ▶ YOUR JOB: drive `scripts/check_comments.py` to zero, one top-level folder per commit.
 >
-> **Run `python scripts/check_comments.py` before anything else** — it prints exactly what is left, per
-> check, per file, in about a second. **Baseline 286 findings across 97 files** (per-check table under
-> checkbox 3). Use `--check <name>` to work one class of problem at a time and `--since main` to verify
-> only what you touched. It exits 1 while anything remains.
+> ### Step 0 — before touching anything
+> ```
+> python scripts/check_comments.py                 # 286 findings, ~1s, exits 1
+> python scripts/check_comments.py --list          # what each check means
+> ```
+> Then read **`docs/conventions.md` → "Code comments"** (the full settled rules) and **`CLAUDE.md` → "Code
+> comments — the judgment half"**. Do not start from this Status block alone; it is an index, not the rules.
 >
-> **The convention itself is settled and lives in two places — read both before working:**
-> **`docs/conventions.md` → "Code comments"** (the full rules) and **`CLAUDE.md` → "Code comments — the
-> judgment half"** (the part no script can check). All ten rulings are summarised under checkbox 2.
+> ### Step 1 — pick the next folder, in this order
+> Order is the developer's stated priority (`src/Core/` and `OvertoneEngine` first), not the count.
 >
-> The three most likely to surprise a future session:
-> - **`@param` moves to the constructor only** — this *reverses* the old Config-only two-spot duplication
->   rule. It had already drifted in `MenuItemConfig.h`, in the direction that defeated its own purpose.
-> - **Coverage is universal** — every class/struct, private nested and `.cpp`-local included.
-> - **Non-contract prose gets trimmed out of headers**, but only after verifying the mirrored doc carries
->   it (or moving it there in the same commit). Never a bare deletion.
+> | # | folder | findings | notes |
+> |---|---|---|---|
+> | 1 | `src/Core/` | 42 | includes the `GlobalScaleManager.h` stale site below |
+> | 2 | `src/Generators/` | 39 | **`OvertoneEngine` is the priority file in the whole chapter** |
+> | 3 | `src/Graphics/` | 145 | the 14 `param-on-class` are all here; largest but most repetitive |
+> | 4 | `src/Tests/` | 53 | 13 of the 17 `no-block-class` are here |
+> | 5 | `src/` root | 7 | `PluginEditor.*`, `PluginProcessor.*`; includes the second stale site |
 >
-> ⚠ **A clean script run is not evidence the comments are good.** It cannot judge whether a block states
-> the actual contract, whether a comment is contract or implementation, or whether prose is history that
-> belongs in the mirrored doc. Those are the judgment half, and they are the point of the exercise.
+> ### Step 2 — the per-folder loop
+> 1. `python scripts/check_comments.py --check <name> --details` — work **one check at a time** across the
+>    folder; mixing them in one pass is how the earlier sweep missed things.
+> 2. For each finding, **open the mirrored `docs/human-documentation/src/<same path>.md`** and source the
+>    contract from it. `OvertoneEngine.md` is 22KB against a 2.5KB header — the reasoning already exists,
+>    so almost nothing here should need inventing.
+> 3. Apply **the rewrite test** to every comment you touch: reimplement the function differently — still
+>    true → it is contract, so it belongs in a `/** */` at the declaration; no longer true → implementation,
+>    leave it as `//` however long it runs; neither → delete it.
+> 4. State only the **contract dimensions that apply** (threading/RT, call-order, ownership, units,
+>    invariants, deliberately-not-handled). An empty heading is worse than a missing one.
+> 5. **Trimming prose: verify-or-move, never delete.** Any line removed from a header must already be in
+>    that file's mirrored doc, or be moved there **in the same commit**.
+> 6. Re-run the check for that folder; then `python scripts/run_screenshot_tests.py` — comment-only edits
+>    still have to compile, and that script is the cheapest way to prove it (26 baselines, expect 0.00%).
+> 7. Commit that folder. Update this Status block and tick nothing yet — the checkbox covers all folders.
 >
-> **Checkbox 1 (standalone comments) is done** — but note it was reported clean once *before* it actually
-> was: the first grep matched `docs/plans` and `the plan` yet missed `resizes plan §4.2`, `plan Chapter
-> 4.1`, and `this chapter's own checkbox`. 11 hits in 6 more files were fixed on the second pass. Match on
-> bare words, never on paths.
+> ### ⚠ The three things most likely to go wrong
+> - **Do not satisfy the script mechanically.** A clean run is *not* evidence the comments are good — it
+>   cannot tell whether a block states the real contract, only that a block exists. Filler to silence a
+>   check is worse than the finding it silenced.
+> - **Never invent a contract.** Do not write "audio-thread only" or a units claim because it seems
+>   plausible. Read the code, read the mirrored doc, or ask. A wrong contract gets trusted by callers.
+>   This matters most in `OvertoneEngine`, where the RT rules are real and unwritten.
+> - **`@param` on the constructor only** — this *reverses* the old Config-only two-spot rule, so the 14
+>   `param-on-class` hits in `Graphics/` are deletions of the class-block copy, not additions.
 >
-> **Two stale-comment sites are still owed**, now folded into the per-folder passes rather than a separate
-> sweep: `GlobalScaleManager.h` (×4 — its body still describes the removed local/global composition) and
-> `PluginEditor.cpp` (×1 — needs rewording, since the ordering requirement is still real). `Constants.h`'s
-> instance was absorbed into checkbox 1.
+> ### Landmines already known
+> - **Two stale-comment sites**, folded into their folder's pass rather than a separate sweep:
+>   `GlobalScaleManager.h` (×4 — its body still explains the local/global "whichever is smaller wins"
+>   composition that no longer exists) and `PluginEditor.cpp` (×1 — the `resized()` ordering requirement
+>   is still real, so reword rather than delete). Both name `effectiveScaleStep()`/`selectScaleStep()`,
+>   deleted at `62b413a`. `Constants.h`'s instance was already fixed.
+> - **Checkbox 1 reported itself clean before it was.** The first grep matched `docs/plans` and `the plan`
+>   but missed `resizes plan §4.2`, `plan Chapter 4.1`, and `this chapter's own checkbox` — 11 hits in 6
+>   files. `banned-citation` now catches all of these; the lesson is to match bare words, never paths.
+> - **If you change `check_comments.py`**, re-run the 15-case `method_name()` check (see checkbox 3, which
+>   also lists five parsing traps that were invisible in the summary counts). Verify a sample of findings
+>   against the source before trusting any total.
 >
-> **One item still needs your answer** — `PluginEntry.md`'s split rationale; see Known issues. It does not
-> block Chapter 3.
+> **One item still needs the developer's answer** — `PluginEntry.md`'s split rationale; see Known issues.
+> It does not block any of the above.
 >
 > ### The 2026-07-26 human-documentation readability pass — what it changed
 > A final pass over all 66 docs for wording, formatting and accuracy. **The dominant defect was not wrong
