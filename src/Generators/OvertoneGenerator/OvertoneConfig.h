@@ -27,7 +27,7 @@
     is shared by every panel in the plugin -- a topRow field added there would attach this
     generator's proportions to WaveformDisplayPanel, OutputSectionPanel and the rest.
 
-    No colour fields and no fixed size: the component paints nothing of its own beyond what
+    No color fields and no fixed size: the component paints nothing of its own beyond what
     PanelComponent draws, and its per-axis size comes from the PanelConfig that panelKey resolves.
 */
 class OvertoneConfig
