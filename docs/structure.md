@@ -148,6 +148,7 @@ Addictive/
 │       ├── ScreenshotTestRunner         # Idle-state UI screenshot regression harness -- renders every ConfigKeys::XxxType component key headlessly, diffs against tests/screenshots/ baselines
 │       ├── NullTestRunner              # Audio rendering regression harness -- renders a JSON test case through a real AddictiveAudioProcessor, diffs against tests/audio/baselines/ WAVs
 │       └── UnitTests/                   # One juce::UnitTest subclass per system under test, self-registering
+│           ├── BaseComponentInsetTests # EdgeConfig's four constructor arities and the getBorderBounds()/getContentBounds() box model, incl. the transformed-vs-untransformed scaling split
 │           ├── BaseComponentLayoutRowTests # Per-axis fixed/flex distribution and the global downscale step (GlobalScaleManager), against synthetic children
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
