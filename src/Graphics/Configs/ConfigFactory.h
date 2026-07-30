@@ -25,6 +25,7 @@
 #include "Graphics/Configs/Components/TextLabelDraggableConfig.h"
 #include "Graphics/Configs/Components/TextLabelStaticConfig.h"
 #include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
+#include "Graphics/Configs/Shared/EdgeConfig.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
 #include "Graphics/Configs/Units/TuningConfig.h"
@@ -40,8 +41,9 @@
     The single owner of every component's style config, keyed by the enums in ConfigKeys.h.
 
     One map, one getter and one setter per config type, all held in the same alphabetical order
-    as the key enums themselves. That ordering is the only thing keeping sixteen parallel
-    families navigable, so keep it when adding a seventeenth.
+    as the key enums themselves. That ordering is the only thing keeping seventeen parallel
+    families navigable, so keep it when adding an eighteenth. StateColorConfig is the one
+    deliberate exception, kept last because every other family's colour fields are keys into it.
 
     Contract shared by every getter below -- stated once here rather than repeated thirty times:
 
@@ -73,6 +75,8 @@ public:
     [[nodiscard]] const ButtonIconConfig&          getButtonIconConfig(ConfigKeys::ButtonIconType key);
     /** The ButtonTextConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ButtonTextConfig&          getButtonTextConfig(ConfigKeys::ButtonTextType key);
+    /** The EdgeConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const EdgeConfig&                getEdgeConfig(ConfigKeys::EdgeType key);
     /** The HeaderConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HeaderConfig&              getHeaderConfig(ConfigKeys::HeaderType key);
     /** The MenuDropdownConfig registered for `key`. Throws if that key was never populated. */
@@ -106,6 +110,8 @@ public:
     void setButtonIconConfig(ConfigKeys::ButtonIconType key, const ButtonIconConfig& config);
     /** Registers or replaces `key`'s ButtonTextConfig. Existing references to it see the new value. */
     void setButtonTextConfig(ConfigKeys::ButtonTextType key, const ButtonTextConfig& config);
+    /** Registers or replaces `key`'s EdgeConfig. Existing references to it see the new value. */
+    void setEdgeConfig(ConfigKeys::EdgeType key, const EdgeConfig& config);
     /** Registers or replaces `key`'s HeaderConfig. Existing references to it see the new value. */
     void setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config);
     /** Registers or replaces `key`'s MenuDropdownConfig. Existing references to it see the new value. */
@@ -145,6 +151,7 @@ private:
     std::map<ConfigKeys::BoxSliderVerticalType,   BoxSliderVerticalConfig>   boxSliderVerticalConfigs;
     std::map<ConfigKeys::ButtonIconType,          ButtonIconConfig>          buttonIconConfigs;
     std::map<ConfigKeys::ButtonTextType,          ButtonTextConfig>          buttonTextConfigs;
+    std::map<ConfigKeys::EdgeType,                EdgeConfig>                edgeConfigs;
     std::map<ConfigKeys::HeaderType,              HeaderConfig>              headerConfigs;
     std::map<ConfigKeys::MenuDropdownType,        MenuDropdownConfig>        menuDropdownConfigs;
     std::map<ConfigKeys::MenuItemType,            MenuItemConfig>            menuItemConfigs;

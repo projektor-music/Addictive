@@ -18,12 +18,17 @@ ConfigFactory::ConfigFactory()
     using enum StateColorConfig::State;
 
     // Every emplacement below stays in the same alphabetical order as the key enums it uses.
-    // Ordering is the only thing that keeps fourteen parallel families navigable here.
+    // Ordering is the only thing that keeps seventeen parallel families navigable here.
     //
     // Colour roles come first because every other family's colour fields are keys into them.
     // Otherwise the order between families does not matter: a parent config holds its children's
     // KEYS rather than their configs, so construction is flat and nothing here depends on
     // anything else here already existing.
+    //
+    // edgeConfigs is declared but deliberately unpopulated: its two keys exist so the layout
+    // helper can be tested against a real key, but their values are the first conversion's to
+    // author. getEdgeConfig() therefore throws for both until then, which is the same contract
+    // every other family already carries for an unpopulated key.
 
     stateColorConfigs.emplace(ControlBoxSliderHorizontal_Background,
         StateColorConfig(ColorManager::Background_2));
@@ -366,6 +371,11 @@ const ButtonTextConfig& ConfigFactory::getButtonTextConfig(ConfigKeys::ButtonTex
     return buttonTextConfigs.at(key);
 }
 
+const EdgeConfig& ConfigFactory::getEdgeConfig(ConfigKeys::EdgeType key)
+{
+    return edgeConfigs.at(key);
+}
+
 const HeaderConfig& ConfigFactory::getHeaderConfig(ConfigKeys::HeaderType key)
 {
     return headerConfigs.at(key);
@@ -444,6 +454,11 @@ void ConfigFactory::setButtonIconConfig(ConfigKeys::ButtonIconType key, const Bu
 void ConfigFactory::setButtonTextConfig(ConfigKeys::ButtonTextType key, const ButtonTextConfig& config)
 {
     buttonTextConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setEdgeConfig(ConfigKeys::EdgeType key, const EdgeConfig& config)
+{
+    edgeConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config)

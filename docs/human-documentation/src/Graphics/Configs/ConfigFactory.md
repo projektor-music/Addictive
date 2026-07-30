@@ -31,7 +31,7 @@ The reactive→proactive origin of *why configs exist* lives in [`docs/human-doc
 
 ## Reference
 
-Every member of `ConfigFactory`, one line per config type (getter + setter + backing map are the same mechanical shape 14 times over, so grouped together rather than listed as 42 separate lines):
+Every member of `ConfigFactory`, one line per config type (getter + setter + backing map are the same mechanical shape 17 times over, so grouped together rather than listed as 51 separate lines):
 
 - `static ConfigFactory& getInstance()` — singleton accessor, same pattern as `ColorManager`/`FontManager`.
 - `ConfigFactory(const ConfigFactory&) = delete`, `operator=(const ConfigFactory&) = delete` — non-copyable singleton.
@@ -40,6 +40,7 @@ Every member of `ConfigFactory`, one line per config type (getter + setter + bac
 - **BoxSliderVerticalConfig**: `getBoxSliderVerticalConfig(key)` / `setBoxSliderVerticalConfig(key, config)`, backed by `boxSliderVerticalConfigs`.
 - **ButtonIconConfig**: `getButtonIconConfig(key)` / `setButtonIconConfig(key, config)`, backed by `buttonIconConfigs`.
 - **ButtonTextConfig**: `getButtonTextConfig(key)` / `setButtonTextConfig(key, config)`, backed by `buttonTextConfigs`.
+- **EdgeConfig**: `getEdgeConfig(key)` / `setEdgeConfig(key, config)`, backed by `edgeConfigs`. Added 2026-07-30 and **deliberately unpopulated** — its two keys exist so the layout helper can be tested against a real key, but their values belong to the first component conversion, so `getEdgeConfig()` throws for both until then. That is the same contract every other family already carries for an unpopulated key, not a special case.
 - **HeaderConfig**: `getHeaderConfig(key)` / `setHeaderConfig(key, config)`, backed by `headerConfigs`.
 - **MenuDropdownConfig**: `getMenuDropdownConfig(key)` / `setMenuDropdownConfig(key, config)`, backed by `menuDropdownConfigs`.
 - **MenuItemConfig**: `getMenuItemConfig(key)` / `setMenuItemConfig(key, config)`, backed by `menuItemConfigs` (constructed before `menuDropdownConfigs` — the one documented out-of-alphabetical-order exception, see `conventions.md`).
