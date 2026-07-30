@@ -9,6 +9,7 @@
 #include "BaseComponent.h"
 
 #include "Core/Managers/GlobalScaleManager.h"
+#include "Graphics/Configs/ConfigFactory.h"
 
 #include <cmath>
 
@@ -28,9 +29,58 @@ std::optional<int> BaseComponent::getFixedHeight() const
     return std::nullopt;
 }
 
+std::optional<ConfigKeys::EdgeType> BaseComponent::getMarginKey() const
+{
+    return std::nullopt;
+}
+
+std::optional<ConfigKeys::EdgeType> BaseComponent::getPaddingKey() const
+{
+    return std::nullopt;
+}
+
 void BaseComponent::applyFixedSizeFromConfig()
 {
     setSize(getFixedWidth().value_or(getWidth()), getFixedHeight().value_or(getHeight()));
+}
+
+juce::Rectangle<int> BaseComponent::getBorderBounds() const
+{
+    return removeEdges(getLocalBounds(), getMarginKey());
+}
+
+juce::Rectangle<int> BaseComponent::getContentBounds() const
+{
+    return removeEdges(getBorderBounds(), getPaddingKey());
+}
+
+juce::Rectangle<int> BaseComponent::removeEdges(juce::Rectangle<int> bounds,
+                                                std::optional<ConfigKeys::EdgeType> key) const
+{
+    if (!key.has_value())
+        return bounds;
+
+    const EdgeConfig& edges = ConfigFactory::getInstance().getEdgeConfig(*key);
+
+    // A transform this component was given by its parent's layoutRow() already scales everything
+    // painted inside it, edges included -- scaling here as well would square the step. Only the
+    // untransformed case, which renders 1:1, has to scale its own edges. Reading isTransformed()
+    // rather than re-deriving layoutRow's own fixed-axis branch means this stays correct whoever
+    // applied the transform, and setTransform(identity) resets JUCE's stored transform to null, so
+    // layoutRow clearing a step of 1.0 correctly reports as untransformed here.
+    const float step = isTransformed() ? 1.0f : GlobalScaleManager::getInstance().getScale();
+
+    const auto scaled = [step](int edge) { return (int) std::round((float) edge * step); };
+
+    const int top    = scaled(edges.getTop());
+    const int right  = scaled(edges.getRight());
+    const int bottom = scaled(edges.getBottom());
+    const int left   = scaled(edges.getLeft());
+
+    return { bounds.getX() + left,
+             bounds.getY() + top,
+             juce::jmax(0, bounds.getWidth()  - left - right),
+             juce::jmax(0, bounds.getHeight() - top  - bottom) };
 }
 
 void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
