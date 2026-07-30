@@ -137,6 +137,7 @@ Addictive/
 │   │   │   │   ├── PresetBrowserConfig  # Style data for PresetBrowserComponent; holds ButtonIconType and MenuDropdownType keys for its buttons and preset dropdown
 │   │   │   │   └── TuningConfig         # Style data for TuningComponent; holds TextLabelDraggable/TextLabelStatic keys for its fields
 │   │   │   └── Shared/                 # Configs referenced by key from many unrelated configs, not tied to one component/unit
+│   │   │       ├── EdgeConfig           # Four per-edge ints (top/right/bottom/left) with CSS-style 0/1/2/4-arg shorthands; the margin/padding box model, keyed by ConfigKeys::EdgeType
 │   │   │       └── StateColorConfig     # Named group of ColorManager::Type colours (mandatory base + an open-ended state map, today Hover/Select) for one visual role; keyed by ConfigKeys::StateColorType
 │   │   └── Units/                       # Composite panels combining multiple Components into a named UI section
 │   │       ├── PresetBrowserComponent   # Back/forward icon buttons, a preset-name MenuDropdownComponent, and a menu icon button

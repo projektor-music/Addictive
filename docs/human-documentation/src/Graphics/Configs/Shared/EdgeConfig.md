@@ -1,0 +1,70 @@
+# EdgeConfig
+
+## Related docs
+- [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the config subsystem this belongs to, and why `Shared/` exists as a folder separate from `Components/` and `Units/`.
+- [`docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md) — the other `Shared/` config, and the shape this one was modelled on and then deliberately diverged from (no fallback logic here).
+- [`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md) — the `<Owner>_<Role>` key-naming rules that `ConfigKeys::EdgeType` follows.
+- [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) — where the reader lives: the inset helper that applies these values against a component's current bounds, and `layoutRow()`, which becomes one of its callers rather than its owner.
+- [`docs/conventions.md`](docs/conventions.md) — "Component and config architecture", including the box-model band order and the two-value ordering deviation recorded below.
+
+## Role
+Four per-edge integers — top, right, bottom, left — for anything a box measures separately on each of its sides; today margin and padding, keyed by `ConfigKeys::EdgeType` the same way colour roles are keyed by `StateColorType`.
+
+## Design reasoning
+
+**The class is named for its shape, not its first use.** `SpacingConfig`, `InsetConfig` and `PaddingConfig` were all considered and rejected: a per-edge `borderWidth` wants exactly this same four-int shape, and any spacing-flavoured name becomes a lie the moment that lands. Naming it after the *geometry* (four edges) rather than the *meaning* (spacing) is what keeps the type reusable — the meaning is the owning field's job to declare, which is why the component configs carry `marginKey`/`paddingKey` rather than the class carrying the word.
+
+**Shorthand arities are constructor overloads, not stored members.** There is no stored `all`, `horizontal` or `vertical`; the constructors expand into four ints once and every getter is a plain read. This is the deliberate difference from [`StateColorConfig`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md), whose base-plus-optional-map storage exists to preserve *fallback semantics* between colour states. There is no equivalent semantic here — an edge with no authored value is simply zero, not "inherits from somewhere else" — so four resolved ints is both simpler and lossless. A base-plus-override-map shape was explicitly considered and lost on exactly that point.
+
+**The two-value form is horizontal-then-vertical, diverging from CSS.** CSS's two-value shorthand is vertical-then-horizontal; this class inverts it. JUCE's own width-then-height convention won: `juce::Rectangle(x, y, w, h)`, and this codebase's own `fixedWidth`/`fixedHeight` pairing, both read horizontal first, and internal consistency beat external familiarity. It is called out in the constructor's own doc comment as well as here specifically because it is the kind of thing a CSS reflex gets wrong silently — no compiler error and no test failure catches a transposed pair, only a screenshot diff nobody is expecting.
+
+**The four-value form does *not* diverge** — it stays clockwise from the top, matching CSS. Only the pair had a competing internal convention to answer to.
+
+**Values are unscaled pixels; scaling is the reader's job.** The class stores what was authored and applies nothing. The editor-wide downscale step is applied by the [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) helper that resolves these against live bounds, for the same reason `layoutRow()` owns the single transform application point: two levels each applying their own step would multiply. Edges do scale with the global step — a raw pixel inset would not survive a resize, and the interface *near* those edges is exactly what would look wrong if it didn't.
+
+## History & evolution
+
+**Designed in a grilling session on 2026-07-26; no predecessor implementation.** The section that produced it began life on 2026-07-17 as "standardize a margin/padding field the way `fixedWidth`/`fixedHeight` standardized per-axis sizing," justified by three hardcoded-spacing sites. Two of those closed on their own before implementation started: `HarmonicEditor.cpp`'s `.reduced(1)` turned out to duplicate a `PanelConfig::outlineWidth` field that already existed (a "read the field you have" fix, not a padding motivator), and `PresetBrowserConfig::gap` was already a config field.
+
+**The framing was replaced because the problem was the reader, not the field.** The exploration that reframed it found that `BaseComponent::layoutRow()` has exactly one production caller (`OvertoneComponent.cpp`) — the other fourteen `resized()` implementations set bounds by hand — and that `fixedWidth`/`fixedHeight`, the universal-field precedent the original framing wanted to copy, is itself largely unread: it sits on all fifteen configs but is genuinely consumed only for `OvertoneComponent`'s four children, with [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md) saying so outright in its own comments. Adding a universal `padding` field would therefore have reproduced that exactly — a field on fifteen configs with one real reader. The work wanted was a **layout-mechanism adoption**, of which the field is the cheap half.
+
+**Rejected: a preset spacing palette.** `ConfigKeys::SpacingType` with shared, abstract named roles (`WidgetGap`, `PanelInset`) was put to the developer and rejected outright: keys in this codebase are named after their **owner**, not after an abstract role — the same convention `StateColorType` already follows with `HeaderButton_Background`. Edge keys are therefore `<Owner>_<Role>` (`PresetBrowserButtonIcon_Margin`, `TuningTextLabelDraggable_Padding`), and `ConfigKeys.h`'s rules 7–9 for when two owners may share one key apply unchanged.
+
+**Corrected mid-session: margin and padding were initially described transposed.** The developer's first description put padding outside the border and margin inside, and corrected it during the session — the stated goal was always to follow the standard, so the inversion was a misremembering rather than a deliberate divergence. Recorded here so a future session does not "restore" the original order: **margin is outside the border, padding is inside**, matching CSS and matching `juce::FlexItem::withMargin()`, which insets an item from its siblings. This mattered enough to correct because the vocabulary goes onto every config, and a convention that fights universal muscle memory gets misapplied silently.
+
+**Rejected: converting all fourteen `resized()` implementations in one pass.** Honest scope for that was a fourteen-file diff with a screenshot re-approve each — too large to review, and against the plan's own preference for smaller commits. Also rejected was the opposite extreme: a vocabulary convention with targeted per-component fields and no `layoutRow()` adoption, which failed the developer's own acceptance test ("go with the full version if and only if it means we can simplify some of the other spacing concepts") because nothing would actually get simplified — the numbers would get tidier names and stay per-file. The chosen path is staged: settle the type and the generic reader, convert `PresetBrowserComponent` as proof, then `TuningComponent`, then the rest.
+
+## Open questions / friction with Plugin-vision
+
+**"Margins add, never collapse" is agreed provisionally only.** FlexBox adds adjacent margins and hand-written `removeFromLeft(margin)` chains add them too, so collapsing would need special-casing in both — but the developer flagged the rule for re-examination before it becomes binding, on the grounds that they may not yet be reading its consequence correctly. That consequence: `PresetBrowserComponent`'s current single 3px gap between two adjacent children becomes 3 on *one* side only, not 3 on each, so authored values change during conversion and screenshots move rather than passing at 0.00%. Raise it before treating it as settled.
+
+**`HeaderConfig` is deferred from conversion.** The developer does not recall what its spacing-shaped values were originally for and does not believe they are replaceable by this system. Do not convert it without asking.
+
+## Reference
+
+Every member of `EdgeConfig`, one line each:
+
+- `EdgeConfig()` — all four edges zero; the "no inset" value, which is also what a `std::nullopt` key on an owning config means.
+- `explicit EdgeConfig(int all)` — the same inset on all four edges. `explicit` so a bare `int` never silently becomes an `EdgeConfig`.
+- `EdgeConfig(int horizontal, int vertical)` — horizontal (left/right) first, then vertical (top/bottom). The deliberate CSS divergence described above.
+- `EdgeConfig(int top, int right, int bottom, int left)` — clockwise from the top, matching CSS.
+- `getTop() const` / `getRight() const` / `getBottom() const` / `getLeft() const` — plain reads; no resolution, no fallback, always a real value.
+- `top` / `right` / `bottom` / `left` *(private)* — the four stored ints, each defaulting to 0. Unscaled pixels.
+- No `resizable` field and no colour fields — like `StateColorConfig`, this is a value lookup rather than a rendered element with its own bounds.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Configs/Shared/EdgeConfig.h`](src/Graphics/Configs/Shared/EdgeConfig.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
+- [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+- [`src/Graphics/Configs/Components/HeaderConfig.h`](src/Graphics/Configs/Components/HeaderConfig.h)
+- [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
+- [`src/Graphics/Configs/Units/PresetBrowserConfig.h`](src/Graphics/Configs/Units/PresetBrowserConfig.h)
+- [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
+- [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
+- [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp)
