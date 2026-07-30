@@ -1,7 +1,7 @@
 # ConfigKeys
 
 ## Related docs
-- [`docs/conventions.md`](docs/conventions.md) → "Config key & naming conventions" — the nine rules themselves, verbatim (mirrored again as a comment at the top of `ConfigKeys.h` and above the first `emplace()` in `ConfigFactory.cpp`). This file does not repeat the rules; it captures the reasoning behind them.
+- [`docs/conventions.md`](docs/conventions.md) → "Config key & naming conventions" — the ten rules themselves, verbatim (mirrored again as a comment at the top of `ConfigKeys.h`). This file does not repeat the rules; it captures the reasoning behind them.
 - [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) — the class that consumes these keys.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture these keys are the vocabulary for.
 - [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) — the close/minimize `StateColorType` sharing example used throughout this file.
@@ -47,12 +47,13 @@ Sharing applies at the colour-role level only, so font and sizing can still dive
 
 ## Reference
 
-One line per **enum type**, not per individual value — `StateColorType` alone holds 76 of them; see naming rules 6–9 above for how those are structured. Entry counts are as of 2026-07-26 and grow with the interface.
+One line per **enum type**, not per individual value — `StateColorType` alone holds 76 of them; see naming rules 6–9 above for how those are structured, and rule 10 for `EdgeType`. Entry counts are as of 2026-07-30 and grow with the interface.
 
 - `BoxSliderHorizontalType` (1 entry) — keys for [`BoxSliderHorizontalConfig`](docs/human-documentation/src/Graphics/Configs/Components/BoxSliderHorizontalConfig.md); today just the harmonic editor control bar's zoom/slope sliders.
 - `BoxSliderVerticalType` (1 entry) — keys for [`BoxSliderVerticalConfig`](docs/human-documentation/src/Graphics/Configs/Components/BoxSliderVerticalConfig.md); today just the harmonic grid's volume/phase sliders.
 - `ButtonIconType` (1 entry) — keys for [`ButtonIconConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md); today just the preset browser's shared icon-button style.
 - `ButtonTextType` (3 entries) — keys for [`ButtonTextConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md): header close/minimize buttons plus the tab buttons.
+- `EdgeType` (2 entries, added 2026-07-30) — the shared box-model enum resolved via `ConfigFactory::getEdgeConfig()`; one entry per band per owner, per rule 10. Seeded with the preset browser's icon-button and dropdown margins, which are the first conversion's own keys — the enum was deliberately not left empty, so that the `BaseComponent` inset helper had a real key to be unit-tested against before any component consumed it.
 - `HeaderType` (2 entries) — keys for [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md): the modulation and oscillator panel headers.
 - `MenuDropdownType` (1 entry) — keys for [`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md); today just the preset browser's dropdown.
 - `MenuItemType` (1 entry) — keys for [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md); today just the preset browser's dropdown rows.
@@ -66,7 +67,7 @@ One line per **enum type**, not per individual value — `StateColorType` alone 
 **Two notes that apply to the whole file:**
 
 - The enums are declared in `Graphics/Configs/ConfigKeys.h`, not `ConfigFactory.h`, specifically so configs can hold child keys as fields without a circular include back against the factory.
-- The nine naming and ordering rules are mirrored verbatim as a comment at the top of `ConfigKeys.h` and above the first `emplace()` in `ConfigFactory.cpp`. **Keep both comments and `docs/conventions.md` in sync if a rule changes.**
+- The ten naming and ordering rules are mirrored verbatim as a comment at the top of `ConfigKeys.h`. **Keep that comment and `docs/conventions.md` in sync if a rule changes.** `ConfigFactory.cpp` carries only the *ordering* half of rule 1 above its first `emplace()`, not a second full copy — this doc and `docs/conventions.md` both claimed otherwise until 2026-07-30, when adding rule 10 sent a session looking for the third copy to update and found it had never existed.
 
 ## Source files
 

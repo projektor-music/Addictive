@@ -49,6 +49,14 @@
        its own distinct colour -> keep its full name and add the role suffix
        (TuningTextLabelDraggable_CoarsePitch_Background), where the second underscore signals
        a genuinely separate StateColorConfig.
+   10. An EdgeType key names one box-model band -- margin or padding -- for one owner, never a
+       whole component's spacing. It resolves to a single EdgeConfig carrying that band's four
+       edges, so a component wanting both bands holds two separate keys. Names follow rule 8's
+       concatenation unchanged (PresetBrowserButtonIcon_Margin), and rules 7 and 9 apply as
+       written: two owners share one edge key only when permanently co-located by design, not
+       because their spacing happens to match today. Edge keys are named after their OWNER and
+       never after an abstract spacing role -- there is deliberately no WidgetGap/PanelInset
+       palette, because a shared role name hides which component a number actually belongs to.
 
     These enums live here (not in ConfigFactory) so configs can hold child keys without a
     circular include against ConfigFactory.
@@ -75,6 +83,22 @@ namespace ConfigKeys
         CloseButton,                    // Shared style for every header close (X) button
         MinimizeButton,                 // Shared style for every header minimize (-) button
         TabButton,                      // The GENERATE/MIX/EFFECT/ASSIGN tab buttons
+    };
+
+    //==============================================================================
+
+    /**
+        One box-model band -- margin or padding -- for one owner, never a whole component.
+
+        Each key resolves to a single EdgeConfig carrying that band's four edges, so a component
+        needing both bands holds two keys. Margin is outside the border and padding inside,
+        matching CSS; which band a key is comes from the owning config's field name, since
+        EdgeConfig itself is a generic four-edge type with no opinion about what its numbers mean.
+    */
+    enum EdgeType
+    {
+        PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons
+        PresetBrowserMenuDropdown_Margin,   // Spacing around the preset browser's preset-name dropdown
     };
 
     enum HeaderType

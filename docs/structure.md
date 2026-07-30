@@ -119,7 +119,7 @@ Addictive/
 │   │   │   └── Viewport/                # : BaseViewportComponent
 │   │   │       └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
 │   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
-│   │   │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys, plus the cross-cutting StateColorType enum; configs hold child keys, breaking the ConfigFactory cycle
+│   │   │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys, plus the cross-cutting StateColorType and EdgeType enums; configs hold child keys, breaking the ConfigFactory cycle
 │   │   │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root
 │   │   │   ├── Components/              # Configs for the reusable Graphics/Components widgets (one per component, alphabetical)
 │   │   │   │   ├── BoxSliderHorizontalConfig # Style data for BoxSliderHorizontalComponent (colours, drag sensitivity)

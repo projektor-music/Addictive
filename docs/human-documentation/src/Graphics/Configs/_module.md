@@ -5,7 +5,7 @@
 - [`docs/conventions.md`](docs/conventions.md) → "General engineering conventions" → "Single owning collection per object type (the Manager/Factory pattern)" — `ConfigFactory` is the Graphics-side instance of this named, general pattern, shared with `ColorManager`/`FontManager` elsewhere in the codebase.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the consuming side: every component resolves its own config by key in its own constructor.
 - [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md), [`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md), [`docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md), [`docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md`](docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md) — the per-file docs for this subsystem's four infrastructure files.
-- [`docs/conventions.md`](docs/conventions.md) → "Component and config architecture" — the full mechanical spec (config immutability, `ConfigFactory` singleton ownership, folder layout, the nine key-naming rules) this file does not repeat.
+- [`docs/conventions.md`](docs/conventions.md) → "Component and config architecture" — the full mechanical spec (config immutability, `ConfigFactory` singleton ownership, folder layout, the ten key-naming rules) this file does not repeat.
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §9 "Skin / Config System" and §10 "Command Syntax" — the reason `ConfigFactory` carries setters today even though nothing calls them yet (see Open questions).
 - [`docs/glossary.md`](docs/glossary.md) — **Config**, **Key**, **ConfigFactory**, **StateColorConfig**, **Co-located (owners)** terms.
 
@@ -63,7 +63,7 @@ So **"I'd like to edit it" is necessary but not sufficient.** (The standardized 
 ## Reference
 
 - `ConfigFactory` (`Configs/ConfigFactory.h/.cpp`) — singleton, one `std::map<KeyType, ConfigType>` per config type, alphabetically ordered per the naming conventions in [`ConfigKeys.h`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md).
-- `ConfigKeys.h` — every key enum plus the nine naming/ordering conventions (mirrored as a comment in both this file and `ConfigFactory.cpp`).
+- `ConfigKeys.h` — every key enum plus the ten naming/ordering conventions (mirrored as a comment at the top of that file; `ConfigFactory.cpp` carries only rule 1's ordering half, not the full list).
 - `Configs/Components/` — one config type per `Graphics/Components/` widget, 1:1.
 - `Configs/Units/` — configs for `Graphics/Units/` composites ([`PresetBrowserConfig`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md), [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md)).
 - `Configs/Shared/StateColorConfig.h` — the base + open-ended-state colour-role type described above; referenced by key from nearly every other config.
