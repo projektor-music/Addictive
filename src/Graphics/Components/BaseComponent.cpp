@@ -54,11 +54,20 @@ juce::Rectangle<int> BaseComponent::getContentBounds() const
     return removeEdges(getBorderBounds(), getPaddingKey());
 }
 
-juce::Rectangle<int> BaseComponent::removeEdges(juce::Rectangle<int> bounds,
-                                                std::optional<ConfigKeys::EdgeType> key) const
+int BaseComponent::getTotalMarginWidth() const
+{
+    return resolveEdges(getMarginKey()).getLeftAndRight();
+}
+
+int BaseComponent::getTotalMarginHeight() const
+{
+    return resolveEdges(getMarginKey()).getTopAndBottom();
+}
+
+juce::BorderSize<int> BaseComponent::resolveEdges(std::optional<ConfigKeys::EdgeType> key) const
 {
     if (!key.has_value())
-        return bounds;
+        return {};
 
     const EdgeConfig& edges = ConfigFactory::getInstance().getEdgeConfig(*key);
 
@@ -72,15 +81,21 @@ juce::Rectangle<int> BaseComponent::removeEdges(juce::Rectangle<int> bounds,
 
     const auto scaled = [step](int edge) { return (int) std::round((float) edge * step); };
 
-    const int top    = scaled(edges.getTop());
-    const int right  = scaled(edges.getRight());
-    const int bottom = scaled(edges.getBottom());
-    const int left   = scaled(edges.getLeft());
+    return { scaled(edges.getTop()), scaled(edges.getLeft()),
+             scaled(edges.getBottom()), scaled(edges.getRight()) };
+}
 
-    return { bounds.getX() + left,
-             bounds.getY() + top,
-             juce::jmax(0, bounds.getWidth()  - left - right),
-             juce::jmax(0, bounds.getHeight() - top  - bottom) };
+juce::Rectangle<int> BaseComponent::removeEdges(juce::Rectangle<int> bounds,
+                                                std::optional<ConfigKeys::EdgeType> key) const
+{
+    const auto edges = resolveEdges(key);
+
+    // Deliberately not BorderSize::subtractedFrom(), which does not clamp -- an inset wider than
+    // its box would hand back a negative size rather than an empty rectangle.
+    return { bounds.getX() + edges.getLeft(),
+             bounds.getY() + edges.getTop(),
+             juce::jmax(0, bounds.getWidth()  - edges.getLeftAndRight()),
+             juce::jmax(0, bounds.getHeight() - edges.getTopAndBottom()) };
 }
 
 void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,

@@ -43,13 +43,17 @@ public:
         @param outlineRounding Corner radius of the rounded outline in pixels.
         @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight     Pixel height, same rule as fixedWidth.
+        @param marginKey       Key for the button's margin -- the band outside its border, which its
+                               parent's layout leaves empty around it -- or std::nullopt for none.
     */
     ButtonIconConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                       ConfigKeys::StateColorType iconKey, FontManager::Type font, int textHeight,
                       float outlineWidth, float outlineRounding,
-                      std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                      std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), iconKey(iconKey), font(font), textHeight(textHeight),
-          outlineWidth(outlineWidth), outlineRounding(outlineRounding), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          outlineWidth(outlineWidth), outlineRounding(outlineRounding), fixedWidth(fixedWidth), fixedHeight(fixedHeight),
+          marginKey(marginKey)
     {
     }
 
@@ -62,6 +66,7 @@ public:
     [[nodiscard]] float getOutlineRounding()                const { return outlineRounding; }
     [[nodiscard]] std::optional<int> getFixedWidth()        const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()       const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -73,4 +78,5 @@ private:
     float outlineRounding;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> marginKey;
 };

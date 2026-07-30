@@ -41,12 +41,11 @@ public:
                                 (hosts may still inset it further via verticalOffset).
         @param verticalOffset  Inset applied symmetrically to the top and bottom of the browser's
                                 area within its host, so it doesn't fill the host's full height.
-        @param gap             Horizontal spacing between the browser's buttons and its dropdown, in pixels.
     */
     PresetBrowserConfig(ConfigKeys::ButtonIconType buttonIconKey, ConfigKeys::MenuDropdownType menuDropdownKey,
-                         std::optional<int> fixedWidth, std::optional<int> fixedHeight, int verticalOffset, int gap)
+                         std::optional<int> fixedWidth, std::optional<int> fixedHeight, int verticalOffset)
         : buttonIconKey(buttonIconKey), menuDropdownKey(menuDropdownKey),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight), verticalOffset(verticalOffset), gap(gap)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), verticalOffset(verticalOffset)
     {
     }
 
@@ -55,7 +54,6 @@ public:
     [[nodiscard]] std::optional<int> getFixedWidth()               const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()              const { return fixedHeight; }
     [[nodiscard]] int getVerticalOffset()                          const { return verticalOffset; }
-    [[nodiscard]] int getGap()                                     const { return gap; }
 
 private:
     ConfigKeys::ButtonIconType   buttonIconKey;
@@ -63,5 +61,4 @@ private:
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     int verticalOffset;
-    int gap;
 };

@@ -59,17 +59,18 @@ void PresetBrowserComponent::resized()
     // Buttons are square, taking their side length from the bar's height, and are carved off the
     // ends first. The dropdown then takes whatever is left, so it absorbs the whole remainder
     // rather than having a width of its own.
-    const int gap = config.getGap();
+    //
+    // There is no spacing arithmetic here any more: every child carries its own margin and paints
+    // inside it, so the slots handed out below are simply laid end to end and the gaps fall out of
+    // the margins meeting. A slot is the square side length plus that child's own margin, because a
+    // margin sits inside the child's bounds -- handing it exactly `side` would render `side` minus
+    // the margin and shrink the button instead of spacing it.
     auto bounds = getLocalBounds();
-    int sz = bounds.getHeight();
+    const int side = bounds.getHeight();
 
-    backButton->setBounds(bounds.removeFromLeft(sz));
-    bounds.removeFromLeft(gap);
-    forwardButton->setBounds(bounds.removeFromLeft(sz));
-    bounds.removeFromLeft(gap);
-
-    menuButton->setBounds(bounds.removeFromRight(sz));
-    bounds.removeFromRight(gap);
+    backButton->setBounds(bounds.removeFromLeft(side + backButton->getTotalMarginWidth()));
+    forwardButton->setBounds(bounds.removeFromLeft(side + forwardButton->getTotalMarginWidth()));
+    menuButton->setBounds(bounds.removeFromRight(side + menuButton->getTotalMarginWidth()));
 
     presetDropdown->setBounds(bounds);
 }

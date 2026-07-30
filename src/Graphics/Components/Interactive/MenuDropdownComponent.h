@@ -103,6 +103,9 @@ public:
     /** Repositions the open list. Needed because the list is not a child, so it does not follow. */
     void moved() override;
 
+    /** Forwards the config's margin key, so the trigger paints inside it rather than edge-to-edge. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const override { return config.getMarginKey(); }
+
 private:
     /**
         The container the rows live in -- a plain component, so it can be reparented onto the

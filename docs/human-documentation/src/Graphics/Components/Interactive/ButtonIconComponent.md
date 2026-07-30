@@ -36,7 +36,8 @@ A clickable icon button with hover/pressed color states, styled by [`ButtonIconC
 
 - `ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon)` — resolves `ButtonIconConfig`; `icon` is per-instance content; sets pointing-hand cursor and click interception.
 - `~ButtonIconComponent() override` — empty; default member teardown.
-- `void paint(juce::Graphics&) override` — draws background/outline/icon via the inherited `resolveColor()` (fresh every call, no caching) at `config.getTextHeight()`.
+- `void paint(juce::Graphics&) override` — draws background/outline/icon via the inherited `resolveColor()` (fresh every call, no caching) at `config.getTextHeight()`. Everything is drawn inside `getBorderBounds()` rather than `getLocalBounds()`, so the [margin](docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md) band stays empty; `fillAll()` specifically cannot be used, since it would flood the margin too.
+- `getMarginKey() const override` — forwards `config.getMarginKey()`, which is what makes the border box differ from the local bounds at all.
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent.
 - `const ButtonIconConfig& config` *(private)* — resolved style data.
 - `juce::String icon` *(private)* — the glyph, per-instance content.

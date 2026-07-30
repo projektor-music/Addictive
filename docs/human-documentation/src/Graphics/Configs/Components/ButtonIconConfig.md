@@ -22,7 +22,7 @@ Same arc as [`docs/human-documentation/src/Graphics/Configs/Components/ButtonTex
 
 Every member of `ButtonIconConfig`, one line each:
 
-- `ButtonIconConfig(backgroundKey, outlineKey, iconKey, font, textHeight, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `ButtonIconConfig(backgroundKey, outlineKey, iconKey, font, textHeight, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt, marginKey = std::nullopt)` — constructs the value object.
 - `getTextHeight() const` — returns `textHeight`, the glyph's rendered pixel height; `14`.
 - `getBackgroundKey() const` — returns `backgroundKey`, a `StateColorType` role.
 - `getOutlineKey() const` — returns `outlineKey`, a `StateColorType` role.
@@ -32,6 +32,7 @@ Every member of `ButtonIconConfig`, one line each:
 - `getOutlineRounding() const` — returns `outlineRounding`; correctly config-driven border geometry.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
+- `getMarginKey() const` — returns `marginKey`, the [`EdgeConfig`](docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md) key for the band outside this element's border, or `std::nullopt`. Added 2026-07-30 with the preset browser's box-model conversion; the component forwards it via `BaseComponent::getMarginKey()` and paints inside `getBorderBounds()`. There is deliberately no `paddingKey` — nothing reads one here yet, and a field with no reader is what the box-model design set out to avoid.
 - `backgroundKey`, `outlineKey`, `iconKey` *(private)* — `StateColorType` roles.
 - `font` *(private)* — the icon typeface.
 - `textHeight` *(private)* — the glyph's rendered pixel height.

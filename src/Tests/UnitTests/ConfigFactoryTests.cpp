@@ -92,6 +92,20 @@ public:
             factory.setButtonTextConfig(key, original);
         }
 
+        beginTest("EdgeConfig");
+        {
+            // EdgeConfig has no fixed size to flip, so this flips the left edge instead -- the same
+            // "field it does have" substitution StateColorConfig/HarmonicEditorConfig/OvertoneConfig
+            // already make below.
+            const auto key = ConfigKeys::PresetBrowserButtonIcon_Margin;
+            const auto original = factory.getEdgeConfig(key);
+            constexpr int flippedLeft = 41;
+            const EdgeConfig modified(original.getTop(), original.getRight(), original.getBottom(), flippedLeft);
+            factory.setEdgeConfig(key, modified);
+            expectEquals(factory.getEdgeConfig(key).getLeft(), flippedLeft);
+            factory.setEdgeConfig(key, original);
+        }
+
         beginTest("HeaderConfig");
         {
             const auto key = ConfigKeys::OscillatorHeader;
@@ -222,8 +236,7 @@ public:
             const auto original = factory.getPresetBrowserConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const PresetBrowserConfig modified(original.getButtonIconKey(), original.getMenuDropdownKey(),
-                                                 flippedWidth, original.getFixedHeight(), original.getVerticalOffset(),
-                                                 original.getGap());
+                                                 flippedWidth, original.getFixedHeight(), original.getVerticalOffset());
             factory.setPresetBrowserConfig(key, modified);
             expect(factory.getPresetBrowserConfig(key).getFixedWidth() == flippedWidth);
             factory.setPresetBrowserConfig(key, original);

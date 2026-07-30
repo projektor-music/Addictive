@@ -26,7 +26,7 @@ Visual style data for [`MenuDropdownComponent`](docs/human-documentation/src/Gra
 Every member of `MenuDropdownConfig`, one line each, grouped by role.
 
 **Constructor**
-- `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, textOffset, listBackgroundKey, listOutlineKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, textOffset, listBackgroundKey, listOutlineKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt, marginKey = std::nullopt)` — constructs the value object.
 
 **Getters**
 - `getItemKey() const` — returns `itemKey`, the `MenuItemType` every row is built from.
@@ -42,6 +42,7 @@ Every member of `MenuDropdownConfig`, one line each, grouped by role.
 - `getListOutlineKey() const` — returns `listOutlineKey`; no `MenuItemConfig` equivalent, this config's own key.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
+- `getMarginKey() const` — returns `marginKey`, the [`EdgeConfig`](docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md) key for the band outside this element's border, or `std::nullopt`. Added 2026-07-30 with the preset browser's box-model conversion; the component forwards it via `BaseComponent::getMarginKey()` and paints inside `getBorderBounds()`. There is deliberately no `paddingKey` — nothing reads one here yet, and a field with no reader is what the box-model design set out to avoid.
 
 **Private members**
 - `itemKey` — the `MenuItemType` key for rows.

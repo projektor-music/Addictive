@@ -24,11 +24,6 @@ ConfigFactory::ConfigFactory()
     // Otherwise the order between families does not matter: a parent config holds its children's
     // KEYS rather than their configs, so construction is flat and nothing here depends on
     // anything else here already existing.
-    //
-    // edgeConfigs is declared but deliberately unpopulated: its two keys exist so the layout
-    // helper can be tested against a real key, but their values are the first conversion's to
-    // author. getEdgeConfig() therefore throws for both until then, which is the same contract
-    // every other family already carries for an unpopulated key.
 
     stateColorConfigs.emplace(ControlBoxSliderHorizontal_Background,
         StateColorConfig(ColorManager::Background_2));
@@ -219,9 +214,21 @@ ConfigFactory::ConfigFactory()
         BoxSliderVerticalConfig(HarmonicBoxSliderVertical_Background, HarmonicBoxSliderVertical_Outline,
                                 HarmonicBoxSliderVertical_ValueDisplay, 1.0f, false, false, 75));
 
+    // Margins ADD rather than collapse (settled 2026-07-30), so two adjacent siblings each contribute
+    // one edge. The outline is drawn CENTRED on the border box, though, so half its width bleeds back
+    // out into the margin on each side -- the visible gap is (2 * edge) - outlineWidth, not 2 * edge.
+    // At the 2.0f outline these two carry, an edge of 3 renders a 4px gap between every button and the
+    // dropdown, and a 2px inset at the row's own outer ends. An edge of 1 would render them touching.
+    //
+    // Vertical is 0 deliberately -- the buttons take their square side length from the bar's full
+    // height, so any vertical margin would shrink them rather than space them.
+    edgeConfigs.emplace(PresetBrowserButtonIcon_Margin, EdgeConfig(3, 0));
+    edgeConfigs.emplace(PresetBrowserMenuDropdown_Margin, EdgeConfig(3, 0));
+
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
-                         FontManager::Icon, 14, 2.0f, 4.0f));
+                         FontManager::Icon, 14, 2.0f, 4.0f,
+                         std::nullopt, std::nullopt, PresetBrowserButtonIcon_Margin));
 
     buttonTextConfigs.emplace(CloseButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
@@ -253,7 +260,8 @@ ConfigFactory::ConfigFactory()
         MenuDropdownConfig(PresetBrowserMenuItem,
                             PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
                             FontManager::Main, 14, 2.0f, 4.0f, 6,
-                            PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline));
+                            PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline,
+                            std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin));
 
     panelConfigs.emplace(HarmonicBorderPanel,
         PanelConfig(std::nullopt,
@@ -335,10 +343,10 @@ ConfigFactory::ConfigFactory()
         OvertoneConfig(OscillatorPanel, 3, 5));
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2, 2));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2));
 
     presetBrowserConfigs.emplace(PresetBrowserComponentMain,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, 0, 2));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, 0));
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,

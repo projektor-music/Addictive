@@ -120,6 +120,19 @@ public:
     [[nodiscard]] juce::Rectangle<int> getContentBounds() const;
 
     /**
+        This component's total horizontal margin -- left + right -- scaled exactly as
+        getBorderBounds() scales it. Zero when no margin key is set.
+
+        For a parent sizing a slot: the margin lives INSIDE this component's own bounds, so handing
+        it a slot of exactly the size it should render at would render that size minus the margin.
+        Add this to the intended render size to get the slot size instead.
+    */
+    [[nodiscard]] int getTotalMarginWidth() const;
+
+    /** This component's total vertical margin -- top + bottom -- scaled as getTotalMarginWidth() is. */
+    [[nodiscard]] int getTotalMarginHeight() const;
+
+    /**
         Lays `children` out along `direction`'s main axis within `bounds`, via juce::FlexBox.
 
         Per axis: a flexible axis gets flexGrow = flexShrink = 1, so every flexible sibling splits
@@ -163,8 +176,15 @@ protected:
 
 private:
     /**
-        Shared body of getBorderBounds()/getContentBounds(): resolves one optional key to its
-        EdgeConfig, scales the four edges by the step, and trims them off `bounds`.
+        Resolves one optional key to its EdgeConfig and scales the four edges by the step, as the
+        single place both the trimming and the extent accessors get their numbers from.
+
+        @param key The EdgeType to resolve. std::nullopt yields an all-zero border.
+    */
+    [[nodiscard]] juce::BorderSize<int> resolveEdges(std::optional<ConfigKeys::EdgeType> key) const;
+
+    /**
+        Trims `key`'s resolved edges off `bounds`, clamping the result to a non-negative size.
 
         @param bounds The rectangle to trim. Returned unchanged when `key` is std::nullopt.
         @param key    The EdgeType to resolve, or std::nullopt for no inset.

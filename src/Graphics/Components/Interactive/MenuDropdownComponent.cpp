@@ -202,22 +202,32 @@ void MenuDropdownComponent::updateListBounds()
     auto* top = getTopLevelComponent();
     if (top == this) return;
 
-    juce::Rectangle<int> localListArea(0, getHeight(), getWidth(), list->getPreferredHeight());
+    // Hung off the border box, not getLocalBounds(): the list must line up with the visible trigger
+    // rather than with the margin band around it, or it would sit wider and lower than what the user
+    // actually clicked.
+    const auto border = getBorderBounds();
+    juce::Rectangle<int> localListArea(border.getX(), border.getBottom(),
+                                       border.getWidth(), list->getPreferredHeight());
     list->setBounds(top->getLocalArea(this, localListArea));
 }
 
 void MenuDropdownComponent::paint(juce::Graphics& g)
 {
-    g.fillAll(resolveColor(config.getBackgroundKey()));
+    // Drawn inside the border box rather than getLocalBounds(), so the margin band stays empty --
+    // fillAll() would flood it, which is the one call that silently defeats the box model.
+    const auto border = getBorderBounds();
+
+    g.setColour(resolveColor(config.getBackgroundKey()));
+    g.fillRect(border);
 
     g.setColour(resolveColor(config.getOutlineKey()));
-    g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
+    g.drawRoundedRectangle(border.toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
     // Read off this config, not the rows' MenuItemConfig, so the trigger's text and its rows' text
     // stay independently authorable.
     g.setColour(resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight((float) config.getTextHeight()));
-    g.drawText(getSelectedText(), getLocalBounds().withTrimmedLeft(config.getTextOffset()),
+    g.drawText(getSelectedText(), border.withTrimmedLeft(config.getTextOffset()),
                juce::Justification::centredLeft, true);
 }
 

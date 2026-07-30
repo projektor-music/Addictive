@@ -20,16 +20,20 @@ Style/layout data for [`PresetBrowserComponent`](docs/human-documentation/src/Gr
 
 **`fixedHeight = 28` and `fixedWidth` migrated in from elsewhere (`a21a62e`/`e1ec39f`, 2026-07-09).** `28` was the value [`ScreenshotTestRunner`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md) had been hardcoding per entry — and the nominal height of both real host rows (tab row, header row) — so the config became the single source the test harness now reads instead of a duplicate constant. The widths (300/500) are absolute pixels against the 1300×700 reference. This is the same "component/harness stops owning its own size, the config owns it" direction as [`docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md)'s migration.
 
+**`gap` lived here for four days, 2026-07-26 → 2026-07-30.** It arrived as a straightforward centralization — a `constexpr` local in `PresetBrowserComponent::resized()` promoted to a config field, since a spacing number is exactly the kind of thing the config system is meant to own. It was deleted again when the [`EdgeConfig`](docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md) box model landed, because the concept turned out to belong one level *down* rather than here: spacing between children is each child's own margin, not a number the parent holds and applies on their behalf. `ButtonIconConfig` and `MenuDropdownConfig` each gained a `marginKey`, and the browser's `resized()` lost its spacing arithmetic entirely.
+
+Worth keeping as a shape rather than a mistake: centralizing a value onto the nearest config is the right first move, and finding it belongs to the children instead is only visible once something tries to *use* it uniformly. The intermediate step was not wasted — it is what made the number visible enough to question.
+
 ## Reference
 
 Every member of `PresetBrowserConfig`, one line each:
 
-- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, verticalOffset, gap)` — constructs the value object.
+- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, verticalOffset)` — constructs the value object.
 - `getButtonIconKey() const` — returns `buttonIconKey`; parent-holds-child-key, same pattern as [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md).
 - `getMenuDropdownKey() const` — returns `menuDropdownKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::optional<int>` since resizes plan §4.2 — was a plain `int`); the unit's own layout-fit description for whatever hosts it, an absolute pixel constant authored against the 1300×700 reference, never derived from the live window size. Both real call sites always set it (300/500), so callers today still dereference unconditionally.
 - `getFixedHeight() const` — returns `fixedHeight`, same rule. Set to 28 at both [`ConfigFactory.cpp`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) call sites, the value the screenshot harness had been hardcoding per-entry and the nominal height of both real host rows (tab row, header row).
-- `getGap() const` — returns `gap`, the horizontal spacing between the browser's buttons and its dropdown; `2` in both entries. Promoted from a `constexpr` local in `PresetBrowserComponent::resized()` on 2026-07-26.
+- No `gap` field. It existed from 2026-07-26 to 2026-07-30 only — see History.
 - `getVerticalOffset() const` — returns `verticalOffset`; symmetric top/bottom inset within the host's area.
 - `buttonIconKey` *(private)* — shared style key for the back/forward/menu buttons.
 - `menuDropdownKey` *(private)* — style key for the preset-name dropdown.

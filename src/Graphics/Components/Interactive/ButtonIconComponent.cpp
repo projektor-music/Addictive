@@ -28,14 +28,20 @@ ButtonIconComponent::~ButtonIconComponent()
 
 void ButtonIconComponent::paint (juce::Graphics& g)
 {
-    g.fillAll (resolveColor(config.getBackgroundKey()));
+    // Everything is drawn inside the border box rather than getLocalBounds(), so the margin band
+    // stays empty. fillAll() specifically cannot be used here -- it would flood the margin too,
+    // which is the one call that silently defeats the whole box model.
+    const auto border = getBorderBounds();
+
+    g.setColour (resolveColor(config.getBackgroundKey()));
+    g.fillRect (border);
 
     g.setColour (resolveColor(config.getOutlineKey()));
-    g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
+    g.drawRoundedRectangle(border.toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
     g.setColour (resolveColor(config.getIconKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight((float) config.getTextHeight()));
-    g.drawText (icon, getLocalBounds(),
+    g.drawText (icon, border,
                 juce::Justification::centred, true);
 }
 

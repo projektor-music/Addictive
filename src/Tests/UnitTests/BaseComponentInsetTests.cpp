@@ -41,9 +41,10 @@ namespace
         std::optional<ConfigKeys::EdgeType> paddingKeyValue;
     };
 
-    // Two distinct EdgeType keys, used here purely as test slots -- the second stands in for a
-    // padding band despite its production name, because the enum holds exactly two keys today and
-    // these tests need to prove the two bands resolve independently.
+    // Two distinct EdgeType keys, borrowed as test slots -- the second stands in for a padding band
+    // despite its production name, because the enum holds exactly two keys today and these tests
+    // need to prove the two bands resolve independently. Both carry real authored values that the
+    // preset browser reads, so runTest() saves and restores them around the whole run.
     constexpr auto marginSlot  = ConfigKeys::PresetBrowserButtonIcon_Margin;
     constexpr auto paddingSlot = ConfigKeys::PresetBrowserMenuDropdown_Margin;
 
@@ -80,13 +81,12 @@ public:
     {
         auto& factory = ConfigFactory::getInstance();
 
-        // These tests populate their two keys and deliberately do NOT restore them afterwards, which
-        // is the opposite of ConfigFactoryTests' save/flip/restore pattern. The reason is that both
-        // keys are currently unpopulated -- there is no prior value to restore, and the factory
-        // exposes no erase. It is safe today because nothing reads either key, and because the
-        // unittest and screenshot subcommands are separate process invocations rather than phases of
-        // one run. Once the preset browser conversion authors real values for these keys, switch
-        // this file to the save/restore pattern, since leaving test values behind would then matter.
+        // Both keys carry real authored values that the preset browser now reads, so every case
+        // below overwrites them and this restores the originals afterwards -- the same reason
+        // ConfigFactoryTests restores: ConfigFactory is a process-wide singleton, so a value left
+        // flipped would leak into whatever runs next.
+        const auto originalMargin  = factory.getEdgeConfig(marginSlot);
+        const auto originalPadding = factory.getEdgeConfig(paddingSlot);
 
         beginTest("EdgeConfig: the no-argument form is zero on all four edges");
         {
@@ -244,6 +244,9 @@ public:
             expectEquals(border.getHeight(), 0, "20 - 50 - 50 clamps to 0 rather than going negative");
             expect(border.isEmpty());
         }
+
+        factory.setEdgeConfig(marginSlot, originalMargin);
+        factory.setEdgeConfig(paddingSlot, originalPadding);
     }
 };
 

@@ -45,14 +45,15 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 - `void close()` — stops the watcher and detaches `list` from its parent.
 
 **JUCE overrides**
-- `void paint(juce::Graphics&) override` — draws background, outline and selected text via the inherited `resolveColor()`, fresh every call. Font height comes from `config.getTextHeight()`.
+- `void paint(juce::Graphics&) override` — draws background, outline and selected text via the inherited `resolveColor()`, fresh every call. Font height comes from `config.getTextHeight()`. Everything is drawn inside `getBorderBounds()` rather than `getLocalBounds()`, so the [margin](docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md) band stays empty; `fillAll()` specifically cannot be used, since it would flood the margin too.
+- `getMarginKey() const override` — forwards `config.getMarginKey()`, which is what makes the border box differ from the local bounds at all.
 - `void resized() override` — repositions the open list if `opened`.
 - `void moved() override` — same, so the trigger moving keeps the list aligned.
 
 **Private helpers**
 - `void toggle()` — calls `open()` or `close()` depending on `opened`.
 - `void selectItem(int index)` — sets `selectedIndex`, closes the list, fires `onSelect`, repaints.
-- `void updateListBounds()` — computes and applies `list`'s bounds relative to the top-level component.
+- `void updateListBounds()` — computes and applies `list`'s bounds relative to the top-level component. Hung off `getBorderBounds()`, not the local bounds, so the opened list lines up with the *visible* trigger rather than with the margin band around it — otherwise it would sit wider and lower than what the user actually clicked.
 
 **Private fields**
 - `const MenuDropdownConfig& config` — resolved style data.

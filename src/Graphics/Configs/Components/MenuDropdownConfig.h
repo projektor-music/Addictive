@@ -51,18 +51,21 @@ public:
         @param listOutlineKey    Key for the border colour around the opened row list panel.
         @param fixedWidth        Pixel width the trigger keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight       Pixel height, same rule as fixedWidth.
+        @param marginKey         Key for the trigger's margin -- the band outside its border, which its
+                                 parent's layout leaves empty around it -- or std::nullopt for none.
     */
     MenuDropdownConfig(ConfigKeys::MenuItemType itemKey,
                        ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                        ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
                        float outlineWidth, float outlineRounding, int textOffset,
                        ConfigKeys::StateColorType listBackgroundKey, ConfigKeys::StateColorType listOutlineKey,
-                       std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                       std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                       std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
         : itemKey(itemKey),
           backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding), textOffset(textOffset),
           listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
     {
     }
 
@@ -79,6 +82,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getListOutlineKey()    const { return listOutlineKey; }
     [[nodiscard]] std::optional<int> getFixedWidth()            const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()           const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
 
 private:
     ConfigKeys::MenuItemType itemKey;
@@ -94,4 +98,5 @@ private:
     ConfigKeys::StateColorType listOutlineKey;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> marginKey;
 };
