@@ -34,9 +34,11 @@ public:
         const int headerHeight = ConfigFactory::getInstance()
             .getHeaderConfig(ConfigFactory::getInstance().getPanelConfig(key).getHeaderKey())
             .getHeight();
-        // Duplicates PanelComponent's own lowerOffset, which is private and has no accessor. If
-        // that constant changes, this test silently stops probing the boundary it means to.
-        const int lowerY = headerHeight + 3;
+        // Read from the same key the panel reads, rather than restated here. This used to duplicate
+        // a private lowerOffset member with no accessor, so changing that constant silently stopped
+        // this test probing the boundary it means to.
+        const int lowerY = headerHeight + ConfigFactory::getInstance()
+            .getEdgeConfig(*ConfigFactory::getInstance().getPanelConfig(key).getPaddingKey()).getTop();
 
         beginTest("a child the panel hid itself is re-shown on a later routine resize");
         {

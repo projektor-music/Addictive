@@ -75,6 +75,15 @@ public:
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
     /**
+        Forwards the config's padding key.
+
+        Note this panel does NOT lay its own children out from getContentBounds(): the header is a
+        child placed across the panel's full top edge, which is inside the padding band. The padding
+        is read through getContentTop() instead -- see that method.
+    */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
+
+    /**
         Closes the panel, which may destroy it.
 
         Two distinct behaviours depending on the parent. Under the plugin editor it closes the
@@ -109,15 +118,17 @@ protected:
 
     /**
         The Y at which child content must start: below the header strip -- zero-height when
-        headerless -- plus a small offset.
+        headerless -- plus the config's top padding.
 
         This is the same threshold the visibility pass uses, which is why placing a child above it
         hides the child rather than merely overlapping the header.
+
+        A headerless panel returns 0 regardless of what its config says, because this padding means
+        "clear of the header" specifically rather than "inset from my top edge".
     */
     int getContentTop() const;
 
 private:
-    int lowerOffset = 3;
 
     // Captured on minimize so restore can return to it. Only ever read after being written, since
     // minimized starts false.

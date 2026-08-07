@@ -29,9 +29,6 @@ PanelComponent::PanelComponent(ConfigKeys::PanelType key)
         header->setFloating(floating);
         addAndMakeVisible(header.get());
     }
-    else {
-        lowerOffset = 0;
-    }
 }
 
 PanelComponent::~PanelComponent()
@@ -71,7 +68,16 @@ void PanelComponent::resized()
 
 int PanelComponent::getContentTop() const
 {
-    return headerStripHeight() + lowerOffset;
+    if (!config.hasHeader())
+        return 0;
+
+    // The padding's top edge, already scaled by the global step, taken as the distance between the
+    // two box accessors rather than by resolving the key again -- BaseComponent owns that
+    // arithmetic and resolveEdges() is private to it. Subtracting the border box's own Y keeps this
+    // correct if a panel ever gains a margin as well.
+    const int paddingTop = getContentBounds().getY() - getBorderBounds().getY();
+
+    return headerStripHeight() + paddingTop;
 }
 
 void PanelComponent::updateChildVisibility(bool force)
@@ -146,8 +152,7 @@ void PanelComponent::minimize()
 {
     // Find the header display (Needs attention: This function will only be called when a header is there, as the
     // minimize button is on the header, but it currently handles a state with no header, same with Resized())
-    int headerHeight = headerStripHeight();
-    int lowerY = headerHeight + lowerOffset;
+    const int lowerY = getContentTop();
     if (minimized) {
         // Set the size back to the old height
         this->setSize(this->getWidth(), oldHeight);

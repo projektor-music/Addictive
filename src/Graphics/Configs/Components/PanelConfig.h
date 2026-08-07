@@ -52,15 +52,21 @@ public:
                                    window's actual size at runtime. std::nullopt (the default) means
                                    that axis flexes.
         @param fixedHeight        Pixel height, same rule as fixedWidth.
+        @param paddingKey         Key for the panel's padding -- the band inside its border that its
+                                   content is laid out within -- or std::nullopt for none. Only the top
+                                   edge is read today, as the gap below the header strip, so this is
+                                   authored on panels that have a header and left std::nullopt on those
+                                   that do not.
     */
     PanelConfig(const std::optional<ConfigKeys::HeaderType> headerKey,
                 ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineMainKey,
                 ConfigKeys::StateColorType outlineAccentKey, ConfigKeys::StateColorType selectedKey,
                 ConfigKeys::StateColorType backgroundHoverKey, float outlineWidth,
-                std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : headerKey(headerKey), backgroundKey(backgroundKey), outlineMainKey(outlineMainKey),
           outlineAccentKey(outlineAccentKey), selectedKey(selectedKey), backgroundHoverKey(backgroundHoverKey),
-          outlineWidth(outlineWidth), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          outlineWidth(outlineWidth), fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
     {
     }
 
@@ -74,6 +80,7 @@ public:
     [[nodiscard]] float                      getOutlineWidth()       const { return outlineWidth; }
     [[nodiscard]] std::optional<int>         getFixedWidth()         const { return fixedWidth; }
     [[nodiscard]] std::optional<int>         getFixedHeight()        const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
 private:
     std::optional<ConfigKeys::HeaderType> headerKey;
@@ -85,4 +92,5 @@ private:
     float outlineWidth;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> paddingKey;
 };

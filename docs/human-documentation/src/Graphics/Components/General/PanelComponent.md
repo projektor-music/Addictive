@@ -22,6 +22,14 @@ The base container widget for the plugin's panelled UI: draws background/outline
 
 ## History & evolution
 
+**`lowerOffset` became `Panel_Padding` on 2026-08-07.** It had been a private `int lowerOffset = 3` with no accessor, zeroed in the constructor when the panel was headerless. Converting it was the box-model rollout's highest-leverage entry — `PanelComponent` backs seven screenshot keys — and it landed at 0.00% across all of them.
+
+**The interesting part is what the private field had already cost.** Because it had no accessor, [`PanelComponentTests`](docs/human-documentation/src/Tests/UnitTests/PanelComponentTests.md) had to *restate* it as a bare `3` to compute the visibility boundary it probes, carrying a comment admitting the duplication and warning that changing the constant would silently stop the test probing anything. That is the failure mode a private layout constant produces: not a wrong number, but a second copy of it somewhere no one looks. The test now reads the same `EdgeConfig` the panel reads, so the two cannot drift.
+
+**Two deliberate asymmetries came out of it.** First, only `ModulationPanel` and `OscillatorPanel` carry the key — the other seven panel configs are headerless and leave it `std::nullopt`. Second, `getContentTop()` keeps an explicit *"headerless returns 0"* branch rather than relying on those `std::nullopt`s: the padding means **"clear of the header"**, not "inset from my top edge", so a headerless panel must read 0 even if someone later authors a key onto it. An `EdgeConfig` cannot express that condition, so it stays in code.
+
+**And one place the vocabulary genuinely does not fit, recorded rather than papered over:** this panel does *not* lay its children out from `getContentBounds()`. Its header is a child spanning the full top edge — inside the padding band — so the content box is the wrong rectangle to place it with. The padding is read via `getContentTop()` instead. Every other converted component uses the box accessors directly; this one is the exception, and the reason is structural rather than an oversight.
+
 **Monolithic origin (pre-2026-06-27).** `PanelComponent` originally drew its own header, owned the close/minimize `ButtonComponent`s, and worked out which button was hit via its own `mouseUp`. It was the single most duplicated thing in the early UI — [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) built 7 of them inline with 15+ arguments each, five tab panels identical but for header text. That duplication is what drove the 2026-06-27 header-panel-config session, which extracted [`docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) out of it and created the whole `Configs/` system.
 
 **Inheritance from day one, briefly muddled, then reaffirmed (2025 → 2026-07-05).** `PanelComponent` has been subclassed since 2025 — `OvertoneComponent : public PanelComponent` exists at `0b13e01`, 2025-11-02, predating this repo — because the developer "started using inheritance because JUCE uses it naturally," not from a weighed comparison.
@@ -63,15 +71,18 @@ Every member of `PanelComponent`, one line each, grouped by role.
   - **No `isResizable()` override**, because `BaseComponent::isResizable()` is non-virtual and derived from these two.
 
 **Subclass extension point**
-- `int getContentTop() const` *(protected)* — header strip height plus `lowerOffset`. Subclasses must lay out their own children starting here (see `conventions.md`).
+- `int getContentTop() const` *(protected)* — header strip height plus the config's **top padding** (`Panel_Padding`, since 2026-08-07 — was a private `lowerOffset` member). Returns 0 outright for a headerless panel. Subclasses must lay out their own children starting here (see `conventions.md`).
 - `const PanelConfig& config` *(protected)* — resolved style data.
 
 **Private helpers**
 - `int headerStripHeight() const` — resolves `HeaderConfig::getHeight()` via `ConfigFactory`, or 0 when headerless.
 - `void updateChildVisibility(bool force = false)` — shows or hides children based on whether they sit below `getContentTop()` and whether the panel is minimized. `force` re-applies even to already-hidden children, and a child in `childrenHiddenBySelf` is always re-evaluated regardless of `force` (see Design reasoning).
 
+**The box model**
+- `std::optional<ConfigKeys::EdgeType> getPaddingKey() const override` — forwards `PanelConfig::getPaddingKey()`. ⚠ **This panel does not lay its children out from `getContentBounds()`**, unlike every other converted component: the header is a child spanning the panel's full top edge, which is *inside* the padding band, so the content box is the wrong rectangle for placing it. The padding is read through `getContentTop()` instead. This is the one place the band vocabulary and the code deliberately diverge.
+
 **Private fields**
-- `int lowerOffset` *(default 3)* — extra gap below the header strip before content starts; forced to 0 when headerless.
+- No `lowerOffset` field. It was a private `int lowerOffset = 3`, zeroed in the constructor when headerless, until 2026-08-07 — see History.
 - `int oldHeight` — height saved on `minimize()`, restored on un-minimize.
 - `bool minimized` — current minimize state.
 - `bool floating` — current floating state; the source of truth pushed to the header.

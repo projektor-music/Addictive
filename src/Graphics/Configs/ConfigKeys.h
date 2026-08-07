@@ -97,6 +97,7 @@ namespace ConfigKeys
     */
     enum EdgeType
     {
+        Panel_Padding,                      // Gap between a panel's header strip and its content, on panels that have a header
         PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons
         PresetBrowserComponent_Margin,      // Inset between the preset browser and the header strip hosting it
         PresetBrowserMenuDropdown_Margin,   // Spacing around the preset browser's preset-name dropdown

@@ -222,6 +222,12 @@ ConfigFactory::ConfigFactory()
     //
     // Vertical is 0 deliberately -- the buttons take their square side length from the bar's full
     // height, so any vertical margin would shrink them rather than space them.
+    // Top edge only: the gap between a panel's header strip and its content. The other three are
+    // zero because a panel's content currently spans its full width and reaches its bottom edge --
+    // they are authorable the day that changes, which is the point of using an EdgeConfig for what
+    // is presently one number.
+    edgeConfigs.emplace(Panel_Padding, EdgeConfig(3, 0, 0, 0));
+
     edgeConfigs.emplace(PresetBrowserButtonIcon_Margin, EdgeConfig(3, 0));
     edgeConfigs.emplace(PresetBrowserMenuDropdown_Margin, EdgeConfig(3, 0));
 
@@ -310,12 +316,14 @@ ConfigFactory::ConfigFactory()
     panelConfigs.emplace(ModulationPanel,
         PanelConfig(ModulationHeader,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
-                    ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f));
+                    ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
+                    std::nullopt, std::nullopt, Panel_Padding));
 
     panelConfigs.emplace(OscillatorPanel,
         PanelConfig(OscillatorHeader,
                     OscillatorPanel_Background, OscillatorPanel_OutlineMain, OscillatorPanel_OutlineAccent,
-                    OscillatorPanel_Selected, OscillatorPanel_BackgroundHover, 1.0f));
+                    OscillatorPanel_Selected, OscillatorPanel_BackgroundHover, 1.0f,
+                    std::nullopt, std::nullopt, Panel_Padding));
 
     // Dummy placeholder, fixed-width: doesn't resize on the row's main axis, matching the real
     // output section's eventual behavior (added 2026-07-12 -- see OvertoneComponent).
