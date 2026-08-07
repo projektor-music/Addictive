@@ -33,14 +33,15 @@ void TextLabelStaticComponent::setText(const juce::String& newText)
 
 void TextLabelStaticComponent::paint (juce::Graphics& g)
 {
-    auto font = FontManager::getInstance().get(config.getFont()).withHeight((float)config.getTextHeight());
+    auto font = FontManager::getInstance().get(config.getFont())
+                    .withHeight(resolveTextHeight(config.getTextHeight()));
     if (config.isItalic())
         font = font.italicised();
 
     g.setFont(font);
     const auto& textColor = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
     g.setColour(ColorManager::getInstance().get(textColor.getBase()));
-    g.drawText(text, getLocalBounds(), config.getJustification(), false);
+    g.drawText(text, getContentBounds(), config.getJustification(), false);
 }
 
 void TextLabelStaticComponent::resized()

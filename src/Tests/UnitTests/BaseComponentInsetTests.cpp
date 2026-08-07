@@ -245,6 +245,56 @@ public:
             expect(border.isEmpty());
         }
 
+        beginTest("textHeight is a maximum: a box that can hold it renders it unchanged");
+        {
+            factory.setEdgeConfig(marginSlot, EdgeConfig(2));
+            TestInsetComponent component(marginSlot, std::nullopt);
+            component.setBounds(0, 0, 100, 40);
+
+            // Content box is 40 - 2 - 2 = 36 tall, comfortably over the 18 asked for.
+            expectEquals(component.resolveTextHeight(18), 18.0f,
+                         "a box taller than the authored maximum must not shrink the text");
+        }
+
+        beginTest("textHeight is a maximum: a box too short caps it to the content box's height");
+        {
+            factory.setEdgeConfig(marginSlot, EdgeConfig(2));
+            TestInsetComponent component(marginSlot, std::nullopt);
+            component.setBounds(0, 0, 100, 11);
+
+            // 11 - 2 - 2 = 7. This is the tuning unit's right column exactly: an authored 18 in an
+            // 11px row, which is what 6.2 reported as clipping.
+            expectEquals(component.resolveTextHeight(18), 7.0f,
+                         "the cap must come from the CONTENT box, not the component's raw bounds");
+        }
+
+        beginTest("textHeight ignores the string's width -- siblings stay the same size");
+        {
+            factory.setEdgeConfig(marginSlot, EdgeConfig(2));
+            TestInsetComponent narrow(marginSlot, std::nullopt);
+            TestInsetComponent wide(marginSlot, std::nullopt);
+            narrow.setBounds(0, 0, 20, 40);
+            wide.setBounds(0, 0, 400, 40);
+
+            // Deliberate: width is not a constraint, so two components of wildly different widths
+            // resolve identically. A width fit would make a value resize mid-drag as it gained a
+            // digit, and would desynchronise two fields sharing one config.
+            expectEquals(narrow.resolveTextHeight(18), wide.resolveTextHeight(18),
+                         "width must not influence the resolved height");
+        }
+
+        beginTest("textHeight caps to zero rather than going negative when the box collapses");
+        {
+            factory.setEdgeConfig(marginSlot, EdgeConfig(50));
+            TestInsetComponent component(marginSlot, std::nullopt);
+            component.setBounds(0, 0, 40, 20);
+
+            // The empty-rectangle clamp above means the content box is 0 tall, not negative, so the
+            // resolved height bottoms out at 0 -- an invisible font, never an inverted one.
+            expectEquals(component.resolveTextHeight(18), 0.0f,
+                         "a collapsed content box yields 0, not a negative font height");
+        }
+
         factory.setEdgeConfig(marginSlot, originalMargin);
         factory.setEdgeConfig(paddingSlot, originalPadding);
     }

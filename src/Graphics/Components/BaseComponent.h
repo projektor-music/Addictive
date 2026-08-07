@@ -120,6 +120,25 @@ public:
     [[nodiscard]] juce::Rectangle<int> getContentBounds() const;
 
     /**
+        The font height this component should actually render at, given the maximum its config
+        authored.
+
+        A config's textHeight is a MAXIMUM, not a fixed size (settled 2026-08-07). The authored
+        value is what the text renders at whenever the box can hold it; a box too short to hold it
+        caps it instead of letting the text overflow. That makes a component self-consistent at any
+        size rather than only at the one it was authored against.
+
+        Constrained by the content box's HEIGHT only -- never by the measured width of the string
+        being drawn. A width fit would make two components sharing one config render at different
+        sizes whenever their text differed in length, and would resize a value mid-drag as it
+        gained a digit or a minus sign. Text too wide for its box still overflows horizontally;
+        that is deliberate, and is a width-allocation problem rather than a font-sizing one.
+
+        @param maxTextHeight The config's authored textHeight, in unscaled pixels.
+    */
+    [[nodiscard]] float resolveTextHeight(int maxTextHeight) const;
+
+    /**
         This component's total horizontal margin -- left + right -- scaled exactly as
         getBorderBounds() scales it. Zero when no margin key is set.
 

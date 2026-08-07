@@ -37,8 +37,9 @@ public:
         @param outlineKey       Key for the field's outline colour.
         @param valueDisplayKey  Key for the displayed value text colour.
         @param font             Font used for the displayed value text.
-        @param textHeight       Font height in pixels. Independent of the field's bounds -- the value
-                                renders at this size whatever size the field is.
+        @param textHeight       MAXIMUM font height in pixels, not a fixed size. The value renders at
+                                this height whenever the field's content box can hold it, and is capped
+                                to that box's height when it cannot.
         @param outlineWidth     Outline stroke width in pixels.
         @param decimalPlaces    Number of decimal places shown for the value.
         @param sensitivity      Value change per pixel of vertical drag.

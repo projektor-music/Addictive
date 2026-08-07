@@ -79,19 +79,25 @@ void TextLabelDraggableComponent::mouseDoubleClick(const juce::MouseEvent&)
 
 void TextLabelDraggableComponent::paint(juce::Graphics& g)
 {
-    g.fillAll(resolveColor(config.getBackgroundKey()));
+    // fillAll() specifically cannot be used here -- it would flood the margin band as well, which
+    // is the one call that silently defeats the box model.
+    const auto border = getBorderBounds();
+    g.setColour(resolveColor(config.getBackgroundKey()));
+    g.fillRect(border);
 
     auto font = FontManager::getInstance().get(config.getFont());
-    g.setFont(font.withHeight((float) config.getTextHeight()));
+    g.setFont(font.withHeight(resolveTextHeight(config.getTextHeight())));
 
     // Converted out of normalised space for display: the parameter is stored 0..1, but the user
     // reads and reasons about the real quantity.
     g.setColour(resolveColor(config.getValueDisplayKey()));
     float actualValue = parameter.convertFrom0to1(parameter.getValue());
-    g.drawText(juce::String(actualValue, config.getDecimalPlaces()), getLocalBounds(), juce::Justification::centred);
+    g.drawText(juce::String(actualValue, config.getDecimalPlaces()), getContentBounds(), juce::Justification::centred);
 
+    // drawRect contains its stroke inside the rectangle it is given, unlike drawRoundedRectangle,
+    // so the outline sits wholly within the border box and none of it bleeds into the margin.
     g.setColour(resolveColor(config.getOutlineKey()));
-    g.drawRect(getLocalBounds(), static_cast<int>(config.getOutlineWidth()));
+    g.drawRect(border, static_cast<int>(config.getOutlineWidth()));
 }
 
 void TextLabelDraggableComponent::resized()

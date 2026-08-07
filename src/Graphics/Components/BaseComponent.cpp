@@ -54,6 +54,15 @@ juce::Rectangle<int> BaseComponent::getContentBounds() const
     return removeEdges(getBorderBounds(), getPaddingKey());
 }
 
+float BaseComponent::resolveTextHeight(int maxTextHeight) const
+{
+    // Height alone, never the string's measured width. Fitting to width would size each instance
+    // from its own content, so two fields sharing a config would render at different sizes as soon
+    // as their values differed in length -- and a single field would resize mid-drag as its value
+    // crossed 9 to 10, or gained a minus sign. Overflowing a narrow box is the accepted cost.
+    return juce::jmin((float) maxTextHeight, (float) getContentBounds().getHeight());
+}
+
 int BaseComponent::getTotalMarginWidth() const
 {
     return resolveEdges(getMarginKey()).getLeftAndRight();
