@@ -106,6 +106,9 @@ public:
     /** Forwards the config's margin key, so the trigger paints inside it rather than edge-to-edge. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const override { return config.getMarginKey(); }
 
+    /** Forwards the config's padding key, which is what insets the selected text from the border box. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
+
 private:
     /**
         The container the rows live in -- a plain component, so it can be reparented onto the

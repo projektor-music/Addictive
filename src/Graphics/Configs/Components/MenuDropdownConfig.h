@@ -48,26 +48,30 @@ public:
                                  two can disagree.
         @param outlineWidth      Trigger/list border stroke width in pixels.
         @param outlineRounding   Corner radius of the trigger's rounded outline in pixels (the list panel is square).
-        @param textOffset        Left x-offset of the selected text in pixels.
         @param listBackgroundKey Key for the fill colour behind the opened row list panel.
         @param listOutlineKey    Key for the border colour around the opened row list panel.
         @param fixedWidth        Pixel width the trigger keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight       Pixel height, same rule as fixedWidth.
         @param marginKey         Key for the trigger's margin -- the band outside its border, which its
                                  parent's layout leaves empty around it -- or std::nullopt for none.
+        @param paddingKey        Key for the trigger's padding -- the band inside its border that its
+                                 selected text is drawn within -- or std::nullopt for none. Only the left
+                                 edge is non-zero today; it replaced a textOffset int carrying the same
+                                 number.
     */
     MenuDropdownConfig(ConfigKeys::MenuItemType itemKey,
                        ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                        ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
-                       float outlineWidth, float outlineRounding, int textOffset,
+                       float outlineWidth, float outlineRounding,
                        ConfigKeys::StateColorType listBackgroundKey, ConfigKeys::StateColorType listOutlineKey,
                        std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
-                       std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
+                       std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
+                       std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : itemKey(itemKey),
           backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
-          outlineWidth(outlineWidth), outlineRounding(outlineRounding), textOffset(textOffset),
+          outlineWidth(outlineWidth), outlineRounding(outlineRounding),
           listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey), paddingKey(paddingKey)
     {
     }
 
@@ -79,12 +83,12 @@ public:
     [[nodiscard]] int   getTextHeight()                         const { return textHeight; }
     [[nodiscard]] float getOutlineWidth()                       const { return outlineWidth; }
     [[nodiscard]] float getOutlineRounding()                    const { return outlineRounding; }
-    [[nodiscard]] int   getTextOffset()                         const { return textOffset; }
     [[nodiscard]] ConfigKeys::StateColorType getListBackgroundKey() const { return listBackgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType getListOutlineKey()    const { return listOutlineKey; }
     [[nodiscard]] std::optional<int> getFixedWidth()            const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()           const { return fixedHeight; }
-    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
 private:
     ConfigKeys::MenuItemType itemKey;
@@ -95,10 +99,10 @@ private:
     int   textHeight;
     float outlineWidth;
     float outlineRounding;
-    int   textOffset;
     ConfigKeys::StateColorType listBackgroundKey;
     ConfigKeys::StateColorType listOutlineKey;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
+    std::optional<ConfigKeys::EdgeType> paddingKey;
 };

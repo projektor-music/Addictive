@@ -35,8 +35,7 @@ void MenuItemComponent::paint (juce::Graphics& g)
 
     g.setColour (resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
-    g.drawText (label, getLocalBounds().withTrimmedLeft(config.getTextOffset()),
-                juce::Justification::centredLeft, true);
+    g.drawText (label, getContentBounds(), juce::Justification::centredLeft, true);
 }
 
 void MenuItemComponent::resized()

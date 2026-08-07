@@ -51,6 +51,9 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    /** Forwards the config's padding key, which is what insets the row's label from its left edge. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
+
 private:
     const MenuItemConfig& config;
     juce::String label;

@@ -130,10 +130,10 @@ public:
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const MenuDropdownConfig modified(original.getItemKey(), original.getBackgroundKey(), original.getOutlineKey(),
                                                 original.getTextKey(), original.getFont(), original.getTextHeight(),
-                                                original.getOutlineWidth(),
-                                                original.getOutlineRounding(), original.getTextOffset(),
+                                                original.getOutlineWidth(), original.getOutlineRounding(),
                                                 original.getListBackgroundKey(), original.getListOutlineKey(),
-                                                flippedWidth, original.getFixedHeight());
+                                                flippedWidth, original.getFixedHeight(),
+                                                original.getMarginKey(), original.getPaddingKey());
             factory.setMenuDropdownConfig(key, modified);
             expect(factory.getMenuDropdownConfig(key).getFixedWidth() == flippedWidth);
             factory.setMenuDropdownConfig(key, original);
@@ -145,9 +145,9 @@ public:
             const auto original = factory.getMenuItemConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const MenuItemConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getTextKey(),
-                                            original.getFont(), original.getTextHeight(), original.getTextOffset(),
+                                            original.getFont(), original.getTextHeight(),
                                             original.getOutlineWidth(), original.getRowHeight(),
-                                            flippedWidth, original.getFixedHeight());
+                                            flippedWidth, original.getFixedHeight(), original.getPaddingKey());
             factory.setMenuItemConfig(key, modified);
             expect(factory.getMenuItemConfig(key).getFixedWidth() == flippedWidth);
             factory.setMenuItemConfig(key, original);

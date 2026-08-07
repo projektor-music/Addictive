@@ -40,21 +40,24 @@ public:
         @param font          Font used for the label text.
         @param textHeight    MAXIMUM font height in pixels, not a fixed size -- capped to the row's
                              content box height when that is shorter.
-        @param textOffset    Left x-offset of the label text in pixels.
         @param outlineWidth  Bottom divider line thickness in pixels.
         @param rowHeight     Fixed pixel height of one row; drives the list container's total height.
         @param fixedWidth    Pixel width the row keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight   Pixel height, same rule as fixedWidth. Independent of rowHeight above
                               (which drives layout math the list container reads; this is
                               layoutRow()'s own contract).
+        @param paddingKey    Key for the row's padding -- the band inside its border that its label is
+                              drawn within -- or std::nullopt for none. Only the left edge is non-zero
+                              today; it replaced a textOffset int carrying the same number.
     */
     MenuItemConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                    ConfigKeys::StateColorType textKey, FontManager::Type font,
-                   int textHeight, int textOffset, float outlineWidth, int rowHeight,
-                   std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                   int textHeight, float outlineWidth, int rowHeight,
+                   std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                   std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font),
-          textHeight(textHeight), textOffset(textOffset), outlineWidth(outlineWidth),
-          rowHeight(rowHeight), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          textHeight(textHeight), outlineWidth(outlineWidth),
+          rowHeight(rowHeight), fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
     {
     }
 
@@ -63,11 +66,11 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getTextKey()       const { return textKey; }
     [[nodiscard]] FontManager::Type  getFont()              const { return font; }
     [[nodiscard]] int   getTextHeight()                     const { return textHeight; }
-    [[nodiscard]] int   getTextOffset()                     const { return textOffset; }
     [[nodiscard]] float getOutlineWidth()                   const { return outlineWidth; }
     [[nodiscard]] int   getRowHeight()                      const { return rowHeight; }
     [[nodiscard]] std::optional<int> getFixedWidth()        const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()       const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -75,9 +78,9 @@ private:
     ConfigKeys::StateColorType textKey;
     FontManager::Type  font;
     int   textHeight;
-    int   textOffset;
     float outlineWidth;
     int   rowHeight;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> paddingKey;
 };

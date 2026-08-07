@@ -97,10 +97,12 @@ namespace ConfigKeys
     */
     enum EdgeType
     {
+        MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
         Panel_Padding,                      // Gap between a panel's header strip and its content, on panels that have a header
         PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons
         PresetBrowserComponent_Margin,      // Inset between the preset browser and the header strip hosting it
         PresetBrowserMenuDropdown_Margin,   // Spacing around the preset browser's preset-name dropdown
+        PresetBrowserMenuDropdown_Padding,  // Left inset of the dropdown trigger's selected text from its border box
         TuningComponent_Padding,            // Inset between the tuning unit's own border and its two columns
         TuningTextLabelDraggable_Margin,    // Spacing around each of the tuning unit's draggable value fields
         TuningTextLabelStatic_Margin,       // Spacing around each of the tuning unit's descriptor labels

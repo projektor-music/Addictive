@@ -222,6 +222,14 @@ ConfigFactory::ConfigFactory()
     //
     // Vertical is 0 deliberately -- the buttons take their square side length from the bar's full
     // height, so any vertical margin would shrink them rather than space them.
+    // Left edge only, on both: the inset of a text label from the box it is drawn in. These two
+    // replaced a textOffset int that each config carried separately -- same concept, same value,
+    // now the same vocabulary. HeaderConfig keeps its own textOffset deliberately: there the number
+    // is both a rectangle's X and a term in a width sum, so it is not the same concept wearing the
+    // same name.
+    edgeConfigs.emplace(MenuItem_Padding, EdgeConfig(0, 0, 0, 6));
+    edgeConfigs.emplace(PresetBrowserMenuDropdown_Padding, EdgeConfig(0, 0, 0, 6));
+
     // Top edge only: the gap between a panel's header strip and its content. The other three are
     // zero because a panel's content currently spans its full width and reaches its bottom edge --
     // they are authorable the day that changes, which is the point of using an EdgeConfig for what
@@ -289,14 +297,16 @@ ConfigFactory::ConfigFactory()
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
         MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
-                       FontManager::Main, 13, 6, 1.0f, 22));
+                       FontManager::Main, 13, 1.0f, 22,
+                       std::nullopt, std::nullopt, MenuItem_Padding));
 
     menuDropdownConfigs.emplace(PresetBrowserMenuDropdown,
         MenuDropdownConfig(PresetBrowserMenuItem,
                             PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
-                            FontManager::Main, 14, 2.0f, 4.0f, 6,
+                            FontManager::Main, 14, 2.0f, 4.0f,
                             PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline,
-                            std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin));
+                            std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin,
+                            PresetBrowserMenuDropdown_Padding));
 
     panelConfigs.emplace(HarmonicBorderPanel,
         PanelConfig(std::nullopt,
