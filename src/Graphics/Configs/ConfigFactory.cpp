@@ -225,6 +225,12 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(PresetBrowserButtonIcon_Margin, EdgeConfig(3, 0));
     edgeConfigs.emplace(PresetBrowserMenuDropdown_Margin, EdgeConfig(3, 0));
 
+    // The browser's own inset within the header strip. Vertical only: it is handed a slot of the
+    // header's full height and declines to fill it, where the horizontal extent is exactly the
+    // fixedWidth the host reserved. No bleed applies -- PresetBrowserComponent paints nothing at all,
+    // so there is no stroke to centre on this band's edge.
+    edgeConfigs.emplace(PresetBrowserComponent_Margin, EdgeConfig(0, 2));
+
     // The tuning unit's three edge values, authored together because they only make sense together.
     // Neither of its child types bleeds: the descriptors draw no outline at all, and the draggable
     // fields use drawRect, which fills its four edge bands INSIDE the rectangle rather than stroking
@@ -370,10 +376,14 @@ ConfigFactory::ConfigFactory()
         OvertoneConfig(OscillatorPanel, 3, 5));
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28, 2));
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28,
+                            PresetBrowserComponent_Margin));
 
     presetBrowserConfigs.emplace(PresetBrowserComponentMain,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, 0));
+        // No margin key: this one filled its host's full height already, where the header-hosted
+        // browser above insets itself by 2. std::nullopt says that outright rather than authoring a
+        // zero-valued key to mean the same thing.
+        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28));
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,

@@ -73,6 +73,9 @@ public:
     /** Forwards the config's own per-axis optional verbatim. */
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
+    /** Forwards the config's margin key, so the browser insets itself within the slot its host gives it. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const override { return config.getMarginKey(); }
+
 private:
     const PresetBrowserConfig& config;
 

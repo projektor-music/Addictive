@@ -98,6 +98,7 @@ namespace ConfigKeys
     enum EdgeType
     {
         PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons
+        PresetBrowserComponent_Margin,      // Inset between the preset browser and the header strip hosting it
         PresetBrowserMenuDropdown_Margin,   // Spacing around the preset browser's preset-name dropdown
         TuningComponent_Padding,            // Inset between the tuning unit's own border and its two columns
         TuningTextLabelDraggable_Margin,    // Spacing around each of the tuning unit's draggable value fields

@@ -157,10 +157,10 @@ void AddictiveAudioProcessorEditor::resized()
     tabrow.removeFromLeft(Constants::tabButtonGap);
     matrixTabButton->setBounds(tabrow.removeFromLeft(Constants::tabButtonWidth));
 
+    // Handed the tab row's full height deliberately. The browser carries its own margin and insets
+    // itself inside this slot, so reducing the slot here would apply that inset twice.
     const auto& presetBrowserConfig = ConfigFactory::getInstance().getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent);
-    auto presetBrowserArea = tabrow.removeFromRight(*presetBrowserConfig.getFixedWidth());
-    presetBrowserArea.reduce(0, presetBrowserConfig.getVerticalOffset());
-    presetBrowser->setBounds(presetBrowserArea);
+    presetBrowser->setBounds(tabrow.removeFromRight(*presetBrowserConfig.getFixedWidth()));
 
     bounds.removeFromBottom(1);
 

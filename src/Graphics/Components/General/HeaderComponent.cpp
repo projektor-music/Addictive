@@ -118,11 +118,11 @@ void HeaderComponent::resized()
     }
     if (config.hasPresetBrowser())
     {
+        // Handed the strip's full height deliberately. The browser carries its own margin and insets
+        // itself inside this slot, so shrinking the slot here would apply that inset twice.
         const auto& presetConfig = ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey());
         x -= *presetConfig.getFixedWidth();
-        juce::Rectangle<int> area(x, 0, *presetConfig.getFixedWidth(), sz);
-        area.reduce(0, presetConfig.getVerticalOffset());
-        presetBrowser->setBounds(area);
+        presetBrowser->setBounds(x, 0, *presetConfig.getFixedWidth(), sz);
     }
 }
 

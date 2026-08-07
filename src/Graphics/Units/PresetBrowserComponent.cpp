@@ -65,7 +65,10 @@ void PresetBrowserComponent::resized()
     // the margins meeting. A slot is the square side length plus that child's own margin, because a
     // margin sits inside the child's bounds -- handing it exactly `side` would render `side` minus
     // the margin and shrink the button instead of spacing it.
-    auto bounds = getLocalBounds();
+    // getContentBounds(), not getLocalBounds(): this component's own margin is what keeps it clear of
+    // the header strip hosting it. The host hands over a slot of its full height and the browser
+    // declines to fill it, rather than the host shrinking the slot on the browser's behalf.
+    auto bounds = getContentBounds();
     const int side = bounds.getHeight();
 
     backButton->setBounds(bounds.removeFromLeft(side + backButton->getTotalMarginWidth()));

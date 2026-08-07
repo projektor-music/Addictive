@@ -1,7 +1,7 @@
 # PresetBrowserConfig
 
 ## Related docs
-- [`docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md) — this config follows the same two patterns `HeaderConfig` established: parent-holds-child-key for its buttons/dropdown, and child-describes-its-own-layout-fit (`fixedWidth`/`fixedHeight`/`verticalOffset`) for whatever hosts it.
+- [`docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md) — this config follows the same two patterns `HeaderConfig` established: parent-holds-child-key for its buttons/dropdown, and child-describes-its-own-layout-fit (`fixedWidth`/`fixedHeight`) for whatever hosts it.
 - [`docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md) — the component this styles.
 - [`docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) — the sibling Unit config with a colour field of its own; this file is the purely-compositional contrasting case.
 - [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md) — the key/`ConfigFactory` architecture this config is one instance of.
@@ -24,22 +24,30 @@ Style/layout data for [`PresetBrowserComponent`](docs/human-documentation/src/Gr
 
 Worth keeping as a shape rather than a mistake: centralizing a value onto the nearest config is the right first move, and finding it belongs to the children instead is only visible once something tries to *use* it uniformly. The intermediate step was not wasted — it is what made the number visible enough to question.
 
+**`verticalOffset` became a `marginKey` on 2026-08-07, completing a conversion that had been left half-done.** The `gap` change above moved spacing *between the children* onto the children. It did not touch the browser's own inset within its host, which stayed a `verticalOffset` int that **the host read and applied itself** — `HeaderComponent` and `PluginEditor` both did `area.reduce(0, presetConfig.getVerticalOffset())` before `setBounds`. So for a week the browser had margins on its children and a hand-rolled offset on itself, and "is the preset browser converted?" had no clean answer.
+
+**Why the old direction was wrong, stated as the general rule:** a component's own inset belongs to that component, not to whoever hosts it. Under `verticalOffset` every host had to know to apply it, and a host that forgot would silently render the browser too large — which is exactly what the isolated screenshot baseline had been showing for weeks, since the test harness is a "host" that never called `reduce()`. As a margin the browser insets itself, so every host is correct by default and the harness renders what the real UI renders.
+
+The two configs answer differently and that is the point: the header-hosted browser carries `PresetBrowserComponent_Margin` = `EdgeConfig(0, 2)`, while `PresetBrowserComponentMain` carries `std::nullopt` — it filled its host's full height already, and `std::nullopt` says "no margin" outright rather than authoring a zero-valued key to mean the same thing.
+
+**Verified as a genuine no-op where it counts:** every *hosted* render stayed at 0.00% — both headers, all panels, the tab row. Only the isolated widget baseline moved, and it moved toward the truth.
+
 ## Reference
 
 Every member of `PresetBrowserConfig`, one line each:
 
-- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, verticalOffset)` — constructs the value object.
+- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, marginKey)` — constructs the value object. `marginKey` defaults to `std::nullopt`.
 - `getButtonIconKey() const` — returns `buttonIconKey`; parent-holds-child-key, same pattern as [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md).
 - `getMenuDropdownKey() const` — returns `menuDropdownKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::optional<int>` since resizes plan §4.2 — was a plain `int`); the unit's own layout-fit description for whatever hosts it, an absolute pixel constant authored against the 1300×700 reference, never derived from the live window size. Both real call sites always set it (300/500), so callers today still dereference unconditionally.
 - `getFixedHeight() const` — returns `fixedHeight`, same rule. Set to 28 at both [`ConfigFactory.cpp`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) call sites, the value the screenshot harness had been hardcoding per-entry and the nominal height of both real host rows (tab row, header row).
 - No `gap` field. It existed from 2026-07-26 to 2026-07-30 only — see History.
-- `getVerticalOffset() const` — returns `verticalOffset`; symmetric top/bottom inset within the host's area.
+- `getMarginKey() const` — returns `marginKey` (`std::optional<ConfigKeys::EdgeType>`); the browser's own inset within its host, replacing `verticalOffset` on 2026-08-07 — see History.
 - `buttonIconKey` *(private)* — shared style key for the back/forward/menu buttons.
 - `menuDropdownKey` *(private)* — style key for the preset-name dropdown.
 - `fixedWidth` *(private)* — `std::optional<int>` fixed pixel width the browser occupies within its host.
 - `fixedHeight` *(private)* — `std::optional<int>` fixed pixel height the browser keeps.
-- `verticalOffset` *(private)* — symmetric top/bottom inset in pixels.
+- `marginKey` *(private)* — `std::optional<ConfigKeys::EdgeType>`; `PresetBrowserComponent_Margin` for the header-hosted key, `std::nullopt` for `...Main`.
 
 ## Source files
 

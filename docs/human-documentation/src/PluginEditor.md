@@ -146,7 +146,9 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 - `generateTabButton`, `mixTabButton`, `effectTabButton`, `matrixTabButton` — labelled "GENERATE", "MIX",
   "EFFECT", "ASSIGN"; each shows one panel and hides the other three.
 - `std::unique_ptr<PresetBrowserComponent> presetBrowser` — sized from its config's `getFixedWidth()` and
-  `getVerticalOffset()`.
+  handed the tab row's **full** height. It used to be inset here via a `getVerticalOffset()` the editor
+  read and applied; since 2026-08-07 the browser carries that inset as its own margin, so reducing the
+  slot here would apply it twice.
 - `std::unique_ptr<OvertoneComponent> testGenerator` — the single hardcoded generator instance.
 
 **Other private fields**

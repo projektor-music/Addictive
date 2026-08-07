@@ -236,7 +236,7 @@ public:
             const auto original = factory.getPresetBrowserConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const PresetBrowserConfig modified(original.getButtonIconKey(), original.getMenuDropdownKey(),
-                                                 flippedWidth, original.getFixedHeight(), original.getVerticalOffset());
+                                                 flippedWidth, original.getFixedHeight(), original.getMarginKey());
             factory.setPresetBrowserConfig(key, modified);
             expect(factory.getPresetBrowserConfig(key).getFixedWidth() == flippedWidth);
             factory.setPresetBrowserConfig(key, original);
