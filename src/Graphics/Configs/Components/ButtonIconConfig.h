@@ -37,8 +37,9 @@ public:
         @param outlineKey      Key for the outline colour's base/hover/select states.
         @param iconKey         Key for the icon glyph colour's base/hover/select states.
         @param font            Icon font the glyph is drawn with (FontManager::Icon).
-        @param textHeight      Glyph height in pixels. Independent of the button's bounds -- the icon
-                               renders at this size whatever size the button is.
+        @param textHeight      MAXIMUM glyph height in pixels, not a fixed size. The icon renders at this
+                               height whenever the button's content box can hold it, and is capped to
+                               that box's height when it cannot.
         @param outlineWidth    Outline stroke width in pixels.
         @param outlineRounding Corner radius of the rounded outline in pixels.
         @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.

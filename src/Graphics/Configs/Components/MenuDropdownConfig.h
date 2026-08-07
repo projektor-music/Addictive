@@ -42,8 +42,10 @@ public:
         @param outlineKey        Key for the trigger/list border colour's base/hover/select states.
         @param textKey           Key for the selected-text colour's base/hover/select states.
         @param font              Font used for the selected text.
-        @param textHeight        Font height in pixels for the trigger's own text. Separate from the
-                                 rows' MenuItemConfig::textHeight, so the two can disagree.
+        @param textHeight        MAXIMUM font height in pixels for the trigger's own text, not a fixed
+                                 size -- capped to the trigger's content box height when that is
+                                 shorter. Separate from the rows' MenuItemConfig::textHeight, so the
+                                 two can disagree.
         @param outlineWidth      Trigger/list border stroke width in pixels.
         @param outlineRounding   Corner radius of the trigger's rounded outline in pixels (the list panel is square).
         @param textOffset        Left x-offset of the selected text in pixels.

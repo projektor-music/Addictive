@@ -226,7 +226,7 @@ void MenuDropdownComponent::paint(juce::Graphics& g)
     // Read off this config, not the rows' MenuItemConfig, so the trigger's text and its rows' text
     // stay independently authorable.
     g.setColour(resolveColor(config.getTextKey()));
-    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight((float) config.getTextHeight()));
+    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
     g.drawText(getSelectedText(), border.withTrimmedLeft(config.getTextOffset()),
                juce::Justification::centredLeft, true);
 }

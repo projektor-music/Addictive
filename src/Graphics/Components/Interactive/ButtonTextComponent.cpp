@@ -34,7 +34,7 @@ void ButtonTextComponent::paint (juce::Graphics& g)
     g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
     g.setColour (resolveColor(config.getTextKey()));
-    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight((float) config.getTextHeight()));
+    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
     g.drawText (label, getLocalBounds(),
                 juce::Justification::centred, true);
 }

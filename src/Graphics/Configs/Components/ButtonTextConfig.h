@@ -35,8 +35,9 @@ public:
         @param outlineKey      Key for the outline colour's base/hover/select states.
         @param textKey         Key for the label text colour's base/hover/select states.
         @param font            Font used for the label text.
-        @param textHeight      Font height in pixels. Independent of the button's bounds -- the label
-                               renders at this size whatever size the button is.
+        @param textHeight      MAXIMUM font height in pixels, not a fixed size. The label renders at this
+                               height whenever the button's content box can hold it, and is capped to
+                               that box's height when it cannot.
         @param outlineWidth    Outline stroke width in pixels.
         @param outlineRounding Corner radius of the rounded outline in pixels.
         @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.

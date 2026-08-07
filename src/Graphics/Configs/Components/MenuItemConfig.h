@@ -38,7 +38,8 @@ public:
         @param outlineKey    Key for the bottom divider line colour's base/hover/select states.
         @param textKey       Key for the label text colour's base/hover/select states.
         @param font          Font used for the label text.
-        @param textHeight    Font height in pixels.
+        @param textHeight    MAXIMUM font height in pixels, not a fixed size -- capped to the row's
+                             content box height when that is shorter.
         @param textOffset    Left x-offset of the label text in pixels.
         @param outlineWidth  Bottom divider line thickness in pixels.
         @param rowHeight     Fixed pixel height of one row; drives the list container's total height.

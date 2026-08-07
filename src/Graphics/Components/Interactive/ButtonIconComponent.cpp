@@ -40,7 +40,7 @@ void ButtonIconComponent::paint (juce::Graphics& g)
     g.drawRoundedRectangle(border.toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
     g.setColour (resolveColor(config.getIconKey()));
-    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight((float) config.getTextHeight()));
+    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
     g.drawText (icon, border,
                 juce::Justification::centred, true);
 }

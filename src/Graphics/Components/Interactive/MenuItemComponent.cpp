@@ -34,7 +34,7 @@ void MenuItemComponent::paint (juce::Graphics& g)
     g.drawLine(0.0f, (float) getHeight() - 0.5f, (float) getWidth(), (float) getHeight() - 0.5f, config.getOutlineWidth());
 
     g.setColour (resolveColor(config.getTextKey()));
-    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight((float) config.getTextHeight()));
+    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
     g.drawText (label, getLocalBounds().withTrimmedLeft(config.getTextOffset()),
                 juce::Justification::centredLeft, true);
 }
