@@ -63,6 +63,9 @@ public:
     /** Forwards the config's own per-axis optional verbatim. */
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
+    /** Forwards the config's padding key, so both columns are laid out inside the unit's border. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
+
 private:
     const TuningConfig& config;
     ParameterRegistry& registry;

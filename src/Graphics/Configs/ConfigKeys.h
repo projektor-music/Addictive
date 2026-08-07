@@ -99,6 +99,9 @@ namespace ConfigKeys
     {
         PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons
         PresetBrowserMenuDropdown_Margin,   // Spacing around the preset browser's preset-name dropdown
+        TuningComponent_Padding,            // Inset between the tuning unit's own border and its two columns
+        TuningTextLabelDraggable_Margin,    // Spacing around each of the tuning unit's draggable value fields
+        TuningTextLabelStatic_Margin,       // Spacing around each of the tuning unit's descriptor labels
     };
 
     enum HeaderType

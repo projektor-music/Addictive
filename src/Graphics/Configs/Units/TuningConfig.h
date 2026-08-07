@@ -42,13 +42,16 @@ public:
                                    against the 1300x700 default (100%) reference, never derived from the
                                    window's actual size at runtime. std::nullopt means that axis flexes.
         @param fixedHeight         Pixel height, same rule as fixedWidth.
+        @param paddingKey          Key for the unit's padding -- the band inside its own border, which its
+                                   two columns of children are laid out within -- or std::nullopt for none.
     */
     TuningConfig(ConfigKeys::TextLabelDraggableType wholeFieldKey, ConfigKeys::TextLabelDraggableType wholeFieldOctaveKey,
                  ConfigKeys::TextLabelDraggableType decimalFieldKey, ConfigKeys::TextLabelStaticType descriptorKey,
-                 ConfigKeys::StateColorType outlineKey, std::optional<int> fixedWidth, std::optional<int> fixedHeight)
+                 ConfigKeys::StateColorType outlineKey, std::optional<int> fixedWidth, std::optional<int> fixedHeight,
+                 std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : wholeFieldKey(wholeFieldKey), wholeFieldOctaveKey(wholeFieldOctaveKey),
           decimalFieldKey(decimalFieldKey), descriptorKey(descriptorKey),
-          outlineKey(outlineKey), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          outlineKey(outlineKey), fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
     {
     }
 
@@ -59,6 +62,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()                  const { return outlineKey; }
     [[nodiscard]] std::optional<int> getFixedWidth()                         const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()                        const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey()        const { return paddingKey; }
 
 private:
     ConfigKeys::TextLabelDraggableType wholeFieldKey;
@@ -68,4 +72,5 @@ private:
     ConfigKeys::StateColorType outlineKey;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> paddingKey;
 };

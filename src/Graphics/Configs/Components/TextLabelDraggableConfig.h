@@ -44,14 +44,17 @@ public:
         @param sensitivity      Value change per pixel of vertical drag.
         @param fixedWidth       Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight      Pixel height, same rule as fixedWidth.
+        @param marginKey        Key for the field's margin -- the band outside its border, which its
+                                parent's layout leaves empty around it -- or std::nullopt for none.
     */
     TextLabelDraggableConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                              ConfigKeys::StateColorType valueDisplayKey, FontManager::Type font, int textHeight,
                              float outlineWidth, int decimalPlaces, float sensitivity,
-                             std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                             std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                             std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey), font(font),
           textHeight(textHeight), outlineWidth(outlineWidth), decimalPlaces(decimalPlaces), sensitivity(sensitivity),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
     {
     }
 
@@ -65,6 +68,7 @@ public:
     [[nodiscard]] float getSensitivity()               const { return sensitivity; }
     [[nodiscard]] std::optional<int> getFixedWidth()   const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()  const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -77,4 +81,5 @@ private:
     float sensitivity;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> marginKey;
 };

@@ -39,12 +39,15 @@ public:
         @param justification How the text is aligned within the component's bounds.
         @param fixedWidth    Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight   Pixel height, same rule as fixedWidth.
+        @param marginKey     Key for the label's margin -- the band outside its border, which its
+                             parent's layout leaves empty around it -- or std::nullopt for none.
     */
     TextLabelStaticConfig(ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
                           bool isItalic, juce::Justification justification,
-                          std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                          std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                          std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
         : textKey(textKey), font(font), textHeight(textHeight), italic(isItalic),
-          justification(justification), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          justification(justification), fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
     {
     }
 
@@ -55,6 +58,7 @@ public:
     [[nodiscard]] juce::Justification  getJustification() const { return justification; }
     [[nodiscard]] std::optional<int>   getFixedWidth()    const { return fixedWidth; }
     [[nodiscard]] std::optional<int>   getFixedHeight()   const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
 
 private:
     ConfigKeys::StateColorType textKey;
@@ -64,4 +68,5 @@ private:
     juce::Justification justification;
     std::optional<int>  fixedWidth;
     std::optional<int>  fixedHeight;
+    std::optional<ConfigKeys::EdgeType> marginKey;
 };

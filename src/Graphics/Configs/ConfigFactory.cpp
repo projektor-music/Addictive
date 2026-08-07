@@ -225,6 +225,23 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(PresetBrowserButtonIcon_Margin, EdgeConfig(3, 0));
     edgeConfigs.emplace(PresetBrowserMenuDropdown_Margin, EdgeConfig(3, 0));
 
+    // The tuning unit's three edge values, authored together because they only make sense together.
+    // Neither of its child types bleeds: the descriptors draw no outline at all, and the draggable
+    // fields use drawRect, which fills its four edge bands INSIDE the rectangle rather than stroking
+    // a path centred on it. So here the visible gap is a plain (2 * edge), with no outline term.
+    //
+    // An edge of 2 on every child therefore renders 4px between any two adjacent children, in both
+    // axes. That replaces a former uniform 3px, which margins cannot express symmetrically -- it
+    // would need 1.5 per side -- so 4 was chosen over 2 to match the preset browser's own gap.
+    //
+    // The unit's padding is 1 rather than 2 because an outer inset is padding PLUS one child margin,
+    // not a sum of two margins: 1 + 2 reproduces the 3px inset the unit had on its left, top and
+    // bottom edges. Its right edge used to be 8px, an accident of the column-split arithmetic rather
+    // than a chosen value; normalising it here is a deliberate visual change.
+    edgeConfigs.emplace(TuningComponent_Padding, EdgeConfig(1));
+    edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2));
+
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
                          FontManager::Icon, 14, 2.0f, 4.0f,
@@ -318,19 +335,23 @@ ConfigFactory::ConfigFactory()
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.0005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.0005f,
+                                 std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_CoarsePitch,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 2, 0.0005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 2, 0.0005f,
+                                 std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_Octave,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.005f));
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.005f,
+                                 std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
 
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,
-                              juce::Justification::centredLeft));
+                              juce::Justification::centredLeft,
+                              std::nullopt, std::nullopt, TuningTextLabelStatic_Margin));
 
     viewportHorizontalConfigs.emplace(HarmonicViewportHorizontal,
         ViewportHorizontalConfig(150.0f));
@@ -350,7 +371,7 @@ ConfigFactory::ConfigFactory()
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,
-                     TuningTextLabelStatic, TuningComponent_Outline, 200, 60));
+                     TuningTextLabelStatic, TuningComponent_Outline, 200, 60, TuningComponent_Padding));
 }
 
 ConfigFactory& ConfigFactory::getInstance()

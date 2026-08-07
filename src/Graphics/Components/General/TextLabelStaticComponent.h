@@ -50,6 +50,9 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    /** Forwards the config's margin key, so the label's text sits inside it rather than edge-to-edge. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const override { return config.getMarginKey(); }
+
 private:
     const TextLabelStaticConfig& config;
     juce::String text;

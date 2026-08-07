@@ -60,6 +60,9 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    /** Forwards the config's margin key, so the field paints inside it rather than edge-to-edge. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const override { return config.getMarginKey(); }
+
     /**
         Applies a vertical drag to the parameter, in normalised 0..1 space, clamped to that range.
 
