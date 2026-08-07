@@ -59,62 +59,93 @@ void TuningComponent::paint (juce::Graphics& g)
 {
     const auto& outline = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
     g.setColour(ColorManager::getInstance().get(outline.getBase()));
-    g.drawRect(getLocalBounds());
+    g.drawRect(getBorderBounds());
 }
 
 void TuningComponent::resized()
 {
-    // Split into two columns by ratio, then hand each its own slice. The ratio and gaps are local
-    // constants rather than config fields, so this component's interior proportions are not
-    // live-editable the way its colours are.
+    // The two-column division stays local constants rather than config fields. A ratio says how
+    // this unit DIVIDES, which is structure; the box model owns how far things sit apart, which is
+    // spacing. Keeping these two here is the same deliberate choice as before -- the interior
+    // proportions are not live-editable the way the colours are.
+    //
+    // middleGap is separation ON TOP of ordinary widget spacing: the columns' innermost children
+    // each contribute a margin as well, so the visible separation is middleGap + those two margins.
     constexpr float middleRatio = 0.6f;
-    constexpr int gap           = 3;
-    constexpr int middleGap     = 10;
+    constexpr int   middleGap   = 10;
 
-    int width                   = getWidth();
-    int height                  = getHeight();
+    // Everything below tiles its area exactly and sets no spacing of its own. Every gap is two
+    // adjacent margins meeting, and every outer inset is this unit's padding plus one child margin.
+    auto content = getContentBounds();
 
-    int firstHalfWidth          = width * middleRatio;
+    const int leftColumnWidth = (int) ((float) content.getWidth() * middleRatio) - (middleGap / 2);
 
-    int firstHalfEnd            = firstHalfWidth - (middleGap / 2);
-    int secondHalfWidth         = width - firstHalfWidth - middleGap;
-    int secondHalfOffset        = firstHalfEnd + middleGap;
+    auto leftColumn = content.removeFromLeft(leftColumnWidth);
+    content.removeFromLeft(middleGap);
 
-    drawLeftComponent(firstHalfEnd, height, gap);
-    drawRightComponent(secondHalfWidth, height, gap, secondHalfOffset);
+    layoutLeftColumn(leftColumn);
+    layoutRightColumn(content);
 }
 
-void TuningComponent::drawLeftComponent(const int width, const int height, const int gap)
+void TuningComponent::layoutLeftColumn(juce::Rectangle<int> bounds)
 {
-    // Note the two width variables are named the wrong way round for what they are applied to
-    // below: firstHalfDragLabelWidth sizes the static descriptors, and firstHalfTextLabelWidth
-    // sizes the draggable fields. The geometry is correct; only the names are inverted.
-    constexpr float widthDivideRatio = 0.6f;
-    int firstHalfDragLabelWidth      = width * widthDivideRatio;
-    int firstHalfTextLabelX          = gap * 2 + firstHalfDragLabelWidth;
-    int firstHalfTextLabelWidth      = width - firstHalfTextLabelX;
-    int firstHalfElementHeight       = (height - (gap * 4)) / 3;
+    // The descriptor takes the wider share: "Semitone" needs the room, where the field beside it
+    // only ever holds a few digits.
+    constexpr float descriptorRatio = 0.6f;
 
-    int semitoneHeightOffset         = gap * 2 + firstHalfElementHeight;
-    int centHeightOffset             = gap  + semitoneHeightOffset + firstHalfElementHeight;
+    // Row edges are derived from the column's full height rather than by removing a fixed row
+    // height three times. Integer division would otherwise strand a pixel at the bottom, making
+    // the last row's outer inset differ from the first's by one.
+    const auto rowAt = [&bounds](const int index)
+    {
+        const int top    = (bounds.getHeight() * index)       / 3;
+        const int bottom = (bounds.getHeight() * (index + 1)) / 3;
 
-    octaveLabel.get()->  setBounds(gap, gap,                  firstHalfDragLabelWidth,  firstHalfElementHeight);
-    semitoneLabel.get()->setBounds(gap, semitoneHeightOffset, firstHalfDragLabelWidth,  firstHalfElementHeight);
-    centLabel.get()->    setBounds(gap, centHeightOffset,     firstHalfDragLabelWidth,  firstHalfElementHeight);
+        return juce::Rectangle<int>(bounds.getX(), bounds.getY() + top, bounds.getWidth(), bottom - top);
+    };
 
-    octave.get()  ->setBounds(firstHalfTextLabelX, gap,                  firstHalfTextLabelWidth, firstHalfElementHeight);
-    semitone.get()->setBounds(firstHalfTextLabelX, semitoneHeightOffset, firstHalfTextLabelWidth, firstHalfElementHeight);
-    cent.get()    ->setBounds(firstHalfTextLabelX, centHeightOffset,     firstHalfTextLabelWidth, firstHalfElementHeight);
+    const auto placeRow = [&](const int index, TextLabelStaticComponent& label,
+                              TextLabelDraggableComponent& field)
+    {
+        auto row = rowAt(index);
+
+        label.setBounds(row.removeFromLeft((int) ((float) row.getWidth() * descriptorRatio)));
+        field.setBounds(row);
+    };
+
+    placeRow(0, *octaveLabel,   *octave);
+    placeRow(1, *semitoneLabel, *semitone);
+    placeRow(2, *centLabel,     *cent);
 }
 
-void TuningComponent::drawRightComponent(const int width, const int height, const int gap, const int xOffset)
+void TuningComponent::layoutRightColumn(juce::Rectangle<int> bounds)
 {
-    int totalGapHeight = 5 * gap;
-    int elementHeight  = (height - totalGapHeight) / 4;
-    int step           = elementHeight + gap;
+    // The field takes the larger share of each descriptor/field pair, rather than the even split
+    // this column used to have. Four elements stacked in a 60px unit leave every box short, and an
+    // even split caps the value's font well below its authored size -- the value being the part
+    // actually read. The height comes out of the descriptor above it, deliberately, rather than out
+    // of the unit: its fixed height stays 60.
+    constexpr float fieldRatio = 0.6f;
 
-    coarsePitchLabel.get()->    setBounds(xOffset, gap,              width - gap, elementHeight);
-    coarsePitch.get()->         setBounds(xOffset, gap + step,       width - gap, elementHeight);
-    frequencyOffsetLabel.get()->setBounds(xOffset, gap + (2 * step), width - gap, elementHeight);
-    frequencyOffset.get()->     setBounds(xOffset, gap + (3 * step), width - gap, elementHeight);
+    // Same derive-the-edges reasoning as the left column, halves rather than thirds.
+    const auto pairAt = [&bounds](const int index)
+    {
+        const int top    = (bounds.getHeight() * index)       / 2;
+        const int bottom = (bounds.getHeight() * (index + 1)) / 2;
+
+        return juce::Rectangle<int>(bounds.getX(), bounds.getY() + top, bounds.getWidth(), bottom - top);
+    };
+
+    const auto placePair = [&](const int index, TextLabelStaticComponent& label,
+                               TextLabelDraggableComponent& field)
+    {
+        auto pair = pairAt(index);
+        const int fieldHeight = (int) ((float) pair.getHeight() * fieldRatio);
+
+        label.setBounds(pair.removeFromTop(pair.getHeight() - fieldHeight));
+        field.setBounds(pair);
+    };
+
+    placePair(0, *coarsePitchLabel,     *coarsePitch);
+    placePair(1, *frequencyOffsetLabel, *frequencyOffset);
 }

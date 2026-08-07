@@ -83,23 +83,26 @@ private:
     std::unique_ptr<TextLabelStaticComponent> frequencyOffsetLabel;
 
     /**
-        Positions the left column's three rows -- octave, semitone, cent -- within `width`.
+        Positions the left column's three rows -- octave, semitone, cent -- filling `bounds`.
 
-        Despite the name it draws nothing; it only sets bounds. `width` is the column's width, not
-        the component's, and `gap` is used as both the outer inset and the row spacing, so the
-        available height is reduced by four of them.
+        Each row holds its descriptor beside its field. The children tile `bounds` exactly: every
+        gap between them is two adjacent margins meeting, so this sets no spacing of its own.
+
+        @param bounds The left column's area, already inside this unit's padding.
     */
-    void drawLeftComponent(int width, int height, int gap);
+    void layoutLeftColumn(juce::Rectangle<int> bounds);
 
     /**
-        Positions the right column's four rows -- coarse pitch and frequency offset, each with its
-        descriptor above it -- starting at `xOffset`.
+        Positions the right column's two descriptor/field pairs -- coarse pitch and frequency
+        offset -- filling `bounds`.
 
-        Draws nothing, same as its sibling. Unlike the left column, descriptors here are stacked
-        above their fields rather than beside them, which is why the row count is four rather than
-        two.
+        Descriptors here are stacked ABOVE their fields rather than beside them, which is why this
+        column fits four elements where the left one fits three. Tiles `bounds` exactly, as its
+        sibling does.
+
+        @param bounds The right column's area, already inside this unit's padding.
     */
-    void drawRightComponent(int width, int height, int gap, int xOffset);
+    void layoutRightColumn(juce::Rectangle<int> bounds);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TuningComponent)
 };
