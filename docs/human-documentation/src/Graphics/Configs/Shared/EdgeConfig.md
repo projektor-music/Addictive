@@ -42,9 +42,18 @@ Two things the conversion surfaced that were not in the design. **`fillAll()` is
 
 The design notes assumed `PresetBrowserComponent`'s gap was **3px** and predicted an awkward conversion: an odd gap cannot be split symmetrically across two adjacent children in integer pixels. The authored value turned out to be **2px**, checked against `ConfigFactory` before converting, so the odd-number problem did not arise. Recorded in `docs/conventions.md`; the rejected alternative (CSS-style collapsing, which reads more naturally but needs a max-of-adjacent-margins rule in every layout path) is recorded there too.
 
-**The conversion then found something the design had missed entirely: an outline eats into the margin.** JUCE strokes centred on the path, so half of `drawRoundedRectangle`'s width bleeds back outward from the border box into the margin band on each side. The visible gap is `(2 × authored edge) − outlineWidth`, not `2 × authored edge`. At the browser's `2.0f` outline an authored `1` renders the buttons **touching**, `2` reproduces the original 2px gap, and `3` gives 4px.
+**The conversion then found something the design had missed entirely: a path-stroked outline eats into the margin.** JUCE strokes a path centred on it, so half of `drawRoundedRectangle`'s width bleeds back outward from the border box into the margin band on each side. The visible gap is `(2 × authored edge) − outlineWidth`, not `2 × authored edge`. At the browser's `2.0f` outline an authored `1` renders the buttons **touching**, `2` reproduces the original 2px gap, and `3` gives 4px.
 
 This was not caught by reasoning — it was caught by measuring pixel runs in the rendered screenshots, after an initial round of analysis reached the confident but wrong conclusion that `1` reproduced the original spacing exactly. The lesson is recorded in `docs/lessons.md`: the nominal inset and the visible inset are different numbers, and only the second is what anyone is actually authoring against.
+
+**Corrected 2026-08-07: the bleed is per drawing call, not a property of JUCE.** The 2026-07-30 finding above was measured on `drawRoundedRectangle` alone, then written up as though every outline behaved that way — `drawRect` was named alongside it in `conventions.md` and `lessons.md` without being checked. It is false for `drawRect`, which **contains its stroke inside the rectangle**: `LowLevelGraphicsContext::drawRect`'s default builds four edge bands with `removeFromTop/Bottom/Left/Right` entirely within the rect, and the Direct2D override carries a source comment saying it reduces by half the stroke width specifically to match that. So:
+
+| Call | Visible gap between two siblings |
+|---|---|
+| `drawRoundedRectangle` (path-stroked) | `(2 × edge) − outlineWidth` |
+| `drawRect`, or no outline at all | `2 × edge` |
+
+Caught while authoring the tuning unit's values, whose children use `drawRect` and would have been mis-derived by a full outline width. **Check the call before deriving a value.**
 
 **Final value: `EdgeConfig(3, 0)`, chosen by the developer over the original 2px look.** Visible result is a 4px gap between every button and the dropdown, with a 2px inset at the row's outer ends — deliberately roomier than what the browser had before, not a reproduction of it.
 
@@ -52,15 +61,13 @@ This was not caught by reasoning — it was caught by measuring pixel runs in th
 
 ## Open questions / friction with Plugin-vision
 
-**▶ NEXT STEP, requested by the developer 2026-07-30: make an authored value mean the real per-side inset.** Their words, kept verbatim because the exact intent needs confirming before anything is written:
+**✅ RESOLVED 2026-08-07 — "make an authored value mean the real per-side inset" was a no-op.** The developer asked on 2026-07-30, in these words:
 
 > *"the next step should be converting the margin & padding system to make it so that if 2 or 1 parameters are provided, those also map equally to the side, so whatever the parameter is, say 3 pixels gets taken of each side exactly."*
 
-The reading this doc assumes — **to be confirmed at the start of the next session, not acted on unasked** — is that the authored number should be the *effective, visible* inset per side, so `3` removes exactly 3px from each side of what the user actually sees, instead of 3px nominal that the outline then reclaims 1px of. That would make the two numbers in the formula above collapse back into one, and is the natural response to the bleed discovery immediately preceding the request.
+This doc previously assumed the *first* of two readings — that the authored number should be the effective **visible** inset, with the system adding `outlineWidth / 2` so the two numbers in the bleed formula collapse into one. **That assumption was wrong.** Asked directly, the developer meant the second reading: only that the 1- and 2-argument shorthands expand equally per side, which `EdgeConfig`'s constructors already do and `BaseComponentInsetTests` already covers. A third option was offered and also rejected — that the authored number should be the finished gap between two siblings, which would have reopened "margins add, never collapse".
 
-A second reading is possible and cannot be ruled out from the wording alone: that it concerns only the 1- and 2-argument shorthands expanding "equally to the side", independently of the outline. That is already true today (1 arg sets all four edges, 2 args set each pair), which is what makes the first reading the more likely one — but "already true" is exactly the kind of thing worth checking rather than assuming, since it would mean the request was about something else entirely.
-
-**Ask which is meant before designing it.** If it is the first, the open sub-questions are: does the compensation live in `EdgeConfig` (which today deliberately knows nothing about what its numbers mean) or in `BaseComponent`'s resolution (which would need the owning config's `outlineWidth`, a field `EdgeConfig` has no access to); and what happens for a component with no outline at all, where nominal and visible already agree.
+**Why auto-compensation lost, now recorded rather than pending:** it would make the stored value and the applied value differ, so a number read off `ConfigFactory` could no longer be trusted; and `EdgeConfig` — deliberately a dumb four-int container — would have needed a route to the owning config's `outlineWidth`. Keeping the stroke out of the model is what preserves both properties, and it is what makes the type still reusable for a future per-edge `borderWidth`. **The bleed is compensated for at authoring time, by the person picking the number.** The sub-question about components with no outline dissolved with it: nominal and visible agree there, and nothing special-cases it.
 
 **`HeaderConfig` is deferred from conversion.** The developer does not recall what its spacing-shaped values were originally for and does not believe they are replaceable by this system. Do not convert it without asking.
 

@@ -134,7 +134,7 @@ patterns identified from the codebase's own established precedent:
 
 **Margins add; they never collapse.** Settled 2026-07-30, after being held provisional through the design session. Two adjacent siblings each contributing a margin produce the **sum** of the two, so **an authored edge is half the nominal gap it creates**. **Why:** FlexBox adds adjacent margins natively and hand-written `removeFromLeft()` chains add them too, so collapsing would have to be special-cased into both paths. **Rejected alternative: CSS-style collapsing** (adjacent margins overlap, the larger wins), which reads more naturally but pays for it with a max-of-adjacent-margins rule written into every layout path in the codebase.
 
-**An outline eats into the margin, because JUCE strokes centred on the path.** Found 2026-07-30 during the first conversion, and *not* anticipated by the design. `drawRoundedRectangle`/`drawRect` centre the stroke on the border box's edge, so half the outline width bleeds back outward into the margin band on each side. The **visible** gap between two adjacent siblings is therefore:
+**A *path-stroked* outline eats into the margin, because JUCE centres the stroke on the path.** Found 2026-07-30 during the first conversion, and *not* anticipated by the design. `drawRoundedRectangle` centres the stroke on the border box's edge, so half the outline width bleeds back outward into the margin band on each side. The **visible** gap between two adjacent siblings is therefore:
 
 ```
 visible gap = (2 × authored edge) − outlineWidth
@@ -142,9 +142,18 @@ visible gap = (2 × authored edge) − outlineWidth
 
 At the preset browser's `2.0f` outline that makes an authored `1` render as *touching* widgets, `2` reproduce a 2px gap, and `3` a 4px gap. **Author against the visible result, not the nominal one** — and re-derive it whenever a component's `outlineWidth` differs, since the same authored edge produces a different gap at a different stroke width. This is the single most surprising thing about the system in practice; the two numbers being different is why the constructor call in `ConfigFactory.cpp` carries the formula in a comment beside it.
 
+**`drawRect` does NOT bleed — it contains its stroke inside the rectangle.** Verified 2026-08-07 in the pinned submodule, correcting this section's original wording, which named `drawRect` alongside `drawRoundedRectangle` and was wrong about it. `LowLevelGraphicsContext::drawRect`'s default builds its four edge bands with `removeFromTop/Bottom/Left/Right`, entirely *within* the rectangle, and the Direct2D override carries an explicit comment that it reduces by half the stroke width precisely to match that. So **which drawing call a component uses decides whether the bleed term applies at all**:
+
+| Call | Stroke position | Visible gap between two siblings |
+|---|---|---|
+| `drawRoundedRectangle` (path-stroked) | centred on the edge | `(2 × edge) − outlineWidth` |
+| `drawRect` (filled bands) | fully inside | `2 × edge` |
+
+Check the call before deriving a value. `ButtonIconComponent`/`MenuDropdownComponent` stroke paths and bleed; `TextLabelDraggableComponent` uses `drawRect` and does not.
+
 **The bleed is compensated for at authoring time, deliberately — not by the system.** Settled 2026-08-07, after the developer was asked directly whether an authored edge should instead mean the real per-side *visible* inset (i.e. the system silently adding `outlineWidth / 2` so the two numbers above collapse into one). It should not. **Why:** compensating would make the stored value and the applied value differ, and `EdgeConfig` — deliberately a dumb four-int container that knows nothing about what its numbers mean — would need a route to the owning config's `outlineWidth` to do it. Keeping the stroke out of the model keeps authored values honest and keeps the type reusable for a future per-edge `borderWidth`. **Rejected alternative: auto-compensation in `BaseComponent`'s inset resolution**, which does have a route to the config; it buys a more intuitive authored number at the cost of a number you can no longer read off the factory and trust.
 
-**A consequence of both rules together:** an odd *nominal* gap cannot be expressed symmetrically in integer pixels, since it would need a half-pixel per side. Combined with the bleed, the reachable visible gaps at a 2px outline are the even numbers only.
+**A consequence of both rules together:** an odd *nominal* gap cannot be expressed symmetrically in integer pixels, since it would need a half-pixel per side. **Symmetric sibling gaps are therefore always even** — with a path-stroked outline that is `(2 × edge) − outlineWidth` landing on even numbers at a 2px stroke, and with `drawRect` or no outline it is `2 × edge`, even by construction. An existing odd gap cannot survive conversion unchanged; it moves to the nearest even value, which is a deliberate visual change needing a re-approve. An *outer* inset is not affected — it is one margin, not a sum, so it can be any integer.
 
 **Config key & naming conventions.** These keep the `ConfigFactory` enums/maps/keys consistent (the canonical copy is mirrored as a comment above the first enum in `ConfigKeys.h`; reference it whenever touching the system). `ConfigFactory.cpp` carries only the *ordering* half of rule 1 above its first `emplace`, not the full rule list — verified 2026-07-30, correcting a longstanding claim here and in the mirrored docs that it holds a second full copy:
 
