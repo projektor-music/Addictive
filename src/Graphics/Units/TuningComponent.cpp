@@ -125,7 +125,13 @@ void TuningComponent::layoutRightColumn(juce::Rectangle<int> bounds)
     // even split caps the value's font well below its authored size -- the value being the part
     // actually read. The height comes out of the descriptor above it, deliberately, rather than out
     // of the unit: its fixed height stays 60.
-    constexpr float fieldRatio = 0.6f;
+    //
+    // Retuned from 0.6 to 0.52 on 2026-08-07, giving 2px back to the descriptor. At the reference
+    // size this splits a 29px pair into a 14px descriptor over a 15px field. It is deliberately
+    // only just over half: paired with the vertical margin drop to 1, it leaves the field's visible
+    // box exactly the size it already was -- the bounds lose 2px and the margin returns 2px -- while
+    // the descriptor gains 2px from here and 2px from its own margin, for the 4px it needed.
+    constexpr float fieldRatio = 0.52f;
 
     // Same derive-the-edges reasoning as the left column, halves rather than thirds.
     const auto pairAt = [&bounds](const int index)

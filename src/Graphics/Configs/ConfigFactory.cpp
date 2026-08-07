@@ -230,17 +230,23 @@ ConfigFactory::ConfigFactory()
     // fields use drawRect, which fills its four edge bands INSIDE the rectangle rather than stroking
     // a path centred on it. So here the visible gap is a plain (2 * edge), with no outline term.
     //
-    // An edge of 2 on every child therefore renders 4px between any two adjacent children, in both
-    // axes. That replaces a former uniform 3px, which margins cannot express symmetrically -- it
-    // would need 1.5 per side -- so 4 was chosen over 2 to match the preset browser's own gap.
+    // A horizontal edge of 2 renders 4px between any two side-by-side children. That replaces a
+    // former uniform 3px, which margins cannot express symmetrically -- it would need 1.5 per side --
+    // so 4 was chosen over 2 to match the preset browser's own gap.
+    //
+    // VERTICAL is 1, not 2, and that asymmetry is load-bearing (2026-08-07). The right column stacks
+    // four elements in a 60px unit, so vertical pixels are the scarce resource and horizontal ones
+    // are not. Since textHeight is capped by the content box, every vertical margin pixel is taken
+    // directly out of a font size: dropping 2 to 1 returns 2px of content height to every child.
+    // That is what makes the descriptors legible without shrinking the value fields, which keep
+    // their size because their bounds lost exactly what their margin gave back.
     //
     // The unit's padding is 1 rather than 2 because an outer inset is padding PLUS one child margin,
-    // not a sum of two margins: 1 + 2 reproduces the 3px inset the unit had on its left, top and
-    // bottom edges. Its right edge used to be 8px, an accident of the column-split arithmetic rather
-    // than a chosen value; normalising it here is a deliberate visual change.
+    // not a sum of two margins. Its right edge used to be 8px, an accident of the column-split
+    // arithmetic rather than a chosen value; normalising it was a deliberate visual change.
     edgeConfigs.emplace(TuningComponent_Padding, EdgeConfig(1));
-    edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2));
-    edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
+    edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
 
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
