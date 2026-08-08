@@ -50,33 +50,47 @@ public:
         Holds the config by reference for this object's lifetime. Throws if `key` was never
         registered. Does not open the list.
     */
-    MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<juce::String> items,
+    MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<MenuNode> nodes,
+                          juce::String initialSelectedId = {});
+
+    /**
+        Flat convenience overload: builds a single-level menu, each label becoming its own id.
+
+        Most menus have no nesting, so this keeps them a one-liner. `initialSelectedIndex` indexes
+        `labels` and defaults to 0 rather than -1 deliberately, so the trigger is not blank on first
+        paint. Delegates to the node constructor.
+    */
+    MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<juce::String> labels,
                           int initialSelectedIndex = 0);
 
     ~MenuDropdownComponent() override;
 
     /**
-        Fired with the chosen index after a row is clicked -- and after the list has already
+        Fired with the chosen leaf's id after a row is clicked -- and after the list has already
         closed, so a handler may safely repopulate or destroy this dropdown.
 
-        The index refers to the current item list. Not fired by setItems(), nor by any
-        programmatic change: only by a user selection.
+        **Leaves only.** Opening a folder is navigation, not selection, and never fires this. Not
+        fired by setNodes()/setItems() either, nor by any programmatic change: only by a user
+        selection. The id's meaning is whatever the caller who built the nodes decided.
     */
-    std::function<void(int index)> onSelect;
+    std::function<void(const juce::String& id)> onSelect;
 
     /**
-        Replaces the item list and rebuilds every row.
+        Replaces the menu content and rebuilds every row.
 
-        Clamps the selection: an index past the new end becomes 0, or -1 when the list is empty.
-        Does not fire onSelect even when the selection changes as a result. Safe to call while
-        open -- the list is re-measured and repositioned.
+        Clears the selection if the previously selected id is no longer present. Does not fire
+        onSelect even when the selection changes as a result. Safe to call while open -- the list is
+        re-measured and repositioned.
     */
-    void setItems(std::vector<juce::String> newItems);
+    void setNodes(std::vector<MenuNode> newNodes);
 
-    /** The selected index, or -1 when the item list is empty. */
-    [[nodiscard]] int getSelectedIndex() const { return selectedIndex; }
+    /** Flat convenience overload of setNodes(), each label becoming its own id. */
+    void setItems(std::vector<juce::String> labels);
 
-    /** The selected item's text, or an empty string when the index is out of range or unset. */
+    /** The selected leaf's id, or an empty string when nothing is selected. */
+    [[nodiscard]] juce::String getSelectedId() const { return selectedId; }
+
+    /** The selected leaf's label, or an empty string when the id matches nothing in the tree. */
     [[nodiscard]] juce::String getSelectedText() const;
 
     /** Whether the list is currently open. Delegated, so there is no flag to keep in sync. */
@@ -113,8 +127,8 @@ public:
 
 private:
     const MenuDropdownConfig& config;
-    std::vector<juce::String> items;
-    int selectedIndex;
+    std::vector<MenuNode> nodes;
+    juce::String selectedId;
 
     std::unique_ptr<MenuListComponent> list;
 
@@ -122,20 +136,12 @@ private:
     void toggle();
 
     /**
-        Records `index` as the selection, closes the list, then fires onSelect.
+        Records `id` as the selection, closes the list, then fires onSelect.
 
         Closing before the callback is deliberate: it leaves a handler free to repopulate or
         destroy this dropdown without the list still attached to the top-level component.
     */
-    void selectItem(int index);
-
-    /**
-        Maps a leaf id back to an item index, then selects it.
-
-        Bridges the list's id-based reporting to this class's still-index-based onSelect.
-        Silently does nothing if no item matches, which is what a duplicate-label menu would hit.
-    */
-    void selectById(const juce::String& id);
+    void selectId(const juce::String& id);
 
     /** The list's rectangle in this trigger's own coordinates, hung off the border box. */
     [[nodiscard]] juce::Rectangle<int> listAreaInLocalSpace() const;

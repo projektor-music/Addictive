@@ -41,6 +41,7 @@ A plain value type describing menu **content**: a label, a stable id, and childr
 - `juce::String id` — the stable identifier reported on selection. Meaningful for leaves; its meaning is the consumer's.
 - `std::vector<MenuNode> children` — nested entries. Empty means leaf. Arbitrary depth.
 - `bool isFolder() const` — whether this entry opens a submenu rather than being selectable. Derived from `children`, not stored.
+- `const MenuNode* findLeafById(const std::vector<MenuNode>&, const juce::String&)` *(free, inline)* — depth-first search for the leaf carrying an id, or nullptr. **Folders are searched through but never returned** — an id belongs to a leaf. Returns the first match, which is where the type's lack of id-uniqueness enforcement shows.
 - `std::vector<MenuNode> makeFlatMenu(const std::vector<juce::String>&)` *(free, inline)* — builds a single-level tree, each label becoming its own id.
 
 ## Source files

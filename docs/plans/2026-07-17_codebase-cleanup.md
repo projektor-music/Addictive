@@ -6328,8 +6328,26 @@ Sized so each checkbox is one commit.
     the same surface a real click goes through and touches no private state — but it is worth knowing
     that this is the *only* way the nesting can be exercised at all: an open submenu needs a real
     component hierarchy, which no screenshot baseline has.
-- [ ] **Move `onSelect` to the id contract**, updating the one assignment site and both construction sites.
+- [x] **Move `onSelect` to the id contract**, updating the one assignment site and both construction sites.
   Keep the flat overload.
+  **✅ Done 2026-08-08.** 28/28 screenshots unchanged, unit suite green, `check_comments.py` 0/105.
+  - **The whole index surface is gone, not just `onSelect`** — `getSelectedIndex()`, `selectItem()`,
+    `selectedIndex`, and the temporary `selectById()` adapter the nesting step introduced. Verified by
+    grep: no reference to any of them remains in `src/`. **This was safe because nothing outside the class
+    ever consumed any of it** — `getSelectedIndex`, `getSelectedText`, `setItems` and `initialSelectedIndex`
+    had zero external callers, the same as `onSelect`.
+  - **The flat constructor survived and maps index→id at the boundary.** `std::vector<juce::String>` plus
+    an initial index still works and delegates to the node constructor, naming the label at that index as
+    the initial id. An out-of-range index yields an empty id and a blank trigger rather than an assertion,
+    matching what an empty menu already did.
+  - **`setNodes()` clears a selection that no longer exists** rather than falling back to the first leaf:
+    a trigger showing something the user never chose is worse than a blank one.
+  - **`findLeafById()` was added to `MenuNode.h`** for `getSelectedText()`, since a label can now live at
+    any depth. It searches folders through but never returns one — an id belongs to a leaf — and returns
+    the first match, which is exactly where the type's deliberate lack of id-uniqueness enforcement shows.
+  - **`PresetBrowserComponent::onPresetSelected` became id-based too.** It only forwards what the dropdown
+    hands it, so leaving it index-typed would have meant inventing an index to pass. Still assigned by
+    nobody — the browser remains chrome.
 - [ ] **Add opt-in "don't close on select"** to `MenuItemComponent`, exercised by a unit test since no
   Chapter 7 consumer uses it.
 - [ ] **Feed the preset dropdown a stubbed nested tree**, replacing the hardcoded

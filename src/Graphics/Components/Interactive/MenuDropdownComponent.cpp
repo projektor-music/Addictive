@@ -17,10 +17,21 @@
 //==============================================================================
 // MenuDropdownComponent
 
-MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<juce::String> items,
+MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<juce::String> labels,
                                              int initialSelectedIndex)
+    : MenuDropdownComponent(key, makeFlatMenu(labels),
+                            // Each label is its own id in a flat menu, so an index selects by naming
+                            // the label at it. Out of range yields an empty id, which shows a blank
+                            // trigger rather than asserting -- the same thing an empty menu does.
+                            initialSelectedIndex >= 0 && initialSelectedIndex < (int) labels.size()
+                                ? labels[(size_t) initialSelectedIndex] : juce::String())
+{
+}
+
+MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<MenuNode> nodes,
+                                             juce::String initialSelectedId)
     : config(ConfigFactory::getInstance().getMenuDropdownConfig(key)),
-      items(std::move(items)), selectedIndex(initialSelectedIndex)
+      nodes(std::move(nodes)), selectedId(std::move(initialSelectedId))
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
@@ -28,7 +39,7 @@ MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, s
     onClick = [this] { toggle(); };
 
     list = std::make_unique<MenuListComponent>(config);
-    list->setNodes(makeFlatMenu(this->items), [this](const juce::String& id) { selectById(id); });
+    list->setNodes(this->nodes, [this](const juce::String& id) { selectId(id); });
 
     // The list reports an outside click rather than closing itself, because closing is only half of
     // what has to happen here -- the trigger repaints too.
@@ -43,22 +54,31 @@ MenuDropdownComponent::~MenuDropdownComponent()
     close();
 }
 
-void MenuDropdownComponent::setItems(std::vector<juce::String> newItems)
+void MenuDropdownComponent::setNodes(std::vector<MenuNode> newNodes)
 {
-    items = std::move(newItems);
-    if (selectedIndex >= (int) items.size())
-        selectedIndex = items.empty() ? -1 : 0;
-    list->setNodes(makeFlatMenu(items), [this](const juce::String& id) { selectById(id); });
+    nodes = std::move(newNodes);
+
+    // Selection is kept only if it still exists. Clearing rather than falling back to the first leaf
+    // is deliberate: a trigger showing something the user never chose is worse than a blank one.
+    if (findLeafById(nodes, selectedId) == nullptr)
+        selectedId = {};
+
+    list->setNodes(nodes, [this](const juce::String& id) { selectId(id); });
     if (isOpened())
         updateListBounds();
     repaint();
 }
 
+void MenuDropdownComponent::setItems(std::vector<juce::String> labels)
+{
+    setNodes(makeFlatMenu(labels));
+}
+
 juce::String MenuDropdownComponent::getSelectedText() const
 {
-    if (selectedIndex < 0 || selectedIndex >= (int) items.size())
-        return {};
-    return items[(size_t) selectedIndex];
+    if (const auto* node = findLeafById(nodes, selectedId))
+        return node->label;
+    return {};
 }
 
 bool MenuDropdownComponent::isOpened() const
@@ -88,27 +108,12 @@ void MenuDropdownComponent::toggle()
     if (isOpened()) close(); else open();
 }
 
-void MenuDropdownComponent::selectById(const juce::String& id)
+void MenuDropdownComponent::selectId(const juce::String& id)
 {
-    // The list reports the id it was given, and makeFlatMenu() uses each label as its own id -- so
-    // for this flat menu the id is the label, and the index is where that label sits. Temporary:
-    // once this class's own onSelect carries an id, there is nothing left to map.
-    for (int i = 0; i < (int) items.size(); ++i)
-    {
-        if (items[(size_t) i] == id)
-        {
-            selectItem(i);
-            return;
-        }
-    }
-}
-
-void MenuDropdownComponent::selectItem(int index)
-{
-    selectedIndex = index;
+    selectedId = id;
     close();
     if (onSelect)
-        onSelect(index);
+        onSelect(id);
     repaint();
 }
 

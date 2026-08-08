@@ -50,6 +50,30 @@ struct MenuNode
 };
 
 /**
+    Finds the leaf carrying `id` anywhere in `nodes`, or nullptr when nothing matches.
+
+    Searches depth-first and returns the first match, so a tree with duplicate ids resolves to
+    whichever comes first -- the type does not enforce uniqueness, and this is where that shows.
+    Folders are searched through but never returned: an id belongs to a leaf.
+*/
+[[nodiscard]] inline const MenuNode* findLeafById(const std::vector<MenuNode>& nodes, const juce::String& id)
+{
+    for (const auto& node : nodes)
+    {
+        if (node.isFolder())
+        {
+            if (const auto* found = findLeafById(node.children, id))
+                return found;
+        }
+        else if (node.id == id)
+        {
+            return &node;
+        }
+    }
+    return nullptr;
+}
+
+/**
     Builds a flat, single-level menu from plain labels, using each label as its own id.
 
     The common case: most menus have no nesting at all, so this keeps them a one-liner rather than

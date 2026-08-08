@@ -22,6 +22,10 @@ A click-to-open dropdown trigger showing the current selection, which opens a re
 
 **The trigger's interaction/color plumbing moved to [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) (2026-07-05).** It originally cached resolved colors on mouse events (the stale-cache bug fixed generally 2026-07-04, `9e5666e`; `ListHolder::paint()` was always unaffected since it resolved fresh). The consolidation then lifted the flags + handlers + `resolveColor()` into the base, so the trigger now wires its `toggle()` through the inherited `onClick` rather than owning `mouseUp`. The `ListHolder`/`OutsideClickWatcher` nested helpers were unaffected by that migration — they were the dropdown's own list-hosting and outside-click machinery, and both left this class in the 2026-08-08 extraction (see [`MenuListComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuListComponent.md)).
 
+**Selection became id-based on 2026-08-08**, completing the menu wave's content contract. It had been `onSelect(int index)` with a matching `selectedIndex`, which cannot survive nesting: an index into *what*, once folders open and close and the visible row set changes? The whole index surface — `getSelectedIndex()`, `selectItem()`, and the temporary `selectById()` adapter the nesting step introduced — is gone.
+
+**The flat constructor survived, and maps an index to an id at the boundary.** Most menus have no nesting, so `std::vector<juce::String>` plus an initial index is still the one-liner form; it delegates to the node constructor, naming the label at that index as the initial id. An out-of-range index yields an empty id and a blank trigger rather than an assertion, matching what an empty menu already did.
+
 ## Open questions / friction with Plugin-vision
 
 - **Outside-click detection: global listener vs. backdrop component — worth prototyping the alternative.** See Design reasoning above.
@@ -36,10 +40,11 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 - `~MenuDropdownComponent() override` — calls `close()` before member destruction, so `onDismiss` cannot fire into a half-destroyed dropdown. The list's own destructor does the detaching and stops the listener.
 
 **Public interface**
-- `std::function<void(int index)> onSelect` — fired when a row is clicked.
-- `void setItems(std::vector<juce::String> newItems)` — replaces `items`, clamps `selectedIndex`, rebuilds rows, and resizes the open list if shown.
-- `int getSelectedIndex() const` *(inline)*
-- `juce::String getSelectedText() const` — the selected item's text, or empty if out of range.
+- `std::function<void(const juce::String& id)> onSelect` — fired with the chosen **leaf's** id. Opening a folder is navigation, not selection, and never fires it.
+- `void setNodes(std::vector<MenuNode>)` — replaces the content and rebuilds every row. **Clears the selection if the selected id is no longer present**, rather than falling back to the first leaf: a trigger showing something the user never chose is worse than a blank one.
+- `void setItems(std::vector<juce::String> labels)` — flat convenience overload of `setNodes()`.
+- `juce::String getSelectedId() const` — the selected leaf's id, or empty when nothing is selected.
+- `juce::String getSelectedText() const` — the selected leaf's label, found by id anywhere in the tree; empty when the id matches nothing.
 - `bool isOpened() const` — delegates to the list, so there is no flag to keep in sync.
 - `void open()` — asks the list to float beneath the trigger. **No-op if the trigger has no parent**, since the list refuses to float in that case.
 - `void close()` — hides the list and repaints the trigger.
@@ -52,14 +57,14 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 
 **Private helpers**
 - `void toggle()` — calls `open()` or `close()` depending on `isOpened()`.
-- `void selectItem(int index)` — sets `selectedIndex`, closes the list, fires `onSelect`, repaints.
+- `void selectId(const juce::String& id)` — records the selection, closes the list, then fires `onSelect`. Closing first leaves a handler free to repopulate or destroy this dropdown.
 - `juce::Rectangle<int> listAreaInLocalSpace() const` — the list's rectangle in this trigger's own coordinates, hung off `getBorderBounds()` rather than `getLocalBounds()`, so the list lines up with the visible trigger rather than with the margin band around it.
 - `void updateListBounds()` — hands that rectangle to the list, which converts it. No-op while closed.
 
 **Private fields**
 - `const MenuDropdownConfig& config` — resolved style data.
-- `std::vector<juce::String> items` — per-instance row content.
-- `int selectedIndex` — currently displayed selection.
+- `std::vector<MenuNode> nodes` — per-instance menu content, flat or nested.
+- `juce::String selectedId` — the currently selected leaf's id. **Not an index**: with a tree, a position is not an identity.
 - `std::unique_ptr<MenuListComponent> list` — owned for the component's whole lifetime; only its parentage changes on open/close. **There is no `opened` flag** — the list already knows whether it is showing, and a mirrored bool would be a second source of truth that can drift, so `isOpened()` delegates.
 
 **Nested helper classes**

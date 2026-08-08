@@ -57,10 +57,10 @@ public:
     /**
         Fired with the chosen row's index when a preset is picked from the dropdown.
 
-        The index refers to the dropdown's current item list, which is placeholder content today --
-        so it does not yet identify a preset.
+        The id is whatever the dropdown's current content carries, which is placeholder today -- so
+        it does not yet identify a preset. It will once a real preset source replaces the stub.
     */
-    std::function<void(int)> onPresetSelected;
+    std::function<void(const juce::String& presetId)> onPresetSelected;
 
     void paint (juce::Graphics&) override;
     void resized() override;

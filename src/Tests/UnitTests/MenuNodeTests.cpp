@@ -64,6 +64,26 @@ public:
             const auto nodes = makeFlatMenu({});
             expect(nodes.empty());
         }
+
+        beginTest("findLeafById reaches leaves at any depth and ignores folders");
+        {
+            const std::vector<MenuNode> tree {
+                { "Init", "init", {} },
+                { "Bass", {}, { { "Deep", "bass/deep", {} },
+                                { "Sub", {}, { { "Reese", "bass/sub/reese", {} } } } } }
+            };
+
+            expect(findLeafById(tree, "init") != nullptr);
+            expectEquals(findLeafById(tree, "bass/deep")->label, juce::String("Deep"));
+
+            // Three levels down, to prove the search is not depth-limited.
+            expectEquals(findLeafById(tree, "bass/sub/reese")->label, juce::String("Reese"));
+
+            // A folder is searched through but never returned, even when its id is asked for.
+            expect(findLeafById(tree, "") == nullptr);
+            expect(findLeafById(tree, "Bass") == nullptr);
+            expect(findLeafById(tree, "nope") == nullptr);
+        }
     }
 };
 
