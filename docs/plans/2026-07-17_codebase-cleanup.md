@@ -41,14 +41,20 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > The order, smallest-first, with 5.1 deliberately last: ~~dead `OvertoneComponent` listener~~ ✅ → ~~its
 > public `registry`~~ ✅ → ~~orphaned `settingsPanel`~~ ✅ (its deferral is now `plugin-vision.md` §22.9) →
 > ~~Cordic deletion~~ ✅
-> (decided: now, not at the demo cut) → **▶ NEXT: `TextLabelDraggableComponent`'s unmatched**
-> `endChangeGesture()` → the 22 empty destructors → the two stale `ButtonComponent` doc refs → 5.1's
-> folder move. The `headerHeight` item **needs no work** — Chapter 4.3 already resolved it.
-> Chapter 6 is a placeholder the developer will dictate.
+> (decided: now, not at the demo cut) → ~~`TextLabelDraggableComponent`'s unmatched
+> `endChangeGesture()`~~ ✅ (`55eb96a`, verified under the debugger) → **▶ NEXT: the 22 empty destructors**
+> → the two stale `ButtonComponent` doc refs → 5.1's folder move. The `headerHeight` item **needs no
+> work** — Chapter 4.3 already resolved it. Chapter 6 is a placeholder the developer will dictate.
 >
-> ⚠ Two of these do not show up in any automated suite: the gesture fix is **manual-only** (screenshots
-> are idle-state and never synthesize a click), and the destructor sweep needs an explicit, separate
-> decision for the four polymorphic `Base*Component`s (vtable anchoring) rather than a blanket replace.
+> ⚠ The destructor sweep needs an explicit, separate decision for the four polymorphic `Base*Component`s
+> (vtable anchoring) rather than a blanket replace, and **zero classes currently use `= default`**, so
+> that decision sets the house style and belongs in `docs/conventions.md`.
+>
+> **⚠ Assertion-based verification needs the debugger, not the launch script.**
+> `launch_standalone_debug.py` starts the exe `DETACHED_PROCESS`, and `jassert` is `__debugbreak()` — with
+> nothing attached a tripped assertion kills the process silently instead of prompting. Use CLion's
+> `Addictive_Standalone` run config under **Debug**. Cost a detour during the gesture fix; now in
+> `docs/lessons.md`.
 >
 > **The `EdgeConfig` box model is DONE and its design is locked.** Implemented, proven on
 > `PresetBrowserComponent` and `TuningComponent`, rolled out across every eligible component, with its
@@ -5248,7 +5254,7 @@ list, but overviews are dated snapshots of what was true when written — and de
 outcome"). Both were recorded as Known-issues entries with no chapter behind them, which is the same way
 Cordic nearly fell off the end of the plan:
 
-- [ ] **Fix `TextLabelDraggableComponent`'s unmatched `endChangeGesture()`.** The constructor wires the
+- [x] **Fix `TextLabelDraggableComponent`'s unmatched `endChangeGesture()`.** The constructor wires the
   inherited `onClick` as its gesture-end hook, but `BaseInteractiveComponent::mouseUp()` fires `onClick`
   unconditionally — drag or no drag — while `beginChangeGesture()` is only called from `mouseDrag()`. A
   plain click on any of the five tuning fields therefore ends a gesture that never began, tripping
@@ -5260,6 +5266,34 @@ Cordic nearly fell off the end of the plan:
   - **Verification is manual** — screenshots capture idle state only and never synthesize a click. Run a
     Debug build, click (do not drag) a tuning field, confirm no assertion fires; then drag one and confirm
     the value still changes and the host still sees a gesture.
+
+**✅ Done 2026-08-08, one commit (`55eb96a`).** Verified manually under the CLion debugger — click, drag
+and double-click on a tuning field, no assertion. `check_comments.py` 0/98.
+
+**Why it was never actually observed, established while verifying.** The developer's own reaction was *"I
+don't recall ever having issues with this in the first place"* — and that is correct, for a reason the
+plan's write-up had wrong. This entry (and the Known-issues entry behind it) called the bug "reachable by
+an ordinary single click." It is not: **JUCE applies no drag threshold.**
+`MouseInputSourceImpl::setPointerState()` sends `mouseDrag` whenever `newPointerState != lastPointerState`
+while a button is down (`juce_MouseInputSourceImpl.h:299-310`), so *one pixel* of movement between press
+and release begins the gesture and the following `endChangeGesture()` is matched. Only a click with
+literally zero movement — a trackpad tap, or an unusually still mouse — reached the unmatched path. That,
+plus Debug-only assertions and no click synthesis in any suite, is the whole reason it survived three
+weeks. **Rarity was not a reason to skip it:** the failure mode is a Debug-session assertion crash at an
+unpredictable moment, whose cause reads as unrelated to the click that caused it.
+
+**⚠ Verification method matters here, and cost a detour.** `launch_standalone_debug.py` starts the exe
+`DETACHED_PROCESS`, and `jassert` is `__debugbreak()` — with no debugger attached a tripped assertion
+does not print or prompt, it kills the process. So that script can only ever distinguish "crashed" from
+"didn't." CLion's own `Addictive_Standalone` run configuration under **Debug** is the right tool for
+anything assertion-based. Recorded in `docs/lessons.md`.
+
+**One correction to the mirrored doc, found by spot-checking it against the code** rather than by any
+tool: its Open-questions entry claimed Ctrl-for-finer-control was unimplemented. It has been implemented
+for some time (`getCurrentModifiersRealtime()`, divided by `Constants::ctrlFineDragRatio`). Struck through
+with the correction rather than deleted. It also reads modifiers **live** where the box sliders read
+`e.mods`, so Ctrl mid-drag takes effect here and not there — a real behavioural difference now recorded
+instead of assumed away. **Nothing detects a resolved Open-questions entry that was never struck through.**
 
 - [ ] **Remove the 22 empty user-declared destructors** (`~Foo() {}` where an implicit one would do).
   **Purely cosmetic, and deliberately so** — the entry's original rationale ("suppresses implicit move
@@ -5814,7 +5848,12 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
   boundary it exists to probe. Noted at the site. Cheapest real fix is making `getContentTop()` reachable
   from a test rather than exposing the field.
 
-- **⚠ `TextLabelDraggableComponent` calls `endChangeGesture()` unmatched on every plain click —
+- **✅ FIXED 2026-08-08 in `55eb96a` — see Chapter 5. Kept here for the correction it earned, not as an
+  open item.** Two claims below are wrong: it fires on *every plain click* (no — JUCE has no drag
+  threshold, so only a zero-movement click reaches it), and `dragStartValue` is described as merely
+  "uninitialised" (it was, and it got an initialiser). Left standing because the overstated frequency is
+  what made this look urgent, and the correction is the useful part.
+  **⚠ `TextLabelDraggableComponent` calls `endChangeGesture()` unmatched on every plain click —
   asserts in Debug (found in the 2026-07-26 `src/Graphics/` comment pass).** The constructor wires the
   inherited `onClick` as its gesture-end hook, but `BaseInteractiveComponent::mouseUp()` fires `onClick`
   **unconditionally**, drag or no drag. `mouseDrag()` is what calls `beginChangeGesture()`, and it only
