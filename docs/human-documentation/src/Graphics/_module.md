@@ -45,7 +45,7 @@ That is a structural distinction rather than a styling one, and it is what earns
 
 The Design reasoning above traces how the *config* tree reached its key-based shape; this section covers the folder-level history that predates and surrounds it — the abandoned layout model and widget taxonomy the current folder is the successor to. (Sources: the pre-repo-era 2.1(a) reconstruction — the old `projektor-music/Addictive` repo's Obsidian vault + the video transcript — and the 2026-07-23 grill; both are inlined here so this doc stands alone.)
 
-**The interface came first; this folder predates the DSP.** The project began as interface work — "really focusing on what I wanted the interface to do… making sliders, buttons, and all kind of interface windows" — and moved into DSP only once the developer realised sound required it. The old repo confirms the ordering exactly: `PanelComponent`/`ButtonComponent`/`ColourManager`/`FontManager` land day one (`9f210f0`, 2025-10-26); [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) not until a week later (`0b13e01`, 2025-11-02). `src/Graphics/` is the oldest and most-developed part of the plugin, which is why its reasoning is this thoroughly recovered while later systems' is thinner.
+**The interface came first; this folder predates the DSP.** The project began as interface work — "really focusing on what I wanted the interface to do… making sliders, buttons, and all kind of interface windows" — and moved into DSP only once the developer realised sound required it. The old repo confirms the ordering exactly: `PanelComponent`/`ButtonComponent`/`ColourManager`/`FontManager` land day one (`9f210f0`, 2025-10-26); [`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md) not until a week later (`0b13e01`, 2025-11-02). `src/Graphics/` is the oldest and most-developed part of the plugin, which is why its reasoning is this thoroughly recovered while later systems' is thinner.
 
 **The wrap-or-rebuild decision has a date: 2025-10-26** — the project's *first* conversation, recovered
 from the ChatGPT export 2026-07-25. He put the fork explicitly: *"should every component of mine also
@@ -122,8 +122,8 @@ Only the types with a real consumer were ever built — `Button`, `Panel`, `BoxS
 - [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)
 - [`src/Graphics/Components/Interactive/MenuItemComponent.h`](src/Graphics/Components/Interactive/MenuItemComponent.h)
 - [`src/Graphics/Components/Interactive/MenuItemComponent.cpp`](src/Graphics/Components/Interactive/MenuItemComponent.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
+- [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
 - [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
 - [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
 - [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)

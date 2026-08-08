@@ -4,7 +4,7 @@
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §15 "Null Testing System" — the only one of the four systems the vision doc specifies directly.
 - [`docs/conventions.md`](docs/conventions.md) — the design-derived / bug-derived test convention this doc establishes.
 - [`docs/lessons.md`](docs/lessons.md) — the build-system entries that shaped the wrapper scripts.
-- Sibling module docs: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md), [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md).
+- Sibling module docs: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md), [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md), [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
 - Per-file docs: [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md), [`docs/human-documentation/src/Tests/ScreenshotTestRunner.md`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md), [`docs/human-documentation/src/Tests/NullTestRunner.md`](docs/human-documentation/src/Tests/NullTestRunner.md).
 
 > **Scope note — this folder is documented differently on purpose.** The 9 `*Tests.cpp` files under
@@ -178,7 +178,7 @@ close.
 **Unit tests** — one line per file, no per-file docs by design. Provenance as classified above.
 - `BaseComponentLayoutRowTests.cpp` (300 lines, 12 cases) — `layoutRow()`'s per-axis fixed/flex distribution, global-step scaling, and multi-fixed-sibling behaviour. **The de-facto specification of `layoutRow()`**; read it from [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
 - `ConfigFactoryTests.cpp` (224) — the typed map-per-config-type get/set surface.
-- `TuningPanelComponentTests.cpp` (134) — the wrapper's fixed-size row behaviour, including a real [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) integration case asserting [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) absorbs exactly the freed width.
+- `TuningPanelComponentTests.cpp` (134) — the wrapper's fixed-size row behaviour, including a real [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) integration case asserting [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) absorbs exactly the freed width.
 - `PanelComponentTests.cpp` (76) — child-visibility transitions, from the one-way-hide fix.
 - `UserSettingsManagerTests.cpp` (74) — preference round-trip and missing-file defaults.
 - `PresetSerializerTests.cpp` (62) — packed and plain-text state round-trips.
@@ -195,12 +195,12 @@ close.
 ## Source files
 
 **Related — source for files this doc refers to:**
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+- [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h)
 - [`src/Tests/NullTestRunner.cpp`](src/Tests/NullTestRunner.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Tests/ScreenshotTestRunner.h`](src/Tests/ScreenshotTestRunner.h)
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
 - [`scripts/build_debug_tests.py`](scripts/build_debug_tests.py)

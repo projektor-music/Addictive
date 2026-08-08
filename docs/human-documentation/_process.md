@@ -25,12 +25,12 @@ keep that pointer in mind if this file is ever renamed or restructured.
   `docs/human-documentation/src/Graphics/Components/HeaderComponent.md`.
   Nesting under `src/` here (rather than dropping straight to `Graphics/`)
   means documenting a different top-level source folder later (e.g.
-  `src/Generators/`) needs no restructuring — it just becomes a sibling of
+  `src/Generate/`) needs no restructuring — it just becomes a sibling of
   `src/Graphics/` under the same mirrored root.
 
 ### Coverage
 
-Every folder is documented, as of 2026-07-25: `src/Graphics/`, `src/Core/`, `src/Generators/`,
+Every folder is documented, as of 2026-07-25: `src/Graphics/`, `src/Core/`, `src/Generate/`,
 `src/Tests/`, `scripts/`, and the three root plugin files. Each doc carries the full template including
 **History & evolution**.
 
@@ -385,9 +385,9 @@ narratives stayed consistent across them.
    or two files each with no shared pattern to factor out — a module doc there
    would restate the per-file docs rather than lift anything out of them.
 
-## Ordering of work (src/Generators/)
+## Ordering of work (src/Generate/)
 
-1. `OvertoneGenerator/_module.md` first, and write it deliberately as **"the
+1. `Overtone/_module.md` first, and write it deliberately as **"the
    additive generator — one oscillator type among several,"** not as "the
    oscillator panel." The folder currently fuses lane-level and type-level
    concerns; that fusion is transitional and every per-file doc refers back to
@@ -405,8 +405,8 @@ narratives stayed consistent across them.
    holds Units reusable across the plugin, a feature folder holds its own
    `Units/` for composites only that feature can use. Do not "fix" this by
    moving `HarmonicEditor` to `Graphics/Units/`.
-4. **No `src/Generators/_module.md` was created.** With one generator type it
-   would only duplicate `OvertoneGenerator/_module.md`; revisit when a second
+4. **No `src/Generate/_module.md` was created.** With one generator type it
+   would only duplicate `Overtone/_module.md`; revisit when a second
    type or the lanes area exists.
 
 ## Ordering of work (src/Tests/)

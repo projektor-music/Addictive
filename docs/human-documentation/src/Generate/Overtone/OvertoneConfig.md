@@ -1,14 +1,14 @@
 # OvertoneConfig
 
 ## Related docs
-- The component this configures: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md).
+- The component this configures: [`docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md).
 - The base class whose config it holds a key to: [`docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md), [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md).
-- The sibling config that lives outside `Graphics/` for the same reason: [`docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md).
+- The sibling config that lives outside `Graphics/` for the same reason: [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md).
 - The child-key pattern it follows: [`docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md), [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md).
 - [`docs/conventions.md`](docs/conventions.md) → "Component and config architecture" (the awarding rule and the child-key rule).
 
 ## Role
-Layout data for [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md): the key of the panel it is drawn as, and how its content area splits vertically.
+Layout data for [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md): the key of the panel it is drawn as, and how its content area splits vertically.
 
 ## Design reasoning
 
@@ -16,7 +16,7 @@ Layout data for [`OvertoneComponent`](docs/human-documentation/src/Generators/Ov
 
 **This is the child-key pattern applied to a *base class* rather than to composed children, which is new.** [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) holds four keys for widgets its component *builds*; this holds one key for the config its component *inherits*. The mechanism is identical and `ConfigKeys.h` already exists specifically so configs can hold child keys without a circular include against `ConfigFactory` — but the direction is worth naming, because "child key" reads as composition and here it is inheritance.
 
-**A config was awarded because it is a generator's main surface.** Settled 2026-07-26 alongside the rule itself: `OvertoneComponent`'s interior proportions are exactly the kind of thing live editing is for. Contrast [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md), which gets **no** config — a structural util panel whose whole job is grouping two real unit components.
+**A config was awarded because it is a generator's main surface.** Settled 2026-07-26 alongside the rule itself: `OvertoneComponent`'s interior proportions are exactly the kind of thing live editing is for. Contrast [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md), which gets **no** config — a structural util panel whose whole job is grouping two real unit components.
 
 **Growing `PanelConfig` instead was never taken up.** Adding a `topRow` field there would attach this one generator's proportions to `WaveformDisplayPanel`, `OutputSectionPanel`, `MainPanel` and every other panel in the plugin. The coverage audit that found the orphaned value listed this explicitly as the option to avoid.
 
@@ -44,12 +44,12 @@ Every member of `OvertoneConfig`, one line each:
 ## Source files
 
 **Documents this file:**
-- [`src/Generators/OvertoneGenerator/OvertoneConfig.h`](src/Generators/OvertoneGenerator/OvertoneConfig.h)
+- [`src/Generate/Overtone/OvertoneConfig.h`](src/Generate/Overtone/OvertoneConfig.h)
 
 **Related — source for files this doc refers to:**
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
+- [`src/Generate/Overtone/TuningPanelComponent.h`](src/Generate/Overtone/TuningPanelComponent.h)
 - [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
 - [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
 - [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)

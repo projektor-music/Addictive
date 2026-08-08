@@ -32,7 +32,7 @@ Every member of `TuningConfig`, one line each:
 - `getDescriptorKey() const` — returns `descriptorKey`, the `TextLabelStaticType` key shared by every descriptor label.
 - `getOutlineKey() const` — returns `outlineKey`, the unit's own box outline colour.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::optional<int>`, since resizes plan §4.2 — was a plain `int`); always set to `200` at the one real call site, an absolute constant authored against the 1300x700 reference, consumed by `TuningComponent::getFixedWidth()`.
-- `getFixedHeight() const` — returns `fixedHeight`, same rule; always set to `60`. [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md)'s interim internal split reads this directly (`*tuningComponent->getFixedHeight()`) rather than a literal.
+- `getFixedHeight() const` — returns `fixedHeight`, same rule; always set to `60`. [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md)'s interim internal split reads this directly (`*tuningComponent->getFixedHeight()`) rather than a literal.
 - `wholeFieldKey`, `wholeFieldOctaveKey`, `decimalFieldKey` *(private)* — `TextLabelDraggableType` keys for the three field variants.
 - `descriptorKey` *(private)* — `TextLabelStaticType` key shared by every descriptor label.
 - `outlineKey` *(private)* — the unit's own box outline colour.
@@ -49,5 +49,5 @@ Every member of `TuningConfig`, one line each:
 - [`src/Graphics/Configs/Units/PresetBrowserConfig.h`](src/Graphics/Configs/Units/PresetBrowserConfig.h)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)
+- [`src/Generate/Overtone/TuningPanelComponent.h`](src/Generate/Overtone/TuningPanelComponent.h)
+- [`src/Generate/Overtone/TuningPanelComponent.cpp`](src/Generate/Overtone/TuningPanelComponent.cpp)

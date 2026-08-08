@@ -10,7 +10,7 @@
 - [`docs/overviews/2026-07-04_future-architecture-snapshot.md`](docs/overviews/2026-07-04_future-architecture-snapshot.md) — "`resizes` / `floating` / `detach` panel behavior system" entry now records the concrete `minimizeDirection` need surfaced below.
 
 ## Role
-The base container widget for the plugin's panelled UI: draws background/outline, optionally owns a [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md), and gives subclasses (e.g. [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md)) a `getContentTop()` layout anchor plus minimize/floating/close behavior for free.
+The base container widget for the plugin's panelled UI: draws background/outline, optionally owns a [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md), and gives subclasses (e.g. [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md)) a `getContentTop()` layout anchor plus minimize/floating/close behavior for free.
 
 ## Design reasoning
 
@@ -102,8 +102,8 @@ Every member of `PanelComponent`, one line each, grouped by role.
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
 - [`src/Graphics/Components/General/HeaderComponent.cpp`](src/Graphics/Components/General/HeaderComponent.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)

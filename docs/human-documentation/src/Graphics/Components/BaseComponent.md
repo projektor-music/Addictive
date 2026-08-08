@@ -53,7 +53,7 @@ This depends on a JUCE detail worth knowing: `setTransform()` with an identity t
 
 **Global downscale: local+global (2026-07-10) → global-only (2026-07-12), to kill a compounding bug.** The first downscale mechanism computed a step per component from *its own* allotted rectangle (`selectScaleStep()`) and composed it with a global step (`effectiveScaleStep()`).
 
-It was removed the same day it surfaced a real bug. [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) propagated its own *local* step outward through `getFixedWidth()`; [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md)'s `layoutRow()` then treated that already-shrunk value as an authored fixed size and scaled it *again* — two multiplicative steps compounding into a far smaller final scale than either alone.
+It was removed the same day it surfaced a real bug. [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md) propagated its own *local* step outward through `getFixedWidth()`; [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md)'s `layoutRow()` then treated that already-shrunk value as an authored fixed size and scaled it *again* — two multiplicative steps compounding into a far smaller final scale than either alone.
 
 **The global-only model has exactly one transform application point per component, so this class of bug cannot recur by construction.** The removed implementation and its tests are in the git history around 2026-07-12 if a genuinely local starvation need ever resurfaces — redesign from scratch against this lesson rather than resurrecting it verbatim.
 
@@ -91,9 +91,9 @@ Every member of `BaseComponent`, one line each:
 **Related — source for files this doc refers to:**
 - [`src/Graphics/Components/BaseInteractiveComponent.h`](src/Graphics/Components/BaseInteractiveComponent.h)
 - [`src/Graphics/Components/BaseInteractiveComponent.cpp`](src/Graphics/Components/BaseInteractiveComponent.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
 - [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)
+- [`src/Generate/Overtone/TuningPanelComponent.h`](src/Generate/Overtone/TuningPanelComponent.h)
+- [`src/Generate/Overtone/TuningPanelComponent.cpp`](src/Generate/Overtone/TuningPanelComponent.cpp)

@@ -3,7 +3,7 @@
 ## Related docs
 - Its processor: [`docs/human-documentation/src/PluginProcessor.md`](docs/human-documentation/src/PluginProcessor.md).
 - Singletons it bootstraps: [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md), [`docs/human-documentation/src/Core/Managers/FontManager.md`](docs/human-documentation/src/Core/Managers/FontManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md).
-- What it lays out: [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md), [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md).
+- What it lays out: [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md), [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md), [`docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §4 "Interface Layout" (LOCKED) — the design this file is an early sketch of.
 
 ## Role
@@ -67,7 +67,7 @@ window-size persistence arrived with [`UserSettingsManager`](docs/human-document
 it is built from.
 
 **The generator has always been provisional here.** It is held as `testGenerator`, a single hardcoded
-[`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md), and positioned by four raw offsets — untouched by the `layoutRow()` work that rationalized layout *inside*
+[`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md), and positioned by four raw offsets — untouched by the `layoutRow()` work that rationalized layout *inside*
 the generator. So the newest layout machinery stops at this file's boundary. **Those four offsets were
 named in `Constants.h` on 2026-07-26** (`generatorOffsetX`/`OffsetY`/`WidthReduction`/`HeightReduction`),
 which makes the geometry readable but changes nothing about it — including its asymmetry: the generator is
@@ -176,7 +176,7 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
 - [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
 - [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
 - [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)

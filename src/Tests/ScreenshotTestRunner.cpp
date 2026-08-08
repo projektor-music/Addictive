@@ -33,7 +33,7 @@
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Units/TuningComponent.h"
 
-#include "Generators/OvertoneGenerator/TuningPanelComponent.h"
+#include "Generate/Overtone/TuningPanelComponent.h"
 
 namespace
 {

@@ -13,7 +13,7 @@
 
 ## Design reasoning
 
-**Core is defined by what it is *not*, plus one positive through-line.** Not audio (that is `src/Generators/`), not interface (that is `src/Graphics/`). What is left is general infrastructure — and the developer's own through-line for it is that **most of Core handles "paths to the outside"**: how the plugin deals with files, input streams, and DAW interactions. Named future residents make that concrete: **MIDI handling** (routing incoming MIDI where it is needed, and giving other parts a place to interact with MIDI), **MIDI CC**, **MPE**, and **keyboard input**.
+**Core is defined by what it is *not*, plus one positive through-line.** Not audio (that is `src/Generate/`), not interface (that is `src/Graphics/`). What is left is general infrastructure — and the developer's own through-line for it is that **most of Core handles "paths to the outside"**: how the plugin deals with files, input streams, and DAW interactions. Named future residents make that concrete: **MIDI handling** (routing incoming MIDI where it is needed, and giving other parts a place to interact with MIDI), **MIDI CC**, **MPE**, and **keyboard input**.
 
 **It is a bag of independent systems, not one architecture — and the word "plumbing" was explicitly rejected.** Plumbing reads as *one connected thing*, the way a building's plumbing is a single network. Core is not that. It is **many separated small systems**, each with **connections outward** into the rest of `src/`, but **few interactions with each other**. The practical consequence for anyone reading or changing this folder: **low intra-Core coupling is the expected state**, not an accident. Two files in different Core subsystems having nothing to do with each other is normal; a new dependency *between* Core subsystems is worth a second look.
 
@@ -38,7 +38,7 @@
 - **Caching parameters once per block, not per sample** — with an explicit cost concern about 512 parameters.
 - No allocations, locks, or UI calls on the audio thread.
 - `prepareToPlay`, not the constructor, for DSP state.
-- Isolating CORDIC in its own file so "[`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) never cares *how* sine is computed."
+- Isolating CORDIC in its own file so "[`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md) never cares *how* sine is computed."
 
 Those are the stated origin of Core's shape: [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) as the APVTS wrapper both Editor and engines go through, [`Cordic`](docs/human-documentation/src/Core/Util/Cordic.md) as a standalone utility, and the per-block parameter caching that later became cached atomic pointers.
 
@@ -87,8 +87,8 @@ Subsystems, one line each (per-file detail lives in the linked docs):
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
 - [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
+- [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)

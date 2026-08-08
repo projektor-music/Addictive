@@ -90,7 +90,7 @@ section records this as a decision, not an omission.
   that the doc tree is near-complete, even though the original decision was deliberate.
 - **It only knows the `Graphics/` config system.** Paths to `ConfigKeys.h`, `ConfigFactory.*`, and
   `StateColorConfig.h` are hardcoded to `src/Graphics/Configs/`. A component created outside `Graphics/` —
-  as [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) was — gets no config
+  as [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) was — gets no config
   wiring, which is one mechanical contributor to that file having no config at all. Chapter 5.1's planned
   relocation of section-specific configs will break these paths outright.
 - **Parsing real source is inherently brittle.** The script understands `ConfigKeys.h`/`ConfigFactory.*` by
@@ -149,6 +149,6 @@ anything) and `apply_edits()`.
 - [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+- [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)

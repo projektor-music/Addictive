@@ -1,11 +1,11 @@
 # OvertoneEngine
 
 ## Related docs
-- Module doc: [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md).
+- Module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
 - Parameters it reads: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 - `harmonicAmount` and the reference constants: [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md).
 - The abandoned intermediate implementation: [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md).
-- The UI that writes the parameters it reads: [`docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md).
+- The UI that writes the parameters it reads: [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 "Voice Model", §5 "Oscillator Types".
 - [`docs/lessons.md`](docs/lessons.md) — five 2026-07-16 entries covering the bugs below.
 
@@ -35,7 +35,7 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 ## History & evolution
 
-**Created 2025-11-01, first committed 2025-11-02** (`0b13e01`, "Added Tab system & started additive generator") in the old repository — but as an **empty stub**: the `.h` and `.cpp` were 11 lines each, a header comment and a `#pragma once`, landing in the same commit as [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) (see [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md)). **The first actual implementation arrives seven weeks later at `8c99041`** (2025-12-21), alongside `Cordic`. That version is barely recognizable: `std::array<float, 256>` phases and volumes, a hardcoded `baseFrequency = 440.0f`, `Cordic::sin()` evaluated per harmonic per sample, **no note or voice concept at all**, output written to channel 0 only, and a phase-wrap bug where both branches subtracted `twoPi`.
+**Created 2025-11-01, first committed 2025-11-02** (`0b13e01`, "Added Tab system & started additive generator") in the old repository — but as an **empty stub**: the `.h` and `.cpp` were 11 lines each, a header comment and a `#pragma once`, landing in the same commit as [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) (see [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md)). **The first actual implementation arrives seven weeks later at `8c99041`** (2025-12-21), alongside `Cordic`. That version is barely recognizable: `std::array<float, 256>` phases and volumes, a hardcoded `baseFrequency = 440.0f`, `Cordic::sin()` evaluated per harmonic per sample, **no note or voice concept at all**, output written to channel 0 only, and a phase-wrap bug where both branches subtracted `twoPi`.
 
 ### The four implementations
 
@@ -158,8 +158,8 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 ## Source files
 
 **Documents this file:**
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
+- [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
 
 **Related — source for files this doc refers to:**
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)

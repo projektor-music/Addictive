@@ -86,15 +86,15 @@ Addictive/
 │   │   └── Util/
 │   │       └── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
 │   │
-│   ├── Generators/
-│   │   └── OvertoneGenerator/           # Additive synth: sums up to 512 harmonics per voice via digital resonators
+│   ├── Generate/                        # The Generate tab's section folder (flat per-tab layout); one subfolder per oscillator type. Siblings Mix/, Effects/ and Modulation/ are deliberately NOT created until each is built
+│   │   └── Overtone/                    # Additive synth: sums up to 512 harmonics per voice via digital resonators
 │   │       ├── OvertoneEngine           # DSP engine; processes MIDI and fills the audio buffer
 │   │       ├── OvertoneComponent        # UI panel for the generator; extends PanelComponent
 │   │       ├── OvertoneConfig           # Layout data for OvertoneComponent; holds the PanelType key as a child key so the component takes one key, not two
 │   │       ├── TuningPanelComponent     # Headerless fixed-size panel: TuningComponent (top half) + reserved future scale/key-lock slot (bottom half); the first fixed-size layoutRow() row member
 │   │       └── Units/
 │   │           ├── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase; extends BaseComponent, unconditionally resizable
-│   │           └── HarmonicEditorConfig # Zoom/slope/snap data for HarmonicEditor; the one config outside Graphics/Configs/, kept next to the generator-specific Unit it configures
+│   │           └── HarmonicEditorConfig # Zoom/slope/snap data for HarmonicEditor; one of two configs outside Graphics/Configs/, kept next to the generator-specific Unit it configures
 │   │
 │   ├── Graphics/
 │   │   ├── Components/                  # Reusable low-level UI building blocks. Base classes live at this root; concrete components sit in a subfolder mirroring the base-class hierarchy (folder-mirrors-inheritance convention)

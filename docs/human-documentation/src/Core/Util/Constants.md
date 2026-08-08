@@ -3,7 +3,7 @@
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - [`docs/conventions.md`](docs/conventions.md) → the "global downscale step" entry, which `componentScaleSteps` backs.
-- Its main consumers: [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
+- Its main consumers: [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - Sibling constants file with the same origin date and the same open centralization question: [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 
 ## Role
@@ -31,7 +31,7 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 
 **A gap-period file.** Its header dates it **2026-05-03**, but it first enters git at `d01275f` (2026-06-26) — created after the old repository's last commit and only tracked once the CMake repo began, the same story as [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 
-**Its job at creation was de-duplication.** In the old repo the harmonic count was a raw `static const int harmonicAmount = 256` declared **twice, independently** — once in [`OvertoneComponent.h`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) and once in [`OvertoneEngine.h`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md). Centralizing it here removed a genuine two-source-of-truth hazard.
+**Its job at creation was de-duplication.** In the old repo the harmonic count was a raw `static const int harmonicAmount = 256` declared **twice, independently** — once in [`OvertoneComponent.h`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) and once in [`OvertoneEngine.h`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md). Centralizing it here removed a genuine two-source-of-truth hazard.
 
 **`harmonicAmount` went 256 → 512 in the gap period, and the reason is unusually well documented.** The original 256 rested on a **mistaken belief** — that 256 harmonics would cover the whole audible range when played at a low octave. That assumption survived from 2025-11 through the entire old-repo era untouched. It broke the first time it had to be defended: while **researching the status video**, the developer had to justify the number for the first time, found the **Harmor** precedent, and realized he needed to **double it**. So Harmor is the reference discovered while checking an undefended number, not the origin of the choice.
 
@@ -81,10 +81,10 @@ All members are `constexpr` in `namespace Constants`.
 **Related — source for files this doc refers to:**
 - [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
 - [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
+- [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
+- [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)
 - [`src/PluginProcessor.h`](src/PluginProcessor.h)

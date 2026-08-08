@@ -1,12 +1,12 @@
 # HarmonicEditor
 
 ## Related docs
-- Module doc: [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md) — including why this Unit lives here rather than in `Graphics/Units/`.
+- Module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md) — including why this Unit lives here rather than in `Graphics/Units/`.
 - Base class: [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
-- Its config: [`docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md) — the zoom/slope/snap values, and why three related values deliberately are not in it.
+- Its config: [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md) — the zoom/slope/snap values, and why three related values deliberately are not in it.
 - Components it composes: [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md), [`docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/Viewport/ViewportHorizontalComponent.md), [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md), [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md).
 - Parameters it drives: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
-- The engine that consumes what it writes: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
+- The engine that consumes what it writes: [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - [`docs/conventions.md`](docs/conventions.md) → "Ctrl → finer control"; [`docs/lessons.md`](docs/lessons.md) → the 2026-07-04 `jlimit` crash entry.
 
 ## Role
@@ -34,13 +34,13 @@ The editing surface for all 512 harmonics: a scrollable bank of paired volume an
 
 ## History & evolution
 
-**It had no file for most of its life.** The harmonic editor was born inside [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) at `58de49f` (2025-11-09, "started implementation of harmonic series editor on interface" — the same commit that added the horizontal viewport) and stayed there until the **2026-06-25 extraction**, which has no commit of its own. Why it was extracted, and why into a generator-local `Units/` folder, is in [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md).
+**It had no file for most of its life.** The harmonic editor was born inside [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) at `58de49f` (2025-11-09, "started implementation of harmonic series editor on interface" — the same commit that added the horizontal viewport) and stayed there until the **2026-06-25 extraction**, which has no commit of its own. Why it was extracted, and why into a generator-local `Units/` folder, is in [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
 
 ### The slope feature's four homes
 
 Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare." The interaction model "is very unique and relies on a lot of audio background knowledge to understand why both input methods should work the way they do," and the assisting LLM "was not familiar with this part" and "had a hard time nailing where in the codebase it should implement the slope feature." It was tried, in order:
 
-1. **The parent class** — i.e. [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md), where `calculateSlopedSliderValue`/`calculateInverseSlopedSliderValue` were private members right through the old repo's end.
+1. **The parent class** — i.e. [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md), where `calculateSlopedSliderValue`/`calculateInverseSlopedSliderValue` were private members right through the old repo's end.
 2. **The sliders' `LookAndFeel`** — the 2025 `SlopedBoxSliderLookAndFeel`, which computed the visual value inside `drawLinearSlider()`. This failed concretely and is the best-documented failure: the scaling worked and morphed smoothly, but **the sliders stopped responding usably at any slope above 0**. Because the transform lived in the *drawing* code, the slider's own value resolution was unchanged, and after scaling, individual value steps became so large that sliders snapped straight from 0 to 0.5. Attempts to fix it by raising slider resolution (`setRange(0.0, 1.0, 0.0000001f)`) and drag sensitivity **both failed**, and the developer's own conclusion at the time was that the fix was "untying it" — moving the scaling out of the drawing and into the component's logic.
 3. **The slider function itself.**
 4. **`HarmonicEditor` owns it** ← current. It "feels correct because it is behavior local to that component and all the controls are captured in there."
@@ -49,7 +49,7 @@ Getting slope right in Nov/Dec 2025 was, in the developer's words, "a nightmare.
 
 **The 2025 four-layer value-domain contract is honoured here, and this is the half that shipped.** That contract specified: presets human-readable; **slider draw value normalized and passed through the slope function**; parameters 0..1 (the DSP and DAW-automation standard); human-readable values shown by a dedicated readout element, explicitly *not* by the sliders. The slider↔APVTS half is implemented exactly as written — de-slope on the way to the parameter, slope on the way back, in component logic rather than in a `LookAndFeel`. *(The preset half of that contract has since diverged — see [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md).)*
 
-**Three things did not survive the extraction:** the per-harmonic `harmonic_switches` buttons (never built; intended as mute toggles, killed on space cost — see [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md)), the `SliderAttachment` arrays, and the two `LookAndFeel` members, deleted at `a0bcf0e` when sliders became self-painting.
+**Three things did not survive the extraction:** the per-harmonic `harmonic_switches` buttons (never built; intended as mute toggles, killed on space cost — see [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md)), the `SliderAttachment` arrays, and the two `LookAndFeel` members, deleted at `a0bcf0e` when sliders became self-painting.
 
 **Later fixes worth keeping:**
 - **`a7d2200`** — the control bar's layout was corrected from a two-way half-split to a four-way quarter-split, and the slope functions were made `static` during a clang-tidy pass.
@@ -62,7 +62,7 @@ Until 2026-07-26 there was no `HarmonicEditorConfig` and no `ConfigKeys::` argum
 
 **Why it went unnoticed for a month, which is the part that generalizes:** the console/live-editing system does not exist yet, so a missing config has **no symptom at all** at runtime. Nothing exercises configs, so nothing could fail. **Config coverage therefore has to be checked structurally rather than discovered through use** — the structural audit that finally caught this had to be explicitly widened past `Graphics/` to see it, and a folder-scoped audit would have missed it a second time.
 
-**Six of the ten values graduated, not all ten** — the config carries `zoomMin`/`zoomMax`/`zoomDefault`, `slopeStep`/`slopeDefault` and `snapAmount`; see [`HarmonicEditorConfig`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.md) for what was left out and why. Two smaller things changed with it: **the slope slider gained a double-click reset** it had never had (zoom always had one, and the reset target is the default already being named, so it needed no new value), and **the two `static` slope helpers gained a `snapAmount` parameter** — a static has no instance whose config it could read, and keeping them static is what lets the listener lambda call them.
+**Six of the ten values graduated, not all ten** — the config carries `zoomMin`/`zoomMax`/`zoomDefault`, `slopeStep`/`slopeDefault` and `snapAmount`; see [`HarmonicEditorConfig`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md) for what was left out and why. Two smaller things changed with it: **the slope slider gained a double-click reset** it had never had (zoom always had one, and the reset target is the default already being named, so it needed no new value), and **the two `static` slope helpers gained a `snapAmount` parameter** — a static has no instance whose config it could read, and keeping them static is what lets the listener lambda call them.
 
 ## Open questions / friction with Plugin-vision
 
@@ -71,7 +71,7 @@ Until 2026-07-26 there was no `HarmonicEditorConfig` and no `ConfigKeys::` argum
 - **Chapter 6.1(a)** — the control bar computes `controlWidth = width/4` but only ever slices two zones, leaving half the bar as dead space, and label widths are a fixed fraction with no measured-text floor, so "Zoom:"/"Slope:" ellipsize below a large enough window width.
 - **Chapter 6.7** — the outline doesn't cover the control bar, and drops a pixel on scroll.
 - **512 live `juce::Slider` children exist at all times**, plus 512 labels, whether visible or not. Nothing virtualizes them. Related in kind to the un-virtualized preset menu flagged in Chapter 6.4(b).
-- **Per-harmonic mute** would return here as a **right-click menu action** if wanted — see [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md).
+- **Per-harmonic mute** would return here as a **right-click menu action** if wanted — see [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
 
 ## Reference
 
@@ -110,15 +110,15 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 ## Source files
 
 **Documents this file:**
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+- [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 
 **Related — source for files this doc refers to:**
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h)
+- [`src/Generate/Overtone/Units/HarmonicEditorConfig.h`](src/Generate/Overtone/Units/HarmonicEditorConfig.h)
 - [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
 - [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
 - [`src/Graphics/Units/PresetBrowserComponent.cpp`](src/Graphics/Units/PresetBrowserComponent.cpp)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)

@@ -14,7 +14,7 @@ Owns the plugin's colour palette as a `Type` → `juce::Colour` map, and loads s
 
 **The enum is the palette, and it is semantic rather than literal.** Names are roles (`Background_1`, `Text_header`, `Foreground_2`, `Selected`), not colours. That is what makes a skin possible: a skin file re-points roles, and every widget that asked for a role follows automatically without knowing what changed.
 
-**`Transparent` is a role too, and deliberately not importable.** It is alpha-0, and pointing a config's colour field at it means **"don't draw this."** That is how `TuningPanelComponent` is made invisible without a special case in the painting code — see [`docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md). Note that `Transparent` is **absent from the skin-import name map** in `applyGraphicsObject()`, while every other role is present: a skin cannot set anything to transparent. This was a deliberate call pending a decision on whether skin files should carry alpha at all.
+**`Transparent` is a role too, and deliberately not importable.** It is alpha-0, and pointing a config's colour field at it means **"don't draw this."** That is how `TuningPanelComponent` is made invisible without a special case in the painting code — see [`docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md). Note that `Transparent` is **absent from the skin-import name map** in `applyGraphicsObject()`, while every other role is present: a skin cannot set anything to transparent. This was a deliberate call pending a decision on whether skin files should carry alpha at all.
 
 **Defaults live in the constructor, not in a file.** The palette is fully populated before any file is read, so the plugin has a complete, correct look with no skin present. Loading is therefore always an *override* pass, never an initialization — and a partial or malformed skin degrades to "some roles overridden, the rest at their defaults" rather than to a broken UI.
 
@@ -63,5 +63,5 @@ Owns the plugin's colour palette as a `Type` → `juce::Colour` map, and loads s
 **Related — source for files this doc refers to:**
 - [`src/Core/FileHandling/JsonFileLoader.h`](src/Core/FileHandling/JsonFileLoader.h)
 - [`src/Core/FileHandling/JsonFileLoader.cpp`](src/Core/FileHandling/JsonFileLoader.cpp)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)
+- [`src/Generate/Overtone/TuningPanelComponent.h`](src/Generate/Overtone/TuningPanelComponent.h)
+- [`src/Generate/Overtone/TuningPanelComponent.cpp`](src/Generate/Overtone/TuningPanelComponent.cpp)

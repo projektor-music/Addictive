@@ -2,7 +2,7 @@
 
 ## Related docs
 - The entry point that constructs it: [`docs/human-documentation/src/PluginEntry.md`](docs/human-documentation/src/PluginEntry.md). Its UI counterpart: [`docs/human-documentation/src/PluginEditor.md`](docs/human-documentation/src/PluginEditor.md).
-- What it owns: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
+- What it owns: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - How it persists state: [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §3 "Signal Chain", §7 "Voice Model", §12 "Serialization".
 - Architecture context: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md) — the 2025 modular-design decision this class is the centre of.
@@ -16,7 +16,7 @@ The plugin itself: owns the parameter registry and the audio engine, and is the 
 repository's design notes worked the architecture out explicitly: `PluginProcessor` delegates to *engines*
 rather than doing DSP itself, and the **Editor talks only to the APVTS, never to engines**. Both halves are
 visible here — `processBlock()` clears unused channels and then hands everything to
-[`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md), and the only thing the editor is given
+[`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md), and the only thing the editor is given
 access to is `getParameterRegistry()`. The class stays small by design; if it grows, something has been put
 in the wrong place.
 
@@ -54,7 +54,7 @@ why its header still carries the generic *"This file contains the basic framewor
 processor"* comment rather than a description of this plugin.
 
 **The 2025 modular-design work is the reason the class stayed thin.** Working through the conductor/engine
-split before much code existed is what kept DSP out of this file — [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) was created as a separate
+split before much code existed is what kept DSP out of this file — [`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md) was created as a separate
 class from the start (its own `.h`/`.cpp` pair, stamped 2025-11-01 and committed empty at `0b13e01` the
 next day), rather than being extracted later from a processor that had grown too big. *(This file itself
 carries no `Created:` stamp — it is the untouched JUCE template header, and predates `OvertoneEngine` by
@@ -146,7 +146,7 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 
 **Related — source for files this doc refers to:**
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
+- [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
 - [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
 - [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)

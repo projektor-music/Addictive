@@ -1,17 +1,17 @@
 # HarmonicEditorConfig
 
 ## Related docs
-- The component this configures: [`docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md).
+- The component this configures: [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md).
 - The key/`ConfigFactory` architecture this is one instance of: [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md), [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md), [`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md).
 - The sibling Unit configs it deliberately does not resemble: [`docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md), [`docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md).
 - [`docs/conventions.md`](docs/conventions.md) → "Component and config architecture" (the awarding rule) and "General engineering conventions" (the `<name><Property>` naming rule this config's fields follow).
 
 ## Role
-The six live-editable interaction values for [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md): the zoom slider's range and default, the slope slider's step and default, and the tolerance of the midpoint snap.
+The six live-editable interaction values for [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md): the zoom slider's range and default, the slope slider's step and default, and the tolerance of the midpoint snap.
 
 ## Design reasoning
 
-**It lives next to its component, not in `Graphics/Configs/Units/` with the other two Unit configs.** Settled 2026-07-26. `Graphics/` is deliberately being built as a *reusable* component library on top of JUCE, and `HarmonicEditor` is generator-specific — so its config follows the component rather than the registry. The cost is one `Generators/`-rooted `#include` in `ConfigFactory.h`, which previously included only from `Graphics/`; that include is called out in place so the exception reads as deliberate. **Rejected alternative: `Graphics/Configs/Units/HarmonicEditorConfig.h`**, which had the stronger local case — every other config is there, `ConfigFactory` already includes that folder, and generator-specific *keys* (`HarmonicBorderPanel`, `HarmonicViewportHorizontal`, and this config's own `ConfigKeys::HarmonicEditor`) do already live in `Graphics/Configs/ConfigKeys.h`. It lost because keeping `Graphics/` clean of plugin-specific data was judged worth more than the one-folder uniformity.
+**It lives next to its component, not in `Graphics/Configs/Units/` with the other two Unit configs.** Settled 2026-07-26. `Graphics/` is deliberately being built as a *reusable* component library on top of JUCE, and `HarmonicEditor` is generator-specific — so its config follows the component rather than the registry. The cost is one `Generate/`-rooted `#include` in `ConfigFactory.h`, which previously included only from `Graphics/`; that include is called out in place so the exception reads as deliberate. **Rejected alternative: `Graphics/Configs/Units/HarmonicEditorConfig.h`**, which had the stronger local case — every other config is there, `ConfigFactory` already includes that folder, and generator-specific *keys* (`HarmonicBorderPanel`, `HarmonicViewportHorizontal`, and this config's own `ConfigKeys::HarmonicEditor`) do already live in `Graphics/Configs/ConfigKeys.h`. It lost because keeping `Graphics/` clean of plugin-specific data was judged worth more than the one-folder uniformity.
 
 **It carries no child keys and no colours — the first Unit config that does neither.** [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) holds four child keys plus one colour of its own; [`PresetBrowserConfig`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md) is purely compositional. This one is neither: every widget `HarmonicEditor` builds already resolves its own key directly at the construction site, and the component paints nothing but a flat background. So a Unit config's shape follows what its component actually needs, not a template.
 
@@ -55,11 +55,11 @@ Every member of `HarmonicEditorConfig`, one line each:
 ## Source files
 
 **Documents this file:**
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h)
+- [`src/Generate/Overtone/Units/HarmonicEditorConfig.h`](src/Generate/Overtone/Units/HarmonicEditorConfig.h)
 
 **Related — source for files this doc refers to:**
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+- [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)

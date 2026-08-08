@@ -17,7 +17,7 @@ Everything else — Ctrl-for-finer-control implementation, unread `modulatable`/
 
 ## History & evolution
 
-**Shares the box slider's history** — a survivor of the old repo's real widgets, split by direction into horizontal/vertical under the granularity principle, and migrated onto `BaseInteractiveSliderComponent` in the 2026-07-05 consolidation (the diamond-forced sibling base). See [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md)'s History for the full arc, including the slope feature leaving the slider `LookAndFeel` for [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md). The one vertical-specific point is the hardcoded `0..1` range (Design reasoning above), a currently-correct asymmetry the pair's interfaces are meant to keep reconcilable.
+**Shares the box slider's history** — a survivor of the old repo's real widgets, split by direction into horizontal/vertical under the granularity principle, and migrated onto `BaseInteractiveSliderComponent` in the 2026-07-05 consolidation (the diamond-forced sibling base). See [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.md)'s History for the full arc, including the slope feature leaving the slider `LookAndFeel` for [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md). The one vertical-specific point is the hardcoded `0..1` range (Design reasoning above), a currently-correct asymmetry the pair's interfaces are meant to keep reconcilable.
 
 ## Reference
 
@@ -46,5 +46,5 @@ Everything else — Ctrl-for-finer-control implementation, unread `modulatable`/
 - [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h)
 - [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp)
 - [`src/Graphics/Configs/Components/BoxSliderVerticalConfig.h`](src/Graphics/Configs/Components/BoxSliderVerticalConfig.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+- [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)

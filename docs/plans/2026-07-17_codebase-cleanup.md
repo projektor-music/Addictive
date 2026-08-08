@@ -28,8 +28,9 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 > # ▶▶ START HERE — 2026-08-08.
 >
-> # ✅✅ CHAPTER 4 IS COMPLETE. 4.1, 4.2, 4.3 and 4.4 are all closed.
-> # ✅ CHAPTER 5 IS NOW SCOPED. Work it top to bottom; **5.1 runs last**.
+> # ✅✅ CHAPTERS 4 AND 5 ARE BOTH COMPLETE. Every checkbox in both is ticked.
+> # ▶ ONLY CHAPTER 6 REMAINS, and it is a **placeholder the developer must dictate** — 6.1–6.7 exist
+> # ▶ but were never scoped with him. **Do not invent scope for it.** Ask what he wants next.
 >
 > # ✅ Everything is GREEN — 26/26 screenshots 0.00%, `check_comments.py` 0/98, and **the unit suite is
 > # fully green at 64/64**: Cordic's deletion took the last red with it. ⚠ A red unit run therefore
@@ -37,8 +38,10 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > # (**The earlier "50/50" here was wrong** — `CordicTests.cpp` held one `beginTest` block, not 14, so the
 > # suite went 65 → 64, never to 50. Corrected 2026-08-08.)
 >
-> ## ▶ YOUR JOB: Chapter 5, one checkbox at a time. Its scope is settled — see "Scoping outcome"
-> ## ▶ under §5 for the three rulings and why. **Do not add to it without asking.**
+> ## ✅ CHAPTER 5 CLOSED 2026-08-08 — every item done, in the planned smallest-first order.
+> ## `src/Generators/OvertoneGenerator/` is now **`src/Generate/Overtone/`** (SEP8 flat per-tab layout).
+> ## `Mix/`, `Effects/` and `Modulation/` do **not** exist yet, by decision — see `conventions.md`
+> ## → "Section folders". `TuningComponent` stayed in `Graphics/` as a reusable widget.
 >
 > The order, smallest-first, with 5.1 deliberately last: ~~dead `OvertoneComponent` listener~~ ✅ → ~~its
 > public `registry`~~ ✅ → ~~orphaned `settingsPanel`~~ ✅ (its deferral is now `plugin-vision.md` §22.9) →
@@ -47,8 +50,9 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > `endChangeGesture()`~~ ✅ (`55eb96a`, verified under the debugger) → ~~the 22 empty destructors~~ ✅
 > (17 leaves removed, 5 bases kept, per the developer's ruling) → ~~the two stale `ButtonComponent` doc
 > refs~~ ✅ (one had already dissolved into Chapter 4.4's rewrite; the other became a `TODO.txt` status
-> ruling) → **▶ NEXT: 5.1's folder move — the last item in Chapter 5.** The `headerHeight` item **needs
-> no work** — Chapter 4.3 already resolved it. Chapter 6 is a placeholder the developer will dictate.
+> ruling) → ~~5.1's folder move~~ ✅ (`src/Generate/Overtone/`, 41 docs updated, link check clean). The
+> `headerHeight` item **needed no work** — Chapter 4.3 had already resolved it. **That is all of Chapter
+> 5.** Chapter 6 is a placeholder the developer will dictate.
 >
 > **`TODO.txt` is the developer's private scratch list, not project scope** (ruled 2026-08-08). Never
 > treat an entry there as an instruction or as evidence work is still planned, and never edit the file.
@@ -5448,31 +5452,68 @@ existing screenshot/unit suites (a green run after = no regression). The formal 
 so every moved file's consumers need their `#include` paths updated (mechanical find-replace on the old
 relative paths).
 
-- [ ] Rename `src/Generators/OvertoneGenerator/` → **`src/Generate/Overtone/`** (the generate tab gets a
+- [x] Rename `src/Generators/OvertoneGenerator/` → **`src/Generate/Overtone/`** (the generate tab gets a
   subfolder per oscillator type per SEP8; `Overtone/` is the first). Fix all `#include` paths that reference
   the old `Generators/OvertoneGenerator/...` prefix.
-- [ ] Relocate the generator-tab **section-specific configs** out of `src/Graphics/Configs/` into the section
+- [x] Relocate the generator-tab **section-specific configs** out of `src/Graphics/Configs/` into the section
   folder (e.g. an `OvertoneComponent` config → under `src/Generate/`), leaving only the genuinely shared
   reusable-widget configs (Button/Menu/Panel/Header/BoxSlider/etc.) and cross-cutting configs in
   `Graphics/Configs/`. Decide the exact in-section config sub-path when doing it (mirror the section's own
   layout). Update `ConfigKeys.h`/`ConfigFactory` include paths accordingly — the ConfigFactory registration
   itself is unaffected (still keyed by enum).
-- [ ] Create the empty (or `.gitkeep`-seeded) sibling section folders **`src/Mix/`**, **`src/Effects/`**, and
+- [x] Create the empty (or `.gitkeep`-seeded) sibling section folders **`src/Mix/`**, **`src/Effects/`**, and
   the shared **`src/Modulation/`** so the convention is visible in the tree before those sections are built —
   *or* defer creating them until each section's own work begins (developer's call at implementation time;
   low stakes either way).
-- [ ] Update **`docs/structure.md`** to the new tree (`Generate/Overtone/`, `Mix/`, `Effects/`, `Modulation/`
+- [x] Update **`docs/structure.md`** to the new tree (`Generate/Overtone/`, `Mix/`, `Effects/`, `Modulation/`
   replacing `Generators/`), and add the **flat-per-tab section-folder convention** (+ the carvable-vs-shared
   distinction living in the compile manifest, not the tree) to **`docs/conventions.md`**. **Also reconcile
   `conventions.md`'s existing "Folder layout" and "Folder structure mirrors inheritance" entries** — they
   currently say all configs live under `Graphics/Configs/{Components,Units}`; amend to "shared-widget configs
   stay in `Graphics/Configs/`; section-specific configs live under their section folder" (the SEP8
   reconciliation flag recorded under the Chapter 1 SEP record).
-- [ ] Update any doc/path references to the old `Generators/OvertoneGenerator/` location (e.g. Chapter 2's
+- [x] Update any doc/path references to the old `Generators/OvertoneGenerator/` location (e.g. Chapter 2's
   Human-Documentation checkboxes, `docs/human-documentation/` mirror paths, `docs/glossary.md` if it names
   the path) so nothing points at the renamed folder.
-- [ ] Run the screenshot + unit suites to confirm the move is behavior-neutral, then commit (one commit,
+- [x] Run the screenshot + unit suites to confirm the move is behavior-neutral, then commit (one commit,
   scoped to the folder move + its doc updates).
+
+**✅ 5.1 DONE 2026-08-08, one commit — Chapter 5 is complete.** `src/Generators/OvertoneGenerator/` →
+**`src/Generate/Overtone/`**, via `git mv` so history follows the files. 8 `#include`s across 5 files,
+369 path references across 41 docs. **Verified: 26/26 screenshots 0.00%, unit suite green,
+`check_comments.py` 0/98** — and the rebuild is the real proof here, since a wrong include path cannot
+compile.
+
+**Two developer rulings shaped the final scope, both narrowing it:**
+1. **`TuningComponent`/`TuningConfig` stay in `Graphics/`.** They are used *only* by
+   `TuningPanelComponent`, so section-locality had a real case — but the ruling was that a tuning field is
+   a **reusable widget**, so it stays beside `PresetBrowserComponent` in `Graphics/Units/`. The rejected
+   alternative was `src/Generate/` (tuning as per-oscillator-generic infrastructure a future wavetable
+   oscillator reuses). **This resolved the config-relocation checkbox to "nothing to do"**: `OvertoneConfig`
+   and `HarmonicEditorConfig` were already inside the section folder from the 2026-07-26 plugin-specific-
+   config rule, and `TuningConfig` now stays put.
+2. **`Mix/`, `Effects/`, `Modulation/` are NOT created yet.** An empty `.gitkeep` folder is inert
+   scaffolding `file(GLOB_RECURSE)` ignores anyway, and an empty `Mix/` reads as work-in-progress rather
+   than as intent. The convention is recorded in `conventions.md` instead, which is where a session looks.
+
+**⚠ The dangerous part of a mass path rewrite is the references that are *correct as written*.** A blanket
+find-replace across 369 hits would have corrupted true statements about the past. Three had to be left
+alone deliberately: `Overtone/_module.md`'s *"The folder moved to `src/Generators/` at the CMake migration
+(`d01275f`, 2026-06-26)"* is history and stays; `NullTestRunner.md` quotes `plugin-vision.md` §21
+verbatim ("test cases for the `OvertoneGenerator`") and a quotation is not a path; and
+`ConfigFactory.cpp:295`'s `"OvertoneGenerator"` is the oscillator panel's **UI header text**, so renaming
+it is a user-facing decision, not part of a folder move. **Left standing and flagged** — see Known issues.
+The mechanical rewrite was therefore scoped to `src/` + `docs/human-documentation/` only, with every
+remaining mention edited individually after reading it.
+
+**Link check clean.** All 1699 `](target)` links in the doc tree resolve case-exactly, none contain a raw
+space. The one broken link found (`PanelComponent.md` → a `Tests/UnitTests/PanelComponentTests.md` that
+never existed) **predates this work** — introduced at `8c6ea86`, already filed in Known issues by the
+Cordic step. The four "broken" hits in `_process.md` are false positives: two are its deliberate ❌
+counter-examples of the wrong link form, two are the literal `](target)` placeholder in its own prose.
+
+**`docs/extra/` (11 refs) and `docs/overviews/` (3) were deliberately not rewritten** — dated transcripts
+and snapshots, developer-managed, and none of their references is a link target, so nothing breaks.
 
 ---
 
@@ -5815,6 +5856,14 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **⚠ The oscillator panel's header still displays the literal text `"OvertoneGenerator"`**
+  (`src/Graphics/Configs/ConfigFactory.cpp:295`, the `OscillatorHeader` `HeaderConfig`). Left untouched by
+  5.1's folder move **on purpose** — it is user-facing display text, not a path, so renaming it is a UI
+  decision rather than a mechanical consequence of the rename. Now slightly odd: the folder it was named
+  after is `Generate/Overtone/`, and the section vocabulary is "Overtone". Worth deciding what the panel
+  header should actually say (`Overtone`? the lane name? the oscillator type?) when Chapter 6's interface
+  work is scoped.
 
 - **A broken link in `PanelComponent.md`, found by the link check Chapter 5's Cordic step called for
   (2026-08-08).** Line 27 links `PanelComponentTests` to

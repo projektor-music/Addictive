@@ -3,7 +3,7 @@
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - Its consumer: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md).
-- The engine whose behaviour the strategy fields switch: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
+- The engine whose behaviour the strategy fields switch: [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - Sibling constants file with the same origin date and the same open centralization question: [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md).
 - [`docs/lessons.md`](docs/lessons.md) — the 2026-07-16 pitch-modulation entries, which are where the strategy fields came from.
 
@@ -14,9 +14,9 @@ A header-only namespace holding every parameter's ID, range, step and default, p
 
 **Two group-level facts joined the file 2026-07-26, and both are about the parameter set rather than any one parameter.** `parameterTreeID` (`"PARAMETERS"`) was a string literal repeated in both `ParameterRegistry` constructors; it is part of the **saved state**, so a preset written under one tree name will not load under another, which makes it exactly the kind of value that should not be retyped per constructor. `tuningParameterCount` (5) was the `5` in `OvertoneEngine`'s `std::array<float, 5>` snapshot, which appeared in two places plus a five-element initializer list — adding a sixth tuning parameter needed all three changed together, with nothing to catch a miss. Both live here rather than in [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) because they are parameter-system vocabulary, not plugin-wide facts.
 
-**IDs are constructed, not enumerated.** With 512 harmonics there is no listing 1024 parameter names, so `harmonicVolumeID(i)`/`harmonicPhaseID(i)` build them (`harmonic_<i>_volume`), and `harmonicIndexFromVolumeID()`/`harmonicIndexFromPhaseID()` parse the index back out. The round trip matters because JUCE's listener callback hands back a `juce::String` ID, so [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) has to recover *which* harmonic changed — the parse functions exist for exactly that callback.
+**IDs are constructed, not enumerated.** With 512 harmonics there is no listing 1024 parameter names, so `harmonicVolumeID(i)`/`harmonicPhaseID(i)` build them (`harmonic_<i>_volume`), and `harmonicIndexFromVolumeID()`/`harmonicIndexFromPhaseID()` parse the index back out. The round trip matters because JUCE's listener callback hands back a `juce::String` ID, so [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) has to recover *which* harmonic changed — the parse functions exist for exactly that callback.
 
-**Defaults are formulas, and they encode musical intent.** `harmonicVolumeDefault(i) = 0.67f / (i + 1)` is a **sawtooth** amplitude series — this is the "standard series" the slope control blends toward and that the 0.5 snap in [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) snaps to, so the same expression is load-bearing in three places. `harmonicPhaseDefault(i)` alternates `0.5f`/`0.0f` on even/odd harmonics: the alternating-sign construction that gives the default preset a deliberately **low peak-to-RMS crest factor**. That is not incidental tidiness — it is why applying `frequencyOffset` was once reported as a volume bug, and the investigation confirmed RMS stays flat while the peak moves because the offset breaks the exact-integer ratios that phase relationship depends on.
+**Defaults are formulas, and they encode musical intent.** `harmonicVolumeDefault(i) = 0.67f / (i + 1)` is a **sawtooth** amplitude series — this is the "standard series" the slope control blends toward and that the 0.5 snap in [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) snaps to, so the same expression is load-bearing in three places. `harmonicPhaseDefault(i)` alternates `0.5f`/`0.0f` on even/odd harmonics: the alternating-sign construction that gives the default preset a deliberately **low peak-to-RMS crest factor**. That is not incidental tidiness — it is why applying `frequencyOffset` was once reported as a volume bug, and the investigation confirmed RMS stays flat while the peak moves because the offset breaks the exact-integer ratios that phase relationship depends on.
 
 **Ranges are stated as separate min/max/step/default values rather than range objects**, so the same numbers can be read by both the registry (to build parameters) and any UI that needs to display or clamp them, without either owning the other's representation.
 
@@ -34,7 +34,7 @@ A header-only namespace holding every parameter's ID, range, step and default, p
 
 **`coarsePitch` and `semitone` share a unit and a range on purpose — the difference is continuity, not scale** (confirmed by the developer 2026-07-26). `coarsePitch` is a float "for the ability of smooth pitch slides"; `semitone` steps. Stepped transposition and continuous pitch movement are different musical acts, so they get separate controls rather than one control with a configurable step size — which would have forced every user of it to pick a side.
 
-That also explains why the live-retuning machinery exists at all. A parameter that only ever lands on integers does not need a mid-note retune to sound right; a sliding one does. So `coarsePitch` is the parameter [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md)'s `retuneHarmonics()` and the `pitchUpdateStrategy` switch below have to keep up with, and the reason `SampleAccurate`'s host-block granularity limit is a real constraint rather than a theoretical one.
+That also explains why the live-retuning machinery exists at all. A parameter that only ever lands on integers does not need a mid-note retune to sound right; a sliding one does. So `coarsePitch` is the parameter [`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md)'s `retuneHarmonics()` and the `pitchUpdateStrategy` switch below have to keep up with, and the reason `SampleAccurate`'s host-block granularity limit is a real constraint rather than a theoretical one.
 
 **The three trailing fields are not parameters at all — they are engine strategy switches**, and they are mutable (`inline`, non-`const`) rather than `constexpr`: `pitchUpdateStrategy`, `pitchRetunePeriodSamples`, and `frequencyOffsetAliasingEnabled`. They live here because they are *about* parameters (how parameter changes propagate to sound), but they are compile-time-authored developer switches, not user-facing values.
 
@@ -114,7 +114,7 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h) *(header-only namespace; no `.cpp`)*
 
 **Related — source for files this doc refers to:**
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+- [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)

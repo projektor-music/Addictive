@@ -13,9 +13,9 @@
 #include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Util/Constants.h"
 #include "PluginProcessor.h"
-#include "Generators/OvertoneGenerator/TuningPanelComponent.h"
-#include "Generators/OvertoneGenerator/OvertoneComponent.h"
-#include "Generators/OvertoneGenerator/Units/HarmonicEditor.h"
+#include "Generate/Overtone/TuningPanelComponent.h"
+#include "Generate/Overtone/OvertoneComponent.h"
+#include "Generate/Overtone/Units/HarmonicEditor.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Units/TuningComponent.h"
 

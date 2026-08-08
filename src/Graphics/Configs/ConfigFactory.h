@@ -32,8 +32,8 @@
 
 // The configs that live outside Graphics/, because their components are generator-specific rather
 // than part of the reusable component library.
-#include "Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h"
-#include "Generators/OvertoneGenerator/OvertoneConfig.h"
+#include "Generate/Overtone/Units/HarmonicEditorConfig.h"
+#include "Generate/Overtone/OvertoneConfig.h"
 
 //==============================================================================
 

@@ -15,7 +15,7 @@ Renders every config-keyed component off-screen, pixel-diffs each render against
 `Units/` is built from exactly one `ConfigKeys::XxxType` key, so enumerating those keys enumerates the UI.
 That is why a full visual regression suite exists at all for a one-developer project: the config-driven
 architecture made it mechanical rather than per-widget labour. **It also means the suite's completeness is a
-property of the config system** — a component built without a key (as [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md)
+property of the config system** — a component built without a key (as [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md)
 was) is invisible to this runner, silently.
 
 **No window is ever created.** `setBounds()` plus `createComponentSnapshot()` yields a `juce::Image` without
@@ -67,7 +67,7 @@ component/unit keys were registered at that point — every [`ConfigKeys`](docs/
 a colour role rather than a component.
 
 **The suite grew with the resizes work**, and one addition is worth knowing because it documents a real
-limitation. `a2df52c` added a [`TuningPanelComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/TuningPanelComponent.md) entry that renders through a **`FixedSizeHarness`** — a
+limitation. `a2df52c` added a [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md) entry that renders through a **`FixedSizeHarness`** — a
 resizable [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) wrapper whose `resized()` runs a real `layoutRow()` pass — because `renderEntry()`
 force-`setSize()`s every entry, which would otherwise defeat the very fixed-size behaviour under test. So a
 component whose contract *is* "I refuse to be resized" cannot be tested by a harness that resizes everything;
@@ -93,7 +93,7 @@ specifying a screenshot suite in advance is genuinely hard. See [`docs/human-doc
   in exactly one of its three visual states — and the [`StateColorConfig`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md) base/hover/select triple that
   defines the other two is verified only by a unit test on the config, never by rendering.
 - **Coverage silently tracks the config system.** A component with no config key is not in the suite and
-  nothing reports its absence. [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md) —
+  nothing reports its absence. [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) —
   the densest Unit in the codebase — has no key and therefore **no screenshot coverage at all**. A
   coverage-vs-`ConfigKeys` audit would surface this; nothing does today.
 - **Entry sizes are magic numbers** with no recorded rationale per entry, so a baseline that looks wrong is
@@ -155,10 +155,10 @@ Every member of `ScreenshotTestRunner`, one line each, grouped by role.
 - [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)
 - [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+- [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h)
 - [`src/Tests/NullTestRunner.cpp`](src/Tests/NullTestRunner.cpp)
 - [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.h`](src/Generators/OvertoneGenerator/TuningPanelComponent.h)
-- [`src/Generators/OvertoneGenerator/TuningPanelComponent.cpp`](src/Generators/OvertoneGenerator/TuningPanelComponent.cpp)
+- [`src/Generate/Overtone/TuningPanelComponent.h`](src/Generate/Overtone/TuningPanelComponent.h)
+- [`src/Generate/Overtone/TuningPanelComponent.cpp`](src/Generate/Overtone/TuningPanelComponent.cpp)

@@ -19,7 +19,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Core/Util/Constants.h"
 
-#include "Generators/OvertoneGenerator/OvertoneComponent.h"
+#include "Generate/Overtone/OvertoneComponent.h"
 
 //==============================================================================
 /**

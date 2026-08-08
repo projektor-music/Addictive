@@ -10,7 +10,7 @@
 
 #include <JuceHeader.h>
 
-#include "Generators/OvertoneGenerator/OvertoneEngine.h"
+#include "Generate/Overtone/OvertoneEngine.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Util/Constants.h"
 

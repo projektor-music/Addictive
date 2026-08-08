@@ -24,7 +24,7 @@ The mouse and colour bookkeeping is the part that *is* shared: `resolveColor()` 
 
 This is the single-functionality granularity principle (see the `_module.md` one level up, and `conventions.md`'s primary-function-first naming rule): **split by what the widget is, share by behaviour that is provably the same.**
 
-**Inheritance and composition are different axes here, not competing choices.** Every widget — [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md), its [`OvertoneComponent`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneComponent.md) subclass, and every `Units/` composite — derives `BaseComponent`. Inheritance is how a widget acquires that shared spine, and how `PanelComponent` exposes an extension point (`getContentTop()`, plus the call-`resized()`-last rule). Composition is how a Unit assembles several such widgets. A widget both *is* a `BaseComponent` and *composes* `BaseComponent`s, so subclassing `PanelComponent` follows a settled convention rather than sitting in tension with `Units/`.
+**Inheritance and composition are different axes here, not competing choices.** Every widget — [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md), its [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) subclass, and every `Units/` composite — derives `BaseComponent`. Inheritance is how a widget acquires that shared spine, and how `PanelComponent` exposes an extension point (`getContentTop()`, plus the call-`resized()`-last rule). Composition is how a Unit assembles several such widgets. A widget both *is* a `BaseComponent` and *composes* `BaseComponent`s, so subclassing `PanelComponent` follows a settled convention rather than sitting in tension with `Units/`.
 
 **Duplicated code is fine to diverge in specifics; the public interface across the pair is what should stay in sync.** `BoxSliderHorizontalComponent` and `BoxSliderVerticalComponent` differ in one real way today: horizontal leaves its value range to the caller ("horizontal sliders vary — zoom, slope, ..."), vertical hardcodes `setRange(0.0, 1.0, ...)` because nothing built so far has needed a vertical slider representing anything but a normalized quantity. That's an accepted, currently-correct asymmetry, not a bug — but the stated priority going forward is that the two components' *interfaces* (constructor shape, public methods, config field set) should stay aligned as siblings even as internal specifics like this one reasonably differ, rather than the pair silently drifting apart the way `ButtonTextComponent`/`ButtonIconComponent` are allowed to.
 
@@ -124,8 +124,8 @@ and left the mirror flat for roughly three weeks, since nothing in the build sur
 - [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)
 - [`src/Graphics/Components/Interactive/MenuItemComponent.h`](src/Graphics/Components/Interactive/MenuItemComponent.h)
 - [`src/Graphics/Components/Interactive/MenuItemComponent.cpp`](src/Graphics/Components/Interactive/MenuItemComponent.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.h`](src/Generators/OvertoneGenerator/OvertoneComponent.h)
-- [`src/Generators/OvertoneGenerator/OvertoneComponent.cpp`](src/Generators/OvertoneGenerator/OvertoneComponent.cpp)
+- [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
+- [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
 - [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
 - [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)

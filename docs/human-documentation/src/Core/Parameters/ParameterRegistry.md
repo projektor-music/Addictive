@@ -5,16 +5,16 @@
 - The IDs, ranges, and defaults it registers: [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §16 "Parameter Pre-allocation Strategy" — the future model this class is the current, partial implementation of.
 - [`docs/glossary.md`](docs/glossary.md) — **automatable vs. modulatable-only** parameter tiers, **domain state**.
-- Its two audio-side consumers: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md), and on the UI side [`docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md).
+- Its two audio-side consumers: [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md), and on the UI side [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md).
 
 ## Role
 Wraps the plugin's single `AudioProcessorValueTreeState`, owns the parameter layout, and is the one object both the editor and the engines go through to reach parameters.
 
 ## Design reasoning
 
-**It is a wrapper with a stated architectural job, not a convenience.** The 2025 modular-design work (see [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md)) set the rule that the **Editor talks only to the APVTS, never to engines**. This class is that boundary made concrete: [`PluginProcessor`](docs/human-documentation/src/PluginProcessor.md) owns one registry, and everything else — editor components and [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) alike — reaches parameters through it rather than through each other.
+**It is a wrapper with a stated architectural job, not a convenience.** The 2025 modular-design work (see [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md)) set the rule that the **Editor talks only to the APVTS, never to engines**. This class is that boundary made concrete: [`PluginProcessor`](docs/human-documentation/src/PluginProcessor.md) owns one registry, and everything else — editor components and [`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md) alike — reaches parameters through it rather than through each other.
 
-**Three access shapes, deliberately different in cost.** `getParameterValue()` does a string lookup and a load, which is fine for one-off reads such as note-on. `getRawParameterPointer()` hands back the underlying `std::atomic<float>*` so a caller can resolve the string **once** and then read it every sample without touching the map again — this is the "cache parameters, don't read the APVTS per sample" rule from the 2025 design, and it is what makes `SampleAccurate` pitch retuning affordable. `getAudioProcessorValueTreeState()` is the escape hatch for callers needing the full JUCE surface (listener registration, `getParameter()` for host gestures), used by [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md).
+**Three access shapes, deliberately different in cost.** `getParameterValue()` does a string lookup and a load, which is fine for one-off reads such as note-on. `getRawParameterPointer()` hands back the underlying `std::atomic<float>*` so a caller can resolve the string **once** and then read it every sample without touching the map again — this is the "cache parameters, don't read the APVTS per sample" rule from the 2025 design, and it is what makes `SampleAccurate` pitch retuning affordable. `getAudioProcessorValueTreeState()` is the escape hatch for callers needing the full JUCE surface (listener registration, `getParameter()` for host gestures), used by [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md).
 
 **The layout is built once, in the member-initializer list, and is therefore immutable.** `createParameterLayout()` runs before the APVTS is constructed, so the full parameter set must be known at construction. That is a deliberate constraint rather than an accident — the DAW's parameter list is fixed for the lifetime of the plugin instance, and [`docs/plugin-vision.md`](docs/plugin-vision.md) §16's pre-allocation strategy is built on exactly this.
 
@@ -32,7 +32,7 @@ Wraps the plugin's single `AudioProcessorValueTreeState`, owns the parameter lay
 
 **`getRawParameterPointer()` is the newest addition and has a measured motivation** (`ddd39da`, 2026-07-13). `OvertoneEngine` had been doing a **string-keyed lookup on every read** of the five tuning parameters; the pointer accessor let it resolve them once in its constructor and read through cached atomics afterwards. This is a direct, traceable application of the 2025 ChatGPT-doc rule about not reading the APVTS per sample — the first time that principle showed up as an actual optimization rather than as a design note.
 
-**A detail whose lineage is suggestive but unconfirmed** (the value now lives in `ParameterConfigs.h` as `harmonicVolumeStep`/`harmonicPhaseStep`, but its origin is unchanged)**:** the harmonic range's step is `0.0000001f`, and the 2025 issue doc records the developer trying exactly `setRange(0.0, 1.0, 0.0000001f)` **on the sliders** as an attempted fix for the slope-snapping problem (which did not work, and was solved differently — see [`HarmonicEditor`](docs/human-documentation/src/Generators/OvertoneGenerator/Units/HarmonicEditor.md)). The same magnitude now lives on the *parameter* instead. Whether that is the same value carried over or an independent choice is **not recorded** — noted as an observation, not a causal claim.
+**A detail whose lineage is suggestive but unconfirmed** (the value now lives in `ParameterConfigs.h` as `harmonicVolumeStep`/`harmonicPhaseStep`, but its origin is unchanged)**:** the harmonic range's step is `0.0000001f`, and the 2025 issue doc records the developer trying exactly `setRange(0.0, 1.0, 0.0000001f)` **on the sliders** as an attempted fix for the slope-snapping problem (which did not work, and was solved differently — see [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md)). The same magnitude now lives on the *parameter* instead. Whether that is the same value carried over or an independent choice is **not recorded** — noted as an observation, not a causal claim.
 
 ## Open questions / friction with Plugin-vision
 
@@ -61,10 +61,10 @@ Wraps the plugin's single `AudioProcessorValueTreeState`, owns the parameter lay
 - [`src/Core/Parameters/ParameterRegistry.cpp`](src/Core/Parameters/ParameterRegistry.cpp)
 
 **Related — source for files this doc refers to:**
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
-- [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+- [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
+- [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
+- [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
 - [`src/PluginProcessor.h`](src/PluginProcessor.h)
 - [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)

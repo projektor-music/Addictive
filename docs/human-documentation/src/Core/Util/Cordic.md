@@ -2,7 +2,7 @@
 
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
-- The implementation that superseded it: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
+- The implementation that superseded it: [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 
 ## Role
 A fixed-point-style rotation algorithm computing sine and cosine without a trig call — **removed from the codebase at `2276614` (2026-08-08)**. This doc is the surviving record of it.
@@ -11,11 +11,11 @@ A fixed-point-style rotation algorithm computing sine and cosine without a trig 
 
 > **Read this file as history, not as architecture. The code it describes no longer exists.** Nothing in the audio path ever used it here. It is documented because deleting it removed the last in-repo evidence of a real step in the generator's design, and that step is worth keeping now that the code is gone — that was the stated precondition for allowing the deletion at all.
 
-**Why CORDIC was tried at all.** The first generator evaluated `std::sin` per harmonic per sample — roughly **10 million calls per second** for a single 100 Hz note at 512 partials. CORDIC replaces that with shifts and adds: 16 iterations of rotate-by-a-precomputed-angle, each step choosing direction by the sign of the remaining angle. The 2025 design work also wanted it **isolated in its own file** specifically so that "[`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) never cares *how* sine is computed" — which is exactly why it survives as a standalone namespace with no engine coupling, and why removing it is clean.
+**Why CORDIC was tried at all.** The first generator evaluated `std::sin` per harmonic per sample — roughly **10 million calls per second** for a single 100 Hz note at 512 partials. CORDIC replaces that with shifts and adds: 16 iterations of rotate-by-a-precomputed-angle, each step choosing direction by the sign of the remaining angle. The 2025 design work also wanted it **isolated in its own file** specifically so that "[`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md) never cares *how* sine is computed" — which is exactly why it survives as a standalone namespace with no engine coupling, and why removing it is clean.
 
 **The structure follows the algorithm.** `reduceAngleForCordic()` folds an arbitrary angle into the first quadrant plus a sign, because the core rotation only converges over a limited domain; `core_cordic()` runs the 16 rotations starting from the precomputed gain constant `0.607252935f` (the product of the per-iteration scaling factors, applied upfront so the result needs no final normalization); `sin()`/`cos()` pick the imaginary or real component and re-apply the sign.
 
-**Why it lost.** It worked, and it was faster — but only enough to take CPU usage from roughly **400% to 300%**. That is a real improvement and still nowhere near viable, so the search continued. The eventual winner was the **recurrence relation** now in [`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md), which computes one `cos()` and two `sin()` per harmonic **at note-on only** and derives every later sample from the previous two — reducing per-sample work to a multiply and a subtract, a different order of magnitude rather than a constant-factor win.
+**Why it lost.** It worked, and it was faster — but only enough to take CPU usage from roughly **400% to 300%**. That is a real improvement and still nowhere near viable, so the search continued. The eventual winner was the **recurrence relation** now in [`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md), which computes one `cos()` and two `sin()` per harmonic **at note-on only** and derives every later sample from the previous two — reducing per-sample work to a multiply and a subtract, a different order of magnitude rather than a constant-factor win.
 
 ## History & evolution
 
@@ -25,7 +25,7 @@ A fixed-point-style rotation algorithm computing sine and cosine without a trig 
 
 `std::sin` per sample → **CORDIC** (2025-12) → the recurrence relation (2025-12-29) → Fourier/IFFT (2026-01, abandoned)
 
-CORDIC lost on *insufficient* gain rather than on comprehensibility, which is what separates it from the last step: the Fourier/IFFT route was rejected because the mathematics was beyond what the developer was willing to build the core generator on without being able to reason about it, and because of **windowing** — the optimal block size depends on the frequency being generated, with no clean way to carry a partial window across a `processBlock()` boundary. The full arc, with dates and sources, is in [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
+CORDIC lost on *insufficient* gain rather than on comprehensibility, which is what separates it from the last step: the Fourier/IFFT route was rejected because the mathematics was beyond what the developer was willing to build the core generator on without being able to reason about it, and because of **windowing** — the optimal block size depends on the frequency being generated, with no clean way to carry a partial window across a `processBlock()` boundary. The full arc, with dates and sources, is in [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 
 **It has been dead since the move to this repository.** The old repo's `HEAD` sits on the abandoned FFT branch with `renderBlockIFFT()` still present and the recurrence fields stripped from `ActiveNote`; work had moved between a laptop and a desktop and the recurrence implementation did not survive intact, so it was recovered from the ChatGPT threads and reimplemented cleanly when this repository began. `Cordic` came across with that migration but `OvertoneEngine` has never called it here.
 
@@ -59,5 +59,5 @@ CORDIC lost on *insufficient* gain rather than on comprehensibility, which is wh
 **This is the one doc in the tree with no live source behind it**, and deliberately so — it is the mirror's designated exception, not a stale entry. A link check will find no `src/` target here; that is the expected result.
 
 **Related — source for files this doc refers to:**
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)
-- [`src/Generators/OvertoneGenerator/OvertoneEngine.cpp`](src/Generators/OvertoneGenerator/OvertoneEngine.cpp)
+- [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
+- [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
