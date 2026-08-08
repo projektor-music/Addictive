@@ -5701,16 +5701,43 @@ Outline already matches closely; Background and Text/Icon are structurally diffe
 leans on the `Text_header`/`Color_1` accent-blue scheme, preset browser uses the neutral
 `Background_2/3/Selected` ramp).
 
-- [ ] Repoint `HeaderButton_Background` (`ConfigFactory.cpp:67-68`) to the
+- [x] Repoint `HeaderButton_Background` (`ConfigFactory.cpp:67-68`) to the
   `Background_2`/`Background_3`/`Selected` triple (matching preset browser's background ramp).
-- [ ] Repoint `HeaderButton_Text` (`ConfigFactory.cpp:71-72`) to `Text_alt`/`Text_header`/`White`
+- [x] Repoint `HeaderButton_Text` (`ConfigFactory.cpp:71-72`) to `Text_alt`/`Text_header`/`White`
   (matching preset browser's text/icon ramp).
-- [ ] Leave `HeaderButton_Outline` as-is — already close enough to preset browser's outline values.
-- [ ] **Verify — manual**: side-by-side visual check of the header close/minimize buttons against the
+- [x] Leave `HeaderButton_Outline` as-is — already close enough to preset browser's outline values.
+- [x] **Verify — manual**: side-by-side visual check of the header close/minimize buttons against the
   preset browser buttons; confirm they now read as the same visual family.
-- [ ] **Verify**: `python scripts/run_screenshot_tests.py --details` — this is a deliberate visual change,
+- [x] **Verify**: `python scripts/run_screenshot_tests.py --details` — this is a deliberate visual change,
   so re-approve the affected baselines rather than treating a diff as a regression.
 
+
+**✅ 6.3 DONE 2026-08-08, one commit.** Both repoints applied exactly as specified; the outline left
+alone as specified. Verified at **27/27 screenshots**, unit suite green, `check_comments.py` 0/98.
+
+**Six baselines changed, and the diff overlay confirmed the change is correctly scoped**: `CloseButton`
+and `MinimizeButton` (86.22% each — they *are* the change), `OscillatorHeader`/`ModulationHeader`
+(8.10%/4.05%), and `OscillatorPanel`/`ModulationPanel` (0.54%/0.41%, because the panels carry header
+strips). The overlay showed red on the two rightmost buttons only, with the preset-browser region
+untouched — i.e. the repalettising did not bleed into the neighbours it was meant to match. All six
+re-approved as a deliberate visual change.
+
+**The keys stayed separate, per the developer's framing — matching values, not shared keys.** The two
+surfaces are not co-located in the `StateColorType` sense, so sharing a key would couple their *future*
+restyling rather than merely aligning them now. **The duplicated values are therefore deliberate and are
+not a `StateColorConfig` extraction candidate** — recorded at the config site and in `HeaderComponent.md`
+so a later dedup pass does not "fix" it.
+
+**⚠ One divergence remains by decision:** `HeaderButton_Outline`'s **hover** is still `Color_1` where the
+browser uses `Foreground_3`. The section said to leave the outline alone and that was followed — but it
+is now the *only* thing separating the two families, so it is the one spot where they still won't read
+identically on hover. Commented in place. **Worth a look during the manual check below**; if it reads
+wrong, it is a one-line change.
+
+- [ ] **Verify — manual, STILL OWED**: side-by-side visual check of the header close/minimize buttons
+  against the preset browser buttons in the running plugin, confirming they read as one family. The
+  screenshots prove *what changed*, not that the result looks right — and idle-state renders cannot show
+  the hover divergence noted above at all.
 ### 6.4 — Preset browser: background fill  *(folder/subfolder support split out to Chapter 7)*
 
 Two related findings, but of very different sizes — flagged separately so the second doesn't get

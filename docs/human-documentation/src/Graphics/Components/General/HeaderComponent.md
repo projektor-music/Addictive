@@ -26,6 +26,22 @@ Renders a panel's title bar and hosts its optional close/minimize buttons and pr
 
 **Gained [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) ancestry in the 2026-07-05 consolidation.** Like every `Components/` widget, `HeaderComponent` became a `BaseComponent` descendant when the base hierarchy was introduced. It's a plain (non-interactive-family) descendant, so it sits in `General/`; its own paint-fresh color reads never needed the [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) treatment. The floating-vs-docked decorative-bar split (Design reasoning above) is a later addition tied to the panel `floating` system.
 
+**Its close/minimize buttons were repalettised to match the preset browser on 2026-08-08 (Chapter 6.3).**
+They had been on the accent-blue scheme (`Text_header` background, `Color_1` on select) while the preset
+browser sitting inches away in the same strip used the neutral `Background_2`/`Background_3`/`Selected`
+ramp — so two adjacent controls read as if they came from different skins. `HeaderButton_Background` and
+`HeaderButton_Text` now carry the browser's values exactly.
+
+**The keys stay separate, and that was the explicit instruction — no merging.** Matching values is not
+the same as sharing a key: the header buttons and the browser buttons are **not co-located** in the
+`StateColorType` sense, so a shared key would couple their *future* restyling to each other rather than
+merely aligning them today. Duplicated values here are deliberate, not an extraction candidate.
+
+**`HeaderButton_Outline`'s hover was deliberately left on `Color_1`** where the browser uses
+`Foreground_3`. It is now the single remaining divergence between the two families — kept because the
+outlines were already close and the accent hover is wanted on the window chrome specifically. Stated at
+the config site so it does not later read as a spot the repalettising missed.
+
 ## Open questions / friction with Plugin-vision
 
 - **Migrate close/minimize buttons from `ButtonTextComponent` to `ButtonIconComponent`** once icon assets for them exist, to match the rest of the header's icon-button-driven controls (randomize, manual, etc. per `docs/overviews/2026-07-04_future-architecture-snapshot.md`'s header component list) instead of staying the pre-icon-system leftover.
