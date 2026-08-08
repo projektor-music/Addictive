@@ -110,6 +110,7 @@ Addictive/
 │   │   │   │   ├── ButtonIconComponent  # Clickable icon-glyph button (FontManager::Icon); same colour-state model as ButtonTextComponent
 │   │   │   │   ├── ButtonTextComponent  # Clickable text-label button with hover/click colour states and an onClick callback
 │   │   │   │   ├── MenuDropdownComponent # Click-to-open trigger showing selected text; owns a MenuListComponent and tells it where to appear, closes on outside click or selection. Holds no open/closed flag — that state lives on the list
+│   │   │   │   ├── MenuFolderComponent  # A row that opens a submenu instead of selecting: a menu item plus a trailing caret. Styled from MenuItemConfig, the SAME config its sibling rows use, since folder and item rows are permanently co-located and must agree on background/divider/font/height
 │   │   │   │   ├── MenuItemComponent    # One row in an opened menu list; hover/clicked colour states, label + index are ctor args
 │   │   │   │   ├── MenuListComponent    # The floating row list a menu opens: owns the rows, floats over the top-level component to escape clipping, and reports outside clicks via onDismiss. Extracted out of MenuDropdownComponent 2026-08-08 so a menu button or right-click point can open one too
 │   │   │   │   ├── MenuNode             # Plain value type describing menu CONTENT: label, stable id, children. Children non-empty = folder. Not a component -- the one non-component header in Components/, co-located with the menu family that owns it

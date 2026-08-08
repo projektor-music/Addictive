@@ -6280,9 +6280,30 @@ Sized so each checkbox is one commit.
     *first client* rather than of itself. Harmless while a dropdown is the only opener, but a menu button
     opening one would be handing it a dropdown's config to style a list it does not own. It likely wants
     its own config, or a shared list-style key, when Randomization or the effects menu lands.
-- [ ] **Add `MenuFolderComponent`** — the folder row, with its caret affordance. Per `conventions.md`
+- [x] **Add `MenuFolderComponent`** — the folder row, with its caret affordance. Per `conventions.md`
   rule 8 it is **permanently co-located** with `MenuItemComponent` in the same list, so it shares the
   `PresetBrowserMenu_*` `StateColorType` keys rather than growing a parallel set.
+  **✅ Done 2026-08-08.** 28/28 screenshots, unit suite green, `check_comments.py` 0/104.
+  - **It shares the whole `MenuItemConfig`, not just the colour keys.** The step asked for the
+    `StateColorType` keys; sharing the config satisfies that *and* closes the same gap for font, text
+    height, row height and padding — all of which two adjacent row types must agree on or the list looks
+    broken. Sharing makes the agreement structural instead of something two key sets are kept matching
+    by hand.
+  - **⚠ The shared drawing is duplicated from `MenuItemComponent`, and that is a real cost.** The two are
+    siblings under `BaseInteractiveComponent` because the folder-mirrors-inheritance convention places
+    components in a subfolder named after their **base class**, with no place for a two-level hierarchy
+    inside `Interactive/`. So a row-styling change must be made twice and nothing detects the drift. The
+    screenshot baseline is the mitigation. **Extract a shared base when a third row type appears** — at
+    two, the duplication is cheaper than the structure.
+  - **It has a baseline but no runtime consumer**, since nothing builds a folder row until the list
+    learns to nest. That baseline is the only thing exercising it, and is deliberately the guard against
+    the duplicated paint drifting.
+  - **⚠ FINDING — `ScreenshotTestRunner::approve()` matches on `keyName` alone.** The entry was first
+    registered as `PresetBrowserMenuItem`, matching the config key it styles from — the same keyName
+    `MenuItemComponent` already used. `--approve PresetBrowserMenuItem` then approved the **wrong**
+    entry, silently, and the new baseline stayed NEW. Renamed to `PresetBrowserMenuFolder`.
+    **The baseline files never collided** (they are stored per component type), so only approval was
+    ambiguous — which is the dangerous half, since it fails quietly. Filed in Known issues.
 - [ ] **Teach `MenuListComponent` to nest**: a folder row opens a child list beside itself, positioned to
   flip at the window edge. `close()` becomes a cascade over the open chain.
 - [ ] **Move `onSelect` to the id contract**, updating the one assignment site and both construction sites.
@@ -6346,6 +6367,16 @@ Sized so each checkbox is one commit.
     capture a `juce::Component::SafePointer<HarmonicEditor>` and null-check it inside the lambda.
   - Deliberately not fixed in 6.6's commit — that section's checkbox asked only that the risk be
     *checked*, and fixing a second component would have widened a scoped step.
+
+- **⚠ `ScreenshotTestRunner::approve()` matches on `keyName` alone, so two entries sharing a name are
+  indistinguishable to it** (found 2026-08-08 adding `MenuFolderComponent`'s entry). Approving one
+  silently approves whichever it finds first and leaves the other NEW. Baseline *files* are safe — they
+  live under per-component-type folders — so the collision is invisible until an approval does nothing.
+  - Worked around by making the keyName unique. **The real fix is to match on component type + keyName**,
+    or to reject an ambiguous name outright rather than picking one.
+  - Note the natural naming instinct causes this: an entry's keyName usually mirrors the `ConfigKeys`
+    enumerator it is built from, and **two component types sharing one config key is normal** — exactly
+    what the co-location rule encourages.
 
 - **⚠ `scripts/new_file.py` stamps `Author:  projektor-music` where every existing file says
   `Author:  Projektor`** (found 2026-08-08 creating `MenuNode.h`). The script derives the name from the

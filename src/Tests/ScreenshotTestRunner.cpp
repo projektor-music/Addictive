@@ -25,6 +25,7 @@
 #include "Graphics/Components/General/HeaderComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
+#include "Graphics/Components/Interactive/MenuFolderComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
@@ -169,6 +170,13 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "HarmonicEditor", "HarmonicEditor", 400, 200,
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, registry); } });
+
+    // Its sibling row type, sharing MenuItemConfig -- so this baseline is what would catch the two
+    // drifting apart in background, divider, font or height, which sharing the config is meant to
+    // prevent. It also covers the caret, the only thing a folder row draws that an item row does not.
+    entries.push_back({ "MenuFolderComponent", "PresetBrowserMenuFolder", 180, factory.getMenuItemConfig(ConfigKeys::PresetBrowserMenuItem).getRowHeight(),
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<MenuFolderComponent>(ConfigKeys::PresetBrowserMenuItem, "Bass", 0); } });
 
     entries.push_back({ "PanelComponent", "HarmonicBorderPanel", 400, 300,
         []() -> std::unique_ptr<juce::Component>

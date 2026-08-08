@@ -1,0 +1,62 @@
+/*
+  ==============================================================================
+
+    MenuFolderComponent.h
+    Created: 8 Aug 2026 5:48:02pm
+    Author:  projektor-music
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "Core/Managers/FontManager.h"
+#include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Configs/Components/MenuItemConfig.h"
+#include "Graphics/Components/BaseInteractiveComponent.h"
+
+//==============================================================================
+/**
+    A row that opens a submenu rather than being selectable: a menu item plus a trailing caret.
+
+    Styled from `MenuItemConfig`, the same config its sibling rows use, because a folder row and an
+    item row are permanently co-located in one list -- they must agree on background, divider, font
+    and row height or the list looks broken. Sharing the config makes that agreement structural
+    rather than something two key sets have to be kept matching by hand.
+
+    Like `MenuItemComponent`, a row is ignorant of the list it belongs to: it reports clicks through
+    the inherited onClick and exposes getIndex(), and the list decides what opening means.
+*/
+class MenuFolderComponent  : public BaseInteractiveComponent
+{
+public:
+    /**
+        Resolves `key`'s style config and takes this row's own `label` and `index`.
+
+        `index` is the row's position in the node list its list was given, and is what the list maps
+        back to a folder -- so it must match that list's ordering. One config styles every row built
+        from the same key, folders and items alike.
+
+        Holds the config by reference for this object's lifetime. Throws if `key` was never
+        registered.
+    */
+    MenuFolderComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index);
+
+    /** This row's position in its list's node list, as passed to the constructor. */
+    [[nodiscard]] int getIndex() const { return index; }
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+    /** Forwards the config's padding key, which is what insets the label and the caret. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
+
+private:
+    const MenuItemConfig& config;
+    juce::String label;
+    int index;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MenuFolderComponent)
+};
