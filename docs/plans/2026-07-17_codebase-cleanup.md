@@ -6261,10 +6261,25 @@ Sized so each checkbox is one commit.
     user name), while all 99 existing files say `Author:  Projektor`. Kept the tool's output rather than
     hand-diverging from the project's own generator, so `MenuNode.h` is currently the odd one out. **Fix
     the script, not the file** — otherwise every future generated file repeats it. Filed in Known issues.
-- [ ] **Extract `ListHolder` into `MenuListComponent`**, a first-class component, with
+- [x] **Extract `ListHolder` into `MenuListComponent`**, a first-class component, with
   `MenuDropdownComponent` as its first client. **Pure refactor: no nesting, no new behaviour** — the
   screenshot baselines must not move. `OutsideClickWatcher` moves with it, since dismissal is a property of
   the floating list rather than of the trigger.
+  **✅ Done 2026-08-08. Baselines did not move**, which was the success criterion. Unit suite green,
+  `check_comments.py` 0/102.
+  - **The floating itself moved too, not just the rows.** `MenuListComponent` now owns reparenting,
+    positioning and dismissal; the trigger only says *where* the list goes, in its own coordinates, and the
+    list converts. Neither class has to understand the other's coordinate space. `updateListBounds()` split
+    into `listAreaInLocalSpace()` (the trigger's job) plus a call into the list.
+  - **`MenuDropdownComponent` lost its `opened` flag.** The list already knows whether it is showing, so a
+    mirrored bool was a second source of truth that could drift; `isOpened()` delegates.
+  - **The list reports dismissal rather than closing itself** (`onDismiss`). Closing is only half of what
+    has to happen — the trigger repaints too — so a list that closed itself would force every owner to
+    react to a change that had already happened.
+  - **⚠ Flagged for client 2:** `MenuListComponent` still takes a `MenuDropdownConfig` — the config of its
+    *first client* rather than of itself. Harmless while a dropdown is the only opener, but a menu button
+    opening one would be handing it a dropdown's config to style a list it does not own. It likely wants
+    its own config, or a shared list-style key, when Randomization or the effects menu lands.
 - [ ] **Add `MenuFolderComponent`** — the folder row, with its caret affordance. Per `conventions.md`
   rule 8 it is **permanently co-located** with `MenuItemComponent` in the same list, so it shares the
   `PresetBrowserMenu_*` `StateColorType` keys rather than growing a parallel set.
@@ -6283,14 +6298,23 @@ Sized so each checkbox is one commit.
 
 ### Verification
 
-- [ ] **Open-state screenshot entries.** `MenuDropdownComponent::open()` is **public**, and
-  `ScreenshotTestRunner::renderEntry()` snapshots a **parentless** component — so `getTopLevelComponent()`
-  is the component itself, and a build lambda can open the menu and have the list captured, provided the
-  entry is sized to contain it. **This contradicts the standing "hover/select screenshot coverage is
-  blocked" note in `Tests/_module.md`**, which is about *input-driven* states; an open menu needs no input
-  simulation. Add entries for an open flat list, an open list containing a folder row, and an open flyout.
-  **If this turns out not to work, say so here rather than quietly dropping to manual** — the whole
-  verification plan for this chapter rests on it.
+- [ ] **Open-state screenshot entries. ⚠ CORRECTED 2026-08-08 — the reasoning that justified this was
+  wrong, and the section's own instruction was to say so rather than quietly drop to manual.**
+  The claim was that because `renderEntry()` snapshots a **parentless** component, a build lambda could
+  call the public `open()` and have the list captured. **It is the opposite:** a parentless component *is*
+  its own top-level, and the list **refuses to float onto its own anchor** — that would put it back inside
+  the very clipping it exists to escape. `MenuListComponent::showFor()` returns false and nothing opens.
+  So `open()` is public *and* a no-op in exactly the harness that was supposed to exercise it.
+  - **The fix is a parent, and one already exists in the runner.** `FixedSizeHarness` wraps a component so
+    it is no longer top-level; wrapping the dropdown the same way makes `getTopLevelComponent()` the
+    harness, and the list floats into it and is captured within the harness bounds.
+  - **⚠ Second obstacle, not yet solved:** `renderEntry()` calls `build()` **then** `setSize()`, so a
+    lambda that opens the menu does so while the trigger is still unsized, and the list's position is
+    computed from empty bounds. Opening has to happen *after* sizing — either from the harness's
+    `resized()`, or by teaching `renderEntry()` a post-size hook. **Decide which when implementing, and
+    record it**; the second is a testing-infrastructure change the runner already defers elsewhere.
+  - Entries still wanted once that is solved: an open flat list, an open list containing a folder row, and
+    an open flyout.
 - [ ] **Geometry unit tests** asserting node-to-row mapping, flyout placement, and edge-flip behaviour. A
   pixel diff says something moved; these say what. Follows the standing preference for a throwaway
   `juce::UnitTest` logging real bounds over inferring layout from pixels.

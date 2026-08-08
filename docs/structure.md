@@ -109,8 +109,9 @@ Addictive/
 │   │   │   ├── Interactive/             # : BaseInteractiveComponent
 │   │   │   │   ├── ButtonIconComponent  # Clickable icon-glyph button (FontManager::Icon); same colour-state model as ButtonTextComponent
 │   │   │   │   ├── ButtonTextComponent  # Clickable text-label button with hover/click colour states and an onClick callback
-│   │   │   │   ├── MenuDropdownComponent # Click-to-open trigger showing selected text; opens a reparented MenuItemComponent list on click, closes on outside click or selection
-│   │   │   │   ├── MenuItemComponent    # One row in an opened MenuDropdownComponent's list; hover/clicked colour states, label + index are ctor args
+│   │   │   │   ├── MenuDropdownComponent # Click-to-open trigger showing selected text; owns a MenuListComponent and tells it where to appear, closes on outside click or selection. Holds no open/closed flag — that state lives on the list
+│   │   │   │   ├── MenuItemComponent    # One row in an opened menu list; hover/clicked colour states, label + index are ctor args
+│   │   │   │   ├── MenuListComponent    # The floating row list a menu opens: owns the rows, floats over the top-level component to escape clipping, and reports outside clicks via onDismiss. Extracted out of MenuDropdownComponent 2026-08-08 so a menu button or right-click point can open one too
 │   │   │   │   ├── MenuNode             # Plain value type describing menu CONTENT: label, stable id, children. Children non-empty = folder. Not a component -- the one non-component header in Components/, co-located with the menu family that owns it
 │   │   │   │   └── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
 │   │   │   ├── InteractiveSlider/       # : BaseInteractiveSliderComponent

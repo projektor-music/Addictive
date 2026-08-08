@@ -15,122 +15,31 @@
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
-// ListHolder
-
-MenuDropdownComponent::ListHolder::ListHolder(const MenuDropdownConfig& dropdownConfig)
-    : dropdownConfig(dropdownConfig),
-      itemConfig(ConfigFactory::getInstance().getMenuItemConfig(dropdownConfig.getItemKey()))
-{
-}
-
-void MenuDropdownComponent::ListHolder::rebuildRows(const std::vector<juce::String>& newItems,
-                                                     const std::function<void(int)>& rowClicked)
-{
-    // Safe to drop the rows without removing them as children first: each one detaches itself from
-    // this component in its own destructor, which juce::Component's base does.
-    rows.clear();
-    for (int i = 0; i < (int) newItems.size(); ++i)
-    {
-        auto row = std::make_unique<MenuItemComponent>(dropdownConfig.getItemKey(), newItems[(size_t) i], i);
-        row->onClick = [rowClicked, i]() { rowClicked(i); };
-        addAndMakeVisible(row.get());
-        rows.push_back(std::move(row));
-    }
-    resized();
-}
-
-int MenuDropdownComponent::ListHolder::getPreferredHeight() const
-{
-    return itemConfig.getRowHeight() * (int) rows.size();
-}
-
-void MenuDropdownComponent::ListHolder::paint(juce::Graphics& g)
-{
-    g.fillAll(ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(dropdownConfig.getListBackgroundKey()).getBase()));
-    g.setColour(ColorManager::getInstance().get(
-        ConfigFactory::getInstance().getStateColorConfig(dropdownConfig.getListOutlineKey()).getBase()));
-    g.drawRect(getLocalBounds(), (int) dropdownConfig.getOutlineWidth());
-}
-
-void MenuDropdownComponent::ListHolder::resized()
-{
-    int y = 0;
-    for (auto& row : rows)
-    {
-        row->setBounds(0, y, getWidth(), itemConfig.getRowHeight());
-        y += itemConfig.getRowHeight();
-    }
-}
-
-//==============================================================================
-// OutsideClickWatcher
-
-MenuDropdownComponent::OutsideClickWatcher::OutsideClickWatcher(MenuDropdownComponent& owner)
-    : owner(owner)
-{
-}
-
-MenuDropdownComponent::OutsideClickWatcher::~OutsideClickWatcher()
-{
-    stop();
-}
-
-void MenuDropdownComponent::OutsideClickWatcher::start()
-{
-    if (listening) return;
-    juce::Desktop::getInstance().addGlobalMouseListener(this);
-    listening = true;
-}
-
-void MenuDropdownComponent::OutsideClickWatcher::stop()
-{
-    if (!listening) return;
-    juce::Desktop::getInstance().removeGlobalMouseListener(this);
-    listening = false;
-}
-
-void MenuDropdownComponent::OutsideClickWatcher::mouseDown(const juce::MouseEvent& event)
-{
-    // Compared in screen coordinates, because this fires for clicks anywhere on the desktop and
-    // there is no shared parent to convert through. Two exclusions, both of which have their own
-    // handler that would otherwise be fought with:
-    auto screenPos = event.getScreenPosition();
-
-    // The trigger's own mouseUp toggles.
-    if (owner.getScreenBounds().contains(screenPos))
-        return;
-
-    // A row's own click selects, which closes the list anyway.
-    if (owner.list != nullptr && owner.list->getScreenBounds().contains(screenPos))
-        return;
-
-    owner.close();
-}
-
-//==============================================================================
 // MenuDropdownComponent
 
 MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, std::vector<juce::String> items,
                                              int initialSelectedIndex)
     : config(ConfigFactory::getInstance().getMenuDropdownConfig(key)),
-      items(std::move(items)), selectedIndex(initialSelectedIndex),
-      outsideClickWatcher(*this)
+      items(std::move(items)), selectedIndex(initialSelectedIndex)
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
 
     onClick = [this] { toggle(); };
 
-    list = std::make_unique<ListHolder>(config);
+    list = std::make_unique<MenuListComponent>(config);
     list->rebuildRows(this->items, [this](int index) { selectItem(index); });
+
+    // The list reports an outside click rather than closing itself, because closing is only half of
+    // what has to happen here -- the trigger repaints too.
+    list->onDismiss = [this] { close(); };
 }
 
 MenuDropdownComponent::~MenuDropdownComponent()
 {
-    // Must run before member destruction: it detaches `list` from the top-level component, which
-    // would otherwise be left holding a pointer to a destroyed child, and stops the global mouse
-    // listener while this object is still a valid target for it.
+    // Must run before member destruction, so `onDismiss` cannot fire into a half-destroyed
+    // dropdown. The list's own destructor detaches it from the top-level component and stops the
+    // global mouse listener; this only has to make sure it happens while `this` is still valid.
     close();
 }
 
@@ -140,7 +49,7 @@ void MenuDropdownComponent::setItems(std::vector<juce::String> newItems)
     if (selectedIndex >= (int) items.size())
         selectedIndex = items.empty() ? -1 : 0;
     list->rebuildRows(items, [this](int index) { selectItem(index); });
-    if (opened)
+    if (isOpened())
         updateListBounds();
     repaint();
 }
@@ -152,36 +61,31 @@ juce::String MenuDropdownComponent::getSelectedText() const
     return items[(size_t) selectedIndex];
 }
 
+bool MenuDropdownComponent::isOpened() const
+{
+    return list->isShowing();
+}
+
 void MenuDropdownComponent::open()
 {
-    if (opened) return;
-    // getTopLevelComponent() returns `this` when the component has no parent, which is the normal
-    // state during construction. There is nothing to reparent the list onto in that case, and
-    // attaching it to ourselves would put it right back inside the clipping we are escaping.
-    auto* top = getTopLevelComponent();
-    if (top == this) return;
+    if (isOpened()) return;
 
-    updateListBounds();
-    top->addAndMakeVisible(list.get());
-    list->toFront(false);
-    outsideClickWatcher.start();
-    opened = true;
-    repaint();
+    // showFor() refuses when this trigger has no parent -- see MenuListComponent. Only repaint if it
+    // actually opened, so a refused open cannot leave the trigger drawn as though it had.
+    if (list->showFor(*this, listAreaInLocalSpace()))
+        repaint();
 }
 
 void MenuDropdownComponent::close()
 {
-    if (!opened) return;
-    outsideClickWatcher.stop();
-    if (auto* parent = list->getParentComponent())
-        parent->removeChildComponent(list.get());
-    opened = false;
+    if (!isOpened()) return;
+    list->hide();
     repaint();
 }
 
 void MenuDropdownComponent::toggle()
 {
-    if (opened) close(); else open();
+    if (isOpened()) close(); else open();
 }
 
 void MenuDropdownComponent::selectItem(int index)
@@ -193,18 +97,19 @@ void MenuDropdownComponent::selectItem(int index)
     repaint();
 }
 
-void MenuDropdownComponent::updateListBounds()
+juce::Rectangle<int> MenuDropdownComponent::listAreaInLocalSpace() const
 {
-    auto* top = getTopLevelComponent();
-    if (top == this) return;
-
     // Hung off the border box, not getLocalBounds(): the list must line up with the visible trigger
     // rather than with the margin band around it, or it would sit wider and lower than what the user
-    // actually clicked.
+    // actually clicked. Returned in this component's own coordinates -- converting to the top level
+    // is the list's job, since it is the thing that floats.
     const auto border = getBorderBounds();
-    juce::Rectangle<int> localListArea(border.getX(), border.getBottom(),
-                                       border.getWidth(), list->getPreferredHeight());
-    list->setBounds(top->getLocalArea(this, localListArea));
+    return { border.getX(), border.getBottom(), border.getWidth(), list->getPreferredHeight() };
+}
+
+void MenuDropdownComponent::updateListBounds()
+{
+    list->updateBoundsFor(*this, listAreaInLocalSpace());
 }
 
 void MenuDropdownComponent::paint(juce::Graphics& g)
@@ -228,12 +133,12 @@ void MenuDropdownComponent::paint(juce::Graphics& g)
 
 void MenuDropdownComponent::resized()
 {
-    if (opened)
+    if (isOpened())
         updateListBounds();
 }
 
 void MenuDropdownComponent::moved()
 {
-    if (opened)
+    if (isOpened())
         updateListBounds();
 }

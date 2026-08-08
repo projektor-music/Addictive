@@ -19,6 +19,7 @@
 
 #include "Graphics/Components/BaseInteractiveComponent.h"
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 
 //==============================================================================
 /**
@@ -78,14 +79,15 @@ public:
     /** The selected item's text, or an empty string when the index is out of range or unset. */
     [[nodiscard]] juce::String getSelectedText() const;
 
-    /** Whether the list is currently open. */
-    [[nodiscard]] bool isOpened() const { return opened; }
+    /** Whether the list is currently open. Delegated, so there is no flag to keep in sync. */
+    [[nodiscard]] bool isOpened() const;
 
     /**
-        Opens the list beneath the trigger, reparenting it onto the top-level component.
+        Opens the list beneath the trigger.
 
-        No-op if already open, or if this component is still its own top-level -- there would be
-        nothing to reparent onto. Starts the global click watcher.
+        No-op if already open, or if this component is still its own top-level -- the list refuses
+        to float in that case, since there would be nothing to reparent onto. The floating and the
+        outside-click watching both belong to the list, not to this trigger.
     */
     void open();
 
@@ -110,91 +112,11 @@ public:
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
 
 private:
-    /**
-        The container the rows live in -- a plain component, so it can be reparented onto the
-        top-level component while open and escape the owning panel's clipping.
-
-        Owned by the dropdown for its whole lifetime; only its parentage changes. It knows nothing
-        about the dropdown: rows report clicks through a callback rather than back up an owner
-        pointer.
-    */
-    class ListHolder  : public juce::Component
-    {
-    public:
-        /**
-            Resolves the row style once from the dropdown's own config, so every row shares it.
-
-            Holds both configs by reference, so `dropdownConfig` must outlive this object.
-        */
-        explicit ListHolder(const MenuDropdownConfig& dropdownConfig);
-
-        /**
-            Destroys every existing row, builds one per entry of `items`, then lays them out.
-
-            `rowClicked` is invoked with a row's index when that row is clicked. It is copied into
-            each row's own callback, so it must stay valid for as long as the rows do. Calling this
-            invalidates any pointer to a previous row.
-        */
-        void rebuildRows(const std::vector<juce::String>& items, const std::function<void(int)>& rowClicked);
-
-        /**
-            The height needed to show every row at its configured height.
-
-            Reflects the rows built by the last rebuildRows() call rather than the current bounds --
-            the dropdown uses it to decide what bounds to give this holder.
-        */
-        [[nodiscard]] int getPreferredHeight() const;
-
-        void paint (juce::Graphics&) override;
-        void resized() override;
-
-    private:
-        const MenuDropdownConfig& dropdownConfig;
-        const MenuItemConfig& itemConfig;
-        std::vector<std::unique_ptr<MenuItemComponent>> rows;
-
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ListHolder)
-    };
-
-    /**
-        Closes the dropdown when a click lands outside both the trigger and the open list.
-
-        A separate object rather than the dropdown itself, and that is not a style choice:
-        juce::Component already IS-A MouseListener, so registering the dropdown globally would make
-        its own mouseDown fire for every click anywhere on screen, colliding with the trigger's own
-        local click handling.
-    */
-    class OutsideClickWatcher  : private juce::MouseListener
-    {
-    public:
-        /** Stores `owner` by reference. The watcher is a member of it, so it cannot outlive it. */
-        explicit OutsideClickWatcher(MenuDropdownComponent& owner);
-
-        /** Stops listening if still active, so no global listener can outlive this object. */
-        ~OutsideClickWatcher() override;
-
-        /** Begins listening to every click on the desktop. Idempotent. */
-        void start();
-
-        /** Stops listening. Idempotent, so it is safe to call without knowing the current state. */
-        void stop();
-
-    private:
-        void mouseDown(const juce::MouseEvent& event) override;
-
-        MenuDropdownComponent& owner;
-        bool listening = false;
-
-        JUCE_DECLARE_NON_COPYABLE (OutsideClickWatcher)
-    };
-
     const MenuDropdownConfig& config;
     std::vector<juce::String> items;
     int selectedIndex;
-    bool opened = false;
 
-    std::unique_ptr<ListHolder> list;
-    OutsideClickWatcher outsideClickWatcher;
+    std::unique_ptr<MenuListComponent> list;
 
     /** Opens if closed, closes if open. Wired to the base class's onClick. */
     void toggle();
@@ -207,13 +129,15 @@ private:
     */
     void selectItem(int index);
 
-    /**
-        Positions the list directly below the trigger, converting this component's coordinates into
-        the top-level component's.
+    /** The list's rectangle in this trigger's own coordinates, hung off the border box. */
+    [[nodiscard]] juce::Rectangle<int> listAreaInLocalSpace() const;
 
-        Must run before the list is first shown, and again on any move or resize -- the list is not
-        a child of this component, so nothing repositions it automatically. No-op while this
-        component is still its own top-level.
+    /**
+        Re-positions the open list against the trigger's current bounds.
+
+        Must run on any move or resize -- the list is not a child of this component, so nothing
+        repositions it automatically. No-op while the list is closed; the conversion into top-level
+        coordinates is the list's own job.
     */
     void updateListBounds();
 
