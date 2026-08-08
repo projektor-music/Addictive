@@ -38,7 +38,8 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > ## ▶ under §5 for the three rulings and why. **Do not add to it without asking.**
 >
 > The order, smallest-first, with 5.1 deliberately last: ~~dead `OvertoneComponent` listener~~ ✅ → ~~its
-> public `registry`~~ ✅ → **▶ NEXT: orphaned `settingsPanel`** (+ its `plugin-vision.md` deferral note) → Cordic deletion
+> public `registry`~~ ✅ → ~~orphaned `settingsPanel`~~ ✅ (its deferral is now `plugin-vision.md` §22.9) →
+> **▶ NEXT: Cordic deletion**
 > (**decided: now, not at the demo cut**) → `TextLabelDraggableComponent`'s unmatched
 > `endChangeGesture()` → the 22 empty destructors → the two stale `ButtonComponent` doc refs → 5.1's
 > folder move. The `headerHeight` item **needs no work** — Chapter 4.3 already resolved it.
@@ -5200,7 +5201,7 @@ mirrored doc.
 
 **Further confirmed scope added 2026-07-25** (found while writing the root plugin-file docs):
 
-- [ ] **Delete `PluginEditor`'s orphaned `settingsPanel`** — the member declaration (`PluginEditor.h:52`) and
+- [x] **Delete `PluginEditor`'s orphaned `settingsPanel`** — the member declaration (`PluginEditor.h:52`) and
   its construction (`PluginEditor.cpp:43`). It is never added to a parent and never laid out.
   **ANSWERED 2026-07-25 — it is neither abandoned work nor groundwork; the *feature* is deferred pending an
   inventory that doesn't exist yet.** The developer: a settings panel is "only to be implemented if we find
@@ -5212,10 +5213,27 @@ mirrored doc.
   line if the inventory says yes, and a constructed-but-orphaned `unique_ptr` reads as an oversight to every
   future reader. Deleting is Claude's call from that reasoning, not an explicit instruction; the reasoning
   itself is preserved in `plugin-vision.md` (below) so it survives the deletion.
-- [ ] **Record the settings-panel deferral in `docs/plugin-vision.md`** (§22 backlog is the likely home), with
+- [x] **Record the settings-panel deferral in `docs/plugin-vision.md`** (§22 backlog is the likely home), with
   the criterion stated: **it is gated on a settings/menu-action/constants/resources inventory**, and that
   inventory decides both the structure *and* whether a panel is warranted at all. Without this, deleting the
   member above loses the only trace that the idea was considered.
+  **✅ Landed as §22.9**, following the §22 numbering rather than an inline note, because it is a backlog
+  item with an open decision behind it — not a footnote to another section. It states the criterion as *not
+  a date*: the open question is what the inventory contains and whether a panel serves it better than menu
+  items or a preferences file, with a tab being one candidate answer rather than the assumed one. §14 and
+  §22.1 are named as likely inputs to that same list.
+
+**✅ Both done 2026-08-08, one commit.** The write-up went in **first**, so the deletion could never land
+without its reasoning already recorded. Also removed: the stale `.cpp` comment claiming "the four tab panels
+**and the settings panel** all share the headerless TabPanel config" — a comment naming a deleted member is
+exactly what no compiler or test would have caught. `PluginEditor.md`'s Open-questions entry is struck
+through with the resolution rather than deleted, matching how that file already handled its 2026-07-26
+resolved entry, and its Reference list drops from five tab panels to four.
+
+Verified at **26/26 screenshots 0.00%**, `check_comments.py` 0/101, unit suite at the known-red 14 Cordic
+failures and nothing new. `grep -rn settingsPanel src/` returns nothing. One reference is left standing
+deliberately: `docs/overviews/2026-07-04_state-color-config-refactor-research-appendix.md` names it in a
+list, but overviews are dated snapshots of what was true when written — and developer-managed.
 - [x] **`headerHeight = 28` (`PluginEditor.h:40`) is decorative** — `resized()` uses the literal `28` twice
   instead. Either use the member or delete it. Note the literal is also a Chapter 4.3 extraction candidate,
   so sequence this after that decision rather than fixing it twice.
