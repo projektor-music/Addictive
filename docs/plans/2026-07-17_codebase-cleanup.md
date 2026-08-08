@@ -31,16 +31,17 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > # ✅✅ CHAPTER 4 IS COMPLETE. 4.1, 4.2, 4.3 and 4.4 are all closed.
 > # ✅ CHAPTER 5 IS NOW SCOPED. Work it top to bottom; **5.1 runs last**.
 >
-> # ✅ Everything is GREEN — 26/26 screenshots 0.00%, `check_comments.py` 0/101, unit suite at its
-> # known-red 14 Cordic failures and nothing else.
+> # ✅ Everything is GREEN — 26/26 screenshots 0.00%, `check_comments.py` 0/98, and **the unit suite is
+> # now fully green (50/50)**: Cordic's deletion took the last red with it. ⚠ A red unit run therefore
+> # means a real regression now — the "14 known Cordic failures" caveat is dead, do not repeat it.
 >
 > ## ▶ YOUR JOB: Chapter 5, one checkbox at a time. Its scope is settled — see "Scoping outcome"
 > ## ▶ under §5 for the three rulings and why. **Do not add to it without asking.**
 >
 > The order, smallest-first, with 5.1 deliberately last: ~~dead `OvertoneComponent` listener~~ ✅ → ~~its
 > public `registry`~~ ✅ → ~~orphaned `settingsPanel`~~ ✅ (its deferral is now `plugin-vision.md` §22.9) →
-> **▶ NEXT: Cordic deletion**
-> (**decided: now, not at the demo cut**) → `TextLabelDraggableComponent`'s unmatched
+> ~~Cordic deletion~~ ✅
+> (decided: now, not at the demo cut) → **▶ NEXT: `TextLabelDraggableComponent`'s unmatched**
 > `endChangeGesture()` → the 22 empty destructors → the two stale `ButtonComponent` doc refs → 5.1's
 > folder move. The `headerHeight` item **needs no work** — Chapter 4.3 already resolved it.
 > Chapter 6 is a placeholder the developer will dictate.
@@ -5283,29 +5284,52 @@ to be captured before the code is deleted, since deletion removes the last in-re
 and `docs/human-documentation/src/Core/Util/Cordic.md` now holds the full arc, the ADC21 source, the
 `400% → 300%` figure, and the quadrant-sign bug. **Nothing blocks the deletion.**
 
-- [ ] **Decide the timing first — this is the developer's call, and the checkbox below is written for
+- [x] **Decide the timing first — this is the developer's call, and the checkbox below is written for
   "now."** The grill recorded the intent as removing it *"for the demo release / open-source cut."* Doing it
   now is defensible for a different reason that only appeared later: `CordicTests` is a **red test** (see
   Known issues), so `Cordic` is not inert dead code, it is dead code that breaks the unit suite. Deleting it
   now is also the cheapest of the three fixes for that. If the answer is "wait for the demo cut," leave this
   section unchecked and say so here.
-- [ ] **Delete `src/Core/Util/Cordic.h` / `Cordic.cpp` and `src/Tests/UnitTests/CordicTests.cpp`.** The test
+- [x] **Delete `src/Core/Util/Cordic.h` / `Cordic.cpp` and `src/Tests/UnitTests/CordicTests.cpp`.** The test
   is the file's only consumer anywhere in `src/` (verified by grep 2026-07-26), so the three files leave
   together and nothing else needs an include change. No CMake edit is required — source discovery is
   `file(GLOB_RECURSE ...)`.
-- [ ] **Delete the mirrored doc? No — keep `Cordic.md`, and update it.** It exists *specifically* to outlive
+- [x] **Delete the mirrored doc? No — keep `Cordic.md`, and update it.** It exists *specifically* to outlive
   the code (its own opening line: "Read this file as history, not as architecture"). Rewrite its `## Source
   files` chapter to record that the source is gone and name the commit that removed it, and change the Role
   line from "dead code … scheduled for removal" to removed-at-`<hash>`. **Deleting the doc would destroy the
   only remaining record of the abandoned intermediate implementation** — the exact outcome the precondition
   above was written to prevent.
-- [ ] **Update the docs that point at it**: `docs/human-documentation/src/Core/_module.md`'s Reference and
+- [x] **Update the docs that point at it**: `docs/human-documentation/src/Core/_module.md`'s Reference and
   Source-files lists, `src/Tests/_module.md`'s unit-test catalogue (drops from 10 files to 9, and its
   provenance table's "Initial coverage" row from 6 to 5), and `docs/structure.md`. Re-run the three-assertion
   link check afterwards — removing files is the case most likely to leave dangling `src/` targets.
-- [ ] **Verify**: `Addictive_Tests.exe unittest` now passes (it should go green the moment the red suite
+- [x] **Verify**: `Addictive_Tests.exe unittest` now passes (it should go green the moment the red suite
   leaves), plus a successful build. Note this is the one verification step with **no wrapper script** — see
   the `run_unit_tests.py` gap in Known issues.
+
+**✅ Cordic is gone, 2026-08-08 — two commits.** The **unit suite is now fully green for the first time**:
+`50/50`, down from 64 tests with 14 failing. 26/26 screenshots 0.00%, `check_comments.py` 0/98.
+
+**Split across two commits deliberately**, because this section asks the doc to *name the commit that
+removed the code* and a commit cannot cite its own hash: `2276614` deletes the three source files, then the
+doc pass records `2276614` in `Cordic.md`, `Core/_module.md` and `Tests/_module.md`. The alternative — a
+date instead of a hash — loses the ability to read the implementation back out of history, which is most of
+what keeping the doc is for. `Cordic.md` now tells a reader to use `2276614^`.
+
+**A prediction in the old doc was confirmed by finally running the thing.** `Cordic.md` and
+`Tests/_module.md` both claimed the suite "should be failing today," derived by reading the reduction logic
+against the test's angle sweep rather than by executing it, and both named `2π·9/32 ≈ 1.767 rad` with
+`+0.195` vs `−0.195`. The run failed 14 of 64 and test 20 reported that exact angle and those exact values.
+Recorded in `Cordic.md` as a case where static reasoning about numerical code held up.
+
+**`Cordic.md` is now the mirror's one deliberate exception** — a doc with no live source behind it. Its
+"Source files" chapter says so explicitly, so a future link check finding no `src/` target there reads as
+expected rather than as rot. Its Reference list is relabelled *Historical* and the `angleTable` entry no
+longer defers to an in-code comment that no longer exists.
+
+**`docs/lessons.md` gained an entry**, because the *meaning of a red unit run changed*: a session no longer
+needs to know "14 Cordic failures are expected" to read one, so any failure is now a real regression.
 
 ### 5.1 — Section-folder convention (SEP8, confirmed 2026-07-18)
 
@@ -5690,6 +5714,19 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **A broken link in `PanelComponent.md`, found by the link check Chapter 5's Cordic step called for
+  (2026-08-08).** Line 27 links `PanelComponentTests` to
+  `docs/human-documentation/src/Tests/UnitTests/PanelComponentTests.md`, **which does not exist and never
+  will** — `Tests/_module.md`'s scope note says the `UnitTests/` files deliberately get no per-file docs.
+  Introduced at `8c6ea86`, unrelated to Cordic; left unfixed to keep that commit scoped. Point it at
+  `docs/human-documentation/src/Tests/_module.md`, or at `src/Tests/UnitTests/PanelComponentTests.cpp`
+  directly.
+  - **⚠ The link check needs a filter, or it will keep crying wolf.** A bare "every `](target)` resolves"
+    sweep reports **five** hits, and four are false positives in `_process.md` — three are literal examples
+    of *wrong* link forms (`../../conventions.md`, `/docs/conventions.md`, each marked ❌ in the doc itself)
+    and one is the prose token `](target)`. Only the `PanelComponent.md` hit is real. Anything automating
+    this assertion has to skip `_process.md`'s example block, or the signal is 20%.
 
 - **The slider and viewport families are outside the box model, and outside the *fixed-size* contract too
   (found 2026-08-07).** `BaseInteractiveSliderComponent` must derive `juce::Slider` and
