@@ -33,7 +33,13 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > # ▶ YOUR JOB: Chapter 6's live items — **6.1, 6.3, 6.4, 6.6, 6.7** — one checkbox at a time.
 > # ▶ 6.2 is done. 6.5's direction is decided (fork the wrapper) but **its placement is not — ask.**
 > #
-> # ✅ CHAPTER 7 IS SCOPED (2026-08-08, via grilling) — and it is **NOT a preset chapter**.
+> # ✅✅ CHAPTER 7 IS COMPLETE (2026-08-08) — every step and both verification items are done.
+> # ▶ THE PLAN IS FINISHED apart from **6.5's placement question** (direction chosen: fork the VST3
+> # ▶ wrapper; where that work lives is undecided — ask before starting it) and **five owed manual
+> # ▶ checks**: 6.1 max-zoom, 6.3 palette side-by-side, 6.6 DAW automation, 6.7 scroll-drag, and the
+> # ▶ menu's own scroll lag, which is filed in Known issues rather than fixed.
+> #
+> # (Scoped 2026-08-08 via grilling — and it was **NOT a preset chapter**.
 > # ▶ It is the shared menu-system wave: MenuNode, MenuListComponent (extracted from
 > # ▶ MenuDropdownComponent), MenuFolderComponent, flyout submenus, keep-open. Source is a
 > # ▶ **stub** — no load path, no PresetSerializer change. Work its Steps top to bottom.
@@ -6428,11 +6434,24 @@ Sized so each checkbox is one commit.
     "hover/select screenshot coverage is blocked" note in `Tests/_module.md`: that note is about
     *input-driven* states, and an opened menu turns out not to be one.
 
-- [ ] **Geometry unit tests** asserting node-to-row mapping, flyout placement, and edge-flip behaviour. A
+- [x] **Geometry unit tests** asserting node-to-row mapping, flyout placement, and edge-flip behaviour. A
   pixel diff says something moved; these say what. Follows the standing preference for a throwaway
   `juce::UnitTest` logging real bounds over inferring layout from pixels.
-- [ ] **Screenshot baselines must not move** for the extraction step, and *should* move for the nesting
+  **✅ Done — 19 cases across `MenuListNestingTests` and `MenuListScaleTests`** (of 88 in the suite):
+  submenu placement, the three edge-flip cases, the folder toggle, the close cascade, hover-open and its
+  no-toggle rule, the depth marker handing up and down the chain, keep-open, the column rules, row-major
+  order, and the whole-row height snap.
+  - **They repeatedly caught what pixels could not.** The submenu alignment bug after rows moved into the
+    viewport was a test failure, not a visual one — the render still looked plausible.
+- [x] **Screenshot baselines must not move** for the extraction step, and *should* move for the nesting
   steps. Treat an unexpected diff in the extraction commit as a real regression.
+  **✅ Held exactly.** The extraction commit (`0829cd2`) touched **zero** baseline files, and every later
+  step moved them deliberately with the render inspected before approval.
+  - **And the pixels caught what the tests could not, twice** — the mirror image of the point above. The
+    first flyout render put a submenu *on top of* its parent, and later a 6-column submenu did the same,
+    both because the bounds handed to correct positioning logic were themselves wrong. **No geometry
+    assertion failed in either case.** The two layers are not redundant: tests check the arithmetic,
+    baselines check the inputs.
 
 ### Known unknowns
 
