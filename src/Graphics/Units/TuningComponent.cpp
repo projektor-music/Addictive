@@ -53,6 +53,13 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
 
 void TuningComponent::paint (juce::Graphics& g)
 {
+    // Filled before the outline so the stroke sits on top of its own edge rather than being half
+    // covered by it. Both use getBorderBounds(), so the fill lands exactly inside the box the
+    // outline draws -- and never in the margin, which fillAll() would have flooded.
+    const auto& background = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
+    g.setColour(ColorManager::getInstance().get(background.getBase()));
+    g.fillRect(getBorderBounds());
+
     const auto& outline = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
     g.setColour(ColorManager::getInstance().get(outline.getBase()));
     g.drawRect(getBorderBounds());

@@ -183,6 +183,11 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(TabPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
 
+    // Background_2 rather than the panel tone behind it, so the tuning box reads as its own surface
+    // inside the wrapping panel instead of dissolving into it -- the outline alone was carrying that
+    // separation before, which is what made the unit look unfinished against a filled neighbour.
+    stateColorConfigs.emplace(TuningComponent_Background,
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(TuningComponent_Outline,
         StateColorConfig(ColorManager::Foreground_2));
 
@@ -424,7 +429,8 @@ ConfigFactory::ConfigFactory()
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,
-                     TuningTextLabelStatic, TuningComponent_Outline, 200, 60, TuningComponent_Padding));
+                     TuningTextLabelStatic, TuningComponent_Background, TuningComponent_Outline,
+                     200, 60, TuningComponent_Padding));
 }
 
 ConfigFactory& ConfigFactory::getInstance()

@@ -37,6 +37,7 @@ public:
         @param wholeFieldOctaveKey Key for the octave field (a finer sensitivity).
         @param decimalFieldKey     Key for the fractional (coarse pitch) field.
         @param descriptorKey       Key for the static descriptor labels naming each field.
+        @param backgroundKey       Key for the fill behind the unit, drawn inside the same box as the outline.
         @param outlineKey          Key for the colour of the box the TuningComponent draws around itself.
         @param fixedWidth          Pixel width the unit keeps on that axis — an absolute constant authored
                                    against the 1300x700 default (100%) reference, never derived from the
@@ -47,11 +48,13 @@ public:
     */
     TuningConfig(ConfigKeys::TextLabelDraggableType wholeFieldKey, ConfigKeys::TextLabelDraggableType wholeFieldOctaveKey,
                  ConfigKeys::TextLabelDraggableType decimalFieldKey, ConfigKeys::TextLabelStaticType descriptorKey,
-                 ConfigKeys::StateColorType outlineKey, std::optional<int> fixedWidth, std::optional<int> fixedHeight,
+                 ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
+                 std::optional<int> fixedWidth, std::optional<int> fixedHeight,
                  std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : wholeFieldKey(wholeFieldKey), wholeFieldOctaveKey(wholeFieldOctaveKey),
           decimalFieldKey(decimalFieldKey), descriptorKey(descriptorKey),
-          outlineKey(outlineKey), fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
+          backgroundKey(backgroundKey), outlineKey(outlineKey),
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
     {
     }
 
@@ -59,6 +62,7 @@ public:
     [[nodiscard]] ConfigKeys::TextLabelDraggableType getWholeFieldOctaveKey() const { return wholeFieldOctaveKey; }
     [[nodiscard]] ConfigKeys::TextLabelDraggableType getDecimalFieldKey()     const { return decimalFieldKey; }
     [[nodiscard]] ConfigKeys::TextLabelStaticType    getDescriptorKey()       const { return descriptorKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey()               const { return backgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()                  const { return outlineKey; }
     [[nodiscard]] std::optional<int> getFixedWidth()                         const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()                        const { return fixedHeight; }
@@ -69,6 +73,7 @@ private:
     ConfigKeys::TextLabelDraggableType wholeFieldOctaveKey;
     ConfigKeys::TextLabelDraggableType decimalFieldKey;
     ConfigKeys::TextLabelStaticType    descriptorKey;
+    ConfigKeys::StateColorType backgroundKey;
     ConfigKeys::StateColorType outlineKey;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;

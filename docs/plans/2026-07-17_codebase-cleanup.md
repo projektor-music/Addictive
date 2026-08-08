@@ -5701,9 +5701,9 @@ computes `16px`-tall boxes; the right half (coarsePitch/frequencyOffset, `drawRi
 `TuningComponent.cpp:102-112`) computes only `11px`-tall boxes — both smaller than the hardcoded 18px
 font, the right side clipping worse, matching the report.
 
-- [ ] Add a text-height field to `TextLabelDraggableConfig` (per this plan's Chapter 4.3 candidate list)
+- [x] Add a text-height field to `TextLabelDraggableConfig` (per this plan's Chapter 4.3 candidate list)
   and have `TextLabelDraggableComponent::paint()` read it instead of the hardcoded `18.0f`.
-- [ ] Decide the actual value(s): likely needs to differ between the left half (16px boxes) and right
+- [x] Decide the actual value(s): likely needs to differ between the left half (16px boxes) and right
   half (11px boxes) unless `TuningComponent::drawRightComponent()`'s box-height formula
   (`TuningComponent.cpp:104-106`) is widened instead — either fixes the clip, but they're different levers
   (font down vs. box up); pick one deliberately rather than both by accident.
@@ -5714,11 +5714,38 @@ draws an outline (`g.drawRect`), never a fill — and `TuningConfig`
 from in the first place (confirmed via grep: no `TuningComponent_Background` key exists anywhere in
 `ConfigKeys.h`). This is a missing field, not an unused one.
 
-- [ ] Add a `backgroundKey` (`ConfigKeys::StateColorType`) field to `TuningConfig`, a matching
+- [x] Add a `backgroundKey` (`ConfigKeys::StateColorType`) field to `TuningConfig`, a matching
   `TuningComponent_Background` key in `ConfigKeys.h`/`ConfigFactory.cpp`, and a `g.fillAll(...)` call in
   `TuningComponent::paint()` before the existing outline draw.
-- [ ] **Verify**: `python scripts/run_screenshot_tests.py --details` — confirm the new background renders
+- [x] **Verify**: `python scripts/run_screenshot_tests.py --details` — confirm the new background renders
   and doesn't regress the existing outline.
+
+
+**✅ 6.2 IS NOW ACTUALLY COMPLETE — 2026-08-08. Its (b) half was still open, despite this plan saying
+otherwise for two weeks.**
+
+**⚠ The Status section claimed "6.2 was folded into 4.4 and is fixed". That was half right, and the
+wrong half was load-bearing.** 4.4 fixed **(a)**, the clipping — `textHeight` exists on
+`TextLabelDraggableConfig` and is capped by the content box. **(b), the missing background, was never
+touched**: `TuningConfig` had no `backgroundKey` and `TuningComponent::paint()` drew only `drawRect`.
+Found by checking the claim against the code rather than trusting it, which is exactly what
+`CLAUDE.md` says to do with a doc asserting its own completeness. **The checkboxes were never ticked —
+that was the visible signal, and it disagreed with the prose above it.**
+
+**(b) implemented now:** `TuningComponent_Background` key, a `backgroundKey` field on `TuningConfig`, and
+a fill in `paint()`. **Not `g.fillAll(...)` as this section specified** — same box-model drift 6.4 had.
+It is `fillRect(getBorderBounds())`, drawn *before* the outline so the stroke sits on top of its own edge
+rather than being half covered by the fill.
+
+**The bug was invisible because an ancestor was covering for it.** `TuningPanelComponent` is deliberately
+transparent (a pure layout wrapper), so the fill a user actually saw came from the oscillator panel two
+levels up. The unit now paints its own surface instead of depending on whatever it happens to sit inside.
+
+**`ConfigFactoryTests` needed the new argument**, same as 6.4 — the unit suite, not the compiler alone, is
+what surfaces a config signature change, since the test is the only non-factory construction site.
+
+Verified at **27/27 screenshots** (three re-approved: both `TuningComponent` keys and
+`TuningPanelComponent`), unit suite green, `check_comments.py` 0/98.
 
 ### 6.3 — Header close/minimize color scheme — match the preset browser's palette
 
@@ -6082,8 +6109,14 @@ reads well at the real editor size is a manual look, along with the two checks a
   - **But apply the frame:** this chapter is **UI bugs found during manual testing**. Something that turns
     out to be feature work, or to need unbuilt machinery, gets its own chapter — that is exactly why 6.4(b)
     became Chapter 7, and the open question hanging over 6.5.
-- [ ] **Live items: 6.1, 6.3, 6.4, 6.6, 6.7.** 6.2 is done (folded into 4.4). 6.5's *direction* is
-  decided but its *placement* is not — see 6.5.
+- [x] **Live items: 6.1, 6.2, 6.3, 6.4, 6.6, 6.7, 6.8 — ALL DONE as of 2026-08-08.**
+  - **6.2 was listed as done here and was not** — only its clipping half had been folded into 4.4; the missing
+    background was still open. Corrected and completed 2026-08-08. See 6.2.
+  - **6.5 is the only section left, and it is blocked on a decision, not on work.** Its direction is chosen
+    (fork the wrapper); *where that work lives* is not. **Ask before starting it.**
+  - **Four manual checks are owed** and cannot be done from here: 6.1's max-zoom overflow, 6.3's
+    side-by-side palette check, 6.6's DAW-automation follow, 6.7's scroll-drag. All four are on states no
+    idle-state baseline renders.
 
 ---
 

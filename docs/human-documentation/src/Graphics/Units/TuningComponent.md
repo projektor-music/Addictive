@@ -46,12 +46,23 @@ Together the descriptor gains 4px of content (8 → 12), while the field's visib
 
 **Fixed sizes migrated out of the component into the config (`a21a62e`/`e1ec39f`, 2026-07-09).** `TuningComponent::defaultWidth`/`defaultHeight` (200/60) were deleted and became `TuningConfig` `fixedWidth`/`fixedHeight` — absolute pixel constants authored against the 1300×700 reference resolution. The direction of travel is the point: the component stops being the source of truth for its own size, and the config becomes it. This paired with the `BaseComponent` migration (Design reasoning above; `e1f7a47`/`d21e90c`, same day, verified visually inert at 24/24 screenshots 0.00% diff), which gave the unit the shared `isResizable()`/fixed-size contract and made `applyFixedSizeFromConfig()` the constructor's last step.
 
+**It drew an outline around a box it never filled, until 2026-08-08 (Chapter 6.2(b)).** `paint()` stroked
+a rectangle and stopped, and `TuningConfig` had no background field to draw from — so the unit's interior
+was whatever happened to be behind it. That went unnoticed because
+[`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md), its wrapper, is
+deliberately transparent, so the visible fill came from the oscillator panel two levels up. The unit now
+paints its own surface and no longer depends on an ancestor to look finished.
+
+**Filled before the outline, both on `getBorderBounds()`.** Drawing the fill second would paint over the
+inner half of the stroke; using `getLocalBounds()` — or `fillAll()`, which the plan originally specified —
+would flood the margin band the box model reserves.
+
 ## Reference
 
 Every member of `TuningComponent`, one line each:
 
 - `TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry)` — mandatory registry reference; resolves the octave/semitone/cent/coarsePitch/frequencyOffset parameters and builds all ten child components; ends with `applyFixedSizeFromConfig()` (must come after the children exist — `setSize()` fires `resized()` immediately).
-- `void paint(juce::Graphics&) override` — draws one outline around the whole unit (`config.getOutlineKey()`) — the one visual element this Unit draws itself, beyond composing children.
+- `void paint(juce::Graphics&) override` — fills `getBorderBounds()` with `config.getBackgroundKey()`, then strokes the same rectangle with `config.getOutlineKey()`. Fill first, so the stroke sits on top of its own edge. These are the two visual elements this Unit draws itself, beyond composing children; the fill was added 2026-08-08.
 - `void resized() override` — takes `getContentBounds()` (inside the unit's padding), splits it into two columns via `middleRatio` and `middleGap`, delegates to `layoutLeftColumn()`/`layoutRightColumn()`. No spacing arithmetic.
 - `getFixedWidth()` / `getFixedHeight()` `const override` — the `BaseComponent` contract (`std::optional<int>` since resizes plan §4.2), each a one-line forward to the matching `TuningConfig` field (these replaced the old `static constexpr defaultWidth/defaultHeight` host hints, 2026-07-09). No `isResizable()` override any more — `BaseComponent::isResizable()` is non-virtual, derived from these two.
 - `const TuningConfig& config` *(private)* — resolved style/key data.

@@ -195,6 +195,7 @@ namespace ConfigKeys
         OutputSectionPanel_Selected,                    // Selected-state color passed down to the dummy output-section panel's children
         OutputSectionPanel_BackgroundHover,             // Hover background color passed down to the dummy output-section panel's children
         PresetBrowserComponent_Background,           // Fill behind the whole browser strip, spanning the buttons and the dropdown together
+        TuningComponent_Background,                  // Fill behind the tuning unit, drawn inside the same box as its outline
         PresetBrowserButtonIcon_Background,          // The preset browser's back/forward/menu icon buttons fill color
         PresetBrowserButtonIcon_Outline,             // The preset browser's back/forward/menu icon buttons outline color
         PresetBrowserButtonIcon_Icon,                // The preset browser's back/forward/menu icon buttons glyph color

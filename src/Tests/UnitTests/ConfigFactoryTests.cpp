@@ -250,7 +250,8 @@ public:
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
             const TuningConfig modified(original.getWholeFieldKey(), original.getWholeFieldOctaveKey(),
                                           original.getDecimalFieldKey(), original.getDescriptorKey(),
-                                          original.getOutlineKey(), flippedWidth, original.getFixedHeight());
+                                          original.getBackgroundKey(), original.getOutlineKey(),
+                                          flippedWidth, original.getFixedHeight());
             factory.setTuningConfig(key, modified);
             expect(factory.getTuningConfig(key).getFixedWidth() == flippedWidth);
             factory.setTuningConfig(key, original);
