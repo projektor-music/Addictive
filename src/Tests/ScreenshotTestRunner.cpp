@@ -26,6 +26,7 @@
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
 #include "Graphics/Components/Interactive/MenuFolderComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
@@ -73,6 +74,73 @@ namespace
 
     private:
         std::unique_ptr<BaseComponent> child;
+    };
+
+    /** Menu content with one folder, shared by the open-state entries below. */
+    std::vector<MenuNode> folderMenu()
+    {
+        return { { "Default", "default", {} },
+                 { "Bass", {}, { { "Deep Sub", "bass/deep", {} }, { "Reese", "bass/reese", {} } } },
+                 { "Init", "init", {} } };
+    }
+
+    /**
+        Hosts a dropdown so its list has somewhere to open into.
+
+        Needed because MenuListComponent refuses to float onto its own anchor: a parentless component
+        is its own top-level, and attaching the list there would put it back inside the clipping the
+        list exists to escape. renderEntry() snapshots a parentless component, so a bare dropdown can
+        never be captured open -- wrapping it in this gives the list a real top-level to land on, and
+        one whose bounds the snapshot covers.
+
+        The trigger sits at the top and the list opens beneath it, so the entry's height is what
+        decides how much of the list is visible.
+    */
+    class OpenMenuHarness : public juce::Component
+    {
+    public:
+        OpenMenuHarness(ConfigKeys::MenuDropdownType key, std::vector<MenuNode> nodes)
+        {
+            dropdown = std::make_unique<MenuDropdownComponent>(key, std::move(nodes));
+            addAndMakeVisible(dropdown.get());
+        }
+
+        // A fixed trigger width, not the harness's full width: the list inherits the trigger's width
+        // and a submenu opens beside the list, so a full-width trigger would leave no room and the
+        // flyout would flip and clamp back on top of its parent. The harness is made wider than this
+        // by the entries that want to see a flyout.
+        void resized() override { dropdown->setBounds(0, 0, triggerWidth, triggerHeight); }
+
+        /** Opens the list. Must run after this harness has been sized, or it positions off nothing. */
+        void openMenu() const { dropdown->open(); }
+
+        /** Opens the list, then the first folder row in it, so a flyout is on screen. */
+        void openFirstFolder()
+        {
+            openMenu();
+
+            if (auto* list = findChildOfType<MenuListComponent>(*this))
+                if (auto* folder = findChildOfType<MenuFolderComponent>(*list))
+                    if (folder->onClick)
+                        folder->onClick();
+        }
+
+    private:
+        // The list is reparented onto this harness rather than onto the dropdown, so it is found by
+        // searching children rather than by asking the dropdown -- which deliberately exposes no
+        // handle on it.
+        template <typename T>
+        static T* findChildOfType(const juce::Component& parent)
+        {
+            for (int i = 0; i < parent.getNumChildComponents(); ++i)
+                if (auto* match = dynamic_cast<T*>(parent.getChildComponent(i)))
+                    return match;
+            return nullptr;
+        }
+
+        static constexpr int triggerWidth = 180;
+        static constexpr int triggerHeight = 28;
+        std::unique_ptr<MenuDropdownComponent> dropdown;
     };
 
     // Any single channel differing by more than this (out of 255) counts the pixel as
@@ -171,6 +239,28 @@ void ScreenshotTestRunner::registerEntries()
         [&registry]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, registry); } });
 
+    // Open-state coverage. These are the only baselines that can see a list at all -- every other
+    // menu entry captures a closed trigger. They rely on the afterSize hook, because a list positions
+    // itself against bounds that do not exist until the entry has been sized.
+    entries.push_back({ "MenuDropdownComponent", "PresetBrowserMenuDropdown_Open", 180, 140,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<OpenMenuHarness>(ConfigKeys::PresetBrowserMenuDropdown,
+                                                   makeFlatMenu({ "Default", "Preset 1", "Preset 2" })); },
+        [](juce::Component& root)
+        { if (auto* h = dynamic_cast<OpenMenuHarness*>(&root)) h->openMenu(); } });
+
+    entries.push_back({ "MenuDropdownComponent", "PresetBrowserMenuDropdown_OpenWithFolder", 180, 140,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<OpenMenuHarness>(ConfigKeys::PresetBrowserMenuDropdown, folderMenu()); },
+        [](juce::Component& root)
+        { if (auto* h = dynamic_cast<OpenMenuHarness*>(&root)) h->openMenu(); } });
+
+    entries.push_back({ "MenuDropdownComponent", "PresetBrowserMenuDropdown_OpenFlyout", 380, 140,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<OpenMenuHarness>(ConfigKeys::PresetBrowserMenuDropdown, folderMenu()); },
+        [](juce::Component& root)
+        { if (auto* h = dynamic_cast<OpenMenuHarness*>(&root)) h->openFirstFolder(); } });
+
     // Its sibling row type, sharing MenuItemConfig -- so this baseline is what would catch the two
     // drifting apart in background, divider, font or height, which sharing the config is meant to
     // prevent. It also covers the caret, the only thing a folder row draws that an item row does not.
@@ -268,6 +358,13 @@ juce::Image ScreenshotTestRunner::renderEntry(const Entry& entry)
 
     auto component = entry.build();
     component->setSize(entry.width, entry.height);
+
+    // After sizing, deliberately: a menu positions its open list against the trigger's bounds, which
+    // are meaningless until setSize() has run. Doing this in build() would place the list against an
+    // empty rectangle.
+    if (entry.afterSize)
+        entry.afterSize(*component);
+
     juce::Image image = component->createComponentSnapshot(component->getLocalBounds());
     return image.convertedToFormat(juce::Image::ARGB);
 }

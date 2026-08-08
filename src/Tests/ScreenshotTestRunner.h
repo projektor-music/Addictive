@@ -98,6 +98,10 @@ private:
         `build` is a factory rather than a stored component, so each run gets a fresh instance and
         one entry cannot inherit another's state. It may also set global state -- the scale step, for
         instance -- to put the component into the situation being captured.
+
+        `afterSize` exists for the states a constructor cannot reach. Anything that depends on the
+        component's bounds -- an opened menu positions itself against its trigger -- has to run after
+        renderEntry() has sized it, and `build` runs before that. Optional; most entries need nothing.
     */
     struct Entry
     {
@@ -106,6 +110,7 @@ private:
         int width = 0;
         int height = 0;
         std::function<std::unique_ptr<juce::Component>()> build;
+        std::function<void(juce::Component&)> afterSize;
     };
 
     // Exists only to hand out real parameters to the entries that need one to construct. Nothing

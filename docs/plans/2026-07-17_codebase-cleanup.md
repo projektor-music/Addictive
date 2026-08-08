@@ -6406,23 +6406,28 @@ Sized so each checkbox is one commit.
 
 ### Verification
 
-- [ ] **Open-state screenshot entries. ⚠ CORRECTED 2026-08-08 — the reasoning that justified this was
-  wrong, and the section's own instruction was to say so rather than quietly drop to manual.**
-  The claim was that because `renderEntry()` snapshots a **parentless** component, a build lambda could
-  call the public `open()` and have the list captured. **It is the opposite:** a parentless component *is*
-  its own top-level, and the list **refuses to float onto its own anchor** — that would put it back inside
-  the very clipping it exists to escape. `MenuListComponent::showFor()` returns false and nothing opens.
-  So `open()` is public *and* a no-op in exactly the harness that was supposed to exercise it.
-  - **The fix is a parent, and one already exists in the runner.** `FixedSizeHarness` wraps a component so
-    it is no longer top-level; wrapping the dropdown the same way makes `getTopLevelComponent()` the
-    harness, and the list floats into it and is captured within the harness bounds.
-  - **⚠ Second obstacle, not yet solved:** `renderEntry()` calls `build()` **then** `setSize()`, so a
-    lambda that opens the menu does so while the trigger is still unsized, and the list's position is
-    computed from empty bounds. Opening has to happen *after* sizing — either from the harness's
-    `resized()`, or by teaching `renderEntry()` a post-size hook. **Decide which when implementing, and
-    record it**; the second is a testing-infrastructure change the runner already defers elsewhere.
-  - Entries still wanted once that is solved: an open flat list, an open list containing a folder row, and
-    an open flyout.
+- [x] **Open-state screenshot entries.** ✅ **Done 2026-08-08 — both obstacles solved, three baselines
+  now capture an actually-open menu.** The path there is worth keeping, because the original reasoning
+  was wrong twice.
+  - **Obstacle 1: `showFor()` refuses a parentless anchor**, and `renderEntry()` snapshots exactly that.
+    Solved with an `OpenMenuHarness` that hosts the dropdown, so the list has a real top-level to land
+    on — and one whose bounds the snapshot covers. Same shape as the existing `FixedSizeHarness`.
+  - **Obstacle 2: `renderEntry()` sized *after* `build()`**, so a lambda opening the menu positioned it
+    against empty bounds. Solved with an **`afterSize` hook on `Entry`**, called after `setSize()` and
+    before the snapshot. Optional, so every existing entry is untouched.
+  - **⚠ The first flyout render came out wrong, and the screenshot is what caught it.** The harness
+    initially gave the trigger its **full** width, so the list was as wide as the harness, a submenu had
+    no room beside it, the edge-flip fired and the clamp put it **back on top of its parent**. The
+    baseline showed the submenu covering the rows it should have sat beside. Fixed by giving the trigger
+    a fixed 180px width and making the flyout entry's harness wider. **This is the open-state coverage
+    justifying itself on its first run** — no geometry test would have failed, because the geometry was
+    correct for the bounds it was given.
+  - Three entries: `_Open` (flat list), `_OpenWithFolder` (a folder row with its caret), `_OpenFlyout`
+    (a submenu beside its parent, top-aligned to its row). 28 → **31 keys**.
+  - **This also unblocks open-state capture for every future menu**, and narrows the standing
+    "hover/select screenshot coverage is blocked" note in `Tests/_module.md`: that note is about
+    *input-driven* states, and an opened menu turns out not to be one.
+
 - [ ] **Geometry unit tests** asserting node-to-row mapping, flyout placement, and edge-flip behaviour. A
   pixel diff says something moved; these say what. Follows the standing preference for a throwaway
   `juce::UnitTest` logging real bounds over inferring layout from pixels.

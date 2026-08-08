@@ -49,6 +49,24 @@ now empty, because the panel was restyled fully transparent (it is scrollable co
 element). The entry was kept rather than deleted: it now asserts *"this panel draws nothing"*, which is
 precisely the property that would regress if someone re-pointed its color keys at a visible value.
 
+**An entry can act on its component *after* it is sized (`afterSize`, added 2026-08-08).** Some states a
+constructor cannot reach: an opened menu positions its list against the trigger's bounds, which do not
+exist until `renderEntry()` has called `setSize()` — and `build()` runs before that. The hook is optional
+and every pre-existing entry ignores it.
+
+**Open menus can be captured, which was previously assumed impossible.** Two things had to be true. The
+component must have a **parent**, because `MenuListComponent` refuses to float onto its own anchor and a
+parentless component is its own top-level — so `OpenMenuHarness` hosts the dropdown. And the opening must
+happen after sizing, which is what `afterSize` is for. **This narrows the "hover/select coverage is
+blocked" note in [`_module.md`](docs/human-documentation/src/Tests/_module.md)**: that note is about
+*input-driven* states, and an opened menu is not one — it needs no simulated click.
+
+**The open-state baselines earned themselves immediately.** The first flyout render showed the submenu
+sitting *on top of* its parent rather than beside it: the harness had given the trigger full width, so the
+list filled the harness, the submenu had nowhere to go, and the edge-flip clamped it back over the parent.
+**No geometry test would have caught it** — the positioning was correct for the bounds it was handed. Only
+a picture showed the bounds themselves were wrong.
+
 **Sizes are hand-picked per entry, not derived.** Each `Entry` carries an explicit width and height chosen
 as representative for that widget. There is no automatic sizing because a component's "natural" size is
 exactly what the config system does not define for flexible widgets — and a wrong-but-stable size still
