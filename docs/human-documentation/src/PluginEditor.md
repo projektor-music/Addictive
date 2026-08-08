@@ -76,14 +76,17 @@ right and bottom is much the larger share. Naming a value is not endorsing it.
 
 ## Open questions / friction with Plugin-vision
 
-- **`settingsPanel` is orphaned, and the reason is a decision that hasn't been reached yet.** It is declared
-  and constructed with `ConfigKeys::TabPanel`, then **never added to a parent and never laid out**. It is
-  *not* abandoned work: a settings panel is **gated on an inventory that does not exist yet** — it will be
-  built "only if we find an actual use for it **and enough features to populate it well**," since "it would
-  be strange to have that tab for one or 2 settings." That call comes later, once a list of settings, menu
-  actions, constants and other resources has been made; **that list then decides both how the information is
-  structured and whether a settings panel is the right shape for it at all.** *(Scheduled for deletion in
-  Chapter 5 — the reasoning lives in `plugin-vision.md`, so removing the member does not lose the idea.)*
+- ~~**`settingsPanel` is orphaned, and the reason is a decision that hasn't been reached yet.**~~ **Resolved
+  2026-08-08 — the member is deleted.** It had been declared and constructed with `ConfigKeys::TabPanel`,
+  then never added to a parent and never laid out. It was *not* abandoned work: a settings panel is **gated
+  on an inventory that does not exist yet** — built "only if we find an actual use for it **and enough
+  features to populate it well**," since "it would be strange to have that tab for one or 2 settings." That
+  call comes once a list of settings, menu actions, constants and other resources has been made; **that list
+  then decides both how the information is structured and whether a settings panel is the right shape for it
+  at all.** The *decision* is still open; the *member* was not load-bearing to it — re-adding is one line,
+  whereas a constructed-but-orphaned `unique_ptr` reads as an oversight and invites someone to "fix" it by
+  wiring it up. The full reasoning now lives in [`docs/plugin-vision.md`](docs/plugin-vision.md) §22.9, so
+  the deletion did not take the idea with it.
 - ~~**A stale in-code comment describes a mechanism that no longer exists.**~~ **Resolved 2026-07-26.**
   `resized()`'s comment had attributed the ordering requirement to `BaseComponent::effectiveScaleStep()`,
   **deleted at `62b413a`** along with `selectScaleStep()`. The requirement itself was always real, so the
@@ -140,8 +143,8 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 
 **Owned components** *(private)*
 - `std::unique_ptr<PanelComponent> mainPanel` — the full-window background, and parent of everything else.
-- `generatePanel`, `mixPanel`, `effectPanel`, `matrixPanel`, `settingsPanel` — the five
-  `ConfigKeys::TabPanel` panels. **`settingsPanel` is never added or laid out.**
+- `generatePanel`, `mixPanel`, `effectPanel`, `matrixPanel` — the four `ConfigKeys::TabPanel` panels, one
+  per tab. (A fifth, `settingsPanel`, was deleted 2026-08-08 — see Open questions.)
 - `std::unique_ptr<PanelComponent> modulatorPanel` — the persistent lower third.
 - `generateTabButton`, `mixTabButton`, `effectTabButton`, `matrixTabButton` — labelled "GENERATE", "MIX",
   "EFFECT", "ASSIGN"; each shows one panel and hides the other three.

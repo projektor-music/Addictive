@@ -842,6 +842,13 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
 - ⚠ **Demo/§21 reconciliation:** §21's demo lists only "one OvertoneGenerator lane, routing strip, +-slot." `TODO.txt` scopes the demo generator to a **single** harmonic-effect insert (vs. the full 5) plus the waveform display and output module — clarify how much of 19.8 is in the *demo* vs. deferred to V1/later, and whether the harmonic-effects chain (a whole new sub-system) belongs in the demo at all.
 - ⚠ **Performance flag (from `TODO.txt`):** user-insertable effects *within* user-insertable effects (nested) needs a performance assessment; also relevant to the §16 param budget (5 inserts × their params, pre-allocated).
 
+### 22.9 Settings panel — deferred, and gated on an inventory that doesn't exist yet
+Captured 2026-07-25, recorded here 2026-08-08. `PluginEditor` carried a `settingsPanel` member that was constructed but never added to a parent and never laid out — a fifth tab panel alongside the four real ones. **It was neither abandoned work nor groundwork: the *feature* is deferred, and deliberately so.** The developer's reasoning: a settings panel is "only to be implemented if we find an actual use for it **and enough features to populate it well** — would be strange to have that tab for one or 2 settings."
+
+**The criterion is explicit and it is not a date.** The decision comes after **a list of settings, menu actions, constants & other resources is made**; *from that list* he decides how to structure the information and **whether a settings panel is even the right shape for it**. So the open question is not "when do we build the settings panel" — it is "what does that inventory turn out to contain, and does a panel serve it better than, say, menu items or a preferences file." A tab is one candidate answer, not the assumed one.
+
+**The dead member was deleted on 2026-08-08** (Chapter 5 of `docs/plans/2026-07-17_codebase-cleanup.md`) because it is not load-bearing to that decision: re-adding it is one line if the inventory says yes, whereas a constructed-but-orphaned `unique_ptr` reads as an oversight to every future reader and invites someone to "fix" it by wiring it up. This section exists so the deletion doesn't take the idea with it — related: §14's command window and §22.1's component inventory are likely inputs to the same list.
+
 ---
 
 ## 23. Open Questions (dedicated research sessions needed)

@@ -67,7 +67,6 @@ private:
     std::unique_ptr<PanelComponent>  effectPanel;
     std::unique_ptr<PanelComponent>  modulatorPanel;
     std::unique_ptr<PanelComponent>  matrixPanel;
-    std::unique_ptr<PanelComponent>  settingsPanel;
 
     std::unique_ptr<ButtonTextComponent> generateTabButton;
     std::unique_ptr<ButtonTextComponent> mixTabButton;

@@ -35,12 +35,11 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     mainPanel = std::make_unique<PanelComponent>(ConfigKeys::MainPanel);
 
-    // The four tab panels and the settings panel all share the headerless TabPanel config.
+    // All four tab panels share the headerless TabPanel config.
     generatePanel = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
     mixPanel      = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
     effectPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
     matrixPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
-    settingsPanel = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
 
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
 
