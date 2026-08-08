@@ -39,6 +39,35 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
             dragSource.reset();
         }
     };
+
+    // paint() already reads the parameter fresh every time, so following an external change is
+    // purely a matter of being told to repaint. Listening on the parameter itself rather than on
+    // the APVTS is what keeps this class free of any ParameterRegistry dependency -- it stays a
+    // Graphics/ widget that happens to be bound to a parameter, not a plugin-specific component.
+    parameter.addListener(this);
+}
+
+TextLabelDraggableComponent::~TextLabelDraggableComponent()
+{
+    parameter.removeListener(this);
+}
+
+void TextLabelDraggableComponent::parameterValueChanged(int, float)
+{
+    // Called on whichever thread changed the parameter -- the audio thread for host automation --
+    // so the repaint has to be handed to the message thread. The SafePointer matters because the
+    // queued lambda can outlive this component: removeListener() in the destructor stops any
+    // further calls, but cannot recall one already in the queue.
+    juce::Component::SafePointer<TextLabelDraggableComponent> safeThis(this);
+    juce::MessageManager::callAsync([safeThis]
+    {
+        if (safeThis != nullptr)
+            safeThis->repaint();
+    });
+}
+
+void TextLabelDraggableComponent::parameterGestureChanged(int, bool)
+{
 }
 
 void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)

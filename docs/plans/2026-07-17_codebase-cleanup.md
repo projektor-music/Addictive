@@ -5862,20 +5862,43 @@ component gets correct automation-following behavior for free, instead of every 
 remember to wire it up individually — only one owner exists today, but this is the same
 shared-widget-over-owner-side-workaround default this project already uses elsewhere.
 
-- [ ] Have `TextLabelDraggableComponent` implement `juce::AudioProcessorParameter::Listener`; call
+- [x] Have `TextLabelDraggableComponent` implement `juce::AudioProcessorParameter::Listener`; call
   `parameter.addListener(this)` in its constructor and `parameter.removeListener(this)` in its destructor.
-- [ ] In `parameterValueChanged(int, float)`, dispatch `juce::MessageManager::callAsync` (matching
+- [x] In `parameterValueChanged(int, float)`, dispatch `juce::MessageManager::callAsync` (matching
   `HarmonicEditor`'s own pattern) to call `repaint()` on the message thread — guard the lambda with a
   `juce::Component::SafePointer<TextLabelDraggableComponent>`, since the async hop can outlive the
   component; worth checking whether `HarmonicEditor::parameterChanged`'s existing `[this, i, newValue]`
   capture has the same latent risk while this is fresh in mind.
-- [ ] `parameterGestureChanged(int, bool)` needs no real implementation — an empty override satisfying
+- [x] `parameterGestureChanged(int, bool)` needs no real implementation — an empty override satisfying
   the interface's other pure virtual.
-- [ ] **Verify**: `python scripts/run_screenshot_tests.py --details` — no visual change expected (this is
+- [x] **Verify**: `python scripts/run_screenshot_tests.py --details` — no visual change expected (this is
   a live-behavior fix; screenshot tests only cover the static/idle render).
-- [ ] **Verify — manual**: automate `coarsePitch` (or any tuning field) from a DAW/host and confirm the
-  on-screen value now updates continuously, instead of staying frozen at whatever it showed at plugin-open
-  or last manual drag.
+- [ ] **Verify — manual, STILL OWED**: automate `coarsePitch` (or any tuning field) from a DAW/host and
+  confirm the on-screen value now updates continuously, instead of staying frozen at whatever it showed at
+  plugin-open or last manual drag. **Nothing automated covers this** — screenshots are idle-state, and the
+  unit suite never drives a parameter from another thread, so the green run above says only that the code
+  compiles and changed no static render. Undo and preset load exercise the same path.
+
+
+**✅ 6.6 DONE 2026-08-08, one commit.** Implemented exactly as recommended, on the component rather than
+on its owner. Verified at **27/27 screenshots with no visual change** — correct, and also the point:
+this is live-behaviour, and idle-state renders cannot see it. Unit suite green, `check_comments.py` 0/98.
+
+**The destructor had to come back.** The 2026-08-08 empty-destructor sweep had removed
+`~TextLabelDraggableComponent()` three commits earlier; it now exists again to call
+`parameter.removeListener(this)`. **That is the convention working as written, not a reversal** — the
+rule is "no *empty* destructor", not "no destructor" (`conventions.md` → "Empty destructors"). Worth
+noting as the first case where the sweep and later work interacted.
+
+**⚠ FINDING — the check this section asked for came back positive.**
+`HarmonicEditor::parameterChanged` captures **raw `this`** in both its `callAsync` lambdas
+(`HarmonicEditor.cpp`, the `_volume` and `_phase` branches). Its destructor calls
+`removeParameterListener`, which stops *future* calls but **cannot recall a lambda already in the message
+queue** — so a parameter change landing just as the editor is destroyed dispatches into freed memory.
+Concretely: close the plugin window while a harmonic parameter is being automated. Same bug class 6.6
+just fixed here, which is why the fix used a `SafePointer`.
+- **Not fixed** — out of 6.6's scope, and the section asked only that it be checked. **The fix is the
+  same two lines used here.** Filed in Known issues.
 
 ### 6.7 — `HarmonicEditor` outline/border doesn't cover its own control bar, and drops a pixel on scroll
 
@@ -6026,6 +6049,19 @@ implementation steps.
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **⚠ `HarmonicEditor::parameterChanged` dispatches `callAsync` capturing raw `this` — latent
+  use-after-free (found 2026-08-08 while doing 6.6, which fixed the same bug in
+  `TextLabelDraggableComponent`).** Both the `_volume` and `_phase` branches queue a message-thread
+  lambda holding a bare `this`. `~HarmonicEditor()` calls `removeParameterListener` for all 1024
+  parameters, which prevents *new* callbacks but cannot cancel one already queued, so the lambda can run
+  against a destroyed editor. **Reachable by closing the plugin window while a harmonic parameter is
+  automated or otherwise changing.** Debug builds may not trip anything; it is a genuine dangling access
+  either way.
+  - **The fix is two lines**, exactly as applied in `TextLabelDraggableComponent::parameterValueChanged`:
+    capture a `juce::Component::SafePointer<HarmonicEditor>` and null-check it inside the lambda.
+  - Deliberately not fixed in 6.6's commit — that section's checkbox asked only that the risk be
+    *checked*, and fixing a second component would have widened a scoped step.
 
 - **⚠ The oscillator panel's header still displays the literal text `"OvertoneGenerator"`**
   (`src/Graphics/Configs/ConfigFactory.cpp:295`, the `OscillatorHeader` `HeaderConfig`). Left untouched by

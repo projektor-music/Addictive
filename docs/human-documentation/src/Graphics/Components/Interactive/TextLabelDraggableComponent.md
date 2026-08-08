@@ -37,6 +37,36 @@ The fix is a `if (!dragging) return;` guard at the top of the lambda, which work
 
 **The deeper point is structural, not the one-line fix:** splitting a begin/end pair across two callbacks with different firing conditions is what created the bug, and the guard restores the pairing rather than removing the split. Anything else that hangs behaviour off the inherited `onClick` inherits the same hazard.
 
+**It began following external parameter changes on 2026-08-08 (Chapter 6.6).** `paint()` had always read
+the parameter fresh (`parameter.convertFrom0to1(parameter.getValue())`), so the value on screen was never
+stale *data* — nothing simply ever told it to repaint. `repaint()` was reachable only from `mouseDrag()`
+and `mouseDoubleClick()`, i.e. only when the user manipulated that exact label, so host automation, undo,
+and any future preset load left the five tuning fields frozen at whatever they last showed.
+
+**The listener went on this component rather than on `TuningComponent`, its only owner.** Fixing it at
+the owner would have worked for today's single consumer and left every future one to remember the wiring;
+fixing it here means the behaviour ships with the widget. Same shared-widget-over-owner-side-workaround
+default used elsewhere in the project.
+
+**It listens on the *parameter*, not on the APVTS — and that choice is what keeps the class
+project-agnostic.** [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) uses
+`juce::AudioProcessorValueTreeState::Listener`, which needs a `ParameterRegistry`/APVTS to register
+against. `juce::AudioProcessorParameter::Listener` attaches to the bound parameter this class already
+holds, so no plugin-specific dependency enters a `Graphics/Components/` class. The two mechanisms are
+JUCE's own, not a project invention.
+
+**The destructor came back, three commits after being deleted — and that is the convention working, not
+against it.** The 2026-08-08 empty-destructor sweep removed this class's `~TextLabelDraggableComponent()`
+because it did nothing. It now exists again because it does real work: `parameter.removeListener(this)`.
+The rule was never "leaf classes have no destructor", it was "no *empty* destructor" — see
+[`docs/conventions.md`](docs/conventions.md) → "Empty destructors".
+
+**`parameterValueChanged` is called on the changing thread, which for host automation is the audio
+thread.** It therefore cannot repaint directly. The `callAsync` lambda captures a
+`juce::Component::SafePointer` rather than raw `this`, because **`removeListener()` stops future calls
+but cannot recall one already queued** — the async hop can outlive the component. It also fires for this
+component's own drags, which merely costs a redundant repaint.
+
 ## Open questions / friction with Plugin-vision
 
 - ~~**Ctrl-for-finer-control isn't implemented here, and per `conventions.md` it should be.**~~ **Stale — it has been implemented for some time; corrected 2026-08-08.** `mouseDrag()` reads `ModifierKeys::getCurrentModifiersRealtime().isCtrlDown()` and divides `config.getSensitivity()` by `Constants::ctrlFineDragRatio`, satisfying the convention's finer-drag requirement. **The read is live rather than from `e.mods`, deliberately**, so Ctrl can be pressed or released part-way through a drag and take effect immediately. The value-snap bypass half of the convention is moot here — this component does not snap. *(Caught by spot-checking the doc against the code while fixing the gesture bug recorded above, not by anything automated: nothing detects a resolved Open-questions entry that was never struck through.)*
@@ -48,7 +78,10 @@ The fix is a `if (!dragging) return;` guard at the top of the lambda, which work
 
 `TextLabelDraggableComponent`'s own members (`onClick` and the `final` `mouseDown/Up/Enter/Exit`, plus `hovering`/`pressed`, `currentState()`, `resolveColor()`, are inherited from [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) — this class deliberately does **not** override the four mouse handlers):
 
-- `TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter)` — `parameter` is a live bound reference, always a ctor argument per `conventions.md`, never config data; wires the inherited `onClick` as the gesture-ended hook (`parameter.endChangeGesture()`), **guarded on `dragging` so a click with no drag is a no-op**. An owner must not reassign `onClick`.
+- `TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter)` — `parameter` is a live bound reference, always a ctor argument per `conventions.md`, never config data; wires the inherited `onClick` as the gesture-ended hook (`parameter.endChangeGesture()`), **guarded on `dragging` so a click with no drag is a no-op**. An owner must not reassign `onClick`. Also calls `parameter.addListener(this)`, so the display follows external changes.
+- `~TextLabelDraggableComponent() override` — calls `parameter.removeListener(this)`. **Required**: the parameter outlives the component, so a surviving registration would be a dangling listener.
+- `void parameterValueChanged(int, float) override` *(private)* — repaints so the display follows a change made anywhere but this widget. **Called on whichever thread changed the parameter, including the audio thread**, so it hops to the message thread rather than repainting directly.
+- `void parameterGestureChanged(int, bool) override` *(private)* — empty; this component draws no gesture state.
 - `void paint(juce::Graphics&) override` — draws background/value-text/outline; value text uses `parameter.convertFrom0to1()` formatted to `config.getDecimalPlaces()`, font height from `config.getTextHeight()`.
 - `void resized() override` — empty; no internal layout.
 - `void mouseDrag(const juce::MouseEvent& e) override` — on the first drag event begins the change gesture, captures `dragStartValue` and unbinds the mouse; applies `getMouseDownPosition()`-relative `dy * sensitivity`, clamped 0..1, via `setValueNotifyingHost`, repaints. Sensitivity is `config.getSensitivity()`, divided by `Constants::ctrlFineDragRatio` while Ctrl is held — read live each event, so Ctrl takes effect mid-drag.

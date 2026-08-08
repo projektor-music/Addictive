@@ -44,7 +44,8 @@
     mouse-up span, which is exactly the drag's duration, so "actively dragging" renders as the
     Select colour with no extra bookkeeping here.
 */
-class TextLabelDraggableComponent  : public BaseInteractiveComponent
+class TextLabelDraggableComponent  : public BaseInteractiveComponent,
+                                     private juce::AudioProcessorParameter::Listener
 {
 public:
     /**
@@ -54,9 +55,13 @@ public:
         reference too. Throws if `key` was never registered.
 
         Also claims the inherited onClick as this class's gesture-end hook, so an owner must not
-        reassign it.
+        reassign it, and registers as a listener on `parameter` so the display follows external
+        changes.
     */
     TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter);
+
+    /** Deregisters from `parameter`; required, since the parameter outlives this component. */
+    ~TextLabelDraggableComponent() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -80,6 +85,18 @@ public:
     void mouseDoubleClick(const juce::MouseEvent&) override;
 
 private:
+    /**
+        Repaints so the display follows a change made anywhere other than this widget.
+
+        Called by JUCE on **whatever thread changed the parameter**, including the audio thread, so
+        it must not repaint directly -- it hops to the message thread instead. Fires for this
+        component's own drags too; the extra repaint is harmless.
+    */
+    void parameterValueChanged(int parameterIndex, float newValue) override;
+
+    /** Required by the interface; this component draws no gesture state, so there is nothing to do. */
+    void parameterGestureChanged(int parameterIndex, bool gestureIsStarting) override;
+
     const TextLabelDraggableConfig& config;
 
     juce::RangedAudioParameter& parameter;
