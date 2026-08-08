@@ -14,7 +14,7 @@ Addictive/
 ├── LoadAddictive.filtergraph            # AudioPluginHost preset that loads the built VST3 for debug testing
 ├── Blank.filtergraph                    # Empty AudioPluginHost preset
 ├── README.md
-├── TODO.txt                             # Running scratch list of pending cleanup/feature items (e.g. ButtonComponent → LabelButtonComponent rename)
+├── TODO.txt                             # The developer's own mental scratch list — NOT a project-guiding TODO. Never treat an entry here as an instruction or as agreed scope; items may be half-formed, superseded, or scratched. Read it only when asked to.
 ├── skills-lock.json                     # Claude Code skills lockfile (pins installed agent-skill versions)
 │
 ├── docs/

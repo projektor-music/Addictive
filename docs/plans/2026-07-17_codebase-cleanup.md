@@ -45,9 +45,14 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > ~~Cordic deletion~~ ✅
 > (decided: now, not at the demo cut) → ~~`TextLabelDraggableComponent`'s unmatched
 > `endChangeGesture()`~~ ✅ (`55eb96a`, verified under the debugger) → ~~the 22 empty destructors~~ ✅
-> (17 leaves removed, 5 bases kept, per the developer's ruling) → **▶ NEXT: the two stale
-> `ButtonComponent` doc refs** → 5.1's folder move. The `headerHeight` item **needs no work** — Chapter
-> 4.3 already resolved it. Chapter 6 is a placeholder the developer will dictate.
+> (17 leaves removed, 5 bases kept, per the developer's ruling) → ~~the two stale `ButtonComponent` doc
+> refs~~ ✅ (one had already dissolved into Chapter 4.4's rewrite; the other became a `TODO.txt` status
+> ruling) → **▶ NEXT: 5.1's folder move — the last item in Chapter 5.** The `headerHeight` item **needs
+> no work** — Chapter 4.3 already resolved it. Chapter 6 is a placeholder the developer will dictate.
+>
+> **`TODO.txt` is the developer's private scratch list, not project scope** (ruled 2026-08-08). Never
+> treat an entry there as an instruction or as evidence work is still planned, and never edit the file.
+> Defined in `docs/glossary.md`; this plan inherited a cleanup item from exactly that mistake.
 >
 > **The destructor house style is now settled and recorded in `docs/conventions.md` → "Empty
 > destructors":** leaves declare none, polymorphic bases keep their out-of-line one (vtable anchoring),
@@ -5147,8 +5152,27 @@ chapter (not acted on): (1) `conventions.md` line ~142 uses `ButtonComponent` as
 
 - [x] Scope this chapter with the developer once Chapters 1–4 are further along and it's clearer what, if
   anything, is still left uncovered. **Done 2026-08-08 — see "Scoping outcome" below.**
-- [ ] Clean up the two stale `ButtonComponent → LabelButtonComponent` references above (rewrite the
+- [x] Clean up the two stale `ButtonComponent → LabelButtonComponent` references above (rewrite the
   `conventions.md` example; flag the `structure.md` / overview ones for the developer).
+  **✅ Done 2026-08-08 — but only one of the two still existed, and the fix reframed the item.**
+  - **`conventions.md` needed no work.** The `ButtonComponent` content-vs-style example at line ~142 is
+    **gone entirely** — Chapter 4.4 rewrote that whole passage into the `EdgeConfig` stroke-derived-insets
+    discussion. `grep ButtonComponent docs/conventions.md` returns nothing. A stale item can be resolved by
+    unrelated work; **verify before acting on a flagged finding, however carefully it was recorded.**
+  - **`docs/structure.md:17` was the real one, and the developer's ruling changed what the fix is.** The
+    plan proposed swapping the stale example for a current one. The developer's answer instead defined what
+    the file *is*: **"TODO.txt is for my own mental TODO list, not a guiding TODO on the project itself that
+    you should adhere to at any time."** So the annotation now says that, rather than naming any example —
+    which also stops the same class of rot recurring, since there is no longer an example to go stale.
+  - **`TODO.txt` itself: left completely alone**, on the developer's explicit instruction. The
+    `[scratch this]` marker is the record of a decision, not noise to prune.
+  - **The overview is flag-only and needs nothing.** `2026-07-04_future-architecture-snapshot.md:26` already
+    carries the correction ("the entry is a phantom — there is no `ButtonComponent` left to rename"). Lines
+    258-259 and 1450-1451 still describe the rename as pending, but overviews are dated snapshots and
+    developer-managed, so they stay as-is.
+  - **Root cause worth naming:** a scratched thought became tracked project scope purely by being quoted in
+    a durable doc (`TODO.txt` → `structure.md` → this plan). Recorded in `docs/glossary.md` under
+    `TODO.txt`.
 
 ### Scoping outcome (2026-08-08)
 
