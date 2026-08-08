@@ -26,12 +26,188 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
-> # ▶▶ START HERE — 2026-07-26.
+> # ▶▶ START HERE — 2026-08-08.
 >
-> # ✅ CHAPTER 3 COMPLETE. `scripts/check_comments.py` reports **0 findings across all 97 files.**
+> # ✅✅ CHAPTER 4 IS COMPLETE. 4.1, 4.2, 4.3 and 4.4 are all closed.
 >
-> ## ▶ YOUR JOB: Chapter 4 — constants & config centralization. Chapter 3 needs nothing further.
+> # ✅ Everything is GREEN — 26/26 screenshots 0.00%, `check_comments.py` 0/101, unit suite at its
+> # known-red 14 Cordic failures and nothing else.
 >
+> ## ▶ YOUR JOB: nothing in Chapter 4. **Chapter 5 needs scoping WITH the developer before it starts.**
+> ## ▶ Do not invent Chapter 5 checkboxes — its own text says guessing scope is the thing to avoid.
+>
+> Chapter 5 already carries confirmed scope (the dead `OvertoneComponent` listener, its public
+> `registry`, the orphaned `settingsPanel`, the decorative `headerHeight` literal, Cordic removal) —
+> read that before asking, so the conversation starts from what is already decided rather than from
+> scratch. Chapter 6 is a placeholder the developer will dictate.
+>
+> **The `EdgeConfig` box model is DONE and its design is locked.** Implemented, proven on
+> `PresetBrowserComponent` and `TuningComponent`, rolled out across every eligible component, with its
+> criterion, exclusions and coverage recorded in `docs/conventions.md`. **Do not re-open it** — if a new
+> component needs spacing, follow the convention rather than re-deriving it.
+>
+> **Three things sit outside it by decision, not omission:** `HarmonicEditor` (its `Layout` struct's
+> documented not-live-editable boundary), the header family (`HeaderConfig`'s values, `HeaderComponent`'s
+> three `+ 2` clearances, and `HeaderConfig::textOffset` — all reserved for the developer), and the
+> slider/viewport families (structurally unable to derive `BaseComponent`).
+>
+> **⚠ The one genuinely unfinished thing this chapter uncovered is in Known issues, not here:**
+> `BaseInteractiveSliderComponent`/`BaseViewportComponent` re-declare **none** of `BaseComponent`'s
+> contract, so no slider or viewport can carry a margin — and that family is also still a version behind
+> on the fixed-size contract, using its own `isResizable()` pure virtual. Worth scoping deliberately.
+>
+> **What the two proofs established, so it does not get re-litigated:** authored gaps are always even
+> (a sum of two margins); an outer inset is padding + one margin; `fillAll()` is banned on anything
+> with a margin; `drawRect` does not bleed but `drawRoundedRectangle` does; and with `textHeight`
+> capped by the content box, a vertical margin pixel comes straight out of a font size while a
+> horizontal one does not.
+>
+> *(Every per-decision detail — the developer's rulings on gap values, the closed "authored edge means
+> the real per-side inset" question, the margins-add rule, the `drawRect` bleed correction — now lives on
+> its own checkbox below, or in `docs/conventions.md` where it binds future work. This Status is
+> deliberately short again; it grew to forty lines while 4.4 was in flight and that content is not
+> needed to pick the plan up now.)*
+>
+> **⚠ Tooling trap, still worth knowing:** `run_screenshot_tests.py` only writes `*.new.png` when
+> `--details` is passed. Without it the percentages are current but the images are stale. Always pass
+> it before inspecting a render, and prefer a throwaway `juce::UnitTest` that logs real bounds over
+> inferring layout from pixels.
+>
+> **The `EdgeConfig` design itself** — CSS naming, the four arities, the horizontal-then-vertical 2-arg
+> divergence, the keyed-like-`StateColorConfig` shape, and the six rejected alternatives — was settled in
+> a grilling session on 2026-07-26 and is written up in §4.4 below and in `docs/conventions.md`. It has
+> not changed since, and every step of the build validated it rather than revising it.
+>
+> **✅ 6.2 was folded into 4.4 and is fixed.** `TextLabelDraggableComponent`'s font came from a flat
+> `textHeight` derived from neither width nor height, so it rendered outside its own box. `textHeight` is
+> now a maximum capped by the content box, applied across all six configs carrying it. The clipping is
+> gone by construction rather than by tuning — the font is derived from the box, so it cannot outgrow it
+> at any size, which is why the starved variant fixed itself too.
+>
+> ### ✅ 4.3's last two items closed 2026-07-26
+> **`OvertoneConfig` exists**, holding the panel key as a **child key** so `OvertoneComponent` still takes
+> one key rather than two — the child-key pattern pointed at a *base class* rather than at composed
+> children, which is the same mechanism as `TuningConfig`'s four keys in the opposite direction. Its first
+> field is the row split the coverage audit found orphaned. **`PluginEditor` gets no config** ("not for
+> now"); its chrome stays in `Constants.h` as the stated exception, and it remains the one component the
+> awarding rule cannot resolve — the blocker is that it is a `juce::AudioProcessorEditor` rather than a
+> `BaseComponent`, not whether it deserves one. Revisit when the live-editing system is designed.
+>
+> ### ✅ Everything else in 4.3 is closed — audit, rulings, and eight commits
+> The audit is under §4.3 "Extraction audit result": every `paint()`/`resized()`/layout method across
+> `Graphics/`, `Generators/` and the root plugin files, read against what each component's config actually
+> offers. All seven 2026-07-17 candidates still existed (line numbers all shifted — Chapter 3 moved them),
+> and **three findings were added that list missed.**
+>
+> **The audit's main result was that the candidates did not all belong to 4.3**, and the checkbox was
+> written as if they did. Executed as:
+>
+> | group | what | outcome |
+> |---|---|---|
+> | **A** | one concept, many configs | `textHeight` → 4 configs; `outlineWidth` → 4 configs; the ⭑Ctrl fine-drag ratio → `Constants.h`. **One pass per concept, never file-by-file** |
+> | **A1b** | `HeaderConfig`'s inverse problem | `textHeight` → **`textHeightRatio`**, a fraction of the header's own height |
+> | **B** | one config, component-local | `ViewportHorizontalConfig::scrollAmount`, `PresetBrowserConfig::gap`. **B2 dropped** (Tuning ratios stay), **B4 dropped** (header bars) |
+> | **C** | nothing to move it into | `PluginEditor`'s four literals → `Constants.h` |
+> | **D** | correctly hardcoded | no action; re-confirmed `TuningPanelComponent` still has no hardcoded values |
+>
+> Every one verified at **26/26 screenshots 0.00%** — each was a relocation with no intended visual
+> change, so any diff would have been a bug in the move.
+>
+> ### ▶ The three rules this section produced, all binding from here on
+> 1. **A shared concept is standardized in one pass across every config it touches, never one file at a
+>    time** — fixing them individually is what produces the divergence the convention exists to prevent.
+>    Same name, same type, same getter shape.
+> 2. **When a component's font is derived from a dimension its config already owns, the authored value is
+>    the *fraction*, not the pixel count** — and it takes a **different name**, because same-name-same-
+>    semantics cuts both ways.
+> 3. **A disowned design does not get centralized, it gets replaced.** Extracting values out of a
+>    mechanism you intend to rewrite spends effort preserving it *and* promotes those values into a config
+>    that advertises them as tuneable. This is why `HeaderComponent`'s bar drawing was dropped, and it is
+>    the same call as `harmonicTextScale`.
+>
+> ### ✅ `HarmonicEditorConfig` exists and the six values have moved
+> The class lives at **`src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h`** — *not* in
+> `Graphics/Configs/Units/` with the other two Unit configs. `ConfigKeys::HarmonicEditorType` was added,
+> `ConfigFactory` gained its fifteenth family, and `HarmonicEditor`'s constructor now takes a key like
+> every other Unit. Verified: **26/26 screenshots at 0.00%**, `check_comments.py` 0 across 98 files,
+> `unittest` clean apart from the known-red `Cordic` suite.
+>
+> **⚠ One manual check is still owed** — the slope slider's new double-click reset. Screenshots capture
+> idle state only and never synthesize a double-click, so that behaviour change is unverified. Double-click
+> the slope slider, confirm it returns to 0.0 and that every harmonic slider's display follows.
+>
+> ### Decisions taken while executing, all four put to the developer first
+> The plan had left these open; they are now settled and binding on what comes next:
+>
+> 1. **A plugin-specific component's config lives next to the component, not in `Graphics/Configs/`.**
+>    `Graphics/` is a *reusable* library, so generator-specific data stays out of it. Costs one
+>    `Generators/`-rooted `#include` in `ConfigFactory.h`, marked in place. **Keys are the exception —
+>    every key still goes in `ConfigKeys.h`.** Now in `docs/conventions.md`. **This applies directly to
+>    `OvertoneComponent`'s config when it is written.**
+> 2. **The two checkboxes were one commit** — a config class with no fields has nothing to hold.
+> 3. **The five geometry values stay in `Layout` and remain unruled** — `controlBarHeight`, `controlGap`,
+>    `contentPadding`, `labelHeight`, `textWidthThreshold`. The 2026-07-17 pass *proposed* them as config
+>    material but nothing ever decided it. Only `harmonicTextScale` is deliberately excluded (disowned).
+> 4. **The two `static` slope helpers gained a `float snapAmount` parameter** rather than becoming
+>    non-static members. Staying static keeps them pure, which is what lets the listener lambda call them.
+>
+> ### ⚠ The binding convention this section produced — read it before writing any config
+> The coverage audit found a third state (`OvertoneComponent` and `TuningPanelComponent` *pass* a "does it
+> resolve a config?" check while having nowhere to put their own interior values, since both inherit
+> `PanelComponent`'s shared `PanelConfig`). The developer's ruling rejected the framing entirely:
+>
+> **A config is awarded, not automatic — only components that actually require live editing get one.**
+> Now in `docs/conventions.md` → "Component and config architecture". `TuningPanelComponent` gets **no**
+> config (structural util panel); `OvertoneComponent` gets **its own**. A component without a config puts
+> its values in named constants **in its own header** — not bare literals, and not `Constants.h`.
+>
+> This is why the plugin will not end up with a live-editing surface full of parameters nobody edits, and
+> it applies to every component written from here on, not just this chapter's.
+>
+> ### From 4.2, still relevant to the rest of 4.3:
+>
+> - **`Constants.h` now has a stated admission criterion** — widget-level tuning values belong on a
+>   component's config; that file is for facts that are the same everywhere. 4.3 is the other side of
+>   that same line, so apply it in the opposite direction.
+> - **The editor-chrome constants are a stated exception, not a precedent.** They sit in `Constants.h`
+>   only because `PluginEditor` resolves no config. **`PluginEditor` is therefore a config-coverage gap
+>   of exactly the `HarmonicEditor` kind** — 4.3's coverage checkbox should catch it.
+> - **Count readers, don't just judge placement.** `Constants::draggableTextLabelSensitivity` had zero
+>   readers because it had already migrated to a config and nobody deleted the original. 4.3 will move
+>   more values into configs and can leave the same residue.
+> - **`PanelComponentTests`' duplicate of the private `PanelComponent::lowerOffset` was deferred to
+>   4.3**, since the fix is an accessor on `PanelComponent`.
+>
+> ### Nothing in 4.1 or 4.2 is outstanding.
+>
+> All four of 4.1's checkboxes are ticked. Seven constants (`coarsePitchStep`,
+> `harmonicVolumeMin`/`Max`/`Step`, `harmonicPhaseMin`/`Max`/`Step`) are in `ParameterConfigs.h`,
+> `ParameterRegistry.cpp` reads them, and both mirrored docs were updated in the same pass. Verified
+> green three ways: null tests 3/3 bit-identical, screenshots 26/26 at 0.00%, `check_comments.py` at 0.
+>
+> **The naming convention 4.1 settled is now binding on everything after it** — it lives in
+> `docs/conventions.md` → "General engineering conventions", not only in this plan. `<name><Property>`,
+> ordered `ID, Min, Max, Step, Default`, and its corollary that a value the algorithm or the framework
+> fixes gets **prose, not a constant**. That corollary has already been applied four times (the four
+> `AudioParameterInt` steps, slope's `0..1`, zoom's integer step, the snap target `0.5f`) and is the
+> single most reusable thing to carry into 4.2 and 4.3.
+>
+> **Start 4.2 from the table further down this Status block** ("What Chapter 3 handed directly to
+> Chapter 4") — those sites are already located, so 4.2 does not need to rediscover them. Note that
+> `PluginProcessor::maxNotes = 32` is drift against a locked vision decision that says it belongs in
+> `Constants.h`, and `PanelComponentTests` duplicates `PanelComponent::lowerOffset` as a bare literal
+> `3` because the field is private with no accessor.
+>
+> ### ✅ 4.3's "Zoom, slope & snap controls" is fully executed — nothing outstanding but the manual check
+> All six fields are in `HarmonicEditorConfig` and all three prose-only values are documented in its class
+> doc. The one thing worth carrying forward is *why* that section had to be re-ruled: its first pass
+> guessed that the *geometry* values were config material while the *interaction* values "may belong with
+> the component", and the ruling reversed it completely. **The plausible split — "behaviour stays,
+> appearance moves" — is the one to distrust.** What actually decides it is whether a user would ever want
+> to edit the value live, which is the same filter the awarding rule below applies to whole components.
+>
+> ### ✅ Chapter 3 is complete and needs nothing further
+> `scripts/check_comments.py` reports **0 findings across all 97 files.**
 > Chapter 3's five checkboxes are all ticked. The comment convention is settled in
 > `docs/conventions.md` → "Code comments", enforced mechanically by `scripts/check_comments.py`, and
 > every file in `src/` now satisfies both it and the judgment half in `CLAUDE.md`.
@@ -871,11 +1047,28 @@ concrete targets so far:
   `src/Core/Util/Constants.h` — Chapter 4.
 - `src/Graphics/Components/**`, `src/Graphics/Units/**` (and their `Configs/` counterparts) — Chapter 4's
   config-extraction sub-item.
+- `src/Generators/OvertoneGenerator/Units/HarmonicEditorConfig.h` (**new, created 2026-07-26**),
+  `src/Generators/OvertoneGenerator/Units/HarmonicEditor.h/.cpp`,
+  `src/Generators/OvertoneGenerator/OvertoneComponent.cpp`, `src/Graphics/Configs/ConfigKeys.h`,
+  `src/Graphics/Configs/ConfigFactory.h/.cpp`, `src/Tests/UnitTests/ConfigFactoryTests.cpp` — Chapter 4.3.
+  Note the new config's location: **next to its component, not in `src/Graphics/Configs/Units/`**. That
+  is the same relocation Chapter 5.1 (SEP8) already anticipated for "the generator's section-specific
+  config(s)", so 5.1 inherits one fewer file to move and one less decision to make.
+- **Chapter 4.4 (`EdgeConfig`, scoped 2026-07-26)** — foundation: `src/Graphics/Configs/Shared/EdgeConfig.h`
+  (**new**), `src/Graphics/Configs/ConfigKeys.h` (new `EdgeType` enum + its header rules),
+  `src/Graphics/Configs/ConfigFactory.h/.cpp` (sixteenth family), `src/Graphics/Components/BaseComponent.h/.cpp`
+  (the inset helper), `src/Tests/UnitTests/**` (new suite for `EdgeConfig` + the helper).
+  Proof 1: `src/Graphics/Units/PresetBrowserComponent.cpp`, `src/Graphics/Configs/Units/PresetBrowserConfig.h`
+  (drop `gap`), `src/Graphics/Configs/Components/ButtonIconConfig.h`, `.../MenuDropdownConfig.h`.
+  Proof 2: `src/Graphics/Units/TuningComponent.h/.cpp`, `src/Graphics/Configs/Units/TuningConfig.h`,
+  `src/Graphics/Components/Interactive/TextLabelDraggableComponent.h/.cpp`,
+  `src/Graphics/Configs/Components/TextLabelDraggableConfig.h`, `.../TextLabelStaticConfig.h`.
+  Then `docs/conventions.md`. **Rollout to the remaining components is deliberately not enumerated** —
+  it is gated on both proofs passing. `HeaderConfig.h` is explicitly excluded pending the developer.
 - `src/Generators/OvertoneGenerator/Units/HarmonicEditor.h/.cpp` — Chapter 6.1.
-- `src/Graphics/Units/TuningComponent.cpp`, `src/Graphics/Configs/Units/TuningConfig.h`,
-  `src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`,
-  `src/Graphics/Configs/Components/TextLabelDraggableConfig.h`, `src/Graphics/Configs/ConfigKeys.h` —
-  Chapter 6.2.
+- ~~Chapter 6.2~~ — **folded into Chapter 4.4** (2026-07-26): its `textHeight` fix is superseded by
+  `textHeight`-as-a-max derived from the post-inset box, so its files are listed under 4.4's Proof 2
+  above rather than separately here.
 - `src/Graphics/Configs/ConfigFactory.cpp` (`HeaderButton_*` entries) — Chapter 6.3.
 - `src/Graphics/Units/PresetBrowserComponent.cpp`, `src/Graphics/Components/Interactive/
   MenuDropdownComponent.cpp`, `src/Core/Serialization/PresetSerializer.h/.cpp`, `tests/presets/**` —
@@ -3503,29 +3696,257 @@ config architecture" section already establishes the pattern this would extend, 
 
 ### 4.1 — Parameter properties in `ParameterConfigs.h`
 
-- [ ] Audit every parameter in `ParameterRegistry.cpp` for properties currently relying on a JUCE
+- [x] Audit every parameter in `ParameterRegistry.cpp` for properties currently relying on a JUCE
   constructor default rather than an explicit `ParameterConfigs.h` constant — step size/interval is the
   confirmed example (`coarsePitch`), but check for others too (skew factor on any future logarithmic-range
   parameter, string-vs-integer display formatting, `AudioParameterBool`'s on/off label strings).
-  - [ ] Produce a short table (parameter name → which properties are explicit today vs. implicit) before
+  - [x] Produce a short table (parameter name → which properties are explicit today vs. implicit) before
     deciding the field-naming/shape for the fix below.
-- [ ] Decide the field-naming convention for the new properties (e.g. `coarsePitchStep` alongside
+
+#### Audit result (2026-07-26) — five parameter *kinds*, not five parameters
+
+`createParameterLayout()` builds 1029 parameters from five distinct construction sites. Every claim below
+was checked against the pinned submodule (`lib/JUCE/modules/juce_audio_processors/utilities/`), not from
+memory, because the whole point of the chapter is that these defaults are invisible at the call site.
+
+Legend: **E** = explicit in `ParameterConfigs.h` · **R** = authored, but in `ParameterRegistry.cpp` ·
+**J** = JUCE default, written nowhere · **—** = not authorable through the constructor used.
+
+| property | `harmonic_N_volume` ×512 | `harmonic_N_phase` ×512 | `octave` / `semitone` / `cent` / `frequencyOffset` | `coarsePitch` |
+|---|---|---|---|---|
+| JUCE class | `AudioParameterFloat` (4-arg) | `AudioParameterFloat` (4-arg) | `AudioParameterInt` | `AudioParameterFloat` (**3-arg**) |
+| ID | **E** `harmonicVolumeID(i)` | **E** `harmonicPhaseID(i)` | **E** | **E** |
+| min / max | **R** `range0to1`, line 50 | **R** same object | **E** | **E** |
+| default | **E** `harmonicVolumeDefault(i)` | **E** `harmonicPhaseDefault(i)` | **E** | **E** |
+| step / interval | **R** `0.0000001f` | **R** `0.0000001f` | **—** hardwired `1.0f` | **J** `0.01f` |
+| skew | **J** `1.0` (linear) | **J** `1.0` (linear) | **—** own lambdas, linear | **J** `1.0` (linear) |
+| label (unit suffix) | **J** `""` | **J** `""` | **J** `""` | **J** `""` |
+| category | **J** `genericParameter` | **J** | **J** | **J** |
+| meta / automatable / inverted | **J** `false/true/false` | **J** | **J** | **J** |
+| `stringFromValue` / `valueFromString` | **J** derived from interval | **J** | **J** `String(v)` / `getIntValue()` | **J** derived from interval |
+| `versionHint` | **J** `0` | **J** `0` | **J** `0` | **J** `0` |
+
+**Six things the table is hiding, in descending order of how much they should change the fix:**
+
+1. **The interval is not cosmetic — it quantizes the stored value.**
+   `RangedAudioParameter::convertFrom0to1()` (`juce_RangedAudioParameter.cpp:54`) wraps its result in
+   `range.snapToLegalValue()`, and `AudioParameterFloat::setValue()` calls that inherited overload — *not*
+   `NormalisableRange::convertFrom0to1()`, which does no snapping. So `coarsePitch` is silently quantized
+   to **0.01 semitone** by a number nobody in this project wrote. This is the confirmed case, and it is
+   worse than "an untracked property": it is an untracked property with audible reach.
+2. **`AudioParameterInt`'s step is not authorable at all**, so a `octaveStep`-style constant for the four
+   Int parameters would be a *lie*, not a centralization. `AudioParameterInt`'s constructor
+   (`juce_AudioParameterInt.cpp:38`) builds its own `NormalisableRange` with `interval = 1.0f` and a
+   round-to-int snap lambda, ignoring anything a caller might want. **Recommendation: do not add step
+   constants for `octave`/`semitone`/`cent`/`frequencyOffset`** — record the structural `1` as prose in
+   the header instead, so the next reader does not go looking for the missing constant.
+3. **The interval also drives two derived behaviours**, which is why leaving it implicit costs more than
+   one property: `RangedAudioParameter::getNumSteps()` returns `(max-min)/interval + 1` whenever the
+   interval is non-zero (so the *host* is currently told `coarsePitch` has 9601 discrete steps), and
+   `AudioParameterFloat`'s constructor derives its default `stringFromValueFunction`'s decimal-place count
+   from the interval when no formatter is supplied.
+4. **A coincidence that reads as a design, and is not one.** `coarsePitch`'s UI field
+   (`ConfigKeys::TuningTextLabelDraggable_CoarsePitch`) prints 2 decimals via
+   `TextLabelDraggableConfig::getDecimalPlaces()`, and JUCE's implicit interval happens to be `0.01` —
+   also 2 decimals. They agree today by accident: `TextLabelDraggableComponent::paint()` reads the config,
+   the parameter reads JUCE's default, and neither knows the other exists. Changing either one alone makes
+   the displayed value stop matching the stored one. Making the interval explicit is what turns this from
+   luck into a stated relationship.
+5. **`harmonic_*`'s min/max are not in `ParameterConfigs.h` at all** — they live in the shared
+   `range0to1` local at `ParameterRegistry.cpp:50`. This is the same defect class 4.1 exists to close, on
+   the properties the file *already* claims to own, affecting 1024 of the 1029 parameters. Arguably a
+   bigger miss than the step question that seeded the chapter, and it was invisible because the file's
+   header prose promises "every parameter's ID, range and default, in one place."
+6. **`versionHint = 0` everywhere is latent, not a bug.** `AudioProcessor::validateParameter()` only
+   asserts on it under `#if JucePlugin_Build_AU`, and this project's `FORMATS` line is `VST3 Standalone`.
+   It becomes real the day an AU build is added *and* a parameter is added after release. Worth a line in
+   the header, not a constant.
+
+**Not applicable today:** there is no `AudioParameterBool` and no `AudioParameterChoice` in the layout, so
+the on/off label strings named in the checkbox above have nothing to attach to yet. No parameter uses a
+non-linear range either, so skew is uniformly JUCE's `1.0` — the "future logarithmic parameter" the
+checkbox anticipates does not exist, and inventing a `*Skew` constant for a linear parameter would be the
+same defect as inventing a step constant for an Int one.
+
+- [x] Decide the field-naming convention for the new properties (e.g. `coarsePitchStep` alongside
   `coarsePitchMin`/`coarsePitchMax`/`coarsePitchDefault`) — follow the existing flat-inline-constant style,
   not a new struct/grouping mechanism.
-- [ ] Add the new constants to `ParameterConfigs.h` and wire `ParameterRegistry.cpp`'s construction sites
+
+#### Naming decision (settled 2026-07-26)
+
+Now recorded as a binding convention in `docs/conventions.md` → "General engineering conventions"; the
+full rationale and both rejected suffixes live there, not here. The operative summary:
+
+- **Suffix is `Step`.** `Interval` was rejected because *interval* already means a pitch distance in this
+  domain, and `coarsePitch` is measured in semitones. `StepSize` was rejected on length.
+- **Declaration order becomes `ID, Min, Max, Step, Default`** — the first three mirror
+  `NormalisableRange`'s constructor arguments. Costs one moved line per parameter.
+- **`harmonicVolume*` and `harmonicPhase*` get separate constants**, not one shared `0..1` set.
+- **No step constants for the four `AudioParameterInt` parameters** — header prose instead, since JUCE
+  hardwires their interval and a constant nobody can honour invites a change that silently does nothing.
+
+**Scope decision, confirmed by the developer 2026-07-26:** the harmonic min/max rescue from
+`ParameterRegistry.cpp:50`'s `range0to1` is **in 4.1**, not deferred to 4.2. Same defect class, same file,
+and one null-test run covers both changes — and it is what finally makes `ParameterConfigs.h`'s own header
+promise ("every parameter's ID, range and default, in one place") true.
+
+Concretely, seven new constants: `coarsePitchStep`, plus `harmonicVolumeMin`/`Max`/`Step` and
+`harmonicPhaseMin`/`Max`/`Step`.
+
+- [x] Add the new constants to `ParameterConfigs.h` and wire `ParameterRegistry.cpp`'s construction sites
   to read them explicitly.
-- [ ] **Verify**: `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` — both
-  baselines still bit-identical (this is a refactor of where a value comes from, not a change to any
-  value itself).
+  - [x] `coarsePitch` must move off the 3-arg `AudioParameterFloat` constructor — that is the one
+    injecting the invisible `0.01f` — onto the 4-arg one taking an explicit `NormalisableRange`.
+    Behaviour-preserving **only** because `coarsePitchStep` is exactly `0.01f`, which is what makes the
+    null test below a real check rather than a formality.
+  - [x] Split the shared `range0to1` local into `volumeRange` and `phaseRange`.
+  - [x] Add the header prose stating that the four Int parameters' step of 1 is structural and not
+    authorable, so no constant is missing.
+- [x] **Verify**: `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` — **all
+  three** baselines still bit-identical (this is a refactor of where a value comes from, not a change to
+  any value itself). *(The checkbox previously said "both" — the fixture has three cases, not two.)*
+
+**Done 2026-07-26.** Seven constants added, both files wired, mirrored docs updated in the same pass.
+
+- **Verification, all green:** null tests 3/3 at RMS diff `0.000000` with every window peak at
+  `0.000000`; screenshots 26/26 at 0.00%; `check_comments.py` still TOTAL 0 across 97 files.
+- **The null test earns its keep here.** Case #2 is "C4, non-default tuning (octave/semitone/cent/
+  coarsePitch/frequencyOffset all active)", so `coarsePitch` is genuinely exercised rather than sitting
+  at its default while the suite goes green for unrelated reasons. Had `coarsePitchStep` been anything
+  but exactly `0.01f`, that case would have moved.
+- **Placement in the file:** the harmonic Min/Max/Step constants sit between each family's ID function
+  and its Default function, so every family reads `ID, Min, Max, Step, Default` in the settled order
+  even though ID and Default are functions there while Min/Max/Step are constants.
+- **`coarsePitch`'s step/decimal-places invariant is now stated at the declaration**, since it is a
+  caller-facing constraint nothing enforces: the tuning field's two decimal places come from
+  `TextLabelDraggableConfig::getDecimalPlaces()` and know nothing about `coarsePitchStep`.
 
 ### 4.2 — General `Constants.h` extraction pass
 
-- [ ] Grep `src/` for numeric/string literals that look like magic numbers or repeated hardcoded values
+- [x] Grep `src/` for numeric/string literals that look like magic numbers or repeated hardcoded values
   not yet in `Constants.h` or `ParameterConfigs.h`, per `docs/conventions.md`'s existing "one source of
   truth for shared limits/constants" rule.
-- [ ] Centralize whatever's found; note anything genuinely ambiguous (is this a `Constants.h`-level
+
+#### Audit result (2026-07-26) — and the chapter is smaller than expected
+
+`src/Core/` is **clean**: `GlobalScaleManager`, `PresetSerializer`, `UserSettingsManager`,
+`JsonFileLoader` and `ColorManager`/`FontManager` contain no uncentralized numeric literals at all. The
+findings cluster in three places instead — the root plugin files, `OvertoneEngine`, and `Constants.h`
+itself. The Graphics/Unit values are **not** re-listed here; they are already enumerated in the Status
+block's handoff table and belong to 4.3.
+
+**A. Belongs in `Constants.h` — clear-cut**
+
+| site | value | note |
+|---|---|---|
+| `PluginProcessor.h:89` | `maxNotes = 32` | the known drift — see the conflict below, it is worse than "not centralized" |
+| `OvertoneEngine.cpp:56-57` | `12`, `12.0` | semitones per octave, twice in two adjacent lines. `plugin-vision.md` §8 locks **12-TET** as a cross-cutting system, so this constant is going to be read from more places, not fewer |
+| `OvertoneEngine.cpp:56` | `100.0` | cents per semitone |
+| `OvertoneEngine.cpp:173`, `.h:239` | `std::array<float, 5>` | "there are 5 tuning parameters", in two places plus a five-element initializer list. Adding a sixth tuning parameter silently requires all three to change together |
+
+**B. ⚠ `maxNotes` is a documented contradiction, not just a misplaced value**
+
+`plugin-vision.md:395` locks it: *"user-selectable 1–32 voices. **LOCKED.** … The 32 ceiling is a
+`Constants.h` value (§16)"*. The code comment sitting on the field asserts the opposite as a design
+decision — *"Hardcoded here rather than being a shared constant or a user setting, so it is neither
+configurable nor visible to anything that might want to display it."* Both cannot be right. **Moving the
+value therefore means rewriting that comment, not just cutting and pasting the number** — and the comment
+is the kind that gets trusted, since it reads as deliberate rather than accidental.
+
+Mechanically the move is safe: `maxNotes` has exactly one consumer, `PluginProcessor.cpp:96` passing it
+to `OvertoneEngine::prepareToPlay()`, which does `activeNotes.assign(maxNotes, ActiveNote{})`. Naming
+needs a ruling though — the vision says *voices*, the engine says *notes* (`ActiveNote`, `noteOn()`).
+
+**C. Not centralization — deletion and repair. Two dead named values, one of them shadowed by a literal**
+
+- **`Constants::draggableTextLabelSensitivity` has zero readers.** Every other entry in the file is read
+  2–24 times; this one is read **0** times. `TextLabelDraggableComponent` gets its sensitivity from
+  `config.getSensitivity()` instead, so the constant was superseded by the config field and never
+  removed. This is the chapter's own warning arriving from the opposite direction: *a value living in a
+  central file is not evidence it belongs there.*
+- **`PluginEditor::headerHeight = 28` is never read**, while `resized()` writes the literal `28` in
+  **five** places — the `removeFromTop(28)` tab row and the four tab panels' `setBounds(0, 28, …)`. The
+  single source of truth already exists and is being ignored in favour of the literal it was created to
+  replace. Worse, the tab row's height and the panels' Y offset are the *same* quantity, so the five
+  literals were free to drift into an overlap or a gap.
+- ~~**`PanelComponentTests.cpp:39` duplicates `PanelComponent::lowerOffset` as a bare `3`**, with a comment
+  already admitting it. The real fix is an accessor on `PanelComponent`, which is a source change driven
+  by a test — worth naming as such rather than filing under "magic number".~~
+  **✅ RESOLVED 2026-08-07** by the box-model rollout, and by a better route than the accessor predicted
+  here: `lowerOffset` became the `Panel_Padding` `EdgeConfig` key, so the test reads *the same key the
+  panel reads* rather than reading a getter that returns a private field. No accessor was needed. Worth
+  noting the prediction was right about the shape of the fix (a source change driven by a test) and wrong
+  about its form — centralizing the value removed the need for the accessor entirely.
+
+**D. Genuinely ambiguous — needs a ruling before anything moves**
+
+- **`"PARAMETERS"`, the APVTS state-tree ID**, hardcoded twice (`ParameterRegistry.cpp:17` and `:22`, the
+  two constructors). It is load-bearing for serialization, not cosmetic. `Constants.h` or
+  `ParameterConfigs.h`?
+- **`PluginEditor`'s tab row** — `removeFromTop(28)`, four × `removeFromLeft(80)`, three ×
+  `removeFromLeft(2)`, `tabrow.reduce(0, 1)`. Repeated and clearly layout, but `PluginEditor` has **no
+  config**, so 4.3's "move it into the component's `*Config`" answer has nothing to move it into.
+- **`modulatorDividerPercentage = 0.6f`** (`PluginEditor.h:62`) — already named and genuinely used, so it
+  is only a question of whether the editor's proportions should be live-editable at all.
+- **`44100.0`** in three places with **two different meanings**: `OvertoneEngine.h:248`'s pre-
+  `prepareToPlay` fallback, and `NullTestRunner`'s fixture default (`.cpp:53`, `.h:122`). Sharing one
+  constant across an engine fallback and a test default would couple two unrelated things.
+- **`"Addictive"` / `"settings.json"`** (`PluginEditor.cpp:21-22`) — single-use today, but the plugin's
+  own name is the sort of string a preset folder will want next.
+
+**E. 4.3's, not 4.2's** — `OvertoneComponent.cpp:51`'s `(getHeight() / 5) * 3` split, plus everything in
+the Status handoff table. Listed only so a later pass can see they were seen and routed, not missed.
+- [x] Centralize whatever's found; note anything genuinely ambiguous (is this a `Constants.h`-level
   engine limit, or a `ParameterConfigs.h`-level per-parameter property, or a Graphics config field per
   4.3 below?) as its own line rather than guessing which bucket it belongs in.
+
+**Done 2026-07-26.** Verified green: screenshots 26/26 at 0.00%, null tests 3/3 bit-identical,
+`check_comments.py` TOTAL 0.
+
+**Rulings taken from the developer, 2026-07-26:**
+- `maxNotes` → **`Constants::maxVoices`**, taking `plugin-vision.md`'s vocabulary over the engine's. The
+  engine's `prepareToPlay(…, int maxNotes)` parameter keeps its own name, matching `ActiveNote`/`noteOn()`.
+- `"PARAMETERS"` → **`ParameterConfigs::parameterTreeID`**, as parameter-system vocabulary.
+- `PluginEditor`'s tab row → **`Constants.h` now**, rather than deferring to 4.3.
+
+**Landed in `Constants.h`:** `headerHeight`, `tabButtonWidth`, `tabButtonGap`,
+`modulatorDividerPercentage`, `maxVoices`, `semitonesPerOctave`, `centsPerSemitone`.
+**Landed in `ParameterConfigs.h`:** `parameterTreeID`, `tuningParameterCount`.
+**Deleted:** `Constants::draggableTextLabelSensitivity`.
+
+**The file gained an admission criterion, which it did not have before.** `Constants.h`'s header now
+states that widget-level tuning values belong on a component's config, and that this file is for facts
+that are the same everywhere. Without it there was no principled answer to "does this earn a place here",
+which is how a dead widget constant survived in it.
+
+**⚠ The editor-chrome constants are a stated exception, not a precedent.** Layout values belong on a
+config everywhere else in this codebase. They are in `Constants.h` only because `PluginEditor` is not a
+`BaseComponent` and resolves no config, so 4.3's answer had nothing to move them into. **Recorded in
+`Constants.md` as "revisit if the editor ever gains a config"** — do not cite this as grounds for putting
+other layout values there.
+
+**`headerHeight` was worse than "an unread member".** The tab row's height and the four tab panels' Y
+offset are the *same* quantity, expressed as five independent literals. They could have drifted into an
+overlap or a gap with nothing to catch it — the constant makes that impossible, which is the actual win.
+
+**`maxNotes`'s comment asserted the opposite of the locked decision**, so the move meant rewriting the
+reasoning rather than relocating a number. Half the drift remains open and is recorded in
+`PluginProcessor.md`: §7 requires voice count to be user-selectable 1–32 with a default of 8, and
+`maxVoices` is still both the ceiling and the fixed pool size. **That is now a `Constants.h` value to
+build on, which was the point.**
+
+**Deliberately not centralized, each for a stated reason:**
+- **`44100.0`** — three sites, but two unrelated meanings (the engine's pre-`prepareToPlay` fallback vs.
+  `NullTestRunner`'s fixture default). One constant would couple an engine detail to a test default.
+- **`"Addictive"` / `"settings.json"`** — single-use today. Revisit when the preset system needs the
+  plugin name too.
+- **The tab row's two one-off `1`s and the modulator divider's `2`s** — each appears once in its own
+  meaning. Extraction for its own sake is the defect this chapter warns about.
+- **`OvertoneComponent.cpp:51`'s `(getHeight() / 5) * 3`** — routed to 4.3, it has a config.
+
+**Deferred, not done:** `PanelComponentTests.cpp:39`'s duplicate of the private `PanelComponent::
+lowerOffset`. The fix is an accessor on `PanelComponent` — a source change driven by a test, and a
+Graphics change — so it belongs with 4.3's pass rather than here.
 
 ### 4.3 — Config-extraction audit
 
@@ -3547,17 +3968,124 @@ config architecture" section already establishes the pattern this would extend, 
 > runtime. **Config coverage therefore cannot be validated by use; it has to be checked structurally.**
 > `HarmonicEditor` is unlikely to be the only gap.
 
-- [ ] **Audit config *coverage* first, then config *contents*.** Enumerate every `BaseComponent` subclass
+- [x] **Audit config *coverage* first, then config *contents*.** Enumerate every `BaseComponent` subclass
   (and sibling-base class) **across all of `src/`, not just `src/Graphics/`**, and check each one actually
   resolves a config. Anything constructed without a `ConfigKeys::` key is a coverage gap, not a
   hardcoded-value gap, and needs a config created before its values can go anywhere.
-  - [ ] Named candidate, already confirmed: **create `HarmonicEditorConfig`** + its `ConfigKeys` entry and
+
+#### Coverage audit result (2026-07-26)
+
+Twenty classes in the hierarchy: 16 concrete components and 4 base classes, across `src/Graphics/` **and**
+`src/Generators/`. The registry itself is clean — **14 `ConfigKeys` enums ↔ 14 `ConfigFactory` getters ↔
+13 config classes plus `StateColorConfig`**, a 1:1 match with no orphan in either direction.
+
+> **Counts as of the audit, 2026-07-26. `HarmonicEditorConfig` has since been added**, so the registry is
+> now 15 ↔ 15 ↔ 14 + `StateColorConfig`, and the "resolves none" row below is empty.
+
+| state | count | which |
+|---|---|---|
+| resolves **its own** config | 13 | `HeaderComponent`, `PanelComponent`, `TextLabelStaticComponent`, `ButtonIcon`, `ButtonText`, `MenuDropdown`, `MenuItem`, `TextLabelDraggable`, `BoxSliderHorizontal`, `BoxSliderVertical`, `ViewportHorizontal`, `PresetBrowser`, `TuningComponent` |
+| **borrows** a base class's config | 2 | `OvertoneComponent`, `TuningPanelComponent` — both `ConfigKeys::PanelType` → `PanelConfig` |
+| resolves **none** | 1 | **`HarmonicEditor`** — confirmed, as predicted |
+| base classes, correctly none | 4 | `BaseComponent` (abstract), `BaseViewportComponent` (defaulted ctor, subclass holds the key), and the two interactive bases which *do* take a key |
+
+**⚠ The checkbox asks a binary question and the answer has three states.** "Does it resolve a config?" is
+satisfied by `OvertoneComponent` and `TuningPanelComponent` — they take a `ConfigKeys::PanelType` and get
+a `PanelConfig`, because they inherit from `PanelComponent`. But that is the *panel's* config, describing
+the frame they draw as panels; **neither has a config that can hold its own interior layout.** A
+coverage audit that only checks for a `ConfigKeys::` argument passes both and misses this.
+
+This is not hypothetical for one of them:
+- **`OvertoneComponent::resized()` has `(bounds.getHeight() / 5) * 3`** — the vertical split between the
+  editor row and whatever sits below. There is nowhere to put it: `PanelConfig` is shared by every panel
+  in the plugin, so adding a `topRowRatio` there would attach an `OvertoneComponent`-specific number to
+  `WaveformDisplayPanel`, `OutputSectionPanel` and every other panel. **Needs a ruling** — see below.
+- **`TuningPanelComponent` is latent, not actual.** Its `resized()` reads `getFixedHeight()` off the
+  child's config and hardcodes nothing, so it has no orphaned value *today*. It is listed because the
+  structural gap is identical and the next value added to it will have nowhere to go.
+
+**`PluginEditor` is the same gap outside this checkbox's scope.** It is a `juce::AudioProcessorEditor`,
+not a `BaseComponent`, so it is not in the enumeration — but it resolves no config of its own, which is
+exactly why 4.2 had to park its chrome constants in `Constants.h` and record that as an exception.
+
+**✅ Ruled 2026-07-26 — and the answer was not one of the three options this section had listed.** The
+question was framed as "own config vs. grow the inherited config vs. stay hardcoded", assuming a config
+was owed either way. The developer rejected the premise: **a config is awarded, not automatic.**
+`TuningPanelComponent` gets none (structural util panel), `OvertoneComponent` gets its own (a generator's
+main surface). See "The awarding rule" under the `HarmonicEditorConfig` sub-checkbox below, and
+`docs/conventions.md` for the binding form. Growing `PanelConfig` was never taken up — it would attach an
+`OvertoneComponent`-specific ratio to every panel in the plugin.
+  - [x] Named candidate, already confirmed: **create `HarmonicEditorConfig`** + its `ConfigKeys` entry and
     `ConfigFactory` wiring, and convert `HarmonicEditor`'s constructor to take a key like every other Unit.
-- [ ] Audit source (`paint()`/`resized()`/layout methods primarily) for hardcoded style/layout values that
+    **DONE 2026-07-26**, together with the six-field block below — a config class with no fields has
+    nothing to hold, so the two checkboxes were one commit. Four decisions the plan had left open were
+    put to the developer first and are recorded under "Decisions taken while executing" in Status.
+
+##### The awarding rule (settled by the developer 2026-07-26) — apply it during this step
+
+The coverage audit's three-state finding forced the question "does *every* component need a config?", and
+the answer is **no**. Now a binding convention in `docs/conventions.md` → "Component and config
+architecture"; the operative summary:
+
+> **A config is awarded, not automatic. Only components that actually require live editing get one.**
+
+**The developer's reasoning, in their framing:** giving every component a config "makes the whole thing
+too busy", and it would keep "any future system from being bloated with config parameters that will never
+be edited". The criterion is *will a user ever want to edit this component's appearance live?* — not
+*is this a component?* **Rejected alternative:** a config for every component. That is the
+locally-simplest rule (no per-component judgement, perfect uniformity), and it loses because the
+uniformity is paid for by every future editing surface forever, not once at implementation time.
+
+**The two rulings that came with it:**
+
+| component | config? | why |
+|---|---|---|
+| `TuningPanelComponent` | **no** | a default panel whose whole job is grouping two real unit components; nobody styles it independently of the panel it already is |
+| `OvertoneComponent` | **yes** | a generator's main surface — its interior proportions are exactly what live editing is for |
+| `HarmonicEditor` | **yes** | already confirmed; the densest Unit in the codebase |
+
+**Consequence for a component with no config: values are lifted, not left.** They become named
+`inline`/`constexpr` constants **in that component's own header** — not bare literals in `resized()`, and
+not promoted to `Constants.h`, which is for facts shared across the plugin. **Verified 2026-07-26:**
+`TuningPanelComponent` has exactly one production instantiation (`OvertoneComponent.cpp:20`; the other
+references are the screenshot harness and its unit tests), so its own header is an appropriate home. Note
+it has **no hardcoded values today** — its `resized()` reads `getFixedHeight()` off the child's config —
+so this is the rule for its next value, not outstanding work.
+
+- [x] **Open sub-decision — RULED 2026-07-26: the child key.** The developer's words: *"hold the panel
+  key as a child key (which I believe is the standard throughout the project)"* — and it is.
+  `OvertoneConfig` holds a `ConfigKeys::PanelType`, and `OvertoneComponent(ConfigKeys::OvertoneType key,
+  registry)` passes `config.getPanelKey()` up to `PanelComponent`. **Rejected: two constructor
+  arguments** — more direct, but it breaks the project-wide "one key plus per-instance content"
+  construction shape and pushes a decision onto every call site that belongs in the config.
+  - **The wrinkle worth recording: this is the child-key pattern pointed at a *base class*, not at
+    composed children.** `TuningConfig` holds four keys for widgets its component *builds*; this holds
+    one key for the config its component *inherits*. Identical mechanism, opposite direction — and
+    "child key" reads as composition, so the inheritance case is easy to miss. Now in
+    `docs/conventions.md` → "Hierarchy — child configs via keys".
+  - **Implementation note that cost a compile to notice:** the base class is constructed before any
+    member, so the base-initializer has to do its own `ConfigFactory` lookup rather than reading the
+    derived class's `config` reference — that member does not exist yet. Two lookups of the same entry.
+  - [x] `OvertoneComponent::resized()`'s `(bounds.getHeight() / 5) * 3` is now its first field — the
+    orphaned value the coverage audit found.
+    - **Stored as a numerator/denominator pair, not one float ratio, deliberately.** `(h / 5) * 3`,
+      `h * 3 / 5` and `static_cast<int>(h * 0.6f)` disagree by up to a pixel under integer truncation.
+      Divide-then-multiply is the form the layout was authored and eyeballed against, so it is preserved
+      exactly. **This mattered more than usual because `OvertoneComponent` has no screenshot baseline** —
+      nothing would have caught a one-pixel drift. Whether the truncation is worth keeping is a real
+      question, just not one a relocation should answer silently; a candidate for Chapter 6.
+- [x] **`PluginEditor` gets no config — RULED 2026-07-26** ("not for now"). It stays the one component
+  the awarding rule cannot resolve, because the blocker is structural rather than about deserving one:
+  it is a `juce::AudioProcessorEditor`, not a `BaseComponent`, so there is no established path for it to
+  resolve a config at all. Its chrome values stay in `Constants.h` as the stated exception. **Revisit
+  when the live-editing system is designed** — that is what would make the gap actually cost something.
+- [x] Audit source (`paint()`/`resized()`/layout methods primarily) for hardcoded style/layout values that
   should instead be config fields, following the existing `ConfigFactory`/`*Config` pattern rather than
   ad-hoc constructor arguments or in-file magic numbers. **Same widened scope** — include
-  `src/Generators/` and the root plugin files, not only `src/Graphics/`.
-  - [ ] **Not every value graduates.** The developer's rule: "some of these params might stay as hard coded
+  `src/Generators/` and the root plugin files, not only `src/Graphics/`. **DONE 2026-07-26 — see
+  "Extraction audit result" below.**
+  - **Not every value graduates** *(a standing rule, deliberately not a checkbox — it governs how each
+    other item is judged rather than being work of its own).* The developer's rule: "some of these params might stay as hard coded
     values **not to be edited via the live UI editing system later**." So the per-value criterion is
     *should this be live-editable?* — decided value by value, not folder by folder. (Third appearance of the
     same "deserves it" filter that governs which configs exist at all and which controls earn permanent
@@ -3566,15 +4094,339 @@ config architecture" section already establishes the pattern this would extend, 
     `textWidthThreshold`, `defaultSliderWidth`) look like config material, while the interaction values
     (`snapAmount`, `minZoom`/`maxZoom`) are tied to the slope model's behavior and may belong with the
     component — this was **not** ruled on, so treat it as a proposal to put to the developer, not a plan.
-  - [ ] **Do not extract `harmonicTextScale = 0.561f`.** It is disowned and slated for replacement, not
-    centralization — see 6.1(b).
-- [ ] For each candidate found, move it into its component's existing `*Config` class (new field, not a
+    - **✅ Fully ruled 2026-07-26 — see "Zoom, slope & snap controls" below.** Every interaction value
+      named above graduates to a config field: `minZoom`/`maxZoom`/`defaultSliderWidth` **and**
+      `snapAmount`. The proposal above guessed the opposite for all three of them. Nothing in
+      `HarmonicEditor::Layout` is left unruled except `harmonicTextScale`, which stays disowned.
+
+#### Zoom, slope & snap controls (ruled 2026-07-26)
+
+Requested directly by the developer: min/max/default for the zoom slider, **default only** for slope,
+`snapAmount` into the config alongside them, and a double-click reset for slope to match zoom's. This is
+the first ruling on 4.3's "not every value graduates" filter, and it reverses that section's tentative
+guess that the interaction values should stay with the component — all of them graduate.
+
+**Why slope gets no min/max, stated properly.** The developer's framing was that slope is "so tight to
+behavior a min and max doesn't make sense", and the code backs that harder than the phrasing suggests:
+`0..1` is not a *range choice* for slope, it is the **definition of the transform**.
+`calculateSlopedSliderValue()` interpolates on a `slopeAmount` documented as 0..1, and the midpoint snap
+fires only at slope *exactly* `1.0`. A configurable slope max would silently break the snap and put the
+transform outside its own defined domain. So slope's `0.0`/`1.0` are structurally fixed in exactly the
+way `AudioParameterInt`'s step is, and fall under the same settled rule: **prose, not a constant.**
+
+**What the audit found that the request did not anticipate:**
+
+- **Zoom already has all three values** — `minZoom = 5`, `maxZoom = 40`, `defaultSliderWidth = 15`. So
+  this is a *rename-and-relocate*, not an invention. Nothing about the UI's behaviour should change.
+- **`defaultSliderWidth` is misnamed for its actual job.** It is read in exactly two places, both the
+  zoom slider (`HarmonicEditor.cpp:207-208` — initial value and double-click reset). Layout uses the live
+  `harmonicSliderWidth` member instead, never this. It names the *effect* (a column width) rather than
+  the *control*, which is why it doesn't read as the third member of the `minZoom`/`maxZoom` family
+  despite being exactly that.
+- **`minZoom`/`maxZoom` are ordered opposite to the convention settled in 4.1** (`<name><Property>`, so
+  `coarsePitchMin` not `minCoarsePitch`). Aligning them is why the rename is worth doing at all rather
+  than just moving the existing names across.
+- **Slope has no double-click reset**, unlike zoom — **now ruled in, 2026-07-26.** The developer's
+  reasoning: if zoom resets to its default on double-click, slope should behave the same way, and the
+  reset target is simply the default already being named, so **no separate constant for it**. This
+  mirrors zoom, which likewise passes one value to both `setValue()` and `setDoubleClickReturnValue()`.
+  - **This is a deliberate behaviour change inside an otherwise behaviour-preserving chapter** — call it
+    out in the commit message rather than letting it ride along with the rename.
+  - Not a no-op like zoom's: slope's `onValueChange` rewrites all 512 harmonic sliders' display values
+    and their own double-click targets. A double-click reset fires that lambda exactly as a drag to 0.0
+    would, so the cascade is correct and needs no special handling — worth stating because "reset a
+    slider" reads like a cheap operation and here it is not.
+
+**Field names**, following 4.1's settled `<name><Property>` convention and its `Min, Max, Step, Default`
+ordering:
+
+| field | from | notes |
+|---|---|---|
+| `zoomMin` | `layout.minZoom` (5) | reordered to match the convention |
+| `zoomMax` | `layout.maxZoom` (40) | reordered to match the convention |
+| `zoomDefault` | `layout.defaultSliderWidth` (15) | renamed into the zoom family |
+| `slopeDefault` | bare `0.0`, `HarmonicEditor.cpp:222` | first time this value is named at all |
+| `slopeStep` | bare `0.01`, `HarmonicEditor.cpp:221` | see below |
+| `snapAmount` | `HarmonicEditor::snapAmount` (0.03f) | already named; moves as-is, no rename needed |
+
+**`snapAmount`'s home, settled 2026-07-26: `HarmonicEditorConfig`, not `ParameterConfigs.h`.** The
+rejected option had a real case — `harmonicVolumeDefault()`'s doc comment in `ParameterConfigs.h` already
+describes the snap ("the 'standard series' the harmonic editor's slope control blends toward and that its
+0.5 snap position snaps to"), so the tolerance would have sat beside the series that defines it. It lost
+because `snapAmount` is a **mouse-interaction tolerance**, not a property of any parameter: no host sees
+it, no preset stores it, and `ParameterConfigs.h`'s own header promises "every parameter's ID, range and
+default". Keeping it with the other four interaction values also means one file to look in when tuning
+how the editor *feels*.
+
+**The snap target `0.5f` stays hardcoded, with prose.** It is a bare literal in three places
+(`HarmonicEditor.cpp:155`, `287`, `299`, all as `raw > (0.5f - snapAmount) && raw < (0.5f + snapAmount)`),
+so the snap is really two values and only the tolerance was ever named. But `0.5` is **structural**: at
+slope exactly 1.0 the sliders display values *relative* to the standard series, so the midpoint means
+"zero deviation from it". Any other target would snap to a position that means nothing. Third application
+of the same rule as slope's `0..1` and the Int parameters' step — **a value the algorithm fixes gets
+prose, not a field.**
+
+**Steps, decided 2026-07-26 — slope's only.** Zoom's `1.0` stays hardcoded with prose: a zoom value *is*
+a column width in whole pixels, and `harmonicSliderWidth` is an `int` that the `onValueChange` lambda
+populates via `static_cast<int>`, so a fractional step cannot survive the cast. A `zoomStep` field would
+be the "constant nobody can honour" defect verbatim. Slope's `0.01` is a genuine resolution choice — 100
+steps across the transform — and earns a field.
+
+- [x] Add all six fields — `zoomMin`/`zoomMax`/`zoomDefault`, `slopeDefault`/`slopeStep`, `snapAmount` —
+  to `HarmonicEditorConfig` (which the coverage checkbox above creates), and retire `minZoom`/`maxZoom`/
+  `defaultSliderWidth` from `Layout` plus `snapAmount` from its own `static inline constexpr`.
+  **Declared in `Min, Max, Step, Default` order** per 4.1's settled convention, so `slopeStep` precedes
+  `slopeDefault` — the table above lists them the other way round and 4.1's rule wins.
+- [x] Replace `HarmonicEditor.cpp:206-208` and `221-222`'s literals with the config reads, and the three
+  `snapAmount` reads at lines `155`/`287`/`299`.
+  - [x] Note that `calculateSlopedSliderValue()`/`calculateInverseSlopedSliderValue()` (lines 287/299)
+    are **`static`**, so they cannot reach an instance's config the way the rest of the class can.
+    **Resolved: both gained a `float snapAmount` parameter**, ahead of `snapToHalf`. The developer chose
+    this over making them non-static members (which would have needed no call-site change, since every
+    one already has a `this` in scope) because staying static keeps them pure, which is what the header
+    already advertises as the reason the listener lambda can call them. Four call sites updated.
+- [x] Add `slopeSlider->setDoubleClickReturnValue(true, <slopeDefault>)` next to its `setValue()`,
+  mirroring zoom's pairing at lines 207-208.
+- [x] Add header prose for the three values that deliberately get no field: slope's `0..1` domain, zoom's
+  integer step, and the snap target `0.5f`, each saying *why* no constant exists so the next reader stops
+  looking for one. **Written into `HarmonicEditorConfig.h`'s class doc** — a reader wondering why there is
+  no `zoomStep` is looking at the config, not at `createControls()` — with one-line `//` notes at the
+  three consuming sites in the `.cpp`.
+- [x] **Verify**: `python scripts/run_screenshot_tests.py --details` — the rename-and-relocate half has no
+  intended visual change, so every baseline must stay at 0.00%. **26/26 at 0.00%.** Also `check_comments.py`
+  at 0 (98 files) and `Addictive_Tests.exe unittest` clean apart from the known-red `Cordic` suite, with
+  the new `ConfigFactory / HarmonicEditorConfig` round-trip case passing.
+  - [x] **The manual half — VERIFIED by the developer 2026-07-26: "Slope resets correctly on double
+    click."** Screenshots could not cover it (the runner captures idle state and never synthesizes a
+    double-click), so this was the one step in Chapter 4 that needed a human at the plugin.
+  - [x] **Do not extract `harmonicTextScale = 0.561f`.** It is disowned and slated for replacement, not
+    centralization — see 6.1(b). Honoured: it is the only value left in `Layout` besides the five
+    geometry ones.
+- [x] For each candidate found, move it into its component's existing `*Config` class (new field, not a
   new config) unless it's shared across many configs, in which case flag it against
   `docs/conventions.md`'s "Standardized behavioral config fields" note (already tracking `textHeight`-style
   fields as a similar future-unification candidate) rather than doing an ad-hoc fix independently.
+  **DONE 2026-07-26 in six commits.** The checkbox's own either/or turned out to be the right split, but
+  it under-described the second branch: the "shared across many configs" case was not just *flagged*, it
+  was **executed as its own standardization pass per concept** — which is the part that needed the
+  developer's ruling, since the checkbox as written implies flagging and moving on.
+  **Broken out per the rulings above — one commit each:**
+  - [x] **A1 — `textHeight` on four configs. DONE 2026-07-26.** `ButtonTextConfig`, `ButtonIconConfig`,
+    `MenuDropdownConfig`, `TextLabelDraggableConfig` each gained `int textHeight` directly after `font`,
+    matching `MenuItemConfig`'s ordering; all four `paint()` methods read it. Values are the literals
+    that were already there (`14`×3, `18` for the draggable), so **26/26 screenshots stayed at 0.00%**.
+    `MenuDropdownConfig` got its **own** field rather than reading the rows' — trigger and rows are
+    co-located and share colour keys, but their text sizes are independent authorial choices.
+    - **`HeaderConfig` was deliberately left out of the mechanical pass**, and this is the finding worth
+      keeping: the other four were *missing* a field, but `HeaderConfig` *had* `textHeight` while
+      `HeaderComponent::paint()` sized the title font from `getHeaderHeight()`, leaving the field to
+      drive only the `drawText()` box. **A field cannot fix that one**, so it was put to the developer
+      instead of guessed at.
+  - [x] **A1b — `HeaderConfig::textHeight` → `textHeightRatio`. DONE 2026-07-26.** The developer's ruling
+    picked **neither** of the two options the question was framed around ("font follows `textHeight`" vs
+    "font follows `getHeaderHeight()`, rename the field"): the field becomes a **ratio**, where `1` keeps
+    the existing derived calculation and other values scale it, so `0.5` is 50% size.
 
-**Candidates found during an initial pass (2026-07-17) — starting list, not exhaustive; the developer
-still needs to decide which of these are actually worth centralizing vs. left as-is:**
+    > **The general rule this establishes, now in `conventions.md`: when a component's font is derived
+    > from a dimension its config already owns, the authored value is the *fraction*, not the pixel
+    > count.** That keeps the two proportional instead of needing them kept in sync by hand — and it is
+    > why a header could never have joined the pixel-`textHeight` family no matter how the field was
+    > written.
+
+    It carries a **different name on purpose.** "Standardized behavioral config fields" is about one
+    concept keeping one name *and one meaning*, so a ratio sharing the name `textHeight` with four pixel
+    fields would break exactly the standard it appears to join. Same-name-same-semantics cuts both ways.
+
+    Authored at `1.0f`, so rendering is unchanged — **26/26 at 0.00%**, including the `drawText()` box
+    growing from `11` to `20`, which turns out to be invisible under `topLeft` justification with no
+    wrapping. The old `11` was never doing visible work.
+  - [x] **A2 — `outlineWidth` on four configs. DONE 2026-07-26.** `BoxSliderVerticalConfig`,
+    `BoxSliderHorizontalConfig`, `PanelConfig`, `TextLabelDraggableConfig` each gained a `float
+    outlineWidth`, matching the four that already had it — same name, type and getter shape, all
+    authored at `1.0f`. **26/26 at 0.00%.** Consumers needing an `int` cast at the call site (following
+    `MenuDropdownComponent`'s existing precedent) rather than the field's type varying per config.
+    - **The box sliders justified the whole exercise**: each read the value **twice** — once as the box
+      stroke, once as the value fill's inset — so as two bare `1`s they were two independent numbers that
+      merely happened to agree. Both now read one local from one field.
+    - `PanelConfig`'s is **unused when `outlineMainKey` resolves to `Transparent`**, since `paint()`
+      skips the border entirely. Documented rather than special-cased.
+    - Note for 4.4: `HarmonicEditor.cpp`'s `.reduced(1)` still duplicates `PanelComponent`'s outline
+      width across a file boundary — but it now has a **source of truth to point at**, which it did not
+      before. That makes it a cheaper fix than when 4.4 was scoped.
+  - [x] **A3 — `Constants::ctrlFineDragRatio`. DONE 2026-07-26.** Replaces the `4` at
+    `TextLabelDraggableComponent.cpp` (divides) and both box sliders (multiply). **26/26 at 0.00%** —
+    though note screenshots prove only that nothing *else* broke: the runner never holds Ctrl, so the
+    ratio's actual effect is unexercised by any test. It is a pure literal-for-constant swap at three
+    sites, which is why that was judged acceptable rather than needing a manual check.
+    - **The multiply/divide split is preserved and documented at the constant**, because it looks like
+      a bug otherwise: the two families' sensitivity units are inverted (box sliders store pixels per
+      full range, so multiplying slows the drag; `TextLabelDraggableComponent` stores value per pixel,
+      so dividing does). Both mean "four times finer".
+    - Both box-slider configs' `@param dragSensitivity` prose updated to name the constant instead of
+      saying "4x", so the two cannot drift.
+  - [x] **B1 — `ViewportHorizontalConfig::scrollAmount`. DONE 2026-07-26.** Its first field that is not a
+    fixed size.
+    - **This reversed a documented deferral, which is worth being explicit about.** The mirrored docs
+      recorded `scrollAmount` as *deliberately* left in the component pending a unified
+      accessibility/input-device pass, on the argument that the several small input hardcodes across
+      `Components/` should be consolidated as one set of behavioural rules rather than fixed one file at
+      a time. **That argument still stands for everything else it covered** — what changed is narrower:
+      the extraction sweep's question was only *where the value lives*, and moving it decides nothing
+      about what wheel behaviour should be. The remap logic is untouched and still deferred.
+  - **B2 — DROPPED 2026-07-26** *(not a checkbox: dropped items are not pending work).* The developer's
+    ruling: `TuningComponent`'s ratio variables "can for now stay where they are." The
+    `middleRatio`/`widthDivideRatio` duplication question therefore stays open rather than being
+    answered — nothing was frozen into a config either way.
+    **Confirmed independently by 4.4 (2026-08-07):** the box-model criterion reached the same conclusion
+    from a different direction — a ratio says how a thing *divides*, which is structure, not spacing —
+    so `middleRatio` stayed local while every real distance around it converted. `widthDivideRatio` was
+    renamed `descriptorRatio` during the `resized()` rebuild, which also answers the duplication
+    question by making the two names say what they each split.
+  - [x] **B3 — `PresetBrowserConfig::gap`. DONE 2026-07-26**, replacing the `constexpr` local in
+    `PresetBrowserComponent::resized()`. `2` in both entries.
+  - [x] **C — `PluginEditor`'s four literals named in `Constants.h`. DONE 2026-07-26**, as
+    `generatorOffsetX`/`OffsetY`/`WidthReduction`/`HeightReduction`. This was the last set of bare
+    literals in `resized()`.
+    - **The asymmetry is preserved verbatim and called out at the constants**: the generator is offset
+      `5`/`25` from the top-left yet gives up `100`/`150` of the panel's size, so the space left on its
+      right and bottom is much the larger share. **Naming a value is not endorsing it** — this is exactly
+      the kind of thing Chapter 6 should revisit.
+    - `PluginEditor` remains structurally the **same gap `HarmonicEditor` had**, one level up, and the
+      one instance the awarding rule cannot resolve: the blocker is that it is a `juce::AudioProcessorEditor`
+      rather than a `BaseComponent`, not whether it deserves a config. Naming these deliberately does
+      **not** settle that question.
+  - [x] **Verify each**: `python scripts/run_screenshot_tests.py --details` stayed at **26/26 0.00%** for
+    every one of A1, A1b, A2, A3, B1, B3 and C — each is a relocation with no intended visual change, so
+    any diff would have been a bug in the move.
+  - **Not doing: B4** (`HeaderComponent`'s bar drawing) and **B5** (`OvertoneComponent`'s row split,
+    blocked on `OvertoneConfig`). See the rulings above.
+
+#### Extraction audit result (2026-07-26)
+
+Every `paint()`/`resized()`/layout method under `src/Graphics/Components/`, `src/Graphics/Units/`,
+`src/Generators/` and the root plugin files, read against what its config actually offers. **Every one of
+the 2026-07-17 candidates below still exists** (their line numbers have all shifted — Chapter 3's comment
+pass moved them), and the sweep added **three findings that list missed**, marked ⭑ below.
+
+**The single most useful thing this audit produced is that the candidates do not all belong to 4.3.**
+They fall into four groups, and only group B is "move it into its component's existing `*Config`" — the
+thing the next checkbox describes. Groups A and C need a different answer.
+
+##### Group A — one concept, many configs. Do **not** fix these ad hoc.
+
+These are the case the next checkbox already carves out: "shared across many configs → flag against
+`docs/conventions.md`'s *Standardized behavioral config fields* note rather than doing an ad-hoc fix
+independently." All three want the same field added to several configs at once, so fixing them one file
+at a time is what *creates* the inconsistency the note exists to close.
+
+| # | concept | hardcoded at | configs that already have the field | configs missing it |
+|---|---|---|---|---|
+| A1 | **text height** | `ButtonTextComponent.cpp:39` (`14.0f`), `ButtonIconComponent.cpp:39` (`14.0f`), `MenuDropdownComponent.cpp:219` (`14.0f`), `TextLabelDraggableComponent.cpp:86` (`18.0f`) | `MenuItemConfig`, `TextLabelStaticConfig`, `HeaderConfig` | `ButtonTextConfig`, `ButtonIconConfig`, `MenuDropdownConfig`, `TextLabelDraggableConfig` |
+| A2 | **outline width** | `BoxSliderVerticalComponent.cpp:72`+`76`, `BoxSliderHorizontalComponent.cpp:70`+`74`, `PanelComponent.cpp:51`, `TextLabelDraggableComponent.cpp:95` — all bare `1` | `ButtonTextConfig`, `ButtonIconConfig`, `MenuDropdownConfig`, `MenuItemConfig` | `BoxSliderVerticalConfig`, `BoxSliderHorizontalConfig`, `PanelConfig`, `TextLabelDraggableConfig` |
+| A3 ⭑ | **the Ctrl fine-drag ratio** | `TextLabelDraggableComponent.cpp:59` (`/ 4.0f`), `BoxSliderVerticalComponent.cpp:52` (`* 4`), `BoxSliderHorizontalComponent.cpp:50` (`* 4`) | none | all three |
+
+- **A1 is already named in `conventions.md`** as "the next concrete candidate" for standardization, so
+  this audit is confirming a known gap rather than finding a new one. One extra wrinkle the note does not
+  mention: **`HeaderComponent` drives its font size from `getHeaderHeight()` (the strip height) at
+  `.cpp:59`/`:62`, while its `getTextHeight()` field is used only to size the text *rectangle* at `:94`.**
+  So `HeaderConfig` is in the "has the field" column but does not use it for the font — it is a fourth
+  inconsistency, not a reference implementation.
+- **A2's two reads per slider are the same value used twice** — `drawRect(bounds, 1)` and then
+  `.reduced(1)` to keep the fill inside that outline. Whatever field this becomes has to serve both, or
+  the fill and the outline can disagree. This is also the cross-file case 4.4 was created for:
+  `HarmonicEditor.cpp`'s `.reduced(1)` duplicates `PanelComponent`'s outline width with no link between
+  them.
+- **A3 ⭑ is new.** The direction differs by design — `TextLabelDraggableComponent` *divides* because its
+  sensitivity is value-per-pixel, the two sliders *multiply* because theirs is pixels-per-range — but the
+  `4` is one plugin-wide interaction feel, and `docs/conventions.md` already has a "Ctrl → finer control"
+  entry it belongs to. Three sites, three configs, and **no** config has the field. Because it is a
+  plugin-wide feel rather than a per-widget style, `Constants.h` may be the better home than four config
+  fields; that is a decision, not a conclusion.
+
+##### Group B — one config, component-local. This is what the next checkbox is actually for.
+
+| # | site | values | config to receive them |
+|---|---|---|---|
+| B1 | `ViewportHorizontalComponent.cpp:33` | `scrollAmount = 150.0f` | `ViewportHorizontalConfig` — **would be its first real field**; it carries nothing but fixed size today |
+| B2 | `TuningComponent.cpp:70-72`, `:92`, `:112` | `middleRatio=0.6f`, `gap=3`, `middleGap=10`, `widthDivideRatio=0.6f`, `totalGapHeight=5*gap` | `TuningConfig` |
+| B3 | `PresetBrowserComponent.cpp:62` | `gap = 2` | `PresetBrowserConfig` |
+| B4 | `HeaderComponent.cpp` — the decorative-bar subsystem | `barrierX`'s `+5` (`:68`), rule/edge thickness `2` (`:75-77`), `rightReservedWidth()`'s `+2` ⭑ (`:126-129`), and all of `drawHeaderBars()` (`:138-160`: alphas `0.3f`/`0.05f`/`0.4f`/`0.15f`, loop count `5`, the `height/6.0f` divisor, `lineThickness=1.0f`, the opacity formula `0.25f + 0.15f*sin(i*0.8f)`, glow width `3.0f`) plus `drawHeaderBarsFloating()`'s `i % 4` (`:171`) | `HeaderConfig` |
+| B5 | `OvertoneComponent.cpp:51` | `(bounds.getHeight() / 5) * 3` | **blocked** — needs `OvertoneConfig`, which is the still-unruled sub-decision above |
+
+- **B2's `widthDivideRatio` is a near-duplicate of `middleRatio`** — both `0.6f`, different methods. Worth
+  deciding whether they are genuinely one value before either becomes a field, because making them two
+  fields freezes a coincidence into the config.
+- **B4 is much larger than the rest of group B put together** and is a styling *recipe*, not a handful of
+  numbers — the opacity formula in particular is code, not a value. It is the one candidate that plausibly
+  deserves its own pass rather than being folded in here.
+
+##### Group C — nothing to move it into. Same gap as `HarmonicEditor` was, one level up.
+
+`PluginEditor` resolves no config (it is a `juce::AudioProcessorEditor`, not a `BaseComponent`), which is
+why 4.2 had to park its chrome constants in `Constants.h` as a stated exception. The audit found the
+exception is doing less work than 4.2 assumed — **four bare literals survive in one statement**:
+
+```cpp
+// PluginEditor.cpp:176 -- ⭑ not on the 2026-07-17 list
+testGenerator->setBounds(5, 25, generatePanel->getBounds().getWidth() - 100,
+                                generatePanel->getBounds().getHeight() - 150);
+```
+
+Plus `tabrow.reduce(0, 1)` (`:150`), `bounds.removeFromBottom(1)` (`:165`), and the `+2`/`-2` pair around
+`modulatorBoundryY` (`:178`). **This is the worst single site the audit found** — an unnamed inset and an
+unnamed margin for the generator panel, with no config and no constant. It is out of scope for a checkbox
+titled "move it into its component's existing `*Config`", because there is no config.
+
+##### ✅ Rulings on the audit (developer, 2026-07-26)
+
+1. **Group A happens now, in 4.3 — one commit per family.** Rejected: deferring to 4.4 or a dedicated
+   standardization pass. So `textHeight` goes onto `ButtonTextConfig`/`ButtonIconConfig`/
+   `MenuDropdownConfig`/`TextLabelDraggableConfig`, `outlineWidth` onto `BoxSliderVerticalConfig`/
+   `BoxSliderHorizontalConfig`/`PanelConfig`/`TextLabelDraggableConfig`, and the Ctrl ratio into
+   `Constants.h` — each as its own commit, not one sweep.
+2. **B4 is dropped — `HeaderComponent`'s bar drawing stays hardcoded.** The developer's reasoning, in
+   their words: *"I don't want the actual variables used in drawing the header bar because I am not
+   satisfied with the current design, some future pass will improve the code, for that reason we leave
+   the HeaderComponent header drawing stuff hardcoded for now."*
+
+   > **This is the `harmonicTextScale` case again, and the rule it makes explicit is worth keeping:
+   > a disowned design does not get centralized, it gets replaced.** Extracting values out of a
+   > mechanism you intend to rewrite spends effort on preserving it, and worse, promotes them into a
+   > config that then advertises them as tuneable. **Centralization presumes the design is settled.**
+   > Third instance of the same "deserves it" filter — after which configs exist at all, and which
+   > values graduate.
+
+   Scope of the drop: all of `HeaderComponent`'s drawing values — `paint()`'s `barrierX + 5` and the
+   `2`-thick rules, plus both `drawHeaderBars*()` bodies. **`rightReservedWidth()`'s `+2` (`:126-129`)
+   is left unresolved** rather than assumed in or out: it is button *layout* spacing, not bar drawing,
+   so the ruling does not obviously reach it. Ask before touching it.
+3. **Group C: name `PluginEditor.cpp:176`'s four literals in `Constants.h`**, joining the editor-chrome
+   constants 4.2 already parked there for exactly this reason — that exception was documented as
+   covering PluginEditor's chrome, and this makes it actually cover it. Rejected: giving `PluginEditor`
+   its own config (a real design question about how a non-`BaseComponent` resolves one — bigger than
+   4.3), and leaving them as-is. Names still to be settled when the commit is written.
+4. **The Ctrl fine-drag ratio goes in `Constants.h`, not on three configs.** It is one plugin-wide
+   interaction feel, and `conventions.md` already carries "Ctrl → finer control" as a global convention;
+   `Constants.h`'s own admission criterion is "facts that are the same everywhere." Rejected: a field per
+   config — consistent with `dragSensitivity` being per-config, but it would be three fields always
+   holding the same number, which by the awarding rule is a live-editing knob nobody will move.
+
+##### Group D — verified correctly hardcoded, no action
+
+- `MenuItemComponent.cpp:34`'s `- 0.5f` — a half-pixel offset landing the divider on the pixel grid.
+- `BoxSliderVerticalComponent.cpp:23`'s `setRange(0.0, 1.0, 0.0000001)` — the normalised parameter domain,
+  plus a resolution deliberately fine enough to survive the slope transform (the 2025 quantization bug).
+- `TuningPanelComponent` — **still has no hardcoded values at all**, as the coverage audit found; its
+  `resized()` reads `getFixedHeight()` off its child. Re-verified 2026-07-26. Per the awarding rule it
+  gets no config, so its *next* value goes in its own header.
+- `HarmonicEditor::Layout`'s five remaining geometry values — deliberately left unruled by the previous
+  step, not overlooked here.
+
+---
+
+**Candidates found during an initial pass (2026-07-17) — superseded by the audit above, which re-verified
+every entry and corrected its line numbers. Kept because the developer still needs to decide which of
+these are actually worth centralizing vs. left as-is:**
 
 - **Repeated `14.0f` font-size literal**, hardcoded instead of read from a config `textHeight` field —
   `ButtonTextComponent.cpp:37`, `ButtonIconComponent.cpp:37`, `MenuDropdownComponent.cpp:202` — while
@@ -3601,56 +4453,661 @@ still needs to decide which of these are actually worth centralizing vs. left as
 - **`PresetBrowserComponent.cpp:59`'s `gap = 2`** — same pattern, config resolved in the constructor but
   spacing hardcoded in `resized()`.
 
-### 4.4 — Standardized margin/padding config fields (new, proposed by the developer 2026-07-17)
+### 4.4 — `EdgeConfig`: a keyed per-edge box-model system (SCOPED 2026-07-26 via grilling)
 
-The developer's own framing, prompted by Chapter 6.7's outline bugs: several of Chapter 6's UI bugs trace
-back to hardcoded, ad-hoc spacing/inset literals scattered per-file (`HarmonicEditor.cpp`'s `.reduced(1)`
-duplicating `PanelComponent`'s hardcoded outline width; `TuningComponent.cpp`'s local `gap`/`middleGap`
-constants; `PresetBrowserComponent.cpp`'s local `gap`) rather than a shared, config-driven concept —
-proposing a standardized margin/padding field (or field pair) the way `fixedWidth`/`fixedHeight` already
-standardized per-axis sizing (`docs/conventions.md`'s "Per-axis fixed size" entry). This is a genuine
-config-architecture decision spanning potentially every config, not a one-off bug fix, so the field
-shape itself needs deciding before writing implementation checkboxes — flagged as a candidate for a
-proper design pass (grilling session) rather than guessed at here, per `CLAUDE.md`'s guidance for
-genuinely large design decisions. `docs/conventions.md` already has a live thread this slots into: its
-"Standardized behavioral config fields" note names `textHeight`-style fields (font size vs. layout box)
-as "the next concrete candidate" for this treatment — margin/padding is a second, closely-related
-candidate surfaced the same way.
+**Scoped in a grilling session on 2026-07-26.** The original 2026-07-17 framing is preserved at the end
+of this section as "Original framing (superseded)", because two of its three motivating sites were closed
+by 4.3 and the conclusion it pointed at turned out to be the wrong unit of work.
 
-**What this would fix, confirmed:**
-- 6.7's `.reduced(1)` duplication and the border-vs-content-panel structural issue — a shared inset
-  concept is exactly what's missing there.
-- 6.2's coarsePitch/frequencyOffset text clipping — *if* the fix is reframed as "derive the rendered
-  font height from the box's own height minus a config-driven padding" rather than a flat hardcoded
-  `textHeight` constant, a padding field makes the box self-consistently sized for its text regardless of
-  future box-height changes, rather than needing the two numbers kept in sync by hand. This would
-  supersede 6.2's simpler "add a flat `textHeight` field" fix if 4.4 lands first — worth sequencing 4.4
-  before revisiting 6.2's implementation, not after.
+#### Why the original framing no longer holds
 
-**What this would *not* fix, to be direct about scope**: 6.1's Zoom/Slope label truncation is a
-**width-allocation** problem (a fixed proportional fraction of the control bar's width with no
-measured-text floor) — padding/margin doesn't create more room for a box that's already sized too small
-in the first place; that bug needs its own fix (measured-text-based minimum width) regardless of whether
-4.4 happens.
+4.4 was justified by three hardcoded-spacing sites. 4.3 closed two of them: `HarmonicEditor.cpp`'s
+`.reduced(1)` now duplicates a `PanelConfig::outlineWidth` field that *exists* (so it is a "read the
+field you already have" fix, not a padding motivator), and `PresetBrowserConfig::gap` is already a config
+field. Only `TuningComponent`'s local `gap` remained uncentralized.
 
-- [ ] Scope the actual field(s) with the developer (a grilling session is likely the right tool, given
-  this affects the general config pattern): single `padding` (uniform on all sides) vs. per-side
-  (`paddingTop`/`Right`/`Bottom`/`Left`) vs. axis-pair (`paddingHorizontal`/`Vertical`, mirroring the
-  existing `fixedWidth`/`fixedHeight` axis-pair precedent); whether it's a universal field on every
-  config (like `fixedWidth`/`fixedHeight`) or opt-in per config; naming and getter shape consistent with
-  the existing bool-getter/field-naming conventions.
-- [ ] Decide whether this also subsumes "margin" (space *outside* a component, between it and its
-  siblings/parent) as a distinct concept from "padding" (space *inside*, between a component's own bounds
-  and its content) or whether one field/concept covers both for this codebase's actual needs so far.
-- [ ] Once scoped: add the field(s) to `PanelConfig` first (directly motivated by 6.7), then decide which
-  other configs need it based on Chapter 4.3's candidate list (`TuningConfig`, `TextLabelDraggableConfig`,
-  `PresetBrowserConfig` are the clearest next candidates, all already flagged there for unrelated hardcoded
-  spacing).
-- [ ] Revisit 6.2's implementation once this lands, per the "supersedes" note above.
+The exploration that reframed the section found the real problem is not the field, it is the **reader**:
+
+- **`BaseComponent::layoutRow()` has exactly one production caller** — `OvertoneComponent.cpp:67`. The
+  other fourteen `resized()` implementations set bounds by hand.
+- **`fixedWidth`/`fixedHeight` — the universal-field precedent 4.4 wanted to copy — is itself mostly dead
+  weight.** It sits on all fifteen configs but is genuinely read only for `OvertoneComponent`'s four
+  children. `HeaderConfig.h:47` says so outright: *"currently unconsumed by any header call… nothing is
+  laid out through `layoutRow()` yet."*
+
+So adding a universal `padding` field today would reproduce that exactly — a field on fifteen configs
+with one real reader. **The simplification the developer wanted is a layout-mechanism adoption, not a
+config-field addition.** The field is the cheap half.
+
+#### Rejected alternatives, and why
+
+| option | what it was | why it lost |
+|---|---|---|
+| **(a-now)** | universal field + convert all 14 `resized()` in one chapter | Honest scope is a fourteen-file diff with a screenshot re-approve each; too large to review, violates the plan's own "favor smaller commits" rule |
+| **(b)** | vocabulary convention + targeted fields, no `layoutRow` adoption | Fails the developer's own acceptance test: *"go with (a) if and only if it means we can simplify some of the other spacing concepts."* Under (b) nothing gets simplified — the numbers get tidier names and stay per-file |
+| **(c)** | drop 4.4, declare 4.3 to have absorbed it | `TuningComponent`'s `gap` and the `removeFromLeft(gap)` chains stay; the graphics layer stays the per-file mess the developer described |
+| **preset spacing palette** | `ConfigKeys::SpacingType` with shared named roles (`WidgetGap`, `PanelInset`) | Explicitly rejected by the developer. Keys are named after their **owner**, not an abstract role — the same convention `StateColorType` already uses (`HeaderButton_Background`) |
+| **`SpacingConfig` / `InsetConfig` / `PaddingConfig`** | spacing-flavoured class name | Re-narrows a type the developer wants generic; would be a lie the first time it holds a per-edge `borderWidth` |
+| **base-plus-map storage** (`StateColorConfig`'s shape) | one mandatory value + optional per-edge overrides | No fallback semantics to preserve, unlike colour states. Four resolved ints is simpler and lossless |
+
+**Chosen: (a-staged).** Settle the field shape and the generic reader now, convert the two components
+that already have a spacing concept as the proof, then convert the rest once that proof passes.
+
+#### The box model — the developer's own framing
+
+Applied against the component's **current** bounds every pass, never baked in at construction (this is
+`isResizable()` — true iff both axes flex — applied to insets):
+
+```
+component's internally-tracked width & height
+  → subtract margin        (outside the border)
+  → draw the border
+  → subtract padding       (inside the border)
+  → draw the component's internals
+```
+
+**These two names were transposed in the developer's first description** (padding outside, margin
+inside) and corrected during the session — the stated goal was always to follow the standard, and the
+inversion was a misremembering, not a deliberate divergence. Recording it here because the corrected
+order is the one that matters and a future session must not "restore" the original: **margin is outside
+the border, padding is inside**, matching CSS and matching `juce::FlexItem::withMargin()`, which insets
+an item from its siblings. The three-band model is otherwise identical to CSS's.
+
+The reason this mattered enough to correct: the vocabulary is going onto every config and into
+`docs/conventions.md`, and a convention that fights universal muscle memory gets misapplied silently —
+no compiler and no test catches an inset put in the wrong band.
+
+#### `EdgeConfig` — the type
+
+A **generic per-edge numeric value type**, deliberately *not* named for spacing so that a future per-edge
+`borderWidth` can reuse it without the name fighting it. Lives in `Graphics/Configs/Shared/` beside
+`StateColorConfig`, which is the other shared (non-component-owned) config.
+
+Constructor arities, following CSS shorthand:
+
+| args | meaning |
+|---|---|
+| 0 (or the key left `std::nullopt`) | no inset at all |
+| 1 | `all` — same value on all four edges |
+| 2 | **horizontal, then vertical** |
+| 4 | top, right, bottom, left |
+
+**The 2-arg order is a deliberate divergence from CSS**, which is vertical-then-horizontal. JUCE's own
+width-then-height convention (`juce::Rectangle(x, y, w, h)`, and this codebase's own
+`fixedWidth`/`fixedHeight` ordering) wins over CSS here — internal consistency beats external
+familiarity, since every other pair in this codebase reads horizontal first. Document it as an explicit,
+reasoned deviation; it is exactly the kind of thing a CSS reflex gets wrong.
+
+`all`/`x`/`y` are **constructor arities, not stored members** — resolved in the constructor. Storage is
+four ints; getters are `getTop()`, `getRight()`, `getBottom()`, `getLeft()` only.
+
+#### Keying
+
+Keyed, exactly like `StateColorConfig`: one `ConfigKeys::EdgeType` enum, one `ConfigFactory` map named
+`EdgeConfig` per the rule-3 naming convention, resolved via `getEdgeConfig()`. Keys are named
+`<Owner>_<Role>` — `PresetBrowserButtonIcon_Margin`, `TuningTextLabelDraggable_Padding` — and
+`ConfigKeys.h` rules 7–9 (when two owners may share one key) apply unchanged.
+
+Component configs gain **two** parameters, both optional: `marginKey` and `paddingKey`, each
+`std::optional<ConfigKeys::EdgeType>` defaulting to `std::nullopt` (= no inset).
+
+#### Two derived rules
+
+1. **Margins add, never collapse.** FlexBox adds adjacent margins and hand-written
+   `removeFromLeft(margin)` chains add them too, so collapsing would need special-casing in both.
+   **Consequence for conversion:** `PresetBrowser`'s current single 3px `gap` between two adjacent
+   children becomes 3 on *one* side only, not 3 on each — authored values change during conversion, so
+   screenshots will move and each needs a deliberate re-approve rather than a 0.00% pass.
+   **⚠ Flagged by the developer for further discussion** — agreed provisionally, but they want to
+   re-examine it before it becomes binding, on the grounds that they may not yet be reading the
+   consequence correctly. Do not treat as settled.
+2. **Edges scale with the global step**, like fixed sizes already do. A raw pixel inset would not survive
+   a resize, and the developer's stated concern is that the interface *near* those edges is exactly what
+   would look wrong if they didn't scale.
+
+#### `textHeight` becomes a maximum (supersedes 6.2's fix)
+
+`TextLabelDraggableComponent::paint()` currently does `font.withHeight((float) config.getTextHeight())`
+then `drawText(..., getLocalBounds(), centred)`. The font is sized from **neither** the box's width nor
+its height — it is a flat authored constant, which is why it renders taller than its own box. (The
+developer's suspicion was that it was width-derived; the code shows it is derived from nothing, which
+makes the case for this system stronger, not weaker.)
+
+The developer's ruling: **convert the config entry to a *max* size**, with the component computing the
+actual display size from the post-margin, post-padding width *and* height constraints. This makes the box
+self-consistent at any size and **supersedes 6.2's simpler "add a flat `textHeight` field" fix** — 4.4
+must land before 6.2 is revisited, not after.
+
+#### What 4.4 still does *not* fix
+
+6.1's Zoom/Slope label truncation is a **width-allocation** problem (a fixed proportional fraction of the
+control bar's width with no measured-text floor). Insets don't create room in a box that is already too
+small; that needs its own measured-text-based minimum width regardless.
+
+#### Implementation sequence
+
+The developer's ordering: prove the system on the simpler of the two live components before committing
+the other, and convert a component's **children** before rebuilding the component's own layout — the
+children carry the margins that replace the parent's hand-computed gaps.
+
+**Foundation**
+- [x] Write `EdgeConfig` in `Graphics/Configs/Shared/EdgeConfig.h` — four stored ints, four constructor
+  arities (0/1/2/4, horizontal-then-vertical on 2), four getters. No fallback/resolve logic.
+  *(Done 2026-07-30, `82702eb`. The 1-arg constructor is `explicit`, matching `StateColorConfig`'s,
+  so a bare `int` can never silently become an `EdgeConfig`; the 2- and 4-arg forms are not, matching
+  `OvertoneConfig`. Members default to `0` so the default constructor is `= default`. Nothing includes
+  the header yet, so it is not compiled by anything until the `ConfigFactory` family lands — no build
+  verification is owed for this step, and none was run.)*
+- [x] Add `ConfigKeys::EdgeType` to `ConfigKeys.h`, alphabetically placed, and extend the file's own
+  header rules to cover `<Owner>_<Role>` edge keys.
+  *(Done 2026-07-30. Placed between `ButtonTextType` and `HeaderType`, set off with a separator and a
+  doc comment mirroring `StateColorType`'s treatment as the other cross-cutting `Shared/` enum. **Seeded
+  with Proof 1's two keys** — `PresetBrowserButtonIcon_Margin`, `PresetBrowserMenuDropdown_Margin` —
+  rather than left empty, decided with the developer: an empty enum would have left the checkbox-5 helper
+  test able to cover only the `std::nullopt` path, since no key value would be constructible. Proof 1 now
+  authors their **values**, not their names. **Rule 10** added to the `ConfigKeys.h` comment and verbatim
+  to `docs/conventions.md`; it folds in the rejected `WidgetGap`/`PanelInset` palette so that decision
+  outlives this plan.)*
+  *Found while doing this: `docs/conventions.md`, `ConfigKeys.md` and `Configs/_module.md` all claimed the
+  rules were mirrored verbatim above `ConfigFactory.cpp`'s first `emplace()` too. **That copy has never
+  existed** — the .cpp carries only rule 1's ordering half. All three corrected; lesson recorded.*
+- [x] Add the sixteenth `ConfigFactory` family: `getEdgeConfig()` + its `EdgeConfig` map.
+  *(Done 2026-07-30. **Compiles**, and a developer interaction pass raised no exceptions — the first
+  build any of 4.4's three files had been through. It is
+  the **seventeenth** family, not the sixteenth — the plan was written before 4.3's `OvertoneConfig`
+  landed as the sixteenth. Placed alphabetically between `ButtonText` and `Header`, matching where
+  `EdgeType` sits in `ConfigKeys.h`; `StateColorConfig`-last remains the one pre-existing exception,
+  now stated in `ConfigFactory.h`'s own comment rather than left implicit.*
+  *The map is **deliberately unpopulated** — authoring the two keys' values is answering derived rule 1,
+  which is still the developer's to settle. `getEdgeConfig()` throws for both keys until Proof 1, which
+  is the standard unpopulated-key contract, and is noted in `ConfigFactory.cpp` next to the constructor
+  comment so it does not read as an oversight.*
+  *Stale counts corrected while here: `ConfigFactory.cpp` said "fourteen parallel families" and
+  `ConfigFactory.md` said "14 times over / 42 separate lines"; both now say seventeen/51.*
+  ***Owed, not done:** `ConfigFactoryTests.cpp` has a round-trip test per family, and every previous
+  family addition added one in the same commit. `EdgeConfig`'s cannot follow that pattern yet — the
+  test fetches an existing entry, flips a field and restores it, which needs a populated key, and there
+  is no `erase` on the factory to undo a test-injected one. Fold it into Proof 1, when the keys get real
+  values.)*
+- [x] Add the inset helper to `BaseComponent` — resolves margin/padding against **current** bounds,
+  applies the global step, and is callable from any hand-written `resized()`/`paint()`, not only from
+  `layoutRow()`. `layoutRow()` becomes one caller among many, not the owner.
+  *(Done 2026-07-30. Two virtuals `getMarginKey()`/`getPaddingKey()` returning
+  `std::optional<ConfigKeys::EdgeType>` and defaulting to `std::nullopt`, forwarded by concrete
+  components exactly the way `getFixedWidth()` already is — so `BaseComponent` resolves keys without
+  ever holding a config. Two public readers, `getBorderBounds()` (bounds − margin, where the border is
+  drawn) and `getContentBounds()` (− padding, where internals go), sharing one private `removeEdges()`.*
+  ***The scaling condition is the real finding of this step.*** *The step is applied iff
+  `!isTransformed()`, NOT iff the component has a fixed axis. A component `layoutRow()` gave a fixed
+  axis carries `AffineTransform::scale(step)`, which already cascades to everything painted inside it —
+  scaling the edges too would **square the step**. Verified in the pinned submodule that
+  `setTransform(identity)` **resets** JUCE's stored transform to null rather than storing an identity,
+  so `layoutRow()` clearing a step of 1.0 correctly reports as untransformed. `layoutRow()` is also
+  confirmed as the only `setTransform()` call site in `src/`, so reading `isTransformed()` and
+  re-deriving the fixed-axis branch agree today — reading it is what keeps this correct if that stops
+  being true.*
+  *Insets clamp to an empty rectangle rather than asserting: outgrowing the box is a layout outcome at a
+  low step, not a programming error. Verified: builds clean, **26/26 screenshots 0.00%** (a fresh
+  pre-Proof-1 baseline, and the helpers are inert so any movement would have been a bug), unit suite
+  unchanged at the known-red 14 Cordic failures and nothing else.*
+  ***Not done here, deliberately:*** *`layoutRow()` is not yet wired to apply a child's margin via
+  `juce::FlexItem::withMargin()`. Doing so would change `OvertoneComponent`'s layout — the one
+  production `layoutRow()` caller — which is a visual change needing a deliberate re-approve, i.e.
+  Proof territory. The checkbox's "one caller among many, not the owner" is satisfied by where the
+  helper lives, not by rewiring `layoutRow` now.*
+- [x] Unit-test the helper and `EdgeConfig`'s arities (mirrors `BaseComponentLayoutRowTests`' style).
+  *(Done 2026-07-30. `src/Tests/UnitTests/BaseComponentInsetTests.cpp`, 12 cases, all passing; suite
+  total still 14 failures, all Cordic. Four arity cases (the 2-arg horizontal-then-vertical one is the
+  point), four composition cases, and three scaling cases. The pair that matters is
+  **untransformed-scales vs transformed-does-not** — getting it backwards squares the step, and only at
+  non-1.0 scales, which idle screenshots at the reference size would never surface.*
+  *A third scaling case asserts a **JUCE** behaviour on purpose: that `setTransform(identity)` reports
+  as untransformed. That is the assumption `removeEdges()` branches on, so if a JUCE update ever
+  changed it, every edge on a component `layoutRow()` had cleared back to 1.0 would silently stop
+  scaling. This test is the guard for that.*
+  *⚠ The file **populates its two keys without restoring them**, unlike `ConfigFactoryTests`' save/
+  flip/restore — there is no prior value to restore and no `erase` on the factory. Safe today because
+  nothing reads the keys and `unittest`/`screenshot` are separate process invocations. **Switch this
+  file to save/restore as part of Proof 1**, once those keys have authored values.)*
+
+**Proof 1 — `PresetBrowserComponent`** (the simpler of the two)
+- [x] Give its children (`ButtonIconConfig`, `MenuDropdownConfig`) their margin keys, reproducing the
+  current 3px `gap` as child margins.
+  *(Done 2026-07-30. **The gap was 2px, not 3** — the plan's figure was wrong, checked against
+  `ConfigFactory` before converting, so the odd-number problem the design feared never arose. Only
+  `marginKey` was added to each config, not the `paddingKey` the design section describes — nothing
+  reads a padding here, and a field with no reader is precisely what 4.4's scoping set out to avoid.
+  It lands on a config when a component actually reads one.)*
+  ***Final value `EdgeConfig(3, 0)`, chosen by the developer** — a deliberately roomier look than the
+  browser had before, not a reproduction of it: 4px between every button and the dropdown, 2px inset at
+  the row's outer ends. An earlier claim in these notes that `EdgeConfig(1, 0)` "reproduces today's 2px
+  spacing exactly" was **wrong** and has been corrected here and in `conventions.md` — see the bleed
+  finding on the next checkbox.*
+- [x] Rebuild `PresetBrowserComponent::resized()` on the new system, replacing the
+  `removeFromLeft(gap)`/`removeFromRight(gap)` chain.
+  *(Done. `resized()` now has **no spacing arithmetic at all** — three slots laid end to end, gaps
+  falling out of adjacent margins meeting. That was the developer's stated acceptance test for the
+  whole design, so this is where it paid for itself.)*
+  ***Two things the conversion surfaced that the design missed:*** *(1) **`fillAll()` is incompatible
+  with a margin** — it floods the margin band and silently defeats the model; both components now use
+  `g.fillRect(getBorderBounds())`, and it is written into `conventions.md` because nothing detects it.
+  (2) **A parent needs the margin's size, not just the inset box** — a margin sits inside the child's
+  bounds, so a slot of exactly the intended size shrinks the child instead of spacing it.
+  `BaseComponent` gained `getTotalMarginWidth()`/`getTotalMarginHeight()`. `MenuDropdownComponent::
+  updateListBounds()` also had to move onto the border box, or the opened list would sit wider and
+  lower than the trigger the user clicked.*
+- [x] Remove `PresetBrowserConfig::gap` once nothing reads it (4.2's "count readers, don't just judge
+  placement" lesson applies — 4.3 left exactly this kind of residue before).
+  *(Done — field, getter, ctor parameter, both factory entries and the `ConfigFactoryTests` round-trip
+  all updated. It had existed for four days; its mirrored doc now records why the concept moved one
+  level down to the children rather than being deleted as a mistake.)*
+- [x] Verify screenshots. Expect movement, not 0.00% — re-approve deliberately, per derived rule 1.
+  *(Done 2026-07-30. 8 of 26 moved and were re-approved after the developer viewed them:
+  `ButtonIconComponent`, `MenuDropdownComponent`, both `PresetBrowserComponent` keys, both headers and
+  the two panels containing them. **26/26 pass at 0.00% again**, unit suite unchanged at its 14 Cordic
+  failures. `ConfigFactoryTests` gained its `EdgeConfig` round-trip — checkbox 3's debt, payable now
+  that the keys have values — and `BaseComponentInsetTests` switched to save/restore.)*
+  ***THE FINDING OF THIS SECTION — an outline eats into the margin.*** *JUCE strokes centred on the
+  path, so half of `drawRoundedRectangle`'s width bleeds back outward from the border box into the
+  margin on each side. **`visible gap = (2 × authored edge) − outlineWidth`.** At the browser's `2.0f`
+  outline: an authored `1` renders adjacent widgets **touching**, `2` reproduces a 2px gap, `3` gives
+  4px. Not anticipated by the design session at all. Author against the visible number, and re-derive
+  it per component whenever `outlineWidth` differs. Recorded in `conventions.md`, `EdgeConfig.md` and
+  `lessons.md`; the formula sits in a comment beside the `ConfigFactory.cpp` call.*
+  ***Process warning that cost most of an hour:*** *`run_screenshot_tests.py` only writes the
+  `*.new.png` files when **`--details`** is passed. Without it the pass/fail percentages are current
+  but the images on disk are stale from an earlier run — which produced three rounds of confident,
+  entirely wrong analysis that the box model was broken. Pass `--details` whenever the render is going
+  to be inspected, and prefer a throwaway `juce::UnitTest` logging real bounds over inferring layout
+  from pixels. In `lessons.md`.*
+
+**✅ CLOSED — make an authored edge mean the real per-side inset (requested 2026-07-30, resolved
+2026-08-07 as a no-op)**
+
+Requested by the developer immediately after seeing the bleed finding above, and it was slotted before
+Proof 2. Their words, verbatim, because the exact intent needed confirming before anything was built:
+
+> *"the next step should be converting the margin & padding system to make it so that if 2 or 1
+> parameters are provided, those also map equally to the side, so whatever the parameter is, say 3
+> pixels gets taken of each side exactly."*
+
+**The answer was the second reading: this is about the 1- and 2-argument shorthands expanding equally
+per side, which is already how `EdgeConfig` works.** Nothing to build. The outline bleed stays an
+**authoring-time** concern — the author picks a number that produces the look they want, knowing the
+formula, rather than the system compensating for the stroke behind their back.
+
+- [x] **Ask which reading is meant before designing anything.**
+  *(Asked and answered 2026-08-07. The developer chose "shorthand expands per side" over the
+  compensate-for-the-bleed reading, and over a third option offered — that the authored number should
+  be the finished gap between two siblings — which would have reopened derived rule 1 ("margins add,
+  never collapse") four days after it was settled. It did not.*
+  ***Why the rejected reading lost:** compensating inside the system would make an authored `3` silently
+  apply a nominal `3 + outlineWidth/2`, so the stored number and the applied number would differ, and
+  `EdgeConfig` — which deliberately knows nothing about what its numbers mean — would have needed a
+  route to the owning config's `outlineWidth`. Keeping the bleed at authoring time keeps
+  `EdgeConfig` a dumb four-int container and keeps stored values honest.*
+  ***Verified already true, not assumed:*** *`EdgeConfig.h`'s four constructors expand the shorthands
+  once at construction (`EdgeConfig(3)` → 3 on all four; `EdgeConfig(3, 0)` → L/R 3, T/B 0), and
+  `BaseComponentInsetTests.cpp:91–125` covers all four arities including the horizontal-then-vertical
+  divergence. All passing.)*
+- [x] ~~Once confirmed, settle where the compensation lives.~~ **Moot** — there is no compensation
+  under the confirmed reading. `EdgeConfig` keeps no access to `outlineWidth`, as designed.
+- [x] ~~Settle what happens for a component with **no** outline.~~ **Moot** — nominal and visible agree
+  there already, and nothing special-cases it.
+- [x] ~~Re-derive every already-authored `EdgeConfig` value.~~ **Moot** — `PresetBrowserButtonIcon_Margin`
+  and `PresetBrowserMenuDropdown_Margin` keep `EdgeConfig(3, 0)` and their approved screenshots. No
+  visual change, so no re-approve.
+
+*No code, test or doc changes resulted. The bleed formula stays where Proof 1 put it —
+`conventions.md`, `EdgeConfig.md`, `lessons.md`, and the comment beside the `ConfigFactory.cpp` call —
+and remains the thing to re-derive per component whenever `outlineWidth` differs.*
+
+**Proof 2 — `TuningComponent`** (only if proof 1 passes)
+- [x] Give its children (`TextLabelDraggableConfig`, `TextLabelStaticConfig`) their margin/padding keys.
+  `TuningComponent`'s `gap = 3` is confirmed to be the same concept: it serves as outer inset *and* row
+  spacing simultaneously (`setBounds(gap, gap, …)`; `(height - (gap * 4)) / 3` reserving four gaps for
+  three rows; `gap * 2 + …` for inset-plus-inter-column; `totalGapHeight = 5 * gap` and
+  `step = elementHeight + gap` in the right column). One number, two roles, both expressible.
+  *(Done 2026-08-07. `gap = 3` verified in the source this time, not taken from the plan — it is right.
+  **This proof is fully contained**: `TuningComponent` is the only consumer of both
+  `TextLabelStaticComponent` and `TextLabelDraggableComponent` (grepped), so nothing outside it can move.*
+  ***Three keys, not two.*** *`TuningComponent_Padding` was added alongside the two child margins, because
+  an outer inset and an inter-child gap are different sums — `padding + one margin` versus `two margins` —
+  so one number cannot serve both roles under the adding rule. This is the first use of `padding` in the
+  codebase, and it is what let the outer inset stay at 3 while the gap moved to 4.*
+  ***The developer's three decisions (asked before anything was written):***
+  *1. **Gap 3 → 4px**, child edge `2`. A symmetric gap is always even (it is a sum of two equal margins),
+  so 3 could not survive; 4 was chosen over 2 to match the preset browser's own gap.
+  2. **Outer inset normalised to symmetric.** It was 3px on the left/top/bottom but **8px** on the right —
+  5px of that falling out of the `middleGap` column-split arithmetic rather than being a chosen value.
+  Padding `1` + child margin `2` reproduces the 3px on all four sides. The right column's fields will grow
+  ~5px wider; that is a deliberate visual change to be re-approved at the verify step.
+  3. **`middleRatio`/`middleGap` stay as local constants** — a ratio is structure, not spacing, matching
+  what the existing code comment already says about interior proportions. Only `gap` leaves.*
+  ***THE FINDING OF THIS STEP — `drawRect` does not bleed, and the 2026-07-30 rule said it did.*** *Proof
+  1's bleed finding was measured on `drawRoundedRectangle` alone and then written into `conventions.md`,
+  `lessons.md` and `EdgeConfig.md` as a general fact about JUCE, naming `drawRect` alongside it. Verified
+  false in the pinned submodule: `LowLevelGraphicsContext::drawRect`'s default builds its four edge bands
+  with `removeFromTop/Bottom/Left/Right` **inside** the rectangle, and the Direct2D override comments that
+  it reduces by half the stroke width precisely to match. **The formula is per drawing call:**
+  path-stroked gives `(2 × edge) − outlineWidth`; `drawRect` and no-outline give a plain `2 × edge`.
+  Tuning's children use `drawRect` and draw no outline respectively, so a full outline width would have
+  been subtracted from every value here. All four docs corrected; new `lessons.md` entry covers the
+  meta-lesson (a framework behaviour measured at one call site got generalised to its siblings unchecked).*
+  *Verified: builds clean, **26/26 screenshots 0.00%** — the step is inert, as intended, since nothing
+  reads the keys until `resized()` is rebuilt. Unit suite unchanged at its known-red 14 Cordic failures.
+  `check_comments.py` 0 across 101 files.*
+- [x] Convert `textHeight` to a max and derive the rendered font height from the post-inset box — this is
+  the 6.2 sweep, folded in here as the developer identified it as the best use case for the new system.
+  *(Done 2026-08-07. `BaseComponent::resolveTextHeight(int maxTextHeight)` is the single implementation,
+  placed next to the box-model helpers because Rollout will want it on six more configs. Both `paint()`
+  methods moved fully onto the box model in the same step — that seam is cleaner than splitting a single
+  `paint()` across two checkboxes, so checkbox 3 below is now purely `resized()`.*
+  ***HEIGHT ONLY — the recorded ruling asked for width AND height, and the developer overrode it once the
+  consequence was concrete.*** *A width fit sizes each instance from its own string, so two fields sharing
+  one config would diverge as soon as their values differed in length, and a field would visibly resize
+  **mid-drag** as its value crossed 9 to 10 or gained a minus sign. Overflowing a narrow box is accepted
+  instead: that is width allocation, not font sizing. Recorded in `conventions.md` with the rejection.*
+  ***⚠ A semantics change to a standardized field, currently half-applied.*** *Six configs carry
+  `textHeight`; only the two here have the new meaning, since only their components read a content box.
+  `conventions.md`'s standardized-field rule says all of them change in one pass, so this divergence is
+  **owed at Rollout** and is now a checkbox there rather than an unwritten intention.*
+  *Also fixed here, both flagged in Proof 1's notes as owed: `TextLabelDraggableComponent::paint()` used
+  **`fillAll()`** (which floods the margin band and silently defeats the model) and both children drew text
+  into `getLocalBounds()`. Now `fillRect(getBorderBounds())` and `drawText(..., getContentBounds())`.*
+  *Verified: builds clean; **6 screenshots moved and are deliberately NOT re-approved** — the tuning render
+  is mid-conversion until checkbox 3 redistributes the rows, so approving now would bake in an
+  intermediate. Blast radius is exactly the tuning path (3 draggable keys, 1 static, 2 `TuningComponent`,
+  `TuningPanelComponent`); the other 20 stayed at 0.00%. **6.2's clipping is confirmed gone** — the right
+  column's `0.00` no longer overflows its box — but the text is very small at the current row heights,
+  which is what checkbox 3 fixes. 4 new unit cases in `BaseComponentInsetTests`, all passing; suite
+  unchanged at its known-red 14 Cordic failures.)*
+- [x] Rebuild `TuningComponent::resized()` and drop `drawLeftComponent`/`drawRightComponent`'s `gap`
+  parameter and the local `constexpr int gap`. `middleRatio`/`middleGap` **stay** as local constants
+  (developer's call — a ratio is structure, not spacing); only `gap` leaves.
+  **▶ The rows are not evenly split any more.** The developer's ruling on seeing the clamp's effect:
+  *"do increase height of the draggable components within the 60 pixels"* — so the unit keeps its
+  `fixedHeight` of 60 and the draggable fields take vertical space **from the static descriptors**
+  instead. Raising the unit's own height was explicitly not the chosen fix.
+  *(Done 2026-08-07. **`resized()` now has no spacing arithmetic at all** — children tile their column
+  exactly, every gap is two adjacent margins meeting. That was the stated acceptance test for the whole
+  design, met by a second component now.*
+  ***`fieldRatio = 0.6`*** *implements the ruling: the value gets 60% of each descriptor/field pair in the
+  right column, the descriptor 40%. Effect at 200×60 — the right column's fields go from a 7px resolved
+  font (checkbox 2's intermediate) to **13px**; the left column's reach 15px and its descriptors render at
+  their full authored 14. `descriptorRatio = 0.6` (horizontal, left column) is the old `widthDivideRatio`
+  renamed to say what it splits.*
+  ***Row edges are derived, not accumulated.*** *Each row spans `(height * i) / n` to `(height * (i+1)) / n`
+  rather than removing a fixed row height n times — integer division would otherwise strand a pixel at the
+  bottom and make the last row's outer inset differ from the first's by one. Cheap to get right here,
+  invisible and annoying to find later.*
+  ***Renamed `drawLeftComponent`/`drawRightComponent` → `layoutLeftColumn`/`layoutRightColumn`.*** *Both
+  took `juce::Rectangle<int>` instead of four ints, so the signatures changed regardless, and both of
+  their own doc comments already said "despite the name it draws nothing". Grepped for stale references:
+  the mirrored doc had three, now updated.*
+  ***Two consequences worth knowing, both accepted rather than overlooked:*** *(1) the right column's
+  descriptors render visibly smaller than the left column's — three rows and four elements cannot fill the
+  same 58px at the same size, so this is structural; (2) **`middleGap` is now separation on top of ordinary
+  widget spacing**, since the two innermost children each contribute a margin, so the authored 10 renders
+  as 14. Both are in `TuningComponent.md`. If either is wrong visually, they are one constant each.*
+  *Verified: builds clean, `check_comments.py` 0 across 101 files, unit suite unchanged at its known-red
+  14 Cordic failures. Screenshots still show the same 6 moved keys, **awaiting the developer's approval**
+  at the next checkbox.)*
+  ***Readability pass, 2026-08-07, on the developer's review of the render.*** *The right column's
+  descriptors were still only an 8px font. Their ask: +4px on those two labels, half sourced from the
+  fields and half from the margins, with the fields keeping the size they already had. Both halves landed
+  as constants, no hardcoded pixels: **`fieldRatio` `0.6 → 0.52`** moves 2px of bounds from each field to
+  the descriptor above it (a 29px pair goes 12/17 → 14/15), and **both child margins go `EdgeConfig(2)` →
+  `EdgeConfig(2, 1)`**, returning 2px of content height to every child. Net: descriptor content 8 → 12
+  (**+4**), field visible box **unchanged at 13** — its bounds lost 2 and its margin gave 2 back — sitting
+  1px lower than before.*
+  ***The insight worth keeping:*** *with `textHeight` capped by the content box, a vertical margin pixel
+  is spent straight out of a font size while a horizontal one only narrows a box. The axes stop being
+  interchangeable, so an asymmetric `EdgeConfig(horizontal, vertical)` is often right where a uniform
+  value is not — the first time `EdgeConfig`'s per-edge design earned its keep. In `conventions.md`.*
+  ***⚠ Side effect on the left column, reported not hidden:*** *both columns share one margin key per
+  child type, so the left column inherited the vertical drop it did not need — row gaps 4px → 2px, outer
+  top/bottom inset 3px → 2px, and its value fields' font 15 → 17 (nearer the authored 18). Splitting the
+  keys per column would buy independence for two more keys; judged not worth it while the shared result
+  looks right, but that is the fix if the developer disagrees.*
+- [x] Verify screenshots + re-approve. Confirm 6.2's clipping is actually gone.
+  *(Done 2026-08-07. **7 keys** re-approved after the developer viewed the renders — the 3
+  `TextLabelDraggableComponent` ones, `TextLabelStaticComponent`, both `TuningComponent` variants and
+  `TuningPanelComponent`. Session notes above had said "6" from checkbox 2 onward; the count was wrong,
+  the set was not. **26/26 back at 0.00%**, unit suite unchanged at its known-red 14 Cordic failures.*
+  ***6.2's clipping is confirmed gone*** *— the right column's `0.00` renders inside its box at both the
+  reference size and the starved variant, where it previously overflowed. Fixed by construction rather
+  than by tuning: the font is now derived from the box, so it cannot outgrow it at any size.*
+  ***PROOF 2 COMPLETE. The box model is proven on both target components and the design is locked.***)*
+
+**Rollout — scoped in a grilling session on 2026-08-07**
+
+The chapter deliberately shipped this section without a component list, gated on both proofs passing.
+This is that list. **The criterion came first, because it decides every entry below it:** a number is a
+box-model number **only if a human chose it to create empty space**. That excludes two whole classes
+that look like insets and are not — *stroke-derived* values, which must keep tracking `outlineWidth`
+rather than being authored beside it, and *structural* ratios/sizes, which say how a thing divides or
+how big it is rather than how far apart things sit.
+
+A second rule settled here and applies codebase-wide: **spacing is always an `EdgeConfig`, even for a
+single edge.** Three unused zeros are the price of "where is this component's spacing?" having exactly
+one answer — and of a second edge later being a value edit rather than a refactor.
+
+- [x] **Convert `PresetBrowserConfig::verticalOffset` to a margin on the browser itself.** It is a
+  vertical margin implemented as *"the parent shrinks my slot"* — `HeaderComponent` calls
+  `area.reduce(0, verticalOffset)` before `setBounds`. Proof 1 converted the browser's *children* and
+  left the browser's own spacing in the old shape, so "is the preset browser converted?" currently has
+  no clean answer.
+  - New key `PresetBrowser_Margin` = `EdgeConfig(0, 2)`; `PresetBrowserConfig` gains a `marginKey`.
+    **Two configs, two answers**: the `PresetBrowserComponent` key takes it, `PresetBrowserComponentMain`
+    takes `std::nullopt` — its offset is already 0.
+  - `PresetBrowserComponent` overrides `getMarginKey()`; its `resized()` moves from `getLocalBounds()`
+    to `getContentBounds()`.
+  - `HeaderComponent` drops the `area.reduce()` call. Delete `verticalOffset`'s field, getter, ctor
+    parameter, both factory entries and its `ConfigFactoryTests` round-trip line.
+  - **Expect pixel-identical**: `side` derives from the available height either way. Any movement here
+    is a bug, not a re-approve.
+  *(Done 2026-08-07. Suite green, `check_comments.py` 0/101, unit suite at its known-red 14 Cordic.*
+  ***⚠ The scoping session got one fact wrong: `HeaderComponent` was NOT the only consumer.***
+  *`PluginEditor.cpp:162` did the same `area.reduce(0, getVerticalOffset())`, against the same
+  `PresetBrowserComponent` key. The scoping grep used a narrow file list instead of the tree — the exact
+  failure `lessons.md` already records under "do not trust a narrow pattern". Caught by a tree-wide grep
+  for surviving references **before** building, not by a test: nothing would have failed, the browser
+  would just have rendered 4px too tall in the main tab row. Both hosts now hand over the full slot.*
+  ***The "pixel-identical" prediction was right in situ and wrong in isolation.*** *Every hosted render
+  held at 0.00% — both headers, all panels, the tab row, `...Main`. The standalone widget baseline moved
+  35.56%, because the screenshot harness is a host that never called `reduce()`: it had been rendering
+  the browser at its full 28px for weeks, a state no real host ever produced. Approved by the developer
+  as the baseline becoming truthful. **Worth generalising: an isolated-widget baseline silently diverges
+  from reality whenever a host applies geometry the harness does not** — converting a host-applied inset
+  into a self-applied one is exactly what exposes it.*
+  *Also fixed opportunistically: this config's `ConfigFactoryTests` round-trip now carries `marginKey`
+  through rather than dropping it, since the line had to change anyway. The other families still drop
+  their trailing optionals — see Known issues.)*
+- [x] **Convert `PanelComponent::lowerOffset` to a padding key on `PanelConfig`.** Highest-leverage
+  entry — `PanelComponent` backs seven screenshot keys. Today it is a hardcoded `int lowerOffset = 3`
+  member, zeroed in the constructor when the panel has no header.
+  - `getContentTop()` becomes `headerStripHeight() + (hasHeader ? resolved top edge : 0)`. **The
+    conditional stays in code** — an `EdgeConfig` cannot say "only if I have a header".
+  - Kills the magic `3` *and* its duplicate: `PanelComponentTests.cpp:37` hardcodes the same 3 today,
+    with a comment admitting it is a copy because the field is private. It reads the factory instead.
+  - ⚠ **Known wrinkle to write down, not to solve:** this padding is read via `getContentTop()`, *not*
+    via `getContentBounds()`. The header is a child placed at `(0, 0, width, headerHeight)`, which sits
+    inside the padding band — so `getContentBounds()` is the wrong helper for placing it. This is the
+    one place the band vocabulary and the code diverge; say so rather than pretending otherwise.
+  - **Expect pixel-identical.**
+  *(Done 2026-08-07, and it was: **26/26 at 0.00%**, both `PanelComponent` unit tests passing,
+  `check_comments.py` 0/101, unit suite at its known-red 14 Cordic.*
+  *`Panel_Padding` = `EdgeConfig(3, 0, 0, 0)` — top edge only. **Just two configs carry it**:
+  `ModulationPanel` and `OscillatorPanel` are the only panels with a header; the other seven leave it
+  `std::nullopt`.*
+  ***The `hasHeader` conditional stayed, and for a sharper reason than "an EdgeConfig can't express
+  it".*** *`getContentTop()` returns 0 outright for a headerless panel rather than relying on those
+  `std::nullopt`s, because the padding means **"clear of the header"**, not "inset from my top edge" — a
+  headerless panel must read 0 even if someone later authors a key onto it.*
+  ***Resolving the top edge without `resolveEdges()`***, *which is private to `BaseComponent`:
+  `getContentBounds().getY() - getBorderBounds().getY()` is the scaled top padding, and subtracting the
+  border box's own Y keeps it right if a panel ever gains a margin too.*
+  ***The Known-issues entry about the duplicated `3` is closed by this*** *— and by a better route than
+  it predicted. It called for an accessor on `PanelComponent`; centralizing the value into a key meant
+  the test could read **the same key the panel reads**, so no accessor was needed at all.)*
+- [x] **Convert `MenuItemConfig::textOffset` to `MenuItem_Padding` = `EdgeConfig(0, 0, 0, 6)`.** The
+  purest padding in the codebase: `withTrimmedLeft(textOffset)` is a left inset and nothing else.
+  - `MenuItemComponent` overrides `getPaddingKey()`; `drawText` takes `getContentBounds()`. The bottom
+    divider line stays on the border box — it spans the full width, padding or not.
+  - Delete `textOffset`'s field, getter, ctor parameter, factory entry and round-trip line.
+  - **Expect pixel-identical**: top/right/bottom are 0, so `resolveTextHeight()` is unaffected.
+  *(Done 2026-08-07. **26/26 at 0.00%**, `check_comments.py` 0/101, unit suite at its known-red 14 Cordic.*
+  ***⚠ Scope widened, with the developer's approval: `textOffset` was on THREE configs, not one.*** *This
+  checkbox named only `MenuItemConfig`; a tree-wide grep found `MenuDropdownConfig` using it identically
+  (`border.withTrimmedLeft(6)`, same value) and `HeaderConfig` using it too. Converting one would have
+  left a standardized field name meaning "a padding key" on one config and "a plain int" on two — the
+  exact divergence that bit `textHeight` three days earlier, and which `conventions.md` now has a rule
+  against. Both menu configs converted in one pass: `MenuItem_Padding` and
+  `PresetBrowserMenuDropdown_Padding`, both `EdgeConfig(0, 0, 0, 6)`.*
+  ***`HeaderConfig` deliberately keeps its `textOffset`, and the reason is the useful part:*** *there the
+  number is **both** a rectangle's X position **and** a term in a width sum (`textWidth +
+  getTextOffset()`), so it is not the same concept wearing the same name. Recorded in `conventions.md` as
+  the case that shows the standardized-field rule is about **concepts** — identical names do not always
+  share one, and the test is what the number is used for, not what it is called.*
+  ***`MenuDropdownComponent` is now the first component reading both bands through the standard
+  accessors*** *— margin outside the border, padding inside it.*
+  *Both round-trips in `ConfigFactoryTests` now carry their new keys through rather than dropping them.*
+  *One self-inflicted finding: the factory comment I wrote cited `conventions.md` by name, which
+  `check_comments.py` correctly flagged as a banned citation. Rewritten to state the reason inline —
+  which is the point of the rule, since a comment naming a doc decays the moment the doc moves.)*
+- [x] **Sweep the remaining `fillAll()` calls onto `fillRect(getBorderBounds())`** —
+  `ButtonTextComponent`, both `BoxSlider`s, and `MenuDropdownComponent`'s list paint. Legal today since
+  none carries a margin, but it is the call that silently defeats the model the moment one does, and
+  Proof 1 lost time to exactly that failure: the margin was authored correctly and the render still
+  looked wrong. **Provably inert** — with no margin key `getBorderBounds()` returns `getLocalBounds()`,
+  and `fillAll()` fills the clip region, which *is* the component's bounds.
+  *(Done 2026-08-07. 26/26 at 0.00%, `check_comments.py` 0/101, unit suite at its known-red 14 Cordic.*
+  ***⚠ This checkbox's premise was wrong, and the correction is worth more than the sweep.*** *It named
+  four components and assumed all four could take `getBorderBounds()`. A tree-wide grep found **six**
+  `fillAll()` calls, of which only **two** were eligible:*
+  - ***`ButtonTextComponent`** and **`MenuItemComponent`** — converted. Both also moved their text onto
+    `getContentBounds()` while there; `MenuItemComponent`'s divider now spans the border box's width, so
+    it tracks the row's edge rather than the padding that insets its label.*
+  - ***Both `BoxSlider`s and `MenuDropdownComponent::ListHolder` are INELIGIBLE.**
+    `BaseInteractiveSliderComponent` derives `juce::Slider` and `ListHolder` derives `juce::Component`,
+    so neither has `getBorderBounds()` — and the slider base declares **no** box-model API whatsoever,
+    not even the fixed-size contract (it still carries its own older `isResizable()` pure virtual).
+    **They cannot carry a margin at all**, so their `fillAll()` is safe structurally rather than by luck.*
+  - ***`HarmonicEditor`'s** `fillAll()` is left per the "leave it alone entirely" ruling. It is the one
+    eligible-but-excluded case; converting it is one line whenever that changes.*
+  ***The general finding, now in `conventions.md`:*** *`BaseInteractiveSliderComponent` and
+  `BaseViewportComponent` sit outside the box model entirely, because they must derive `juce::Slider` /
+  `juce::Viewport` and so cannot derive `BaseComponent`. Bringing them in means re-declaring the contract
+  on those bases — real work, not a sweep. **"Does this derive `BaseComponent`?" is the eligibility test
+  to apply before planning any future box-model change**, and applying it up front would have caught this
+  checkbox's premise at scoping time.)*
+
+**Deliberately NOT converted — recorded so it is not re-proposed**
+- [x] Record these exclusions and their reasons in `docs/conventions.md` alongside the criterion.
+  *(Done 2026-08-07/08. Three of the four had already landed as each was decided, per the
+  document-during-implementation rule — the stroke-derived class, the structure/size class, and the
+  `HeaderComponent` near-miss test. **`HarmonicEditor`'s was the one genuinely missing, and it needed a
+  rule of its own rather than a mention**: its `controlGap` **passes** the criterion — it is authored
+  spacing between two components — and is excluded anyway, because `Layout`'s documented
+  not-live-editable boundary predates the box model. So the write-up gained a fourth rule: **satisfying
+  the criterion makes a number eligible, not obligatory**; an existing documented decision about where a
+  value lives outranks a later system's appetite for it. Without that, the exclusion reads as an
+  oversight and gets "fixed" by a future session. A closing summary of what the box model does and does
+  not cover was added alongside it.)*
+  - **Both `BoxSlider`s' `getLocalBounds().reduced(outline)`** — stroke-derived, not authored. The fill
+    *must* sit inside the stroke, so the inset has to track `outlineWidth`. Authoring it separately
+    recreates the two-numbers-that-merely-agree bug that standardizing `outlineWidth` existed to kill,
+    and `BoxSliderVerticalComponent.cpp:72` already carries a comment saying exactly that.
+  - **`HarmonicEditor`, entirely.** Its `Layout` struct documents a deliberate boundary — geometry lives
+    there *because* it is not worth editing live, where `HarmonicEditorConfig` holds what is. 4.4 never
+    listed it as a target; it appeared only in the superseded original framing. `controlGap` was the one
+    clean candidate (the viewport owns its own key) and is left with the rest rather than converting a
+    struct piecemeal.
+  - **`HeaderComponent`'s three `+ 2` clearances.** Not a margin at all: `resized()` places the buttons
+    **flush**, and the 2px is extra *reserved* width so the title and header bars stop short of them. No
+    component's bounds contain that space, so no margin can hold it. Header spacing is also the area
+    reserved for the developer.
+  - **Ratios and sizes** — `middleRatio`, `controlWidth = width/4`, `controlBarHeight`, `labelHeight`,
+    `textWidthThreshold`. Structure and dimensions, not spacing.
+- **`HeaderConfig` stays deferred** (unchanged from the original entry below). **Deliberately not a
+  checkbox** — it is a standing decision reserved for the developer, not outstanding work, so a future
+  session should not read it as the chapter being unfinished. Its scope grew slightly during the
+  rollout and is now: `HeaderConfig`'s own spacing-shaped values, `HeaderComponent`'s three `+ 2`
+  clearances, and `HeaderConfig::textOffset` (which stayed behind when the two menu configs converted,
+  because there the number is both a rectangle's X and a term in a width sum).
+- [x] **Finish the `textHeight`-as-a-max semantics change across all six configs.** Proof 2 gave the new
+  meaning to `TextLabelDraggableConfig`/`TextLabelStaticConfig` only; `ButtonTextConfig`,
+  `ButtonIconConfig`, `MenuDropdownConfig` and `MenuItemConfig` still treat it as a fixed size. Point each
+  at `BaseComponent::resolveTextHeight()`. `conventions.md`'s standardized-field rule is explicit that a
+  shared field name changes on every config in one pass, so leaving four behind is the exact divergence
+  that rule exists to prevent — this is a correction owed, not an optional tidy-up.
+  *(Done 2026-08-07. All four components swapped their direct `config.getTextHeight()` for
+  `resolveTextHeight(config.getTextHeight())`, and all four `@param textHeight` contracts now say MAXIMUM.
+  Every one already derived `BaseInteractiveComponent` → `BaseComponent`, so the helper was in scope with
+  no plumbing.*
+  ***Verified inert at 26/26 screenshots 0.00%, and the inertness is the informative part*** *— it proves
+  none of the four was rendering text taller than its own box, so the cap changes nothing today and is
+  purely a guard for when those components get resized. Contrast the tuning fields, where the same change
+  moved pixels immediately because they genuinely overflowed.*
+  ***`HeaderConfig` is correctly NOT in this set*** *— its `textHeightRatio` is a ratio of the header's own
+  height, deliberately named differently precisely so it does not join a standard it would break. That is
+  a separate deferral from the `HeaderConfig` margin/padding one below.)*
+- **`HeaderConfig` is deferred** *(a standing decision reserved for the developer, deliberately not a
+  checkbox — see the fuller entry under Rollout above, which carries its grown scope).* The developer
+  does not recall what its values were originally for and does not believe they are replaceable by this
+  system. Do not convert it without asking.
+- [x] Record in `docs/conventions.md`: the box-model band order, the 2-arg horizontal-then-vertical
+  deviation, and the margin-adds rule (once derived rule 1 is actually settled).
+  *(Verified complete 2026-08-07 — all three had already been written as they were settled, per the
+  "document during implementation" rule, rather than batched here: band order at the head of the box-model
+  block, the horizontal-then-vertical divergence and the margins-add rule as bullets under it. The block
+  has since grown four more entries the checkbox never anticipated — the `fillAll()` prohibition, the
+  margin-lives-inside-bounds slot-sizing rule, the transform/scaling condition, and the path-stroke-vs-
+  `drawRect` bleed distinction — each added the day it was learned.)*
+
+#### Original framing (superseded)
+
+Preserved verbatim for provenance — its three motivating sites and its "what this would/wouldn't fix"
+analysis are what the scoping session was run against.
+
+> The developer's own framing, prompted by Chapter 6.7's outline bugs: several of Chapter 6's UI bugs
+> trace back to hardcoded, ad-hoc spacing/inset literals scattered per-file (`HarmonicEditor.cpp`'s
+> `.reduced(1)` duplicating `PanelComponent`'s hardcoded outline width; `TuningComponent.cpp`'s local
+> `gap`/`middleGap` constants; `PresetBrowserComponent.cpp`'s local `gap`) rather than a shared,
+> config-driven concept — proposing a standardized margin/padding field (or field pair) the way
+> `fixedWidth`/`fixedHeight` already standardized per-axis sizing. This is a genuine config-architecture
+> decision spanning potentially every config, not a one-off bug fix, so the field shape itself needs
+> deciding before writing implementation checkboxes — flagged as a candidate for a proper design pass
+> (grilling session) rather than guessed at here.
+>
+> **What this would fix, confirmed:** 6.7's `.reduced(1)` duplication and the border-vs-content-panel
+> structural issue; 6.2's coarsePitch/frequencyOffset text clipping, *if* reframed as deriving the
+> rendered font height from the box's own height minus a config-driven padding, which would supersede
+> 6.2's simpler "add a flat `textHeight` field" fix.
+>
+> **What this would *not* fix:** 6.1's Zoom/Slope label truncation, a width-allocation problem
+> (a fixed proportional fraction of the control bar's width with no measured-text floor).
 
 ### Chapter 4 wrap-up
 
-- [ ] Commit (likely one commit per sub-section — 4.1/4.2/4.3/4.4 are independently reviewable units).
+- [x] Commit (likely one commit per sub-section — 4.1/4.2/4.3/4.4 are independently reviewable units).
+  *(Done — and finer-grained than planned. 4.4 alone landed as **fourteen** commits rather than one,
+  because each foundation step, each proof and each rollout conversion was independently verifiable
+  against the screenshot suite. That granularity is what let every conversion state an expected outcome
+  ("pixel-identical", "inert", "expect movement") and be checked against it immediately, which is how
+  three wrong premises got caught — the `drawRect` bleed claim, the single-consumer claim about
+  `verticalOffset`, and the `fillAll()` eligibility list.)*
+
+**✅ CHAPTER 4 COMPLETE (2026-08-08).** 4.1, 4.2, 4.3 and 4.4 are all closed. The box model is
+implemented, proven on two components, rolled out across every eligible one, and its criterion,
+exclusions and coverage are recorded in `docs/conventions.md`. Green at 26/26 screenshots 0.00%,
+`check_comments.py` 0 across 101 files, unit suite at its known-red 14 Cordic failures and nothing else.
+
+Three things are outside the box model **by decision, not by omission**: `HarmonicEditor` (its `Layout`
+struct's documented boundary), the header family (reserved for the developer), and the slider/viewport
+families (structurally unable to derive `BaseComponent` — see Known issues, which is the one item here
+worth turning into real work).
 
 ---
 
@@ -3857,6 +5314,14 @@ report.
   longer visually overlap the phase-slider row below them.
 
 ### 6.2 — `TuningComponent`: coarsePitch/frequencyOffset clipping + missing background
+
+> **⚠ The clipping half of this section is SUPERSEDED — do not implement it from here.** Scoping 4.4 on
+> 2026-07-26 folded it into that chapter's Proof 2. The reason: `TextLabelDraggableComponent::paint()`
+> sizes its font from a flat `config.getTextHeight()` derived from **neither** the box's width nor its
+> height, so a flat `textHeight` field only re-hardcodes the same mismatch. The settled fix is
+> `textHeight`-as-a-**max**, with the real size derived from the post-margin/post-padding box — which
+> needs `EdgeConfig` to exist first. **4.4 must land before this is revisited.** The *missing background*
+> half below is independent and still lives here.
 
 Two bugs in `src/Graphics/Units/TuningComponent.cpp`/`TextLabelDraggableComponent.cpp`, worth doing
 together since both touch the same file's `resized()`.
@@ -4119,6 +5584,46 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **The slider and viewport families are outside the box model, and outside the *fixed-size* contract too
+  (found 2026-08-07).** `BaseInteractiveSliderComponent` must derive `juce::Slider` and
+  `BaseViewportComponent` must derive `juce::Viewport`, so neither can derive `BaseComponent`. Neither
+  re-declares `getMarginKey()`/`getPaddingKey()`/`getBorderBounds()`, so no slider or viewport can carry
+  a margin or padding. **More surprising: `BaseInteractiveSliderComponent` still declares its own
+  `isResizable()` pure virtual** rather than the per-axis `getFixedWidth()`/`getFixedHeight()` pair that
+  replaced it everywhere else on 2026-07-10 — so that family is a version behind on a *second* contract,
+  not just this one. `BaseComponent.h` already anticipates the fix ("the two families that cannot derive
+  this class able to re-declare the same contract locally"), but nothing has re-declared anything yet.
+  Worth scoping deliberately: it is the difference between the box model covering the UI and covering
+  most of it, and the sliders are where per-edge spacing would plausibly be wanted next.
+
+- **The box model does NOT fix 6.7's `.reduced(1)` duplication — found while scoping the rollout,
+  2026-08-07.** `HarmonicEditor.cpp:276` does
+  `harmonic_viewport->setBounds(harmonic_border_panel->getLocalBounds().reduced(1))`, where the `1`
+  duplicates `PanelComponent`'s outline width. 4.4's *original* framing named this as a thing the
+  margin/padding system would fix; it will not. Under the criterion settled on 2026-08-07 it is a
+  **stroke-derived** inset, not authored spacing — the viewport has to sit inside the panel's outline,
+  so the number must track that outline's width rather than be authored next to it. **The real fix is
+  for `PanelComponent` to expose its own outline width** (it already reads `config.getOutlineWidth()`)
+  so the caller derives the inset instead of restating it. Small, but it belongs to whatever addresses
+  6.7, not to the box-model rollout.
+- **`HeaderComponent::rightReservedWidth()` reserves 2px per element more than `resized()` places
+  (found 2026-08-07).** `resized()` positions the close/minimize buttons flush (`x -= sz`), while
+  `rightReservedWidth()` sums `sz + 2` for each. The extra is clearance so the title text and header
+  bars stop short of the button strip — intentional, but stated nowhere, and the two functions have to
+  be read together to see that they disagree on purpose. Worth a comment at minimum; worth checking the
+  2px is still the wanted clearance whenever `HeaderConfig` comes off deferral.
+
+- **`ConfigFactoryTests`' round-trips silently drop trailing optional config fields (found 2026-08-07).**
+  Each family's test rebuilds a config from `original.getX()` getters, flips `fixedWidth`, stores it and
+  restores the original. Every one of them stops at `fixedHeight`, so any field added *after* that — today
+  `marginKey` on `ButtonIconConfig`, `TextLabelDraggableConfig` and `TextLabelStaticConfig`, and
+  `paddingKey` on `TuningConfig` — is reconstructed as `std::nullopt`. Harmless in practice (the original
+  is restored, and tests run sequentially so nothing observes the gap), but the test **claims** to prove
+  the factory round-trips a config and no longer does for those fields; a real serialization bug in a
+  margin key would pass. Not introduced here — Proof 1 established the pattern and this step followed it
+  rather than diverging mid-proof. Fix by carrying every getter through, or by giving the configs
+  equality operators so the round-trip can assert on the whole object instead of one field.
 
 - **Empty user-declared destructors, 22 of them, codebase-wide (found while closing Chapter 3, 2026-07-26).**
   Nearly every class in `src/` defines `~Foo() {}` out of line where an implicit destructor would do:
