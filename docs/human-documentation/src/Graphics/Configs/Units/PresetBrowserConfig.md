@@ -12,7 +12,7 @@ Style/layout data for [`PresetBrowserComponent`](docs/human-documentation/src/Gr
 
 ## Design reasoning
 
-**Holds zero colour fields of its own — a purely compositional config.** Unlike every `Components/` config, `PresetBrowserConfig` has no `backgroundKey`/`outlineKey` of any kind; its entire visual identity comes from the `ButtonIconType`/`MenuDropdownType` keys it holds. This matches `PresetBrowserComponent::paint()` itself being empty — the unit draws nothing of its own, it only arranges children. This is the general shape a `Units/`-level config takes when its component is pure composition (see `TuningConfig.md` for a unit that draws one thing itself and does have a colour field).
+**It held zero colour fields until 2026-08-08, and now holds exactly one.** For most of its life `PresetBrowserConfig` was purely compositional — no `backgroundKey`/`outlineKey` at all, its whole visual identity coming from the `ButtonIconType`/`MenuDropdownType` keys it holds, matching a `PresetBrowserComponent::paint()` that was empty. **`backgroundKey` broke that** (Chapter 6.4): the browser now fills its own border box, because "the background" a user saw was really each child painting its own bounds, so the gaps between them showed the host straight through. It is now the same shape as `TuningConfig` — a unit that draws one thing itself and therefore has one colour field — rather than the pure-composition shape it used to illustrate.
 
 ## History & evolution
 
@@ -36,13 +36,15 @@ The two configs answer differently and that is the point: the header-hosted brow
 
 Every member of `PresetBrowserConfig`, one line each:
 
-- `PresetBrowserConfig(buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, marginKey)` — constructs the value object. `marginKey` defaults to `std::nullopt`.
+- `PresetBrowserConfig(backgroundKey, buttonIconKey, menuDropdownKey, fixedWidth, fixedHeight, marginKey)` — constructs the value object. `marginKey` defaults to `std::nullopt`.
+- `getBackgroundKey() const` — returns `backgroundKey`; the fill behind the whole strip, spanning buttons and dropdown together. Added 2026-08-08.
 - `getButtonIconKey() const` — returns `buttonIconKey`; parent-holds-child-key, same pattern as [`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md).
 - `getMenuDropdownKey() const` — returns `menuDropdownKey`; parent-holds-child-key, same pattern as `HeaderConfig`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::optional<int>` since resizes plan §4.2 — was a plain `int`); the unit's own layout-fit description for whatever hosts it, an absolute pixel constant authored against the 1300×700 reference, never derived from the live window size. Both real call sites always set it (300/500), so callers today still dereference unconditionally.
 - `getFixedHeight() const` — returns `fixedHeight`, same rule. Set to 28 at both [`ConfigFactory.cpp`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) call sites, the value the screenshot harness had been hardcoding per-entry and the nominal height of both real host rows (tab row, header row).
 - No `gap` field. It existed from 2026-07-26 to 2026-07-30 only — see History.
 - `getMarginKey() const` — returns `marginKey` (`std::optional<ConfigKeys::EdgeType>`); the browser's own inset within its host, replacing `verticalOffset` on 2026-08-07 — see History.
+- `backgroundKey` *(private)* — `ConfigKeys::StateColorType`; `PresetBrowserComponent_Background` for both keys.
 - `buttonIconKey` *(private)* — shared style key for the back/forward/menu buttons.
 - `menuDropdownKey` *(private)* — style key for the preset-name dropdown.
 - `fixedWidth` *(private)* — `std::optional<int>` fixed pixel width the browser occupies within its host.

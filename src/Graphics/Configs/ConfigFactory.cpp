@@ -142,6 +142,10 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(OutputSectionPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
 
+    // Same tone as the controls sitting on it, so the strip reads as one surface carrying outlined
+    // controls rather than as a row of separate tiles floating on the header behind them.
+    stateColorConfigs.emplace(PresetBrowserComponent_Background,
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(PresetBrowserButtonIcon_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(PresetBrowserButtonIcon_Outline,
@@ -407,14 +411,16 @@ ConfigFactory::ConfigFactory()
         OvertoneConfig(OscillatorPanel, 3, 5));
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28,
+        PresetBrowserConfig(PresetBrowserComponent_Background,
+                            PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28,
                             PresetBrowserComponent_Margin));
 
     presetBrowserConfigs.emplace(PresetBrowserComponentMain,
         // No margin key: this one filled its host's full height already, where the header-hosted
         // browser above insets itself by 2. std::nullopt says that outright rather than authoring a
         // zero-valued key to mean the same thing.
-        PresetBrowserConfig(PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28));
+        PresetBrowserConfig(PresetBrowserComponent_Background,
+                            PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28));
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,

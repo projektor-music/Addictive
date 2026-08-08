@@ -5751,7 +5751,7 @@ its own bounds independently; `resized()` (`PresetBrowserComponent.cpp:57-72`) d
 dropdown's rect out of the middle, excluding button widths + gaps on each side, so the dropdown's own fill
 only ever spans that middle strip, not the browser's full width.
 
-- [ ] Add a background fill in `PresetBrowserComponent::paint()` for a unified full-width background
+- [x] Add a background fill in `PresetBrowserComponent::paint()` for a unified full-width background
   behind the buttons + dropdown (needs its own config field/key, following the same pattern as 6.2(b)
   above — check whether `PresetBrowserConfig` already has anything suitable before adding a new one).
   **⚠ NOT `g.fillAll()` over `getLocalBounds()`, as this checkbox originally said** — Chapter 4.4 made
@@ -5759,12 +5759,35 @@ only ever spans that middle strip, not the browser's full width.
   margin (`PresetBrowserComponent.h:75` forwards `config.getMarginKey()`), so `fillAll()` would flood the
   margin band. Use `g.fillRect(getBorderBounds())`, matching what `TextLabelDraggableComponent::paint()`
   and the other converted components already do.
-- [ ] **Verify**: `python scripts/run_screenshot_tests.py --details`.
+- [x] **Verify**: `python scripts/run_screenshot_tests.py --details`.
 
 **(b) Folder/subfolder test data — MOVED OUT 2026-08-08.** This half is not a data-authoring task and
 not a UI bug; it is three unbuilt features. **It is now Chapter 7** — see there for the full investigation
 (no directory scanning exists, no nested-menu UI, and `ListHolder` builds one live child per row with no
 virtualization). Nothing about it belongs in this chapter's bug-fix frame.
+
+
+**✅ 6.4 DONE 2026-08-08, one commit.** Verified at **27/27 screenshots**, unit suite green,
+`check_comments.py` 0/98.
+
+**`PresetBrowserConfig` gained its first colour field ever.** It had been the project's example of a
+*purely compositional* config — zero colour keys, all visual identity delegated to the child keys it
+holds, matched by an empty `paint()`. `backgroundKey` ends that, so the config is now the same shape as
+`TuningConfig` (a unit that draws one thing itself). Both mirrored docs asserted the old property in
+prose and have been corrected; **that claim was load-bearing documentation, not a passing remark.**
+
+**The `fillAll()` drift caught during scoping was real and would have broken the box model.** The fill is
+`fillRect(getBorderBounds())`. The diff overlay confirmed the fix is exactly right: red appears **only in
+the gaps** `resized()` leaves between the buttons and the dropdown — the controls themselves are
+unchanged — which is precisely the "background doesn't span full width" the developer reported.
+
+**One incidental fix:** `ConfigFactoryTests.cpp` constructs `PresetBrowserConfig` directly and had to
+take the new argument. Worth noting that the unit suite, not the compiler alone, is what surfaces a
+config signature change — the test is the only non-factory construction site.
+
+**Colour choice is `Background_2`, matching the controls that sit on it**, so the strip reads as one
+surface carrying outlined controls rather than a row of tiles floating on the header. That is a visual
+judgement, not a derived value — **easily changed if it reads wrong in the running plugin.**
 
 ### 6.5 — `SampleAccurate` pitch updates are capped at host-block granularity (JUCE constraint, not a local bug)
 

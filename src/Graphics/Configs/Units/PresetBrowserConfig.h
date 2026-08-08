@@ -38,6 +38,7 @@ class PresetBrowserConfig
 {
 public:
     /**
+        @param backgroundKey   Key for the fill behind the whole strip, spanning buttons and dropdown together.
         @param buttonIconKey   Key for the shared back/forward/menu icon button style.
         @param menuDropdownKey Key for the preset-name dropdown shown between the buttons.
         @param fixedWidth      Fixed pixel width the browser occupies within its host, or std::nullopt if that axis flexes.
@@ -45,14 +46,16 @@ public:
         @param marginKey       Key for the browser's margin -- the band outside its border, which its
                                host's layout leaves empty around it -- or std::nullopt for none.
     */
-    PresetBrowserConfig(ConfigKeys::ButtonIconType buttonIconKey, ConfigKeys::MenuDropdownType menuDropdownKey,
+    PresetBrowserConfig(ConfigKeys::StateColorType backgroundKey,
+                         ConfigKeys::ButtonIconType buttonIconKey, ConfigKeys::MenuDropdownType menuDropdownKey,
                          std::optional<int> fixedWidth, std::optional<int> fixedHeight,
                          std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
-        : buttonIconKey(buttonIconKey), menuDropdownKey(menuDropdownKey),
+        : backgroundKey(backgroundKey), buttonIconKey(buttonIconKey), menuDropdownKey(menuDropdownKey),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
     {
     }
 
+    [[nodiscard]] ConfigKeys::StateColorType   getBackgroundKey()   const { return backgroundKey; }
     [[nodiscard]] ConfigKeys::ButtonIconType   getButtonIconKey()   const { return buttonIconKey; }
     [[nodiscard]] ConfigKeys::MenuDropdownType getMenuDropdownKey() const { return menuDropdownKey; }
     [[nodiscard]] std::optional<int> getFixedWidth()               const { return fixedWidth; }
@@ -60,6 +63,7 @@ public:
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
 
 private:
+    ConfigKeys::StateColorType   backgroundKey;
     ConfigKeys::ButtonIconType   buttonIconKey;
     ConfigKeys::MenuDropdownType menuDropdownKey;
     std::optional<int> fixedWidth;

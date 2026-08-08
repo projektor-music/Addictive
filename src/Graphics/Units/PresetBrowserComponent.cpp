@@ -48,6 +48,18 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
 
 void PresetBrowserComponent::paint (juce::Graphics& g)
 {
+    // One fill across the whole strip. Before this, the browser painted nothing at all and what
+    // read as its background was each child filling its own bounds -- so the gaps resized() leaves
+    // between the buttons and the dropdown showed the host straight through.
+    //
+    // fillRect(getBorderBounds()) rather than fillAll(): this component carries a margin, and
+    // fillAll() would flood that band too.
+    // Resolved the long way rather than through resolveColor(): that helper lives on
+    // BaseInteractiveComponent, and this is a plain BaseComponent with no hover or press state to
+    // resolve against -- the base color is the only one this strip ever draws.
+    const auto& background = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
+    g.setColour(ColorManager::getInstance().get(background.getBase()));
+    g.fillRect(getBorderBounds());
 }
 
 void PresetBrowserComponent::resized()
