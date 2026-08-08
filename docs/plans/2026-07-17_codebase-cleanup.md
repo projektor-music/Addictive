@@ -29,17 +29,24 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > # ▶▶ START HERE — 2026-08-08.
 >
 > # ✅✅ CHAPTER 4 IS COMPLETE. 4.1, 4.2, 4.3 and 4.4 are all closed.
+> # ✅ CHAPTER 5 IS NOW SCOPED. Work it top to bottom; **5.1 runs last**.
 >
 > # ✅ Everything is GREEN — 26/26 screenshots 0.00%, `check_comments.py` 0/101, unit suite at its
 > # known-red 14 Cordic failures and nothing else.
 >
-> ## ▶ YOUR JOB: nothing in Chapter 4. **Chapter 5 needs scoping WITH the developer before it starts.**
-> ## ▶ Do not invent Chapter 5 checkboxes — its own text says guessing scope is the thing to avoid.
+> ## ▶ YOUR JOB: Chapter 5, one checkbox at a time. Its scope is settled — see "Scoping outcome"
+> ## ▶ under §5 for the three rulings and why. **Do not add to it without asking.**
 >
-> Chapter 5 already carries confirmed scope (the dead `OvertoneComponent` listener, its public
-> `registry`, the orphaned `settingsPanel`, the decorative `headerHeight` literal, Cordic removal) —
-> read that before asking, so the conversation starts from what is already decided rather than from
-> scratch. Chapter 6 is a placeholder the developer will dictate.
+> The order, smallest-first, with 5.1 deliberately last: ~~dead `OvertoneComponent` listener~~ ✅ → ~~its
+> public `registry`~~ ✅ → **▶ NEXT: orphaned `settingsPanel`** (+ its `plugin-vision.md` deferral note) → Cordic deletion
+> (**decided: now, not at the demo cut**) → `TextLabelDraggableComponent`'s unmatched
+> `endChangeGesture()` → the 22 empty destructors → the two stale `ButtonComponent` doc refs → 5.1's
+> folder move. The `headerHeight` item **needs no work** — Chapter 4.3 already resolved it.
+> Chapter 6 is a placeholder the developer will dictate.
+>
+> ⚠ Two of these do not show up in any automated suite: the gesture fix is **manual-only** (screenshots
+> are idle-state and never synthesize a click), and the destructor sweep needs an explicit, separate
+> decision for the four polymorphic `Base*Component`s (vtable anchoring) rather than a blanket replace.
 >
 > **The `EdgeConfig` box model is DONE and its design is locked.** Implemented, proven on
 > `PresetBrowserComponent` and `TuningComponent`, rolled out across every eligible component, with its
@@ -5127,29 +5134,69 @@ chapter (not acted on): (1) `conventions.md` line ~142 uses `ButtonComponent` as
 (Chapter 1's spot-check already flagged it — rewrite it to a real current class, e.g. `ButtonTextComponent`);
 (2) `docs/structure.md` line ~17 and the overview's §1.2 reference (developer-managed — flag only).
 
-- [ ] Scope this chapter with the developer once Chapters 1–4 are further along and it's clearer what, if
-  anything, is still left uncovered.
+- [x] Scope this chapter with the developer once Chapters 1–4 are further along and it's clearer what, if
+  anything, is still left uncovered. **Done 2026-08-08 — see "Scoping outcome" below.**
 - [ ] Clean up the two stale `ButtonComponent → LabelButtonComponent` references above (rewrite the
   `conventions.md` example; flag the `structure.md` / overview ones for the developer).
+
+### Scoping outcome (2026-08-08)
+
+The chapter was scoped with the developer at the start of the 2026-08-08 session. Three rulings, all
+his own calls, plus one item that turned out to be already fixed:
+
+1. **Cordic is deleted now, not at the demo cut.** The grill had framed removal as a demo/open-source-cut
+   action; the deciding argument the other way only appeared later — `CordicTests` is the unit suite's one
+   red suite, so `Cordic` is not inert dead code, it is dead code that breaks the tests, and deletion is
+   the cheapest fix. Its precondition (history captured in
+   `docs/human-documentation/src/Core/Util/Cordic.md`) was already satisfied.
+2. **Three Known-issues entries are promoted into this chapter** — the 22 empty destructors, the two stale
+   `ButtonComponent` doc references (already a checkbox above), and `TextLabelDraggableComponent`'s
+   unmatched `endChangeGesture()`. Checkboxes for the first and third are below. The rest of Known issues
+   stays there for whatever plan comes next.
+3. **5.1 runs last**, after the small items. Rationale: the deletions are small, independent, one commit
+   each; 5.1 touches every `#include` path *and* the whole `docs/human-documentation/` mirror, so it wants
+   a focused pass of its own rather than being interleaved with unrelated deletions. The rejected
+   alternative — 5.1 first, so the deletions land in the final structure — loses because the deletions
+   remove files rather than move them, so doing them first strictly *reduces* what 5.1 has to relocate.
+
+**Drift found while scoping (2026-08-08):** `settingsPanel` has moved from the plan's stated
+`PluginEditor.h:52` to `PluginEditor.h:70` (construction still `.cpp:43`) — Chapters 3 and 4 shifted it.
+The `OvertoneComponent` line numbers have shifted too (`Listener` base now `.h:49`, `parameterChanged`
+`.h:70`, `registry` `.h:72`). Treat every line number in this chapter as approximate.
 
 **Confirmed scope added 2026-07-25** (from the Generators history grill, Q8 — the developer's own routing:
 "both fixes are small enough that we can put them as part of the general codebase cleanup chapter"). Both are
 residue of the 2026-06-25 `HarmonicEditor` extraction, which moved the sliders out of `OvertoneComponent` but
 left its parameter-listening scaffolding behind:
 
-- [ ] **Remove `OvertoneComponent`'s dead `AudioProcessorValueTreeState::Listener` inheritance.** Delete the
+- [x] **Remove `OvertoneComponent`'s dead `AudioProcessorValueTreeState::Listener` inheritance.** Delete the
   base class from the declaration (`OvertoneComponent.h:34-36`) and the empty `parameterChanged` override
   (`.h:43`, `.cpp:38-40`). **Nothing registers it** — `addParameterListener` appears only in
   `HarmonicEditor.cpp` (verified by grep across `src/`), so this is an empty interface implementation that
   falsely advertises the component as parameter-reactive. Developer: *"clearly remove, leftover code from old
   implementation."*
-- [ ] **Make `OvertoneComponent::registry` private** (`OvertoneComponent.h:45`, currently in the `public:`
+- [x] **Make `OvertoneComponent::registry` private** (`OvertoneComponent.h:45`, currently in the `public:`
   section). Nothing outside the class reads it. Developer: **"if future access is needed that should be
   provided through a get method, not by having the field public, mark as oversight."** So if a later consumer
   (lane system, preset/randomization enumeration) needs it, add a `getRegistry()` accessor rather than
   reverting to a public field.
-- [ ] **Verify** both: `python scripts/run_screenshot_tests.py --details` (no visual change expected) plus a
+- [x] **Verify** both: `python scripts/run_screenshot_tests.py --details` (no visual change expected) plus a
   successful build — these are declaration-level changes with no behavioral surface.
+
+**✅ Done 2026-08-08, one commit.** Both greps that the plan relied on were re-run and still hold:
+`addParameterListener`/`removeParameterListener` appear **only** in `HarmonicEditor.cpp`, and no consumer
+anywhere reads `testGenerator->registry`. Verified at **26/26 screenshots 0.00%**, `check_comments.py` 0
+across 101 files, and the unit suite at its known-red 14 Cordic failures with nothing new — the last
+matters because `TuningPanelComponentTests` constructs an `OvertoneComponent` directly.
+
+**⚠ One finding while doing it: `registry` is not read by *anything*, including this class.** In the
+constructor *body* the name `registry` resolves to the constructor **parameter**, which shadows the member,
+so the two children are handed the parameter and the member is written once and never touched again. It was
+still made private rather than deleted, because the ruling was "make it private" and deleting a member is a
+larger call than the one that was given — but the reason it survives is now only that the reference must
+outlive the children, which is a weaker justification than the plan assumed. **Worth an explicit
+delete-or-keep decision** if a `getRegistry()` never materialises. Recorded on the class and in its
+mirrored doc.
 
 **Further confirmed scope added 2026-07-25** (found while writing the root plugin-file docs):
 
@@ -5169,9 +5216,45 @@ left its parameter-listening scaffolding behind:
   the criterion stated: **it is gated on a settings/menu-action/constants/resources inventory**, and that
   inventory decides both the structure *and* whether a panel is warranted at all. Without this, deleting the
   member above loses the only trace that the idea was considered.
-- [ ] **`headerHeight = 28` (`PluginEditor.h:40`) is decorative** — `resized()` uses the literal `28` twice
+- [x] **`headerHeight = 28` (`PluginEditor.h:40`) is decorative** — `resized()` uses the literal `28` twice
   instead. Either use the member or delete it. Note the literal is also a Chapter 4.3 extraction candidate,
   so sequence this after that decision rather than fixing it twice.
+  **✅ Already resolved by Chapter 4.3 (confirmed 2026-08-08).** The "sequence this after that decision"
+  note turned out to be the whole answer: 4.3's group C moved `PluginEditor`'s four literals into
+  `Constants.h`, and `resized()` now reads `Constants::headerHeight` at four sites. The decorative member is
+  gone from `PluginEditor.h`. No action left — kept as a checkbox rather than deleted so the resolution is
+  visible.
+
+**Promoted from Known issues 2026-08-08** (developer's call during the scoping above — see "Scoping
+outcome"). Both were recorded as Known-issues entries with no chapter behind them, which is the same way
+Cordic nearly fell off the end of the plan:
+
+- [ ] **Fix `TextLabelDraggableComponent`'s unmatched `endChangeGesture()`.** The constructor wires the
+  inherited `onClick` as its gesture-end hook, but `BaseInteractiveComponent::mouseUp()` fires `onClick`
+  unconditionally — drag or no drag — while `beginChangeGesture()` is only called from `mouseDrag()`. A
+  plain click on any of the five tuning fields therefore ends a gesture that never began, tripping
+  `jassert (isPerformingGesture)` in `AudioProcessorParameter::endChangeGesture()`. **The fix is one line:**
+  return early from the `onClick` lambda when `dragging` is false, before touching the gesture. While there,
+  initialise `dragStartValue` at its declaration — harmless today (only read while `dragging`) but one guard
+  away from mattering. The hazard is currently documented at the site; that comment becomes wrong once
+  fixed, so update it in the same commit.
+  - **Verification is manual** — screenshots capture idle state only and never synthesize a click. Run a
+    Debug build, click (do not drag) a tuning field, confirm no assertion fires; then drag one and confirm
+    the value still changes and the host still sees a gesture.
+
+- [ ] **Remove the 22 empty user-declared destructors** (`~Foo() {}` where an implicit one would do).
+  **Purely cosmetic, and deliberately so** — the entry's original rationale ("suppresses implicit move
+  operations") was wrong and is corrected in Known issues: `JUCE_DECLARE_NON_COPYABLE*` already declares a
+  deleted copy constructor, which is what suppressed the moves, so there is no cost to recover. This is
+  noise removal.
+  - **⚠ Not a blanket replace.** For a polymorphic base an out-of-line destructor definition deliberately
+    anchors the vtable to one translation unit instead of emitting it in every one. The four
+    `Base*Component`s — and any other polymorphic base — are a **separate judgement** from the leaf classes;
+    handle the leaves first and decide the bases explicitly rather than sweeping them in.
+  - **Zero classes currently use `= default`**, so whatever is chosen for the polymorphic bases sets the
+    house style; record it in `docs/conventions.md` once decided.
+  - **Verify**: successful build plus `python scripts/run_screenshot_tests.py --details` (no visual change
+    possible) — destructor removal is the kind of change that either compiles or does not.
 
 **Cordic removal — added 2026-07-26.** This was carried as a Known-issues entry only (routed there from the
 Graphics history grill, "do it in the `Core/` documentation/cleanup pass, Chapter 4/5"), but **no chapter
@@ -5207,6 +5290,11 @@ and `docs/human-documentation/src/Core/Util/Cordic.md` now holds the full arc, t
   the `run_unit_tests.py` gap in Known issues.
 
 ### 5.1 — Section-folder convention (SEP8, confirmed 2026-07-18)
+
+**Runs last in this chapter** (developer's call, 2026-08-08 — see "Scoping outcome" above): every other
+Chapter 5 item deletes files or edits a line, while this one moves a folder and rewrites every consumer's
+include path plus the whole `docs/human-documentation/` mirror. Doing the deletions first also strictly
+reduces what this step has to relocate.
 
 Establishes the flat per-tab `src/` folder layout from the section-separability grilling (SEP1–SEP8, Chapter
 1) **now, while it's cheap** — only the generator section exists, so this is essentially a rename + config
