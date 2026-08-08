@@ -37,6 +37,9 @@
     mouse-down position back off the event rather than capturing one, and in mouseDoubleClick(),
     which the base does not touch. The end of the gesture hangs off the inherited onClick.
 
+    A click that never moves is a no-op: it opens no host change gesture and leaves the parameter
+    untouched. Only a drag or a double-click ever reports a gesture to the host.
+
     A useful consequence: the base's own press tracking is true for exactly the mouse-down to
     mouse-up span, which is exactly the drag's duration, so "actively dragging" renders as the
     Select colour with no extra bookkeeping here.
@@ -84,8 +87,9 @@ private:
     juce::RangedAudioParameter& parameter;
 
     // The parameter's normalised value when the current drag began. Only meaningful while
-    // `dragging`; uninitialised before the first drag.
-    float dragStartValue;
+    // `dragging` -- the initialiser exists so the field is never indeterminate, not because 0 is a
+    // meaningful starting value.
+    float dragStartValue = 0.0f;
 
     bool dragging = false;
 

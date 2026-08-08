@@ -19,11 +19,17 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
     : config(ConfigFactory::getInstance().getTextLabelDraggableConfig(key)), parameter(parameter)
 {
     // The base fires onClick from its own final mouseUp, so this doubles as the gesture-end hook.
-    // Note that it fires on EVERY mouse-up, including one with no drag in between -- which means
-    // endChangeGesture() below can run without a matching beginChangeGesture(), and JUCE asserts on
-    // that in debug builds.
+    // It fires on EVERY mouse-up though, including one with no drag in between, so the guard below
+    // is what keeps the begin/end calls matched -- without it a plain click ends a gesture that
+    // mouseDrag() never began, which JUCE asserts on in debug builds.
+    //
+    // `dragging` is the only thing that can distinguish the two cases here: onClick is a plain
+    // callback with no MouseEvent to inspect.
     onClick = [this]
     {
+        if (!dragging)
+            return;
+
         this->parameter.endChangeGesture();
         dragging = false;
 
