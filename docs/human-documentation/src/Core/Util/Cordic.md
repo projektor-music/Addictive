@@ -3,14 +3,13 @@
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - The implementation that superseded it: [`docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md).
-- Its only remaining consumer: `src/Tests/UnitTests/CordicTests.cpp`.
 
 ## Role
-A fixed-point-style rotation algorithm computing sine and cosine without a trig call — **dead code**, retained only by its own unit test, and scheduled for removal.
+A fixed-point-style rotation algorithm computing sine and cosine without a trig call — **removed from the codebase at `2276614` (2026-08-08)**. This doc is the surviving record of it.
 
 ## Design reasoning
 
-> **Read this file as history, not as architecture.** Nothing in the audio path uses it. It is documented because deleting it removes the last in-repo evidence of a real step in the generator's design, and that step is worth keeping once the code is gone.
+> **Read this file as history, not as architecture. The code it describes no longer exists.** Nothing in the audio path ever used it here. It is documented because deleting it removed the last in-repo evidence of a real step in the generator's design, and that step is worth keeping now that the code is gone — that was the stated precondition for allowing the deletion at all.
 
 **Why CORDIC was tried at all.** The first generator evaluated `std::sin` per harmonic per sample — roughly **10 million calls per second** for a single 100 Hz note at 512 partials. CORDIC replaces that with shifts and adds: 16 iterations of rotate-by-a-precomputed-angle, each step choosing direction by the sign of the remaining angle. The 2025 design work also wanted it **isolated in its own file** specifically so that "[`OvertoneEngine`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneEngine.md) never cares *how* sine is computed" — which is exactly why it survives as a standalone namespace with no engine coupling, and why removing it is clean.
 
@@ -30,23 +29,22 @@ CORDIC lost on *insufficient* gain rather than on comprehensibility, which is wh
 
 **It has been dead since the move to this repository.** The old repo's `HEAD` sits on the abandoned FFT branch with `renderBlockIFFT()` still present and the recurrence fields stripped from `ActiveNote`; work had moved between a laptop and a desktop and the recurrence implementation did not survive intact, so it was recovered from the ChatGPT threads and reimplemented cleanly when this repository began. `Cordic` came across with that migration but `OvertoneEngine` has never called it here.
 
-**An artifact preserved here rather than in the code.** `angleTable` used to carry the developer's own unresolved note — *"was also constexpr but that causes compile errors, see if there is a way to keep that maybe or if it is ok like this"* — the cause being that `std::atan` is not `constexpr`. The 2026-07-26 comment pass replaced it with a stated contract (a mutable global, non-`const` because it cannot be `constexpr`, harmless only because the file is going away). **This doc is now the only place the original wording survives**, which is the point of recording it: the uncertainty was real and predates the answer.
+**An artifact preserved here rather than in the code.** `angleTable` used to carry the developer's own unresolved note — *"was also constexpr but that causes compile errors, see if there is a way to keep that maybe or if it is ok like this"* — the cause being that `std::atan` is not `constexpr`. The 2026-07-26 comment pass replaced it with a stated contract (a mutable global, non-`const` because it cannot be `constexpr`, harmless only because the file was going away). Both the note and the contract that replaced it went with the file at `2276614`, so **this doc is the only place either wording survives** — which is the point of recording it: the uncertainty was real and predates the answer.
 
 ## Open questions / friction with Plugin-vision
 
-- **Scheduled for removal.** The developer intends to delete it for the demo release or the open-source cut — removing the last trace of the abandoned intermediate implementation. **The history above should be considered the thing being preserved**, since deletion removes the code that currently evidences it.
-- **`cos()` is wrong in two quadrants, and has been all along.** `reduceAngleForCordic()` returns a single `sign` that is correct for **sine** (positive in quadrants I and II, negative in III and IV). Cosine has a different sign pattern — positive in I and **IV**, negative in II and III — so `cos()` returns the wrong sign for angles in quadrants II and IV. The bug has survived because **nothing in the audio path ever consumed `cos()`**.
-  - **`CordicTests` does exercise this, so the suite should be failing today.** It sweeps `[0, 2π)` in 32 steps at a `0.001` tolerance, which lands squarely in the broken quadrants — at `2π·9/32 ≈ 1.767 rad`, `Cordic::cos()` returns `+0.195` against `std::cos`'s `−0.195`.
-  - **Nothing runs it.** Unit tests are the one testing system with no wrapper script — there is no `run_unit_tests.py`, so `Addictive_Tests.exe unittest` has to be invoked by hand. **Derived by reading the reduction logic against the test's angle sweep, not by executing the suite.**
-  - **The liability here is the unrun suite as much as the leftover code.** Dead code did not merely go untested; it went visibly red with nobody positioned to see the red.
-- **`angleTable` is a mutable global.** It is `inline` and non-`const` (forced by the `constexpr` problem above), so it is writable by anything that includes the header. Irrelevant given the removal plan, but it would be a real hazard if the code were ever revived.
+- ~~**Scheduled for removal.**~~ **Done at `2276614`, 2026-08-08**, ahead of the demo/open-source cut the developer had originally pencilled it in for. What moved the date was a second argument that only appeared later: `CordicTests` was **red**, so this was not inert dead code but dead code that broke the unit suite, and deleting it was the cheapest of the three available fixes (the others being fixing `cos()` or deleting only the test). **The history above is the thing that was preserved**, and preserving it first was the condition on deleting at all.
+- ~~**`cos()` is wrong in two quadrants, and has been all along.**~~ **Confirmed by execution, then deleted with the code.** `reduceAngleForCordic()` returned a single `sign` correct for **sine** (positive in quadrants I and II, negative in III and IV). Cosine has a different pattern — positive in I and **IV**, negative in II and III — so `cos()` returned the wrong sign in quadrants II and IV. It survived because **nothing in the audio path ever consumed `cos()`**.
+  - **The prediction was made by reading the code, and the run matched it exactly.** This doc previously stated the suite "should be failing today," derived from the reduction logic against the test's angle sweep rather than from executing anything, and named `2π·9/32 ≈ 1.767 rad` as a failing point where `Cordic::cos()` returns `+0.195` against `std::cos`'s `−0.195`. When the suite was finally run (2026-07-26, and again 2026-08-08) it failed **14 of 64**, and test 20 reported that exact angle and those exact values. Worth recording as a case where static reasoning about numerical code held up.
+  - **The liability was the unrun suite as much as the leftover code.** Dead code did not merely go untested; it went visibly red with nobody positioned to see the red — unit tests are still the one testing system with no wrapper script (no `run_unit_tests.py`; `Addictive_Tests.exe unittest` is invoked by hand). **With this suite gone the unit run is fully green**, which means the next red is meaningful rather than lost in known noise.
+- **`angleTable` was a mutable global.** `inline` and non-`const` (forced by the `constexpr` problem above), so writable by anything including the header. Moot now, but it would be a real hazard if the algorithm were ever revived from this doc.
 
 ## Reference
 
-All members are namespace-scope entities in `namespace Cordic`.
+**Historical.** These entities no longer exist; the list is kept so the algorithm's shape is recoverable from this doc alone. All were namespace-scope in `namespace Cordic`.
 
 - `constexpr int iterations = 16` — rotation count, setting the precision.
-- `std::array<float, iterations> angleTable` — precomputed `atan(2^-i)` rotation angles. `inline`, **not** `constexpr` (see the in-code comment).
+- `std::array<float, iterations> angleTable` — precomputed `atan(2^-i)` rotation angles. `inline`, **not** `constexpr`, because `std::atan` is not `constexpr`.
 - `struct ReducedAngle { float theta; float sign; }` — a first-quadrant angle plus the sign to re-apply.
 - `constexpr float gain = 0.607252935f` — the cumulative scaling factor, applied as the starting `x` so no final normalization is needed.
 - `float sin(float angle)` — reduces, runs the core, returns `sign * y`.
@@ -56,9 +54,9 @@ All members are namespace-scope entities in `namespace Cordic`.
 
 ## Source files
 
-**Documents this file:**
-- [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h)
-- [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp)
+**Documents this file: none — the source is gone.** `src/Core/Util/Cordic.h`, `src/Core/Util/Cordic.cpp` and `src/Tests/UnitTests/CordicTests.cpp` were deleted together at **`2276614`** (2026-08-08); the test was the header's only consumer anywhere in `src/`, so nothing needed an include change and no CMake edit was required (source discovery is `file(GLOB_RECURSE ...)`). Read them at `2276614^` if the implementation itself is ever wanted.
+
+**This is the one doc in the tree with no live source behind it**, and deliberately so — it is the mirror's designated exception, not a stale entry. A link check will find no `src/` target here; that is the expected result.
 
 **Related — source for files this doc refers to:**
 - [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)

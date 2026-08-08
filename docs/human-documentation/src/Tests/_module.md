@@ -7,7 +7,7 @@
 - Sibling module docs: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md), [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md), [`docs/human-documentation/src/Generators/OvertoneGenerator/_module.md`](docs/human-documentation/src/Generators/OvertoneGenerator/_module.md).
 - Per-file docs: [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md), [`docs/human-documentation/src/Tests/ScreenshotTestRunner.md`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md), [`docs/human-documentation/src/Tests/NullTestRunner.md`](docs/human-documentation/src/Tests/NullTestRunner.md).
 
-> **Scope note — this folder is documented differently on purpose.** The 10 `*Tests.cpp` files under
+> **Scope note — this folder is documented differently on purpose.** The 9 `*Tests.cpp` files under
 > `UnitTests/` deliberately have **no per-file docs**. A design-reasoning document for a 28-line test that
 > asserts one round-trip would be longer than the test and say less, and where a test file *is* the best
 > statement of a component's contract, that reasoning belongs next to the component, not in a parallel file
@@ -107,7 +107,7 @@ statement it verifies, not to the bug that prompted it.
 `docs_old/plans/2026-07-04_testing-system.md`). Before that the project had no automated testing of any kind.
 
 **The unit-test system landed first** (`a825db4`, 2026-07-05) with six test files written together to
-establish baseline coverage. Then the harness: [`NullTestRunner`](docs/human-documentation/src/Tests/NullTestRunner.md) and [`ScreenshotTestRunner`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md) (2026-07-05), and
+establish baseline coverage (one of the six, `CordicTests`, was deleted with its subject at `2276614`). Then the harness: [`NullTestRunner`](docs/human-documentation/src/Tests/NullTestRunner.md) and [`ScreenshotTestRunner`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md) (2026-07-05), and
 the wrapper scripts.
 
 **A scope reduction taken deliberately during implementation:** screenshot testing was sketched as
@@ -123,22 +123,22 @@ Explicit test-case files were the real deliverable.
 
 ### Where the current suite came from
 
-Provenance of all 10 unit-test files, from their introducing commits:
+Provenance of all 9 unit-test files, from their introducing commits:
 
 | Origin | Files | |
 |---|---|---|
-| **Initial coverage** — written together when the unit-test system was built (`a825db4`) | `ColorManagerTests`, `ConfigFactoryTests`, `CordicTests`, `PresetSerializerTests`, `StateColorConfigTests`, `UserSettingsManagerTests` | 6 |
+| **Initial coverage** — written together when the unit-test system was built (`a825db4`) | `ColorManagerTests`, `ConfigFactoryTests`, `PresetSerializerTests`, `StateColorConfigTests`, `UserSettingsManagerTests` | 5 |
 | **Feature-accompanying** — written *with* the feature they test | `BaseComponentLayoutRowTests` (`78eebe6`, "Add `BaseComponent::layoutRow()`"), `GlobalScaleManagerTests` (`2daaa59`, "Add a global downscale step") | 2 |
 | **Bug-derived** — written to verify a fix | `PanelComponentTests` (`78516e1`, "**Fix** PanelComponent's one-way child-visibility hide"), `TuningPanelComponentTests` (`dbd5f0a`, the scale-step dead-zone fix) | 2 |
 
-**The suite splits by era.** The six oldest were coverage-driven, written in one batch with the system
-itself. **Everything written after 2026-07-06 is tied to a specific feature or fix** — and
+**The suite splits by era.** The five surviving oldest were coverage-driven, written in one batch of six
+with the system itself. **Everything written after 2026-07-06 is tied to a specific feature or fix** — and
 `BaseComponentLayoutRowTests`, though born with its feature, was substantially **rewritten** at `62b413a`
 for the compounding-transform reversal, so its current content is largely bug-shaped even though its origin
 was not. This is why the suite reads as bug-derived despite only two files being bug-derived outright: the
 trend describes the recent half accurately, and the older half is what does not fit it.
 
-**None of the ten was written before its implementation.** That is the gap the convention above exists to
+**None of the nine was written before its implementation.** That is the gap the convention above exists to
 close.
 
 ## Open questions / friction with Plugin-vision
@@ -184,16 +184,17 @@ close.
 - `PresetSerializerTests.cpp` (62) — packed and plain-text state round-trips.
 - `GlobalScaleManagerTests.cpp` (52) — ladder snapping from editor size.
 - `StateColorConfigTests.cpp` (42) — the base/hover/select colour-role triple.
-- `CordicTests.cpp` (33) — the only consumer of `Cordic`, which is otherwise dead code slated for removal; see [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md). **This suite should be failing today.** It sweeps `[0, 2π)` in 32 steps at a `0.001` tolerance, so it lands in quadrants II and IV — where `Cordic::cos()` returns the wrong sign (at `2π·9/32 ≈ 1.767 rad` it returns `+0.195` against `std::cos`'s `−0.195`). The suite catches the bug; nothing *runs* the suite. There is no `run_unit_tests.py` wrapper (see below), so the project's one red test has stayed invisible — an argument for building the missing wrapper, not against the test.
 - `ColorManagerTests.cpp` (28) — palette set/get round-trip.
+
+**A tenth file used to sit at the bottom of that list.** `CordicTests.cpp` (33 lines) was the only consumer of `Cordic` anywhere in `src/`, and it was **the project's one red suite** — failing 14 of 64 assertions on `Cordic::cos()`'s wrong sign in quadrants II and IV. Both were deleted together at `2276614` (2026-08-08); see [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md).
+
+**The episode is the strongest argument this folder has for the missing `run_unit_tests.py`.** The bug was *caught* by the suite and still went unnoticed for weeks, because unit tests are the one testing system with no wrapper script — `Addictive_Tests.exe unittest` has to be invoked by hand, so nobody was positioned to see the red. The suite worked; the plumbing around it did not. **With that suite gone the unit run is fully green**, which is worth more than the count suggests: the next red is now meaningful rather than lost in known noise.
 
 **Test data** lives outside `src/` in `tests/`: `audio/baselines/`, `screenshots/`, `presets/`, `settings/`, and `bin/` for the built executable.
 
 ## Source files
 
 **Related — source for files this doc refers to:**
-- [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h)
-- [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp)
 - [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.h`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.h)
 - [`src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp`](src/Generators/OvertoneGenerator/Units/HarmonicEditor.cpp)
 - [`src/Tests/NullTestRunner.h`](src/Tests/NullTestRunner.h)

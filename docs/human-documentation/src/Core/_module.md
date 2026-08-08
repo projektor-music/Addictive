@@ -19,7 +19,7 @@
 
 **The folder structure is needs-driven and demonstrably still moving.** Its shape follows "what I have needed so far, as the design progressed" — the developer is explicit that "it did not start like this, and might not end like this either." The code agrees: `Core/Importers/` and `Core/Settings/` both existed and were later dissolved, and `Core/FileHandling/` was *added* at the 2026-07-12 manager merge. So the five subfolders here (`FileHandling/`, `Managers/`, `Parameters/`, `Serialization/`, `Util/`) are a snapshot, not a taxonomy.
 
-**Everything here is provisional-pending-demo**, in the same sense as the rest of the codebase — see [`docs/plugin-vision.md`](docs/plugin-vision.md) §1's go-and-fix-later posture. Two specific instances are called out in the per-file docs: the singleton choice for the Managers, and whether [`Cordic`](docs/human-documentation/src/Core/Util/Cordic.md) survives at all.
+**Everything here is provisional-pending-demo**, in the same sense as the rest of the codebase — see [`docs/plugin-vision.md`](docs/plugin-vision.md) §1's go-and-fix-later posture. One specific instance is called out in the per-file docs: the singleton choice for the Managers. (A second — whether [`Cordic`](docs/human-documentation/src/Core/Util/Cordic.md) survived at all — was settled by deleting it at `2276614`, 2026-08-08.)
 
 ## History & evolution
 
@@ -79,14 +79,12 @@ Subsystems, one line each (per-file detail lives in the linked docs):
 - [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md) — where the parameter ID/range/default definitions actually live, plus the engine's pitch-update strategy switches.
 - [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md) — APVTS state ↔ packed binary XML (real persistence) and plain-text XML (test fixtures).
 - [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md) — project-wide constants.
-- [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md) — the dead sine/cosine implementation awaiting removal, kept documented for the design history it evidences.
+- [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md) — the sine/cosine implementation that was **deleted at `2276614` (2026-08-08)**. The doc is kept for the design history it evidences; it is the one entry here with no source behind it.
 
 ## Source files
 
 **Related — source for files this doc refers to:**
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
-- [`src/Core/Util/Cordic.h`](src/Core/Util/Cordic.h)
-- [`src/Core/Util/Cordic.cpp`](src/Core/Util/Cordic.cpp)
 - [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
 - [`src/Generators/OvertoneGenerator/OvertoneEngine.h`](src/Generators/OvertoneGenerator/OvertoneEngine.h)

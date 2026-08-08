@@ -84,8 +84,7 @@ Addictive/
 │   │   ├── Serialization/
 │   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for an APVTS's state
 │   │   └── Util/
-│   │       ├── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
-│   │       └── Cordic                   # CORDIC algorithm for fast fixed-point trigonometric approximation
+│   │       └── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
 │   │
 │   ├── Generators/
 │   │   └── OvertoneGenerator/           # Additive synth: sums up to 512 harmonics per voice via digital resonators
@@ -152,7 +151,6 @@ Addictive/
 │           ├── BaseComponentLayoutRowTests # Per-axis fixed/flex distribution and the global downscale step (GlobalScaleManager), against synthetic children
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
-│           ├── CordicTests              # sin/cos vs std::sin/std::cos across [0, 2*pi) -- currently exposes a real Cordic::cos() sign bug (see plan's Known Issues)
 │           ├── GlobalScaleManagerTests  # Editor-width/height ratio → snapped scale-step ladder rung, including the floor clamp
 │           ├── PanelComponentTests      # updateChildVisibility() hide/re-show round trip (self-hidden vs externally-hidden children)
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor
