@@ -33,9 +33,10 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > # ▶ YOUR JOB: Chapter 6's live items — **6.1, 6.3, 6.4, 6.6, 6.7** — one checkbox at a time.
 > # ▶ 6.2 is done. 6.5's direction is decided (fork the wrapper) but **its placement is not — ask.**
 > #
-> # ▶ CHAPTER 7 (preset folder browsing) is NEW and **deliberately UNSCOPED** — split out of 6.4
-> # ▶ because it is feature work, not a UI bug. **Do not start it without scoping it with the
-> # ▶ developer**; it has four open forks and is a strong `grilling` candidate.
+> # ✅ CHAPTER 7 IS SCOPED (2026-08-08, via grilling) — and it is **NOT a preset chapter**.
+> # ▶ It is the shared menu-system wave: MenuNode, MenuListComponent (extracted from
+> # ▶ MenuDropdownComponent), MenuFolderComponent, flyout submenus, keep-open. Source is a
+> # ▶ **stub** — no load path, no PresetSerializer change. Work its Steps top to bottom.
 > #
 > # ⚠ Chapter 6 is UI/UX work, so per `CLAUDE.md` capture a fresh screenshot baseline before starting.
 > # The baseline is **current as of 2026-08-08** (26/26 at 0.00%, taken during 5.1's verification).
@@ -1111,11 +1112,15 @@ concrete targets so far:
 - `lib/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.cpp` (vendored JUCE — read
   only, not modified unless option (b) is chosen) — Chapter 6.5.
 - `src/Graphics/Components/Interactive/TextLabelDraggableComponent.h/.cpp` — Chapter 6.6.
-- **Chapter 7 (preset folder browsing) — files unknown, deliberately.** The chapter is unscoped; which
-  files it touches is one of the things scoping has to decide (`PresetSerializer` vs. a new preset-library
-  type vs. the browser component). Certain to involve `src/Graphics/Units/PresetBrowserComponent.h/.cpp`
-  and `src/Graphics/Components/Interactive/MenuDropdownComponent.h/.cpp`; likely a new
-  `MenuFolderComponent` pair and `tests/presets/` fixtures.
+- **Chapter 7 (shared menu-system wave, scoped 2026-08-08):** NEW
+  `src/Graphics/Components/Interactive/MenuListComponent.h/.cpp` (extracted from
+  `MenuDropdownComponent`) and `.../MenuFolderComponent.h/.cpp`, plus a `MenuNode` value type homed
+  with the list. MODIFIED: `.../MenuDropdownComponent.h/.cpp` (loses `ListHolder`, gains the node
+  contract), `.../MenuItemComponent.h/.cpp` (keep-open flag),
+  `src/Graphics/Units/PresetBrowserComponent.cpp` (stub tree + id contract),
+  `src/Graphics/Configs/ConfigKeys.h`/`ConfigFactory.cpp` (folder-row config),
+  `src/Tests/ScreenshotTestRunner.cpp` (open-state entries), new geometry unit tests.
+  **No preset/serialization files are touched at all** — the source is a stub.
 - Chapter 5.1 (section-folder convention, SEP8): rename `src/Generators/OvertoneGenerator/` →
   `src/Generate/Overtone/` (+ all files' `#include` paths referencing it); relocate the generator's
   section-specific config(s) out of `src/Graphics/Configs/` into `src/Generate/`; new folders `src/Mix/`,
@@ -6120,7 +6125,12 @@ reads well at the real editor size is a manual look, along with the two checks a
 
 ---
 
-## Chapter 7 — Preset folder/subfolder browsing (NEW, split out of 6.4 on 2026-08-08)
+## Chapter 7 — Shared menu-system wave: nested menus (NEW, split out of 6.4 on 2026-08-08)
+
+> **Renamed 2026-08-08 after grilling.** It was filed as "preset folder/subfolder browsing", which is what
+> it looked like from 6.4. It is not: the source is a stub, no preset code is touched, and the deliverable
+> is the shared menu infrastructure four systems are waiting on. **Preset folders are the first consumer,
+> not the subject.** The old name is kept here because it is what the Known-issues entry and 6.4 call it.
 
 Split out of Chapter 6 by Claude's judgement, on the developer's delegation ("make a 6.8 or maybe chapter
 7 … if you think this requires its own chapter"). **It is its own chapter because Chapter 6 is framed as
@@ -6145,32 +6155,143 @@ presets" so the preset dropdown could be stress-tested. Investigating it found t
 **So the stress test cannot be run before the thing it stresses exists.** That inversion is the reason
 this is a chapter: the test data was never the work.
 
-### Scope — UNSCOPED, needs the developer
+### Scoping outcome (2026-08-08, via grilling)
 
-**Do not start this without scoping it with the developer first.** The four pieces below are the
-investigation's findings, not an agreed plan, and at least two of them are design decisions rather than
-implementation steps.
+Scoped with the developer in a `grilling` session. **The chapter's own framing was wrong, and the grill's
+main output is that correction: this is a menu-system chapter, not a preset chapter.** Eight rulings.
 
-- [ ] **Scope this chapter with the developer.** Open questions worth putting to him, none decided:
-  - **How much is actually wanted now?** A minimum folder scan just to unblock the stress test is a very
-    different deliverable from a production preset browser with a real folder UI.
-  - **Where does folder awareness live** — in `PresetSerializer` (which today deliberately knows nothing
-    about the filesystem beyond one file), in a new preset-library/index type, or in the browser
-    component itself? This is the load-bearing decision; the other three follow from it.
-  - **Does `MenuFolderComponent` get built properly here**, or does a bare nested list unblock the test
-    and defer the real component? It is already an anticipated component in the architecture snapshot,
-    so building it here means building it once, properly.
-  - **Is virtualization in scope?** It is a `MenuDropdownComponent` change that benefits every dropdown,
-    not just presets — arguably its own item regardless of what happens to folders.
-  - Given the size and the number of forks, this is a strong candidate for the `grilling` skill rather
-    than a single round of questions.
-- [ ] Once scoped: implement in the agreed order, one commit per piece.
-- [ ] Author the actual fixtures — a couple of folders with a few subfolders/presets each, plus 1–2
-  folders with a few hundred flat presets for the stress test.
-- [ ] **Verify**: exercise the dropdown with the large-count folder open and watch for real UI
-  hitching/frame drops, not just "it doesn't crash" — the scenario missing virtualization would make slow.
+**Three findings from the codebase reframed the whole thing before any ruling was made:**
+1. **The preset browser is pure chrome.** `PresetBrowserComponent::onPresetSelected` is declared and
+   forwarded but **never assigned by any owner** — selecting a preset does nothing. The only production
+   `loadPacked` call is the host's `setStateInformation`; `loadXmlFile` appears solely in tests. **No
+   preset file is ever loaded at runtime.**
+2. **The demo does not want a preset browser.** `plugin-vision.md` §20 lists a *"placeholder preset
+   browser"* for the Demo milestone. Browsing is explicitly not demo scope.
+3. **`MenuFolderComponent` is not a preset component.** The vision commits it to **four** consumers —
+   the effects add-menu (§4.3), the Randomization subfolder (R2), the Broadcast Scale submenu (S2), and
+   deferred manual search — and says they arrive as one wave, alongside two sibling menu capabilities.
 
----
+**The rulings:**
+
+1. **Build it whole, now.** Rejected: splitting virtualization out and deferring folders to the
+   MenuFolderComponent wave; deferring the chapter entirely; a throwaway minimum unblock. The developer
+   chose to let preset folders be the forcing function that brings the shared menu wave into existence.
+2. **UI-only, against a stubbed source.** No load path, no `PresetSerializer` change, no §11/§12 version
+   stamping or preset scopes. **This dissolves the "where does folder awareness live" fork entirely** —
+   with a stubbed tree there is no storage decision to make, and `PresetSerializer`'s documented contract
+   ("a pure transformation of an APVTS someone else owns") stays intact.
+3. **A recursive `MenuNode` struct, with selection reported by stable id.** Rejected: an index path (every
+   consumer would have to re-walk the tree, and it breaks on reorder); a flat list with depth markers (the
+   tree is implicit and malformed sequences are representable); a lazy child-provider callback (the best
+   fit for a real filesystem, but the source here is a stub).
+4. **Measure virtualization, do not build it.** Feed the stub a few hundred nodes and watch. **That is the
+   stress test this chapter originally existed for** — it answers the question with a number instead of
+   machinery. Virtualize only if it actually hitches, and record the measurement either way.
+5. **Flyout submenus**, reusing the existing reparent-to-top-level trick. Rejected: inline accordion
+   (simpler, but three levels gets tall and reads unlike the "submenu" the vision describes everywhere);
+   drill-down with a back row (constant size, but hides siblings).
+6. **"Don't close on select" rides along.** Flyouts force `close()` to become a cascade across open panels
+   regardless, so an opt-in keep-open flag is nearly free at that moment; deferring means re-opening the
+   same code. It ships with no Chapter 7 consumer — presets close on select — so it is exercised only by a
+   test, which is the accepted cost. The other sibling capability (**host arbitrary child components in a
+   menu item**, R4's continuous Vary slider) stays deferred.
+7. **Open-state screenshots plus geometry unit tests.** See Verification below — this turned out to be
+   possible, contrary to the standing assumption.
+8. **A flat convenience overload survives.** `std::vector<juce::String>` builds a single-level tree using
+   each label as its own id. The vision says the v1 effects menu ships flat with no categories, so the
+   simple case is the common case, not a legacy path.
+
+**⚠ The decisive architectural finding, which none of the original four forks anticipated:**
+`ListHolder` — the class that actually builds and floats the row list — is a **private nested class inside
+`MenuDropdownComponent`**. But **only one of the four consumers uses a dropdown trigger.** Randomization
+and Broadcast Scale hang off the preset browser's **menu button** (`ButtonIconComponent` + `onMenu`), and
+the effects add-menu spawns at a **right-click point** or from a keyboard button. Leaving the list welded
+to the dropdown would have built folders that only the preset dropdown could ever use — failing the very
+reason ruling 1 was chosen. **So `ListHolder` is promoted to a standalone `MenuListComponent`.**
+
+```
+MenuListComponent          // floats, owns rows, handles nesting + close cascade
+  ^ opened by
+MenuDropdownComponent      // trigger + selection  (client 1, this chapter)
+ButtonIconComponent        // R2 / S2 menu button  (client 2, later)
+right-click at a point     // effects add-menu     (client 3, later)
+```
+
+**Migration cost is near zero, which is what made the contract change safe to choose.** `onSelect` has
+exactly **one** assignment site in the whole codebase (`PresetBrowserComponent.cpp:44`, forwarding to a
+callback nobody assigns), and `MenuDropdownComponent` has two construction sites
+(`PresetBrowserComponent.cpp` and `ScreenshotTestRunner.cpp`).
+
+**Naming.** `MenuFolderComponent` is a **row**, not a panel — the vision defines it as "a folder row that
+opens a submenu", so it is a sibling of `MenuItemComponent` and lives in
+`src/Graphics/Components/Interactive/` per the folder-mirrors-inheritance convention. The floating panel is
+`MenuListComponent`, which the vision does not name because it did not know the list was trapped inside
+the dropdown.
+
+### Contract
+
+Once this chapter is done, the rest of the codebase can rely on:
+- **`MenuNode`** — a label, an id, and children. No children means a leaf; children mean a folder. Nesting
+  is arbitrary-depth.
+- **`MenuListComponent`** — give it nodes and a position, and it floats a list that escapes clipping, opens
+  flyouts for folders, and closes the whole cascade on an outside click. Any trigger can own one.
+- **`onSelect(const juce::String& id)`** — fires for leaves only. Folders navigate; they never select.
+- **Opt-in keep-open** on a leaf, so a menu can serve rapid repeated actions.
+- **No preset semantics anywhere in the menu system.** The tree is data; who supplies it is the consumer's
+  business.
+
+### Steps
+
+Sized so each checkbox is one commit.
+
+- [ ] **Introduce `MenuNode`** and the flat-to-tree conversion. Header-only value type, homed alongside
+  `MenuListComponent`. No behaviour change yet — nothing consumes it.
+- [ ] **Extract `ListHolder` into `MenuListComponent`**, a first-class component, with
+  `MenuDropdownComponent` as its first client. **Pure refactor: no nesting, no new behaviour** — the
+  screenshot baselines must not move. `OutsideClickWatcher` moves with it, since dismissal is a property of
+  the floating list rather than of the trigger.
+- [ ] **Add `MenuFolderComponent`** — the folder row, with its caret affordance. Per `conventions.md`
+  rule 8 it is **permanently co-located** with `MenuItemComponent` in the same list, so it shares the
+  `PresetBrowserMenu_*` `StateColorType` keys rather than growing a parallel set.
+- [ ] **Teach `MenuListComponent` to nest**: a folder row opens a child list beside itself, positioned to
+  flip at the window edge. `close()` becomes a cascade over the open chain.
+- [ ] **Move `onSelect` to the id contract**, updating the one assignment site and both construction sites.
+  Keep the flat overload.
+- [ ] **Add opt-in "don't close on select"** to `MenuItemComponent`, exercised by a unit test since no
+  Chapter 7 consumer uses it.
+- [ ] **Feed the preset dropdown a stubbed nested tree**, replacing the hardcoded
+  `{"Default","Preset 1","Preset 2"}`. **Comment it as a stub at the site**, so the future preset system
+  replaces it rather than building on it.
+- [ ] **Measure the row-count ceiling**: build a stub of a few hundred nodes, open it, and record what
+  actually happens. **Write the number into this section**, whichever way it goes. Virtualize only if it
+  hitches — and if it does, that becomes its own checkbox rather than being folded in here.
+
+### Verification
+
+- [ ] **Open-state screenshot entries.** `MenuDropdownComponent::open()` is **public**, and
+  `ScreenshotTestRunner::renderEntry()` snapshots a **parentless** component — so `getTopLevelComponent()`
+  is the component itself, and a build lambda can open the menu and have the list captured, provided the
+  entry is sized to contain it. **This contradicts the standing "hover/select screenshot coverage is
+  blocked" note in `Tests/_module.md`**, which is about *input-driven* states; an open menu needs no input
+  simulation. Add entries for an open flat list, an open list containing a folder row, and an open flyout.
+  **If this turns out not to work, say so here rather than quietly dropping to manual** — the whole
+  verification plan for this chapter rests on it.
+- [ ] **Geometry unit tests** asserting node-to-row mapping, flyout placement, and edge-flip behaviour. A
+  pixel diff says something moved; these say what. Follows the standing preference for a throwaway
+  `juce::UnitTest` logging real bounds over inferring layout from pixels.
+- [ ] **Screenshot baselines must not move** for the extraction step, and *should* move for the nesting
+  steps. Treat an unexpected diff in the extraction commit as a real regression.
+
+### Known unknowns
+
+- **The flyout's edge-flip rule is unspecified.** Flipping to the left when there is no room on the right
+  is the obvious behaviour, but what happens when there is room on neither side is undecided. Settle it
+  while implementing and record which way it went.
+- **Nothing exercises `MenuListComponent` from a button or a right-click in this chapter.** Clients 2 and 3
+  stay hypothetical until Randomization or the effects menu lands, so the extraction is designed against
+  one real consumer and two documented ones. **This is the same risk SEP7 names for the `Section`
+  interface** — the difference is that these consumers' trigger styles are already written down in the
+  vision, which is what made the extraction decidable now rather than premature.
 
 ## Known issues / follow-ups (for whatever plan comes next)
 
