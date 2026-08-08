@@ -32,6 +32,7 @@ A plain value type describing menu **content**: a label, a stable id, and childr
 ## Open questions / friction with Plugin-vision
 
 - **Whether folders should be selectable.** Today the contract is that `onSelect` fires for leaves only and folders purely navigate. No planned consumer wants a selectable folder, but "apply to everything in this folder" is the kind of thing a preset or randomization menu could plausibly want later.
+- **The keep-open flag has no consumer yet.** Nothing in the plugin sets it; the preset menu closes on select. It exists because the close logic was being rewritten for flyouts anyway, and a unit test is the only thing exercising it until a repeat-action menu needs it.
 - **No ordering or sorting concept.** The tree renders in the order given. A real preset library would want alphabetical or recency ordering, which is the consumer's job today — but if every consumer ends up sorting, that is a signal it belongs here.
 
 ## Reference
@@ -40,6 +41,7 @@ A plain value type describing menu **content**: a label, a stable id, and childr
 - `juce::String label` — text shown on the row. Never used to identify the entry.
 - `juce::String id` — the stable identifier reported on selection. Meaningful for leaves; its meaning is the consumer's.
 - `std::vector<MenuNode> children` — nested entries. Empty means leaf. Arbitrary depth.
+- `bool keepOpenOnSelect` — whether choosing this leaf leaves the menu open, for entries that are *actions* rather than selections. Ignored on a folder. **It lives on the node rather than on the row because a row is built from a node** — the tree is the only per-entry content the menu has.
 - `bool isFolder() const` — whether this entry opens a submenu rather than being selectable. Derived from `children`, not stored.
 - `const MenuNode* findLeafById(const std::vector<MenuNode>&, const juce::String&)` *(free, inline)* — depth-first search for the leaf carrying an id, or nullptr. **Folders are searched through but never returned** — an id belongs to a leaf. Returns the first match, which is where the type's lack of id-uniqueness enforcement shows.
 - `std::vector<MenuNode> makeFlatMenu(const std::vector<juce::String>&)` *(free, inline)* — builds a single-level tree, each label becoming its own id.

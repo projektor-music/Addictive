@@ -45,6 +45,18 @@ struct MenuNode
     /** Entries nested under this one. Empty means this is a leaf. */
     std::vector<MenuNode> children;
 
+    /**
+        Whether choosing this leaf leaves the menu open, so it can be chosen again immediately.
+
+        For entries that are *actions* rather than selections -- re-rolling a randomization, or
+        picking key then scale then mode in one visit -- where closing after every click would make
+        repetition tedious. Ignored on a folder, which never selects in the first place.
+
+        It lives here rather than on the row because a row is built from a node: the tree is the only
+        per-entry content the menu has.
+    */
+    bool keepOpenOnSelect = false;
+
     /** Whether this entry opens a submenu rather than being selectable. */
     [[nodiscard]] bool isFolder() const { return ! children.empty(); }
 };

@@ -136,12 +136,14 @@ private:
     void toggle();
 
     /**
-        Records `id` as the selection, closes the list, then fires onSelect.
+        Records `id` as the selection, closes the list unless the leaf asked to stay open, then
+        fires onSelect.
 
         Closing before the callback is deliberate: it leaves a handler free to repopulate or
-        destroy this dropdown without the list still attached to the top-level component.
+        destroy this dropdown without the list still attached to the top-level component. A
+        keep-open leaf fires onSelect just the same -- only the closing differs.
     */
-    void selectId(const juce::String& id);
+    void selectId(const juce::String& id, bool keepOpen);
 
     /** The list's rectangle in this trigger's own coordinates, hung off the border box. */
     [[nodiscard]] juce::Rectangle<int> listAreaInLocalSpace() const;

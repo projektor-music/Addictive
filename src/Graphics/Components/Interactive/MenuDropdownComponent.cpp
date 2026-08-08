@@ -39,7 +39,7 @@ MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, s
     onClick = [this] { toggle(); };
 
     list = std::make_unique<MenuListComponent>(config);
-    list->setNodes(this->nodes, [this](const juce::String& id) { selectId(id); });
+    list->setNodes(this->nodes, [this](const juce::String& id, bool keepOpen) { selectId(id, keepOpen); });
 
     // The list reports an outside click rather than closing itself, because closing is only half of
     // what has to happen here -- the trigger repaints too.
@@ -63,7 +63,7 @@ void MenuDropdownComponent::setNodes(std::vector<MenuNode> newNodes)
     if (findLeafById(nodes, selectedId) == nullptr)
         selectedId = {};
 
-    list->setNodes(nodes, [this](const juce::String& id) { selectId(id); });
+    list->setNodes(nodes, [this](const juce::String& id, bool keepOpen) { selectId(id, keepOpen); });
     if (isOpened())
         updateListBounds();
     repaint();
@@ -108,12 +108,18 @@ void MenuDropdownComponent::toggle()
     if (isOpened()) close(); else open();
 }
 
-void MenuDropdownComponent::selectId(const juce::String& id)
+void MenuDropdownComponent::selectId(const juce::String& id, const bool keepOpen)
 {
     selectedId = id;
-    close();
+
+    // A keep-open leaf is an action meant to be repeated, so the menu stays put and the user can
+    // click it again immediately. onSelect fires either way -- only the closing differs.
+    if (! keepOpen)
+        close();
+
     if (onSelect)
         onSelect(id);
+
     repaint();
 }
 

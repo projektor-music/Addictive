@@ -6348,8 +6348,23 @@ Sized so each checkbox is one commit.
   - **`PresetBrowserComponent::onPresetSelected` became id-based too.** It only forwards what the dropdown
     hands it, so leaving it index-typed would have meant inventing an index to pass. Still assigned by
     nobody — the browser remains chrome.
-- [ ] **Add opt-in "don't close on select"** to `MenuItemComponent`, exercised by a unit test since no
+- [x] **Add opt-in "don't close on select"** to `MenuItemComponent`, exercised by a unit test since no
   Chapter 7 consumer uses it.
+  **✅ Done 2026-08-08.** 28/28 screenshots unchanged, unit suite green at 78 cases,
+  `check_comments.py` 0/105.
+  - **The flag had to live on `MenuNode` as well as the row**, which the step did not anticipate. A row
+    is *built from* a node, so the tree is the only per-entry content the menu has — putting the flag
+    solely on the row would leave nothing able to set it.
+  - **The row reports the flag; it does not act on it.** A row owns no menu to close. `MenuListComponent`
+    passes it alongside the id, and `MenuDropdownComponent` decides: a keep-open leaf skips `close()` but
+    still fires `onSelect`, so only the closing differs.
+  - **Two tests, because there are two things to get wrong**: that the flag reaches the callback, and that
+    it reaches the row itself (`shouldKeepOpenOnSelect()`). The second matters for a future visual
+    affordance distinguishing a repeatable row.
+  - **⚠ `check_comments.py` rejected a comment saying "No Chapter 7 consumer sets this"** — a banned
+    citation, since `chapter` is one of the bare words it matches on. Reworded to carry the reason
+    without the reference. Exactly the case `CLAUDE.md` warns about when it says not to trust a narrow
+    `docs/plans` grep.
 - [ ] **Feed the preset dropdown a stubbed nested tree**, replacing the hardcoded
   `{"Default","Preset 1","Preset 2"}`. **Comment it as a stub at the site**, so the future preset system
   replaces it rather than building on it.

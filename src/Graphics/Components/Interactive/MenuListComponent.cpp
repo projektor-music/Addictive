@@ -81,7 +81,7 @@ MenuListComponent::~MenuListComponent()
 }
 
 void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
-                                 std::function<void(const juce::String&)> leafChosen)
+                                 std::function<void(const juce::String&, bool)> leafChosen)
 {
     closeSubmenu();
 
@@ -109,9 +109,11 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
         }
         else
         {
-            auto row = std::make_unique<MenuItemComponent>(dropdownConfig.getItemKey(), node.label, i);
+            auto row = std::make_unique<MenuItemComponent>(dropdownConfig.getItemKey(), node.label, i,
+                                                          node.keepOpenOnSelect);
             const auto id = node.id;
-            row->onClick = [this, id]() { if (onLeafChosen) onLeafChosen(id); };
+            const auto keepOpen = node.keepOpenOnSelect;
+            row->onClick = [this, id, keepOpen]() { if (onLeafChosen) onLeafChosen(id, keepOpen); };
             addAndMakeVisible(row.get());
             rows.push_back(std::move(row));
         }

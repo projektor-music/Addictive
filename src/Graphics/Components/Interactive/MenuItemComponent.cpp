@@ -15,8 +15,10 @@
 
 //==============================================================================
 
-MenuItemComponent::MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index)
-    : config(ConfigFactory::getInstance().getMenuItemConfig(key)), label(label), index(index)
+MenuItemComponent::MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index,
+                                     bool keepOpenOnSelect)
+    : config(ConfigFactory::getInstance().getMenuItemConfig(key)), label(label), index(index),
+      keepOpenOnSelect(keepOpenOnSelect)
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);

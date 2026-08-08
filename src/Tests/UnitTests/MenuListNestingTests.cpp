@@ -46,7 +46,7 @@ public:
             lonelyAnchor.setSize(180, 28);
 
             MenuListComponent list(dropdownConfig);
-            list.setNodes(makeFlatMenu({ "A", "B" }), [](const juce::String&) {});
+            list.setNodes(makeFlatMenu({ "A", "B" }), [](const juce::String&, bool) {});
 
             expect(! list.showFor(lonelyAnchor, { 0, 28, 180, 40 }));
             expect(! list.isShowing());
@@ -56,7 +56,7 @@ public:
         {
             MenuListComponent list(dropdownConfig);
             list.setNodes({ leaf("One"), folder("Two", { leaf("Nested") }), leaf("Three") },
-                          [](const juce::String&) {});
+                          [](const juce::String&, bool) {});
 
             expectEquals(list.getPreferredHeight(), rowHeight * 3);
         }
@@ -110,6 +110,45 @@ public:
             expect(submenu->getRight() <= f.top.getWidth());
         }
 
+        beginTest("a leaf reports its keep-open flag, and a plain leaf does not");
+        {
+            // Nothing in the plugin sets this yet -- the preset menu closes on select -- so this test
+            // is the only thing exercising the flag until a repeat-action menu needs it.
+            Fixture f(dropdownConfig, 800, 600);
+
+            MenuNode repeatable { "Re-roll", "reroll", {} };
+            repeatable.keepOpenOnSelect = true;
+
+            std::vector<std::pair<juce::String, bool>> reported;
+            f.list.setNodes({ leaf("Once"), repeatable },
+                            [&reported](const juce::String& id, bool keepOpen)
+                            { reported.emplace_back(id, keepOpen); });
+
+            clickLeaf(f.list, 0);
+            clickLeaf(f.list, 1);
+
+            expectEquals((int) reported.size(), 2);
+            expectEquals(reported[0].first, juce::String("Once"));
+            expect(! reported[0].second);
+            expectEquals(reported[1].first, juce::String("reroll"));
+            expect(reported[1].second);
+        }
+
+        beginTest("the flag reaches the row itself, not only the callback");
+        {
+            Fixture f(dropdownConfig, 800, 600);
+
+            MenuNode repeatable { "Re-roll", "reroll", {} };
+            repeatable.keepOpenOnSelect = true;
+            f.list.setNodes({ leaf("Once"), repeatable }, [](const juce::String&, bool) {});
+
+            auto* plain = dynamic_cast<MenuItemComponent*>(f.list.getChildComponent(0));
+            auto* sticky = dynamic_cast<MenuItemComponent*>(f.list.getChildComponent(1));
+
+            expect(plain != nullptr && ! plain->shouldKeepOpenOnSelect());
+            expect(sticky != nullptr && sticky->shouldKeepOpenOnSelect());
+        }
+
         beginTest("hiding the list cascades to its submenu");
         {
             Fixture f(dropdownConfig, 800, 600);
@@ -130,6 +169,14 @@ private:
         return { label, {}, std::move(children) };
     }
 
+    /** Clicks leaf row `index` through its public onClick, the same surface a real click uses. */
+    static void clickLeaf(MenuListComponent& list, int index)
+    {
+        if (auto* row = dynamic_cast<MenuItemComponent*>(list.getChildComponent(index)))
+            if (row->onClick)
+                row->onClick();
+    }
+
     /** A real hierarchy: a top-level component, an anchor inside it, and a list floating over it. */
     struct Fixture
     {
@@ -143,7 +190,7 @@ private:
 
         void open(const std::vector<MenuNode>& nodes)
         {
-            list.setNodes(nodes, [](const juce::String&) {});
+            list.setNodes(nodes, [](const juce::String&, bool) {});
             list.showFor(anchor, { 0, 28, 180, list.getPreferredHeight() });
         }
 

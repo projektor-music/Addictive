@@ -41,10 +41,19 @@ public:
         Holds the config by reference for this object's lifetime. Throws if `key` was never
         registered.
     */
-    MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index);
+    MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index,
+                      bool keepOpenOnSelect = false);
 
     /** This row's position in its dropdown's item list, as passed to the constructor. */
     [[nodiscard]] int getIndex() const { return index; }
+
+    /**
+        Whether choosing this row should leave the menu open.
+
+        The row does not act on this itself -- it owns no menu to close. It reports the flag, and
+        whatever owns the closing decides.
+    */
+    [[nodiscard]] bool shouldKeepOpenOnSelect() const { return keepOpenOnSelect; }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -56,6 +65,7 @@ private:
     const MenuItemConfig& config;
     juce::String label;
     int index;
+    bool keepOpenOnSelect;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MenuItemComponent)
 };

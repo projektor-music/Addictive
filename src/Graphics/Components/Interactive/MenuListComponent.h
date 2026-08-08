@@ -53,13 +53,13 @@ public:
         Destroys every existing row, builds one per node, then lays them out.
 
         A leaf becomes a `MenuItemComponent`, a folder a `MenuFolderComponent` that opens a child
-        list. `onLeafChosen` is invoked with a leaf's id -- **only ever a leaf's**, since folders
-        navigate rather than select. It is copied into each row's own callback and into every child
-        list, so it must stay valid for as long as the rows do.
+        list. `onLeafChosen` is invoked with a leaf's id and its keep-open flag -- **only ever a
+        leaf's**, since folders navigate rather than select. It is copied into each row's own callback
+        and into every child list, so it must stay valid for as long as the rows do.
 
         Calling this invalidates any pointer to a previous row, and closes any open submenu.
     */
-    void setNodes(const std::vector<MenuNode>& nodes, std::function<void(const juce::String&)> onLeafChosen);
+    void setNodes(const std::vector<MenuNode>& nodes, std::function<void(const juce::String&, bool)> onLeafChosen);
 
     /**
         The height needed to show every row at its configured height.
@@ -168,7 +168,7 @@ private:
     // recovered from `nodes` by index rather than by asking the component what it is.
     std::vector<std::unique_ptr<juce::Component>> rows;
     std::vector<MenuNode> nodes;
-    std::function<void(const juce::String&)> onLeafChosen;
+    std::function<void(const juce::String&, bool)> onLeafChosen;
 
     // The submenu currently open below this list, if any. Recursive by construction: a submenu is
     // just another list, so depth is unbounded without any special case for it.
