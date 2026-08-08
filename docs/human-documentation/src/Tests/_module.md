@@ -181,6 +181,7 @@ close.
 - `TuningPanelComponentTests.cpp` (134) — the wrapper's fixed-size row behaviour, including a real [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) integration case asserting [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) absorbs exactly the freed width.
 - `PanelComponentTests.cpp` (76) — child-visibility transitions, from the one-way-hide fix.
 - `UserSettingsManagerTests.cpp` (74) — preference round-trip and missing-file defaults.
+- `MenuNodeTests.cpp` (70) — `MenuNode`'s leaf-vs-folder rule and `makeFlatMenu`. **Design-derived, and doing a second job:** `MenuNode` is header-only, so until the menu components consume it this test is the only thing that compiles the header at all.
 - `PresetSerializerTests.cpp` (62) — packed and plain-text state round-trips.
 - `GlobalScaleManagerTests.cpp` (52) — ladder snapping from editor size.
 - `StateColorConfigTests.cpp` (42) — the base/hover/select colour-role triple.

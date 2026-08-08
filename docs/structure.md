@@ -111,6 +111,7 @@ Addictive/
 │   │   │   │   ├── ButtonTextComponent  # Clickable text-label button with hover/click colour states and an onClick callback
 │   │   │   │   ├── MenuDropdownComponent # Click-to-open trigger showing selected text; opens a reparented MenuItemComponent list on click, closes on outside click or selection
 │   │   │   │   ├── MenuItemComponent    # One row in an opened MenuDropdownComponent's list; hover/clicked colour states, label + index are ctor args
+│   │   │   │   ├── MenuNode             # Plain value type describing menu CONTENT: label, stable id, children. Children non-empty = folder. Not a component -- the one non-component header in Components/, co-located with the menu family that owns it
 │   │   │   │   └── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
 │   │   │   ├── InteractiveSlider/       # : BaseInteractiveSliderComponent
 │   │   │   │   ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
@@ -149,6 +150,7 @@ Addictive/
 │       └── UnitTests/                   # One juce::UnitTest subclass per system under test, self-registering
 │           ├── BaseComponentInsetTests # EdgeConfig's four constructor arities and the getBorderBounds()/getContentBounds() box model, incl. the transformed-vs-untransformed scaling split
 │           ├── BaseComponentLayoutRowTests # Per-axis fixed/flex distribution and the global downscale step (GlobalScaleManager), against synthetic children
+│           ├── MenuNodeTests           # MenuNode's leaf-vs-folder rule and makeFlatMenu; also the only thing that compiles the header until the menu components consume it
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
 │           ├── GlobalScaleManagerTests  # Editor-width/height ratio → snapped scale-step ladder rung, including the floor clamp

@@ -6244,8 +6244,23 @@ Once this chapter is done, the rest of the codebase can rely on:
 
 Sized so each checkbox is one commit.
 
-- [ ] **Introduce `MenuNode`** and the flat-to-tree conversion. Header-only value type, homed alongside
+- [x] **Introduce `MenuNode`** and the flat-to-tree conversion. Header-only value type, homed alongside
   `MenuListComponent`. No behaviour change yet — nothing consumes it.
+  **✅ Done 2026-08-08.** `src/Graphics/Components/Interactive/MenuNode.h` + `MenuNodeTests.cpp`.
+  27/27 screenshots unchanged (correct — nothing consumes it), unit suite green, `check_comments.py` 0/99.
+  - **Homed next to the menu family, not with `MenuListComponent`** — that component does not exist until
+    the next step, and the step as written assumed it did. **It is the first non-component header under
+    `Components/`**, where every other file is a `*Component.h`/`.cpp` pair. That does not violate the
+    folder-mirrors-inheritance rule, which governs component *classes* — but it is unprecedented, so it is
+    recorded in `structure.md` and the mirrored doc rather than left to look accidental.
+  - **⚠ A header nothing includes is never compiled**, so this step would have shipped unverified code.
+    `MenuNodeTests.cpp` was written in the same commit for that reason as much as for coverage — it is
+    what proves the header parses at all until the next step consumes it. **Worth remembering for any
+    future header-only step.**
+  - **⚠ Finding — `new_file.py` stamps the wrong author.** It writes `Author:  projektor-music` (the git
+    user name), while all 99 existing files say `Author:  Projektor`. Kept the tool's output rather than
+    hand-diverging from the project's own generator, so `MenuNode.h` is currently the odd one out. **Fix
+    the script, not the file** — otherwise every future generated file repeats it. Filed in Known issues.
 - [ ] **Extract `ListHolder` into `MenuListComponent`**, a first-class component, with
   `MenuDropdownComponent` as its first client. **Pure refactor: no nesting, no new behaviour** — the
   screenshot baselines must not move. `OutsideClickWatcher` moves with it, since dismissal is a property of
@@ -6307,6 +6322,15 @@ Sized so each checkbox is one commit.
     capture a `juce::Component::SafePointer<HarmonicEditor>` and null-check it inside the lambda.
   - Deliberately not fixed in 6.6's commit — that section's checkbox asked only that the risk be
     *checked*, and fixing a second component would have widened a scoped step.
+
+- **⚠ `scripts/new_file.py` stamps `Author:  projektor-music` where every existing file says
+  `Author:  Projektor`** (found 2026-08-08 creating `MenuNode.h`). The script derives the name from the
+  git user; the 99 files that predate it use the short form. `MenuNode.h` currently carries the script's
+  version, deliberately — hand-editing it would diverge from the project's own generator and leave the
+  next generated file with the same mismatch.
+  - **Fix the script**, then decide whether the one odd file is worth touching. Cosmetic, but it is in a
+    file-header banner that `check_comments.py` explicitly does not check (a known blind spot), so
+    nothing will surface it again.
 
 - **⚠ The oscillator panel's header still displays the literal text `"OvertoneGenerator"`**
   (`src/Graphics/Configs/ConfigFactory.cpp:295`, the `OscillatorHeader` `HeaderConfig`). Left untouched by
