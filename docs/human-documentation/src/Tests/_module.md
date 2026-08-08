@@ -181,6 +181,7 @@ close.
 - `TuningPanelComponentTests.cpp` (134) — the wrapper's fixed-size row behaviour, including a real [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) integration case asserting [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) absorbs exactly the freed width.
 - `PanelComponentTests.cpp` (76) — child-visibility transitions, from the one-way-hide fix.
 - `UserSettingsManagerTests.cpp` (74) — preference round-trip and missing-file defaults.
+- `MenuListScaleTests.cpp` (96) — what a few hundred menu rows actually cost. **Logs numbers rather than asserting timings**, since a threshold tuned on one machine in a Debug build is a false failure waiting to happen; a green run means "still measurable", not "still fast". It is what established that the menu's limit is height, not speed.
 - `MenuListNestingTests.cpp` (170) — submenu placement, the edge-flip rule, the folder toggle, and the close cascade. **Design-derived, and the only coverage this behaviour can have:** screenshots are idle-state and an open submenu needs a real component hierarchy, so no baseline can reach one.
 - `MenuNodeTests.cpp` (70) — `MenuNode`'s leaf-vs-folder rule and `makeFlatMenu`. **Design-derived, and doing a second job:** `MenuNode` is header-only, so until the menu components consume it this test is the only thing that compiles the header at all.
 - `PresetSerializerTests.cpp` (62) — packed and plain-text state round-trips.

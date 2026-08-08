@@ -19,6 +19,35 @@ namespace
     constexpr juce::juce_wchar iconCaretLeft  = 0xE138;
     constexpr juce::juce_wchar iconCaretRight = 0xE13A;
     constexpr juce::juce_wchar iconList       = 0xE2F0;
+
+    /**
+        Placeholder menu content, replacing an earlier hardcoded flat list of three names.
+
+        THIS IS A STUB, and deliberately so. No preset browsing exists: nothing scans a directory,
+        nothing loads a preset file at runtime, and these ids name nothing. It exists to give the
+        nested menu real content to render, so folders and submenus can be seen and measured before
+        a preset system is designed.
+
+        When a real preset source arrives it should REPLACE this function outright rather than grow
+        from it -- a filesystem scan produces its own tree, and nothing here is worth keeping. The
+        ids are shaped like paths purely because that reads as plausible, not because anything
+        resolves them.
+
+        "Default" stays first so the trigger's initial text is unchanged from the flat list this
+        replaced, which is what keeps the browser's screenshot baselines still.
+    */
+    std::vector<MenuNode> makeStubPresetMenu()
+    {
+        return {
+            { "Default", "default", {} },
+            { "Bass", {}, { { "Deep Sub",  "bass/deep-sub",  {} },
+                            { "Reese",     "bass/reese",     {} } } },
+            { "Lead", {}, { { "Supersaw",  "lead/supersaw",  {} },
+                            { "Plucks", {}, { { "Short", "lead/plucks/short", {} },
+                                              { "Long",  "lead/plucks/long",  {} } } } } },
+            { "Init", "init", {} }
+        };
+    }
 }
 
 //==============================================================================
@@ -39,7 +68,7 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
     menuButton->onClick = [this]() { if (onMenu) onMenu(); };
 
     presetDropdown = std::make_unique<MenuDropdownComponent>(config.getMenuDropdownKey(),
-        std::vector<juce::String>{ "Default", "Preset 1", "Preset 2" });
+        makeStubPresetMenu(), "default");
     addAndMakeVisible(presetDropdown.get());
     presetDropdown->onSelect = [this](const juce::String& id) { if (onPresetSelected) onPresetSelected(id); };
 

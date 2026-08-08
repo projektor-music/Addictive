@@ -59,6 +59,11 @@ menu out from under the cursor.
 ## Open questions / friction with Plugin-vision
 
 - ~~**Nesting is not built yet.**~~ **Built 2026-08-08** — folder rows, flyout submenus, the close cascade and the edge-flip rule. Covered by `MenuListNestingTests`, which asserts bounds directly because no screenshot can reach an open submenu.
+- **⚠ No maximum height and no scrolling — a menu becomes unusable at about 31 rows.** Measured
+  2026-08-08: height is `rowHeight × rowCount` with no cap, so 500 rows is 11 000 px against a 700 px
+  editor, and every row past the window edge is unreachable. **This is not a performance problem** —
+  building 500 rows takes 1.62 ms and painting is clipped by the window — so virtualization would not
+  help. What is missing is a height cap plus a scroll.
 - **Nothing opens it from a button or a right-click point yet.** Clients 2 and 3 stay hypothetical until Randomization or the effects menu lands, so the separation is designed against one real consumer and two documented ones. Same risk the vision names for deferring the `Section` interface until a second section exists.
 - **It still takes `MenuDropdownConfig`**, which is the config of its *first client* rather than of itself. Harmless while the dropdown is the only opener, but a menu button opening one would be passing a dropdown's config to style a list it does not own. Likely wants its own config, or a shared list-style key, when client 2 arrives.
 

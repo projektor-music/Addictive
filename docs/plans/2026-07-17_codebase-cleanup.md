@@ -6365,12 +6365,44 @@ Sized so each checkbox is one commit.
     citation, since `chapter` is one of the bare words it matches on. Reworded to carry the reason
     without the reference. Exactly the case `CLAUDE.md` warns about when it says not to trust a narrow
     `docs/plans` grep.
-- [ ] **Feed the preset dropdown a stubbed nested tree**, replacing the hardcoded
+- [x] **Feed the preset dropdown a stubbed nested tree**, replacing the hardcoded
   `{"Default","Preset 1","Preset 2"}`. **Comment it as a stub at the site**, so the future preset system
   replaces it rather than building on it.
-- [ ] **Measure the row-count ceiling**: build a stub of a few hundred nodes, open it, and record what
+  **✅ Done 2026-08-08.** `makeStubPresetMenu()` in `PresetBrowserComponent.cpp`, with two levels of
+  nesting (Bass/Lead, and Lead > Plucks three deep) so folders and flyouts have real content to render.
+  **"Default" stays first deliberately**, so the trigger's initial text is unchanged and the browser's
+  screenshot baselines do not move — 28/28 unchanged.
+  The comment says outright that a real preset source should **replace** the function rather than grow
+  from it: a filesystem scan produces its own tree, and the path-shaped ids resolve to nothing.
+- [x] **Measure the row-count ceiling**: build a stub of a few hundred nodes, open it, and record what
   actually happens. **Write the number into this section**, whichever way it goes. Virtualize only if it
   hitches — and if it does, that becomes its own checkbox rather than being folded in here.
+
+  **✅ MEASURED 2026-08-08 (`MenuListScaleTests`). Debug build, 500 rows:**
+
+  | | |
+  |---|---|
+  | `setNodes()` build | **1.62 ms** |
+  | child components | **500** (one per row) |
+  | full off-screen paint | 585 ms — *upper bound nobody pays; a window clips* |
+  | resulting list height | **11 000 px** |
+  | editor height | 700 px |
+  | ratio | **15.7× taller than the whole editor** |
+  | rows that fit in a full-height editor | **31** |
+
+  **⚠ THE MEASUREMENT CONTRADICTS THE ASSUMPTION THIS ITEM WAS BUILT ON — do not virtualize.**
+  The concern was that hundreds of rows would be slow. **Building is not slow: 1.62 ms for 500 rows.**
+  And painting is bounded by the window, not by row count, because JUCE clips to the visible region —
+  the 585 ms figure is a deliberate upper bound from rendering the entire 11 000 px component off-screen,
+  which no window ever does.
+  - **The binding constraint is height, and it bites at ~31 rows, not 500.** The list has **no height cap
+    and no scrolling**, so past about 31 entries it simply extends beyond the editor and those rows become
+    unreachable. A user hits that at a few dozen presets, long before any performance concern exists.
+  - **So virtualization is the wrong fix and is NOT being filed.** Virtualizing would make an unusably
+    tall list cheaper to build, which solves nothing. **What is actually missing is a maximum height plus
+    scrolling** — and that is a real gap, filed in Known issues.
+  - This is exactly why the ruling was "measure, don't build": the expensive machinery would have been
+    built for a problem the numbers say does not exist, while the real one went unnoticed.
 
 ### Verification
 
@@ -6422,6 +6454,19 @@ Sized so each checkbox is one commit.
     capture a `juce::Component::SafePointer<HarmonicEditor>` and null-check it inside the lambda.
   - Deliberately not fixed in 6.6's commit — that section's checkbox asked only that the risk be
     *checked*, and fixing a second component would have widened a scoped step.
+
+- **⚠ `MenuListComponent` has no maximum height and no scrolling, so a menu becomes unusable at about 31
+  rows** (measured 2026-08-08, `MenuListScaleTests`). The list's height is `rowHeight × rowCount` with no
+  cap, so a 500-row menu is 11 000 px tall against a 700 px editor — 15.7× — and every row past the
+  window edge is unreachable. **31 rows is where it starts**, which a real preset folder reaches easily.
+  - **This is not a performance problem and virtualization does not fix it.** Building 500 rows takes
+    1.62 ms, and painting is clipped by the window. The missing mechanism is a height cap plus a scroll,
+    not fewer live components.
+  - Likely shape: cap the list at the available space below (or above) its anchor and put the rows in a
+    viewport. Note `ViewportHorizontalComponent` already exists as a family precedent, though this needs
+    the vertical case.
+  - **Only then would virtualization become worth measuring again** — with a capped, scrolling list,
+    live-component count is the remaining cost, and it was never the binding one.
 
 - **⚠ `ScreenshotTestRunner::approve()` matches on `keyName` alone, so two entries sharing a name are
   indistinguishable to it** (found 2026-08-08 adding `MenuFolderComponent`'s entry). Approving one
