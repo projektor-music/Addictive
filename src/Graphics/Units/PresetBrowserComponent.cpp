@@ -20,6 +20,19 @@ namespace
     constexpr juce::juce_wchar iconCaretRight = 0xE13A;
     constexpr juce::juce_wchar iconList       = 0xE2F0;
 
+    /** Builds `count` throwaway leaves, for seeing what a genuinely large folder does. */
+    std::vector<MenuNode> makeStubBulkFolder(const juce::String& prefix, int count)
+    {
+        std::vector<MenuNode> leaves;
+        leaves.reserve((size_t) count);
+
+        for (int i = 1; i <= count; ++i)
+            leaves.push_back({ prefix + " " + juce::String(i),
+                               prefix.toLowerCase() + "/" + juce::String(i), {} });
+
+        return leaves;
+    }
+
     /**
         Placeholder menu content, replacing an earlier hardcoded flat list of three names.
 
@@ -36,19 +49,6 @@ namespace
         "Default" stays first so the trigger's initial text is unchanged from the flat list this
         replaced, which is what keeps the browser's screenshot baselines still.
     */
-    /** Builds `count` throwaway leaves, for seeing what a genuinely large folder does. */
-    std::vector<MenuNode> makeStubBulkFolder(const juce::String& prefix, int count)
-    {
-        std::vector<MenuNode> leaves;
-        leaves.reserve((size_t) count);
-
-        for (int i = 1; i <= count; ++i)
-            leaves.push_back({ prefix + " " + juce::String(i),
-                               prefix.toLowerCase() + "/" + juce::String(i), {} });
-
-        return leaves;
-    }
-
     std::vector<MenuNode> makeStubPresetMenu()
     {
         return {
@@ -56,7 +56,7 @@ namespace
             // Deliberately larger than any window can show, so the menu's behaviour at scale is
             // visible in the plugin rather than only in a measurement.
             { "Many",  {}, makeStubBulkFolder("Many",  100) },
-            { "Loads", {}, makeStubBulkFolder("Loads", 200) },
+            { "Loads", {}, makeStubBulkFolder("Loads", 400) },
             { "Bass", {}, { { "Deep Sub",  "bass/deep-sub",  {} },
                             { "Reese",     "bass/reese",     {} } } },
             { "Lead", {}, { { "Supersaw",  "lead/supersaw",  {} },

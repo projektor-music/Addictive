@@ -80,6 +80,67 @@ public:
                        + juce::String((double) list.getPreferredHeight() / (double) Constants::height, 1));
         }
 
+        beginTest("rows wrap into columns before anything scrolls, up to the configured maximum");
+        {
+            // The whole point of columns: a window is far wider than it is tall, so spending width
+            // keeps options visible where spending a scrollbar hides them.
+            const int maxColumns = dropdownConfig.getMaxColumns();
+
+            juce::Component top;
+            top.setSize(2000, 300);        // wide enough that the config's maximum is the binding limit
+
+            juce::Component anchor;
+            top.addAndMakeVisible(anchor);
+            anchor.setBounds(0, 0, 180, 28);
+
+            std::vector<MenuNode> many;
+            for (int i = 0; i < 400; ++i)
+                many.push_back({ "Preset " + juce::String(i), "p/" + juce::String(i), {} });
+
+            MenuListComponent list(dropdownConfig);
+            list.setNodes(many, [](const juce::String&, bool) {});
+            expect(list.showFor(anchor, { 0, 28, 180, list.getPreferredHeight() }));
+
+            // Grew sideways, not down: far wider than one column, and no taller than the window.
+            expect(list.getWidth() > 180);
+            expect(list.getBottom() <= top.getHeight());
+
+            // A column is the requested width minus the outline the list reserves on both edges, and
+            // the list's own width carries that outline once more -- so both are taken off before
+            // dividing, or the count comes out one short.
+            const int inset = (int) dropdownConfig.getOutlineWidth();
+            const int columnsShown = (list.getWidth() - inset * 2) / (180 - inset * 2);
+            logMessage("  columns shown : " + juce::String(columnsShown));
+            logMessage("  max columns   : " + juce::String(maxColumns));
+            logMessage("  list width    : " + juce::String(list.getWidth()) + " px");
+
+            expect(columnsShown <= maxColumns);
+            expect(columnsShown > 1);
+        }
+
+        beginTest("a narrow window overrides the column maximum");
+        {
+            // Six columns are worth nothing if only one fits: the window has the final say, and what
+            // it refuses is what the horizontal scroll reaches instead.
+            juce::Component top;
+            top.setSize(220, 300);
+
+            juce::Component anchor;
+            top.addAndMakeVisible(anchor);
+            anchor.setBounds(0, 0, 180, 28);
+
+            std::vector<MenuNode> many;
+            for (int i = 0; i < 400; ++i)
+                many.push_back({ "Preset " + juce::String(i), "p/" + juce::String(i), {} });
+
+            MenuListComponent list(dropdownConfig);
+            list.setNodes(many, [](const juce::String&, bool) {});
+            expect(list.showFor(anchor, { 0, 28, 180, list.getPreferredHeight() }));
+
+            expect(list.getRight() <= top.getWidth());
+            expect(list.rowAt(399) != nullptr);
+        }
+
         beginTest("a floating list caps itself to the window instead of running off it");
         {
             // Replaces an earlier case asserting the opposite. Until 2026-08-08 the list took its

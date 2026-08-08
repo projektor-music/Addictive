@@ -64,13 +64,14 @@ public:
                        ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
                        float outlineWidth, float outlineRounding,
                        ConfigKeys::StateColorType listBackgroundKey, ConfigKeys::StateColorType listOutlineKey,
+                       int maxColumns,
                        std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : itemKey(itemKey),
           backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding),
-          listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey),
+          listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey), maxColumns(maxColumns),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey), paddingKey(paddingKey)
     {
     }
@@ -85,6 +86,15 @@ public:
     [[nodiscard]] float getOutlineRounding()                    const { return outlineRounding; }
     [[nodiscard]] ConfigKeys::StateColorType getListBackgroundKey() const { return listBackgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType getListOutlineKey()    const { return listOutlineKey; }
+
+    /**
+        How many columns an open list may grow to before it starts scrolling instead.
+
+        A list that outgrows its height wraps into another column rather than scrolling, because the
+        window has horizontal room the vertical axis does not -- more options stay visible at once.
+        Scrolling is what happens after this many columns are full, not before.
+    */
+    [[nodiscard]] int getMaxColumns()                           const { return maxColumns; }
     [[nodiscard]] std::optional<int> getFixedWidth()            const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()           const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
@@ -101,6 +111,7 @@ private:
     float outlineRounding;
     ConfigKeys::StateColorType listBackgroundKey;
     ConfigKeys::StateColorType listOutlineKey;
+    int maxColumns;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;

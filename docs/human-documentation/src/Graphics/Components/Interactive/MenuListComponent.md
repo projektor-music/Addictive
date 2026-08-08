@@ -68,6 +68,25 @@ every menu that opens — a plain unnested list stays normal. The tint is a **de
 take it from their list rather than from any interaction, and hover/press resolve on top of it unchanged,
 so the depth colour never competes with the pointer colour.
 
+**Rows wrap into columns before anything scrolls (2026-08-08).** A column fills to the available
+height, then another starts, up to `MenuDropdownConfig::getMaxColumns()` — six for the preset browser.
+**Scrolling is what happens after that many columns are full, not instead of them.** The reasoning is that
+a plugin window is far wider than it is tall, so spending width keeps options visible where spending a
+scrollbar hides them. With 400 presets in a 1300px editor, six columns show 66 at once instead of ~31.
+
+**Three limits apply in order, and the window always wins.** The config's maximum, then how many columns
+fit the available width, then the height. A narrow window overrides the configured six without ceremony —
+six columns are worth nothing if only one fits — and whatever the width refuses is what the horizontal
+scroll reaches.
+
+**A submenu is sized against the room beside its parent, not against the whole window.** Otherwise a wide
+multi-column submenu grows until it cannot fit anywhere and gets clamped back *over* the list that opened
+it. Measuring the space on each side and taking the larger makes it narrow instead — visibly better, and
+the case that made it obvious was a 100-preset folder covering its own parent in a render.
+
+**Scrolling is horizontal, not vertical.** Rows never overflow downward any more — they overflow into
+columns — so what scrolls is columns, and those go sideways.
+
 **A floating list caps itself to the window and scrolls (2026-08-08).** Rows live in a
 `juce::Viewport` rather than directly under the list, and `fitInside()` trims a rectangle that would
 leave the top-level. **`getPreferredHeight()` is therefore an ideal, not a promise** — a 100-preset folder

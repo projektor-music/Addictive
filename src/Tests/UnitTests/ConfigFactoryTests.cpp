@@ -132,6 +132,7 @@ public:
                                                 original.getTextKey(), original.getFont(), original.getTextHeight(),
                                                 original.getOutlineWidth(), original.getOutlineRounding(),
                                                 original.getListBackgroundKey(), original.getListOutlineKey(),
+                                                original.getMaxColumns(),
                                                 flippedWidth, original.getFixedHeight(),
                                                 original.getMarginKey(), original.getPaddingKey());
             factory.setMenuDropdownConfig(key, modified);

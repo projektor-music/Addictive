@@ -333,6 +333,10 @@ ConfigFactory::ConfigFactory()
                             PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
                             FontManager::Main, 14, 2.0f, 4.0f,
                             PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline,
+                            // Six columns before scrolling: a preset library is browsed by scanning, and
+                            // the editor is far wider than it is tall, so spending width to keep options
+                            // visible beats spending a scrollbar to hide them.
+                            6,
                             std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin,
                             PresetBrowserMenuDropdown_Padding));
 

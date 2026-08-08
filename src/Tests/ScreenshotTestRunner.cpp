@@ -282,7 +282,7 @@ void ScreenshotTestRunner::registerEntries()
 
     // A folder with more rows than fit anywhere. Its height is capped to the window and the rows
     // scroll, which is the only reason the entries below it stay reachable at all.
-    entries.push_back({ "MenuDropdownComponent", "PresetBrowserMenuDropdown_HugeFolder", 380, 300,
+    entries.push_back({ "MenuDropdownComponent", "PresetBrowserMenuDropdown_HugeFolder", Constants::width, 300,
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<OpenMenuHarness>(ConfigKeys::PresetBrowserMenuDropdown, hugeFolderMenu()); },
         [](juce::Component& root)

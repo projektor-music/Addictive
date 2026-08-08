@@ -186,6 +186,19 @@ private:
     [[nodiscard]] bool chainContains(juce::Point<int> screenPos) const;
 
     /**
+        Sizes `area` to hold the rows, wrapping into columns before it ever gives up height.
+
+        `area` arrives at the width of one column and the height the caller would like. Rows fill a
+        column to the available height, then start another, up to the config's maximum -- so the
+        result grows sideways rather than scrolling, and only scrolls once that many columns are full.
+
+        `availableWidth` is the room the result may occupy: the whole window for a root list, but only
+        the space beside its parent for a submenu, so a wide submenu narrows instead of covering the
+        list that opened it.
+    */
+    void layOutColumns(juce::Rectangle<int>& area, const juce::Component& top, int availableWidth);
+
+    /**
         Shrinks and shifts `area` so it fits inside `top`, preferring to move rather than to shrink.
 
         A menu that has been moved is still whole; one that has been shrunk has lost rows to a
@@ -201,6 +214,10 @@ private:
     // unreachable. The viewport is what caps the damage; fitInside() is what caps the height.
     juce::Viewport viewport;
     juce::Component rowHolder;
+
+    // One column's width, taken from what the caller asked for. Held because resized() has to lay
+    // rows into columns of that width, and by then the requested width is gone.
+    int columnWidth = 0;
 
     // Rows are held as plain Components because a list mixes two row types. Their node roles are
     // recovered from `nodes` by index rather than by asking the component what it is.

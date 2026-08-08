@@ -70,8 +70,9 @@ MenuListComponent::MenuListComponent(const MenuDropdownConfig& dropdownConfig)
       itemConfig(ConfigFactory::getInstance().getMenuItemConfig(dropdownConfig.getItemKey())),
       outsideClickWatcher(*this)
 {
-    // Vertical only: a menu that scrolls sideways would hide the very labels it exists to show.
-    viewport.setScrollBarsShown(true, false);
+    // Horizontal only. Rows wrap into columns rather than running past the bottom of the window, so
+    // there is never vertical overflow to scroll -- what overflows is columns, and those go sideways.
+    viewport.setScrollBarsShown(false, true);
     viewport.setViewedComponent(&rowHolder, false);
     addAndMakeVisible(viewport);
 }
@@ -156,6 +157,8 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
     // Beside the row, not below it: the submenu's top aligns with its folder row so the connection
     // between the two is visible, and it takes this list's width so the chain stays a constant
     // width regardless of label lengths.
+    submenu->columnWidth = columnWidth;
+
     const int width = getWidth();
     const int height = submenu->getPreferredHeight();
     // Converted from the ROW's own space, not from this list's. A row's bounds are relative to the
@@ -172,7 +175,18 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
     if (area.getRight() > top->getWidth())
         area.setX(getBounds().getX() - width);
 
-    area.setX(juce::jlimit(0, juce::jmax(0, top->getWidth() - width), area.getX()));
+    // Sized against the room beside this list, not the whole window: whichever side has more space
+    // is what the submenu may use, so a wide multi-column submenu narrows rather than growing until
+    // it has to be clamped back over the list that opened it.
+    const int roomRight = top->getWidth() - getBounds().getRight();
+    const int roomLeft  = getBounds().getX();
+    submenu->layOutColumns(area, *top, juce::jmax(roomRight, roomLeft));
+
+    // Re-flip against the width the columns actually produced, not the single-column guess above.
+    if (area.getRight() > top->getWidth())
+        area.setX(getBounds().getX() - area.getWidth());
+
+    area.setX(juce::jlimit(0, juce::jmax(0, top->getWidth() - area.getWidth()), area.getX()));
     fitInside(area, *top);
 
     submenu->setBounds(area);
@@ -241,6 +255,34 @@ int MenuListComponent::getPreferredHeight() const
     return itemConfig.getRowHeight() * (int) rows.size() + outlineInset() * 2;
 }
 
+void MenuListComponent::layOutColumns(juce::Rectangle<int>& area, const juce::Component& top, const int availableWidth)
+{
+    const int rowHeight = itemConfig.getRowHeight();
+    const int inset = outlineInset();
+    const int rowCount = (int) rows.size();
+
+    if (rowCount == 0) return;
+
+    // The height a single column could use: from where the list starts to the bottom of the window.
+    const int availableHeight = juce::jmax(rowHeight, top.getHeight() - area.getY() - inset * 2);
+    const int perColumn = juce::jmax(1, availableHeight / rowHeight);
+
+    const int needed = (rowCount + perColumn - 1) / perColumn;
+
+    // Capped by the window as well as by the config: six columns are worth nothing if only three fit
+    // on screen, and a menu wider than its window would be clamped to the left edge and overflow the
+    // right. Whatever the width refuses is what the horizontal scroll then reaches.
+    const int fitsAcross = juce::jmax(1, (availableWidth - inset * 2) / juce::jmax(1, columnWidth));
+    const int allowed = juce::jmax(1, juce::jmin(dropdownConfig.getMaxColumns(), fitsAcross));
+    const int columns = juce::jlimit(1, allowed, needed);
+
+    // A single column shrinks to its rows; more than one means the first column filled, so every
+    // column is full height.
+    const int rowsHigh = columns > 1 ? perColumn : rowCount;
+
+    area.setSize(columnWidth * columns + inset * 2, rowsHigh * rowHeight + inset * 2);
+}
+
 void MenuListComponent::fitInside(juce::Rectangle<int>& area, const juce::Component& top)
 {
     // Move first: a list that has been slid up is still whole, where one that has been shortened has
@@ -259,6 +301,9 @@ bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> an
     anchorComponent = &anchor;
 
     auto area = top->getLocalArea(&anchor, anchorLocalArea);
+    columnWidth = juce::jmax(1, area.getWidth() - outlineInset() * 2);
+
+    layOutColumns(area, *top, top->getWidth());
     fitInside(area, *top);
     setBounds(area);
     top->addAndMakeVisible(this);
@@ -292,6 +337,7 @@ void MenuListComponent::updateBoundsFor(juce::Component& anchor, juce::Rectangle
     if (top == &anchor) return;
 
     auto area = top->getLocalArea(&anchor, anchorLocalArea);
+    layOutColumns(area, *top, top->getWidth());
     fitInside(area, *top);
     setBounds(area);
 }
@@ -311,18 +357,22 @@ void MenuListComponent::resized()
     const int inset = outlineInset();
     viewport.setBounds(getLocalBounds().reduced(inset));
 
-    // The holder keeps its full, uncapped height -- that is what there is to scroll through. Its
-    // width comes from the viewport's visible area, so rows narrow when a scrollbar appears rather
-    // than sliding underneath it.
-    const int rowWidth = juce::jmax(0, viewport.getMaximumVisibleWidth());
-    rowHolder.setSize(rowWidth, itemConfig.getRowHeight() * (int) rows.size());
+    const int rowHeight = itemConfig.getRowHeight();
+    const int width = columnWidth > 0 ? columnWidth : juce::jmax(1, viewport.getMaximumVisibleWidth());
 
-    int y = 0;
-    for (auto& row : rows)
-    {
-        row->setBounds(0, y, rowWidth, itemConfig.getRowHeight());
-        y += itemConfig.getRowHeight();
-    }
+    // How many rows a column holds is whatever fits in the visible height. At least one, so a window
+    // too short for even a single row still lays out rather than dividing by zero.
+    const int perColumn = juce::jmax(1, viewport.getMaximumVisibleHeight() / juce::jmax(1, rowHeight));
+    const int columns = juce::jmax(1, ((int) rows.size() + perColumn - 1) / perColumn);
+
+    // The holder is as wide as every column the rows actually need, which may exceed what the
+    // viewport shows -- that excess is exactly what the horizontal scrollbar reaches.
+    rowHolder.setSize(width * columns, perColumn * rowHeight);
+
+    for (int i = 0; i < (int) rows.size(); ++i)
+        rows[(size_t) i]->setBounds((i / perColumn) * width,
+                                    (i % perColumn) * rowHeight,
+                                    width, rowHeight);
 
     // A submenu is positioned against a row, so a re-layout invalidates where it sits. Closing is
     // the honest response: re-deriving the position would silently move a menu under the cursor.
