@@ -55,6 +55,18 @@ public:
     */
     [[nodiscard]] bool shouldKeepOpenOnSelect() const { return keepOpenOnSelect; }
 
+
+    /**
+        Marks this row as belonging to the innermost open submenu, changing which fill it draws.
+
+        A depth cue, not a state: it says where this row's list sits in the open chain, and is set by
+        that list rather than by any interaction. Hover and press still resolve normally on top of it.
+    */
+    void setDeepest(bool isDeepest);
+
+    /** Whether this row is currently drawing with the innermost-submenu fill. */
+    [[nodiscard]] bool isDeepest() const { return deepest; }
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -63,6 +75,7 @@ public:
 
 private:
     const MenuItemConfig& config;
+    bool deepest = false;
     juce::String label;
     int index;
     bool keepOpenOnSelect;

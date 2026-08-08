@@ -150,6 +150,20 @@ private:
     */
     void openSubmenu(const MenuNode& node, const MenuFolderComponent& folderRow);
 
+    /**
+        Whether this list is the innermost one currently open, and therefore the one to highlight.
+
+        A root list is never highlighted, even with nothing open below it: the cue means "you went
+        deeper", so colouring a plain unnested menu would drain it of meaning.
+    */
+    [[nodiscard]] bool isDeepestOpenList() const { return parentList != nullptr && submenu == nullptr; }
+
+    /** Pushes the current depth answer onto every row, so the highlight follows navigation. */
+    void applyDepthToRows();
+
+    /** The inset the outline occupies, which rows must stay clear of or they paint over it. */
+    [[nodiscard]] int outlineInset() const;
+
     /** Closes the open submenu and everything below it. No-op when none is open. */
     void closeSubmenu();
 

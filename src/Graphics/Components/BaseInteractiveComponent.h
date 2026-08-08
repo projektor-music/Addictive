@@ -52,6 +52,15 @@ public:
     */
     std::function<void()> onClick;
 
+    /**
+        Fired when the pointer enters this component, after `hovering` is already true.
+
+        Exists for the same reason as onClick: the four mouse handlers are final, so a descendant that
+        needs to act on hover wires this rather than reaching for an override. Fires on entry only,
+        never repeatedly while inside.
+    */
+    std::function<void()> onHoverEnter;
+
     void mouseDown  (const juce::MouseEvent&) override final;
     void mouseUp    (const juce::MouseEvent&) override final;
     void mouseEnter (const juce::MouseEvent&) override final;

@@ -155,6 +155,11 @@ ConfigFactory::ConfigFactory()
 
     stateColorConfigs.emplace(PresetBrowserMenu_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    // One step lighter than the normal row fill, so the innermost open submenu reads as "where you are
+    // now" without introducing a colour the skin does not already contain. Hover/select stay identical,
+    // so the depth cue never competes with the pointer cue.
+    stateColorConfigs.emplace(PresetBrowserMenu_BackgroundDeepest,
+        StateColorConfig(ColorManager::Background_3, { {Hover, ColorManager::Background_2}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(PresetBrowserMenu_Outline,
         StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
     stateColorConfigs.emplace(PresetBrowserMenu_Text,
@@ -318,7 +323,8 @@ ConfigFactory::ConfigFactory()
                      false, 1.0f, 5, 20));
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
-        MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
+        MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_BackgroundDeepest,
+                       PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
                        FontManager::Main, 13, 1.0f, 22,
                        std::nullopt, std::nullopt, MenuItem_Padding));
 

@@ -26,7 +26,16 @@ void BaseInteractiveComponent::mouseUp(const juce::MouseEvent&)
     repaint();
 }
 
-void BaseInteractiveComponent::mouseEnter(const juce::MouseEvent&) { hovering = true; repaint(); }
+void BaseInteractiveComponent::mouseEnter(const juce::MouseEvent&)
+{
+    hovering = true;
+    repaint();
+
+    // After the flag and the repaint, so a handler that opens something sees this component already
+    // in its hovered state rather than one frame behind.
+    if (onHoverEnter)
+        onHoverEnter();
+}
 void BaseInteractiveComponent::mouseExit(const juce::MouseEvent&)  { hovering = false; repaint(); }
 
 std::optional<StateColorConfig::State> BaseInteractiveComponent::currentState() const

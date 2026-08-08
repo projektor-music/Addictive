@@ -24,6 +24,13 @@ MenuItemComponent::MenuItemComponent(ConfigKeys::MenuItemType key, const juce::S
     setInterceptsMouseClicks(true, false);
 }
 
+void MenuItemComponent::setDeepest(const bool isDeepest)
+{
+    if (deepest == isDeepest) return;
+    deepest = isDeepest;
+    repaint();
+}
+
 void MenuItemComponent::paint (juce::Graphics& g)
 {
     // Painted onto the border box rather than with fillAll(), which floods any margin band and is
@@ -32,7 +39,9 @@ void MenuItemComponent::paint (juce::Graphics& g)
     // quietly break the paint.
     const auto border = getBorderBounds();
 
-    g.setColour (resolveColor(config.getBackgroundKey()));
+    // The depth cue picks which fill key is used; hover and press then resolve on top of it as
+    // normal, so pointing at a row still reads the same at any depth.
+    g.setColour (resolveColor(deepest ? config.getDeepestBackgroundKey() : config.getBackgroundKey()));
     g.fillRect (border);
 
     // The divider spans the border box's full width, deliberately ignoring the padding that insets

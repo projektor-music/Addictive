@@ -35,6 +35,7 @@ class MenuItemConfig
 public:
     /**
         @param backgroundKey Key for the fill colour's base/hover/select states.
+        @param deepestBackgroundKey Key for the fill used when this row is in the innermost open submenu.
         @param outlineKey    Key for the bottom divider line colour's base/hover/select states.
         @param textKey       Key for the label text colour's base/hover/select states.
         @param font          Font used for the label text.
@@ -50,18 +51,23 @@ public:
                               drawn within -- or std::nullopt for none. Only the left edge is non-zero
                               today; it replaced a textOffset int carrying the same number.
     */
-    MenuItemConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
+    MenuItemConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType deepestBackgroundKey,
+                   ConfigKeys::StateColorType outlineKey,
                    ConfigKeys::StateColorType textKey, FontManager::Type font,
                    int textHeight, float outlineWidth, int rowHeight,
                    std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                    std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
-        : backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font),
+        : backgroundKey(backgroundKey), deepestBackgroundKey(deepestBackgroundKey),
+          outlineKey(outlineKey), textKey(textKey), font(font),
           textHeight(textHeight), outlineWidth(outlineWidth),
           rowHeight(rowHeight), fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
     {
     }
 
     [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey() const { return backgroundKey; }
+
+    /** Fill for a row in the innermost open submenu -- see MenuListComponent's depth handling. */
+    [[nodiscard]] ConfigKeys::StateColorType getDeepestBackgroundKey() const { return deepestBackgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()    const { return outlineKey; }
     [[nodiscard]] ConfigKeys::StateColorType getTextKey()       const { return textKey; }
     [[nodiscard]] FontManager::Type  getFont()              const { return font; }
@@ -74,6 +80,7 @@ public:
 
 private:
     ConfigKeys::StateColorType backgroundKey;
+    ConfigKeys::StateColorType deepestBackgroundKey;
     ConfigKeys::StateColorType outlineKey;
     ConfigKeys::StateColorType textKey;
     FontManager::Type  font;

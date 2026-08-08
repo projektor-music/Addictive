@@ -103,6 +103,14 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
             // Captures the row rather than only its index, because the submenu is positioned against
             // the row's own bounds -- looking it back up by index would be the same pointer reached
             // the long way round.
+            //
+            // Hover opens, click toggles. Hover cannot toggle: re-entering a row whose submenu is
+            // already open would close it, so pointing at an open folder would flicker it shut.
+            row->onHoverEnter = [this, i, rowPtr]()
+            {
+                if (openFolderRow != rowPtr->getIndex())
+                    openSubmenu(nodes[(size_t) i], *rowPtr);
+            };
             row->onClick = [this, i, rowPtr]() { openSubmenu(nodes[(size_t) i], *rowPtr); };
             addAndMakeVisible(rowPtr);
             rows.push_back(std::move(row));
@@ -118,6 +126,8 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
             rows.push_back(std::move(row));
         }
     }
+
+    applyDepthToRows();
     resized();
 }
 
@@ -162,6 +172,10 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
     submenu->toFront(false);
     submenu->showing = true;
     openFolderRow = folderRow.getIndex();
+
+    // This list just stopped being the innermost one, and the new submenu became it.
+    applyDepthToRows();
+    submenu->applyDepthToRows();
 }
 
 void MenuListComponent::closeSubmenu()
@@ -172,6 +186,22 @@ void MenuListComponent::closeSubmenu()
         submenu.reset();
     }
     openFolderRow = -1;
+
+    // With nothing below it any more, this list may have become the innermost one.
+    applyDepthToRows();
+}
+
+void MenuListComponent::applyDepthToRows()
+{
+    const bool deepest = isDeepestOpenList();
+
+    for (auto& row : rows)
+    {
+        if (auto* item = dynamic_cast<MenuItemComponent*>(row.get()))
+            item->setDeepest(deepest);
+        else if (auto* folder = dynamic_cast<MenuFolderComponent*>(row.get()))
+            folder->setDeepest(deepest);
+    }
 }
 
 bool MenuListComponent::chainContains(const juce::Point<int> screenPos) const
@@ -182,9 +212,17 @@ bool MenuListComponent::chainContains(const juce::Point<int> screenPos) const
     return submenu != nullptr && submenu->chainContains(screenPos);
 }
 
+int MenuListComponent::outlineInset() const
+{
+    return (int) dropdownConfig.getOutlineWidth();
+}
+
 int MenuListComponent::getPreferredHeight() const
 {
-    return itemConfig.getRowHeight() * (int) rows.size();
+    // The outline is part of the height, not something the rows overlap. Before this the rows were
+    // laid out across the full bounds, so they painted over all four edges and the outline drawn in
+    // paint() was never visible -- the menu had no discernible end.
+    return itemConfig.getRowHeight() * (int) rows.size() + outlineInset() * 2;
 }
 
 bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)
@@ -238,10 +276,13 @@ void MenuListComponent::paint(juce::Graphics& g)
 
 void MenuListComponent::resized()
 {
-    int y = 0;
+    // Inside the outline, never across it.
+    const int inset = outlineInset();
+    int y = inset;
+
     for (auto& row : rows)
     {
-        row->setBounds(0, y, getWidth(), itemConfig.getRowHeight());
+        row->setBounds(inset, y, juce::jmax(0, getWidth() - inset * 2), itemConfig.getRowHeight());
         y += itemConfig.getRowHeight();
     }
 

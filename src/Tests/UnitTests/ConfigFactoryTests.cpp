@@ -144,7 +144,8 @@ public:
             const auto key = ConfigKeys::PresetBrowserMenuItem;
             const auto original = factory.getMenuItemConfig(key);
             const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const MenuItemConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getTextKey(),
+            const MenuItemConfig modified(original.getBackgroundKey(), original.getDeepestBackgroundKey(),
+                                            original.getOutlineKey(), original.getTextKey(),
                                             original.getFont(), original.getTextHeight(),
                                             original.getOutlineWidth(), original.getRowHeight(),
                                             flippedWidth, original.getFixedHeight(), original.getPaddingKey());

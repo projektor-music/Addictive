@@ -48,6 +48,26 @@ click on a submenu is outside the root's own bounds but is very much inside the 
 invalidates where it sits. Closing is the honest response: silently re-deriving the position would move a
 menu out from under the cursor.
 
+**Three aesthetic changes landed 2026-08-08, and the outline one was a bug rather than a request.**
+
+**The outline was always drawn and never visible.** `paint()` has always ended with
+`drawRect(getLocalBounds(), outlineWidth)`, but `resized()` laid every row at `(0, y, getWidth(), rowHeight)`
+with the rows totalling exactly the list's height — so the children painted over all four edges. **The
+outline existed in code and in no render.** Rows are now laid inside the outline, and
+`getPreferredHeight()` carries it, so the menu has a discernible end.
+
+**Submenus open on hover, and hover deliberately cannot toggle.** Re-entering a row whose submenu is
+already open would flicker it shut while the pointer is still travelling toward it, so hover only ever
+opens; the click path keeps the toggle. **Hovering a plain row leaves an open submenu alone** — the
+developer's ruling — so the menu does not flicker as the cursor crosses rows on its way to the submenu.
+Only hovering a *different folder* changes what is open.
+
+**The innermost open submenu tints its rows, and a root never does.** `isDeepestOpenList()` is
+`parentList != nullptr && submenu == nullptr`, so the cue means "you went deeper" rather than colouring
+every menu that opens — a plain unnested list stays normal. The tint is a **depth cue, not a state**: rows
+take it from their list rather than from any interaction, and hover/press resolve on top of it unchanged,
+so the depth colour never competes with the pointer colour.
+
 ## History & evolution
 
 **Extracted 2026-08-08 from `MenuDropdownComponent`, as step 2 of the shared menu-system wave (Chapter 7).** A pure refactor with a hard success criterion: the screenshot baselines had to be bit-identical afterwards, and were.

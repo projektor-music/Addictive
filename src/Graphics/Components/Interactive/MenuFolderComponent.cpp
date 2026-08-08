@@ -30,6 +30,13 @@ MenuFolderComponent::MenuFolderComponent(const ConfigKeys::MenuItemType key, con
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
 }
 
+void MenuFolderComponent::setDeepest(const bool isDeepest)
+{
+    if (deepest == isDeepest) return;
+    deepest = isDeepest;
+    repaint();
+}
+
 void MenuFolderComponent::paint (juce::Graphics& g)
 {
     // The background, divider and label are drawn exactly as MenuItemComponent draws them, and that
@@ -40,7 +47,9 @@ void MenuFolderComponent::paint (juce::Graphics& g)
     // a third row type appears.
     const auto border = getBorderBounds();
 
-    g.setColour (resolveColor(config.getBackgroundKey()));
+    // The depth cue picks which fill key is used; hover and press then resolve on top of it as
+    // normal, so pointing at a row still reads the same at any depth.
+    g.setColour (resolveColor(deepest ? config.getDeepestBackgroundKey() : config.getBackgroundKey()));
     g.fillRect (border);
 
     // The divider spans the border box's full width, deliberately ignoring the padding that insets

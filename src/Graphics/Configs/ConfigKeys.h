@@ -200,6 +200,7 @@ namespace ConfigKeys
         PresetBrowserButtonIcon_Outline,             // The preset browser's back/forward/menu icon buttons outline color
         PresetBrowserButtonIcon_Icon,                // The preset browser's back/forward/menu icon buttons glyph color
         PresetBrowserMenu_Background,                // Shared fill color for the preset browser's dropdown trigger and its row list
+        PresetBrowserMenu_BackgroundDeepest,         // Row fill for the innermost open submenu, marking where the user currently is
         PresetBrowserMenu_Outline,                    // Shared outline color for the dropdown trigger and its rows' bottom divider lines
         PresetBrowserMenu_Text,                       // Shared text color for the dropdown trigger and its row list
         PresetBrowserMenuDropdown_ListBackground,     // Fill color behind the dropdown's opened row list panel

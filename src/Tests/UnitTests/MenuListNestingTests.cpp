@@ -38,6 +38,11 @@ public:
         const auto& dropdownConfig = ConfigFactory::getInstance().getMenuDropdownConfig(key);
         const int rowHeight = ConfigFactory::getInstance().getMenuItemConfig(dropdownConfig.getItemKey()).getRowHeight();
 
+        // The list reserves its outline on every edge and lays rows inside it, so heights and row
+        // positions both carry it. Derived rather than hardcoded, so restyling the outline does not
+        // silently invalidate these expectations.
+        const int inset = (int) dropdownConfig.getOutlineWidth();
+
         beginTest("a parentless anchor cannot open a menu");
         {
             // The documented refusal, and the reason an open menu cannot be screenshotted without
@@ -58,7 +63,7 @@ public:
             list.setNodes({ leaf("One"), folder("Two", { leaf("Nested") }), leaf("Three") },
                           [](const juce::String&, bool) {});
 
-            expectEquals(list.getPreferredHeight(), rowHeight * 3);
+            expectEquals(list.getPreferredHeight(), rowHeight * 3 + inset * 2);
         }
 
         beginTest("a folder row opens a submenu beside the list, aligned to that row");
@@ -71,8 +76,8 @@ public:
 
             // Beside, not below: left edge meets the parent's right edge.
             expectEquals(submenu->getX(), f.list.getRight());
-            // Top-aligned with its own row, which is the second one.
-            expectEquals(submenu->getY(), f.list.getY() + rowHeight);
+            // Top-aligned with its own row, which is the second one -- past the top outline first.
+            expectEquals(submenu->getY(), f.list.getY() + inset + rowHeight);
             expectEquals(submenu->getWidth(), f.list.getWidth());
         }
 
@@ -149,6 +154,77 @@ public:
             expect(sticky != nullptr && sticky->shouldKeepOpenOnSelect());
         }
 
+        beginTest("hovering a folder row opens its submenu");
+        {
+            Fixture f(dropdownConfig, 800, 600);
+            f.open({ leaf("One"), folder("Folder", { leaf("Nested") }) });
+
+            expect(f.findSubmenu() == nullptr);
+            hoverRow(f.list, 1);
+            expect(f.findSubmenu() != nullptr);
+        }
+
+        beginTest("re-hovering an already-open folder does not close it");
+        {
+            // Hover cannot toggle: re-entering the row would flicker its submenu shut while the
+            // pointer is still on the way to it.
+            Fixture f(dropdownConfig, 800, 600);
+            f.open({ folder("Folder", { leaf("Nested") }) });
+
+            hoverRow(f.list, 0);
+            auto* first = f.findSubmenu();
+            hoverRow(f.list, 0);
+
+            expect(f.findSubmenu() == first);
+            expect(first != nullptr);
+        }
+
+        beginTest("hovering a plain row leaves an open submenu alone");
+        {
+            // The developer's ruling: only hovering a different folder changes what is open, so the
+            // menu does not flicker as the cursor crosses rows on its way to the submenu.
+            Fixture f(dropdownConfig, 800, 600);
+            f.open({ leaf("One"), folder("Folder", { leaf("Nested") }) });
+
+            hoverRow(f.list, 1);
+            expect(f.findSubmenu() != nullptr);
+
+            hoverRow(f.list, 0);
+            expect(f.findSubmenu() != nullptr);
+        }
+
+        beginTest("only the innermost submenu is marked deepest, and a root never is");
+        {
+            Fixture f(dropdownConfig, 800, 600);
+            f.open({ folder("Folder", { leaf("Nested") }) });
+
+            // Nothing nested yet: an unnested root stays unmarked, so the cue means "you went deeper"
+            // rather than colouring every menu that opens.
+            expect(! rowIsDeepest(f.list, 0));
+
+            auto* submenu = f.clickRowAndFindSubmenu(0);
+            expect(submenu != nullptr);
+            expect(! rowIsDeepest(f.list, 0));
+            expect(rowIsDeepest(*submenu, 0));
+        }
+
+        beginTest("closing a submenu hands the marker back up the chain");
+        {
+            Fixture f(dropdownConfig, 800, 600);
+            f.open({ folder("Outer", { folder("Inner", { leaf("Leaf") }) }) });
+
+            auto* middle = f.clickRowAndFindSubmenu(0);
+            expect(middle != nullptr);
+            expect(rowIsDeepest(*middle, 0));
+
+            // Open one deeper: the middle list stops being innermost.
+            if (auto* row = dynamic_cast<MenuFolderComponent*>(middle->getChildComponent(0)))
+                if (row->onClick)
+                    row->onClick();
+
+            expect(! rowIsDeepest(*middle, 0));
+        }
+
         beginTest("hiding the list cascades to its submenu");
         {
             Fixture f(dropdownConfig, 800, 600);
@@ -175,6 +251,24 @@ private:
         if (auto* row = dynamic_cast<MenuItemComponent*>(list.getChildComponent(index)))
             if (row->onClick)
                 row->onClick();
+    }
+
+    /** Fires a row's hover-enter callback, the same surface the base class fires on mouseEnter. */
+    static void hoverRow(const MenuListComponent& list, int index)
+    {
+        if (auto* row = dynamic_cast<BaseInteractiveComponent*>(list.getChildComponent(index)))
+            if (row->onHoverEnter)
+                row->onHoverEnter();
+    }
+
+    /** Whether row `index` is currently drawing with the innermost-submenu fill. */
+    static bool rowIsDeepest(const MenuListComponent& list, int index)
+    {
+        if (auto* item = dynamic_cast<MenuItemComponent*>(list.getChildComponent(index)))
+            return item->isDeepest();
+        if (auto* folder = dynamic_cast<MenuFolderComponent*>(list.getChildComponent(index)))
+            return folder->isDeepest();
+        return false;
     }
 
     /** A real hierarchy: a top-level component, an anchor inside it, and a list floating over it. */

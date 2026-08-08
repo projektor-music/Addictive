@@ -63,7 +63,9 @@ public:
 
             // One live component per row, which is the thing virtualization would remove.
             expectEquals(list.getNumChildComponents(), rowCount);
-            expectEquals(list.getPreferredHeight(), rowHeight * rowCount);
+            // Plus the outline the list reserves on its top and bottom edges.
+            const int inset = (int) dropdownConfig.getOutlineWidth();
+            expectEquals(list.getPreferredHeight(), rowHeight * rowCount + inset * 2);
             expect(snapshot.isValid());
 
             logMessage("  rows                 : " + juce::String(rowCount));
