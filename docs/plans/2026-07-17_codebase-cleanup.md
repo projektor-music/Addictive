@@ -32,8 +32,10 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > # ✅ CHAPTER 5 IS NOW SCOPED. Work it top to bottom; **5.1 runs last**.
 >
 > # ✅ Everything is GREEN — 26/26 screenshots 0.00%, `check_comments.py` 0/98, and **the unit suite is
-> # now fully green (50/50)**: Cordic's deletion took the last red with it. ⚠ A red unit run therefore
+> # fully green at 64/64**: Cordic's deletion took the last red with it. ⚠ A red unit run therefore
 > # means a real regression now — the "14 known Cordic failures" caveat is dead, do not repeat it.
+> # (**The earlier "50/50" here was wrong** — `CordicTests.cpp` held one `beginTest` block, not 14, so the
+> # suite went 65 → 64, never to 50. Corrected 2026-08-08.)
 >
 > ## ▶ YOUR JOB: Chapter 5, one checkbox at a time. Its scope is settled — see "Scoping outcome"
 > ## ▶ under §5 for the three rulings and why. **Do not add to it without asking.**
@@ -42,13 +44,14 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > public `registry`~~ ✅ → ~~orphaned `settingsPanel`~~ ✅ (its deferral is now `plugin-vision.md` §22.9) →
 > ~~Cordic deletion~~ ✅
 > (decided: now, not at the demo cut) → ~~`TextLabelDraggableComponent`'s unmatched
-> `endChangeGesture()`~~ ✅ (`55eb96a`, verified under the debugger) → **▶ NEXT: the 22 empty destructors**
-> → the two stale `ButtonComponent` doc refs → 5.1's folder move. The `headerHeight` item **needs no
-> work** — Chapter 4.3 already resolved it. Chapter 6 is a placeholder the developer will dictate.
+> `endChangeGesture()`~~ ✅ (`55eb96a`, verified under the debugger) → ~~the 22 empty destructors~~ ✅
+> (17 leaves removed, 5 bases kept, per the developer's ruling) → **▶ NEXT: the two stale
+> `ButtonComponent` doc refs** → 5.1's folder move. The `headerHeight` item **needs no work** — Chapter
+> 4.3 already resolved it. Chapter 6 is a placeholder the developer will dictate.
 >
-> ⚠ The destructor sweep needs an explicit, separate decision for the four polymorphic `Base*Component`s
-> (vtable anchoring) rather than a blanket replace, and **zero classes currently use `= default`**, so
-> that decision sets the house style and belongs in `docs/conventions.md`.
+> **The destructor house style is now settled and recorded in `docs/conventions.md` → "Empty
+> destructors":** leaves declare none, polymorphic bases keep their out-of-line one (vtable anchoring),
+> and "base" means *actually inherited from* — `PanelComponent` counts, despite the name.
 >
 > **⚠ Assertion-based verification needs the debugger, not the launch script.**
 > `launch_standalone_debug.py` starts the exe `DETACHED_PROCESS`, and `jassert` is `__debugbreak()` — with
@@ -5295,7 +5298,7 @@ with the correction rather than deleted. It also reads modifiers **live** where 
 `e.mods`, so Ctrl mid-drag takes effect here and not there — a real behavioural difference now recorded
 instead of assumed away. **Nothing detects a resolved Open-questions entry that was never struck through.**
 
-- [ ] **Remove the 22 empty user-declared destructors** (`~Foo() {}` where an implicit one would do).
+- [x] **Remove the 22 empty user-declared destructors** (`~Foo() {}` where an implicit one would do).
   **Purely cosmetic, and deliberately so** — the entry's original rationale ("suppresses implicit move
   operations") was wrong and is corrected in Known issues: `JUCE_DECLARE_NON_COPYABLE*` already declares a
   deleted copy constructor, which is what suppressed the moves, so there is no cost to recover. This is
@@ -5308,6 +5311,46 @@ instead of assumed away. **Nothing detects a resolved Open-questions entry that 
     house style; record it in `docs/conventions.md` once decided.
   - **Verify**: successful build plus `python scripts/run_screenshot_tests.py --details` (no visual change
     possible) — destructor removal is the kind of change that either compiles or does not.
+
+**✅ Done 2026-08-08, one commit. Developer's ruling: "leave the polymorphic bases alone, just do the leaf
+classes."** 17 leaves lost their destructor; 5 bases kept theirs. 34 source files, pure deletion.
+
+**The split is 17/5, not 18/4 — the plan undercounted the bases.** `PanelComponent` is a base
+(`OvertoneComponent` and `TuningPanelComponent` derive from it) despite not being named `Base*`, so it was
+excluded along with the four `Base*Component`s. **Found by grepping for subclasses rather than by trusting
+the name**, which is now the rule recorded in `docs/conventions.md` → "Empty destructors".
+
+**Two of the section's own premises were wrong and are corrected:**
+1. *"Zero classes currently use `= default`"* — `ScreenshotTestRunner.cpp:101` already did. It is left as-is
+   and explicitly **not** the pattern to copy: the house style for a leaf is to remove the destructor
+   outright, since `= default` still declares one. `= default` earns its place only when a destructor must
+   exist but do nothing (a base's vtable anchor, or an incomplete member type forcing it into the `.cpp`).
+2. *The suite was never "50/50".* `CordicTests.cpp` contained a **single** `beginTest` block — the "14
+   failures" were 14 failed expectations inside that one block, not 14 tests. The suite went 65 → 64 when
+   Cordic left, and today's green run is **64/64**. Status corrected.
+
+**Two safety checks before touching anything, both worth repeating for any future sweep of this shape:**
+- **Incomplete member types.** A destructor defined out-of-line is sometimes load-bearing, because a
+  `unique_ptr` to a forward-declared type needs the complete type at the destruction site. Checked: **no
+  header in `src/` forward-declares anything**, every one includes its member types, so no leaf was relying
+  on this. Had one been, removing its destructor would have failed to compile rather than failing silently.
+- **Move semantics.** Removing a user-declared destructor un-suppresses the implicit move operations —
+  harmless only because `JUCE_DECLARE_NON_COPYABLE*` declares a deleted copy constructor, which suppresses
+  them anyway. **`OvertoneEngine` is the one leaf without that macro**, so it genuinely gained an implicit
+  move constructor. Inert in practice: it is a by-value member of `AddictiveAudioProcessor`
+  (`PluginProcessor.h:88`) and is never moved or copied. Flagged rather than skipped.
+
+**One near-miss worth recording.** The removal was scripted, and the regex for the `.cpp` definitions
+matched `ListHolder::~ListHolder()` inside the fully-qualified
+`MenuDropdownComponent::ListHolder::~ListHolder()`, leaving the `MenuDropdownComponent::` prefix behind to
+glue onto the following function signature. It compiled as garbage
+(`MenuDropdownComponent::void MenuDropdownComponent::ListHolder::rebuildRows(...)`) and was caught only by
+reading the diff — specifically by checking that **every** changed file was a pure deletion, which this one
+was not (`+1/-5`). A scripted edit needs that check; "the script printed ok" is not verification.
+
+**Verified: 26/26 screenshots 0.00%, unit suite 64/64 green, `check_comments.py` 0/98.** The build is real
+coverage here — `run_screenshot_tests.py` compiles `Addictive_Tests` against every touched file, and a
+destructor removal either compiles or does not.
 
 **Cordic removal — added 2026-07-26.** This was carried as a Known-issues entry only (routed there from the
 Graphics history grill, "do it in the `Core/` documentation/cleanup pass, Chapter 4/5"), but **no chapter
