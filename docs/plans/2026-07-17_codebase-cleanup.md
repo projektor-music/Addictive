@@ -5882,14 +5882,14 @@ real border. **This explanation is grounded in the component structure but not y
 worth a quick look at a screenshot/live render before committing to the fix below**, since I can't see
 actual pixels from source alone.
 
-- [ ] Restructure so `harmonic_border_panel` spans `HarmonicEditor`'s **full** bounds (control bar
+- [x] Restructure so `harmonic_border_panel` spans `HarmonicEditor`'s **full** bounds (control bar
   included), with the viewport and the control bar both laid out as its children/content — rather than
   slicing the control bar off *before* the border panel gets a rectangle at all.
-- [ ] Stop giving `harmonic_content_panel` its own background+outline — it's scrollable content, not a
+- [x] Stop giving `harmonic_content_panel` its own background+outline — it's scrollable content, not a
   bordered element in its own right; either use a plain `juce::Component` for it, or give
   `PanelConfig`/`ConfigKeys::HarmonicContentPanel` a transparent/no-outline styling so nothing gets drawn
   there redundantly.
-- [ ] **Verify**: `python scripts/run_screenshot_tests.py --details` for the idle-state layout, then a
+- [x] **Verify**: `python scripts/run_screenshot_tests.py --details` for the idle-state layout, then a
   manual scroll-drag check that the (now single, outer) border stays visually continuous throughout.
 
 **Connection to the developer's proposed margin/padding config system**: the `.reduced(1)` inset
@@ -5898,6 +5898,39 @@ width (`PanelComponent.cpp:51`, also flagged in Chapter 4.3's candidate list) ra
 from one shared value — exactly the kind of magic-number duplication a real padding/margin concept would
 centralize. See Chapter 4.4 below, which is where the actual field design for that system now lives
 (moved out of Chapter 6 since it's a config-architecture decision, not a one-off UI fix).
+
+
+**✅ 6.7 DONE 2026-08-08, one commit.** Both bugs had the same structural cause and both are fixed.
+Verified at **27/27 screenshots** (26 + a new `HarmonicEditor` key), unit suite green,
+`check_comments.py` 0/98.
+
+**(a)** `resized()` now gives `harmonic_border_panel` the editor's **full** `getLocalBounds()` *before*
+slicing the control bar off, and `repositionViewport()` no longer positions the border panel at all —
+framing the widget belongs to `resized()`, positioning the scrollable region belongs to
+`repositionViewport()`. **The structure was not what this section described:** the viewport is a *child*
+of the border panel and the control widgets are siblings added after it, so they already paint on top —
+no reparenting was needed, only reordering. Corrected in the Reference chapter of the mirrored doc.
+
+**(b) The premise was right and is now confirmed.** The vanishing line was `harmonic_content_panel`'s own
+redundant outline scrolling away with the content, never the real border. Fixed by pointing
+`HarmonicContentPanel`'s background and outline at `ColorManager::Transparent` — **the developer chose
+restyling over swapping in a plain `juce::Component`**, accepting a `PanelComponent` that draws nothing in
+exchange for keeping the key, its config and its screenshot entry alive. That oddity is stated at the
+config site and in the mirrored doc so it does not read as an oversight.
+
+**⚠ The bugs were invisible to the whole test suite, and that is the finding worth keeping.**
+`HarmonicBorderPanel` and `HarmonicContentPanel` each had a green screenshot baseline throughout — **a
+per-key baseline tests a component's own `paint()`, never how a parent arranges it**, so a bug living in
+the assembly is invisible to every key involved. `HarmonicEditor` now has its own composite entry
+(`ScreenshotTestRunner.cpp`), baselined *after* the fix per the developer's call. General rule now
+recorded in `ScreenshotTestRunner.md`: enumerate keys to find widgets, but add composites deliberately.
+
+**Still not covered by anything automated: the scroll behaviour.** Screenshots are idle-state, so the
+central claim — the frame stays continuous *while scrolling* — rests on the structural argument plus a
+manual drag check. **Worth a manual scroll-drag confirmation.**
+
+**`HarmonicContentPanel`'s standalone baseline is now a blank image, deliberately.** It asserts "this
+panel draws nothing", which is exactly what regresses if its color keys are ever re-pointed.
 
 ### Chapter 6 wrap-up
 

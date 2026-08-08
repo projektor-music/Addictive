@@ -30,10 +30,24 @@ being tested. So hover/select waits for the console/command system, which can dr
 real config changes. This is a case of a test system declining to distort the architecture to widen its own
 coverage.
 
-**Two keys need a real processor, and it exists only for them.** `TextLabelDraggableType` and `TuningType`
-require a live `juce::RangedAudioParameter&`. The runner therefore owns an `AddictiveAudioProcessor` — used
+**Some keys need a real processor, and it exists only for them.** `TextLabelDraggableType`, `TuningType`
+and (since 2026-08-08) `HarmonicEditorType` require a live `juce::RangedAudioParameter&` or a
+`ParameterRegistry&`. The runner therefore owns an `AddictiveAudioProcessor` — used
 for nothing audio-related, and whose editor is **never** created. Same approach as
 [`NullTestRunner`](docs/human-documentation/src/Tests/NullTestRunner.md), which also constructs a processor and never touches the GUI.
+
+**Composites are worth a key of their own, even when their parts already have one (added 2026-08-08).**
+`HarmonicBorderPanel` and `HarmonicContentPanel` were each covered in isolation, and both passed at
+0.00% throughout — while `HarmonicEditor`, which assembles them, carried two visible border bugs. **A
+per-key baseline tests a component's own `paint()`, never how a parent arranges it**, so a bug that lives
+in the assembly is invisible to every key involved. `HarmonicEditor` now has its own entry for exactly
+that reason. Treat this as the general rule when adding coverage: enumerate keys to find *widgets*, but
+add composites deliberately.
+
+**A deliberately blank baseline is still a real assertion.** `HarmonicContentPanel`'s standalone render is
+now empty, because the panel was restyled fully transparent (it is scrollable content, not a bordered
+element). The entry was kept rather than deleted: it now asserts *"this panel draws nothing"*, which is
+precisely the property that would regress if someone re-pointed its color keys at a visible value.
 
 **Sizes are hand-picked per entry, not derived.** Each `Entry` carries an explicit width and height chosen
 as representative for that widget. There is no automatic sizing because a component's "natural" size is

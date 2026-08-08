@@ -50,10 +50,16 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(HarmonicBoxSliderVertical_ValueDisplay,
         StateColorConfig(ColorManager::Color_1));
 
+    // Deliberately invisible: the content panel is the viewport's scrollable content, not a
+    // bordered element of its own. Its background and outline used to duplicate the surrounding
+    // HarmonicBorderPanel's, and because they scroll with the content, the inner outline slid out
+    // of view the moment the user scrolled away from x=0 -- which read as the real border losing
+    // its left edge. A transparent outline is skipped outright by PanelComponent::paint(), and a
+    // transparent fill is a no-op, so the border panel behind shows through instead.
     stateColorConfigs.emplace(HarmonicContentPanel_Background,
-        StateColorConfig(ColorManager::Background_2));
+        StateColorConfig(ColorManager::Transparent));
     stateColorConfigs.emplace(HarmonicContentPanel_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_3));
+        StateColorConfig(ColorManager::Transparent));
     stateColorConfigs.emplace(HarmonicContentPanel_OutlineAccent,
         StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(HarmonicContentPanel_Selected,

@@ -34,6 +34,7 @@
 #include "Graphics/Units/TuningComponent.h"
 
 #include "Generate/Overtone/TuningPanelComponent.h"
+#include "Generate/Overtone/Units/HarmonicEditor.h"
 
 namespace
 {
@@ -160,6 +161,14 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "MenuItemComponent", "PresetBrowserMenuItem", 180, factory.getMenuItemConfig(ConfigKeys::PresetBrowserMenuItem).getRowHeight(),
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<MenuItemComponent>(ConfigKeys::PresetBrowserMenuItem, "Preset 1", 0); } });
+
+    // The two panels below are covered in isolation, which says nothing about how HarmonicEditor
+    // assembles them -- the 6.7 border bugs lived entirely in that assembly and no baseline could
+    // have caught them. This entry covers the composite: the border framing the control bar, and
+    // the content panel no longer drawing an outline of its own.
+    entries.push_back({ "HarmonicEditor", "HarmonicEditor", 400, 200,
+        [&registry]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, registry); } });
 
     entries.push_back({ "PanelComponent", "HarmonicBorderPanel", 400, 300,
         []() -> std::unique_ptr<juce::Component>

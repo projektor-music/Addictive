@@ -49,17 +49,22 @@ void HarmonicEditor::resized()
 {
     auto bounds = getLocalBounds();
 
-    // 1. Slice control bar and gap off the bottom
+    // 1. The border panel frames the whole widget, control bar included, so it takes the full
+    //    bounds before anything is sliced off them. The control widgets are siblings added after
+    //    it in createControls(), so they paint over its background rather than being hidden by it.
+    harmonic_border_panel->setBounds(bounds);
+
+    // 2. Slice control bar and gap off the bottom
     // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     auto controlBar = bounds.removeFromBottom(layout.controlBarHeight);
     bounds.removeFromBottom(layout.controlGap);
 
-    // 2. The viewport has to be sized before the sliders are, because its visible height is what
+    // 3. The viewport has to be sized before the sliders are, because its visible height is what
     //    the slider heights below are derived from -- and that height is only correct once its
     //    own bounds and scrollbar state are settled.
     repositionViewport(bounds);
 
-    // 3. Lay out sliders inside the content panel using the actual visible height
+    // 4. Lay out sliders inside the content panel using the actual visible height
     const int contentH = harmonic_viewport->getMaximumVisibleHeight();
     const int heightSlider = (contentH - layout.labelHeight - layout.contentPadding) / 2;
 
@@ -272,8 +277,12 @@ void HarmonicEditor::repositionViewport(const juce::Rectangle<int> viewportArea)
     if (!anchoredLeft && oldWidth > 0)
         centerFraction = (static_cast<float>(oldPos.getX()) + static_cast<float>(viewWidth) / 2.0f) / static_cast<float>(oldWidth);
 
-    harmonic_border_panel->setBounds(viewportArea);
-    harmonic_viewport->setBounds(harmonic_border_panel->getLocalBounds().reduced(1));
+    // The border panel's bounds are resized()'s job, not this method's -- it frames the whole
+    // widget including the control bar, while `viewportArea` is only the scrollable region above
+    // that bar. The viewport is a child of the border panel, and the panel is positioned at the
+    // editor's origin, so the two share a coordinate space and `viewportArea` needs no translation.
+    // The 1px inset keeps the viewport off the panel's own 1px outline.
+    harmonic_viewport->setBounds(viewportArea.reduced(1));
     harmonic_content_panel->setBounds(0, 0,
         harmonicSliderWidth * Constants::harmonicAmount,
         harmonic_viewport->getMaximumVisibleHeight());

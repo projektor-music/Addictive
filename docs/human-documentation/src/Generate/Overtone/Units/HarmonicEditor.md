@@ -64,12 +64,42 @@ Until 2026-07-26 there was no `HarmonicEditorConfig` and no `ConfigKeys::` argum
 
 **Six of the ten values graduated, not all ten** — the config carries `zoomMin`/`zoomMax`/`zoomDefault`, `slopeStep`/`slopeDefault` and `snapAmount`; see [`HarmonicEditorConfig`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md) for what was left out and why. Two smaller things changed with it: **the slope slider gained a double-click reset** it had never had (zoom always had one, and the reset target is the default already being named, so it needed no new value), and **the two `static` slope helpers gained a `snapAmount` parameter** — a static has no instance whose config it could read, and keeping them static is what lets the listener lambda call them.
 
+**Both border bugs were fixed 2026-08-08 (Chapter 6.7), and they had one structural cause.** The border
+was drawn by a `PanelComponent` (`harmonic_border_panel`) whose rectangle was never the widget's own
+rectangle, and the scrollable content was a *second* `PanelComponent` drawing a frame nobody wanted.
+
+- **The border didn't cover the control bar** because `resized()` sliced the control bar and gap off the
+  bottom *before* anything received bounds, and the border panel was then positioned inside
+  `repositionViewport()` to whatever was left. The control bar sat outside every bordered region. The fix
+  inverts the order: the border panel takes `getLocalBounds()` **first**, and the slicing happens
+  afterwards for the viewport only. `repositionViewport()` no longer positions the border panel at all —
+  framing the widget is `resized()`'s job, and that method's job is the scrollable region.
+- **The "pixel lost on scroll" was never the border.** `harmonic_content_panel` painted its own background
+  and 1px outline around the *content* bounds. At rest that inner line sat directly behind the border
+  panel's `.reduced(1)` viewport edge and read as one continuous frame; scroll away from `x=0` and the
+  inner line scrolled off with the content while the real border, a non-scrolling ancestor, stayed put.
+  What vanished was the redundant duplicate. Fixed by pointing `HarmonicContentPanel`'s background and
+  outline at `ColorManager::Transparent` — `PanelComponent::paint()` already skips a transparent outline
+  outright, and a transparent fill is a no-op, so the border panel behind shows through.
+- **Why restyle rather than swap in a plain `juce::Component`** (the developer's call): the smaller diff
+  keeps the key, its config and its screenshot entry alive. The cost is a `PanelComponent` that draws
+  nothing, which could read as an oversight later — so it is stated here and in `ConfigFactory.cpp`, and
+  its screenshot baseline is now a deliberate assertion that the panel stays invisible.
+- **The bugs were invisible to the test suite, and that was the real gap.** `HarmonicBorderPanel` and
+  `HarmonicContentPanel` each had a passing screenshot baseline the whole time — a per-key baseline tests
+  a component's own `paint()`, never how a parent arranges it. `HarmonicEditor` gained its own composite
+  entry in the same commit.
+- **Not covered by any automated check: the scroll behaviour itself.** Screenshots are idle-state, so the
+  fix's central claim — that the frame stays continuous *while scrolling* — rests on the structural
+  argument above plus a manual drag check, not on a test.
+
+
 ## Open questions / friction with Plugin-vision
 
 - **The five remaining `Layout` values have not been ruled on.** `controlBarHeight`, `controlGap`, `contentPadding`, `labelHeight` and `textWidthThreshold` were *proposed* as config material in a 2026-07-17 pass but never actually decided, and they stayed in `Layout` when the interaction values graduated on 2026-07-26. The criterion when they are decided is the same one used for the six that moved: "might stay as hard coded values not to be edited via the live UI editing system later" — config-worthiness is per value, by whether it should be live-editable.
 - **⚠ `harmonicTextScale = 0.561f` is temporary and disowned.** It was "an attempt at a **first fix** to the text size changing when the harmonicEditor zooms in or out," and the developer is "not happy with it now… a better system should be implemented." **This matters for Chapter 6.1(b)**, which currently prescribes lowering `zoomMax` from 40 to ~32 to stop labels bleeding into the phase row — that would trade away zoom range to preserve a mechanism he has since rejected, so it should not be implemented as written.
 - **Chapter 6.1(a)** — the control bar computes `controlWidth = width/4` but only ever slices two zones, leaving half the bar as dead space, and label widths are a fixed fraction with no measured-text floor, so "Zoom:"/"Slope:" ellipsize below a large enough window width.
-- **Chapter 6.7** — the outline doesn't cover the control bar, and drops a pixel on scroll.
+- ~~**Chapter 6.7** — the outline doesn't cover the control bar, and drops a pixel on scroll.~~ **Fixed 2026-08-08 — see History.**
 - **512 live `juce::Slider` children exist at all times**, plus 512 labels, whether visible or not. Nothing virtualizes them. Related in kind to the un-virtualized preset menu flagged in Chapter 6.4(b).
 - **Per-harmonic mute** would return here as a **right-click menu action** if wanted — see [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
 
@@ -101,7 +131,7 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 **Private fields**
 - `const HarmonicEditorConfig& config`
 - `ParameterRegistry& registry`
-- `harmonic_border_panel`, `harmonic_viewport`, `harmonic_content_panel` — the scrolling frame.
+- `harmonic_border_panel`, `harmonic_viewport`, `harmonic_content_panel` — the scrolling frame. **They are nested, not siblings**: the viewport is a child of the border panel (`createControls()`), and the content panel is the viewport's viewed component. The border panel spans the editor's **full** bounds including the control bar, so it and the viewport share a coordinate space; the control widgets are siblings of the border panel added after it, so they paint over its background.
 - `harmonic_volumes[]`, `harmonic_phases[]`, `harmonic_labels[]` — three `Constants::harmonicAmount`-sized arrays of owned children.
 - `zoomLabel`, `zoomSlider`, `slopeLabel`, `slopeSlider` — the control bar.
 - `int harmonicSliderWidth` — current pixel width per harmonic column, driven by the zoom slider.
