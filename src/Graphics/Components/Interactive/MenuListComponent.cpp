@@ -70,6 +70,10 @@ MenuListComponent::MenuListComponent(const MenuDropdownConfig& dropdownConfig)
       itemConfig(ConfigFactory::getInstance().getMenuItemConfig(dropdownConfig.getItemKey())),
       outsideClickWatcher(*this)
 {
+    // Vertical only: a menu that scrolls sideways would hide the very labels it exists to show.
+    viewport.setScrollBarsShown(true, false);
+    viewport.setViewedComponent(&rowHolder, false);
+    addAndMakeVisible(viewport);
 }
 
 MenuListComponent::~MenuListComponent()
@@ -112,7 +116,7 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
                     openSubmenu(nodes[(size_t) i], *rowPtr);
             };
             row->onClick = [this, i, rowPtr]() { openSubmenu(nodes[(size_t) i], *rowPtr); };
-            addAndMakeVisible(rowPtr);
+            rowHolder.addAndMakeVisible(rowPtr);
             rows.push_back(std::move(row));
         }
         else
@@ -122,7 +126,7 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
             const auto id = node.id;
             const auto keepOpen = node.keepOpenOnSelect;
             row->onClick = [this, id, keepOpen]() { if (onLeafChosen) onLeafChosen(id, keepOpen); };
-            addAndMakeVisible(row.get());
+            rowHolder.addAndMakeVisible(row.get());
             rows.push_back(std::move(row));
         }
     }
@@ -154,7 +158,11 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
     // width regardless of label lengths.
     const int width = getWidth();
     const int height = submenu->getPreferredHeight();
-    const auto rowTopInTop = top->getLocalPoint(this, folderRow.getBounds().getTopLeft());
+    // Converted from the ROW's own space, not from this list's. A row's bounds are relative to the
+    // holder inside the viewport, so going through the list would drop the outline inset -- and,
+    // worse, ignore the scroll offset, aiming the submenu at where the row would be if the list had
+    // never been scrolled.
+    const auto rowTopInTop = top->getLocalPoint(&folderRow, juce::Point<int>(0, 0));
 
     juce::Rectangle<int> area(getBounds().getRight(), rowTopInTop.getY(), width, height);
 
@@ -165,7 +173,7 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
         area.setX(getBounds().getX() - width);
 
     area.setX(juce::jlimit(0, juce::jmax(0, top->getWidth() - width), area.getX()));
-    area.setY(juce::jlimit(0, juce::jmax(0, top->getHeight() - height), area.getY()));
+    fitInside(area, *top);
 
     submenu->setBounds(area);
     top->addAndMakeVisible(submenu.get());
@@ -212,6 +220,14 @@ bool MenuListComponent::chainContains(const juce::Point<int> screenPos) const
     return submenu != nullptr && submenu->chainContains(screenPos);
 }
 
+juce::Component* MenuListComponent::rowAt(const int index) const
+{
+    if (index < 0 || index >= (int) rows.size())
+        return nullptr;
+
+    return rows[(size_t) index].get();
+}
+
 int MenuListComponent::outlineInset() const
 {
     return (int) dropdownConfig.getOutlineWidth();
@@ -225,13 +241,26 @@ int MenuListComponent::getPreferredHeight() const
     return itemConfig.getRowHeight() * (int) rows.size() + outlineInset() * 2;
 }
 
+void MenuListComponent::fitInside(juce::Rectangle<int>& area, const juce::Component& top)
+{
+    // Move first: a list that has been slid up is still whole, where one that has been shortened has
+    // lost rows behind a scrollbar. Only what still overflows after the slide gets trimmed.
+    area.setY(juce::jlimit(0, juce::jmax(0, top.getHeight() - area.getHeight()), area.getY()));
+
+    if (area.getBottom() > top.getHeight())
+        area.setHeight(juce::jmax(0, top.getHeight() - area.getY()));
+}
+
 bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)
 {
     auto* top = anchor.getTopLevelComponent();
     if (top == &anchor) return false;
 
     anchorComponent = &anchor;
-    setBounds(top->getLocalArea(&anchor, anchorLocalArea));
+
+    auto area = top->getLocalArea(&anchor, anchorLocalArea);
+    fitInside(area, *top);
+    setBounds(area);
     top->addAndMakeVisible(this);
     toFront(false);
 
@@ -262,7 +291,9 @@ void MenuListComponent::updateBoundsFor(juce::Component& anchor, juce::Rectangle
     auto* top = anchor.getTopLevelComponent();
     if (top == &anchor) return;
 
-    setBounds(top->getLocalArea(&anchor, anchorLocalArea));
+    auto area = top->getLocalArea(&anchor, anchorLocalArea);
+    fitInside(area, *top);
+    setBounds(area);
 }
 
 void MenuListComponent::paint(juce::Graphics& g)
@@ -276,13 +307,20 @@ void MenuListComponent::paint(juce::Graphics& g)
 
 void MenuListComponent::resized()
 {
-    // Inside the outline, never across it.
+    // The viewport sits inside the outline, never across it.
     const int inset = outlineInset();
-    int y = inset;
+    viewport.setBounds(getLocalBounds().reduced(inset));
 
+    // The holder keeps its full, uncapped height -- that is what there is to scroll through. Its
+    // width comes from the viewport's visible area, so rows narrow when a scrollbar appears rather
+    // than sliding underneath it.
+    const int rowWidth = juce::jmax(0, viewport.getMaximumVisibleWidth());
+    rowHolder.setSize(rowWidth, itemConfig.getRowHeight() * (int) rows.size());
+
+    int y = 0;
     for (auto& row : rows)
     {
-        row->setBounds(inset, y, juce::jmax(0, getWidth() - inset * 2), itemConfig.getRowHeight());
+        row->setBounds(0, y, rowWidth, itemConfig.getRowHeight());
         y += itemConfig.getRowHeight();
     }
 

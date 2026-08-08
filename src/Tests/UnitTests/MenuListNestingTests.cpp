@@ -147,8 +147,8 @@ public:
             repeatable.keepOpenOnSelect = true;
             f.list.setNodes({ leaf("Once"), repeatable }, [](const juce::String&, bool) {});
 
-            auto* plain = dynamic_cast<MenuItemComponent*>(f.list.getChildComponent(0));
-            auto* sticky = dynamic_cast<MenuItemComponent*>(f.list.getChildComponent(1));
+            auto* plain = dynamic_cast<MenuItemComponent*>(f.list.rowAt(0));
+            auto* sticky = dynamic_cast<MenuItemComponent*>(f.list.rowAt(1));
 
             expect(plain != nullptr && ! plain->shouldKeepOpenOnSelect());
             expect(sticky != nullptr && sticky->shouldKeepOpenOnSelect());
@@ -218,7 +218,7 @@ public:
             expect(rowIsDeepest(*middle, 0));
 
             // Open one deeper: the middle list stops being innermost.
-            if (auto* row = dynamic_cast<MenuFolderComponent*>(middle->getChildComponent(0)))
+            if (auto* row = dynamic_cast<MenuFolderComponent*>(middle->rowAt(0)))
                 if (row->onClick)
                     row->onClick();
 
@@ -248,7 +248,7 @@ private:
     /** Clicks leaf row `index` through its public onClick, the same surface a real click uses. */
     static void clickLeaf(MenuListComponent& list, int index)
     {
-        if (auto* row = dynamic_cast<MenuItemComponent*>(list.getChildComponent(index)))
+        if (auto* row = dynamic_cast<MenuItemComponent*>(list.rowAt(index)))
             if (row->onClick)
                 row->onClick();
     }
@@ -256,7 +256,7 @@ private:
     /** Fires a row's hover-enter callback, the same surface the base class fires on mouseEnter. */
     static void hoverRow(const MenuListComponent& list, int index)
     {
-        if (auto* row = dynamic_cast<BaseInteractiveComponent*>(list.getChildComponent(index)))
+        if (auto* row = dynamic_cast<BaseInteractiveComponent*>(list.rowAt(index)))
             if (row->onHoverEnter)
                 row->onHoverEnter();
     }
@@ -264,9 +264,9 @@ private:
     /** Whether row `index` is currently drawing with the innermost-submenu fill. */
     static bool rowIsDeepest(const MenuListComponent& list, int index)
     {
-        if (auto* item = dynamic_cast<MenuItemComponent*>(list.getChildComponent(index)))
+        if (auto* item = dynamic_cast<MenuItemComponent*>(list.rowAt(index)))
             return item->isDeepest();
-        if (auto* folder = dynamic_cast<MenuFolderComponent*>(list.getChildComponent(index)))
+        if (auto* folder = dynamic_cast<MenuFolderComponent*>(list.rowAt(index)))
             return folder->isDeepest();
         return false;
     }
@@ -301,7 +301,7 @@ private:
         /** Clicks row `index` through its public onClick, then reports the resulting submenu. */
         MenuListComponent* clickRowAndFindSubmenu(int index)
         {
-            if (auto* row = dynamic_cast<MenuFolderComponent*>(list.getChildComponent(index)))
+            if (auto* row = dynamic_cast<MenuFolderComponent*>(list.rowAt(index)))
                 if (row->onClick)
                     row->onClick();
 

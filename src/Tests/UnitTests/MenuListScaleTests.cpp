@@ -62,14 +62,16 @@ public:
             const auto paintMs = juce::Time::getMillisecondCounterHiRes() - paintStart;
 
             // One live component per row, which is the thing virtualization would remove.
-            expectEquals(list.getNumChildComponents(), rowCount);
+            // Rows are children of the viewport-held holder now, so they are counted through rowAt().
+            expect(list.rowAt(rowCount - 1) != nullptr);
+            expect(list.rowAt(rowCount) == nullptr);
             // Plus the outline the list reserves on its top and bottom edges.
             const int inset = (int) dropdownConfig.getOutlineWidth();
             expectEquals(list.getPreferredHeight(), rowHeight * rowCount + inset * 2);
             expect(snapshot.isValid());
 
             logMessage("  rows                 : " + juce::String(rowCount));
-            logMessage("  child components     : " + juce::String(list.getNumChildComponents()));
+            logMessage("  live row components  : " + juce::String(rowCount));
             logMessage("  setNodes()           : " + juce::String(buildMs, 2) + " ms");
             logMessage("  full off-screen paint: " + juce::String(paintMs, 2) + " ms (upper bound; a window clips)");
             logMessage("  list height          : " + juce::String(list.getPreferredHeight()) + " px");
@@ -78,19 +80,37 @@ public:
                        + juce::String((double) list.getPreferredHeight() / (double) Constants::height, 1));
         }
 
-        beginTest("the list has no scrolling, so height is the binding constraint");
+        beginTest("a floating list caps itself to the window instead of running off it");
         {
-            // The finding this whole measurement produced: long before row count becomes a paint
-            // cost, the list grows past the window and has no way to scroll. Nothing here can fail
-            // -- it records the absence of a mechanism, so it reads as deliberate rather than as an
-            // oversight nobody noticed.
+            // Replaces an earlier case asserting the opposite. Until 2026-08-08 the list took its
+            // full preferred height, so a folder of 100 presets simply extended past the window and
+            // every row below the edge was unreachable.
+            juce::Component top;
+            top.setSize(400, 300);
+
+            juce::Component anchor;
+            top.addAndMakeVisible(anchor);
+            anchor.setBounds(0, 0, 180, 28);
+
+            std::vector<MenuNode> many;
+            for (int i = 0; i < 100; ++i)
+                many.push_back({ "Preset " + juce::String(i), "p/" + juce::String(i), {} });
+
             MenuListComponent list(dropdownConfig);
-            list.setNodes(makeFlatMenu({ "A", "B", "C" }), [](const juce::String&, bool) {});
+            list.setNodes(many, [](const juce::String&, bool) {});
+            expect(list.showFor(anchor, { 0, 28, 180, list.getPreferredHeight() }));
 
-            const int rowsThatFitInTheEditor = Constants::height / rowHeight;
-            logMessage("  rows that fit in a full-height editor : " + juce::String(rowsThatFitInTheEditor));
+            // The ideal is far taller than the window; what renders is not.
+            expect(list.getPreferredHeight() > top.getHeight());
+            expect(list.getBottom() <= top.getHeight());
+            expect(list.getY() >= 0);
 
-            expect(rowsThatFitInTheEditor > 0);
+            logMessage("  ideal height  : " + juce::String(list.getPreferredHeight()) + " px");
+            logMessage("  actual height : " + juce::String(list.getHeight()) + " px");
+            logMessage("  window height : " + juce::String(top.getHeight()) + " px");
+
+            // Every row still exists and is reachable -- through the scroll, not on screen at once.
+            expect(list.rowAt(99) != nullptr);
         }
     }
 };

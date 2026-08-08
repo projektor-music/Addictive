@@ -6460,8 +6460,24 @@ Sized so each checkbox is one commit.
   - Deliberately not fixed in 6.6's commit — that section's checkbox asked only that the risk be
     *checked*, and fixing a second component would have widened a scoped step.
 
-- **⚠ `MenuListComponent` has no maximum height and no scrolling, so a menu becomes unusable at about 31
-  rows** (measured 2026-08-08, `MenuListScaleTests`). The list's height is `rowHeight × rowCount` with no
+- ~~**⚠ `MenuListComponent` has no maximum height and no scrolling.**~~ **✅ FIXED 2026-08-08**, the same
+  day it was filed — the developer put 100- and 200-preset folders into the menu and the failure was
+  immediate and visual: the submenu clamped to the top of the window, lost its alignment to its own
+  folder row, ran off the bottom, and presets 15-100 were unreachable. Rows now live in a
+  `juce::Viewport` and a floating list caps itself to the window (`fitInside()`), which **moves before it
+  shrinks** — a slid menu is whole, a shrunk one has lost rows behind a scrollbar. Ideal 2204px, actual
+  300px in a 300px window, all 100 rows reachable.
+  - **One real bug surfaced during the fix**, caught by a geometry test rather than by eye: a submenu
+    aligned itself using `getLocalPoint(this, row.getBounds())`, but a row's bounds became relative to
+    the holder *inside* the viewport — so the conversion dropped the outline inset and, worse, ignored
+    the scroll offset, aiming a submenu at where its row would be if the list had never been scrolled.
+    Now converted from the row's own space.
+  - **Virtualization is still not built and still is not the answer** — building 500 rows takes ~2 ms.
+  - Left open: **no scroll-position memory** (a reopened menu starts at the top, with no "scroll to the
+    selected row"), which a folder of hundreds makes noticeable.
+
+- **⚠ The original entry, kept for the reasoning:** `MenuListComponent` had no maximum height and no
+  scrolling, so a menu became unusable at about 31 rows (measured 2026-08-08, `MenuListScaleTests`). The list's height is `rowHeight × rowCount` with no
   cap, so a 500-row menu is 11 000 px tall against a 700 px editor — 15.7× — and every row past the
   window edge is unreachable. **31 rows is where it starts**, which a real preset folder reaches easily.
   - **This is not a performance problem and virtualization does not fix it.** Building 500 rows takes

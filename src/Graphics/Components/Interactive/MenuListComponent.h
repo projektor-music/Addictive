@@ -62,12 +62,22 @@ public:
     void setNodes(const std::vector<MenuNode>& nodes, std::function<void(const juce::String&, bool)> onLeafChosen);
 
     /**
-        The height needed to show every row at its configured height.
+        The height every row would need if nothing constrained it.
 
-        Reflects the rows built by the last rebuildRows() call rather than the current bounds --
-        a caller uses it to decide what bounds to ask for.
+        An *ideal*, not a promise: a floating list caps itself to the window, so a menu with more
+        rows than fit renders shorter than this and scrolls. Reflects the last setNodes() call
+        rather than the current bounds.
     */
     [[nodiscard]] int getPreferredHeight() const;
+
+    /**
+        The row component at `index`, or nullptr when out of range.
+
+        Rows live inside a scrolling viewport rather than directly under this component, so they
+        cannot be reached with getChildComponent(). Exists for callers that must address a row --
+        tests today, keyboard navigation when it arrives.
+    */
+    [[nodiscard]] juce::Component* rowAt(int index) const;
 
     /**
         Floats this list over `anchor`'s top-level component, covering `anchorLocalArea`.
@@ -175,8 +185,22 @@ private:
     */
     [[nodiscard]] bool chainContains(juce::Point<int> screenPos) const;
 
+    /**
+        Shrinks and shifts `area` so it fits inside `top`, preferring to move rather than to shrink.
+
+        A menu that has been moved is still whole; one that has been shrunk has lost rows to a
+        scrollbar. So this slides the rectangle up first and only trims what still overflows.
+    */
+    static void fitInside(juce::Rectangle<int>& area, const juce::Component& top);
+
     const MenuDropdownConfig& dropdownConfig;
     const MenuItemConfig& itemConfig;
+
+    // Rows live in a holder inside a viewport, not directly under this component: a folder can hold
+    // more presets than any window can show, and without a scroll the overflow is simply
+    // unreachable. The viewport is what caps the damage; fitInside() is what caps the height.
+    juce::Viewport viewport;
+    juce::Component rowHolder;
 
     // Rows are held as plain Components because a list mixes two row types. Their node roles are
     // recovered from `nodes` by index rather than by asking the component what it is.

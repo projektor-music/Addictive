@@ -68,6 +68,27 @@ every menu that opens — a plain unnested list stays normal. The tint is a **de
 take it from their list rather than from any interaction, and hover/press resolve on top of it unchanged,
 so the depth colour never competes with the pointer colour.
 
+**A floating list caps itself to the window and scrolls (2026-08-08).** Rows live in a
+`juce::Viewport` rather than directly under the list, and `fitInside()` trims a rectangle that would
+leave the top-level. **`getPreferredHeight()` is therefore an ideal, not a promise** — a 100-preset folder
+asks for 2204px, gets 300 in a 300px window, and scrolls the rest.
+
+**It moves before it shrinks.** `fitInside()` slides the rectangle up first and only trims what still
+overflows, because a menu that has been *moved* is still whole while one that has been *shrunk* has lost
+rows behind a scrollbar. Shrinking is the fallback, not the first answer.
+
+**Scrolling is vertical only** — a menu that scrolled sideways would hide the very labels it exists to
+show. The row holder takes its width from the viewport's visible area, so rows narrow when a scrollbar
+appears rather than sliding underneath it.
+
+**A submenu aligns using its folder row's own coordinate space, not the list's.** This is subtle and was
+briefly wrong: a row's bounds are relative to the holder inside the viewport, so converting through the
+list drops the outline inset — and, worse, ignores the scroll offset, aiming the submenu at where the row
+*would* be if the list had never been scrolled. Converting from the row itself handles both.
+
+**Rows are reached through `rowAt()`, not `getChildComponent()`.** They are grandchildren now. The
+accessor exists because tests and, later, keyboard navigation must address a row directly.
+
 ## History & evolution
 
 **Extracted 2026-08-08 from `MenuDropdownComponent`, as step 2 of the shared menu-system wave (Chapter 7).** A pure refactor with a hard success criterion: the screenshot baselines had to be bit-identical afterwards, and were.
@@ -79,11 +100,12 @@ so the depth colour never competes with the pointer colour.
 ## Open questions / friction with Plugin-vision
 
 - ~~**Nesting is not built yet.**~~ **Built 2026-08-08** — folder rows, flyout submenus, the close cascade and the edge-flip rule. Covered by `MenuListNestingTests`, which asserts bounds directly because no screenshot can reach an open submenu.
-- **⚠ No maximum height and no scrolling — a menu becomes unusable at about 31 rows.** Measured
-  2026-08-08: height is `rowHeight × rowCount` with no cap, so 500 rows is 11 000 px against a 700 px
-  editor, and every row past the window edge is unreachable. **This is not a performance problem** —
-  building 500 rows takes 1.62 ms and painting is clipped by the window — so virtualization would not
-  help. What is missing is a height cap plus a scroll.
+- ~~**No maximum height and no scrolling.**~~ **Fixed 2026-08-08** — the list caps itself to the window
+  and scrolls. Still not a performance problem: building 500 rows takes ~2 ms, and virtualization remains
+  unbuilt because live-component count was never the binding constraint.
+- **Scrolling has no keyboard or wheel-position memory.** A reopened menu starts at the top, and there is
+  no "scroll to the selected row" behaviour — noticeable once a folder holds hundreds of presets and the
+  current one is far down.
 - **Nothing opens it from a button or a right-click point yet.** Clients 2 and 3 stay hypothetical until Randomization or the effects menu lands, so the separation is designed against one real consumer and two documented ones. Same risk the vision names for deferring the `Section` interface until a second section exists.
 - **It still takes `MenuDropdownConfig`**, which is the config of its *first client* rather than of itself. Harmless while the dropdown is the only opener, but a menu button opening one would be passing a dropdown's config to style a list it does not own. Likely wants its own config, or a shared list-style key, when client 2 arrives.
 

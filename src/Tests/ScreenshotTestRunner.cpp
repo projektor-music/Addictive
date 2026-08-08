@@ -84,6 +84,19 @@ namespace
                  { "Init", "init", {} } };
     }
 
+    /** Menu content whose folder holds far more rows than any window can show. */
+    std::vector<MenuNode> hugeFolderMenu()
+    {
+        std::vector<MenuNode> many;
+        many.reserve(100);
+        for (int i = 1; i <= 100; ++i)
+            many.push_back({ "Preset " + juce::String(i), "many/" + juce::String(i), {} });
+
+        return { { "Default", "default", {} },
+                 { "Many", {}, std::move(many) },
+                 { "Init", "init", {} } };
+    }
+
     /**
         Hosts a dropdown so its list has somewhere to open into.
 
@@ -119,10 +132,16 @@ namespace
         {
             openMenu();
 
+            // Rows live inside the list's scrolling viewport rather than directly under it, so they
+            // are reached through rowAt() rather than by walking children.
             if (auto* list = findChildOfType<MenuListComponent>(*this))
-                if (auto* folder = findChildOfType<MenuFolderComponent>(*list))
-                    if (folder->onClick)
-                        folder->onClick();
+                for (int i = 0; auto* row = list->rowAt(i); ++i)
+                    if (auto* folder = dynamic_cast<MenuFolderComponent*>(row))
+                    {
+                        if (folder->onClick)
+                            folder->onClick();
+                        break;
+                    }
         }
 
     private:
@@ -258,6 +277,14 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "MenuDropdownComponent", "PresetBrowserMenuDropdown_OpenFlyout", 380, 140,
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<OpenMenuHarness>(ConfigKeys::PresetBrowserMenuDropdown, folderMenu()); },
+        [](juce::Component& root)
+        { if (auto* h = dynamic_cast<OpenMenuHarness*>(&root)) h->openFirstFolder(); } });
+
+    // A folder with more rows than fit anywhere. Its height is capped to the window and the rows
+    // scroll, which is the only reason the entries below it stay reachable at all.
+    entries.push_back({ "MenuDropdownComponent", "PresetBrowserMenuDropdown_HugeFolder", 380, 300,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<OpenMenuHarness>(ConfigKeys::PresetBrowserMenuDropdown, hugeFolderMenu()); },
         [](juce::Component& root)
         { if (auto* h = dynamic_cast<OpenMenuHarness*>(&root)) h->openFirstFolder(); } });
 
