@@ -130,6 +130,12 @@ accessor exists because tests and, later, keyboard navigation must address a row
 - ~~**No maximum height and no scrolling.**~~ **Fixed 2026-08-08** — the list caps itself to the window
   and scrolls. Still not a performance problem: building 500 rows takes ~2 ms, and virtualization remains
   unbuilt because live-component count was never the binding constraint.
+- **⚠ Scrolling a large menu lags.** Reported 2026-08-08 against a 400-preset folder, after the
+  row-major rework fixed the reading order and the sliced bottom row. Not diagnosed. **The earlier
+  "virtualization is not the fix" conclusion does not cover this**: it measured the cost of *opening* a
+  menu, where a clipped paint is paid once, not of *scrolling* one, where it is paid every frame with 400
+  live row components in the viewport. Virtualization is plausible again; cheaper suspects are buffering,
+  opacity, and whether the whole holder repaints per scroll step rather than the newly exposed band.
 - **Scrolling has no keyboard or wheel-position memory.** A reopened menu starts at the top, and there is
   no "scroll to the selected row" behaviour — noticeable once a folder holds hundreds of presets and the
   current one is far down.

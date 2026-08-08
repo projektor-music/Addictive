@@ -6460,6 +6460,26 @@ Sized so each checkbox is one commit.
   - Deliberately not fixed in 6.6's commit — that section's checkbox asked only that the risk be
     *checked*, and fixing a second component would have widened a scoped step.
 
+- **⚠ Scrolling a large menu lags, reported by the developer 2026-08-08 and NOT fixed.** A 400-preset
+  folder scrolls visibly poorly even after the row-major/vertical-scroll rework, which fixed the *reading
+  order* and the sliced bottom row but not the smoothness.
+  - **This corrects an earlier conclusion in this plan, and the correction matters.** The measurement step
+    concluded "virtualization is the wrong fix" because building 500 rows costs ~2 ms and painting is
+    clipped by the window. **That reasoning was about opening a menu, not scrolling one.** A snapshot pays
+    the clipped paint once; scrolling pays it every frame, with 400 live `MenuItemComponent` children
+    inside the viewport. So the earlier finding stands for *open* cost and does not cover *scroll* cost —
+    the two were conflated.
+  - **Virtualization is therefore back on the table as the likely remedy**, having been ruled out on
+    evidence that turned out not to address this case. Recycling a screenful of rows would cut the live
+    component count from 400 to roughly the visible dozen.
+  - **Measure before building it**, same as last time — and measure the *scroll* path specifically, not
+    another one-shot paint. The existing `MenuListScaleTests` is the place: it already logs a full paint,
+    and wants a repeated-repaint-while-scrolled case beside it.
+  - Cheaper things worth ruling out first, since they may be the whole problem: `setBufferedToImage` on
+    rows or on the holder, `setOpaque(true)` where the fill is genuinely opaque (JUCE repaints beneath
+    non-opaque children), and whether every row is being repainted per scroll step rather than only the
+    newly exposed band.
+
 - ~~**⚠ `MenuListComponent` has no maximum height and no scrolling.**~~ **✅ FIXED 2026-08-08**, the same
   day it was filed — the developer put 100- and 200-preset folders into the menu and the failure was
   immediate and visual: the submenu clamped to the top of the window, lost its alignment to its own
