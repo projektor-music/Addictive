@@ -129,6 +129,14 @@ private:
     */
     void selectItem(int index);
 
+    /**
+        Maps a leaf id back to an item index, then selects it.
+
+        Bridges the list's id-based reporting to this class's still-index-based onSelect.
+        Silently does nothing if no item matches, which is what a duplicate-label menu would hit.
+    */
+    void selectById(const juce::String& id);
+
     /** The list's rectangle in this trigger's own coordinates, hung off the border box. */
     [[nodiscard]] juce::Rectangle<int> listAreaInLocalSpace() const;
 

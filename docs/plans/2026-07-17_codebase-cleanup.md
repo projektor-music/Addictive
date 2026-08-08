@@ -6304,8 +6304,30 @@ Sized so each checkbox is one commit.
     entry, silently, and the new baseline stayed NEW. Renamed to `PresetBrowserMenuFolder`.
     **The baseline files never collided** (they are stored per component type), so only approval was
     ambiguous — which is the dangerous half, since it fails quietly. Filed in Known issues.
-- [ ] **Teach `MenuListComponent` to nest**: a folder row opens a child list beside itself, positioned to
+- [x] **Teach `MenuListComponent` to nest**: a folder row opens a child list beside itself, positioned to
   flip at the window edge. `close()` becomes a cascade over the open chain.
+  **✅ Done 2026-08-08.** 28/28 screenshots unchanged, unit suite green with 7 new geometry cases,
+  `check_comments.py` 0/105.
+  - **Nesting is recursive by construction** — a submenu is just another `MenuListComponent`, so there is
+    no submenu type and no depth limit. A folder row toggles.
+  - **✅ THE EDGE-FLIP UNKNOWN IS SETTLED** (it was filed under "Known unknowns" when this chapter was
+    scoped): prefer the right, flip left when the right edge would leave the top-level, then **clamp
+    inside the window regardless**. When neither side fits, the clamp is what applies and the submenu
+    **overlaps its parent**. The ranking chosen: overlapping is worse than not overlapping, and both are
+    far better than invisible. A test pins each of the three cases.
+  - **Only the root list watches for outside clicks.** A submenu that also watched would fire on every
+    click inside its own parent, so the root's watcher asks `chainContains()`, which walks the open chain
+    — a click on a submenu is outside the root's bounds but inside the menu.
+  - **`resized()` closes any open submenu**, because a submenu is positioned against a row and
+    re-laying-out invalidates that. Silently re-deriving the position would move a menu out from under
+    the cursor.
+  - **The dropdown gained a temporary `selectById()` adapter.** The list now reports a leaf id, while
+    this class's public `onSelect` is still index-based until the next step — so the id is mapped back to
+    an index. **That adapter exists to be deleted**; the next step removes it.
+  - **⚠ The geometry tests reach rows via `getChildComponent()` and fire their public `onClick`.** That is
+    the same surface a real click goes through and touches no private state — but it is worth knowing
+    that this is the *only* way the nesting can be exercised at all: an open submenu needs a real
+    component hierarchy, which no screenshot baseline has.
 - [ ] **Move `onSelect` to the id contract**, updating the one assignment site and both construction sites.
   Keep the flat overload.
 - [ ] **Add opt-in "don't close on select"** to `MenuItemComponent`, exercised by a unit test since no
@@ -6344,9 +6366,9 @@ Sized so each checkbox is one commit.
 
 ### Known unknowns
 
-- **The flyout's edge-flip rule is unspecified.** Flipping to the left when there is no room on the right
-  is the obvious behaviour, but what happens when there is room on neither side is undecided. Settle it
-  while implementing and record which way it went.
+- ~~**The flyout's edge-flip rule is unspecified.**~~ **✅ Settled 2026-08-08 while implementing** — prefer
+  right, flip left, then clamp inside the window regardless, accepting an overlap when neither side fits.
+  Recorded on the step above, in `MenuListComponent.md`, and pinned by three tests.
 - **Nothing exercises `MenuListComponent` from a button or a right-click in this chapter.** Clients 2 and 3
   stay hypothetical until Randomization or the effects menu lands, so the extraction is designed against
   one real consumer and two documented ones. **This is the same risk SEP7 names for the `Section`

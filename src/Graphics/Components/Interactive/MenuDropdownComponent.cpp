@@ -28,7 +28,7 @@ MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, s
     onClick = [this] { toggle(); };
 
     list = std::make_unique<MenuListComponent>(config);
-    list->rebuildRows(this->items, [this](int index) { selectItem(index); });
+    list->setNodes(makeFlatMenu(this->items), [this](const juce::String& id) { selectById(id); });
 
     // The list reports an outside click rather than closing itself, because closing is only half of
     // what has to happen here -- the trigger repaints too.
@@ -48,7 +48,7 @@ void MenuDropdownComponent::setItems(std::vector<juce::String> newItems)
     items = std::move(newItems);
     if (selectedIndex >= (int) items.size())
         selectedIndex = items.empty() ? -1 : 0;
-    list->rebuildRows(items, [this](int index) { selectItem(index); });
+    list->setNodes(makeFlatMenu(items), [this](const juce::String& id) { selectById(id); });
     if (isOpened())
         updateListBounds();
     repaint();
@@ -86,6 +86,21 @@ void MenuDropdownComponent::close()
 void MenuDropdownComponent::toggle()
 {
     if (isOpened()) close(); else open();
+}
+
+void MenuDropdownComponent::selectById(const juce::String& id)
+{
+    // The list reports the id it was given, and makeFlatMenu() uses each label as its own id -- so
+    // for this flat menu the id is the label, and the index is where that label sits. Temporary:
+    // once this class's own onSelect carries an id, there is nothing left to map.
+    for (int i = 0; i < (int) items.size(); ++i)
+    {
+        if (items[(size_t) i] == id)
+        {
+            selectItem(i);
+            return;
+        }
+    }
 }
 
 void MenuDropdownComponent::selectItem(int index)

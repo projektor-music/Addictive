@@ -14,6 +14,8 @@
 
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
+#include "Graphics/Components/Interactive/MenuFolderComponent.h"
+#include "Graphics/Components/Interactive/MenuNode.h"
 
 class MenuDropdownConfig;
 class MenuItemConfig;
@@ -48,13 +50,16 @@ public:
     ~MenuListComponent() override;
 
     /**
-        Destroys every existing row, builds one per entry of `items`, then lays them out.
+        Destroys every existing row, builds one per node, then lays them out.
 
-        `rowClicked` is invoked with a row's index when that row is clicked. It is copied into each
-        row's own callback, so it must stay valid for as long as the rows do. Calling this
-        invalidates any pointer to a previous row.
+        A leaf becomes a `MenuItemComponent`, a folder a `MenuFolderComponent` that opens a child
+        list. `onLeafChosen` is invoked with a leaf's id -- **only ever a leaf's**, since folders
+        navigate rather than select. It is copied into each row's own callback and into every child
+        list, so it must stay valid for as long as the rows do.
+
+        Calling this invalidates any pointer to a previous row, and closes any open submenu.
     */
-    void rebuildRows(const std::vector<juce::String>& items, const std::function<void(int)>& rowClicked);
+    void setNodes(const std::vector<MenuNode>& nodes, std::function<void(const juce::String&)> onLeafChosen);
 
     /**
         The height needed to show every row at its configured height.
@@ -78,7 +83,11 @@ public:
     */
     bool showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea);
 
-    /** Detaches from its parent and stops listening. Idempotent. */
+    /**
+        Detaches from its parent and stops listening, closing any open submenu first.
+
+        Idempotent, and cascades: hiding a list hides the whole chain below it.
+    */
     void hide();
 
     /** Whether the list is currently floating. */
@@ -134,9 +143,43 @@ private:
         JUCE_DECLARE_NON_COPYABLE (OutsideClickWatcher)
     };
 
+    /**
+        Opens `node`'s children in a child list beside `folderRow`, replacing any submenu already open.
+
+        Clicking the folder that is already open closes it instead, so a folder row toggles.
+    */
+    void openSubmenu(const MenuNode& node, const MenuFolderComponent& folderRow);
+
+    /** Closes the open submenu and everything below it. No-op when none is open. */
+    void closeSubmenu();
+
+    /**
+        Whether `screenPos` falls inside this list or any submenu open below it.
+
+        Walks the chain, because an outside-click watcher only runs on the root: a click on a child
+        list is outside the root's own bounds but must not dismiss the menu.
+    */
+    [[nodiscard]] bool chainContains(juce::Point<int> screenPos) const;
+
     const MenuDropdownConfig& dropdownConfig;
     const MenuItemConfig& itemConfig;
-    std::vector<std::unique_ptr<MenuItemComponent>> rows;
+
+    // Rows are held as plain Components because a list mixes two row types. Their node roles are
+    // recovered from `nodes` by index rather than by asking the component what it is.
+    std::vector<std::unique_ptr<juce::Component>> rows;
+    std::vector<MenuNode> nodes;
+    std::function<void(const juce::String&)> onLeafChosen;
+
+    // The submenu currently open below this list, if any. Recursive by construction: a submenu is
+    // just another list, so depth is unbounded without any special case for it.
+    std::unique_ptr<MenuListComponent> submenu;
+
+    // Which row owns the open submenu, so clicking that row again can toggle it shut.
+    int openFolderRow = -1;
+
+    // Set on a submenu, null on a root list. Only a root watches for outside clicks -- a submenu
+    // would otherwise dismiss the menu the moment the user moved onto its parent.
+    MenuListComponent* parentList = nullptr;
 
     // The component that opened this list, kept only so an outside click can exclude it. Cleared on
     // hide() so a stale pointer can never be dereferenced while the list is closed.

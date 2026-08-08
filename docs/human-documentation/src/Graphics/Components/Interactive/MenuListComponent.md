@@ -3,7 +3,8 @@
 ## Related docs
 - [`docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md) — its first client, and the class it was extracted out of.
 - [`docs/human-documentation/src/Graphics/Components/Interactive/MenuItemComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuItemComponent.md) — the rows it owns.
-- [`docs/human-documentation/src/Graphics/Components/Interactive/MenuNode.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuNode.md) — the content contract it will consume once the id contract lands.
+- [`docs/human-documentation/src/Graphics/Components/Interactive/MenuNode.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuNode.md) — the content contract it consumes.
+- [`docs/human-documentation/src/Graphics/Components/Interactive/MenuFolderComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuFolderComponent.md) — the row a folder node becomes.
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §4.3, §11 R2, §8 S2 — the three consumers that cannot use a dropdown trigger, and are the reason this class exists separately.
 
 ## Role
@@ -25,6 +26,28 @@ The floating row list a menu opens: owns the rows, floats clear of clipping over
 
 **Positioning is split between the two classes deliberately.** The owner computes *where the list should go* in its own coordinates, because only it knows what it wants to hang the list off; the list converts into top-level coordinates, because only it knows what it is floating over. Neither has to understand the other's space.
 
+**Nesting is recursive by construction: a submenu is just another `MenuListComponent`.** There is no
+separate submenu type and no depth limit, because the thing a folder opens is the same thing the trigger
+opened. A folder row toggles — clicking the one already open closes it rather than rebuilding it.
+
+**A submenu opens *beside* its folder row, top-aligned with it**, and takes the parent list's width. Both
+choices are about legibility of the chain: alignment makes the parent-child relationship visible, and a
+constant width stops the chain from stepping in and out as labels vary in length.
+
+**The edge-flip rule, settled 2026-08-08 (it was an open question when this was scoped):** prefer the
+right, flip to the left when the submenu's right edge would leave the top-level component, then **clamp
+inside the window regardless**. When *neither* side fits — a window narrower than two lists — the clamp is
+what still applies, so the submenu overlaps its parent rather than hanging off-screen. **The ranking is
+deliberate: overlapping is worse than not overlapping, and both are far better than invisible.**
+
+**Only a root list watches for outside clicks.** A submenu that also watched would fire on every click
+inside its own parent. Instead the root's watcher asks `chainContains()`, which walks the open chain — a
+click on a submenu is outside the root's own bounds but is very much inside the menu.
+
+**`resized()` closes any open submenu.** A submenu is positioned against a row, so re-laying-out the rows
+invalidates where it sits. Closing is the honest response: silently re-deriving the position would move a
+menu out from under the cursor.
+
 ## History & evolution
 
 **Extracted 2026-08-08 from `MenuDropdownComponent`, as step 2 of the shared menu-system wave (Chapter 7).** A pure refactor with a hard success criterion: the screenshot baselines had to be bit-identical afterwards, and were.
@@ -35,7 +58,7 @@ The floating row list a menu opens: owns the rows, floats clear of clipping over
 
 ## Open questions / friction with Plugin-vision
 
-- **Nesting is not built yet.** This class currently renders one flat list; folder rows and flyout submenus are the next step of the chapter. The contract was written to accommodate them, but nothing exercises it.
+- ~~**Nesting is not built yet.**~~ **Built 2026-08-08** — folder rows, flyout submenus, the close cascade and the edge-flip rule. Covered by `MenuListNestingTests`, which asserts bounds directly because no screenshot can reach an open submenu.
 - **Nothing opens it from a button or a right-click point yet.** Clients 2 and 3 stay hypothetical until Randomization or the effects menu lands, so the separation is designed against one real consumer and two documented ones. Same risk the vision names for deferring the `Section` interface until a second section exists.
 - **It still takes `MenuDropdownConfig`**, which is the config of its *first client* rather than of itself. Harmless while the dropdown is the only opener, but a menu button opening one would be passing a dropdown's config to style a list it does not own. Likely wants its own config, or a shared list-style key, when client 2 arrives.
 
@@ -43,8 +66,11 @@ The floating row list a menu opens: owns the rows, floats clear of clipping over
 
 - `explicit MenuListComponent(const MenuDropdownConfig&)` — resolves the row style once. Config held by reference and must outlive this object; throws if the item key was never registered.
 - `~MenuListComponent() override` — hides first, so no global mouse listener and no parent pointer outlives the object.
-- `void rebuildRows(const std::vector<juce::String>&, const std::function<void(int)>&)` — destroys existing rows, builds one per item, lays them out. Invalidates any pointer to a previous row.
-- `int getPreferredHeight() const` — height needed for every row at its configured height; reflects the last `rebuildRows()`, not current bounds.
+- `void setNodes(const std::vector<MenuNode>&, std::function<void(const juce::String&)>)` — destroys existing rows, builds one per node (leaf → `MenuItemComponent`, folder → `MenuFolderComponent`), lays them out, and closes any open submenu. The callback fires with a **leaf's id only** — folders navigate, never select. Invalidates any pointer to a previous row.
+- `void openSubmenu(const MenuNode&, const MenuFolderComponent&)` *(private)* — opens a child list beside the row, replacing any submenu already open; re-clicking the open folder closes it instead.
+- `void closeSubmenu()` *(private)* — closes the open submenu and everything below it.
+- `bool chainContains(juce::Point<int>) const` *(private)* — whether a screen point is inside this list or any submenu below it. Walks the chain, because only the root watches for outside clicks.
+- `int getPreferredHeight() const` — height needed for every row at its configured height; reflects the last `setNodes()`, not current bounds.
 - `bool showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)` — floats over `anchor`'s top-level, covering an area given in `anchor`'s own coordinates. Excludes `anchor` from dismissal. **Returns false and does nothing when `anchor` has no parent.**
 - `void hide()` — detaches and stops listening. Idempotent.
 - `bool isShowing() const` — whether it is currently floating.
