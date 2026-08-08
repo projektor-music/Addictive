@@ -129,6 +129,26 @@ row at high zoom. **The screenshot diff for this commit is almost entirely the c
 The font is now derived from that number, so leaving it as an unnamed literal would have hidden the input
 to a size calculation.
 
+**The control bar was given breathing room on 2026-08-08, at the developer's request.** It had been laid
+out edge to edge: flush against the editor's bottom outline, flush against the left and right, and with
+its four elements (two labels, two sliders) touching each other. `controlBarInset` now holds it clear of
+the border on three sides — the top is already handled by `controlGap` — and `controlElementGap`
+separates the elements from each other by the same amount, so the row is evenly spaced throughout.
+
+**The gap is taken out of the viewport, not out of the widget.** Insetting the bar means
+`repositionViewport()` receives four fewer pixels, which shrinks `heightSlider` and shifts the label
+strip and phase row with it — so a four-pixel change repaints most of the component. That is the correct
+trade: the editor's overall size is its host's decision, so internal spacing has to come from internal
+content.
+
+**Both values live in `Layout`, not in [`HarmonicEditorConfig`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md).**
+That follows the boundary `Layout`'s own comment states: geometry stays here, and only what is worth
+editing live (zoom, slope, snap) goes in the config. Spacing is geometry.
+
+**The two zones are split from the width *minus* one gap, and the slope zone takes the remainder** rather
+than a second `removeFromLeft`. Integer division would otherwise leave a stray column unused at the right
+edge on odd widths, which is the same class of quiet waste the halved-instead-of-quartered bar had.
+
 ## Open questions / friction with Plugin-vision
 
 - **The five remaining `Layout` values have not been ruled on.** `controlBarHeight`, `controlGap`, `contentPadding`, `labelHeight` and `textWidthThreshold` were *proposed* as config material in a 2026-07-17 pass but never actually decided, and they stayed in `Layout` when the interaction values graduated on 2026-07-26. The criterion when they are decided is the same one used for the six that moved: "might stay as hard coded values not to be edited via the live UI editing system later" — config-worthiness is per value, by whether it should be live-editable.
@@ -160,7 +180,7 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 - `void repositionViewport(juce::Rectangle<int>)` — preserves scroll position by centre-fraction across a zoom change, pinning to 0 when anchored left. Guards `jlimit`'s upper bound with `jmax(0, …)`.
 
 **Authored constants** *(private)*
-- `struct Layout` — `controlBarHeight=12`, `controlGap=4`, `contentPadding=2`, `labelHeight=14`, `textWidthThreshold=12`, `harmonicLabelInflation=3`. **Geometry only** since 2026-07-26; the zoom/slope/snap values it used to also hold now live in the config. `harmonicTextScale` was removed 2026-08-08 and replaced by `harmonicLabelInflation`, which had been the bare literals `3`/`6` in `resized()`.
+- `struct Layout` — `controlBarHeight=12`, `controlGap=4`, `contentPadding=2`, `labelHeight=14`, `textWidthThreshold=12`, `controlBarInset=4`, `controlElementGap=4`, `harmonicLabelInflation=3`. **Geometry only** since 2026-07-26; the zoom/slope/snap values it used to also hold now live in the config. `harmonicTextScale` was removed 2026-08-08 and replaced by `harmonicLabelInflation`, which had been the bare literals `3`/`6` in `resized()`; `controlBarInset`/`controlElementGap` were added the same day.
 - `static constexpr Layout layout`.
 
 **Private fields**

@@ -106,6 +106,17 @@ private:
         int textWidthThreshold = 12;
 
         /**
+            Space between the control bar and the editor's left, right and bottom edges.
+
+            Keeps the zoom/slope row off the border panel's outline instead of running into it. The
+            top edge is not this value -- `controlGap` already separates the bar from the viewport.
+        */
+        int controlBarInset = 4;
+
+        /** Horizontal gap between adjacent elements inside the control bar. */
+        int controlElementGap = 4;
+
+        /**
             Padding added on all four sides of a harmonic label's box, beyond its column and strip.
 
             The box is inflated so the number has room to breathe against the sliders above and
@@ -115,7 +126,7 @@ private:
         int harmonicLabelInflation = 3;
     };
 
-    static inline constexpr Layout layout = { 12, 4, 2, 14, 12, 3 };
+    static inline constexpr Layout layout = { 12, 4, 2, 14, 12, 4, 4, 3 };
 
     const HarmonicEditorConfig& config;
     ParameterRegistry& registry;

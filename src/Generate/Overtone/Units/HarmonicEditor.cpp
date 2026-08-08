@@ -90,10 +90,16 @@ void HarmonicEditor::resized()
     //    it in createControls(), so they paint over its background rather than being hidden by it.
     harmonic_border_panel->setBounds(bounds);
 
-    // 2. Slice control bar and gap off the bottom
+    // 2. Slice control bar and gap off the bottom. The inset comes off first so the bar sits clear
+    //    of the border panel's bottom outline rather than running into it; controlGap then keeps it
+    //    clear of the viewport above.
+    bounds.removeFromBottom(layout.controlBarInset);
     // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     auto controlBar = bounds.removeFromBottom(layout.controlBarHeight);
     bounds.removeFromBottom(layout.controlGap);
+
+    // Same inset on the left and right, so the row is framed evenly on three sides.
+    controlBar.reduce(layout.controlBarInset, 0);
 
     // 3. The viewport has to be sized before the sliders are, because its visible height is what
     //    the slider heights below are derived from -- and that height is only correct once its
@@ -127,17 +133,25 @@ void HarmonicEditor::resized()
         harmonic_labels[i]->setFont(juce::Font(juce::FontOptions(harmonicLabelFontHeight(*harmonic_labels[i]))));
     }
 
-    // Half the bar each, because there are exactly two zones. This used to divide by 4 while only
-    // ever slicing two zones off, silently abandoning the right-hand half of the bar.
-    const int controlWidth = controlBar.getWidth() / 2;
+    // Half the bar each, because there are exactly two zones -- less the one gap that separates
+    // them. This used to divide by 4 while only ever slicing two zones off, silently abandoning the
+    // right-hand half of the bar.
+    const int controlWidth = (controlBar.getWidth() - layout.controlElementGap) / 2;
 
+    // Each zone is [label][gap][slider], and a gap sits between the two zones, so all four elements
+    // are separated by the same amount as they are from the bar's own edges.
     // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     auto zoomZone = controlBar.removeFromLeft(controlWidth);
+    controlBar.removeFromLeft(layout.controlElementGap);
     zoomLabel->setBounds(zoomZone.removeFromLeft(controlLabelWidth(*zoomLabel, controlWidth)));
+    zoomZone.removeFromLeft(layout.controlElementGap);
     zoomSlider->setBounds(zoomZone);
-    // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
-    auto slopeZone = controlBar.removeFromLeft(controlWidth);
+
+    // The remainder rather than another removeFromLeft, so integer division above can't leave a
+    // stray column unused at the right edge.
+    auto slopeZone = controlBar;
     slopeLabel->setBounds(slopeZone.removeFromLeft(controlLabelWidth(*slopeLabel, controlWidth)));
+    slopeZone.removeFromLeft(layout.controlElementGap);
     slopeSlider->setBounds(slopeZone);
 }
 

@@ -6040,6 +6040,39 @@ manual drag check. **Worth a manual scroll-drag confirmation.**
 **`HarmonicContentPanel`'s standalone baseline is now a blank image, deliberately.** It asserts "this
 panel draws nothing", which is exactly what regresses if its color keys are ever re-pointed.
 
+### 6.8 — `HarmonicEditor` control bar has no breathing room (NEW, 2026-08-08)
+
+Raised directly by the developer after seeing 6.1's render: the control bar was laid out edge to edge —
+flush against the editor's bottom outline, flush against the left and right, and with its four elements
+(two labels, two sliders) touching one another. His request, verbatim in intent: *a gap between the bottom
+of the harmonic editor and the zoom/slope labels & sliders, plus a few pixels horizontally between each
+element and between them and the left/right border.*
+
+- [x] Add `Layout::controlBarInset` (left/right/bottom clearance) and `Layout::controlElementGap`
+  (horizontal spacing between elements), both `4`.
+- [x] Inset the bar before slicing it, and `reduce()` it horizontally; split the two zones from the width
+  **minus one gap**, giving the slope zone the remainder so integer division cannot strand a column at the
+  right edge.
+- [x] **Verify**: `python scripts/run_screenshot_tests.py --details`, re-approving `HarmonicEditor` as a
+  deliberate change.
+
+**✅ Done 2026-08-08, one commit.** 27/27 screenshots, unit suite green, `check_comments.py` 0/98.
+
+**The values live in `Layout`, not `HarmonicEditorConfig`** — following the boundary `Layout`'s own
+comment states: geometry stays in `Layout`, and only what is worth editing live (zoom, slope, snap) goes
+in the config. Spacing is geometry. **Note this is the one component where that boundary is documented and
+deliberate**, so it is not a candidate for the usual "extract it to config" reflex.
+
+**⚠ A 4px change repainted most of the component, and the reason is worth knowing.** The gap is taken out
+of the *viewport*, not out of the widget: insetting the bar hands `repositionViewport()` four fewer
+pixels, which shrinks `heightSlider` and shifts the label strip and phase row with it. The screenshot diff
+is correspondingly large (12.86%) despite the change being four pixels. That is the correct trade — the
+editor's overall size is its host's decision, so internal spacing has to come out of internal content —
+but a reviewer seeing that diff should not go looking for a second change.
+
+**Not covered automatically:** the baseline renders at 400x200 and the default zoom. Whether the spacing
+reads well at the real editor size is a manual look, along with the two checks already owed on this widget.
+
 ### Chapter 6 wrap-up
 
 - [ ] Commit per sub-section (each is independently reviewable and testable).
