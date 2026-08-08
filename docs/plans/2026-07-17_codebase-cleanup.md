@@ -26,37 +26,45 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
-> # ▶▶ START HERE — 2026-08-08.
+> # ▶▶ START HERE — last worked 2026-08-08.
 >
-> # ✅✅ CHAPTERS 4 AND 5 ARE BOTH COMPLETE. Every checkbox in both is ticked.
-> # ✅ CHAPTER 6 IS NOW SCOPED (2026-08-08) — see "Scoping outcome" under §6 for the four rulings.
-> # ▶ YOUR JOB: Chapter 6's live items — **6.1, 6.3, 6.4, 6.6, 6.7** — one checkbox at a time.
-> # ▶ 6.2 is done. 6.5's direction is decided (fork the wrapper) but **its placement is not — ask.**
-> #
-> # ✅✅ CHAPTER 7 IS COMPLETE (2026-08-08) — every step and both verification items are done.
-> # ▶ THE PLAN IS FINISHED apart from **6.5's placement question** (direction chosen: fork the VST3
-> # ▶ wrapper; where that work lives is undecided — ask before starting it) and **five owed manual
-> # ▶ checks**: 6.1 max-zoom, 6.3 palette side-by-side, 6.6 DAW automation, 6.7 scroll-drag, and the
-> # ▶ menu's own scroll lag, which is filed in Known issues rather than fixed.
-> #
-> # (Scoped 2026-08-08 via grilling — and it was **NOT a preset chapter**.
-> # ▶ It is the shared menu-system wave: MenuNode, MenuListComponent (extracted from
-> # ▶ MenuDropdownComponent), MenuFolderComponent, flyout submenus, keep-open. Source is a
-> # ▶ **stub** — no load path, no PresetSerializer change. Work its Steps top to bottom.
-> #
-> # ⚠ Chapter 6 is UI/UX work, so per `CLAUDE.md` capture a fresh screenshot baseline before starting.
-> # The baseline is **current as of 2026-08-08** (26/26 at 0.00%, taken during 5.1's verification).
+> # ✅ ALL SEVEN CHAPTERS ARE IMPLEMENTED. Every checkbox that Claude can tick is ticked.
+> # ▶ NOTHING IS LEFT TO BUILD without a decision from the developer first.
 >
-> # ✅ Everything is GREEN — 26/26 screenshots 0.00%, `check_comments.py` 0/98, and **the unit suite is
-> # fully green at 64/64**: Cordic's deletion took the last red with it. ⚠ A red unit run therefore
-> # means a real regression now — the "14 known Cordic failures" caveat is dead, do not repeat it.
-> # (**The earlier "50/50" here was wrong** — `CordicTests.cpp` held one `beginTest` block, not 14, so the
-> # suite went 65 → 64, never to 50. Corrected 2026-08-08.)
+> ## ▶ Two things remain, and both need him rather than a session picking one:
 >
-> ## ✅ CHAPTER 5 CLOSED 2026-08-08 — every item done, in the planned smallest-first order.
-> ## `src/Generators/OvertoneGenerator/` is now **`src/Generate/Overtone/`** (SEP8 flat per-tab layout).
-> ## `Mix/`, `Effects/` and `Modulation/` do **not** exist yet, by decision — see `conventions.md`
-> ## → "Section folders". `TuningComponent` stayed in `Graphics/` as a reusable widget.
+> **1. §6.5's PLACEMENT — a decision, not work.** The direction is chosen (fork JUCE's VST3 wrapper so
+> `SampleAccurate` is genuinely sample-accurate under host automation). **Where that work lives is
+> undecided** — §6.5's own text says it deserves its own plan rather than a Chapter 6 checkbox, and
+> choosing the expensive option did not change that. **Ask before starting it.** Its cheap empirical
+> confirmation should happen first either way: a fork built on a misdiagnosis is the worst outcome.
+>
+> **2. FIVE MANUAL CHECKS ARE OWED**, none of which any automated suite can perform:
+> - §6.1 — drag zoom to max, confirm harmonic labels no longer bleed into the phase row.
+> - §6.3 — side-by-side the header close/minimize against the preset-browser buttons, **including hover**
+>   (`HeaderButton_Outline`'s hover is deliberately still `Color_1` where the browser uses `Foreground_3`
+>   — the one remaining divergence, and idle renders cannot show it).
+> - §6.6 — automate `coarsePitch` from a host, confirm the tuning field now follows.
+> - §6.7 — scroll-drag the harmonic editor, confirm the border stays continuous.
+> - **The menu scroll lag** (below) — reported, reproducible, filed in Known issues, not fixed.
+>
+> ## ⚠ The most useful thing in Known issues right now
+> **Scrolling a 400-preset menu lags.** It is filed with a correction attached: this plan earlier
+> concluded "virtualization is the wrong fix", but that measured the cost of *opening* a menu, not
+> *scrolling* one. **Virtualization is plausible again.** Measure the scroll path specifically, and rule
+> out buffering/opacity/over-repaint first.
+>
+> ## What the last session built (Chapter 7 — the shared menu-system wave)
+> Filed as "preset folder browsing" and it was not: the source is a **stub**, no preset code was touched,
+> and the deliverable is menu infrastructure four systems are waiting on. `MenuNode` (content, selection
+> by stable id), `MenuListComponent` (extracted out of `MenuDropdownComponent` so a button or right-click
+> can open one too), `MenuFolderComponent`, flyout submenus opening on hover, opt-in keep-open, a
+> row-major grid that wraps into up to six columns before it scrolls, and open-state screenshot capture
+> via an `afterSize` hook. 32 screenshot keys, 88 unit cases.
+>
+> **Do not re-litigate these, they were settled deliberately:** selection is by id and never by index;
+> only a *nested* list gets the depth tint; hover opens but never toggles; a submenu is sized against the
+> room beside its parent, not the window; scrolling is vertical and the visible height snaps to whole rows.
 >
 > The order, smallest-first, with 5.1 deliberately last: ~~dead `OvertoneComponent` listener~~ ✅ → ~~its
 > public `registry`~~ ✅ → ~~orphaned `settingsPanel`~~ ✅ (its deferral is now `plugin-vision.md` §22.9) →
