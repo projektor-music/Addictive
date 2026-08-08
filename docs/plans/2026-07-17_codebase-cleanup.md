@@ -29,8 +29,16 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > # ▶▶ START HERE — 2026-08-08.
 >
 > # ✅✅ CHAPTERS 4 AND 5 ARE BOTH COMPLETE. Every checkbox in both is ticked.
-> # ▶ ONLY CHAPTER 6 REMAINS, and it is a **placeholder the developer must dictate** — 6.1–6.7 exist
-> # ▶ but were never scoped with him. **Do not invent scope for it.** Ask what he wants next.
+> # ✅ CHAPTER 6 IS NOW SCOPED (2026-08-08) — see "Scoping outcome" under §6 for the four rulings.
+> # ▶ YOUR JOB: Chapter 6's live items — **6.1, 6.3, 6.4, 6.6, 6.7** — one checkbox at a time.
+> # ▶ 6.2 is done. 6.5's direction is decided (fork the wrapper) but **its placement is not — ask.**
+> #
+> # ▶ CHAPTER 7 (preset folder browsing) is NEW and **deliberately UNSCOPED** — split out of 6.4
+> # ▶ because it is feature work, not a UI bug. **Do not start it without scoping it with the
+> # ▶ developer**; it has four open forks and is a strong `grilling` candidate.
+> #
+> # ⚠ Chapter 6 is UI/UX work, so per `CLAUDE.md` capture a fresh screenshot baseline before starting.
+> # The baseline is **current as of 2026-08-08** (26/26 at 0.00%, taken during 5.1's verification).
 >
 > # ✅ Everything is GREEN — 26/26 screenshots 0.00%, `check_comments.py` 0/98, and **the unit suite is
 > # fully green at 64/64**: Cordic's deletion took the last red with it. ⚠ A red unit run therefore
@@ -1092,7 +1100,7 @@ concrete targets so far:
   `src/Graphics/Configs/Components/TextLabelDraggableConfig.h`, `.../TextLabelStaticConfig.h`.
   Then `docs/conventions.md`. **Rollout to the remaining components is deliberately not enumerated** —
   it is gated on both proofs passing. `HeaderConfig.h` is explicitly excluded pending the developer.
-- `src/Generators/OvertoneGenerator/Units/HarmonicEditor.h/.cpp` — Chapter 6.1.
+- `src/Generate/Overtone/Units/HarmonicEditor.h/.cpp` — Chapter 6.1 (path updated by 5.1).
 - ~~Chapter 6.2~~ — **folded into Chapter 4.4** (2026-07-26): its `textHeight` fix is superseded by
   `textHeight`-as-a-max derived from the post-inset box, so its files are listed under 4.4's Proof 2
   above rather than separately here.
@@ -1103,6 +1111,11 @@ concrete targets so far:
 - `lib/JUCE/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.cpp` (vendored JUCE — read
   only, not modified unless option (b) is chosen) — Chapter 6.5.
 - `src/Graphics/Components/Interactive/TextLabelDraggableComponent.h/.cpp` — Chapter 6.6.
+- **Chapter 7 (preset folder browsing) — files unknown, deliberately.** The chapter is unscoped; which
+  files it touches is one of the things scoping has to decide (`PresetSerializer` vs. a new preset-library
+  type vs. the browser component). Certain to involve `src/Graphics/Units/PresetBrowserComponent.h/.cpp`
+  and `src/Graphics/Components/Interactive/MenuDropdownComponent.h/.cpp`; likely a new
+  `MenuFolderComponent` pair and `tests/presets/` fixtures.
 - Chapter 5.1 (section-folder convention, SEP8): rename `src/Generators/OvertoneGenerator/` →
   `src/Generate/Overtone/` (+ all files' `#include` paths referencing it); relocate the generator's
   section-specific config(s) out of `src/Graphics/Configs/` into `src/Generate/`; new folders `src/Mix/`,
@@ -5138,7 +5151,7 @@ worth turning into real work).
 
 ---
 
-## Chapter 5 — General codebase cleanup (scope pending)
+## Chapter 5 — General codebase cleanup ✅ COMPLETE
 
 Still an intentionally under-scoped placeholder. Chapters 1–4 above absorbed most of what the developer
 had described so far (documentation currency, code comments, constants/config centralization) — this
@@ -5525,6 +5538,35 @@ expects to find more, so this chapter should stay open to new sub-sections. Per 
 fresh screenshot baseline (`python scripts/run_screenshot_tests.py --details`) before starting any of
 these if one doesn't already look current, since this whole chapter is UI/UX component work.
 
+### Scoping outcome (2026-08-08)
+
+Scoped with the developer once Chapter 5 closed. **Chapter 6 is now bug-fixes-only** — five live items
+(6.1, 6.3, 6.4, 6.6, 6.7), with 6.2 already done and the two items that turned out to be feature work
+moved out. Four rulings:
+
+1. **6.1's text-scaling replacement: reuse `BaseComponent::resolveTextHeight()`.** The direction 6.1
+   listed as "size the label from the box rather than the column" now has a **built mechanism** —
+   Chapter 4.4 added `resolveTextHeight()`, which caps an authored text height against the content box,
+   and it is what made `TuningComponent`'s clipping impossible by construction rather than tuned away.
+   The same defect is at work here, so the same fix applies. **`maxZoom` stays at 40.**
+2. **6.4 splits.** (a) the background fill stays here as a small fix; (b) preset folder browsing becomes
+   **Chapter 7**. The developer offered "6.8 or maybe chapter 7 … if you think this requires its own
+   chapter" and left the judgement to Claude. It gets its own chapter because **this chapter's own frame
+   is "UI bugs found during manual testing, not feature work"** — and (b) is three unbuilt features
+   (directory scanning, a nested-menu UI, list virtualization), larger than the rest of Chapter 6
+   combined. Filing it as 6.8 would contradict the frame and make Chapter 6 uncloseable.
+3. **6.5: fork the wrapper — option (b), the developer's explicit call.** Read
+   `data.inputParameterChanges`' real points and retune within the block rather than accepting JUCE's
+   collapse. He chose this knowing it is the larger path. **⚠ See 6.5 for the placement question this
+   raises** — it is not a Chapter 6-sized checkbox.
+4. **The chapter stays open** for whatever further testing turns up, per the original preamble —
+   "we might find other things before the chapter is finished."
+
+**Drift found while scoping:** 6.4(a) instructs `g.fillAll(...)`, which Chapter 4.4 **banned** for any
+component carrying a margin — and `PresetBrowserComponent` carries one (`PresetBrowserComponent.h:75`).
+Corrected in place below. Line numbers throughout this chapter predate Chapters 4 and 5; treat them as
+approximate.
+
 ### 6.1 — `HarmonicEditor` zoom/slope control-bar sizing
 
 Two related bugs, both in `src/Generators/OvertoneGenerator/Units/HarmonicEditor.h/.cpp`'s control bar
@@ -5570,13 +5612,25 @@ report.
 > multiple of the column width (`harmonicTextScale * harmonicSliderWidth`) drawn into a fixed-height box
 > (`labelHeight + 6 = 20px`), so the two scale independently and inevitably collide at the top of the range.
 
-- [ ] **Design a replacement for the linear text-scaling mechanism** (needs a short discussion with the
-  developer before implementing — the *shape* of the fix is the open question, not the arithmetic).
-  Directions worth putting to him, none of which is chosen: size the label from the box rather than the
-  column (so it cannot outgrow its container by construction); let the label box grow with zoom instead of
-  staying at a fixed 20px; clamp the computed font to what the box can hold; or drop numeric labels above a
-  size threshold the way they are already hidden *below* `textWidthThreshold`. Whatever is chosen should
-  **keep `maxZoom` at 40** unless there is a reason to narrow it that is independent of text fit.
+- [x] **Design a replacement for the linear text-scaling mechanism.** ✅ **SETTLED 2026-08-08 — use
+  `BaseComponent::resolveTextHeight()`, i.e. size the label from its box rather than from the column.**
+  Of the four directions originally listed, this one stopped being hypothetical: Chapter 4.4 **built** the
+  mechanism, and `TuningComponent` is the worked precedent — the identical defect (a font derived from an
+  authored constant with no relation to the box it lands in) was fixed there by capping the height against
+  the content box, which removed the clipping *by construction* rather than by tuning a number.
+  **`maxZoom` stays at 40** — the whole point is that text fit stops constraining the zoom range.
+  - The rejected alternatives, for the record: **let the label box grow with zoom** (preserves the
+    "labels grow as you zoom" feel most directly, but keeps two independently-scaling quantities that must
+    be kept in agreement — the exact shape of the current bug); **clamp the computed font** (a cap bolted
+    onto the linear mechanism rather than a replacement for it, so `harmonicTextScale` survives); and
+    **drop labels above a size threshold** (mirrors the existing `textWidthThreshold` hiding, but answers
+    "the text is too big" with "show no text", losing information at exactly the zoom level where the
+    user is looking most closely).
+  - **⚠ Check the analogy holds before implementing.** `resolveTextHeight()` caps against the *content
+    box*, and the harmonic label's box is `labelHeight + 6 = 20px` — a constant, not a config-derived
+    content box. Confirm the harmonic label actually goes through `BaseComponent`'s box model (it is
+    drawn inside `HarmonicEditor`, which does derive `BaseComponent`) rather than assuming it; if the
+    label's 20px box is not a real content box, the fix is to make it one, not to bypass the helper.
 - [ ] Once the mechanism is settled, **remove `harmonicTextScale` from `Layout`** rather than moving it into
   the new `HarmonicEditorConfig` (see 4.3, which explicitly excludes it from extraction).
 - [ ] **Verify**: confirm with the developer that "zoom" here does mean this control (not
@@ -5657,7 +5711,7 @@ leans on the `Text_header`/`Color_1` accent-blue scheme, preset browser uses the
 - [ ] **Verify**: `python scripts/run_screenshot_tests.py --details` — this is a deliberate visual change,
   so re-approve the affected baselines rather than treating a diff as a regression.
 
-### 6.4 — Preset browser: background fill + folder/subfolder support
+### 6.4 — Preset browser: background fill  *(folder/subfolder support split out to Chapter 7)*
 
 Two related findings, but of very different sizes — flagged separately so the second doesn't get
 underestimated.
@@ -5670,39 +5724,20 @@ its own bounds independently; `resized()` (`PresetBrowserComponent.cpp:57-72`) d
 dropdown's rect out of the middle, excluding button widths + gaps on each side, so the dropdown's own fill
 only ever spans that middle strip, not the browser's full width.
 
-- [ ] Add a `g.fillAll(...)` in `PresetBrowserComponent::paint()` over `getLocalBounds()` for a unified
-  full-width background behind the buttons + dropdown (needs its own config field/key, following the same
-  pattern as 6.2(b) above — check whether `PresetBrowserConfig` already has anything suitable before
-  adding a new one).
+- [ ] Add a background fill in `PresetBrowserComponent::paint()` for a unified full-width background
+  behind the buttons + dropdown (needs its own config field/key, following the same pattern as 6.2(b)
+  above — check whether `PresetBrowserConfig` already has anything suitable before adding a new one).
+  **⚠ NOT `g.fillAll()` over `getLocalBounds()`, as this checkbox originally said** — Chapter 4.4 made
+  `fillAll()` the one call that silently defeats the box model, and `PresetBrowserComponent` carries a
+  margin (`PresetBrowserComponent.h:75` forwards `config.getMarginKey()`), so `fillAll()` would flood the
+  margin band. Use `g.fillRect(getBorderBounds())`, matching what `TextLabelDraggableComponent::paint()`
+  and the other converted components already do.
 - [ ] **Verify**: `python scripts/run_screenshot_tests.py --details`.
 
-**(b) Folder/subfolder test data — this is bigger than "author some test presets."** Confirmed while
-investigating: **no preset folder/subfolder browsing exists anywhere in the codebase yet.**
-`presetDropdown`'s contents are a hardcoded 3-item list (`PresetBrowserComponent.cpp:41-42`,
-`{"Default", "Preset 1", "Preset 2"}`) — there is no directory-scanning code, no hierarchy concept in
-`PresetSerializer` (a pure APVTS↔XML/binary serializer, no folder awareness), and no nested-menu UI
-(`MenuFolderComponent`, needed for a folder row that opens a submenu, is listed in
-`docs/overviews/2026-07-04_future-architecture-snapshot.md` §1.2 as **not yet built**). Separately,
-`MenuDropdownComponent::ListHolder::rebuildRows` (`MenuDropdownComponent.cpp:30-42`) creates one live
-`MenuItemComponent` child per item eagerly, with no virtualization — hundreds of presets in one folder
-would mean hundreds of real child components and a proportionally huge list height, a genuine
-perf/memory concern the developer's own stress-test scenario would immediately expose, not just a visual
-one.
-
-- [ ] **Flag to the developer before proceeding**: this item as described needs (1) folder/subfolder
-  scanning code, (2) a nested/folder-aware menu UI (`MenuFolderComponent` or equivalent), and (3) likely
-  virtualized/lazy row rendering in the dropdown list before "hundreds of presets in one folder" is safe
-  to test at all — three real pieces of unbuilt functionality, not a data-authoring task. Confirm whether
-  this belongs in *this* cleanup plan at all, or should be split into its own plan given its size relative
-  to everything else here.
-- [ ] If it stays here: scope the minimum folder-browsing implementation needed just to unblock the
-  test-data authoring (scanning `tests/presets/<Folder>/<Subfolder>/*.xml`, a bare-minimum nested menu),
-  separately from a proper `MenuFolderComponent` production feature.
-- [ ] Once browsing exists in some form: author the actual test fixtures — a couple of folders with a
-  few subfolders/presets each, plus 1–2 folders with a few hundred flat presets for the stress test.
-- [ ] **Verify**: exercise the dropdown with the large-count folder open and watch for actual UI
-  hitching/frame drops, not just "it doesn't crash" — this is exactly the scenario the missing
-  virtualization would make slow.
+**(b) Folder/subfolder test data — MOVED OUT 2026-08-08.** This half is not a data-authoring task and
+not a UI bug; it is three unbuilt features. **It is now Chapter 7** — see there for the full investigation
+(no directory scanning exists, no nested-menu UI, and `ListHolder` builds one live child per row with no
+virtualization). Nothing about it belongs in this chapter's bug-fix frame.
 
 ### 6.5 — `SampleAccurate` pitch updates are capped at host-block granularity (JUCE constraint, not a local bug)
 
@@ -5741,7 +5776,24 @@ this is not a defect in this plugin's own retuning code.
   somewhere durable if this proves useful beyond one-off diagnosis) to measure the sample-distance
   between detected frequency steps. A tight cluster around the DAW's actual buffer-size setting confirms
   the mechanism from an independent, empirical angle.
-- [ ] **Decide what to do about this** (needs the developer's direction, not a default pick):
+- [x] **Decide what to do about this.** ✅ **DECIDED 2026-08-08 — (b), fork the wrapper.** The developer
+  chose the larger path deliberately, over the cheaper "accept and document" option and over verifying
+  empirically first. So `SampleAccurate` is to actually become sample-accurate under host automation,
+  not merely justified by future internal modulation sources.
+  - **⚠ PLACEMENT IS UNRESOLVED, AND THIS SECTION'S OWN TEXT SAYS SO** (below): (b) means customizing or
+    forking the vendored VST3 wrapper, because JUCE's public `AudioProcessor` API never exposes the
+    discarded intermediate points to plugin code. That is "a substantially bigger undertaking than
+    anything else in this plan, likely deserving its own dedicated plan rather than a Chapter 6
+    checkbox." **That assessment did not change when the option was chosen — it is exactly why the
+    option is the expensive one.** Chapter 6 is scoped as UI bug fixes; this is a DSP/host-integration
+    change touching vendored third-party code. **Ask the developer where it goes before starting it** —
+    its own chapter here (as 6.4(b) got Chapter 7), or its own plan. Do not begin it as a Chapter 6
+    checkbox by default.
+  - **Do the empirical confirmation first regardless** (the checkbox above). It is cheap, it is the only
+    thing that proves the diagnosis rather than inferring it from reading the wrapper, and a fork built
+    on a misdiagnosis is the worst possible outcome here.
+  - The two options as originally written, kept because the rejected one carries the reasoning for why
+    `SampleAccurate` exists at all:
   - **(a) Accept as a documented JUCE/VST3Wrapper limitation.** `SampleAccurate` still has a real reason
     to exist for any *future* per-sample-internal modulation source (an LFO/envelope writing to these
     same parameters directly at audio rate, once `ModulationRouter` exists) — it just can't be exercised
@@ -5849,9 +5901,67 @@ centralize. See Chapter 4.4 below, which is where the actual field design for th
 
 ### Chapter 6 wrap-up
 
-- [ ] Commit per sub-section (6.1–6.7 are each independently reviewable and testable).
-- [ ] The developer expects to find more bugs during further testing — extend this chapter with new
-  sub-sections (6.8, 6.9, ...) as they come in, rather than opening a new chapter for each.
+- [ ] Commit per sub-section (each is independently reviewable and testable).
+- [ ] **The chapter stays open** — the developer confirmed 2026-08-08 he expects further testing to turn
+  up more: *"we might find other things before the chapter is finished."* Extend with new sub-sections
+  (6.8, 6.9, …) as they come in, rather than opening a new chapter for each.
+  - **But apply the frame:** this chapter is **UI bugs found during manual testing**. Something that turns
+    out to be feature work, or to need unbuilt machinery, gets its own chapter — that is exactly why 6.4(b)
+    became Chapter 7, and the open question hanging over 6.5.
+- [ ] **Live items: 6.1, 6.3, 6.4, 6.6, 6.7.** 6.2 is done (folded into 4.4). 6.5's *direction* is
+  decided but its *placement* is not — see 6.5.
+
+---
+
+## Chapter 7 — Preset folder/subfolder browsing (NEW, split out of 6.4 on 2026-08-08)
+
+Split out of Chapter 6 by Claude's judgement, on the developer's delegation ("make a 6.8 or maybe chapter
+7 … if you think this requires its own chapter"). **It is its own chapter because Chapter 6 is framed as
+UI bugs found during manual testing, and this is feature work** — three unbuilt pieces, larger than the
+rest of Chapter 6 combined. Keeping it inside 6.4 would have made Chapter 6 uncloseable.
+
+**It began as a test-data task and is not one.** The original ask was "author some folder/subfolder test
+presets" so the preset dropdown could be stress-tested. Investigating it found there is nothing to author
+*into*: **no preset folder/subfolder browsing exists anywhere in the codebase.**
+
+- `presetDropdown`'s contents are a **hardcoded 3-item list** (`PresetBrowserComponent.cpp:41-42`,
+  `{"Default", "Preset 1", "Preset 2"}`) — no directory scanning anywhere.
+- `PresetSerializer` is a pure APVTS↔XML/binary serializer with **no hierarchy concept at all** — it has
+  no notion of a folder.
+- There is **no nested-menu UI**. `MenuFolderComponent` — a folder row that opens a submenu — is listed in
+  `docs/overviews/2026-07-04_future-architecture-snapshot.md` §1.2 as not yet built.
+- `MenuDropdownComponent::ListHolder::rebuildRows` (`MenuDropdownComponent.cpp:30-42`) eagerly creates
+  **one live `MenuItemComponent` child per item**, with no virtualization. Hundreds of presets in one
+  folder means hundreds of real child components and a proportionally huge list height — a real
+  perf/memory problem, and precisely what the developer's own stress-test scenario would expose.
+
+**So the stress test cannot be run before the thing it stresses exists.** That inversion is the reason
+this is a chapter: the test data was never the work.
+
+### Scope — UNSCOPED, needs the developer
+
+**Do not start this without scoping it with the developer first.** The four pieces below are the
+investigation's findings, not an agreed plan, and at least two of them are design decisions rather than
+implementation steps.
+
+- [ ] **Scope this chapter with the developer.** Open questions worth putting to him, none decided:
+  - **How much is actually wanted now?** A minimum folder scan just to unblock the stress test is a very
+    different deliverable from a production preset browser with a real folder UI.
+  - **Where does folder awareness live** — in `PresetSerializer` (which today deliberately knows nothing
+    about the filesystem beyond one file), in a new preset-library/index type, or in the browser
+    component itself? This is the load-bearing decision; the other three follow from it.
+  - **Does `MenuFolderComponent` get built properly here**, or does a bare nested list unblock the test
+    and defer the real component? It is already an anticipated component in the architecture snapshot,
+    so building it here means building it once, properly.
+  - **Is virtualization in scope?** It is a `MenuDropdownComponent` change that benefits every dropdown,
+    not just presets — arguably its own item regardless of what happens to folders.
+  - Given the size and the number of forks, this is a strong candidate for the `grilling` skill rather
+    than a single round of questions.
+- [ ] Once scoped: implement in the agreed order, one commit per piece.
+- [ ] Author the actual fixtures — a couple of folders with a few subfolders/presets each, plus 1–2
+  folders with a few hundred flat presets for the stress test.
+- [ ] **Verify**: exercise the dropdown with the large-count folder open and watch for real UI
+  hitching/frame drops, not just "it doesn't crash" — the scenario missing virtualization would make slow.
 
 ---
 
