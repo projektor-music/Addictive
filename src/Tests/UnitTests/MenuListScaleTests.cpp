@@ -87,7 +87,8 @@ public:
             const int maxColumns = dropdownConfig.getMaxColumns();
 
             juce::Component top;
-            top.setSize(2000, 300);        // wide enough that the config's maximum is the binding limit
+            // Wide enough that the config's maximum is the binding limit, not the window.
+            top.setSize(2000, 300);
 
             juce::Component anchor;
             top.addAndMakeVisible(anchor);
@@ -105,17 +106,56 @@ public:
             expect(list.getWidth() > 180);
             expect(list.getBottom() <= top.getHeight());
 
-            // A column is the requested width minus the outline the list reserves on both edges, and
-            // the list's own width carries that outline once more -- so both are taken off before
-            // dividing, or the count comes out one short.
-            const int inset = (int) dropdownConfig.getOutlineWidth();
-            const int columnsShown = (list.getWidth() - inset * 2) / (180 - inset * 2);
+            // Asked for rather than derived: the list's width also carries its outline and, when it
+            // scrolls, a scrollbar -- so back-computing the count from pixels reports one too few.
+            const int columnsShown = list.getColumnCount();
             logMessage("  columns shown : " + juce::String(columnsShown));
             logMessage("  max columns   : " + juce::String(maxColumns));
             logMessage("  list width    : " + juce::String(list.getWidth()) + " px");
 
             expect(columnsShown <= maxColumns);
             expect(columnsShown > 1);
+        }
+
+        beginTest("the grid fills row by row, and its height is a whole number of rows");
+        {
+            juce::Component top;
+            top.setSize(2000, 300);
+
+            juce::Component anchor;
+            top.addAndMakeVisible(anchor);
+            anchor.setBounds(0, 0, 180, 28);
+
+            std::vector<MenuNode> many;
+            for (int i = 0; i < 400; ++i)
+                many.push_back({ "Preset " + juce::String(i), "p/" + juce::String(i), {} });
+
+            MenuListComponent list(dropdownConfig);
+            list.setNodes(many, [](const juce::String&, bool) {});
+            expect(list.showFor(anchor, { 0, 28, 180, list.getPreferredHeight() }));
+
+            const int columns = list.getColumnCount();
+            const int rowHeight = ConfigFactory::getInstance()
+                .getMenuItemConfig(dropdownConfig.getItemKey()).getRowHeight();
+            const int inset = (int) dropdownConfig.getOutlineWidth();
+
+            expect(columns > 1);
+
+            // Row-major: the second entry sits beside the first, not beneath it.
+            auto* first  = list.rowAt(0);
+            auto* second = list.rowAt(1);
+            expect(first != nullptr && second != nullptr);
+            expectEquals(second->getY(), first->getY());
+            expect(second->getX() > first->getX());
+
+            // And the entry one full row along drops down by exactly one row.
+            auto* nextRow = list.rowAt(columns);
+            expect(nextRow != nullptr);
+            expectEquals(nextRow->getX(), first->getX());
+            expectEquals(nextRow->getY(), first->getY() + rowHeight);
+
+            // No sliced row at the bottom edge: the visible height is whole rows plus the outline.
+            expectEquals((list.getHeight() - inset * 2) % rowHeight, 0);
         }
 
         beginTest("a narrow window overrides the column maximum");

@@ -103,6 +103,9 @@ public:
     /** Whether the list is currently floating. */
     [[nodiscard]] bool isShowing() const { return showing; }
 
+    /** How many columns the rows are currently laid across. */
+    [[nodiscard]] int getColumnCount() const { return columnCount; }
+
     /**
         Re-runs showFor()'s positioning without re-showing, for when the anchor has moved or resized.
 
@@ -188,9 +191,12 @@ private:
     /**
         Sizes `area` to hold the rows, wrapping into columns before it ever gives up height.
 
-        `area` arrives at the width of one column and the height the caller would like. Rows fill a
-        column to the available height, then start another, up to the config's maximum -- so the
-        result grows sideways rather than scrolling, and only scrolls once that many columns are full.
+        `area` arrives at the width of one column and the height the caller would like. The result is
+        a grid filled **row by row**: as many columns as the width and the config allow, then rows
+        flowing downward, so the menu spends width before it ever spends a scrollbar.
+
+        The height is snapped to a whole number of rows, so a scrolling menu never shows a row sliced
+        in half at its bottom edge.
 
         `availableWidth` is the room the result may occupy: the whole window for a root list, but only
         the space beside its parent for a submenu, so a wide submenu narrows instead of covering the
@@ -218,6 +224,10 @@ private:
     // One column's width, taken from what the caller asked for. Held because resized() has to lay
     // rows into columns of that width, and by then the requested width is gone.
     int columnWidth = 0;
+
+    // How many columns the grid settled on. Decided while sizing, where the window's width is known,
+    // and reused when laying out -- deriving it twice risks the two disagreeing by a pixel.
+    int columnCount = 1;
 
     // Rows are held as plain Components because a list mixes two row types. Their node roles are
     // recovered from `nodes` by index rather than by asking the component what it is.
