@@ -35,7 +35,7 @@ The shared root of the "interactive" component family: everything whose color de
 
 Every member of `BaseInteractiveComponent`, one line each:
 
-- `BaseInteractiveComponent() = default` / `~BaseInteractiveComponent() override` — trivial ctor; empty dtor.
+- `BaseInteractiveComponent() = default` / `~BaseInteractiveComponent() override` — trivial ctor; empty dtor. **Deliberately kept while the 17 leaf classes lost theirs (2026-08-08):** an out-of-line destructor definition anchors the vtable to one translation unit instead of emitting it in every one, which is a property only a polymorphic base has. See `docs/conventions.md` → "Empty destructors".
 - `std::function<void()> onClick` *(public)* — fired from `mouseUp` if set.
 - `void mouseDown(const juce::MouseEvent&) final` — sets `pressed = true`, repaints.
 - `void mouseUp(const juce::MouseEvent&) final` — clears `pressed`, fires `onClick`, repaints.

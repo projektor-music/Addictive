@@ -32,7 +32,6 @@ The removal was less trivial than the plan expected: it had recorded that no cal
 Every member of `PresetBrowserComponent`, one line each:
 
 - `explicit PresetBrowserComponent(ConfigKeys::PresetType type)` — takes only its config key (see History for the removed `registry` parameter); builds back/forward/menu `ButtonIconComponent`s and the preset `MenuDropdownComponent`; ends with `applyFixedSizeFromConfig()` (after the children exist — `setSize()` fires `resized()` immediately).
-- `~PresetBrowserComponent() override` — empty; default member teardown.
 - `std::function<void()> onBack`, `onForward`, `onMenu` — forwarded from the composed `ButtonIconComponent`s' `onClick`.
 - `std::function<void(int)> onPresetSelected` — forwarded from the composed `MenuDropdownComponent`'s `onSelect`.
 - `void paint(juce::Graphics&) override` — empty; this Unit draws nothing itself (see Design reasoning).

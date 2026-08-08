@@ -28,7 +28,6 @@ One selectable row inside an opened [`MenuDropdownComponent`](docs/human-documen
 `MenuItemComponent`'s own members (interaction/color members — `onClick`, `mouseDown/Up/Enter/Exit`, `currentState()`, `resolveColor()`, `hovering`/`pressed` — are inherited from [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) and documented there; the inherited `onClick` is how a clicked row reaches the dropdown, via a closure captured at construction, not via `getIndex()`; the inherited `resolveColor()` shares `PresetBrowserMenu_*` roles with `MenuDropdownConfig`'s trigger):
 
 - `MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index)` — `label`/`index` are per-instance content; sets pointing-hand cursor and click interception.
-- `~MenuItemComponent() override` — empty; default member teardown.
 - `int getIndex() const` *(inline)* — unused today, see Design reasoning (groundwork for a future consumer).
 - `void paint(juce::Graphics&) override` — draws background, a bottom divider line (not a rounded outline), and the label at `config.getTextHeight()` (correctly config-driven, see Design reasoning) — colours resolved fresh via the inherited `resolveColor()`.
 - `void resized() override` — empty; sizing is entirely externally driven.

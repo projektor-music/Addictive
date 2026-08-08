@@ -20,10 +20,6 @@ ViewportHorizontalComponent::ViewportHorizontalComponent(ConfigKeys::ViewportHor
 {
 }
 
-ViewportHorizontalComponent::~ViewportHorizontalComponent()
-{
-}
-
 void ViewportHorizontalComponent::mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
 {
     if (auto* content = getViewedComponent())

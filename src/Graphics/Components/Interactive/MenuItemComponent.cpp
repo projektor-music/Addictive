@@ -22,10 +22,6 @@ MenuItemComponent::MenuItemComponent(ConfigKeys::MenuItemType key, const juce::S
     setInterceptsMouseClicks(true, false);
 }
 
-MenuItemComponent::~MenuItemComponent()
-{
-}
-
 void MenuItemComponent::paint (juce::Graphics& g)
 {
     // Painted onto the border box rather than with fillAll(), which floods any margin band and is

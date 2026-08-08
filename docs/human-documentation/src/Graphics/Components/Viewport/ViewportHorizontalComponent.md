@@ -26,7 +26,6 @@ A `juce::Viewport` that remaps plain vertical mouse-wheel input to horizontal sc
 Every member of `ViewportHorizontalComponent`, one line each:
 
 - `explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key)` — resolves [`ViewportHorizontalConfig`](docs/human-documentation/src/Graphics/Configs/Components/ViewportHorizontalConfig.md), which currently carries only the shared per-axis fixed-size fields (no colour styling of its own; a viewport has no visible chrome beyond its scrolled content).
-- `~ViewportHorizontalComponent() override` — empty; default member teardown.
 - `bool isResizable() const override` — duplicated derivation (`!config.getFixedWidth().has_value() && !config.getFixedHeight().has_value()`), not forwarded: this class stands outside the `BaseComponent` hierarchy (derives `BaseViewportComponent : public juce::Viewport`), so it can't share `BaseComponent`'s own derived `isResizable()`.
 - `void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override` — remaps `wheel.deltaY` to horizontal `setViewPosition()`, scaled by `config.getScrollAmount()` (`150.0f`); no-op if nothing is set as the viewed component.
 - `const ViewportHorizontalConfig& config` *(private)* — resolved style/behaviour data.

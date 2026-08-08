@@ -37,8 +37,6 @@ public:
     */
     ButtonTextComponent(ConfigKeys::ButtonTextType key, const std::string& label);
 
-    ~ButtonTextComponent() override;
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

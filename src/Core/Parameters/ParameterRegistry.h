@@ -50,8 +50,6 @@ public:
     */
     ParameterRegistry(juce::AudioProcessor &processor, juce::UndoManager *undoManager);
 
-    ~ParameterRegistry();
-
     /**
         Reads a parameter's current value: a string lookup plus an atomic load.
 

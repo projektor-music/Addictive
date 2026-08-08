@@ -23,10 +23,6 @@ MenuDropdownComponent::ListHolder::ListHolder(const MenuDropdownConfig& dropdown
 {
 }
 
-MenuDropdownComponent::ListHolder::~ListHolder()
-{
-}
-
 void MenuDropdownComponent::ListHolder::rebuildRows(const std::vector<juce::String>& newItems,
                                                      const std::function<void(int)>& rowClicked)
 {

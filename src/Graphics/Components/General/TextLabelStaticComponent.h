@@ -42,8 +42,6 @@ public:
     */
     TextLabelStaticComponent(ConfigKeys::TextLabelStaticType key, juce::String text);
 
-    ~TextLabelStaticComponent() override;
-
     /** Replaces the displayed text and repaints. Styling is unaffected. */
     void setText(const juce::String& newText);
 

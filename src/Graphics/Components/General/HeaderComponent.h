@@ -42,8 +42,6 @@ public:
     */
     explicit HeaderComponent(ConfigKeys::HeaderType key);
 
-    ~HeaderComponent() override;
-
     /** Fired when the close button is clicked. Never fired if the config declares no close button. */
     std::function<void()> onClose;
 

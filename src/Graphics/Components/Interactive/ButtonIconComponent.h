@@ -43,8 +43,6 @@ public:
     */
     ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon);
 
-    ~ButtonIconComponent() override;
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

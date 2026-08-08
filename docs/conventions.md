@@ -383,6 +383,28 @@ overview lifecycle" for exactly when a plan or overview makes that move.
 - **Managers:** Singletons accessed via `getInstance()` (`ColorManager`, `FontManager`, `ConfigFactory`). New singletons must follow the same pattern.
 - **Spelling:** American English in all prose, identifiers, and comments (`color`, not `colour`; `behavior`, not `behaviour`) — matches `ColorManager`'s own naming. Exception: JUCE's own API (`juce::Colour`, `ColourGradient`, `Graphics::setColour`) keeps its native British spelling since it's a fixed external name, not ours to rename.
 
+### Empty destructors (settled 2026-08-08)
+
+**A leaf class does not declare an empty destructor — let the implicit one exist.** A polymorphic base
+**keeps** its out-of-line `~Base() {}`. The split is deliberate, and the two halves have different reasons:
+
+- **Leaves:** an empty `~Foo() {}` is pure noise. It costs nothing to remove — `JUCE_DECLARE_NON_COPYABLE*`
+  already declares a deleted copy constructor, and *that* is what suppresses the implicit move operations,
+  so the moves were gone long before the destructor was written. (This corrects an earlier belief that the
+  destructor itself was the cost; it never was.)
+- **Bases:** an out-of-line destructor definition anchors the vtable to one translation unit rather than
+  emitting it in every one. That is a real code-size property, so bases are a **separate judgement** and are
+  left alone. Never sweep them in with the leaves.
+
+**"Base" means anything actually inherited from in `src/`, not just a class named `Base*`.** The 2026-08-08
+sweep nearly missed `PanelComponent`, which is a base for `OvertoneComponent` and `TuningPanelComponent`
+despite its name — check for subclasses, don't pattern-match the name.
+
+**Form: remove it entirely rather than writing `= default`.** The one pre-existing out-of-line `= default`
+(`ScreenshotTestRunner`) is left as-is; it is not the pattern to copy. `= default` earns its place only when
+a destructor must exist but do nothing — an out-of-line definition for a base, or a class whose destructor
+has to sit in the `.cpp` because a member type is incomplete in the header. Neither applies to a leaf.
+
 ---
 
 ## Code comments

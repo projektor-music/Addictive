@@ -57,8 +57,6 @@ public:
     */
     OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry);
 
-    ~OvertoneComponent() override;
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

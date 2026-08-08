@@ -31,10 +31,6 @@ BoxSliderVerticalComponent::BoxSliderVerticalComponent(ConfigKeys::BoxSliderVert
     setVelocityModeParameters(1.0, 1, 0.0, false);
 }
 
-BoxSliderVerticalComponent::~BoxSliderVerticalComponent()
-{
-}
-
 void BoxSliderVerticalComponent::mouseDown(const juce::MouseEvent& e)
 {
     // Chain first: this reaches juce::Slider::mouseDown, which fires onDragStart and begins the

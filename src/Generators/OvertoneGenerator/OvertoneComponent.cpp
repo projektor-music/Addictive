@@ -33,10 +33,6 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
     addAndMakeVisible(outputSectionPanel.get());
 }
 
-OvertoneComponent::~OvertoneComponent()
-{
-}
-
 void OvertoneComponent::paint (juce::Graphics& g)
 {
     // Overridden purely to delegate, so that "this component paints nothing of its own" is

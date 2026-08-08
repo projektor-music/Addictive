@@ -41,10 +41,6 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
     };
 }
 
-TextLabelDraggableComponent::~TextLabelDraggableComponent()
-{
-}
-
 void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
 {
     // Lazily start the gesture on the first drag event rather than on mouse-down, so a plain click

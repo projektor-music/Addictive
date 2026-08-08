@@ -58,8 +58,6 @@ public:
     */
     TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter);
 
-    ~TextLabelDraggableComponent() override;
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

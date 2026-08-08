@@ -32,7 +32,6 @@ A clickable text-label button with hover/pressed color states, styled by [`Butto
 `ButtonTextComponent`'s own members (interaction/color members are inherited from [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) — `onClick`, `mouseDown/Up/Enter/Exit`, `currentState()`, `resolveColor()`, `hovering`/`pressed` — and documented there, not restated here):
 
 - `ButtonTextComponent(ConfigKeys::ButtonTextType key, const std::string& label)` — resolves `ButtonTextConfig`; `label` is per-instance content; sets pointing-hand cursor and click interception.
-- `~ButtonTextComponent() override` — empty; default member teardown.
 - `void paint(juce::Graphics&) override` — draws background/outline/label via the inherited `resolveColor()` (fresh every call, no caching) at `config.getTextHeight()`.
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent; the button has no internal layout of its own.
 - `const ButtonTextConfig& config` *(private)* — resolved style data.

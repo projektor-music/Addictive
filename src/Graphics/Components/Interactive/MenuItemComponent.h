@@ -43,8 +43,6 @@ public:
     */
     MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index);
 
-    ~MenuItemComponent() override;
-
     /** This row's position in its dropdown's item list, as passed to the constructor. */
     [[nodiscard]] int getIndex() const { return index; }
 

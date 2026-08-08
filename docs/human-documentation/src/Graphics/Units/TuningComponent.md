@@ -51,7 +51,6 @@ Together the descriptor gains 4px of content (8 → 12), while the field's visib
 Every member of `TuningComponent`, one line each:
 
 - `TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry)` — mandatory registry reference; resolves the octave/semitone/cent/coarsePitch/frequencyOffset parameters and builds all ten child components; ends with `applyFixedSizeFromConfig()` (must come after the children exist — `setSize()` fires `resized()` immediately).
-- `~TuningComponent() override` — empty; default member teardown.
 - `void paint(juce::Graphics&) override` — draws one outline around the whole unit (`config.getOutlineKey()`) — the one visual element this Unit draws itself, beyond composing children.
 - `void resized() override` — takes `getContentBounds()` (inside the unit's padding), splits it into two columns via `middleRatio` and `middleGap`, delegates to `layoutLeftColumn()`/`layoutRightColumn()`. No spacing arithmetic.
 - `getFixedWidth()` / `getFixedHeight()` `const override` — the `BaseComponent` contract (`std::optional<int>` since resizes plan §4.2), each a one-line forward to the matching `TuningConfig` field (these replaced the old `static constexpr defaultWidth/defaultHeight` host hints, 2026-07-09). No `isResizable()` override any more — `BaseComponent::isResizable()` is non-virtual, derived from these two.

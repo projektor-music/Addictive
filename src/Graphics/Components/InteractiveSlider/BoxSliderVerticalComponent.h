@@ -40,8 +40,6 @@ public:
         the plugin is a normalised amount.
     */
     explicit BoxSliderVerticalComponent(ConfigKeys::BoxSliderVerticalType key);
-    ~BoxSliderVerticalComponent() override;
-
     /**
         True only when both axes flex.
 

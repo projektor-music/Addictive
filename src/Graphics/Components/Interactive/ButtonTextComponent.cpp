@@ -22,10 +22,6 @@ ButtonTextComponent::ButtonTextComponent(ConfigKeys::ButtonTextType key, const s
     setInterceptsMouseClicks(true, false);
 }
 
-ButtonTextComponent::~ButtonTextComponent()
-{
-}
-
 void ButtonTextComponent::paint (juce::Graphics& g)
 {
     // Painted onto the border box rather than getLocalBounds(), and NOT with fillAll(): fillAll()

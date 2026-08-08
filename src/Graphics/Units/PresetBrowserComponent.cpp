@@ -46,10 +46,6 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
     applyFixedSizeFromConfig();
 }
 
-PresetBrowserComponent::~PresetBrowserComponent()
-{
-}
-
 void PresetBrowserComponent::paint (juce::Graphics& g)
 {
 }

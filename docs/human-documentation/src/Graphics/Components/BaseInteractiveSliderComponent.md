@@ -35,7 +35,7 @@ The interactive-family root for widgets that need real `juce::Slider` API (`onVa
 
 Every member of `BaseInteractiveSliderComponent`, one line each:
 
-- `BaseInteractiveSliderComponent() = default` / `~BaseInteractiveSliderComponent() override` — trivial ctor; empty dtor.
+- `BaseInteractiveSliderComponent() = default` / `~BaseInteractiveSliderComponent() override` — trivial ctor; empty dtor. **Deliberately kept while the 17 leaf classes lost theirs (2026-08-08):** an out-of-line destructor definition anchors the vtable to one translation unit instead of emitting it in every one, which is a property only a polymorphic base has. See `docs/conventions.md` → "Empty destructors".
 - `virtual bool isResizable() const = 0` — same contract as `BaseComponent::isResizable()`, re-declared (pure) because this class is outside that hierarchy; each concrete slider derives it from its own config.
 - `void mouseDown(const juce::MouseEvent&) override` — chains `juce::Slider::mouseDown`, sets `pressed`, repaints (not `final` — sliders extend it).
 - `void mouseUp(const juce::MouseEvent&) override` — chains `juce::Slider::mouseUp`, clears `pressed`, repaints (not `final`).

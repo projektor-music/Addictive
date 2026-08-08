@@ -32,7 +32,6 @@ A horizontal box slider — a `juce::Slider` styled as a filled box rather than 
 `BoxSliderHorizontalComponent`'s own members (`hovering`/`pressed`, `currentState()`, `resolveColor()`, and the `final` `mouseEnter/Exit` are inherited from [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md)):
 
 - `explicit BoxSliderHorizontalComponent(ConfigKeys::BoxSliderHorizontalType key)` — resolves [`BoxSliderHorizontalConfig`](docs/human-documentation/src/Graphics/Configs/Components/BoxSliderHorizontalConfig.md); sets `LinearHorizontal` style, no text box, and disables JUCE's built-in velocity-based drag so the component can drive dragging itself.
-- `~BoxSliderHorizontalComponent() override` — empty; default member teardown.
 - `bool isResizable() const override` *(inline)* — duplicated derivation (`!config.getFixedWidth().has_value() && !config.getFixedHeight().has_value()`), not forwarded, since this class is outside the `BaseComponent` hierarchy.
 - `void mouseDown(const juce::MouseEvent& e) override` — chains `BaseInteractiveSliderComponent::mouseDown` (which chains to `juce::Slider::mouseDown`, firing `onDragStart`), then captures `lastDragPos`/`dragProportion` for the incremental drag.
 - `void mouseDrag(const juce::MouseEvent& e) override` — scales the mouse delta by `config.getDragSensitivity()` (×4 under Ctrl, read live), accumulates in proportion space, clamps 0..1, calls `setValue()` + `repaint()`.

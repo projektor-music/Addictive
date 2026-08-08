@@ -41,8 +41,6 @@ public:
         caller sets its own range afterwards.
     */
     explicit BoxSliderHorizontalComponent(ConfigKeys::BoxSliderHorizontalType key);
-    ~BoxSliderHorizontalComponent() override;
-
     /**
         True only when both axes flex.
 

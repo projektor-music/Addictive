@@ -23,10 +23,6 @@ ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor, juce::Undo
 {
 }
 
-ParameterRegistry::~ParameterRegistry()
-{
-}
-
 juce::AudioProcessorValueTreeState& ParameterRegistry::getAudioProcessorValueTreeState() 
 {
 	return apvts;

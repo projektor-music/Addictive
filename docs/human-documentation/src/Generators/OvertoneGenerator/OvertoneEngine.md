@@ -130,7 +130,6 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 
 **Public interface**
 - `OvertoneEngine(ParameterRegistry&)` — resolves and caches the five tuning parameters' atomic pointers.
-- `~OvertoneEngine()` — empty.
 - `void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes)` — stores the sample rate and sizes the voice pool. `samplesPerBlock` is unused.
 - `void clear()` — resets every slot to a default `ActiveNote`.
 - `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)` — per sample: dispatch any MIDI at that position, run the retune strategy, call `readSample()`, and write the result to all channels.

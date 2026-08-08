@@ -36,8 +36,6 @@ public:
     */
     explicit ViewportHorizontalComponent(ConfigKeys::ViewportHorizontalType key);
 
-    ~ViewportHorizontalComponent() override;
-
     /**
         True only when both axes flex.
 

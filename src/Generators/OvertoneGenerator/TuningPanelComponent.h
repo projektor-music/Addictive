@@ -54,8 +54,6 @@ public:
     */
     TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry);
 
-    ~TuningPanelComponent() override;
-
     void resized() override;
 
 private:

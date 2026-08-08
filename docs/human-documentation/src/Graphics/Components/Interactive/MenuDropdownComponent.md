@@ -64,7 +64,7 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 - `OutsideClickWatcher outsideClickWatcher` — the global-mouse-listener helper (see Design reasoning).
 
 **Nested helper classes**
-- `ListHolder` *(private nested `Component`)* — builds and owns the `MenuItemComponent` rows, resolving [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) from `config.getItemKey()`. Members: ctor/dtor, `rebuildRows()`, `getPreferredHeight() const`, `paint()`, `resized()`, and private fields `dropdownConfig`, `itemConfig`, `rows`.
+- `ListHolder` *(private nested `Component`)* — builds and owns the `MenuItemComponent` rows, resolving [`MenuItemConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuItemConfig.md) from `config.getItemKey()`. Members: ctor, `rebuildRows()`, `getPreferredHeight() const`, `paint()`, `resized()`, and private fields `dropdownConfig`, `itemConfig`, `rows`. Its empty destructor was removed 2026-08-08 — note this is the *nested helper*, not the outer class, whose destructor does real work and stays.
 - `OutsideClickWatcher` *(private nested `MouseListener`)* — why it is a separate class is covered in Design reasoning. Members: ctor/dtor, `start()`, `stop()`, a private `mouseDown()` override, and private fields `owner`, `listening`.
 
 ## Source files

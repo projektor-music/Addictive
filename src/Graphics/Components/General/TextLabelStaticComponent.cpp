@@ -21,10 +21,6 @@ TextLabelStaticComponent::TextLabelStaticComponent(ConfigKeys::TextLabelStaticTy
 {
 }
 
-TextLabelStaticComponent::~TextLabelStaticComponent()
-{
-}
-
 void TextLabelStaticComponent::setText(const juce::String& newText)
 {
     text = newText;

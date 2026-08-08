@@ -51,10 +51,6 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
     applyFixedSizeFromConfig();
 }
 
-TuningComponent::~TuningComponent()
-{
-}
-
 void TuningComponent::paint (juce::Graphics& g)
 {
     const auto& outline = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());

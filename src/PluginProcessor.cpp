@@ -27,10 +27,6 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
 
 }
 
-AddictiveAudioProcessor::~AddictiveAudioProcessor()
-{
-}
-
 const juce::String AddictiveAudioProcessor::getName() const
 {
     return JucePlugin_Name;

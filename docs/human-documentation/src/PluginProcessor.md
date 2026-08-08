@@ -106,8 +106,9 @@ processor to state a ceiling, so the constant landed here.
 Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 
 **Lifecycle and audio**
-- `AddictiveAudioProcessor()` / `~AddictiveAudioProcessor() override` — constructs the bus layout, then
-  `registry` and `overtoneEngine` in that order.
+- `AddictiveAudioProcessor()` — constructs the bus layout, then `registry` and `overtoneEngine` in that
+  order. There is no user-declared destructor: the implicit one destroys those members in reverse, which
+  is all the removed empty destructor ever did (2026-08-08).
 - `void prepareToPlay(double sampleRate, int samplesPerBlock) override` — forwards to
   `overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, Constants::maxVoices)`.
 - `void releaseResources() override` — empty.

@@ -56,7 +56,7 @@ Every member of `PanelComponent`, one line each, grouped by role.
 
 **Lifecycle and JUCE overrides**
 - `explicit PanelComponent(ConfigKeys::PanelType key)` — resolves `PanelConfig` from `ConfigFactory`; builds a `HeaderComponent` from `config.getHeaderKey()` when present, wires its close/minimize callbacks, and pushes the initial `floating` value down.
-- `~PanelComponent() override` — empty; default member teardown.
+- `~PanelComponent() override` — empty; default member teardown. **Deliberately kept while the 17 leaf classes lost theirs (2026-08-08):** an out-of-line destructor definition anchors the vtable to one translation unit instead of emitting it in every one, which is a property only a polymorphic base has. See `docs/conventions.md` → "Empty destructors". **`PanelComponent` counts as a base despite its name** — `OvertoneComponent` and `TuningPanelComponent` derive from it, which is what kept it out of the sweep.
 - `void paint(juce::Graphics&) override` — fills the background colour, and draws the outline unless it resolves to `ColorManager::Transparent`.
 - `void resized() override` — sizes the header, if present, to the full width and `headerStripHeight()`, then calls `updateChildVisibility()`.
 

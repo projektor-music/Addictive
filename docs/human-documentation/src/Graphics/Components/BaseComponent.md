@@ -68,7 +68,7 @@ It was removed the same day it surfaced a real bug. [`TuningPanelComponent`](doc
 Every member of `BaseComponent`, one line each:
 
 - `BaseComponent() = default` — trivial; no config, no state of its own.
-- `~BaseComponent() override` — empty; default teardown.
+- `~BaseComponent() override` — empty; default teardown. **Deliberately kept while the 17 leaf classes lost theirs (2026-08-08):** an out-of-line destructor definition anchors the vtable to one translation unit instead of emitting it in every one, which is a property only a polymorphic base has. See `docs/conventions.md` → "Empty destructors".
 - `virtual std::optional<int> getFixedWidth() const` / `getFixedHeight() const` — default `std::nullopt` (axis flexes); a concrete component overrides to forward its config's fixed field. Meaningless to call directly for a layout decision — consult `isResizable()` or read both and branch per-axis as `layoutRow()` does.
 - `bool isResizable() const` *(non-virtual, inline)* — derived: true iff both axes flex. A parent consults it; the class never uses it to touch its own bounds.
 - `virtual void layoutRow(children, bounds, direction = row, fixedChildAlignment = flexStart)` — arranges `BaseComponent*` children along `direction` via FlexBox: a flex axis gets `flexGrow=flexShrink=1` (even split), a fixed axis keeps its `getFixedWidth()`/`getFixedHeight()`; a fixed-cross-axis child is aligned (not stretched) via `fixedChildAlignment`. Applies the global downscale step (below) per fixed-axis child. `virtual` so a component can override the distribution strategy (e.g. weighted growth).

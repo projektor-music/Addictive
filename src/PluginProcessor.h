@@ -40,8 +40,6 @@ public:
     */
     AddictiveAudioProcessor();
 
-    ~AddictiveAudioProcessor() override;
-
     //==============================================================================
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;

@@ -29,7 +29,7 @@ The sibling base for components that need real `juce::Viewport` API (scrolling, 
 
 Every member of `BaseViewportComponent`, one line each:
 
-- `BaseViewportComponent() = default` / `~BaseViewportComponent() override` — trivial ctor; empty dtor.
+- `BaseViewportComponent() = default` / `~BaseViewportComponent() override` — trivial ctor; empty dtor. **Deliberately kept while the 17 leaf classes lost theirs (2026-08-08):** an out-of-line destructor definition anchors the vtable to one translation unit instead of emitting it in every one, which is a property only a polymorphic base has. See `docs/conventions.md` → "Empty destructors".
 - `virtual bool isResizable() const = 0` — the sole shared surface; same contract as `BaseComponent::isResizable()`, duplicated here (not shared) because of the inheritance constraint; the concrete viewport derives it from its config.
 - *(private)* `JUCE_DECLARE_NON_COPYABLE(BaseViewportComponent)`.
 

@@ -46,7 +46,6 @@ The additive generator's top-level panel: it owns the generator's four blocks an
 ## Reference
 
 - `OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry)` — resolves its own [`OvertoneConfig`](docs/human-documentation/src/Generators/OvertoneGenerator/OvertoneConfig.md), passes that config's `getPanelKey()` up to the base class, and constructs all four children. **One key, not two** (see below).
-- `~OvertoneComponent() override` — empty.
 - `void paint(juce::Graphics&) override` — delegates to `PanelComponent::paint()` so the base draws its outline.
 - `void resized() override` — reserves `getContentTop()`, takes the top `(height / denominator) * numerator` — `⅗` as authored, divide-then-multiply so the integer truncation matches what the layout was eyeballed against — calls `layoutRow({ tuningPanel, harmonicEditor, waveformDisplayPanel, outputSectionPanel }, top)`, then calls `PanelComponent::resized()` **last**.
 - `ParameterRegistry& registry` *(private)* — passed to the children that need it at construction; **nothing reads it afterwards**, including this class. Add a getter rather than making it public again.

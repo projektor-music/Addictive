@@ -65,8 +65,6 @@ public:
     */
     OvertoneEngine(ParameterRegistry& registryReference);
 
-    ~OvertoneEngine();
-
     /**
         Stores the sample rate and allocates a fixed pool of `maxNotes` voices.
 

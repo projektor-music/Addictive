@@ -24,7 +24,6 @@ Everything else — Ctrl-for-finer-control implementation, unread `modulatable`/
 `BoxSliderVerticalComponent`'s own members (interaction/color members inherited from [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md); identical shape to `BoxSliderHorizontalComponent`, see that doc):
 
 - `explicit BoxSliderVerticalComponent(ConfigKeys::BoxSliderVerticalType key)` — resolves [`BoxSliderVerticalConfig`](docs/human-documentation/src/Graphics/Configs/Components/BoxSliderVerticalConfig.md); sets `LinearVertical` style, no text box, fixed `setRange(0.0, 1.0, 0.0000001)`, `setSkewFactor(1.0)`, disables JUCE's velocity-based drag.
-- `~BoxSliderVerticalComponent() override` — empty; default member teardown.
 - `bool isResizable() const override` *(inline)* — duplicated derivation from `config`'s two per-axis optionals, same as the horizontal sibling (outside the [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) hierarchy).
 - `void mouseDown(const juce::MouseEvent& e) override` — chains `BaseInteractiveSliderComponent::mouseDown` (which chains to `juce::Slider::mouseDown`), then captures `lastDragPos`/`dragProportion`.
 - `void mouseDrag(const juce::MouseEvent& e) override` — same accumulated-proportion approach as the horizontal sibling, but `delta = lastDragPos.y - e.position.y` (dragging up increases the value).

@@ -22,10 +22,6 @@ TuningPanelComponent::TuningPanelComponent(ConfigKeys::PanelType key, ParameterR
     applyFixedSizeFromConfig();
 }
 
-TuningPanelComponent::~TuningPanelComponent()
-{
-}
-
 void TuningPanelComponent::resized()
 {
     auto bounds = getLocalBounds();

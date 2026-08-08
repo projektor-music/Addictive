@@ -45,8 +45,6 @@ public:
     */
     explicit PresetBrowserComponent(ConfigKeys::PresetType type);
 
-    ~PresetBrowserComponent() override;
-
     /** Fired when the back arrow is clicked. Optional; nothing happens if unassigned. */
     std::function<void()> onBack;
 

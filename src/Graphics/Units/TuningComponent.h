@@ -52,8 +52,6 @@ public:
     */
     TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry);
 
-    ~TuningComponent() override;
-
     void paint (juce::Graphics&) override;
     void resized() override;
 

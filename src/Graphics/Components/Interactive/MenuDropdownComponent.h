@@ -128,8 +128,6 @@ private:
         */
         explicit ListHolder(const MenuDropdownConfig& dropdownConfig);
 
-        ~ListHolder() override;
-
         /**
             Destroys every existing row, builds one per entry of `items`, then lays them out.
 

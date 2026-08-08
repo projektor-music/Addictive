@@ -38,10 +38,6 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     }
 }
 
-HeaderComponent::~HeaderComponent()
-{
-}
-
 int HeaderComponent::getHeaderHeight() const
 {
     return config.getHeight();

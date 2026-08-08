@@ -54,7 +54,6 @@ This is the clearest abandoned-approach/successor pair in the folder, and every 
 ## Reference
 
 - `TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry)` — constructs `TuningComponent` with `ConfigKeys::TuningComponent`, adds it, then calls `applyFixedSizeFromConfig()`.
-- `~TuningPanelComponent() override` — empty.
 - `void resized() override` — `tuningComponent->setBounds(bounds.removeFromTop(*tuningComponent->getFixedHeight()))`, then `PanelComponent::resized()` last.
 - `std::unique_ptr<TuningComponent> tuningComponent` *(private)* — the wrapped component; the remainder of the panel is reserved, not occupied.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.

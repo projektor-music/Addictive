@@ -27,11 +27,6 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
     tuningParams.frequencyOffset = registry.getRawParameterPointer(ParameterConfigs::frequencyOffsetID);
 }
 
-OvertoneEngine::~OvertoneEngine()
-{
-
-}
-
 void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, int maxNotes)
 {
     this->sampleRate = sampleRate;

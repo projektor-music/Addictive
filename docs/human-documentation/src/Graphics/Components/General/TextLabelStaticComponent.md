@@ -33,7 +33,6 @@ That happens to be the behaviour a future live `config… = …` plus `repaint` 
 Every member of `TextLabelStaticComponent`, one line each:
 
 - `TextLabelStaticComponent(ConfigKeys::TextLabelStaticType key, juce::String text)` — resolves `TextLabelStaticConfig`; `text` is per-instance content.
-- `~TextLabelStaticComponent() override` — empty; default member teardown.
 - `void setText(const juce::String& newText)` — updates the string and calls `repaint()`.
 - `void paint(juce::Graphics&) override` — resolves `textKey` fresh every call (no caching, see Design reasoning), sets font/italics/justification from config, draws `text`.
 - `void resized() override` — empty; sizing is entirely externally driven via `setBounds()` from the parent.
