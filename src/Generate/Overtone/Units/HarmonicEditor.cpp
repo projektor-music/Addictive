@@ -45,6 +45,42 @@ void HarmonicEditor::paint(juce::Graphics& g)
     g.fillAll(ColorManager::getInstance().get(ColorManager::Background_2));
 }
 
+float HarmonicEditor::harmonicLabelFontHeight(juce::Label& label) const
+{
+    // Derived from the strip the text is drawn into, never from the column width. The old
+    // mechanism multiplied the column width by a constant while the strip's height stayed fixed, so
+    // the two scaled independently and the text inevitably grew out of its box near maximum zoom.
+    // Sizing from the box makes overflow impossible rather than merely unlikely, which is why the
+    // zoom range did not have to be narrowed to fix this.
+    //
+    // The trade is that labels no longer grow as you zoom in: the box does not grow vertically, so
+    // neither does the text. Below `textWidthThreshold` they are hidden outright, not shrunk.
+    const int boxHeight = layout.labelHeight + layout.harmonicLabelInflation * 2;
+    const int textAreaHeight = boxHeight - getLookAndFeel().getLabelBorderSize(label).getTopAndBottom();
+
+    // Height only, never measured width -- the same rule BaseComponent::resolveTextHeight() states:
+    // fitting to width would resize a label as its own number gained a digit.
+    return static_cast<float>(juce::jmin(layout.labelHeight, textAreaHeight));
+}
+
+int HarmonicEditor::controlLabelWidth(juce::Label& label, int zoneWidth) const
+{
+    // Measured from the text, not taken as a fraction of the bar: a fixed fraction shrinks with the
+    // window and starts ellipsizing "Zoom:"/"Slope:" once it drops below what JUCE's default 0.7
+    // minimum-horizontal-scale will accept.
+    //
+    // Measuring mirrors what juce::Label itself does in attachToComponent(): the look-and-feel's
+    // label font plus its border, so the two never disagree about how wide the text is.
+    auto& lookAndFeel = getLookAndFeel();
+    const int textWidth = juce::GlyphArrangement::getStringWidthInt(lookAndFeel.getLabelFont(label), label.getText())
+                        + lookAndFeel.getLabelBorderSize(label).getLeftAndRight();
+
+    // The quarter-zone is the preferred width, the measured text is the floor, and half the zone is
+    // the ceiling -- so a bar too narrow for the text degrades by ellipsizing rather than by
+    // starving its slider of every pixel.
+    return juce::jmin(juce::jmax(zoneWidth / 4, textWidth), zoneWidth / 2);
+}
+
 void HarmonicEditor::resized()
 {
     auto bounds = getLocalBounds();
@@ -77,7 +113,10 @@ void HarmonicEditor::resized()
 
         if (harmonicSliderWidth > layout.textWidthThreshold)
         {
-            harmonic_labels[i]->setBounds(x - 3, layout.contentPadding + heightSlider - 3,harmonicSliderWidth + 6, layout.labelHeight + 6);
+            harmonic_labels[i]->setBounds(x - layout.harmonicLabelInflation,
+                                          layout.contentPadding + heightSlider - layout.harmonicLabelInflation,
+                                          harmonicSliderWidth + layout.harmonicLabelInflation * 2,
+                                          layout.labelHeight + layout.harmonicLabelInflation * 2);
             harmonic_labels[i]->setVisible(true);
         }
         else
@@ -85,19 +124,20 @@ void HarmonicEditor::resized()
             harmonic_labels[i]->setBounds(x, layout.contentPadding + heightSlider, 0, 0);
             harmonic_labels[i]->setVisible(false);
         }
-        harmonic_labels[i]->setFont(juce::Font(juce::FontOptions(layout.harmonicTextScale * static_cast<float>(harmonicSliderWidth))));
+        harmonic_labels[i]->setFont(juce::Font(juce::FontOptions(harmonicLabelFontHeight(*harmonic_labels[i]))));
     }
 
-    const int controlWidth = controlBar.getWidth() / 4;
-    const int labelWidth = controlWidth / 4;
+    // Half the bar each, because there are exactly two zones. This used to divide by 4 while only
+    // ever slicing two zones off, silently abandoning the right-hand half of the bar.
+    const int controlWidth = controlBar.getWidth() / 2;
 
     // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     auto zoomZone = controlBar.removeFromLeft(controlWidth);
-    zoomLabel->setBounds(zoomZone.removeFromLeft(labelWidth));
+    zoomLabel->setBounds(zoomZone.removeFromLeft(controlLabelWidth(*zoomLabel, controlWidth)));
     zoomSlider->setBounds(zoomZone);
     // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     auto slopeZone = controlBar.removeFromLeft(controlWidth);
-    slopeLabel->setBounds(slopeZone.removeFromLeft(labelWidth));
+    slopeLabel->setBounds(slopeZone.removeFromLeft(controlLabelWidth(*slopeLabel, controlWidth)));
     slopeSlider->setBounds(slopeZone);
 }
 

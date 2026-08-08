@@ -106,16 +106,16 @@ private:
         int textWidthThreshold = 12;
 
         /**
-            Label font size as a fraction of column width.
+            Padding added on all four sides of a harmonic label's box, beyond its column and strip.
 
-            A provisional fix for label text not tracking zoom, kept only because nothing better
-            exists yet. Treat it as disowned rather than tuned: the mechanism wants replacing,
-            not adjusting.
+            The box is inflated so the number has room to breathe against the sliders above and
+            below it; the font is then derived from the resulting height, so this value indirectly
+            bounds the text size.
         */
-        float harmonicTextScale = 0.561f;
+        int harmonicLabelInflation = 3;
     };
 
-    static inline constexpr Layout layout = { 12, 4, 2, 14, 12, 0.561f };
+    static inline constexpr Layout layout = { 12, 4, 2, 14, 12, 3 };
 
     const HarmonicEditorConfig& config;
     ParameterRegistry& registry;
@@ -153,6 +153,22 @@ private:
         so zooming out from the start does not drift.
     */
     void  repositionViewport(juce::Rectangle<int> viewportArea);
+
+    /**
+        Font height for a harmonic-number label, derived from the label strip rather than the column.
+
+        Constant across the zoom range by design: the strip's height does not change with zoom, so
+        neither does the text, and it therefore cannot outgrow its box at any zoom level.
+    */
+    [[nodiscard]] float harmonicLabelFontHeight(juce::Label& label) const;
+
+    /**
+        Width for a "Zoom:"/"Slope:" label, floored at what its own text measures.
+
+        `zoneWidth` is the full width of that control's half of the bar. The result is at least the
+        measured text width and at most half of `zoneWidth`, so the paired slider always keeps half.
+    */
+    [[nodiscard]] int controlLabelWidth(juce::Label& label, int zoneWidth) const;
 
     /**
         Parameter value -> slider display value, for one harmonic.

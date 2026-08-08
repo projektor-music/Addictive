@@ -5585,9 +5585,9 @@ for the two zones that do exist. Below a large-enough window width, `labelWidth`
 `"Zoom:"`/`"Slope:"` need at `juce::Label`'s default 0.7 minimum-horizontal-scale, so JUCE starts
 ellipsizing (no custom ellipsis code exists — this is stock `Label` behavior).
 
-- [ ] Stop wasting half of `controlBar`'s width — slice only two zones from its actual full width, not a
+- [x] Stop wasting half of `controlBar`'s width — slice only two zones from its actual full width, not a
   width computed for four.
-- [ ] Give each label a width floor from measured text (`juce::Font::getStringWidth("Zoom:")`-based),
+- [x] Give each label a width floor from measured text (`juce::Font::getStringWidth("Zoom:")`-based),
   not a fixed proportional fraction, so it can't shrink below what the text actually needs.
 
 **(b) Text bleeds into the phase-slider row at high zoom.** `HarmonicEditor.h:54-55`'s zoom slider range
@@ -5631,13 +5631,48 @@ report.
     content box. Confirm the harmonic label actually goes through `BaseComponent`'s box model (it is
     drawn inside `HarmonicEditor`, which does derive `BaseComponent`) rather than assuming it; if the
     label's 20px box is not a real content box, the fix is to make it one, not to bypass the helper.
-- [ ] Once the mechanism is settled, **remove `harmonicTextScale` from `Layout`** rather than moving it into
+- [x] Once the mechanism is settled, **remove `harmonicTextScale` from `Layout`** rather than moving it into
   the new `HarmonicEditorConfig` (see 4.3, which explicitly excludes it from extraction).
-- [ ] **Verify**: confirm with the developer that "zoom" here does mean this control (not
+- [x] **Verify**: confirm with the developer that "zoom" here does mean this control (not
   `GlobalScaleManager`'s separate 0.5–1.0 UI-scale ladder, which doesn't touch this component at all per
   this bug's own investigation) before landing the fix.
-- [ ] **Verify — manual**: drag the zoom slider to its new max and confirm harmonic-number labels no
-  longer visually overlap the phase-slider row below them.
+- [ ] **Verify — manual, STILL OWED**: drag the zoom slider to its max and confirm harmonic-number labels
+  no longer visually overlap the phase-slider row below them. **The screenshot baseline is taken at the
+  default zoom of 15 and cannot see this** — the bug only appears near `maxZoom`, and nothing renders that
+  state. Worth doing together with 6.7's scroll-drag check, since both are in this same widget.
+
+
+**✅ 6.1 DONE 2026-08-08, one commit. Chapter 6's live items are now all closed.** Verified at **27/27
+screenshots**, unit suite green, `check_comments.py` 0/98.
+
+**(a)** The bar now splits in two rather than in four, reclaiming the abandoned right-hand half, and
+`controlLabelWidth()` measures the text: preferred `zone/4`, floored at measured width, capped at
+`zone/2` so the slider always keeps half. "Zoom:" and "Slope:" render in full.
+**⚠ The API this section named is deprecated:** `juce::Font::getStringWidth` carries
+`[[deprecated]]` in JUCE 8 (`juce_Font.h:546`). Used `juce::GlyphArrangement::getStringWidthInt`, which
+is also what `juce::Label::attachToComponent()` uses internally — so the measurement cannot disagree with
+the widget doing the drawing.
+
+**(b)** `harmonicTextScale` is **deleted**, per the settled ruling. `harmonicLabelFontHeight()` derives
+the font from the label strip's height minus the label's own border, so overflow is impossible by
+construction and `maxZoom` stayed at 40.
+
+**⚠ The caveat filed during scoping was correct: `resolveTextHeight()` could not be called.** It caps
+against *the calling component's* content box, and these labels are plain `juce::Label` children of the
+content panel — no content box of their own, and `HarmonicEditor`'s own box is the whole editor. **The
+principle transferred; the call did not.** Worth remembering as the general shape: "reuse the helper" and
+"apply the helper's rule" are different rulings, and only the second one held here.
+
+**The visible change is far smaller than the arithmetic implies.** At the default zoom of 15 the font
+moves from `0.561 × 15 ≈ 8.4px` to 14px — but `juce::Label` renders via `drawFittedText`, which was
+already shrinking the text to fit a box only `columnWidth + 6` wide, so the labels look much as before.
+**The screenshot diff is almost entirely the control bar.** The concern that deleting the zoom-tracking
+would visibly enlarge every label did not materialise, and it is worth knowing *why* rather than treating
+the quiet result as luck.
+
+**Side effect:** the bare `3`/`6` literals in the label's `setBounds` became `Layout::harmonicLabelInflation`.
+The font is derived from that number now, so leaving it unnamed would have hidden an input to a size
+calculation.
 
 ### 6.2 — `TuningComponent`: coarsePitch/frequencyOffset clipping + missing background
 

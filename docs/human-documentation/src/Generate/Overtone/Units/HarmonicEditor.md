@@ -94,11 +94,46 @@ rectangle, and the scrollable content was a *second* `PanelComponent` drawing a 
   argument above plus a manual drag check, not on a test.
 
 
+**The control bar and the label font were both fixed 2026-08-08 (Chapter 6.1).**
+
+**(a) The bar had been dividing its width by four while only ever slicing two zones**, silently
+abandoning its right-hand half, and each label took a fixed `zone/4` with no relation to its text — so
+"Zoom:" and "Slope:" ellipsized once the window shrank enough. Now the bar splits in two (there are two
+zones), and `controlLabelWidth()` measures the text: preferred `zone/4`, floored at the measured width,
+capped at `zone/2` so the paired slider always keeps half. The measurement mirrors what `juce::Label`
+does internally in `attachToComponent()` — look-and-feel label font plus its border — so the two cannot
+disagree about how wide the text is. **Note `juce::Font::getStringWidth` is deprecated in JUCE 8**, which
+the plan's suggested fix had named; `juce::GlyphArrangement::getStringWidthInt` is the current call.
+
+**(b) `harmonicTextScale` is deleted, and the replacement is structural rather than a better constant.**
+The font had been `0.561 × columnWidth` drawn into a strip whose height never changed — two quantities
+scaling independently, guaranteed to collide at the top of the zoom range. `harmonicLabelFontHeight()`
+derives the font from the strip instead (its height minus the label's own border), so **overflow is
+impossible by construction at any zoom**, which is why `maxZoom` stayed at 40 rather than being narrowed
+to buy the old mechanism room. Same principle as
+[`BaseComponent::resolveTextHeight()`](docs/human-documentation/src/Graphics/Components/BaseComponent.md), and the
+same height-only rule: fitting to width would resize a label as its own number gained a digit.
+
+**Why the helper could not simply be called.** `resolveTextHeight()` caps against *the calling
+component's* content box, and these labels are plain `juce::Label` children of the content panel — they
+have no content box of their own, and `HarmonicEditor`'s own box is the whole editor. So the principle
+transferred; the call did not.
+
+**The visible effect is smaller than the numbers suggest, and worth knowing.** Default zoom is 15, so the
+old font was `0.561 × 15 ≈ 8.4px` and the new one is 14px — but `juce::Label` renders through
+`drawFittedText`, which was already shrinking the text to fit a box only `columnWidth + 6` wide. The
+labels therefore look much as they did; what changed is that they can no longer bleed into the phase-slider
+row at high zoom. **The screenshot diff for this commit is almost entirely the control bar.**
+
+**A side effect: the bare `3`/`6` literals in the label's `setBounds` became `harmonicLabelInflation`.**
+The font is now derived from that number, so leaving it as an unnamed literal would have hidden the input
+to a size calculation.
+
 ## Open questions / friction with Plugin-vision
 
 - **The five remaining `Layout` values have not been ruled on.** `controlBarHeight`, `controlGap`, `contentPadding`, `labelHeight` and `textWidthThreshold` were *proposed* as config material in a 2026-07-17 pass but never actually decided, and they stayed in `Layout` when the interaction values graduated on 2026-07-26. The criterion when they are decided is the same one used for the six that moved: "might stay as hard coded values not to be edited via the live UI editing system later" — config-worthiness is per value, by whether it should be live-editable.
-- **⚠ `harmonicTextScale = 0.561f` is temporary and disowned.** It was "an attempt at a **first fix** to the text size changing when the harmonicEditor zooms in or out," and the developer is "not happy with it now… a better system should be implemented." **This matters for Chapter 6.1(b)**, which currently prescribes lowering `zoomMax` from 40 to ~32 to stop labels bleeding into the phase row — that would trade away zoom range to preserve a mechanism he has since rejected, so it should not be implemented as written.
-- **Chapter 6.1(a)** — the control bar computes `controlWidth = width/4` but only ever slices two zones, leaving half the bar as dead space, and label widths are a fixed fraction with no measured-text floor, so "Zoom:"/"Slope:" ellipsize below a large enough window width.
+- ~~**⚠ `harmonicTextScale = 0.561f` is temporary and disowned.**~~ **Resolved 2026-08-08 — the field is deleted, not retuned.** The disowned mechanism is gone: the label font is derived from the label strip's own height instead of from the column width, so the two can no longer scale independently. See History.
+- ~~**Chapter 6.1(a)** — the control bar wastes half its width and ellipsizes its labels.~~ **Fixed 2026-08-08 — see History.**
 - ~~**Chapter 6.7** — the outline doesn't cover the control bar, and drops a pixel on scroll.~~ **Fixed 2026-08-08 — see History.**
 - **512 live `juce::Slider` children exist at all times**, plus 512 labels, whether visible or not. Nothing virtualizes them. Related in kind to the un-virtualized preset menu flagged in Chapter 6.4(b).
 - **Per-harmonic mute** would return here as a **right-click menu action** if wanted — see [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
@@ -125,7 +160,7 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 - `void repositionViewport(juce::Rectangle<int>)` — preserves scroll position by centre-fraction across a zoom change, pinning to 0 when anchored left. Guards `jlimit`'s upper bound with `jmax(0, …)`.
 
 **Authored constants** *(private)*
-- `struct Layout` — `controlBarHeight=12`, `controlGap=4`, `contentPadding=2`, `labelHeight=14`, `textWidthThreshold=12`, `harmonicTextScale=0.561f`. **Geometry only** since 2026-07-26; the zoom/slope/snap values it used to also hold now live in the config.
+- `struct Layout` — `controlBarHeight=12`, `controlGap=4`, `contentPadding=2`, `labelHeight=14`, `textWidthThreshold=12`, `harmonicLabelInflation=3`. **Geometry only** since 2026-07-26; the zoom/slope/snap values it used to also hold now live in the config. `harmonicTextScale` was removed 2026-08-08 and replaced by `harmonicLabelInflation`, which had been the bare literals `3`/`6` in `resized()`.
 - `static constexpr Layout layout`.
 
 **Private fields**
