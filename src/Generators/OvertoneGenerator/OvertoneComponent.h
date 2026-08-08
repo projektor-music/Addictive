@@ -41,12 +41,8 @@
     lack of one, and layoutRow() resolves the row from that, so changing the proportions is a
     config edit rather than a code edit. The one split this class does own -- how much vertical
     space the editor row takes -- comes from its own config too.
-
-    The APVTS::Listener base is currently inert: parameterChanged() is empty and nothing
-    registers this object as a listener. It is a leftover from when the sliders lived here.
 */
-class OvertoneComponent  : public PanelComponent,
-    public juce::AudioProcessorValueTreeState::Listener
+class OvertoneComponent  : public PanelComponent
 {
 public:
     /**
@@ -66,12 +62,14 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    /** Inert -- empty body, and nothing registers this object as a parameter listener. */
-    void parameterChanged(const juce::String& parameterID, float newValue) override;
-
+private:
+    /**
+        Held only so the reference outlives the children it was handed to at construction; nothing
+        reads it afterwards. Expose it through a getter rather than making it public again if a
+        later consumer needs it.
+    */
     ParameterRegistry& registry;
 
-private:
     const OvertoneConfig& config;
 
     std::unique_ptr<HarmonicEditor> harmonicEditor;

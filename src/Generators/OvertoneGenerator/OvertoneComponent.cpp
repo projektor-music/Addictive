@@ -44,10 +44,6 @@ void OvertoneComponent::paint (juce::Graphics& g)
     PanelComponent::paint(g);
 }
 
-void OvertoneComponent::parameterChanged(const juce::String& /*parameterID*/, float /*newValue*/)
-{
-}
-
 void OvertoneComponent::resized()
 {
     auto bounds = getLocalBounds();
