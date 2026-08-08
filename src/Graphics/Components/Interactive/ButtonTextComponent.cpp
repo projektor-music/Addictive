@@ -28,15 +28,21 @@ ButtonTextComponent::~ButtonTextComponent()
 
 void ButtonTextComponent::paint (juce::Graphics& g)
 {
-    g.fillAll (resolveColor(config.getBackgroundKey()));
+    // Painted onto the border box rather than getLocalBounds(), and NOT with fillAll(): fillAll()
+    // floods the whole component including any margin band, which is the one call that silently
+    // defeats the box model. This button carries no margin today, so the two are the same rectangle
+    // -- the point is that authoring one later cannot quietly break the paint.
+    const auto border = getBorderBounds();
+
+    g.setColour (resolveColor(config.getBackgroundKey()));
+    g.fillRect (border);
 
     g.setColour (resolveColor(config.getOutlineKey()));
-    g.drawRoundedRectangle(getLocalBounds().toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
+    g.drawRoundedRectangle(border.toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
     g.setColour (resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
-    g.drawText (label, getLocalBounds(),
-                juce::Justification::centred, true);
+    g.drawText (label, getContentBounds(), juce::Justification::centred, true);
 }
 
 void ButtonTextComponent::resized()
