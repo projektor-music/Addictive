@@ -26,35 +26,49 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
-> # ▶▶ START HERE — last worked 2026-08-09.
+> # ✅✅ THIS PLAN IS FINISHED — closed 2026-08-09.
 >
-> # ✅ ALL SEVEN CHAPTERS ARE IMPLEMENTED, and §6.5 — the last open decision — is now resolved.
-> # ▶ THE ONLY THING BETWEEN THIS PLAN AND CLOSED IS FOUR MANUAL CHECKS AT THE RUNNING PLUGIN.
+> # ▶ It is NOT the active plan any more. Do not resume it, and do not add to it.
+> # ▶ It stays in `docs/plans/` awaiting the developer's own manual review and archival.
+> # ▶ Read it for two things only: the **Known issues** list at the bottom (the first input to whatever
+> #   plan comes next), and §6.5 (the written-up diagnosis behind its own dedicated plan).
 >
-> ## ✅ §6.5's placement — RULED 2026-08-09: it gets its own dedicated plan.
-> Direction was already chosen (fork JUCE's VST3 wrapper so `SampleAccurate` is genuinely sample-accurate
-> under host automation). The open question was *where the work lives*, and the answer is **not here** —
-> Chapter 6 is UI bugs found in manual testing, and this touches the audio path and a vendored
-> third-party module. **§6.5's section stays in this file as the written-up diagnosis; it is a reference
-> now, not a work item.** Two things went with the ruling:
-> - **The `lessons.md` entry is written** (2026-08-09) — deliberately *before* the fork, because the
->   finding justifies the fork and has to survive whether or not the fork ever ships.
-> - **The empirical confirmation moved to the new plan and must go first there.** ⚠ Its diagnostic
+> **All seven chapters implemented, every checkbox resolved, and the four manual checks the automated
+> suites structurally cannot perform were run by the developer on the closing day.** Three passed; the
+> fourth found one real bug and it was fixed the same day. Final verification: **32/32 screenshots
+> 0.00%**, unit suite fully green, `check_comments.py` 0 across 106 files.
+>
+> ## What closed it, 2026-08-09
+>
+> **1. §6.5's placement — ruled: it gets its own dedicated plan.** Direction was already chosen (fork
+> JUCE's VST3 wrapper so `SampleAccurate` is genuinely sample-accurate under host automation); the open
+> question was *where the work lives*, and the answer is **not here** — Chapter 6 is UI bugs found in
+> manual testing, and this touches the audio path and a vendored third-party module. **§6.5's section
+> stays in this file as the diagnosis; it is a reference, not a work item.** Two things went with it:
+> - **The `lessons.md` entry is written** — deliberately *before* the fork, because the finding justifies
+>   the fork and has to survive whether or not the fork ever ships.
+> - **The empirical confirmation moved with it and must go first there.** ⚠ Its diagnostic
 >   `analyze_pitch_steps.py` **no longer exists** — it lived in a cleared session scratchpad. Budget for
 >   rewriting it into `scripts/`, not for finding it.
 >
-> ## ▶ FOUR MANUAL CHECKS ARE OWED — the developer is running them 2026-08-09.
-> None can be performed from a session: screenshots are idle-state, and the unit suite never drives a
-> parameter cross-thread. **Record the results against each section, then Chapter 6 closes.**
-> - §6.1 — drag zoom to max, confirm harmonic labels no longer bleed into the phase row.
-> - §6.3 — side-by-side the header close/minimize against the preset-browser buttons, **including hover**
->   (`HeaderButton_Outline`'s hover is deliberately still `Color_1` where the browser uses `Foreground_3`
->   — the one remaining divergence, and idle renders cannot show it).
-> - §6.6 — automate `coarsePitch` from a host, confirm the tuning field now follows.
-> - §6.7 — scroll-drag the harmonic editor, confirm the border stays continuous.
+> **2. The four manual checks — run, with one failure worth keeping.** 6.1 (max-zoom label overflow) ✅,
+> 6.6 (host automation follows) ✅, 6.7 (scroll-drag border) ✅, and **6.3 ❌ → fixed**: the header's
+> close/minimize outline flared `Color_1` blue on hover where the preset browser's does not change.
+> `HeaderButton_Outline`'s hover is now `Foreground_3` and all three ramps mirror the browser
+> value-for-value.
+> - **This is the lesson the plan ends on.** 6.3 had been *reasoned* safe on 2026-08-08 — "the outlines
+>   were already close" — from reading two hex ramps side by side. `Foreground_2`/`Foreground_3` differ by
+>   three units per channel while `Color_1` is bright blue, so the divergence was never small; it was just
+>   invisible in the one state anything automated can render. **A colour decision defended on paper is not
+>   verified until it is seen**, and a screenshot suite that renders idle state only cannot see a hover.
 >
-> **The menu scroll lag is NOT one of these** — it is an open bug, not a verification. It stays in Known
-> issues and is an input to the next plan; it does not block closing this one.
+> ## ▶ The two things to carry forward
+> - **Known issues (bottom of this file)** — the first input to the next plan. **The most useful entry is
+>   the menu scroll lag**: reported, reproducible, *not fixed*, and filed with a correction attached —
+>   this plan's earlier "virtualization is the wrong fix" measured the cost of *opening* a menu, not
+>   *scrolling* one, so **virtualization is plausible again**. Measure the scroll path specifically, and
+>   rule out buffering/opacity/over-repaint first.
+> - **§6.5's dedicated plan**, not yet written. With it plus one successor, the 1–2 plan cap is full.
 >
 > ## ⚠ The most useful thing in Known issues right now
 > **Scrolling a 400-preset menu lags.** It is filed with a correction attached: this plan earlier
@@ -5663,10 +5677,10 @@ report.
 - [x] **Verify**: confirm with the developer that "zoom" here does mean this control (not
   `GlobalScaleManager`'s separate 0.5–1.0 UI-scale ladder, which doesn't touch this component at all per
   this bug's own investigation) before landing the fix.
-- [ ] **Verify — manual, STILL OWED**: drag the zoom slider to its max and confirm harmonic-number labels
-  no longer visually overlap the phase-slider row below them. **The screenshot baseline is taken at the
+- [x] **Verify — manual. ✅ CONFIRMED by the developer 2026-08-09.** Dragged the zoom slider to its max;
+  harmonic-number labels no longer overlap the phase-slider row. **The screenshot baseline is taken at the
   default zoom of 15 and cannot see this** — the bug only appears near `maxZoom`, and nothing renders that
-  state. Worth doing together with 6.7's scroll-drag check, since both are in this same widget.
+  state, so this confirmation is the only evidence the fix works and it is not reproducible from here.
 
 
 **✅ 6.1 DONE 2026-08-08, one commit. Chapter 6's live items are now all closed.** Verified at **27/27
@@ -5817,16 +5831,33 @@ restyling rather than merely aligning them now. **The duplicated values are ther
 not a `StateColorConfig` extraction candidate** — recorded at the config site and in `HeaderComponent.md`
 so a later dedup pass does not "fix" it.
 
-**⚠ One divergence remains by decision:** `HeaderButton_Outline`'s **hover** is still `Color_1` where the
-browser uses `Foreground_3`. The section said to leave the outline alone and that was followed — but it
-is now the *only* thing separating the two families, so it is the one spot where they still won't read
-identically on hover. Commented in place. **Worth a look during the manual check below**; if it reads
-wrong, it is a one-line change.
+**⚠ One divergence remained by decision, and it did not survive contact with the running plugin.**
+`HeaderButton_Outline`'s **hover** was left on `Color_1` where the browser uses `Foreground_3`. The
+section said to leave the outline alone and that was followed — but it was the *only* thing separating
+the two families. Flagged here as "worth a look during the manual check; if it reads wrong, it is a
+one-line change." **Both halves of that prediction were correct.**
 
-- [ ] **Verify — manual, STILL OWED**: side-by-side visual check of the header close/minimize buttons
-  against the preset browser buttons in the running plugin, confirming they read as one family. The
-  screenshots prove *what changed*, not that the result looks right — and idle-state renders cannot show
-  the hover divergence noted above at all.
+- [x] **Verify — manual. ✅ DONE 2026-08-09 — and it FAILED, which is the point of the check.** The
+  developer's report: *"no match, outline on hover is blue for minimize and close while on preset stuff
+  it does not change, icon turns white correctly. clicking shows correct colors."* So idle matched,
+  select matched, the icon ramp matched — **hover alone broke the family**, exactly where the flag said
+  to look.
+- [x] **Fix applied 2026-08-09, one line:** `HeaderButton_Outline`'s hover repointed `Color_1` →
+  `Foreground_3`. The comment above it, which documented the divergence as deliberate, was rewritten to
+  document the match instead; the block above `HeaderButton_Background` was widened from "background and
+  text" to "all three ramps".
+  - **The numbers explain why "already close enough" was wrong.** `Foreground_2` is `#0E222B` and
+    `Foreground_3` is `#11242D` — three units apart per channel, i.e. the browser's outline *visibly does
+    not change* and its icon carries the entire pointer cue. `Color_1` is `#1C8CC4`. The header was not
+    "a slightly different hover", it was the only control in the strip that flared bright blue.
+  - **⚠ The verification here is the developer's eye and nothing else.** Re-ran at **32/32 screenshots,
+    0.00%** — *no baseline moved, correctly and unavoidably*, because the suite renders idle state only
+    and this change exists exclusively in the hover state. A green run proves the fix touched nothing it
+    should not have; it cannot prove the fix works. Unit suite fully green, `check_comments.py` 0/106.
+  - **The transferable lesson: a colour decision defended on paper is not verified until it is seen.**
+    "The outlines were already close" was a judgement made by reading two hex ramps side by side in a
+    config file, and it did not survive a pointer moving across the real widget. Recorded in
+    `HeaderComponent.md`.
 ### 6.4 — Preset browser: background fill  *(folder/subfolder support split out to Chapter 7)*
 
 Two related findings, but of very different sizes — flagged separately so the second doesn't get
@@ -6003,11 +6034,12 @@ shared-widget-over-owner-side-workaround default this project already uses elsew
   the interface's other pure virtual.
 - [x] **Verify**: `python scripts/run_screenshot_tests.py --details` — no visual change expected (this is
   a live-behavior fix; screenshot tests only cover the static/idle render).
-- [ ] **Verify — manual, STILL OWED**: automate `coarsePitch` (or any tuning field) from a DAW/host and
-  confirm the on-screen value now updates continuously, instead of staying frozen at whatever it showed at
+- [x] **Verify — manual. ✅ CONFIRMED by the developer 2026-08-09** — automated from the host, the
+  on-screen tuning value now follows instead of staying frozen at whatever it showed at
   plugin-open or last manual drag. **Nothing automated covers this** — screenshots are idle-state, and the
-  unit suite never drives a parameter from another thread, so the green run above says only that the code
-  compiles and changed no static render. Undo and preset load exercise the same path.
+  unit suite never drives a parameter from another thread, so the green run above said only that the code
+  compiled and changed no static render. Undo and preset load exercise the same path and are now
+  reasonable to assume working, though only host automation was actually exercised.
 
 
 **✅ 6.6 DONE 2026-08-08, one commit.** Implemented exactly as recommended, on the component rather than
@@ -6107,7 +6139,9 @@ recorded in `ScreenshotTestRunner.md`: enumerate keys to find widgets, but add c
 
 **Still not covered by anything automated: the scroll behaviour.** Screenshots are idle-state, so the
 central claim — the frame stays continuous *while scrolling* — rests on the structural argument plus a
-manual drag check. **Worth a manual scroll-drag confirmation.**
+manual drag check. **✅ CONFIRMED by the developer 2026-08-09**: scroll-dragged the harmonic editor, the
+border stays continuous. That confirmation is the whole of the evidence for (b) and always will be
+unless a scroll-state capture is ever built.
 
 **`HarmonicContentPanel`'s standalone baseline is now a blank image, deliberately.** It asserts "this
 panel draws nothing", which is exactly what regresses if its color keys are ever re-pointed.
@@ -6147,23 +6181,37 @@ reads well at the real editor size is a manual look, along with the two checks a
 
 ### Chapter 6 wrap-up
 
-- [ ] Commit per sub-section (each is independently reviewable and testable).
-- [ ] **The chapter stays open** — the developer confirmed 2026-08-08 he expects further testing to turn
-  up more: *"we might find other things before the chapter is finished."* Extend with new sub-sections
-  (6.8, 6.9, …) as they come in, rather than opening a new chapter for each.
-  - **But apply the frame:** this chapter is **UI bugs found during manual testing**. Something that turns
-    out to be feature work, or to need unbuilt machinery, gets its own chapter — that is exactly why 6.4(b)
-    became Chapter 7, and the open question hanging over 6.5.
+- [x] Commit per sub-section (each is independently reviewable and testable). **Held throughout.**
+- [x] **The chapter stayed open for further testing, and closed 2026-08-09.** The developer had said
+  2026-08-08 that he expected more to turn up — *"we might find other things before the chapter is
+  finished"* — and the policy was to extend with new sub-sections (6.8, 6.9, …) rather than open a new
+  chapter for each. **It earned its keep exactly once and then closed**: the manual pass produced one new
+  finding (6.3's hover divergence), which was a one-line fix inside an existing sub-section rather than a
+  6.9, and nothing else. **Closing on the manual results was the agreed condition and it is met.**
+  - **The frame held for the whole chapter:** this chapter is **UI bugs found during manual testing**.
+    Anything that turned out to be feature work, or to need unbuilt machinery, got its own home — that is
+    why 6.4(b) became Chapter 7, and why 6.5 left for its own plan. **Both exits were the frame working,
+    not the chapter failing**, and the same test should be applied to whatever the next plan collects.
 - [x] **Live items: 6.1, 6.2, 6.3, 6.4, 6.6, 6.7, 6.8 — ALL DONE as of 2026-08-08.**
   - **6.2 was listed as done here and was not** — only its clipping half had been folded into 4.4; the missing
     background was still open. Corrected and completed 2026-08-08. See 6.2.
   - **✅ 6.5 HAS LEFT THIS CHAPTER (2026-08-09).** Direction (fork the wrapper) was chosen 2026-08-08;
     placement was ruled 2026-08-09 — **its own dedicated plan.** Its section stays here as the written-up
     diagnosis and is no longer a work item. **Chapter 6 therefore has no open implementation left.**
-  - **Four manual checks are owed** and cannot be done from here: 6.1's max-zoom overflow, 6.3's
-    side-by-side palette check, 6.6's DAW-automation follow, 6.7's scroll-drag. All four are on states no
-    idle-state baseline renders. **The developer is running them 2026-08-09** — this chapter closes on
-    their results, and on nothing else.
+  - **✅ ALL FOUR MANUAL CHECKS ARE DONE — run by the developer 2026-08-09.** None could be performed
+    from a session; all four were on states no idle-state baseline renders.
+
+    | check | result |
+    |---|---|
+    | 6.1 max-zoom label overflow | ✅ confirmed fixed |
+    | 6.3 header/browser palette | ❌ **hover mismatch found** — outline flared `Color_1` blue where the browser does not change. Fixed same day, one line |
+    | 6.6 host automation follows | ✅ confirmed fixed |
+    | 6.7 scroll-drag border | ✅ confirmed fixed |
+
+    **Three of four passed and the fourth is why manual checks are not a formality.** 6.3 had been
+    *reasoned* safe on 2026-08-08 ("the outlines were already close") and the reasoning was wrong; only
+    a pointer on a real widget could show it, since the divergence exists solely in the hover state.
+    The flag left on that section predicted both the failure and its one-line fix.
 
 ---
 
