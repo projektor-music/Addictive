@@ -26,27 +26,35 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 
 ## Status
 
-> # ▶▶ START HERE — last worked 2026-08-08.
+> # ▶▶ START HERE — last worked 2026-08-09.
 >
-> # ✅ ALL SEVEN CHAPTERS ARE IMPLEMENTED. Every checkbox that Claude can tick is ticked.
-> # ▶ NOTHING IS LEFT TO BUILD without a decision from the developer first.
+> # ✅ ALL SEVEN CHAPTERS ARE IMPLEMENTED, and §6.5 — the last open decision — is now resolved.
+> # ▶ THE ONLY THING BETWEEN THIS PLAN AND CLOSED IS FOUR MANUAL CHECKS AT THE RUNNING PLUGIN.
 >
-> ## ▶ Two things remain, and both need him rather than a session picking one:
+> ## ✅ §6.5's placement — RULED 2026-08-09: it gets its own dedicated plan.
+> Direction was already chosen (fork JUCE's VST3 wrapper so `SampleAccurate` is genuinely sample-accurate
+> under host automation). The open question was *where the work lives*, and the answer is **not here** —
+> Chapter 6 is UI bugs found in manual testing, and this touches the audio path and a vendored
+> third-party module. **§6.5's section stays in this file as the written-up diagnosis; it is a reference
+> now, not a work item.** Two things went with the ruling:
+> - **The `lessons.md` entry is written** (2026-08-09) — deliberately *before* the fork, because the
+>   finding justifies the fork and has to survive whether or not the fork ever ships.
+> - **The empirical confirmation moved to the new plan and must go first there.** ⚠ Its diagnostic
+>   `analyze_pitch_steps.py` **no longer exists** — it lived in a cleared session scratchpad. Budget for
+>   rewriting it into `scripts/`, not for finding it.
 >
-> **1. §6.5's PLACEMENT — a decision, not work.** The direction is chosen (fork JUCE's VST3 wrapper so
-> `SampleAccurate` is genuinely sample-accurate under host automation). **Where that work lives is
-> undecided** — §6.5's own text says it deserves its own plan rather than a Chapter 6 checkbox, and
-> choosing the expensive option did not change that. **Ask before starting it.** Its cheap empirical
-> confirmation should happen first either way: a fork built on a misdiagnosis is the worst outcome.
->
-> **2. FIVE MANUAL CHECKS ARE OWED**, none of which any automated suite can perform:
+> ## ▶ FOUR MANUAL CHECKS ARE OWED — the developer is running them 2026-08-09.
+> None can be performed from a session: screenshots are idle-state, and the unit suite never drives a
+> parameter cross-thread. **Record the results against each section, then Chapter 6 closes.**
 > - §6.1 — drag zoom to max, confirm harmonic labels no longer bleed into the phase row.
 > - §6.3 — side-by-side the header close/minimize against the preset-browser buttons, **including hover**
 >   (`HeaderButton_Outline`'s hover is deliberately still `Color_1` where the browser uses `Foreground_3`
 >   — the one remaining divergence, and idle renders cannot show it).
 > - §6.6 — automate `coarsePitch` from a host, confirm the tuning field now follows.
 > - §6.7 — scroll-drag the harmonic editor, confirm the border stays continuous.
-> - **The menu scroll lag** (below) — reported, reproducible, filed in Known issues, not fixed.
+>
+> **The menu scroll lag is NOT one of these** — it is an open bug, not a verification. It stays in Known
+> issues and is an input to the next plan; it does not block closing this one.
 >
 > ## ⚠ The most useful thing in Known issues right now
 > **Scrolling a 400-preset menu lags.** It is filed with a correction attached: this plan earlier
@@ -182,9 +190,9 @@ This is a new, separate plan, not a continuation of the pitch-modulation one (wh
 > every other Unit. Verified: **26/26 screenshots at 0.00%**, `check_comments.py` 0 across 98 files,
 > `unittest` clean apart from the known-red `Cordic` suite.
 >
-> **⚠ One manual check is still owed** — the slope slider's new double-click reset. Screenshots capture
-> idle state only and never synthesize a double-click, so that behaviour change is unverified. Double-click
-> the slope slider, confirm it returns to 0.0 and that every harmonic slider's display follows.
+> **✅ Its one manual check was done** — the slope slider's double-click reset, verified by the developer
+> 2026-07-26 ("Slope resets correctly on double click"). *This Status previously still listed it as owed;
+> corrected 2026-08-09 — the checkbox at §4.3 had been ticked all along.*
 >
 > ### Decisions taken while executing, all four put to the developer first
 > The plan had left these open; they are now settled and binding on what comes next:
@@ -5900,29 +5908,39 @@ entirely upstream of `OvertoneEngine::processBlock()`, in JUCE's own VST3 wrappe
 `tuningParametersChanged()` are doing everything correctly with the one value per block they're handed —
 this is not a defect in this plugin's own retuning code.
 
-- [ ] Independently confirm empirically: automate one **continuous** tuning parameter (`coarsePitch` is
+- [→] **MOVED to §6.5's own plan 2026-08-09** (see the placement ruling below). Independently confirm
+  empirically: automate one **continuous** tuning parameter (`coarsePitch` is
   cleanest — a continuous `AudioParameterFloat`, unlike the stepped `octave`/`semitone`/`cent`/
-  `frequencyOffset`) across a sustained held note, export a WAV, and run `analyze_pitch_steps.py`
-  (stdlib-only Python diagnostic written 2026-07-17, currently in the session scratchpad — move
-  somewhere durable if this proves useful beyond one-off diagnosis) to measure the sample-distance
+  `frequencyOffset`) across a sustained held note, export a WAV, and measure the sample-distance
   between detected frequency steps. A tight cluster around the DAW's actual buffer-size setting confirms
   the mechanism from an independent, empirical angle.
+  - **⚠ `analyze_pitch_steps.py` NO LONGER EXISTS and must be rewritten.** It was a stdlib-only Python
+    diagnostic written 2026-07-17 and left in that session's scratchpad, which has since been cleared —
+    verified absent from the repo 2026-08-09. It was never moved somewhere durable, exactly as this
+    checkbox's original wording warned it should be. **Budget for writing it, not for finding it**, and
+    put it in `scripts/` this time.
 - [x] **Decide what to do about this.** ✅ **DECIDED 2026-08-08 — (b), fork the wrapper.** The developer
   chose the larger path deliberately, over the cheaper "accept and document" option and over verifying
   empirically first. So `SampleAccurate` is to actually become sample-accurate under host automation,
   not merely justified by future internal modulation sources.
-  - **⚠ PLACEMENT IS UNRESOLVED, AND THIS SECTION'S OWN TEXT SAYS SO** (below): (b) means customizing or
+  - **✅ PLACEMENT RESOLVED 2026-08-09 — it gets its own dedicated plan.** The developer ruled it out of
+    this plan entirely. (b) means customizing or
     forking the vendored VST3 wrapper, because JUCE's public `AudioProcessor` API never exposes the
     discarded intermediate points to plugin code. That is "a substantially bigger undertaking than
     anything else in this plan, likely deserving its own dedicated plan rather than a Chapter 6
     checkbox." **That assessment did not change when the option was chosen — it is exactly why the
     option is the expensive one.** Chapter 6 is scoped as UI bug fixes; this is a DSP/host-integration
-    change touching vendored third-party code. **Ask the developer where it goes before starting it** —
-    its own chapter here (as 6.4(b) got Chapter 7), or its own plan. Do not begin it as a Chapter 6
-    checkbox by default.
-  - **Do the empirical confirmation first regardless** (the checkbox above). It is cheap, it is the only
+    change touching vendored third-party code, so it fails this chapter's own frame the same way 6.4(b)
+    did before it became Chapter 7. The difference from 6.4(b) is scale: that one was still UI work and
+    could stay in this file as a chapter, whereas this one touches the audio path and a vendored
+    third-party module, so it earns a file rather than a heading.
+  - **Nothing about §6.5 is unfinished *here* any more** — the diagnosis, the two options and the reason
+    (b) won are recorded above and are the new plan's starting material. **This section is now a
+    reference, not a work item.** Everything left to do moved with it.
+  - **Do the empirical confirmation first, in that plan** (the checkbox above, now marked moved). It is
+    cheap, it is the only
     thing that proves the diagnosis rather than inferring it from reading the wrapper, and a fork built
-    on a misdiagnosis is the worst possible outcome here.
+    on a misdiagnosis is the worst possible outcome here. Note its diagnostic script has to be rewritten.
   - The two options as originally written, kept because the rejected one carries the reasoning for why
     `SampleAccurate` exists at all:
   - **(a) Accept as a documented JUCE/VST3Wrapper limitation.** `SampleAccurate` still has a real reason
@@ -5935,13 +5953,21 @@ this is not a defect in this plugin's own retuning code.
     (JUCE's public `AudioProcessor` API never exposes the discarded intermediate points to plugin code
     today) — a substantially bigger undertaking than anything else in this plan, likely deserving its own
     dedicated plan rather than a Chapter 6 checkbox if chosen.
-- [ ] `docs/lessons.md`: capture this regardless of which path is chosen — "a `PitchUpdateStrategy`'s
+- [x] `docs/lessons.md`: capture this regardless of which path is chosen — "a `PitchUpdateStrategy`'s
   cadence is capped by JUCE's VST3Wrapper collapsing a block's automation queue to its last point,
   applied once before the block renders" is exactly the non-obvious-discovery shape `lessons.md` exists
   for.
-- [ ] If (a) is chosen: add a note to `docs/conventions.md`'s existing `PitchUpdateStrategy` entry that
+  **✅ Done 2026-08-09**, tagged `#juce,vst3,parameters,dsp,architecture`. **Written before the fork
+  starts, on purpose** — the finding is what justifies the fork, so it must survive independently of
+  whether the fork ever ships. It records the mechanism, the two-strategies-are-equivalent-today
+  consequence, and the fact that the diagnosis is read from source and still owes an empirical check.
+- [~] **N/A — (b) was chosen, not (a).** If (a) had been chosen: add a note to `docs/conventions.md`'s
+  existing `PitchUpdateStrategy` entry that
   both strategies are host-automation-equivalent today, pending a genuine internal (non-host-driven)
   modulation source.
+  - **The observation itself is still true and is not lost** — it is in the `lessons.md` entry above.
+    What (a) would have added is a *convention* saying the equivalence is permanent and accepted, and
+    that is exactly the claim (b) exists to falsify. Writing it now would have to be un-written later.
 
 ### 6.6 — Tuning fields don't refresh when their parameter changes externally (host automation, undo, future preset load)
 
@@ -6131,11 +6157,13 @@ reads well at the real editor size is a manual look, along with the two checks a
 - [x] **Live items: 6.1, 6.2, 6.3, 6.4, 6.6, 6.7, 6.8 — ALL DONE as of 2026-08-08.**
   - **6.2 was listed as done here and was not** — only its clipping half had been folded into 4.4; the missing
     background was still open. Corrected and completed 2026-08-08. See 6.2.
-  - **6.5 is the only section left, and it is blocked on a decision, not on work.** Its direction is chosen
-    (fork the wrapper); *where that work lives* is not. **Ask before starting it.**
+  - **✅ 6.5 HAS LEFT THIS CHAPTER (2026-08-09).** Direction (fork the wrapper) was chosen 2026-08-08;
+    placement was ruled 2026-08-09 — **its own dedicated plan.** Its section stays here as the written-up
+    diagnosis and is no longer a work item. **Chapter 6 therefore has no open implementation left.**
   - **Four manual checks are owed** and cannot be done from here: 6.1's max-zoom overflow, 6.3's
     side-by-side palette check, 6.6's DAW-automation follow, 6.7's scroll-drag. All four are on states no
-    idle-state baseline renders.
+    idle-state baseline renders. **The developer is running them 2026-08-09** — this chapter closes on
+    their results, and on nothing else.
 
 ---
 
@@ -6184,6 +6212,7 @@ main output is that correction: this is a menu-system chapter, not a preset chap
 3. **`MenuFolderComponent` is not a preset component.** The vision commits it to **four** consumers —
    the effects add-menu (§4.3), the Randomization subfolder (R2), the Broadcast Scale submenu (S2), and
    deferred manual search — and says they arrive as one wave, alongside two sibling menu capabilities.
+
 
 **The rulings:**
 
