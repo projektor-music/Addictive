@@ -67,17 +67,17 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(HarmonicContentPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
 
-    // Background and text deliberately mirror the preset browser's ramps value-for-value, so the
-    // header's close/minimize buttons and the browser's buttons read as one visual family. The keys
+    // All three ramps deliberately mirror the preset browser's value-for-value, so the header's
+    // close/minimize buttons and the browser's buttons read as one visual family. The keys
     // stay separate on purpose -- the two surfaces are not co-located, so sharing a key would couple
     // them for future restyling rather than merely matching them today.
     stateColorConfigs.emplace(HeaderButton_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
-    // The one place the two families still diverge: this hover stays on the Color_1 accent where the
-    // browser uses the neutral Foreground_3. Left as-is by the developer's call -- the outlines were
-    // already close, and the accent hover is wanted on the window chrome.
+    // Foreground_3 is a hair off Foreground_2, so the outline stays visually put on hover and the icon
+    // colour carries the whole pointer cue -- matching the browser exactly. The accent-blue hover this
+    // replaced was the last thing separating the two families, and it read as a different skin.
     stateColorConfigs.emplace(HeaderButton_Outline,
-        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Color_1}, {Select, ColorManager::Foreground_2} }));
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
     stateColorConfigs.emplace(HeaderButton_Text,
         StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
 

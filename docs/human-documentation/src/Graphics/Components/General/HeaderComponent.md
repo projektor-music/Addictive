@@ -37,10 +37,23 @@ the same as sharing a key: the header buttons and the browser buttons are **not 
 `StateColorType` sense, so a shared key would couple their *future* restyling to each other rather than
 merely aligning them today. Duplicated values here are deliberate, not an extraction candidate.
 
-**`HeaderButton_Outline`'s hover was deliberately left on `Color_1`** where the browser uses
-`Foreground_3`. It is now the single remaining divergence between the two families — kept because the
-outlines were already close and the accent hover is wanted on the window chrome specifically. Stated at
-the config site so it does not later read as a spot the repalettising missed.
+**The outline hover was the last holdout, and it closed on 2026-08-09.** The 2026-08-08 pass deliberately
+left `HeaderButton_Outline`'s hover on `Color_1` where the browser uses `Foreground_3`, on the reasoning
+that the outlines were already close and an accent hover was wanted on the window chrome specifically.
+**Seeing it in the running plugin overturned that.** `Foreground_2` (`#0E222B`) and `Foreground_3`
+(`#11242D`) are three units apart per channel, so the browser's outline effectively does not change on
+hover and its icon alone carries the pointer cue — while the header's outline flared bright blue
+(`#1C8CC4`). The two controls sit inches apart in the same strip, so the one divergence was enough to
+undo what matching the other two ramps had bought. Repointed to `Foreground_3`; all three ramps now
+mirror the browser value-for-value.
+
+**Why this needed a human, and why no test caught it:** the divergence only exists in the hover state,
+and the screenshot suite renders idle state exclusively — the fix produced **zero** baseline movement,
+in both directions. The 2026-08-08 note predicted exactly this ("worth a look during the manual check;
+if it reads wrong, it is a one-line change") and it was right on both counts. **The general lesson is
+that a colour decision defended on paper is not verified until it is seen** — "already close enough"
+was a judgement made by reading two hex ramps side by side, and it did not survive the pointer moving
+across the real widget.
 
 ## Open questions / friction with Plugin-vision
 
