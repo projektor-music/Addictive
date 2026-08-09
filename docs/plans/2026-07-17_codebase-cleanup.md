@@ -6551,6 +6551,53 @@ Sized so each checkbox is one commit.
 
 ## Known issues / follow-ups (for whatever plan comes next)
 
+> ### ▶ AUDITED 2026-08-09 — read this before using the list below
+>
+> Every entry was re-checked **against the current code**, not against its own status line. The list had
+> accumulated entries that were fixed by later chapters and never struck, so **a bare read of it
+> over-states the backlog by about a third.** Nothing below was deleted — the reasoning in a resolved
+> entry is still worth having — but the resolved ones are named here so the next plan does not re-scope
+> work that is done.
+>
+> **✅ VERIFIED RESOLVED — no action, despite what the entry says:**
+> - **Empty destructors (22 of them)** — `0` remain in `src/`. Chapter 5 did it (17 leaves removed, 5
+>   polymorphic bases kept).
+> - **Four configs lack a text-height field** — `ButtonTextConfig`, `ButtonIconConfig`,
+>   `MenuDropdownConfig` and `TextLabelDraggableConfig` all carry one now. Chapter 4.3's `textHeight`
+>   pass covered exactly these four.
+> - **`Constants.h`'s `componentScaleSteps` comment is stale** — it now correctly describes the
+>   `GlobalScaleManager` editor-wide mechanism, not the deleted per-component "allotted space" one.
+> - **`PanelComponentTests` hardcodes `lowerOffset`** — it now derives the boundary from the same
+>   `EdgeConfig` the panel reads. The duplication comment survives in past tense, which is what made this
+>   entry look open.
+> - **Stale `§`-references after the `plugin-vision.md` reorder** — spot-checked `glossary.md`,
+>   `conventions.md`, `lessons.md` and the whole `human-documentation/` tree against the current chapter
+>   numbering; every ref resolves correctly. This was reconciled at some point and never struck.
+> - **Cordic removal (three entries, incl. "`CordicTests` is almost certainly RED")** — `src/Core/Util/`
+>   contains only `Constants.h`. The suite is fully green.
+> - **`MenuListComponent` has no maximum height / no scrolling (two entries)**, **`coarsePitch`'s unit**,
+>   **`plugin-vision.md` §7 ADSR-vs-AHDSR drift**, **`TextLabelDraggableComponent`'s unmatched
+>   `endChangeGesture()`**, and **`initialize()`'s deletion** — all already marked done; listed here only
+>   so the count is honest.
+>
+> **⚠ TWO ENTRIES UNDERSTATE THEMSELVES, and the next plan should use the corrected version:**
+> - **The slider/viewport contract entry blames `BaseInteractiveSliderComponent` alone.** Both families
+>   declare their own `isResizable()` pure virtual — `BaseInteractiveSliderComponent.h:49` **and**
+>   `BaseViewportComponent.h:42`. It is two classes a version behind, not one.
+> - **The plugin-vision grill-progress entry can no longer be verified from the doc.** It tracked
+>   remaining chapters by ✅/◑/⬜ markers in the Index; **the Index has since been reformatted and the
+>   markers are gone.** From chapter headings alone, §4, §10, §18 and §19 are now LOCKED and §2 Roadmap is
+>   written — all four were listed as outstanding — leaving §20, §22 and §23 as the plausible remainder.
+>   **Confirm with the developer rather than inferring it.**
+>
+> **Line references that drifted (the entries are still valid):** the `.reduced(1)` duplication is at
+> `HarmonicEditor.cpp:339`, not `:276`; the `"OvertoneGenerator"` display string is at
+> `ConfigFactory.cpp:322`, not `:295`.
+>
+> **Two gaps are implied by entries here but are not themselves filed as items:** there is still no
+> `run_unit_tests.py` (the reason a red suite went unnoticed for weeks) and no `check_doc_links.py`.
+> Both are new scripts, so both need the developer to ask for them.
+
 - **⚠ `HarmonicEditor::parameterChanged` dispatches `callAsync` capturing raw `this` — latent
   use-after-free (found 2026-08-08 while doing 6.6, which fixed the same bug in
   `TextLabelDraggableComponent`).** Both the `_volume` and `_phase` branches queue a message-thread
