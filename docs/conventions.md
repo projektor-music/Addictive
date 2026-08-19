@@ -94,6 +94,7 @@ patterns identified from the codebase's own established precedent:
   folder (e.g. `src/Tests/`) silently isn't picked up until an explicit reconfigure runs first.
   Wrapper scripts building `Addictive_Tests` this way (`scripts/build_debug_tests.py`) always
   reconfigure before building rather than trying to detect whether one is needed.
+- **A screenshot entry's `keyName` is its own namespace, and must be unique across the whole suite (settled 2026-08-19).** The instinct is to name an entry after the `ConfigKeys` enumerator it is built from, but **two component types sharing one config key is normal** — it is exactly what the co-location rule encourages — so that instinct produces duplicate `keyName`s. Baseline *files* survive it (they sit in per-component-type folders), which is what makes it dangerous: the only symptom is `--approve`/`--key` silently acting on whichever entry it finds first. The rule is therefore that `keyName` is **allowed and expected to diverge** from the enumerator when it must, and on a collision you rename **the screenshot entry, not the config key**. Uniqueness is enforced by a validation pass that fails the run naming both offending entries — not a `jassert`, which compiles out of Release and reads as a developer trap.
 - **Assert on a countable property, not on elapsed time (settled 2026-08-19).** `Addictive_Tests`
   builds **Debug** (`tests/bin/Debug/`), so any wall-clock figure it produces comes from unoptimised
   code and is not comparable to what a user experiences — recording one in a plan or doc is recording
