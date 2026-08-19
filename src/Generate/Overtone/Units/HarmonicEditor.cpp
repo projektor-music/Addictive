@@ -157,26 +157,38 @@ void HarmonicEditor::resized()
 
 void HarmonicEditor::parameterChanged(const juce::String& paramID, float newValue)
 {
+    // The SafePointer matters because a queued lambda can outlive this component: the destructor's
+    // removeParameterListener() calls stop any further arrivals, but cannot recall one already in
+    // the message queue. Reachable by closing the editor while a harmonic parameter is moving.
+    juce::Component::SafePointer<HarmonicEditor> safeThis(this);
+
     if (paramID.endsWith("_volume"))
     {
         int i = ParameterConfigs::harmonicIndexFromVolumeID(paramID);
-        juce::MessageManager::callAsync([this, i, newValue]
+        juce::MessageManager::callAsync([safeThis, i, newValue]
         {
+            if (safeThis == nullptr)
+                return;
+
             // Match the onValueChange snap state so a Ctrl fine-drag isn't re-snapped on the
             // round-trip back from the parameter.
             const bool snapToHalf = ! juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
             float sloped = juce::jlimit(0.0f, 1.0f,
-                HarmonicEditor::calculateSlopedSliderValue(newValue, i, static_cast<float>(slopeSlider->getValue()),
-                                                           config.getSnapAmount(), snapToHalf));
-            harmonic_volumes[i]->setValue(sloped, juce::dontSendNotification);
+                HarmonicEditor::calculateSlopedSliderValue(newValue, i,
+                                                           static_cast<float>(safeThis->slopeSlider->getValue()),
+                                                           safeThis->config.getSnapAmount(), snapToHalf));
+            safeThis->harmonic_volumes[i]->setValue(sloped, juce::dontSendNotification);
         });
     }
     else if (paramID.endsWith("_phase"))
     {
         int i = ParameterConfigs::harmonicIndexFromPhaseID(paramID);
-        juce::MessageManager::callAsync([this, i, newValue]
+        juce::MessageManager::callAsync([safeThis, i, newValue]
         {
-            harmonic_phases[i]->setValue(newValue, juce::dontSendNotification);
+            if (safeThis == nullptr)
+                return;
+
+            safeThis->harmonic_phases[i]->setValue(newValue, juce::dontSendNotification);
         });
     }
 }
