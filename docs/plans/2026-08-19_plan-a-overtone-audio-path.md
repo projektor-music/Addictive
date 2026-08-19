@@ -1,0 +1,440 @@
+# Overtone Audio Path — Implementation Plan
+
+## Context
+
+This is **Plan A of three** carved out of the known-issues burndown
+(`docs/plans/2026-08-09_known-issues-burndown.md`) during the grilling session of 2026-08-19. That
+burndown collected 27 open items whose only shared property was *where they were found*. The grill
+ruled that provenance is not a design principle, and split the items **by subsystem**, so each
+resulting plan owns one area of the code and one verification instrument.
+
+This plan owns `OvertoneEngine` and is verified by **null tests plus unit tests**. Its three items are
+the only ones in the burndown that can change what comes out of the plugin's audio output.
+
+**Sequencing (ruled 2026-08-19):** the full burndown is completed **before the next feature
+implementation** — it is treated as an extension of the closed codebase-cleanup plan, not as work to
+be interleaved with features. The order is **A (this plan) → B (UI contract, tooling, tests) → C (menu
+scroll lag)**. This plan is first because its scope is bounded to one file, its null-test instrument
+already exists and is proven, it contains the only hard real-time rule violation in the burndown, and
+it clears the ground directly in front of the AHDSR work that follows the burndown.
+
+**Why the AHDSR keeps being mentioned below:** two of the three items get *worse* when a release phase
+exists. Today every voice cuts instantly, which hides both the note-off defect and the stale-state
+trap. Fixing them now means the AHDSR is designed against correct voice semantics instead of inheriting
+broken ones.
+
+### Provenance and authority
+
+Each item traces to an entry in the burndown, which traces in turn to the closed cleanup plan. **This
+plan is self-contained and is the sole authority on all three items** — what to do, and why. Every
+reason the burndown recorded for these items has been carried into the chapters below, along with the
+decisions the grill added on top.
+
+**The burndown is archived provenance, not a companion document.** Once it moves to `docs_old/` it
+falls under the standing rule: never read from or act on `docs_old/` content without asking first.
+Nothing in this plan requires it, and a chapter that seems to need it is a gap in *this* file to be
+filled by asking, not by opening the archive.
+
+---
+
+## Status
+
+> # ▶▶ START HERE — created 2026-08-19. GRILLED. NOT YET IMPLEMENTED.
+>
+> **Fully grilled on 2026-08-19 — every open question in this plan is answered.** There are no ❓
+> markers left; nothing here is waiting on a decision. Implementation can begin at Chapter 1.
+>
+> **Next action:** Chapter 1, step 1 — add the two pointer arrays to `OvertoneEngine.h`.
+>
+> **Nothing implemented yet.** No checkbox in this plan has been started.
+>
+> **Related plans:** `docs/plans/2026-08-09_known-issues-burndown.md` holds Plans B and C, still
+> un-grilled at the time this file was written. This plan removed items 1.3, 1.4 and 2.1 from it.
+
+---
+
+## Files to be touched
+
+**Source**
+- `src/Generate/Overtone/OvertoneEngine.h` — two pointer arrays (Ch1); `noteOff` contract (Ch2)
+- `src/Generate/Overtone/OvertoneEngine.cpp` — constructor resolution + `noteOn` reads (Ch1);
+  `noteOff` rewrite (Ch2); `sinOld` sign recovery (Ch3)
+
+**Tests**
+- `src/Tests/UnitTests/` — **new file** for the allocation-counting harness (Ch1) and its
+  `noteOn` case; **new file or existing** for the note-off voice-semantics cases (Ch2)
+- `tests/audio/overtone_tests.json` — one new case with aliasing enabled (Ch3)
+- `tests/audio/baselines/` — one new baseline `.wav` (Ch3)
+- `tests/settings/` — possibly a new settings JSON if the aliasing flag is reachable that way
+  (**it is not today** — see Ch3's note; the flag is a compile-time `inline bool`)
+
+**Docs**
+- `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md` — design reasoning for all three
+- `docs/lessons.md`, `docs/conventions.md` — per the standing maintenance rules
+- `docs/structure.md` — only for the new test files
+
+---
+
+## Chapter 1 — `noteOn()` must not allocate on the audio thread
+
+`noteOn()` is called from `processBlock()`, i.e. on the audio thread, and it currently builds **2048
+`juce::String` objects** per note-on. `ParameterConfigs::harmonicVolumeID(h)` and `harmonicPhaseID(h)`
+each construct a string by concatenation, and `juce::String` has **no small-string optimisation** —
+`StringHolderUtils::createUninitialisedBytes()` is a plain `new char[]`. So every one of those 2048
+calls heap-allocates, and each is followed by a string-keyed map lookup.
+
+**This is the same defect `ddd39da` already fixed, left half-done.** That commit resolved the *five*
+tuning parameters into cached atomic pointers in the constructor, precisely to stop per-read string
+lookups. The 1024 harmonic volumes and 1024 harmonic phases never got the same treatment. The pattern
+to follow therefore already exists in this class, in the form of `TuningParameterPointers`.
+
+**Design pattern:** resolve-once-at-construction, read-through-pointer. **Systems touched:**
+`ParameterRegistry`'s raw-pointer accessor and `OvertoneEngine`'s note allocation. **Contract after
+this chapter:** `noteOn()` performs zero heap allocations, and a unit test enforces that permanently.
+
+### Why the constructor, and why not `prepareToPlay()`
+
+Both were considered. The constructor wins on evidence, not preference:
+
+- **Every parameter already exists by then.** `ParameterRegistry`'s constructor builds the APVTS with
+  `createParameterLayout()` in its member-initialiser list, and that function creates all 1024 harmonic
+  volume and phase parameters in a loop (`ParameterRegistry.cpp:52`). So by the time any
+  `ParameterRegistry` exists at all, every parameter exists. `OvertoneEngine` takes the registry by
+  reference, so the pointers are resolvable the moment the engine is constructed.
+- **APVTS parameters are never re-created** during a processor's lifetime, so the "what if the registry
+  is rebuilt" concern the burndown raised is not a live hazard. If that ever changes, it invalidates
+  the existing `TuningParameterPointers` in exactly the same way — it is one problem, not a new one.
+- **`ddd39da` set the precedent**, and keeping both resolutions in the same place means one rule to
+  remember rather than two.
+
+### Why the arrays live on the engine, not on `ActiveNote`
+
+The pointers are identical for every voice — they address parameters, not per-voice state. Storing them
+on `ActiveNote` would duplicate ~16 KB per voice for no benefit and would have to be re-populated on
+every allocation. They belong to the engine.
+
+### Steps
+
+- [ ] Add to `OvertoneEngine.h`, next to `TuningParameterPointers`:
+
+  ```cpp
+  /**
+      Every harmonic's volume and phase atomic, resolved once by name in the constructor.
+
+      Indexed by harmonic, so harmonicVolumePointers[h] addresses the parameter named by
+      ParameterConfigs::harmonicVolumeID(h). Engine-wide rather than per-voice: the values are
+      identical for every ActiveNote, and noteOn() runs on the audio thread where the
+      string-keyed lookup these replace would allocate.
+  */
+  std::array<std::atomic<float>*, Constants::harmonicAmount> harmonicVolumePointers {};
+  std::array<std::atomic<float>*, Constants::harmonicAmount> harmonicPhasePointers {};
+  ```
+
+- [ ] Populate both in the `OvertoneEngine` constructor, beside the existing `tuningParams`
+  resolution:
+
+  ```cpp
+  for (int h = 0; h < Constants::harmonicAmount; ++h)
+  {
+      harmonicVolumePointers[h] = registry.getRawParameterPointer(ParameterConfigs::harmonicVolumeID(h));
+      harmonicPhasePointers[h]  = registry.getRawParameterPointer(ParameterConfigs::harmonicPhaseID(h));
+
+      jassert(harmonicVolumePointers[h] != nullptr);
+      jassert(harmonicPhasePointers[h]  != nullptr);
+  }
+  ```
+
+  The assertions matter because `getRawParameterPointer()` returns `nullptr` for an unknown name, and a
+  silent `nullptr` here would become an audio-thread crash on the first note rather than a failure at
+  construction.
+
+- [ ] Replace the body of `noteOn()`'s harmonic loop (`OvertoneEngine.cpp:258-262`):
+
+  ```cpp
+  for (int h = 0; h < Constants::harmonicAmount; ++h)
+  {
+      note.volumes[h] = harmonicVolumePointers[h]->load();
+      note.phases[h]  = harmonicPhasePointers[h]->load();
+  }
+  ```
+
+- [ ] Update `noteOn()`'s doc comment if it makes any claim about cost or threading that this changes.
+
+### Verification — count allocations, do not time
+
+**Ruled 2026-08-19: the measurement is an allocation count asserted to be zero, not a timing figure.**
+The reasoning is that `Addictive_Tests` builds **Debug** (`tests/bin/Debug/`), so any wall-clock number
+it produces comes from unoptimised code and is not comparable to anything a user would experience —
+quoting it in a doc would be quoting fiction. An allocation count is build-independent, is exactly the
+claim being made, and unlike a timing figure it keeps working as a **permanent regression guard**: the
+day someone reintroduces a `juce::String` build into `noteOn()`, the test fails instead of quietly
+costing performance.
+
+- [ ] Build a scoped allocation counter for the test target. Sketch:
+
+  ```cpp
+  namespace AllocationCounting
+  {
+      inline std::atomic<bool> enabled { false };
+      inline std::atomic<int>  count   { 0 };
+  }
+
+  // Global operator new/delete replacement, test target only.
+  void* operator new (std::size_t size)
+  {
+      if (AllocationCounting::enabled.load(std::memory_order_relaxed))
+          AllocationCounting::count.fetch_add(1, std::memory_order_relaxed);
+
+      if (void* p = std::malloc(size))
+          return p;
+
+      throw std::bad_alloc();
+  }
+
+  void operator delete (void* p) noexcept { std::free(p); }
+  ```
+
+  Implementation notes, all of which will bite if skipped:
+  - **MSVC needs the sized and array forms too** (`operator new[]`, `operator delete(void*, std::size_t)`,
+    `operator delete[]`), or it will mix a replaced `new` with a non-replaced `delete`.
+  - **Enable only inside the measured scope.** A global override is process-wide; leaving it on means
+    counting JUCE's own startup allocations. An RAII guard that sets `enabled` on construction and
+    clears it on destruction is the right shape.
+  - This is genuinely new machinery for this codebase. If it proves troublesome, the fallback is to
+    assert on a proxy the harness can already see rather than to switch to timing.
+
+- [ ] Add the unit case: construct an engine, `prepareToPlay()`, then measure exactly one `noteOn()`
+  call inside the guard and expect **zero** allocations.
+- [ ] **Verify**: null tests bit-identical. This must change *no* audio — the same values are read
+  through a different mechanism, so any diff is a bug in the change, not an improvement.
+- [ ] **Verify**: unit suite green, including the new case.
+- [ ] Commit.
+
+---
+
+## Chapter 2 — One note-off must release exactly one voice
+
+`noteOff()` (`OvertoneEngine.cpp:267-274`) loops over every slot and clears `isActive` on **all** of
+them whose `midiNote` matches, with no `break`. `allocateNote()` (`:187-199`) meanwhile **ignores the
+pitch entirely** — line 189 is literally `juce::ignoreUnused(noteNumber)` — and returns the first
+inactive slot. Nothing anywhere checks whether a pitch is already sounding.
+
+**This was recorded as unconfirmed. The grill confirmed it by construction on 2026-08-19:**
+
+```
+1. noteOn(60)   -> allocateNote returns slot 0     slot0: midiNote=60, isActive=true
+2. noteOn(60)   -> allocateNote returns slot 1     slot1: midiNote=60, isActive=true
+                   (no check that pitch 60 is already sounding)
+3. two slots are now simultaneously active on pitch 60
+4. noteOff(60)  -> loops every slot, no break
+                -> clears isActive on BOTH
+```
+
+One note-off, two voices silenced. Reachable from any overlapping same-pitch MIDI — trivially drawn in
+a piano roll, and entirely legal MIDI.
+
+**`OvertoneEngine.h:174-175` already anticipates the fix**: *"`noteNumber` is ignored; it is kept
+because a smarter policy would want it."* This chapter is that smarter policy arriving.
+
+**Design pattern:** explicit voice selection by age, replacing an implicit match-all. **Systems
+touched:** the voice pool and the MIDI dispatch path in `processBlock()`. **Contract after this
+chapter:** each note-off releases exactly one voice, note-ons and note-offs pair in arrival order, and
+no lookup ever matches on `midiNote` without also testing `isActive`.
+
+### The chosen semantics — FIFO, oldest first
+
+**Ruled 2026-08-19: a note-off releases the oldest still-sounding slot for that pitch, then stops.**
+
+Three candidates were weighed. FIFO won because it pairs each note-off with the note-on that preceded
+it in arrival order, which is what overlapping notes in a piano roll imply and what most polysynths
+do; because it reuses `noteOnSequence`, which the engine already maintains for voice stealing; and
+because it stays correct once the AHDSR exists — the older voice rings out while the newer one keeps
+sustaining.
+
+**Rejected, and why:**
+- **LIFO / newest-first** — pairs one-for-one just as well, but under the AHDSR it starts releasing
+  the note the player just struck while holding the older one, which reads as wrong to a player.
+- **Refuse to double-allocate** (return the already-sounding slot from `allocateNote`) — the strongest
+  invariant, since it makes the bug unrepresentable rather than handled, and it would leave `noteOff`
+  safe unchanged. Rejected because a second note-on would then retrigger and reset the sounding
+  voice's phase, so same-pitch notes could never layer — a mono-per-pitch model, adopted by accident
+  rather than chosen.
+- **Keep killing every match, and document it as intended** — rejected because under the AHDSR a fast
+  repeat would cut both the previous note's ring-out and the new note.
+
+**Worth knowing:** today FIFO and LIFO are audibly near-identical, because there is no release phase —
+both cut instantly, and two same-pitch voices differ only in phase. The choice was made for the code
+that comes next, not for what can be heard today.
+
+### The stale-`midiNote` invariant
+
+`noteOff()` never resets `midiNote`; it only clears `isActive`. So a released slot keeps its pitch.
+That is harmless today, and **the grill ruled it must stay that way** — resetting `midiNote` on release
+looks like cheap hygiene but would have to be undone when the AHDSR arrives, because a *releasing*
+voice's pitch is exactly what voice-stealing, legato, and same-note-restrike all need to know.
+
+The fix is therefore to make the **match** state-explicit rather than to scrub the state: every lookup
+tests `isActive && midiNote == n`, never `midiNote` alone.
+
+### Steps
+
+- [ ] Rewrite `noteOff()`:
+
+  ```cpp
+  void OvertoneEngine::noteOff(int noteNumber)
+  {
+      ActiveNote* oldest = nullptr;
+
+      for (auto& note : activeNotes)
+      {
+          // isActive is part of the match, not a filter applied afterwards: a released slot keeps
+          // its midiNote on purpose, so matching on pitch alone would also find voices that were
+          // already let go.
+          if (!note.isActive || note.midiNote != noteNumber)
+              continue;
+
+          if (oldest == nullptr || note.noteOnSequence < oldest->noteOnSequence)
+              oldest = &note;
+      }
+
+      if (oldest != nullptr)
+          oldest->isActive = false;
+  }
+  ```
+
+- [ ] Write `noteOff()`'s contract into the header — that it releases exactly one voice, the
+  oldest-triggered one for that pitch, and that a pitch with no sounding voice is a no-op.
+- [ ] Record the invariant at `ActiveNote::midiNote`'s declaration: it is **stale on an inactive slot
+  by design**, and must never be matched without `isActive`.
+
+### Verification — the unit test is the only possible guard
+
+**This cannot be caught by manual testing.** Ableton, the DAW used for manual testing on this project,
+**does not send a second note-on for a pitch without an intervening note-off**, so the defect and any
+future regression of it are both invisible to hands-on play. That makes the automated test the sole
+guard rather than a supplement, and it is why these cases are worth more than their size suggests.
+
+- [ ] Drive the cases through **`processBlock()` with a constructed `juce::MidiBuffer`**, not by
+  calling `noteOn`/`noteOff` directly. Calling the methods directly would prove the voice bookkeeping
+  works while proving nothing about the MIDI path that actually reaches it.
+- [ ] Cases to cover:
+  - Two note-ons on one pitch, then one note-off → **exactly one** voice remains active.
+  - A second note-off for that pitch → no voices remain active.
+  - A note-off for a pitch with nothing sounding → no-op, and in particular does not disturb an
+    inactive slot that still carries that `midiNote` from an earlier note.
+  - Ordinary non-overlapping play still behaves exactly as before.
+- [ ] **Verify**: null tests bit-identical. Every existing baseline is a single note with no overlap,
+  so this change cannot reach them — a diff would mean the fix altered the ordinary path.
+- [ ] **Verify**: unit suite green.
+- [ ] Commit.
+
+---
+
+## Chapter 3 — Sine-sign recovery for negative-frequency harmonics
+
+In `retuneHarmonics()`'s already-running branch, the outgoing angle's sine is recovered from its cosine
+without a trig call (`OvertoneEngine.cpp:140`):
+
+```cpp
+const double sinOld = std::sqrt(std::max(0.0, 1.0 - cosOld * cosOld));
+```
+
+That is always non-negative, which is correct only while the angle lies in `(0, π)`. A harmonic driven
+to **negative** frequency has a negative angular frequency, so its sine is negative and `sinOld` takes
+the wrong sign — making the rebuilt `secondLastSample` wrong for that harmonic on every retune. The
+existing comment at `:134-140` already states this precondition precisely and names the flag.
+
+Negative frequencies are reachable only when `ParameterConfigs::frequencyOffsetAliasingEnabled` is
+true; it defaults to `false`, under which such a harmonic is zeroed instead.
+
+### Why this is being fixed now rather than documented and deferred
+
+Two reasons, and the second is the load-bearing one.
+
+**It is nearly free.** The sign needs **no new state**. `retuneHarmonics()` already computes exactly
+the required value at `:88` for the phase-accumulator advance:
+
+```cpp
+const double oldHarmonicFrequency = note.frequency * (h + 1) + note.frequencyOffsetAtLastRetune;
+```
+
+For `|f| < Nyquist` the angle `θ = 2πf/sr` lies in `(−π, π)`, so `sign(sin θ) == sign(f)` exactly.
+
+**The path is going to become reachable on purpose.** The developer's stated intent (2026-08-19) is
+that this fold-back is **not merely an artifact to be switched off** — it is a **sound-design feature
+candidate**, because letting harmonics fold through zero produces *a partially inverted harmonic
+sequence generated by the oscillator itself*. It should therefore become part of the **configurable
+constants system** so a user can actually reach it. That makes this fix a **prerequisite for shipping
+that feature**, not latent-bug hygiene: anyone enabling the flag today inherits a defect whose symptom
+mimics the wandering-amplitude bug that `8cbc7dd` is documented as having *solved*, which is actively
+misleading.
+
+**Scope boundary:** exposing the flag is **not** in this plan. The configurable-constants system is
+**P4 on the infrastructure priority stack and is not built yet** (`plugin-vision.md:85`), so exposure
+is blocked on a system that does not exist. This plan fixes the maths and gives the path its first
+regression coverage, so that when P4 lands the behaviour underneath is already proven.
+
+### Steps
+
+- [ ] Recompute the outgoing harmonic frequency inside the `newActiveHarmonicCount` loop and apply the
+  sign:
+
+  ```cpp
+  // The outgoing angle's frequency, rebuilt from the values retuneHarmonics() has not yet
+  // overwritten. Its sign is the sine's sign: for |f| < Nyquist the angle is in (-pi, pi), where
+  // sin and the angle always agree in sign. Recovering only the magnitude, as this did before,
+  // silently negated every negative-frequency harmonic's rebuilt state.
+  const double oldHarmonicFrequency = note.frequency * (h + 1) + note.frequencyOffsetAtLastRetune;
+  const double sinOld = std::copysign(std::sqrt(std::max(0.0, 1.0 - cosOld * cosOld)),
+                                      oldHarmonicFrequency);
+  ```
+
+  **Ordering precondition:** this must be computed while `note.frequency` and
+  `note.frequencyOffsetAtLastRetune` still hold the *outgoing* values. The function's own contract
+  (`OvertoneEngine.h:201-205`) already requires that of its caller and overwrites them on the way out,
+  so confirm during implementation that the overwrite happens after this loop.
+
+- [ ] Update the `:134-140` comment: it currently explains why taking the positive root is *acceptable*
+  given a precondition. After the fix it should explain why `copysign` is *correct*, and keep the
+  existing note that `max()` is only floating-point-drift protection and no part of the sign reasoning.
+- [ ] Record the `|f| < Nyquist` precondition explicitly. It holds today because
+  `ParameterConfigs::frequencyOffsetMin` is `-10000`, so a harmonic cannot fall below −10 kHz and
+  cannot wrap past −π at any real sample rate. **`computeActiveHarmonicCount()` does not enforce
+  this** — it tests only `< sampleRate / 2.0`, which any negative number passes.
+
+- [ ] Add a null-test case with the aliasing path exercised, giving it its **first-ever** regression
+  coverage. **Obstacle to solve first:** `frequencyOffsetAliasingEnabled` is a compile-time
+  `inline bool` in `ParameterConfigs.h:230`, not a runtime setting, so `tests/audio/overtone_tests.json`
+  cannot currently select it the way it selects oversampling via `tests/settings/*.json`. Options, to be
+  decided during implementation:
+  - render the fixture from a build with the flag flipped, and mark the case as requiring it (fragile,
+    but zero production-code change);
+  - move the flag behind the same settings mechanism the oversampling factor already uses (cleaner, and
+    a step toward P4 — but it is production-code change beyond this chapter's remit).
+
+  The fixture also needs a preset whose `frequencyOffset` is negative enough to drive low harmonics
+  through zero — `tests/presets/tuned_overtone.xml` already exercises `frequencyOffset`, so it is the
+  natural starting point.
+- [ ] **Verify**: the three existing baselines stay **bit-identical**. They all run with the flag false,
+  where the fix is unreachable — so any movement means the change leaked into the default path.
+- [ ] **Verify**: the new aliasing baseline is stable across two consecutive runs before it is approved.
+- [ ] **Verify**: unit suite green.
+- [ ] Commit.
+
+---
+
+## Known issues / follow-ups (for whatever plan comes next)
+
+- **`sinOld` can be exactly zero, and it is used as a divisor.** `:151` computes
+  `y = (x * cosOld - note.secondLastSample[h]) / sinOld`. When the outgoing angle is `0` or `π`,
+  `cosOld` is `±1` and `sinOld` is `0`, giving a division by zero and a NaN that would propagate into
+  the voice's state. Reachable at `f == 0` exactly, which the aliasing path can produce when the offset
+  precisely cancels a harmonic's frequency. **Pre-existing and untouched by Chapter 3** — the
+  `copysign` fix changes the sign, not the zero case. Found by reading during the 2026-08-19 grill; not
+  reproduced. Worth resolving alongside whatever makes the aliasing path user-reachable, since that is
+  when it stops being unreachable-by-default.
+- **`plugin-vision.md:777` points at a closed plan.** It says P4 "is the subject of Chapter 4 of the
+  active codebase-cleanup plan", but that plan closed on 2026-08-09. Doc drift, noted during the grill.
+- **Exposing `frequencyOffsetAliasingEnabled` to users** is a feature candidate for when P4 lands —
+  see Chapter 3's reasoning for the sound-design rationale. Not this plan's work, recorded so the
+  intent is not lost.

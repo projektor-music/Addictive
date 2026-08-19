@@ -1,0 +1,354 @@
+# Plan B2 — Tooling, Test Integrity and Documentation
+
+## Context
+
+**Plan B2 of four**, from the known-issues burndown (`docs/plans/2026-08-09_known-issues-burndown.md`)
+as split and grilled on 2026-08-19. Order: **A → B1 → B2 → C**, all before the next feature
+implementation.
+
+**This plan is self-contained.** The burndown is cited for provenance only and is being archived to
+`docs_old/`, where the standing rule applies: never read from or act on it without asking first. Every
+reason it recorded for these items is carried below.
+
+Where B1 is one architectural change, this plan is a genuine burndown: independent items sharing only
+that each is small, each is currently invisible until it bites, and none changes what the plugin sounds
+or looks like. **No chapter here should move a screenshot baseline.** That is the plan's safety
+property — if a baseline moves, something went wrong.
+
+**Two items were grilled into something larger than their entries suggested**, both by finding a second
+instance the burndown missed: `--key` has the same defect as `approve()`, and the fix for
+`ConfigFactoryTests` is a language feature rather than a test edit.
+
+### Dependency on Plan A
+
+**Chapter 3's leak check reuses Plan A's allocation-counting harness**, so it cannot be implemented
+before A has landed. Under the agreed order that is automatic, but if the order is ever changed, this
+is the constraint that breaks.
+
+---
+
+## Status
+
+> # ▶▶ START HERE — created 2026-08-19. GRILLED. NOT YET IMPLEMENTED.
+>
+> **Fully grilled 2026-08-19 — no open questions.**
+>
+> **Next action:** Chapter 1, step 1 — `scripts/run_unit_tests.py`.
+>
+> **Chapter order matters here:** the two scripts come first because the rest of the plan uses them —
+> `check_doc_links.py` in particular is what verifies Chapter 6's documentation work.
+>
+> **Safety property:** no chapter in this plan should move a screenshot baseline. Chapter 4 changes
+> where two numbers come from, not what they are.
+
+---
+
+## Files to be touched
+
+**Scripts**
+- `scripts/run_unit_tests.py` — **new**
+- `scripts/check_doc_links.py` — **new**
+- `scripts/new_file.py` — author stamp
+- `scripts/check_warnings.py` — two hardcoded `docs/clang tidy check` references
+
+**Source**
+- `src/Tests/ScreenshotTestRunner.cpp` / `.h` — diff-overlay guard, key disambiguation, uniqueness check
+- `src/Tests/UnitTests/ConfigFactoryTests.cpp` — whole-object round-trips
+- `src/Tests/UnitTests/` — **new file** for the idempotence + leak cases
+- `src/Graphics/Configs/**` — `operator==` on all fifteen configs
+- `src/Graphics/Components/General/PanelComponent.h` / `.cpp` — outline-width accessor
+- `src/Generate/Overtone/Units/HarmonicEditor.cpp` — derive the inset
+- `src/Graphics/Configs/Components/HeaderConfig.h` — button-strip clearance field
+- `src/Graphics/Components/General/HeaderComponent.cpp` — consume it
+- `src/Graphics/Configs/ConfigFactory.cpp` — panel header display text, clearance wiring
+
+**Docs**
+- `docs/human-documentation/src/Graphics/Components/General/PanelComponent.md` — broken link
+- `docs/human-documentation/src/Graphics/Components/_module.md` — History sanity-read
+- `docs/human-documentation/src/Core/.../PluginEntry.md` — record the motive
+- `docs/glossary.md` — promote ~30 terms to `###`
+- `docs/conventions.md`, `docs/lessons.md` — the secondary pass
+- `CLAUDE.md` — the evolved working cycle
+- **Folder rename:** `docs/clang tidy check/` → `docs/clang-tidy-check/`
+
+---
+
+## Chapter 1 — The two missing scripts
+
+Both were ruled in on 2026-08-19. They come first because the rest of the plan uses them.
+
+### 1.1 — `scripts/run_unit_tests.py`
+
+The unit suite is the only testing system without a wrapper, and that is not cosmetic: **a red
+`CordicTests` went unnoticed for weeks** precisely because `unittest` is invoked by hand and therefore
+effectively never.
+
+- [ ] Build it on `build_debug_tests.py` exactly as `run_screenshot_tests.py` and `run_null_tests.py`
+  do — build, run `Addictive_Tests unittest`, print output, exit with its code.
+- [ ] Accept `--filter <name>`, which the runner already supports.
+- [ ] **Raw-tier only.** No `claude --print` layer — see `docs/conventions.md` → Testing.
+- [ ] Add it to `CLAUDE.md`'s scripts table.
+- [ ] **Verify**: it runs, and its exit code is non-zero when a test fails (check by temporarily
+  breaking one, then restoring it).
+- [ ] Commit.
+
+### 1.2 — `scripts/check_doc_links.py`
+
+`CLAUDE.md` requires a link check after **any** `src/` move, and `_process.md` already specifies what a
+valid check asserts (case-exact resolution, no raw spaces, no `.`/`/` prefixes) — but nothing implements
+it, so it gets rewritten ad hoc each time. The 2026-07-06 `Components/` reorganisation left **22 broken
+links unnoticed for three weeks**.
+
+- [ ] Resolve every `](target)` under `docs/` against the filesystem; exit 1 on any miss.
+- [ ] **It needs a skip mechanism or it cries wolf.** A bare sweep reports five hits, **four of them
+  false positives in `_process.md`** — three are deliberate ❌-marked examples of *wrong* link forms,
+  one is the prose token `](target)` itself. Signal is 20% without a skip. Support an inline
+  `check-doc-links-ignore` marker, mirroring `check_comments.py`'s `check-comments-ignore`.
+- [ ] Skip external links (`http://`, `https://`, `mailto:`) — this checks the repo, not the internet.
+- [ ] Add it to `CLAUDE.md`'s scripts table.
+- [ ] **Verify**: it reports the known broken link in `PanelComponent.md:27` and **nothing else**. That
+  is the acceptance test — one true positive, zero false ones.
+- [ ] Commit.
+
+---
+
+## Chapter 2 — Screenshot-runner integrity
+
+Two defects in the tool the rest of the project trusts to tell it whether the UI changed.
+
+### 2.1 — `buildDiffOverlay()` reads out of bounds on a size mismatch
+
+It sizes the overlay from the **baseline** and indexes both bitmaps with
+`juce::Image::BitmapData::getPixelColour()`, which JUCE documents as doing no bounds checking. A smaller
+`rendered` is an out-of-bounds **read**, not a garbled image.
+
+**The reachable path is ordinary**, which is what makes this worth fixing rather than noting:
+`percentPixelsDiffering()` tolerates a size mismatch by returning `-1.0` → `diffEntry()` converts to
+100% → the entry Fails → `writeDetails && Fail` is exactly the condition that calls this. So changing an
+entry's `width`/`height` in `registerEntries()` and running with `--details` walks straight into it —
+and that is precisely when a developer *would* pass `--details`.
+
+- [ ] Guard: return an empty image (or the baseline unchanged) when the sizes differ. There is no
+  meaningful overlay to draw across two different sizes.
+- [ ] Keep the existing contract comment, which already states that the caller is the one tolerating
+  the mismatch.
+- [ ] Add a unit case driving mismatched sizes through the guard.
+- [ ] **Verify**: unit suite green; screenshots unaffected — this path only runs on failure.
+- [ ] Commit.
+
+### 2.2 — `--key` and `--approve` match on `keyName` alone
+
+`approve()` compares `entry.keyName != keyName` (`:552`) — and **`--key` filtering does the identical
+bare-name match at `:541`**. The burndown named only `approve()`; the grill found both. Two entries
+sharing a name are indistinguishable to either: approving one silently approves whichever it finds
+first and leaves the other NEW. Baseline *files* are safe — they live in per-component-type folders —
+so the collision is invisible until an approval does nothing.
+
+**The naming instinct causes it and will keep causing it:** a `keyName` usually mirrors the
+`ConfigKeys` enumerator it is built from, and two component types sharing one config key is normal
+under co-location.
+
+The ruling has three parts (see `docs/conventions.md` → Testing for the settled rule):
+
+- [ ] **Prevent it at source.** Validate at entry registration that no two entries share a `keyName`,
+  failing the run and **naming both offending entries**. This is a real validation pass, **not a
+  `jassert`** — a `jassert` compiles out of Release and reads as a developer trap rather than an error
+  a run reports.
+- [ ] **Accept qualified names.** `ComponentType::keyName` always resolves unambiguously — and it is
+  the exact form the runner already prints (`PASS PanelComponent::TabPanel`), so it is copy-pasteable
+  from output.
+- [ ] **Reject ambiguous bare names.** A bare name that matches more than one entry is an error listing
+  the candidates, never a silent first-match. Bare names keep working when unique.
+- [ ] Apply all of the above to **both** `--key` and `--approve`.
+- [ ] Fix the `reproduce:` hint to emit the qualified form.
+- [ ] Add unit cases: unique bare name resolves; qualified name resolves; ambiguous bare name errors;
+  duplicate registration fails validation.
+- [ ] **Verify**: unit suite green; full screenshot run passes unchanged.
+- [ ] Commit.
+
+---
+
+## Chapter 3 — Test integrity
+
+Two tests that pass while proving less than they claim, plus one class of bug with no coverage at all.
+
+### 3.1 — `ConfigFactoryTests`' round-trips drop trailing optional fields
+
+Each family's test rebuilds a config from `original.getX()` getters, flips `fixedWidth`, stores and
+restores — and **every one stops at `getFixedHeight()`**. Anything added after it is reconstructed as
+`std::nullopt`. The test *claims* to prove the factory round-trips a config and no longer does: a real
+serialization bug in a margin key would pass.
+
+**Ruled: defaulted `operator==`, not a longer getter list.** The project is C++20
+(`CMAKE_CXX_STANDARD 20`), so this is one line per config rather than a hand-written comparison — which
+removes the "bigger change" objection entirely. It is immune to the next field added, which is the
+actual failure mode: the test broke because `marginKey` was added after the last getter it knew about.
+
+- [ ] Add `bool operator==(const X&) const = default;` to all fifteen config classes.
+- [ ] Rewrite each round-trip to assert on the whole object: `expect(restored == original)`.
+- [ ] A member type without `==` is a **compile error**, not a silent gap — if one appears, give that
+  type an `operator==` rather than excluding the member.
+- [ ] **Verify**: unit suite green. The tests should still pass — if one now fails, it has found a real
+  round-trip bug the old assertion could not see, which is the point.
+- [ ] Commit.
+
+### 3.2 — Repeated open/close of the same thing is untested
+
+From the 2026-07-23 Graphics history grill. **A concrete precedent exists:** `PanelComponent`'s
+`updateChildVisibility` one-way-hide bug (fixed 2026-07-10) was exactly a repeated-state-transition
+defect.
+
+**Scope, ruled 2026-08-19:** an idempotence test **plus a leak check**. Bounded by a fact — the "nth
+instance in a row" granularity from the original worry (*"the 3rd `OvertoneGenerator` with no others in
+between"*) is **not testable today**: there is one generator lane and the "+" slot is still demo scope.
+That half is recorded as future work rather than sized in here.
+
+- [ ] For each component carrying show/hide or open/close state: capture its state after one cycle, run
+  N more, and assert the state is identical.
+- [ ] Additionally assert that repeated cycles do not grow **child counts, listener counts, or
+  allocations** — the accumulate-forever class of bug, distinct from state corruption.
+- [ ] **This reuses Plan A's allocation-counting harness** and therefore must be implemented after Plan
+  A has landed.
+- [ ] **Verify**: unit suite green.
+- [ ] Commit.
+
+---
+
+## Chapter 4 — Derived values and unstated intent
+
+Three numbers that exist in two places, or exist without their reason. None is a bug today; each is a
+silent trap when the value changes. **No pixel moves in this chapter** — every step changes where a
+number comes from, not what it is.
+
+### 4.1 — `PanelComponent` exposes its outline width
+
+- [ ] Add an accessor for the outline width `PanelComponent` already reads from
+  `config.getOutlineWidth()`.
+
+### 4.2 — `HarmonicEditor`'s `.reduced(1)` derives from it
+
+`HarmonicEditor.cpp:339` insets the viewport by a literal `1` duplicating `PanelComponent`'s outline
+width. **The box model does not fix this and was wrongly framed as if it would** — under the criterion
+settled 2026-08-07 this is a **stroke-derived** inset, not authored spacing, so the number must *track*
+the outline rather than be authored beside it. **That distinction is the reusable part**, and it is why
+this is not simply moved into a config.
+
+- [ ] Derive the inset from 4.1's accessor.
+- [ ] **Verify**: screenshots at 0.00% — same value, different source.
+
+### 4.3 — `HeaderComponent`'s `+2` clearance becomes an authored value
+
+`resized()` positions the close/minimize buttons flush (`x -= sz`) while `rightReservedWidth()` sums
+`sz + 2` each. The extra is clearance so the title text and header bars stop short of the button strip
+— intentional, but stated nowhere, and the two functions must be read together to see they disagree on
+purpose.
+
+**Ruled 2026-08-19: move it into `HeaderConfig` rather than only commenting it**, because
+`docs/conventions.md` → "Component and config architecture" puts layout data in the config, not inline
+in code. **The value stays 2**, so nothing moves; it becomes retunable without a code change.
+
+- [ ] Add a `buttonStripClearance` field to `HeaderConfig`, defaulting to `2`.
+- [ ] Consume it in `rightReservedWidth()`.
+- [ ] Comment the *why* at the site — that `resized()` placing the buttons flush is deliberate and not
+  a contradiction. Per the rewrite test this is "why this implementation", so it is a `//` in the body,
+  **not** header contract.
+- [ ] **Verify**: screenshots at 0.00%.
+- [ ] Commit (4.1–4.3 together, or 4.1+4.2 then 4.3).
+
+---
+
+## Chapter 5 — Tooling and naming
+
+### 5.1 — `new_file.py` stamps the wrong author
+
+It derives the name from `git config user.name` → `projektor-music`, where every pre-existing file says
+`Projektor`.
+
+- [ ] Fix the script to emit `Projektor`.
+- [ ] `MenuNode.h` carries the script's version deliberately — hand-editing it would diverge from the
+  project's own generator. Decide then whether the one odd file is worth touching; it lives in a
+  file-header banner `check_comments.py` explicitly does not check, so nothing will surface it again.
+
+### 5.2 — Rename `docs/clang tidy check/`
+
+The folder-naming rule was reversed to hyphens because **a raw space breaks a project-root-relative
+markdown link**. This folder survived the doc-root rename for one concrete reason: its path is
+**hardcoded in `scripts/check_warnings.py`** (`DOCS_DIR` at line 56, and the status print near line
+452), so renaming it is a code change that did not belong in a documentation pass. It is harmless today
+**only because the folder is empty and nothing links into it** — the first generated report that needs
+linking breaks exactly as the doc tree's links did.
+
+- [ ] Rename to `docs/clang-tidy-check/` and update **both** `check_warnings.py` references in the same
+  commit.
+- [ ] **Verify**: `check_doc_links.py` (Chapter 1) still reports zero.
+
+### 5.3 — The oscillator panel header text
+
+`ConfigFactory.cpp:322` displays `"OvertoneGenerator"`. Left untouched by the folder move **on purpose**
+— it is user-facing display text, not a path, so changing it is a UI decision rather than a mechanical
+consequence.
+
+**Ruled 2026-08-19: `"Overtone Generator"` — two words.** The general rule behind it, which is the part
+worth keeping: **user-facing display text is independent of code identifiers.** `OvertoneGenerator` is
+the class; "Overtone Generator" is the label. Neither constrains the other.
+
+- [ ] Change the display text.
+- [ ] **Verify**: this **does** move any screenshot baseline showing that header — the one deliberate
+  exception to this plan's no-movement property. Inspect the diff and confirm the only change is the
+  text before approving.
+- [ ] Commit.
+
+---
+
+## Chapter 6 — Documentation
+
+Ruled in on 2026-08-19 from the burndown's Chapter 8. **Run `check_doc_links.py` at the end of this
+chapter** — it exists by Chapter 1 specifically so this work is verifiable.
+
+- [ ] **Fix the broken link.** `PanelComponent.md:27` points at
+  `docs/human-documentation/src/Tests/UnitTests/PanelComponentTests.md`, which **does not exist and
+  never will** — `Tests/_module.md`'s scope note says `UnitTests/` files deliberately get no per-file
+  docs. Introduced at `8c6ea86`. Repoint it at `Tests/_module.md` or at the `.cpp`.
+- [ ] **Record `PluginEntry`'s motive.** Answered 2026-08-19: **the split fixed a real linker break**,
+  so it is a **requirement, not a preference**. The doc must say that merging it back reintroduces the
+  failure — currently it documents only the mechanism (translation-unit granularity in static-library
+  linking), which reads as a stylistic choice.
+- [ ] **Promote `docs/glossary.md`'s ~30 terms to `### Term` headings**, so `docs/glossary.md#co-located`
+  resolves. They are `**Term** — definition` today, giving no anchor to target, so a doc can only link
+  the file as a whole.
+- [ ] **Sanity-read `Graphics/Components/_module.md`'s History chapter.** It was assembled **entirely
+  from facts already recorded elsewhere**, with no new "why" invented — but it is the one section built
+  by relocation rather than sourced from the developer. This is a read-and-confirm step, not a rewrite.
+- [ ] **Correct the preset-serialization record.** The backlog frames the drift from the 2025
+  human-readable-domain-value design to raw normalized APVTS storage as an unresolved defect. **Ruled
+  2026-08-19: it is an accepted trade-off** — presets may break across plugin builds, and that is
+  acceptable during early development. Rewrite the record to say so, and note the recorded future
+  direction: **a version number / version tracker in the preset format**, so range changes could be
+  rectified retroactively if that is ever wanted. Put the accepted trade-off in `docs/conventions.md`;
+  flag the version-tracker idea for the `plugin-vision` expansion rather than editing that doc here.
+- [ ] **Fold the evolved working cycle into `CLAUDE.md`** — plans implemented by the agent after
+  discussion and grilling, grilling top-level design downward, a roadmap with dates and estimates, and
+  the eight-step cycle from "find a plan based on the roadmap" through "update documentation". The
+  content already exists in the closed cleanup plan's Known issues. **Note:** the one-plan-one-small-
+  implementation rule already landed in `CLAUDE.md` on 2026-08-19, so this is the remainder.
+- [ ] **Secondary pass over `conventions.md`, `glossary.md` and `lessons.md`** for what the earlier
+  grills established: the generalized state-preservation padlock (§5), "format follows the consumer"
+  (§12), the three-tier modular preset hierarchy (§11), "adopt the industry-standard common language"
+  and "user testing is the ultimate arbiter" (§1).
+- [ ] **Verify**: `check_doc_links.py` reports zero; `check_comments.py` reports zero.
+- [ ] Commit.
+
+### Deliberately parked (not this plan's work)
+
+- **`plugin-vision.md`'s reasoning-grill remainder.** The ✅/◑/⬜ markers that tracked it are gone from
+  the reformatted Index, so the remainder can no longer be read off the doc. **Ruled 2026-08-19: leave
+  it** — it will be handled in a separate, dedicated expansion of that document.
+- **Voicing possibly moving to `Core/`** as a separated system rather than each oscillator owning its
+  voices. **Ruled 2026-08-19: park it** — revisit when a second oscillator is implemented, which is when
+  the question becomes real.
+
+---
+
+## Known issues / follow-ups (for whatever plan comes next)
+
+*(Empty — this plan has not started. Anything found while implementing goes here.)*
