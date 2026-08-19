@@ -39,17 +39,24 @@ filled by asking, not by opening the archive.
 
 ## Status
 
-> # ▶▶ START HERE — created 2026-08-19. GRILLED. NOT YET IMPLEMENTED.
+> # ▶▶ THIS IS THE ACTIVE PLAN — START HERE.
 >
-> **Fully grilled on 2026-08-19 — every open question in this plan is answered.** There are no ❓
-> markers left; nothing here is waiting on a decision. Implementation can begin at Chapter 1.
+> **Four plans came out of one grilling session on 2026-08-19 and all four carry that date**, so
+> `CLAUDE.md`'s "most recently touched is active" rule cannot tell them apart. The order is
+> **A → B1 → B2 → C**, and **this is A**. B1, B2 and C each carry a ⛔ banner saying not to start them.
+> All four complete before the next feature implementation.
 >
-> **Next action:** Chapter 1, step 1 — add the two pointer arrays to `OvertoneEngine.h`.
+> **Fully grilled — every open question in this plan is answered.** No ❓ markers remain; nothing here
+> waits on a decision.
 >
 > **Nothing implemented yet.** No checkbox in this plan has been started.
 >
-> **Related plans:** `docs/plans/2026-08-09_known-issues-burndown.md` holds Plans B and C, still
-> un-grilled at the time this file was written. This plan removed items 1.3, 1.4 and 2.1 from it.
+> **Next action:** Chapter 1, step 1 — add the two pointer arrays to `OvertoneEngine.h`.
+>
+> **The other three plans:**
+> `docs/plans/2026-08-19_plan-b1-layout-participant-interface.md`,
+> `docs/plans/2026-08-19_plan-b2-tooling-tests-and-docs.md`,
+> `docs/plans/2026-08-19_plan-c-menu-scroll.md` — all drafted and grilled, none started.
 
 ---
 

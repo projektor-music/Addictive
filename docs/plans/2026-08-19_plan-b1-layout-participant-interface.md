@@ -67,14 +67,18 @@ classes can participate*. Extending reach, not redesigning.
 
 ## Status
 
-> # ▶▶ START HERE — created 2026-08-19. GRILLED. NOT YET IMPLEMENTED.
+> # ⛔ NOT THE ACTIVE PLAN — do not start this one until Plan A is finished.
 >
-> **Fully grilled 2026-08-19 — no open questions.** Implementation can begin at Chapter 1.
+> **Four plans came out of the same grill and all four are dated 2026-08-19, so "most recently
+> touched" cannot identify the active one.** The order is **A → B1 → B2 → C**. B1 has no *technical*
+> dependency on A, but the agreed order stands.
 >
-> **Next action:** Chapter 1, step 1 — create `src/Graphics/Components/LayoutParticipant.h`.
+> ---
 >
-> **Do not start before Plan A is done** (`docs/plans/2026-08-19_plan-a-overtone-audio-path.md`). B1
-> has no technical dependency on A, but the agreed order is A → B1 → B2 → C.
+> **Fully grilled 2026-08-19 — no open questions.**
+>
+> **Next action once this plan is active:** Chapter 1, step 1 — create
+> `src/Graphics/Components/LayoutParticipant.h`.
 >
 > **The one deliberate visual change in this plan** is Chapter 5's authored margin. Every other
 > screenshot must stay bit-identical. See Chapter 5 before approving any baseline.

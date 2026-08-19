@@ -29,11 +29,20 @@ is the constraint that breaks.
 
 ## Status
 
-> # ▶▶ START HERE — created 2026-08-19. GRILLED. NOT YET IMPLEMENTED.
+> # ⛔ NOT THE ACTIVE PLAN — do not start this one.
+>
+> **Four plans came out of the same grill and all four are dated 2026-08-19, so "most recently
+> touched" cannot identify the active one.** The order is **A → B1 → B2 → C**. Start this plan only
+> once **A and B1 are both finished**; if they are not, the active plan is the earliest unfinished one.
+>
+> Chapter 3 additionally **cannot** be implemented before Plan A lands — it reuses A's
+> allocation-counting harness.
+>
+> ---
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Next action:** Chapter 1, step 1 — `scripts/run_unit_tests.py`.
+> **Next action once this plan is active:** Chapter 1, step 1 — `scripts/run_unit_tests.py`.
 >
 > **Chapter order matters here:** the two scripts come first because the rest of the plan uses them —
 > `check_doc_links.py` in particular is what verifies Chapter 6's documentation work.

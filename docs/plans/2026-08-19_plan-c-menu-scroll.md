@@ -53,11 +53,18 @@ arbiter".
 
 ## Status
 
-> # ▶▶ START HERE — created 2026-08-19. GRILLED. NOT YET IMPLEMENTED.
+> # ⛔ NOT THE ACTIVE PLAN — do not start this one.
+>
+> **Four plans came out of the same grill and all four are dated 2026-08-19, so "most recently
+> touched" cannot identify the active one.** The order is **A → B1 → B2 → C**. This plan is **last**;
+> start it only once A, B1 and B2 are all finished.
+>
+> ---
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Next action:** Chapter 1 — the measurement. **Build nothing until it has a number.**
+> **Next action once this plan is active:** Chapter 1 — the measurement. **Build nothing until it has
+> a number.**
 >
 > **Chapters 2 and 3 are gated on Chapter 1's result** and may not be implemented at all. Record the
 > measurement in this file whichever way it comes out, **including if it shows no problem** — that
