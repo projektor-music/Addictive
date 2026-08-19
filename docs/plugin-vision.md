@@ -786,7 +786,7 @@ path should therefore become **user-reachable through the configurable-constants
 compile-time toggle. Two consequences worth carrying forward: the "developer switches, not parameters"
 claim at `ParameterConfigs.h:207-211` has a **known expiry date** and covers only the other two
 switches once this lands; and the negative-frequency amplitude-recovery defect fixed in
-`docs/plans/2026-08-19_overtone-audio-path.md` Chapter 3 was reclassified from latent-bug hygiene into a
+`docs/plans/2026-08-19_plan-a-overtone-audio-path.md` Chapter 3 was reclassified from latent-bug hygiene into a
 **prerequisite for shipping this feature**. *(Recorded here rather than in §7 because the blocker is
 P4's delivery mechanism, not the DSP.)*
 
