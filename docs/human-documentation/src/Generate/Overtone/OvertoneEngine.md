@@ -2,6 +2,7 @@
 
 ## Related docs
 - Module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
+- The harness enforcing its real-time claim: [`docs/human-documentation/src/Tests/AllocationCounter.md`](docs/human-documentation/src/Tests/AllocationCounter.md).
 - Parameters it reads: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 - `harmonicAmount` and the reference constants: [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md).
 - The abandoned intermediate implementation: [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md).
@@ -26,6 +27,7 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 - **The constructor, not `prepareToPlay()`.** A `ParameterRegistry` cannot exist without its full parameter set — the APVTS is built in its member-initialiser list, and `createParameterLayout()` creates all 1024 harmonic parameters in a loop — so the pointers are resolvable the moment the engine is constructed. `prepareToPlay()` would work equally, but keeping both resolutions in one place is one rule to remember instead of two, and it matches the precedent `ddd39da` set. The "what if the registry is rebuilt" worry is not live: APVTS parameters are never re-created during a processor's lifetime, and if that ever changed it would invalidate the tuning pointers identically — one problem, not a new one.
 - **Engine-wide, not per-voice.** The pointers address parameters, not per-voice state, so they are identical for every `ActiveNote`. Storing them on `ActiveNote` would duplicate ~8 KB per voice for nothing and would have to be repopulated on every allocation.
 - The constructor `jassert`s each pointer, because `getRawParameterPointer()` returns `nullptr` for an unknown name — without the assert a typo becomes an audio-thread null dereference on the first note instead of a failure at construction.
+- **The claim is now enforced, not just documented.** `OvertoneEngineAllocationTests` measures one `noteOn()` inside an [`AllocationCounter`](docs/human-documentation/src/Tests/AllocationCounter.md) scope and expects zero. This is the only instrument in the project that can observe the defect at all — **every null test passed throughout the entire lifetime of the bug**, because a null test compares output samples and is completely blind to how they were produced.
 
 **`retuneHarmonics()` is the subtle part, and every branch of it is a fixed bug** (see History). Three cases:
 - **Silenced** (frequency ≤ 0 with aliasing disabled): zero both state samples. Zero is a **fixed point** of the recurrence — `2cos(θ)·0 − 0 = 0` — so a silenced harmonic costs nothing extra and needs no per-sample branch.

@@ -49,19 +49,25 @@ filled by asking, not by opening the archive.
 > **Fully grilled — every open question in this plan is answered.** No ❓ markers remain; nothing here
 > waits on a decision.
 >
-> **Last completed:** Chapter 1's engine change — both pointer arrays added, resolved in the
-> constructor, `noteOn()` reading through them, and all three affected doc comments corrected.
-> Verified: all three null-test baselines bit-identical (RMS diff 0.000000), `check_comments.py` at 0.
+> **Chapter 1 is COMPLETE.** Two commits: the engine fix (pointer arrays resolved in the constructor,
+> `noteOn()` reading through them, three doc comments corrected), then the verification harness
+> (`src/Tests/AllocationCounter.h`/`.cpp` and `src/Tests/UnitTests/OvertoneEngineAllocationTests.cpp`).
+> `noteOn()` now performs **zero** heap allocations, and a unit test holds it there permanently.
 >
-> **Next action:** Chapter 1's remaining two checkboxes — build the scoped allocation counter for the
-> test target, and add the `noteOn()` zero-allocations unit case. This is new machinery for this
-> codebase (global `operator new`/`delete` replacement, MSVC needs the sized and array forms too), so
-> it is its own commit rather than part of the engine fix.
+> Verified: all three null-test baselines bit-identical (RMS diff 0.000000) both before and after the
+> harness landed; full unit suite green; `check_comments.py` at 0 across 109 files.
 >
-> **Drift found and corrected:** the plan said `noteOn()` builds 2048 strings from 1024 volumes and
-> 1024 phases. `Constants::harmonicAmount` is **512**, so it is 1024 strings from 512 + 512. Numbers
-> corrected in Chapter 1; the defect and the fix were unaffected. No other drift — every line number
-> Chapters 1–3 cite still pointed at what they claimed.
+> **Next action:** Chapter 2, step 1 — rewrite `noteOff()` to release exactly one voice, the
+> oldest-triggered one for that pitch.
+>
+> **Drift found and corrected in Chapter 1:** the plan said `noteOn()` builds 2048 strings from 1024
+> volumes and 1024 phases. `Constants::harmonicAmount` is **512**, so it is 1024 strings from
+> 512 + 512. Numbers corrected; the defect and the fix were unaffected. No other drift — every line
+> number Chapters 1–3 cite still pointed at what they claimed.
+>
+> **Verification caveat carried forward:** `run_unit_tests.py` does not exist (it is Plan B2's
+> Chapter 1.1), so the unit suite must be run by invoking `tests/bin/Debug/Addictive_Tests.exe
+> unittest` directly. Chapters 2 and 3 both call for unit cases and will hit the same gap.
 >
 > **Chapters 2 and 3 not started.**
 >
@@ -196,7 +202,7 @@ claim being made, and unlike a timing figure it keeps working as a **permanent r
 day someone reintroduces a `juce::String` build into `noteOn()`, the test fails instead of quietly
 costing performance.
 
-- [ ] Build a scoped allocation counter for the test target. Sketch:
+- [x] Build a scoped allocation counter for the test target. Sketch:
 
   ```cpp
   namespace AllocationCounting
@@ -229,16 +235,51 @@ costing performance.
   - This is genuinely new machinery for this codebase. If it proves troublesome, the fallback is to
     assert on a proxy the harness can already see rather than to switch to timing.
 
-- [ ] Add the unit case: construct an engine, `prepareToPlay()`, then measure exactly one `noteOn()`
+  **Built as `src/Tests/AllocationCounter.h` / `.cpp`. It did not prove troublesome — the fallback was
+  not needed.** Three things the sketch did not anticipate, all of which would have failed silently:
+  - **The over-aligned forms need replacing too**, not just the sized and array ones. MSVC's default
+    `operator new(size_t, align_val_t)` services an `alignas` type through `_aligned_malloc` *without*
+    calling the scalar `operator new`, so an over-aligned allocation would slip past the guard — a
+    **false pass**, which is the one failure mode a regression guard must not have. Done MSVC-only,
+    since `_aligned_malloc`/`_aligned_free` are its spelling of that pair.
+  - **`enabled`/`count` must be constant-initialised.** `operator new` runs during static
+    initialisation and from the CRT itself, so a counter needing dynamic init would be read before it
+    existed. `inline std::atomic` gets this for free — the converting constructor is `constexpr`.
+  - **`expect`/`expectEquals` must stay outside the counted scope**, because they build `juce::String`s
+    for their failure messages and count themselves. Read `getCount()` into a local inside the scope,
+    assert on the local outside it.
+
+  Kept process-wide rather than `thread_local`: reading TLS from inside `operator new` on MSVC has
+  early-startup risk that cannot be cheaply compile-checked here, and the asymmetry is favourable — a
+  stray count from another thread can only cause a false *failure*, never a false pass.
+
+- [x] Add the unit case: construct an engine, `prepareToPlay()`, then measure exactly one `noteOn()`
   call inside the guard and expect **zero** allocations.
+  - Landed as `src/Tests/UnitTests/OvertoneEngineAllocationTests.cpp`, with **two** deviations from
+    this line, both strict supersets of it. **Two note-ons are measured, in separate scopes** — the
+    first covers the cold path where any one-time init inside the call would show, the second the
+    steady state; measuring only one leaves whichever it is not ambiguous. And a **second test case
+    self-checks the harness**: a silently-disabled counter reports zero, which is indistinguishable
+    from the passing result, so without it a broken guard would turn the whole assertion into false
+    confidence. It builds the same `juce::String` the old `noteOn()` did and expects a non-zero count.
+    Now a convention — see `conventions.md` → Testing.
 - [x] **Verify**: null tests bit-identical. This must change *no* audio — the same values are read
   through a different mechanism, so any diff is a bug in the change, not an improvement.
   *All three overtone baselines passed at RMS diff 0.000000, every window peak diff 0.000000.*
-- [ ] **Verify**: unit suite green, including the new case.
+- [x] **Verify**: unit suite green, including the new case. *Full suite run: "All tests passed", exit
+  0, and both new cases confirmed present in the output rather than silently skipped. Null tests
+  re-run after the harness landed and still bit-identical, which also confirms routing the whole test
+  binary's allocations through the replacement broke nothing.*
 - [x] Commit the engine fix. **Split into two commits during implementation**, against this chapter's
   original single-commit shape: the engine change is verified by the null tests on its own, and the
   allocation counter is genuinely new machinery whose own commit should not be reviewed as one diff
-  with a DSP change. Engine fix is `HEAD`; the harness follows in its own commit.
+  with a DSP change.
+- [x] Commit the harness and its test.
+
+**Note on verification, for whoever runs this next:** `run_unit_tests.py` does not exist — it is
+Plan B2's Chapter 1.1 — so the unit suite was run by invoking `tests/bin/Debug/Addictive_Tests.exe
+unittest` directly, after `run_null_tests.py` had built the target. Until B2 lands, that is the only
+way to check this chapter's guard still holds.
 
 ---
 

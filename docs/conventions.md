@@ -105,6 +105,16 @@ patterns identified from the codebase's own established precedent:
   guard, which a logged duration never does. Timing figures may still be *logged* for orientation
   (`MenuListScaleTests` does), but they are never the pass condition, and quoting one outside the log
   requires the Debug caveat attached.
+- **A harness that fails silent needs a self-check case alongside the real one (settled 2026-08-19).**
+  Some instruments break by reporting *nothing* rather than by erroring — an allocation counter whose
+  `operator new` replacement stopped taking effect reports zero allocations, which is indistinguishable
+  from the passing result it exists to produce. Every assertion built on it then passes while measuring
+  nothing, and the suite converts into false confidence rather than going red. So where a harness's
+  broken state and its success state look identical, add a case that asserts the harness **can still
+  observe the thing it is looking for** — for `AllocationCounter`, building the same `juce::String` the
+  defect used to build and expecting a non-zero count. The rule is narrower than "test your tests": it
+  applies specifically when the failure mode is a *silent zero*, not to instruments that throw or crash
+  when broken.
 
 ---
 

@@ -149,10 +149,13 @@ Addictive/
 │       ├── Main.cpp                     # Entry point; unittest/screenshot/nulltest subcommands all implemented
 │       ├── ScreenshotTestRunner         # Idle-state UI screenshot regression harness -- renders every ConfigKeys::XxxType component key headlessly, diffs against tests/screenshots/ baselines
 │       ├── NullTestRunner              # Audio rendering regression harness -- renders a JSON test case through a real AddictiveAudioProcessor, diffs against tests/audio/baselines/ WAVs
+│       ├── AllocationCounter           # Scoped heap-allocation counter; the .cpp replaces the global operator new/delete for this target only, so real-time paths can be asserted allocation-free
 │       └── UnitTests/                   # One juce::UnitTest subclass per system under test, self-registering
 │           ├── BaseComponentInsetTests # EdgeConfig's four constructor arities and the getBorderBounds()/getContentBounds() box model, incl. the transformed-vs-untransformed scaling split
 │           ├── BaseComponentLayoutRowTests # Per-axis fixed/flex distribution and the global downscale step (GlobalScaleManager), against synthetic children
 │           ├── MenuNodeTests           # MenuNode's leaf-vs-folder rule and makeFlatMenu; also the only thing that compiles the header until the menu components consume it
+│           ├── OvertoneEngineAllocationTests # Holds OvertoneEngine::noteOn() to zero heap allocations, plus a self-check that the counter still sees an allocation it should catch
+
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
 │           ├── GlobalScaleManagerTests  # Editor-width/height ratio → snapped scale-step ladder rung, including the floor clamp

@@ -5,14 +5,15 @@
 - [`docs/conventions.md`](docs/conventions.md) — the design-derived / bug-derived test convention this doc establishes.
 - [`docs/lessons.md`](docs/lessons.md) — the build-system entries that shaped the wrapper scripts.
 - Sibling module docs: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md), [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md), [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
-- Per-file docs: [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md), [`docs/human-documentation/src/Tests/ScreenshotTestRunner.md`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md), [`docs/human-documentation/src/Tests/NullTestRunner.md`](docs/human-documentation/src/Tests/NullTestRunner.md).
+- Per-file docs: [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md), [`docs/human-documentation/src/Tests/ScreenshotTestRunner.md`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md), [`docs/human-documentation/src/Tests/NullTestRunner.md`](docs/human-documentation/src/Tests/NullTestRunner.md), [`docs/human-documentation/src/Tests/AllocationCounter.md`](docs/human-documentation/src/Tests/AllocationCounter.md).
 
-> **Scope note — this folder is documented differently on purpose.** The 9 `*Tests.cpp` files under
+> **Scope note — this folder is documented differently on purpose.** The `*Tests.cpp` files under
 > `UnitTests/` deliberately have **no per-file docs**. A design-reasoning document for a 28-line test that
 > asserts one round-trip would be longer than the test and say less, and where a test file *is* the best
 > statement of a component's contract, that reasoning belongs next to the component, not in a parallel file
 > that decays the moment a `beginTest` name changes. So: this module doc carries the suite-level reasoning
-> **and** a per-test catalogue, and the three harness files get real docs. Decided 2026-07-25.
+> **and** a per-test catalogue, and the harness files get real docs. Decided 2026-07-25; the rule survived
+> the arrival of a fourth harness file (`AllocationCounter`, 2026-08-19) unchanged.
 
 ## Role
 Four independent automated testing systems and the shared harness that makes three of them agent-invokable.
@@ -123,7 +124,7 @@ Explicit test-case files were the real deliverable.
 
 ### Where the current suite came from
 
-Provenance of all 9 unit-test files, from their introducing commits:
+Provenance of the first 9 unit-test files, from their introducing commits (later additions are noted in the catalogue below rather than folded in here — this table describes the suite's origin, not its current census):
 
 | Origin | Files | |
 |---|---|---|
@@ -174,8 +175,10 @@ close.
 - [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md) — subcommand dispatch, result formatting, exit codes.
 - [`docs/human-documentation/src/Tests/ScreenshotTestRunner.md`](docs/human-documentation/src/Tests/ScreenshotTestRunner.md) — headless UI rendering and pixel diffing.
 - [`docs/human-documentation/src/Tests/NullTestRunner.md`](docs/human-documentation/src/Tests/NullTestRunner.md) — headless audio rendering and RMS diffing.
+- [`docs/human-documentation/src/Tests/AllocationCounter.md`](docs/human-documentation/src/Tests/AllocationCounter.md) — scoped heap-allocation counting, via a global `operator new`/`delete` replacement scoped to this target. Serves the unit suite rather than being a fourth system: it adds an instrument, not a question.
 
 **Unit tests** — one line per file, no per-file docs by design. Provenance as classified above.
+- `OvertoneEngineAllocationTests.cpp` (105) — holds [`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md)`::noteOn()` to **zero heap allocations**, using [`AllocationCounter`](docs/human-documentation/src/Tests/AllocationCounter.md). **Design-derived**, and the first test in the suite to assert a *real-time* property rather than an output: null tests are blind to how a sample was produced, so the 1024-allocations-per-note-on defect it guards against passed every one of them for its whole lifetime. Carries a second case asserting the counter still catches an allocation it should, because a silently-disabled counter would make the first case pass while measuring nothing.
 - `BaseComponentLayoutRowTests.cpp` (300 lines, 12 cases) — `layoutRow()`'s per-axis fixed/flex distribution, global-step scaling, and multi-fixed-sibling behaviour. **The de-facto specification of `layoutRow()`**; read it from [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
 - `ConfigFactoryTests.cpp` (224) — the typed map-per-config-type get/set surface.
 - `TuningPanelComponentTests.cpp` (134) — the wrapper's fixed-size row behaviour, including a real [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) integration case asserting [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) absorbs exactly the freed width.
