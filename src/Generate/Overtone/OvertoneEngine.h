@@ -38,11 +38,10 @@
     Threading and real-time safety:
     - prepareToPlay() allocates the whole voice pool and must not be called from the audio
       thread.
-    - processBlock()/noteOff()/readSample() allocate nothing, and the pool is never resized
-      afterwards.
-    - noteOn() is the exception, and it is called from processBlock(): it builds a juce::String
-      parameter ID per harmonic and looks each one up by name, which allocates on the audio
-      thread. That is a real-time hazard, not a documented allowance.
+    - processBlock()/noteOn()/noteOff()/readSample() allocate nothing, and the pool is never
+      resized afterwards. Every parameter any of them reads is addressed through a pointer
+      resolved in the constructor, so no path reaching the audio thread looks a parameter up
+      by name.
     - Nothing here is safe to call concurrently with itself. Parameters are read through
       atomics, but voice state is plain memory.
 
@@ -58,7 +57,13 @@ class OvertoneEngine
 {
 public:
     /**
-        Caches the five tuning parameters' atomic pointers from `registryReference`.
+        Caches every parameter atomic this engine ever reads from `registryReference`: the five
+        tuning parameters, and every harmonic's volume and phase.
+
+        Resolving all of them here is what keeps the audio path free of name lookups. It is
+        valid because a ParameterRegistry cannot exist without its whole parameter set: the
+        APVTS is built in its member-initialiser list. Asserts if any name fails to resolve, so
+        a typo fails at construction rather than as a null dereference on the first note.
 
         Does not size the voice pool -- prepareToPlay() does that, and until it runs this object
         cannot accept notes.
@@ -99,7 +104,7 @@ public:
         coefficient math, because a harmonic that only drops below Nyquist mid-note would
         otherwise keep a zero volume forever.
 
-        `velocity` is currently ignored. Allocates: see the class block.
+        `velocity` is currently ignored. Allocates nothing.
     */
     void noteOn(int noteNumber, float velocity);
 
@@ -234,6 +239,17 @@ private:
         std::atomic<float>* frequencyOffset = nullptr;
     };
     TuningParameterPointers tuningParams;
+
+    /**
+        Every harmonic's volume and phase atomic, resolved once by name in the constructor.
+
+        Indexed by harmonic, so harmonicVolumePointers[h] addresses the parameter named by
+        ParameterConfigs::harmonicVolumeID(h). Engine-wide rather than per-voice: the values are
+        identical for every ActiveNote, and noteOn() runs on the audio thread, where the
+        string-keyed lookup these replace would allocate.
+    */
+    std::array<std::atomic<float>*, Constants::harmonicAmount> harmonicVolumePointers {};
+    std::array<std::atomic<float>*, Constants::harmonicAmount> harmonicPhasePointers {};
 
     std::array<float, ParameterConfigs::tuningParameterCount> lastSeenTuningValues {};
     int samplesSinceLastPeriodicRetune = 0;

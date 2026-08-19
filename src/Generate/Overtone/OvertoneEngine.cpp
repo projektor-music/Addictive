@@ -25,6 +25,18 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
     tuningParams.cent            = registry.getRawParameterPointer(ParameterConfigs::centID);
     tuningParams.coarsePitch     = registry.getRawParameterPointer(ParameterConfigs::coarsePitchID);
     tuningParams.frequencyOffset = registry.getRawParameterPointer(ParameterConfigs::frequencyOffsetID);
+
+    // Resolved here rather than in prepareToPlay() for the same reason the five above are: the
+    // registry cannot exist without its full parameter set, so this is the earliest point at
+    // which it is possible, and one resolution site is one rule to remember instead of two.
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
+    {
+        harmonicVolumePointers[h] = registry.getRawParameterPointer(ParameterConfigs::harmonicVolumeID(h));
+        harmonicPhasePointers[h]  = registry.getRawParameterPointer(ParameterConfigs::harmonicPhaseID(h));
+
+        jassert(harmonicVolumePointers[h] != nullptr);
+        jassert(harmonicPhasePointers[h]  != nullptr);
+    }
 }
 
 void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, int maxNotes)
@@ -257,8 +269,8 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        note.volumes[h] = registry.getParameterValue(ParameterConfigs::harmonicVolumeID(h));
-        note.phases[h]  = registry.getParameterValue(ParameterConfigs::harmonicPhaseID(h));
+        note.volumes[h] = harmonicVolumePointers[h]->load();
+        note.phases[h]  = harmonicPhasePointers[h]->load();
     }
 
     retuneHarmonics(note, computeTunedFrequency(noteNumber));

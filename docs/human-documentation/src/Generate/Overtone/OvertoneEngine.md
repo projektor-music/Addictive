@@ -20,7 +20,12 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 **Voices are a fixed pool, allocated once.** `prepareToPlay()` sizes `activeNotes` to `maxNotes` and nothing resizes it afterwards — no allocation ever happens on the audio thread. `allocateNote()` takes the first free slot, or steals the **oldest-triggered** note (tracked by a monotonically increasing `noteOnSequence`) when full.
 
-**Live retuning is a dirty-check, not a listener.** `tuningParametersChanged()` compares five cached atomics against their last-seen values; only a real change triggers `retuneAllActiveNotes()`. The five parameters are read through **cached atomic pointers** resolved once in the constructor, never by string lookup. `ParameterConfigs::pitchUpdateStrategy` selects whether that check runs every sample (`SampleAccurate`) or every `pitchRetunePeriodSamples` (`Periodic`) — a deliberately buffer-size-independent period.
+**Live retuning is a dirty-check, not a listener.** `tuningParametersChanged()` compares five cached atomics against their last-seen values; only a real change triggers `retuneAllActiveNotes()`. `ParameterConfigs::pitchUpdateStrategy` selects whether that check runs every sample (`SampleAccurate`) or every `pitchRetunePeriodSamples` (`Periodic`) — a deliberately buffer-size-independent period.
+
+**Every parameter the engine reads is addressed through a pointer resolved in the constructor.** The five tuning parameters got this treatment at `ddd39da`; the 512 harmonic volumes and 512 harmonic phases did not, and stayed on `registry.getParameterValue(ParameterConfigs::harmonicVolumeID(h))` — a `juce::String` built by concatenation, then a string-keyed map lookup, 1024 times per note-on, on the audio thread. `juce::String` has no small-string optimisation, so each of those built a heap allocation into `noteOn()` that was invisible at the call site. Completed 2026-08-19; the two `std::array<std::atomic<float>*, harmonicAmount>` members are the whole fix.
+- **The constructor, not `prepareToPlay()`.** A `ParameterRegistry` cannot exist without its full parameter set — the APVTS is built in its member-initialiser list, and `createParameterLayout()` creates all 1024 harmonic parameters in a loop — so the pointers are resolvable the moment the engine is constructed. `prepareToPlay()` would work equally, but keeping both resolutions in one place is one rule to remember instead of two, and it matches the precedent `ddd39da` set. The "what if the registry is rebuilt" worry is not live: APVTS parameters are never re-created during a processor's lifetime, and if that ever changed it would invalidate the tuning pointers identically — one problem, not a new one.
+- **Engine-wide, not per-voice.** The pointers address parameters, not per-voice state, so they are identical for every `ActiveNote`. Storing them on `ActiveNote` would duplicate ~8 KB per voice for nothing and would have to be repopulated on every allocation.
+- The constructor `jassert`s each pointer, because `getRawParameterPointer()` returns `nullptr` for an unknown name — without the assert a typo becomes an audio-thread null dereference on the first note instead of a failure at construction.
 
 **`retuneHarmonics()` is the subtle part, and every branch of it is a fixed bug** (see History). Three cases:
 - **Silenced** (frequency ≤ 0 with aliasing disabled): zero both state samples. Zero is a **fixed point** of the recurrence — `2cos(θ)·0 − 0 = 0` — so a silenced harmonic costs nothing extra and needs no per-sample branch.
@@ -129,11 +134,11 @@ Four commits, each fixing something real, and the abandoned approach is recorded
 Every member of `OvertoneEngine`, one line each, grouped by role.
 
 **Public interface**
-- `OvertoneEngine(ParameterRegistry&)` — resolves and caches the five tuning parameters' atomic pointers.
+- `OvertoneEngine(ParameterRegistry&)` — resolves and caches every atomic the engine reads: the five tuning parameters, and every harmonic's volume and phase.
 - `void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes)` — stores the sample rate and sizes the voice pool. `samplesPerBlock` is unused.
 - `void clear()` — resets every slot to a default `ActiveNote`.
 - `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)` — per sample: dispatch any MIDI at that position, run the retune strategy, call `readSample()`, and write the result to all channels.
-- `void noteOn(int noteNumber, float velocity)` — allocates a slot, resets it, stamps `noteOnSequence`, reads all harmonic volumes and phases unconditionally, then calls `retuneHarmonics()`. **`velocity` is ignored.**
+- `void noteOn(int noteNumber, float velocity)` — allocates a slot, resets it, stamps `noteOnSequence`, reads all harmonic volumes and phases unconditionally through the cached pointers, then calls `retuneHarmonics()`. **`velocity` is ignored.** Allocates nothing.
 - `void noteOff(int noteNumber)` — clears `isActive` on every slot matching that note number.
 - `double readSample()` — sums every active voice's active harmonics through the recurrence, advancing each harmonic's two-sample state and each voice's `samplesSinceLastRetune`.
 
@@ -150,6 +155,7 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 
 **Private fields**
 - `struct TuningParameterPointers { octave, semitone, cent, coarsePitch, frequencyOffset }` — the cached atomics.
+- `std::array<std::atomic<float>*, Constants::harmonicAmount> harmonicVolumePointers`, `harmonicPhasePointers` — the same treatment for every harmonic's volume and phase.
 - `std::array<float, ParameterConfigs::tuningParameterCount> lastSeenTuningValues`, `int samplesSinceLastPeriodicRetune`, `ParameterRegistry& registry`, `std::vector<ActiveNote> activeNotes`, `std::uint64_t nextNoteOnSequence`, `double sampleRate = 44100.0`.
 
 **File-local**

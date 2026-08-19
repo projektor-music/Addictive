@@ -49,9 +49,21 @@ filled by asking, not by opening the archive.
 > **Fully grilled — every open question in this plan is answered.** No ❓ markers remain; nothing here
 > waits on a decision.
 >
-> **Nothing implemented yet.** No checkbox in this plan has been started.
+> **Last completed:** Chapter 1's engine change — both pointer arrays added, resolved in the
+> constructor, `noteOn()` reading through them, and all three affected doc comments corrected.
+> Verified: all three null-test baselines bit-identical (RMS diff 0.000000), `check_comments.py` at 0.
 >
-> **Next action:** Chapter 1, step 1 — add the two pointer arrays to `OvertoneEngine.h`.
+> **Next action:** Chapter 1's remaining two checkboxes — build the scoped allocation counter for the
+> test target, and add the `noteOn()` zero-allocations unit case. This is new machinery for this
+> codebase (global `operator new`/`delete` replacement, MSVC needs the sized and array forms too), so
+> it is its own commit rather than part of the engine fix.
+>
+> **Drift found and corrected:** the plan said `noteOn()` builds 2048 strings from 1024 volumes and
+> 1024 phases. `Constants::harmonicAmount` is **512**, so it is 1024 strings from 512 + 512. Numbers
+> corrected in Chapter 1; the defect and the fix were unaffected. No other drift — every line number
+> Chapters 1–3 cite still pointed at what they claimed.
+>
+> **Chapters 2 and 3 not started.**
 >
 > **The other three plans:**
 > `docs/plans/2026-08-19_plan-b1-layout-participant-interface.md`,
@@ -84,16 +96,20 @@ filled by asking, not by opening the archive.
 
 ## Chapter 1 — `noteOn()` must not allocate on the audio thread
 
-`noteOn()` is called from `processBlock()`, i.e. on the audio thread, and it currently builds **2048
+`noteOn()` is called from `processBlock()`, i.e. on the audio thread, and it currently builds **1024
 `juce::String` objects** per note-on. `ParameterConfigs::harmonicVolumeID(h)` and `harmonicPhaseID(h)`
 each construct a string by concatenation, and `juce::String` has **no small-string optimisation** —
-`StringHolderUtils::createUninitialisedBytes()` is a plain `new char[]`. So every one of those 2048
+`StringHolderUtils::createUninitialisedBytes()` is a plain `new char[]`. So every one of those 1024
 calls heap-allocates, and each is followed by a string-keyed map lookup.
 
 **This is the same defect `ddd39da` already fixed, left half-done.** That commit resolved the *five*
 tuning parameters into cached atomic pointers in the constructor, precisely to stop per-read string
-lookups. The 1024 harmonic volumes and 1024 harmonic phases never got the same treatment. The pattern
+lookups. The 512 harmonic volumes and 512 harmonic phases never got the same treatment. The pattern
 to follow therefore already exists in this class, in the form of `TuningParameterPointers`.
+
+> **Corrected during implementation (2026-08-19).** This chapter originally said 2048 strings from
+> 1024 volumes and 1024 phases. `Constants::harmonicAmount` is **512**, so it is 512 + 512 = 1024
+> strings per note-on. The defect and the fix are unchanged; only the magnitude was overstated 2×.
 
 **Design pattern:** resolve-once-at-construction, read-through-pointer. **Systems touched:**
 `ParameterRegistry`'s raw-pointer accessor and `OvertoneEngine`'s note allocation. **Contract after
@@ -105,7 +121,7 @@ Both were considered. The constructor wins on evidence, not preference:
 
 - **Every parameter already exists by then.** `ParameterRegistry`'s constructor builds the APVTS with
   `createParameterLayout()` in its member-initialiser list, and that function creates all 1024 harmonic
-  volume and phase parameters in a loop (`ParameterRegistry.cpp:52`). So by the time any
+  volume and phase parameters in one loop over 512 harmonics (`ParameterRegistry.cpp:52`). So by the time any
   `ParameterRegistry` exists at all, every parameter exists. `OvertoneEngine` takes the registry by
   reference, so the pointers are resolvable the moment the engine is constructed.
 - **APVTS parameters are never re-created** during a processor's lifetime, so the "what if the registry
@@ -117,12 +133,12 @@ Both were considered. The constructor wins on evidence, not preference:
 ### Why the arrays live on the engine, not on `ActiveNote`
 
 The pointers are identical for every voice — they address parameters, not per-voice state. Storing them
-on `ActiveNote` would duplicate ~16 KB per voice for no benefit and would have to be re-populated on
+on `ActiveNote` would duplicate ~8 KB per voice for no benefit and would have to be re-populated on
 every allocation. They belong to the engine.
 
 ### Steps
 
-- [ ] Add to `OvertoneEngine.h`, next to `TuningParameterPointers`:
+- [x] Add to `OvertoneEngine.h`, next to `TuningParameterPointers`:
 
   ```cpp
   /**
@@ -137,7 +153,7 @@ every allocation. They belong to the engine.
   std::array<std::atomic<float>*, Constants::harmonicAmount> harmonicPhasePointers {};
   ```
 
-- [ ] Populate both in the `OvertoneEngine` constructor, beside the existing `tuningParams`
+- [x] Populate both in the `OvertoneEngine` constructor, beside the existing `tuningParams`
   resolution:
 
   ```cpp
@@ -155,7 +171,7 @@ every allocation. They belong to the engine.
   silent `nullptr` here would become an audio-thread crash on the first note rather than a failure at
   construction.
 
-- [ ] Replace the body of `noteOn()`'s harmonic loop (`OvertoneEngine.cpp:258-262`):
+- [x] Replace the body of `noteOn()`'s harmonic loop (`OvertoneEngine.cpp:258-262`):
 
   ```cpp
   for (int h = 0; h < Constants::harmonicAmount; ++h)
@@ -165,7 +181,10 @@ every allocation. They belong to the engine.
   }
   ```
 
-- [ ] Update `noteOn()`'s doc comment if it makes any claim about cost or threading that this changes.
+- [x] Update `noteOn()`'s doc comment if it makes any claim about cost or threading that this changes.
+  Three places needed it, not one: `noteOn()`'s own block said "Allocates: see the class block", the
+  class block's threading section listed `noteOn()` as *the exception* that allocates, and the
+  constructor's block claimed it caches only the five tuning parameters.
 
 ### Verification — count allocations, do not time
 
@@ -212,10 +231,14 @@ costing performance.
 
 - [ ] Add the unit case: construct an engine, `prepareToPlay()`, then measure exactly one `noteOn()`
   call inside the guard and expect **zero** allocations.
-- [ ] **Verify**: null tests bit-identical. This must change *no* audio — the same values are read
+- [x] **Verify**: null tests bit-identical. This must change *no* audio — the same values are read
   through a different mechanism, so any diff is a bug in the change, not an improvement.
+  *All three overtone baselines passed at RMS diff 0.000000, every window peak diff 0.000000.*
 - [ ] **Verify**: unit suite green, including the new case.
-- [ ] Commit.
+- [x] Commit the engine fix. **Split into two commits during implementation**, against this chapter's
+  original single-commit shape: the engine change is verified by the null tests on its own, and the
+  allocation counter is genuinely new machinery whose own commit should not be reviewed as one diff
+  with a DSP change. Engine fix is `HEAD`; the harness follows in its own commit.
 
 ---
 
@@ -431,6 +454,15 @@ regression coverage, so that when P4 lands the behaviour underneath is already p
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
+
+- **`OvertoneEngine::registry` is now a dead member.** Chapter 1 removed the last use of it:
+  `noteOn()`'s `getParameterValue()` calls were the only reads outside the constructor, and the
+  constructor's body binds to its *parameter*, not the member (both are named `registry`, so the
+  parameter shadows it). The reference is therefore stored and never read. Not removed here — deleting
+  a member is beyond a chapter scoped to "two pointer arrays", and nothing warns about an unused
+  private reference member, so it is invisible rather than noisy. Note the class contract's "the
+  registry must outlive this object" stays true either way: the cached atomics point into the APVTS
+  the registry owns. Found during implementation, 2026-08-19.
 
 - **`sinOld` can be exactly zero, and it is used as a divisor.** `:151` computes
   `y = (x * cosOld - note.secondLastSample[h]) / sinOld`. When the outgoing angle is `0` or `π`,
