@@ -39,13 +39,13 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapter 3, step 3.1 — all seventeen config classes carry `operator==` (sixteen
-> defaulted, `StateColorConfig` hand-written), and `ConfigFactoryTests` now round-trips whole objects.
-> Eight of the sixteen families had been reconstructing their margin/padding keys as `std::nullopt`
-> and verifying nothing about them. Chapters 1 and 2 are complete.
+> **Last completed:** Chapters 1–3 are done. Step 3.2 added `RepeatedCycleTests` — one file
+> organised by *property* rather than by system, asserting that a repeated show/hide or open/close
+> cycle leaves identical state and accumulates no children, rows or allocations across
+> `PanelComponent`, `MenuDropdownComponent` and `MenuListComponent`.
 >
-> **Next action:** Chapter 3, step 3.2 — idempotence and leak coverage for repeated open/close
-> (reuses Plan A's allocation-counting harness, which has landed).
+> **Next action:** Chapter 4, steps 4.1–4.2 — `PanelComponent`'s outline-width accessor, and
+> `HarmonicEditor`'s `.reduced(1)` deriving from it.
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
@@ -290,14 +290,33 @@ instance in a row" granularity from the original worry (*"the 3rd `OvertoneGener
 between"*) is **not testable today**: there is one generator lane and the "+" slot is still demo scope.
 That half is recorded as future work rather than sized in here.
 
-- [ ] For each component carrying show/hide or open/close state: capture its state after one cycle, run
-  N more, and assert the state is identical.
-- [ ] Additionally assert that repeated cycles do not grow **child counts, listener counts, or
-  allocations** — the accumulate-forever class of bug, distinct from state corruption.
-- [ ] **This reuses Plan A's allocation-counting harness** and therefore must be implemented after Plan
+- [x] For each component carrying show/hide or open/close state: capture its state after one cycle, run
+  N more (N = 5), and assert the state is identical. Three components qualify today —
+  `PanelComponent` (child hide/show), `MenuDropdownComponent` (open/close) and `MenuListComponent`
+  (submenu toggle).
+- [x] **Organised by property, not by system** — one `RepeatedCycleTests` covering all three rather
+  than three additions to three files. The failure is not specific to any of them, so a per-system
+  split would restate the same reasoning three times and silently miss the fourth stateful component
+  someone adds later. Recorded in `docs/conventions.md` as a scoped exception to
+  one-test-class-per-system.
+- [x] Additionally assert that repeated cycles do not grow **child counts** or **allocations**.
+- [x] **Allocations: the bar became zero rather than "stable".** The plan assumed opening a menu
+  builds rows, so the assertion was going to be that cycle N costs no more than cycle 2. It does not:
+  `MenuDropdownComponent` builds its list and every row **once, in its constructor**, and
+  `open()`/`close()` only reparent and toggle visibility. A steady-state cycle allocates exactly
+  zero, which is both stronger and simpler. A zero is also what a *broken* counter reports, so the
+  case carries its own self-check first, per the settled rule.
+- [x] **Listener counts are not assertable, and that is recorded rather than approximated.**
+  `MenuListComponent` registers itself through `juce::Desktop::addGlobalMouseListener` and removes
+  itself on hide — a leak there is exactly this step's subject — but `Desktop::mouseListeners` is
+  **private with no public count accessor**, so there is nothing a test can read. Approximating it
+  with something that would not actually see the leak would be worse than the gap.
+- [x] **This reuses Plan A's allocation-counting harness** and therefore must be implemented after Plan
   A has landed.
-- [ ] **Verify**: unit suite green.
-- [ ] Commit.
+- [x] **Verify**: unit suite green — and verified to actually bite by reinstating the pre-2026-07-10
+  one-way-hide guard in `PanelComponent::updateChildVisibility()`, which turned four of the panel
+  cycles red, then reverting it.
+- [x] Commit.
 
 ---
 

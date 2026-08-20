@@ -76,6 +76,7 @@ patterns identified from the codebase's own established precedent:
   string as its second argument; established so far: `"Core"` for non-graphical engine logic,
   `"Graphics"` for UI-adjacent config/style logic. Keep new test files consistent with whichever
   category the system under test itself belongs to.
+- **A cross-cutting *property* may be organised as its own test class instead (settled 2026-08-20).** The rule above is per-system; `RepeatedCycleTests` is per-property — "running the same cycle again leaves the same state and accumulates nothing" — and covers `PanelComponent`, `MenuDropdownComponent` and `MenuListComponent` together. **Why:** the failure it hunts is not specific to any of them (it is what `PanelComponent`'s one-way-hide bug was), so splitting it across three per-system files means writing the same reasoning three times and silently not covering the fourth stateful component someone adds. Use this shape only when the property genuinely spans systems; a test that happens to touch two classes is still a per-system test of the one it is about.
 - **A test touching a process-wide singleton (`ColorManager`, `ConfigFactory`,
   `UserSettingsManager`, ...) must restore the original value before returning** — these singletons
   persist for the lifetime of the `Addictive_Tests` process, so a value left mutated by one test
