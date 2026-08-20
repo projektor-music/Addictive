@@ -16,6 +16,15 @@ Renders a panel's title bar and hosts its optional close/minimize buttons and pr
 
 **The floating vs. docked decorative-bar styles are a deliberate visual signal, not a performance shortcut.** `paint()` calls one of two very different renderers depending on `floating`: `drawHeaderBars` (a gradient fill, five lines with sine-varying opacity, and edge glow) for a docked header, or `drawHeaderBarsFloating` (a plain repeating dashed line, no gradient or glow) for a floating one. The simpler floating style is intentional — it's meant to visually read as "this window is now floating/detached," distinct from a docked panel's normal look, rather than being a cheaper render path chosen because a floating window repaints more often during dragging.
 
+**`resized()` and `rightReservedWidth()` disagree on purpose, and the difference is now an authored
+value (2026-08-20).** `resized()` places each button flush against the next (`x -= sz`, no gap) because the
+strip is meant to read as one block, while `rightReservedWidth()` adds a per-button clearance so the title
+text and the decorative bars stop short of that strip. The two functions had to be read together to see
+that the mismatch was intentional; the clearance now lives in
+[`HeaderConfig`](docs/human-documentation/src/Graphics/Configs/Components/HeaderConfig.md) as
+`buttonStripClearance`, and the site says why. **The value is unchanged at 2** — this buys a name and a
+retuning point, not a different layout, and screenshots confirmed nothing moved.
+
 **close/minimize are [`ButtonTextComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md)s with hardcoded "X"/"-" glyphs — a known migration candidate, not a permanent choice.** This predates [`ButtonIconComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonIconComponent.md) (added in the icon-button system work). Now that icon buttons exist as a sibling widget family, close/minimize are expected to migrate to `ButtonIconComponent` once suitable icon assets exist for them — flagged below rather than changed now, since it's a cross-cutting asset/config change, not a doc-session-scoped fix.
 
 ## History & evolution
@@ -77,7 +86,7 @@ Every member of `HeaderComponent`, one line each, grouped by role.
 **Decorative-bar renderers** *(private)*
 - `void drawHeaderBars(juce::Graphics&, int x, int y, int width, int height) const` — the gradient, five-line and edge-glow style used while docked.
 - `void drawHeaderBarsFloating(juce::Graphics&, int x, int width, int height) const` — the simpler dashed-line style used while floating.
-- `int rightReservedWidth() const` — total width reserved right-to-left for whichever of close/minimize/presetBrowser are present, so the bars don't draw behind them.
+- `int rightReservedWidth() const` — total width reserved right-to-left for whichever of close/minimize/presetBrowser are present, so the bars don't draw behind them. Adds `HeaderConfig::getButtonStripClearance()` per button, which is why it exceeds the strip `resized()` lays out.
 
 **Private fields**
 - `const HeaderConfig& config` — resolved style data.

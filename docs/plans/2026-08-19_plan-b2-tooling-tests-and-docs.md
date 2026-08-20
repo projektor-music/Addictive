@@ -39,13 +39,12 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapters 1–3 are done. Step 3.2 added `RepeatedCycleTests` — one file
-> organised by *property* rather than by system, asserting that a repeated show/hide or open/close
-> cycle leaves identical state and accumulates no children, rows or allocations across
-> `PanelComponent`, `MenuDropdownComponent` and `MenuListComponent`.
+> **Last completed:** Chapters 1–4 are done. Chapter 4 gave `PanelComponent` an outline-width
+> accessor that `paint()` and `HarmonicEditor` both read, and moved `HeaderComponent`'s bare `+ 2`
+> button-strip clearance into `HeaderConfig`. No pixel moved: both steps changed where a number comes
+> from, not what it is.
 >
-> **Next action:** Chapter 4, steps 4.1–4.2 — `PanelComponent`'s outline-width accessor, and
-> `HarmonicEditor`'s `.reduced(1)` deriving from it.
+> **Next action:** Chapter 5, step 5.1 — `new_file.py`'s author stamp.
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
@@ -356,13 +355,15 @@ purpose.
 `docs/conventions.md` → "Component and config architecture" puts layout data in the config, not inline
 in code. **The value stays 2**, so nothing moves; it becomes retunable without a code change.
 
-- [ ] Add a `buttonStripClearance` field to `HeaderConfig`, defaulting to `2`.
-- [ ] Consume it in `rightReservedWidth()`.
-- [ ] Comment the *why* at the site — that `resized()` placing the buttons flush is deliberate and not
+- [x] Add a `buttonStripClearance` field to `HeaderConfig`, defaulting to `2`.
+- [x] Consume it in `rightReservedWidth()`.
+- [x] Comment the *why* at the site — that `resized()` placing the buttons flush is deliberate and not
   a contradiction. Per the rewrite test this is "why this implementation", so it is a `//` in the body,
   **not** header contract.
-- [ ] **Verify**: screenshots at 0.00%.
-- [ ] Commit (4.1–4.3 together, or 4.1+4.2 then 4.3).
+- [x] **Verify**: screenshots unchanged (every entry at 0.00% except the pre-existing 0.06% on
+  `PanelComponent::OscillatorPanel`), unit suite green. `ConfigFactoryTests` had to name the new
+  field — which is the completeness assertion from 3.1 doing its job on the very next field added.
+- [x] Commit — 4.1+4.2 first, then 4.3.
 
 ---
 
@@ -461,6 +462,12 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
 
 ## Known issues / follow-ups (for whatever plan comes next)
 
+- **`PanelComponent::OscillatorPanel` never reaches 0.00% (noticed 2026-08-20).** It reports a stable
+  **0.06% differing** on every run — before and after each of this plan's changes, and identical across
+  runs, so it is a standing difference from its approved baseline rather than run-to-run noise. It
+  passes because 0.06% is under the fail threshold, which is exactly what makes it easy to stop
+  seeing. Worth one `--details` look to find out whether the baseline is simply stale (re-approve) or
+  something genuinely renders differently now.
 - **`unittest --filter <x>` exits 0 when `<x>` matches no suite (found 2026-08-20).** Verified:
   `--filter Core` — the plausible guess, since `Core`/`Graphics`/`Generate` are the categories the
   test classes actually carry — runs zero suites, prints "All tests passed." and exits 0. That is a

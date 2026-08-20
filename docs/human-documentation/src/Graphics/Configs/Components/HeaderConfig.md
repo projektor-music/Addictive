@@ -21,6 +21,14 @@ Visual style data for [`HeaderComponent`](docs/human-documentation/src/Graphics/
 
 **The developer's ruling (2026-07-26) picked neither of the two options the question was framed around.** Rather than "font follows `textHeight`" or "font follows `getHeaderHeight()`, rename the field", the answer was to make the field a **ratio**: `1` keeps the existing derived calculation and anything else scales it, so `0.5` is 50% size. The authored value became `1.0f`, which reproduces the previous rendering exactly — both header screenshot baselines stayed at 0.00%, including the `drawText()` box growing from `11` to `20`, which turns out to be invisible under `topLeft` justification with no wrapping. The old `11` was never doing visible work.
 
+**`buttonStripClearance` is authored spacing, so it belongs here rather than inline (added 2026-08-20).**
+[`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) had a bare
+`+ 2` per button in `rightReservedWidth()`: clearance keeping the title text and header bars off the button
+strip, intentional but stated nowhere. It moved into this config rather than being merely commented,
+because layout data belongs in the config — and unlike the outline-derived inset dealt with on the same
+day, this one is a designer's choice, not a measurement tracking a stroke, which is exactly the criterion
+that decides between the two. The default is `2`, so no existing header changed.
+
 ## History & evolution
 
 **Created by extraction from [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md) (2026-06-27).** `HeaderConfig` and [`HeaderComponent`](docs/human-documentation/src/Graphics/Components/General/HeaderComponent.md) were both carved out of the then-monolithic `PanelComponent` in the header-panel-config session that started the whole `Configs/` subsystem (see [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md)). The header had been drawn inline by `PanelComponent`, which also owned the close/minimize buttons and worked out hits via its own `mouseUp`; pulling it into its own component + config is what let the five identical tab panels stop duplicating 15+ constructor arguments each. `HeaderComponent`'s `onClose`/`onMinimize` callbacks were made `std::function<void()>` deliberately to match the existing `ButtonComponent::onClick` pattern rather than inventing a listener interface.

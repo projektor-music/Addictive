@@ -124,12 +124,20 @@ void HeaderComponent::resized()
 
 int HeaderComponent::rightReservedWidth() const
 {
+    // Deliberately wider than the strip resized() actually lays out. resized() places each button
+    // flush against the next (x -= sz, no gap), and that is correct: the buttons are meant to read
+    // as one strip. The clearance added per button here is what keeps the title text and the header
+    // bars from running into that strip -- so the two methods disagreeing by this amount is the
+    // intent, not a drift between them.
     const int sz = getHeaderHeight();
+    const int clearance = config.getButtonStripClearance();
+
     int width = 0;
-    if (config.hasCloseButton())    width += sz + 2;
-    if (config.hasMinimizeButton()) width += sz + 2;
+    if (config.hasCloseButton())    width += sz + clearance;
+    if (config.hasMinimizeButton()) width += sz + clearance;
     if (config.hasPresetBrowser())
-        width += *ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey()).getFixedWidth() + 2;
+        width += *ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey()).getFixedWidth()
+               + clearance;
     return width;
 }
 

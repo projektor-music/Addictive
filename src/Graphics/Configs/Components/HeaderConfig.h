@@ -66,16 +66,21 @@ public:
         @param height            Fixed total height of the header component itself, in pixels.
         @param fixedWidth        Pixel width the header keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight       Pixel height, same rule as fixedWidth.
+        @param buttonStripClearance Pixels of clearance the title text and header bars keep from each
+                                 button in the right-hand strip. Not a gap between the buttons: they
+                                 are placed flush against one another, and this only widens what the
+                                 header reserves for them.
     */
     HeaderConfig(std::optional<ConfigKeys::ButtonTextType> closeButtonKey, std::optional<ConfigKeys::ButtonTextType> minimizeButtonKey,
                  std::optional<ConfigKeys::PresetType> presetBrowserKey,
                  juce::String name, ConfigKeys::StateColorType textKey, ConfigKeys::StateColorType outlineMainKey,
                  ConfigKeys::StateColorType outlineAccentKey, bool isItalic, float textHeightRatio, int textOffset, int height,
-                 std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                 std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                 int buttonStripClearance = 2)
         : closeButtonKey(closeButtonKey), minimizeButtonKey(minimizeButtonKey), presetBrowserKey(presetBrowserKey),
           name(std::move(name)), textKey(textKey), outlineMainKey(outlineMainKey), outlineAccentKey(outlineAccentKey),
           italic(isItalic), textHeightRatio(textHeightRatio), textOffset(textOffset), height(height),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), buttonStripClearance(buttonStripClearance)
     {
     }
 
@@ -95,6 +100,7 @@ public:
     [[nodiscard]] int  getHeight()                           const { return height; }
     [[nodiscard]] std::optional<int> getFixedWidth()         const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()        const { return fixedHeight; }
+    [[nodiscard]] int  getButtonStripClearance()             const { return buttonStripClearance; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -120,4 +126,5 @@ private:
     int height;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    int buttonStripClearance;
 };

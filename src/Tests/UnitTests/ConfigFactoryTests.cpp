@@ -139,7 +139,7 @@ public:
                               original.getName(), original.getTextKey(), original.getOutlineMainKey(),
                               original.getOutlineAccentKey(), original.isItalic(), original.getTextHeightRatio(),
                               original.getTextOffset(), original.getHeight(),
-                              fixedWidth, original.getFixedHeight());
+                              fixedWidth, original.getFixedHeight(), original.getButtonStripClearance());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
