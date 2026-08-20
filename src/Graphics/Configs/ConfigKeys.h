@@ -97,6 +97,7 @@ namespace ConfigKeys
     */
     enum EdgeType
     {
+        ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
         Panel_Padding,                      // Gap between a panel's header strip and its content, on panels that have a header
         PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons

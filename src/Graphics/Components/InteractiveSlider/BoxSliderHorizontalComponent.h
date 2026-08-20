@@ -52,6 +52,15 @@ public:
     [[nodiscard]] std::optional<int> getFixedWidth()  const override { return config.getFixedWidth();  }
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
+    /**
+        This slider's margin and padding keys, forwarded straight from its config.
+
+        Same pure-forwarding shape as the fixed-size getters above. LayoutParticipant resolves them
+        into the box model; this class only says which EdgeConfig entries to use.
+    */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const override { return config.getMarginKey();  }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
+
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
 

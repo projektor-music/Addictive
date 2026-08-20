@@ -235,7 +235,8 @@ ConfigFactory::ConfigFactory()
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
-                                  ControlBoxSliderHorizontal_ValueDisplay, 1.0f, false, false, 150));
+                                  ControlBoxSliderHorizontal_ValueDisplay, 1.0f, false, false, 150,
+                                  std::nullopt, std::nullopt, ControlBoxSliderHorizontal_Margin));
 
     boxSliderVerticalConfigs.emplace(HarmonicBoxSliderVertical,
         BoxSliderVerticalConfig(HarmonicBoxSliderVertical_Background, HarmonicBoxSliderVertical_Outline,
@@ -254,6 +255,10 @@ ConfigFactory::ConfigFactory()
     // now the same vocabulary. HeaderConfig keeps its own textOffset deliberately: there the number
     // is both a rectangle's X and a term in a width sum, so it is not the same concept wearing the
     // same name.
+    // The first margin authored on a widget outside the BaseComponent hierarchy (2026-08-20). A
+    // juce::Slider could not carry one at all until LayoutParticipant gave the two orphan families
+    // the box model, so this entry is the visible proof that the extraction reaches real widgets.
+    edgeConfigs.emplace(ControlBoxSliderHorizontal_Margin, EdgeConfig(2));
     edgeConfigs.emplace(MenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(PresetBrowserMenuDropdown_Padding, EdgeConfig(0, 0, 0, 6));
 

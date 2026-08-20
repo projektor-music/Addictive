@@ -16,6 +16,8 @@ Visual style data plus drag behaviour for [`BoxSliderHorizontalComponent`](docs/
 
 **`modulatable`/`reverseValue` are confirmed deliberate groundwork**, same treatment as the per-axis fixed-size fields — see `BoxSliderHorizontalComponent.md`.
 
+**Gained `marginKey` and `paddingKey` (2026-08-20)**, matching the shape the five `BaseComponent`-family configs already used. `ControlBoxSliderHorizontal` authors a real margin through it — the first on a widget that structurally could not have carried one before [`LayoutParticipant`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md) existed. `paddingKey` is wired but unauthored: the slider has no inner content to inset yet.
+
 ## History & evolution
 
 **The horizontal half of a `BoxSlider` → `BoxSliderHorizontal`/`BoxSliderVertical` split — directionality counts as a functional axis.** Rather than one configurable slider that takes an orientation flag, the project split by direction, the same single-functionality granularity principle behind `Button` → `ButtonText`/`ButtonIcon` (see [`docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/ButtonTextConfig.md)'s History). The component this styles *wraps* `juce::Slider` — and that wrap, unlike the bare-`Component` buttons/menus, was a deliberate developer decision to reuse "a lot of the boilerplate of a fully-functional slider already being in the JUCE base class," not an AI-delegated one.

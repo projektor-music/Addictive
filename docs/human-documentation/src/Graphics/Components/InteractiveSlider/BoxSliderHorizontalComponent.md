@@ -19,6 +19,10 @@ A horizontal box slider — a `juce::Slider` styled as a filled box rather than 
 
 **`modulatable` and `reverseValue` are unread groundwork, same pattern as the per-axis fixed-size fields.** Neither field is consumed by `paint()` today (the value bar always fills left-to-right, no modulation affordance is drawn) — confirmed as deliberate groundwork ahead of the future modulation-display and reversed/bipolar-slider use cases, not an oversight.
 
+**It paints into `getBorderBounds()`, and it is the first widget outside the `BaseComponent` hierarchy to do so** (2026-08-20). `paint()` previously used `fillAll()` and `getLocalBounds()`, which is indistinguishable from the box model *until* a margin exists and then paints straight over it. Now that [`LayoutParticipant`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md) gives this family the box model, and `ControlBoxSliderHorizontal_Margin` authors a real 2px band, the fill and the outline both go to the border box instead.
+
+**The value fill's proportion is taken against the box being filled, not `getWidth()`.** This was wrong before the margin existed too — the two differ by twice the outline width — but harmlessly, by one pixel at a 1px outline. A margin makes it matter: `getWidth()` includes the margin, so the fill would have run past the value it represents. Fixing it is the reason this widget's screenshot moved by 0.61% *before* any margin was authored, which was measured separately on purpose so the margin's own 28% could be attributed cleanly.
+
 ## History & evolution
 
 **A survivor of the old repo's real widgets** — `BoxSlider` (with its own `LookAndFeel`s) was one of the handful of `Graphics/` classes that ever had a real consumer in `projektor-music/Addictive`, unlike the never-built shape-primitive taxonomy around it (see [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md)). The current file is stamped `28 Jun 2026`; it was later split by direction into horizontal/vertical components under the single-functionality granularity principle (see `_module.md`).

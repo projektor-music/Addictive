@@ -12,6 +12,8 @@
 
 #include <optional>
 
+#include "Graphics/Configs/ConfigKeys.h"
+
 //==============================================================================
 
 /**
@@ -27,19 +29,30 @@ public:
         @param scrollAmount Pixels travelled per unit of mouse-wheel movement.
         @param fixedWidth  Pixel width the viewport keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight Pixel height, same rule as fixedWidth.
+        @param marginKey       Key for the viewport's margin -- the band outside its border, which its
+                               parent's layout leaves empty around it -- or std::nullopt for none.
+        @param paddingKey      Key for the viewport's padding -- the band inside its border that its
+                               own contents are inset by -- or std::nullopt for none.
     */
     explicit ViewportHorizontalConfig(float scrollAmount,
-                                     std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
-        : scrollAmount(scrollAmount), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+                                     std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                                     std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
+                                     std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+        : scrollAmount(scrollAmount), fixedWidth(fixedWidth), fixedHeight(fixedHeight),
+          marginKey(marginKey), paddingKey(paddingKey)
     {
     }
 
     [[nodiscard]] float getScrollAmount()             const { return scrollAmount; }
     [[nodiscard]] std::optional<int> getFixedWidth()  const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight() const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
 private:
     float scrollAmount;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> marginKey;
+    std::optional<ConfigKeys::EdgeType> paddingKey;
 };

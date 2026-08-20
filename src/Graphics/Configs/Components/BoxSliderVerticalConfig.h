@@ -39,14 +39,21 @@ public:
                                Constants::ctrlFineDragRatio for fine adjustment.
         @param fixedWidth      Pixel width the slider keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight     Pixel height, same rule as fixedWidth.
+        @param marginKey       Key for the slider's margin -- the band outside its border, which its
+                               parent's layout leaves empty around it -- or std::nullopt for none.
+        @param paddingKey      Key for the slider's padding -- the band inside its border that its
+                               own contents are inset by -- or std::nullopt for none.
     */
     BoxSliderVerticalConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                             ConfigKeys::StateColorType valueDisplayKey, float outlineWidth,
                             bool modulatable, bool reverseValue, int dragSensitivity,
-                            std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                            std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                            std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
+                            std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey),
           outlineWidth(outlineWidth), modulatable(modulatable), reverseValue(reverseValue), dragSensitivity(dragSensitivity),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight),
+          marginKey(marginKey), paddingKey(paddingKey)
     {
     }
 
@@ -59,6 +66,8 @@ public:
     [[nodiscard]] int  getDragSensitivity()            const { return dragSensitivity; }
     [[nodiscard]] std::optional<int> getFixedWidth()   const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()  const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -70,4 +79,6 @@ private:
     int  dragSensitivity;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> marginKey;
+    std::optional<ConfigKeys::EdgeType> paddingKey;
 };

@@ -61,17 +61,25 @@ void BoxSliderHorizontalComponent::paint (juce::Graphics& g)
     double val = (getValue() - getMinimum()) / (getMaximum() - getMinimum());
     val = juce::jlimit(0.0, 1.0, val);
 
-    g.fillAll (resolveColor(config.getBackgroundKey()));
+    // fillRect(getBorderBounds()) rather than fillAll(): this slider can carry a margin, and
+    // fillAll would paint straight over it. With no margin key the two are the same rectangle.
+    const auto border = getBorderBounds();
+
+    g.setColour (resolveColor(config.getBackgroundKey()));
+    g.fillRect (border);
 
     // One value for both the stroke below and the fill's inset further down: the fill has to sit
     // inside the outline, so reading them from anywhere but the same field lets them disagree.
     const int outline = static_cast<int>(config.getOutlineWidth());
 
     g.setColour (resolveColor(config.getOutlineKey()));
-    g.drawRect (getLocalBounds(), outline);
+    g.drawRect (border, outline);
 
     g.setColour (resolveColor(config.getValueDisplayKey()));
 
-    juce::Rectangle bounds = getLocalBounds().reduced(outline);
-    g.fillRect(bounds.removeFromLeft(int(getWidth() * val)));
+    // Proportion taken against the box actually being filled, not getWidth(). The two differ by
+    // twice the outline even with no margin, and by the margin as well once one is authored --
+    // reading getWidth() here would let the fill run past the value it represents.
+    juce::Rectangle bounds = border.reduced(outline);
+    g.fillRect(bounds.removeFromLeft(int(bounds.getWidth() * val)));
 }

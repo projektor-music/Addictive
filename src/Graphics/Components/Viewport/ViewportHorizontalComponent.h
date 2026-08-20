@@ -48,6 +48,15 @@ public:
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
     /**
+        This viewport's margin and padding keys, forwarded straight from its config.
+
+        Same pure-forwarding shape as the fixed-size getters above. LayoutParticipant resolves them
+        into the box model; this class only says which EdgeConfig entries to use.
+    */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const override { return config.getMarginKey();  }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
+
+    /**
         Translates a vertical wheel movement into horizontal travel.
 
         Overrides juce::Viewport's own handling entirely rather than adding to it, so a genuinely
