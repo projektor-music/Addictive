@@ -82,6 +82,16 @@ public:
     [[nodiscard]] std::optional<int>         getFixedHeight()        const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
+    /**
+        Field-by-field equality, so a whole config can be compared in one expression.
+
+        Exists for the round-trip tests: comparing getter by getter meant naming every
+        field, and a field added later than the assertion was written went unchecked.
+        Compares stored data, not rendered outcome -- two configs whose fields differ
+        are unequal even where both resolve to the same appearance.
+    */
+    bool operator==(const PanelConfig&) const = default;
+
 private:
     std::optional<ConfigKeys::HeaderType> headerKey;
     ConfigKeys::StateColorType backgroundKey;

@@ -49,6 +49,16 @@ public:
     [[nodiscard]] int getTopRowNumerator()             const { return topRowNumerator; }
     [[nodiscard]] int getTopRowDenominator()           const { return topRowDenominator; }
 
+    /**
+        Field-by-field equality, so a whole config can be compared in one expression.
+
+        Exists for the round-trip tests: comparing getter by getter meant naming every
+        field, and a field added later than the assertion was written went unchecked.
+        Compares stored data, not rendered outcome -- two configs whose fields differ
+        are unequal even where both resolve to the same appearance.
+    */
+    bool operator==(const OvertoneConfig&) const = default;
+
 private:
     ConfigKeys::PanelType panelKey;
     int topRowNumerator;

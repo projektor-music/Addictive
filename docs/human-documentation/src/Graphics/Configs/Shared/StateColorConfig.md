@@ -15,6 +15,15 @@ A named group of colours describing one visual role (background, outline, text, 
 
 **Every getter is guaranteed to always return a real, usable `ColorManager::Type` — callers never implement their own fallback.** A role that never defines `Hover`/`Select` in its `states` map silently resolves straight to `base` *inside* `resolve()`; there is no fallback *chain* between non-base states (`getHover()` never falls back to `getSelect()` or vice versa, only ever straight to `base`). This lets both single-state widgets ([`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md)) and multi-state interactive widgets ([`ButtonTextComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md)) share one type without any component needing conditional "does this config actually define X?" logic of its own.
 
+**Its `operator==` is hand-written where every other config's is `= default` (2026-08-20), and the fallback
+is why.** A state absent from the map and a state set explicitly to `base` are **the same role** by this
+class's own contract — resolving to `base` is the design, not an omission — so a field-by-field comparison
+would report two identical roles as different. There is also a mechanical reason: the map is private with no
+getter, so a caller holding only `getBase()`/`getHover()`/`getSelect()` *cannot* construct an object that
+compares structurally equal to one built with an empty map. Equality therefore compares what the role
+resolves to. The cost is stated rather than hidden: an explicit entry whose colour happens to equal `base`
+is invisible to `==`, which is a difference no caller of this class can observe anyway.
+
 **Why `std::map<State, ColorManager::Type>` over the old three named fields.** A `std::map` was chosen over e.g. `std::unordered_map` for consistency with every other map in this codebase (`ConfigFactory`'s own maps) and because the key set is tiny (2 today, unlikely to ever exceed ~15 per the grilling session that designed this shape) — no need for hashing, and no realistic performance concern anywhere this is called (paint-time and mouse-event-time only, never audio-thread).
 
 ## History & evolution

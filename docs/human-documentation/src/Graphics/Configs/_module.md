@@ -23,6 +23,19 @@
 
 The same refactor flattened the old select→hover→base *chain* into "any unset state falls straight to base." That was a behaviour no-op for all 61 `stateColorConfigs.emplace()` entries existing at the time, since none relied on the chain — each either set all three values or left both optional ones unset. See `Shared/StateColorConfig.md` for the implemented shape.
 
+**Every config carries `operator==`, and all but one are `= default` (2026-08-20).** The project is C++20,
+so field-by-field equality is one line per class rather than a hand-written comparison. It exists because
+comparing configs *by getter* does not survive the config growing: `ConfigFactoryTests` named each field it
+checked, so when the box-model rollout appended margin and padding keys after the last field those
+assertions knew about, **eight of the sixteen families quietly stopped round-tripping what they claimed** —
+a serialization bug in a margin key would have passed. A whole-object comparison is immune to the next
+field added, which is the actual failure mode.
+
+Equality means **same stored fields**, not "renders the same". Two configs that resolve to identical pixels
+through different fields are unequal, and that is what a round-trip assertion needs.
+[`StateColorConfig`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md) is the single
+exception, for a reason particular to it — see its own doc.
+
 **`ConfigFactory` already exposes a setter for every config type, even though nothing in the codebase calls one yet.** This is deliberate forward groundwork for Plugin-vision §9/§10's skin and live-command systems, both of which need to mutate stored config values at runtime — but the actual mechanism a future command (`config.HeaderConfig.backgroundColor = #1A1A2E`) would use to get there is not yet decided (see Open questions). The setters exist now simply to guarantee every config value in the factory is *editable* in principle, ahead of that mechanism being designed.
 
 ## History & evolution

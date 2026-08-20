@@ -75,6 +75,16 @@ public:
     [[nodiscard]] int getBottom() const { return bottom; }
     [[nodiscard]] int getLeft()   const { return left; }
 
+    /**
+        Field-by-field equality, so a whole config can be compared in one expression.
+
+        Exists for the round-trip tests: comparing getter by getter meant naming every
+        field, and a field added later than the assertion was written went unchecked.
+        Compares stored data, not rendered outcome -- two configs whose fields differ
+        are unequal even where both resolve to the same appearance.
+    */
+    bool operator==(const EdgeConfig&) const = default;
+
 private:
     int top    = 0;
     int right  = 0;

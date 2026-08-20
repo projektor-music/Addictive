@@ -39,14 +39,13 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapters 1 and 2 are done. Step 2.2 — `--key`/`--approve` now resolve through
-> `resolveKey()`: qualified `ComponentType::keyName` always works, a bare name works while unique, an
-> ambiguous one is an error listing candidates, and duplicate registration fails the whole run naming
-> every colliding entry. `runAll()`/`approve()` return a printable reason instead of an empty vector
-> and a bare `bool`.
+> **Last completed:** Chapter 3, step 3.1 — all seventeen config classes carry `operator==` (sixteen
+> defaulted, `StateColorConfig` hand-written), and `ConfigFactoryTests` now round-trips whole objects.
+> Eight of the sixteen families had been reconstructing their margin/padding keys as `std::nullopt`
+> and verifying nothing about them. Chapters 1 and 2 are complete.
 >
-> **Next action:** Chapter 3, step 3.1 — `operator==` on the fifteen configs, and whole-object
-> round-trips in `ConfigFactoryTests`.
+> **Next action:** Chapter 3, step 3.2 — idempotence and leak coverage for repeated open/close
+> (reuses Plan A's allocation-counting harness, which has landed).
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
@@ -253,13 +252,32 @@ serialization bug in a margin key would pass.
 removes the "bigger change" objection entirely. It is immune to the next field added, which is the
 actual failure mode: the test broke because `marginKey` was added after the last getter it knew about.
 
-- [ ] Add `bool operator==(const X&) const = default;` to all fifteen config classes.
-- [ ] Rewrite each round-trip to assert on the whole object: `expect(restored == original)`.
-- [ ] A member type without `==` is a **compile error**, not a silent gap — if one appears, give that
+- [x] Add `bool operator==(const X&) const = default;` to all **seventeen** config classes — the plan
+  said fifteen, which missed `OvertoneConfig` and `HarmonicEditorConfig`, the two that live under
+  `src/Generate/` rather than `src/Graphics/Configs/`.
+- [x] **`StateColorConfig` is the one exception, and its `==` is hand-written.** A state absent from
+  its map and one set explicitly to `base` are the same role by that class's own contract, so a
+  structural comparison would call two identical roles different. There is also a mechanical reason:
+  the map is private with no getter, so a rebuild from `getBase()`/`getHover()`/`getSelect()` — which
+  is all this test can do — could never compare structurally equal to a config built with an empty
+  map. Its `==` compares resolved colours instead.
+- [x] Rewrite each round-trip to assert on the whole object — three assertions per family, via one
+  `roundTrip()` helper: the rebuild reproduces the original (catches a field the test does not name),
+  the factory returns exactly what it was given (catches a field the factory drops), and the original
+  is genuinely restored afterwards (this singleton outlives the test).
+- [x] **The incompleteness was worse than "every one stops at `getFixedHeight()`".** Eight of the
+  sixteen families were incomplete — `BoxSliderHorizontal`, `BoxSliderVertical`, `ButtonIcon`,
+  `Panel`, `TextLabelDraggable`, `TextLabelStatic`, `ViewportHorizontal`, `Tuning` — while
+  `MenuDropdown`, `MenuItem` and `PresetBrowser` did already pass their margin/padding keys. So the
+  defect was inconsistent rather than uniform, which is exactly what makes it invisible by reading.
+- [x] A member type without `==` is a **compile error**, not a silent gap — if one appears, give that
   type an `operator==` rather than excluding the member.
-- [ ] **Verify**: unit suite green. The tests should still pass — if one now fails, it has found a real
-  round-trip bug the old assertion could not see, which is the point.
-- [ ] Commit.
+- [x] **Verify**: unit suite green — nothing failed, so `ConfigFactory` does round-trip every field
+  correctly; the old assertions simply could not see it. Screenshots unaffected (all 32 pass).
+  The new assertion was verified to actually bite by deleting one `original.getMarginKey()` argument
+  and watching `ButtonIconConfig` fail with "rebuilding from the getters did not reproduce the
+  config", then restoring it.
+- [x] Commit.
 
 ### 3.2 — Repeated open/close of the same thing is untested
 

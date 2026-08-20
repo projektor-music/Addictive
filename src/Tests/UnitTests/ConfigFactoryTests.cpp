@@ -13,16 +13,23 @@
 
 //==============================================================================
 /**
-    One round-trip test per ConfigFactory get/set pair: fetch the existing config, construct a
-    copy with one field flipped, set() it, get() it back and check the flip stuck, then set()
-    the original back — ConfigFactory is a process-wide singleton, so leaving a flipped value
-    behind would leak into whatever runs next (other tests, or real usage in this process).
+    One whole-object round-trip per ConfigFactory get/set pair: rebuild the stored config from
+    every one of its getters, flip a single field, store it, read it back and compare the whole
+    object, then put the original back — ConfigFactory is a process-wide singleton, so a value
+    left flipped would leak into whatever runs next (other tests, or real usage in this process).
 
-    Since the per-axis fixed-size rework (2026-07-10), the flipped field for most configs is
-    fixedWidth: toggled between std::nullopt and a sentinel value not used by any real config
-    entry, so the round trip is meaningful regardless of whether the entry under test starts out
-    flexible or already fixed on that axis. StateColorConfig, HarmonicEditorConfig and
-    OvertoneConfig carry no fixed size at all, so each flips a field it does have instead.
+    Comparing whole objects is the point, and it is what these tests used to get wrong. Each one
+    asserted only on the field it flipped, and rebuilt the config from a getter list that stopped
+    at getFixedHeight() — so every field added after that (the margin and padding keys of the
+    2026-08 box-model rollout) was silently reconstructed as std::nullopt, and eight of these
+    families were round-tripping less than they claimed. A serialization bug in a margin key would
+    have passed. The rebuild lambdas below therefore name *every* constructor parameter, and
+    roundTrip()'s first assertion is what fails if a future field is added without being named here.
+
+    The flipped field is fixedWidth for most families: toggled between std::nullopt and a sentinel
+    no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
+    already fixed on that axis. EdgeConfig, HarmonicEditorConfig, OvertoneConfig and
+    StateColorConfig carry no fixed size, so each flips a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -32,249 +39,335 @@ public:
     void runTest() override
     {
         auto& factory = ConfigFactory::getInstance();
-        constexpr int sentinelFixedWidth = 999;
 
         beginTest("BoxSliderHorizontalConfig");
         {
             const auto key = ConfigKeys::ControlBoxSliderHorizontal;
             const auto original = factory.getBoxSliderHorizontalConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const BoxSliderHorizontalConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
-                                                       original.getValueDisplayKey(), original.getOutlineWidth(),
-                                                       original.isModulatable(),
-                                                       original.isReverseValue(), original.getDragSensitivity(),
-                                                       flippedWidth, original.getFixedHeight());
-            factory.setBoxSliderHorizontalConfig(key, modified);
-            expect(factory.getBoxSliderHorizontalConfig(key).getFixedWidth() == flippedWidth);
-            factory.setBoxSliderHorizontalConfig(key, original);
+            roundTrip([&] { return factory.getBoxSliderHorizontalConfig(key); },
+                      [&](const BoxSliderHorizontalConfig& config) { factory.setBoxSliderHorizontalConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return BoxSliderHorizontalConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                           original.getValueDisplayKey(), original.getOutlineWidth(),
+                                                           original.isModulatable(), original.isReverseValue(),
+                                                           original.getDragSensitivity(),
+                                                           fixedWidth, original.getFixedHeight(),
+                                                           original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("BoxSliderVerticalConfig");
         {
             const auto key = ConfigKeys::HarmonicBoxSliderVertical;
             const auto original = factory.getBoxSliderVerticalConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const BoxSliderVerticalConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
-                                                     original.getValueDisplayKey(), original.getOutlineWidth(),
-                                                     original.isModulatable(),
-                                                     original.isReverseValue(), original.getDragSensitivity(),
-                                                     flippedWidth, original.getFixedHeight());
-            factory.setBoxSliderVerticalConfig(key, modified);
-            expect(factory.getBoxSliderVerticalConfig(key).getFixedWidth() == flippedWidth);
-            factory.setBoxSliderVerticalConfig(key, original);
+            roundTrip([&] { return factory.getBoxSliderVerticalConfig(key); },
+                      [&](const BoxSliderVerticalConfig& config) { factory.setBoxSliderVerticalConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return BoxSliderVerticalConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                         original.getValueDisplayKey(), original.getOutlineWidth(),
+                                                         original.isModulatable(), original.isReverseValue(),
+                                                         original.getDragSensitivity(),
+                                                         fixedWidth, original.getFixedHeight(),
+                                                         original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("ButtonIconConfig");
         {
             const auto key = ConfigKeys::PresetBrowserButtonIcon;
             const auto original = factory.getButtonIconConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const ButtonIconConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getIconKey(),
-                                              original.getFont(), original.getTextHeight(),
-                                              original.getOutlineWidth(), original.getOutlineRounding(),
-                                              flippedWidth, original.getFixedHeight());
-            factory.setButtonIconConfig(key, modified);
-            expect(factory.getButtonIconConfig(key).getFixedWidth() == flippedWidth);
-            factory.setButtonIconConfig(key, original);
+            roundTrip([&] { return factory.getButtonIconConfig(key); },
+                      [&](const ButtonIconConfig& config) { factory.setButtonIconConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return ButtonIconConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                  original.getIconKey(), original.getFont(), original.getTextHeight(),
+                                                  original.getOutlineWidth(), original.getOutlineRounding(),
+                                                  fixedWidth, original.getFixedHeight(), original.getMarginKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("ButtonTextConfig");
         {
             const auto key = ConfigKeys::CloseButton;
             const auto original = factory.getButtonTextConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const ButtonTextConfig modified(original.getBackgroundKey(), original.getOutlineKey(), original.getTextKey(),
-                                              original.getFont(), original.getTextHeight(),
-                                              original.getOutlineWidth(), original.getOutlineRounding(),
-                                              flippedWidth, original.getFixedHeight());
-            factory.setButtonTextConfig(key, modified);
-            expect(factory.getButtonTextConfig(key).getFixedWidth() == flippedWidth);
-            factory.setButtonTextConfig(key, original);
+            roundTrip([&] { return factory.getButtonTextConfig(key); },
+                      [&](const ButtonTextConfig& config) { factory.setButtonTextConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return ButtonTextConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                  original.getTextKey(), original.getFont(), original.getTextHeight(),
+                                                  original.getOutlineWidth(), original.getOutlineRounding(),
+                                                  fixedWidth, original.getFixedHeight());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("EdgeConfig");
         {
-            // EdgeConfig has no fixed size to flip, so this flips the left edge instead -- the same
-            // "field it does have" substitution StateColorConfig/HarmonicEditorConfig/OvertoneConfig
-            // already make below.
+            // No fixed size to flip, so this flips the left edge instead -- the same "a field it
+            // does have" substitution the other three sizeless configs make below.
             const auto key = ConfigKeys::PresetBrowserButtonIcon_Margin;
             const auto original = factory.getEdgeConfig(key);
             constexpr int flippedLeft = 41;
-            const EdgeConfig modified(original.getTop(), original.getRight(), original.getBottom(), flippedLeft);
-            factory.setEdgeConfig(key, modified);
-            expectEquals(factory.getEdgeConfig(key).getLeft(), flippedLeft);
-            factory.setEdgeConfig(key, original);
+            roundTrip([&] { return factory.getEdgeConfig(key); },
+                      [&](const EdgeConfig& config) { factory.setEdgeConfig(key, config); },
+                      [&](const int left)
+                      {
+                          return EdgeConfig(original.getTop(), original.getRight(), original.getBottom(), left);
+                      },
+                      original.getLeft(), flippedLeft);
         }
 
         beginTest("HeaderConfig");
         {
             const auto key = ConfigKeys::OscillatorHeader;
             const auto original = factory.getHeaderConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const HeaderConfig modified(
-                original.hasCloseButton() ? std::optional(original.getCloseButtonKey()) : std::nullopt,
-                original.hasMinimizeButton() ? std::optional(original.getMinimizeButtonKey()) : std::nullopt,
-                original.hasPresetBrowser() ? std::optional(original.getPresetBrowserKey()) : std::nullopt,
-                original.getName(), original.getTextKey(), original.getOutlineMainKey(), original.getOutlineAccentKey(),
-                original.isItalic(), original.getTextHeightRatio(), original.getTextOffset(), original.getHeight(),
-                flippedWidth, original.getFixedHeight());
-            factory.setHeaderConfig(key, modified);
-            expect(factory.getHeaderConfig(key).getFixedWidth() == flippedWidth);
-            factory.setHeaderConfig(key, original);
+            roundTrip([&] { return factory.getHeaderConfig(key); },
+                      [&](const HeaderConfig& config) { factory.setHeaderConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return HeaderConfig(
+                              original.hasCloseButton() ? std::optional(original.getCloseButtonKey()) : std::nullopt,
+                              original.hasMinimizeButton() ? std::optional(original.getMinimizeButtonKey()) : std::nullopt,
+                              original.hasPresetBrowser() ? std::optional(original.getPresetBrowserKey()) : std::nullopt,
+                              original.getName(), original.getTextKey(), original.getOutlineMainKey(),
+                              original.getOutlineAccentKey(), original.isItalic(), original.getTextHeightRatio(),
+                              original.getTextOffset(), original.getHeight(),
+                              fixedWidth, original.getFixedHeight());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("MenuDropdownConfig");
         {
             const auto key = ConfigKeys::PresetBrowserMenuDropdown;
             const auto original = factory.getMenuDropdownConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const MenuDropdownConfig modified(original.getItemKey(), original.getBackgroundKey(), original.getOutlineKey(),
-                                                original.getTextKey(), original.getFont(), original.getTextHeight(),
-                                                original.getOutlineWidth(), original.getOutlineRounding(),
-                                                original.getListBackgroundKey(), original.getListOutlineKey(),
-                                                original.getMaxColumns(),
-                                                flippedWidth, original.getFixedHeight(),
-                                                original.getMarginKey(), original.getPaddingKey());
-            factory.setMenuDropdownConfig(key, modified);
-            expect(factory.getMenuDropdownConfig(key).getFixedWidth() == flippedWidth);
-            factory.setMenuDropdownConfig(key, original);
+            roundTrip([&] { return factory.getMenuDropdownConfig(key); },
+                      [&](const MenuDropdownConfig& config) { factory.setMenuDropdownConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return MenuDropdownConfig(original.getItemKey(), original.getBackgroundKey(),
+                                                    original.getOutlineKey(), original.getTextKey(),
+                                                    original.getFont(), original.getTextHeight(),
+                                                    original.getOutlineWidth(), original.getOutlineRounding(),
+                                                    original.getListBackgroundKey(), original.getListOutlineKey(),
+                                                    original.getMaxColumns(),
+                                                    fixedWidth, original.getFixedHeight(),
+                                                    original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("MenuItemConfig");
         {
             const auto key = ConfigKeys::PresetBrowserMenuItem;
             const auto original = factory.getMenuItemConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const MenuItemConfig modified(original.getBackgroundKey(), original.getDeepestBackgroundKey(),
-                                            original.getOutlineKey(), original.getTextKey(),
-                                            original.getFont(), original.getTextHeight(),
-                                            original.getOutlineWidth(), original.getRowHeight(),
-                                            flippedWidth, original.getFixedHeight(), original.getPaddingKey());
-            factory.setMenuItemConfig(key, modified);
-            expect(factory.getMenuItemConfig(key).getFixedWidth() == flippedWidth);
-            factory.setMenuItemConfig(key, original);
+            roundTrip([&] { return factory.getMenuItemConfig(key); },
+                      [&](const MenuItemConfig& config) { factory.setMenuItemConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return MenuItemConfig(original.getBackgroundKey(), original.getDeepestBackgroundKey(),
+                                                original.getOutlineKey(), original.getTextKey(),
+                                                original.getFont(), original.getTextHeight(),
+                                                original.getOutlineWidth(), original.getRowHeight(),
+                                                fixedWidth, original.getFixedHeight(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("PanelConfig");
         {
             const auto key = ConfigKeys::MainPanel;
             const auto original = factory.getPanelConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const PanelConfig modified(original.hasHeader() ? std::optional(original.getHeaderKey()) : std::nullopt,
-                                         original.getBackgroundKey(), original.getOutlineMainKey(),
-                                         original.getOutlineAccentKey(), original.getSelectedKey(),
-                                         original.getBackgroundHoverKey(), original.getOutlineWidth(),
-                                         flippedWidth, original.getFixedHeight());
-            factory.setPanelConfig(key, modified);
-            expect(factory.getPanelConfig(key).getFixedWidth() == flippedWidth);
-            factory.setPanelConfig(key, original);
+            roundTrip([&] { return factory.getPanelConfig(key); },
+                      [&](const PanelConfig& config) { factory.setPanelConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return PanelConfig(original.hasHeader() ? std::optional(original.getHeaderKey()) : std::nullopt,
+                                             original.getBackgroundKey(), original.getOutlineMainKey(),
+                                             original.getOutlineAccentKey(), original.getSelectedKey(),
+                                             original.getBackgroundHoverKey(), original.getOutlineWidth(),
+                                             fixedWidth, original.getFixedHeight(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("TextLabelDraggableConfig");
         {
             const auto key = ConfigKeys::TuningTextLabelDraggable;
             const auto original = factory.getTextLabelDraggableConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const TextLabelDraggableConfig modified(original.getBackgroundKey(), original.getOutlineKey(),
-                                                      original.getValueDisplayKey(), original.getFont(),
-                                                      original.getTextHeight(), original.getOutlineWidth(),
-                                                      original.getDecimalPlaces(), original.getSensitivity(),
-                                                      flippedWidth, original.getFixedHeight());
-            factory.setTextLabelDraggableConfig(key, modified);
-            expect(factory.getTextLabelDraggableConfig(key).getFixedWidth() == flippedWidth);
-            factory.setTextLabelDraggableConfig(key, original);
+            roundTrip([&] { return factory.getTextLabelDraggableConfig(key); },
+                      [&](const TextLabelDraggableConfig& config) { factory.setTextLabelDraggableConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return TextLabelDraggableConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                          original.getValueDisplayKey(), original.getFont(),
+                                                          original.getTextHeight(), original.getOutlineWidth(),
+                                                          original.getDecimalPlaces(), original.getSensitivity(),
+                                                          fixedWidth, original.getFixedHeight(),
+                                                          original.getMarginKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("TextLabelStaticConfig");
         {
             const auto key = ConfigKeys::TuningTextLabelStatic;
             const auto original = factory.getTextLabelStaticConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const TextLabelStaticConfig modified(original.getTextKey(), original.getFont(), original.getTextHeight(),
-                                                   original.isItalic(), original.getJustification(),
-                                                   flippedWidth, original.getFixedHeight());
-            factory.setTextLabelStaticConfig(key, modified);
-            expect(factory.getTextLabelStaticConfig(key).getFixedWidth() == flippedWidth);
-            factory.setTextLabelStaticConfig(key, original);
+            roundTrip([&] { return factory.getTextLabelStaticConfig(key); },
+                      [&](const TextLabelStaticConfig& config) { factory.setTextLabelStaticConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return TextLabelStaticConfig(original.getTextKey(), original.getFont(),
+                                                       original.getTextHeight(), original.isItalic(),
+                                                       original.getJustification(),
+                                                       fixedWidth, original.getFixedHeight(),
+                                                       original.getMarginKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("ViewportHorizontalConfig");
         {
             const auto key = ConfigKeys::HarmonicViewportHorizontal;
             const auto original = factory.getViewportHorizontalConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const ViewportHorizontalConfig modified(original.getScrollAmount(), flippedWidth, original.getFixedHeight());
-            factory.setViewportHorizontalConfig(key, modified);
-            expect(factory.getViewportHorizontalConfig(key).getFixedWidth() == flippedWidth);
-            factory.setViewportHorizontalConfig(key, original);
+            roundTrip([&] { return factory.getViewportHorizontalConfig(key); },
+                      [&](const ViewportHorizontalConfig& config) { factory.setViewportHorizontalConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return ViewportHorizontalConfig(original.getScrollAmount(),
+                                                          fixedWidth, original.getFixedHeight(),
+                                                          original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("HarmonicEditorConfig");
         {
             const auto key = ConfigKeys::HarmonicEditor;
             const auto original = factory.getHarmonicEditorConfig(key);
-            const int flippedZoomMax = original.getZoomMax() + 1;
-            const HarmonicEditorConfig modified(original.getZoomMin(), flippedZoomMax, original.getZoomDefault(),
-                                                  original.getSlopeStep(), original.getSlopeDefault(), original.getSnapAmount());
-            factory.setHarmonicEditorConfig(key, modified);
-            expect(factory.getHarmonicEditorConfig(key).getZoomMax() == flippedZoomMax);
-            factory.setHarmonicEditorConfig(key, original);
+            roundTrip([&] { return factory.getHarmonicEditorConfig(key); },
+                      [&](const HarmonicEditorConfig& config) { factory.setHarmonicEditorConfig(key, config); },
+                      [&](const int zoomMax)
+                      {
+                          return HarmonicEditorConfig(original.getZoomMin(), zoomMax, original.getZoomDefault(),
+                                                      original.getSlopeStep(), original.getSlopeDefault(),
+                                                      original.getSnapAmount());
+                      },
+                      original.getZoomMax(), original.getZoomMax() + 1);
         }
 
         beginTest("OvertoneConfig");
         {
             const auto key = ConfigKeys::OvertoneComponent;
             const auto original = factory.getOvertoneConfig(key);
-            const int flippedNumerator = original.getTopRowNumerator() + 1;
-            const OvertoneConfig modified(original.getPanelKey(), flippedNumerator, original.getTopRowDenominator());
-            factory.setOvertoneConfig(key, modified);
-            expect(factory.getOvertoneConfig(key).getTopRowNumerator() == flippedNumerator);
-            factory.setOvertoneConfig(key, original);
+            roundTrip([&] { return factory.getOvertoneConfig(key); },
+                      [&](const OvertoneConfig& config) { factory.setOvertoneConfig(key, config); },
+                      [&](const int topRowNumerator)
+                      {
+                          return OvertoneConfig(original.getPanelKey(), topRowNumerator,
+                                                original.getTopRowDenominator());
+                      },
+                      original.getTopRowNumerator(), original.getTopRowNumerator() + 1);
         }
 
         beginTest("PresetBrowserConfig");
         {
             const auto key = ConfigKeys::PresetBrowserComponent;
             const auto original = factory.getPresetBrowserConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const PresetBrowserConfig modified(original.getBackgroundKey(),
-                                                 original.getButtonIconKey(), original.getMenuDropdownKey(),
-                                                 flippedWidth, original.getFixedHeight(), original.getMarginKey());
-            factory.setPresetBrowserConfig(key, modified);
-            expect(factory.getPresetBrowserConfig(key).getFixedWidth() == flippedWidth);
-            factory.setPresetBrowserConfig(key, original);
+            roundTrip([&] { return factory.getPresetBrowserConfig(key); },
+                      [&](const PresetBrowserConfig& config) { factory.setPresetBrowserConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return PresetBrowserConfig(original.getBackgroundKey(), original.getButtonIconKey(),
+                                                     original.getMenuDropdownKey(),
+                                                     fixedWidth, original.getFixedHeight(), original.getMarginKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("TuningConfig");
         {
             const auto key = ConfigKeys::TuningComponent;
             const auto original = factory.getTuningConfig(key);
-            const std::optional<int> flippedWidth = original.getFixedWidth().has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
-            const TuningConfig modified(original.getWholeFieldKey(), original.getWholeFieldOctaveKey(),
-                                          original.getDecimalFieldKey(), original.getDescriptorKey(),
-                                          original.getBackgroundKey(), original.getOutlineKey(),
-                                          flippedWidth, original.getFixedHeight());
-            factory.setTuningConfig(key, modified);
-            expect(factory.getTuningConfig(key).getFixedWidth() == flippedWidth);
-            factory.setTuningConfig(key, original);
+            roundTrip([&] { return factory.getTuningConfig(key); },
+                      [&](const TuningConfig& config) { factory.setTuningConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return TuningConfig(original.getWholeFieldKey(), original.getWholeFieldOctaveKey(),
+                                              original.getDecimalFieldKey(), original.getDescriptorKey(),
+                                              original.getBackgroundKey(), original.getOutlineKey(),
+                                              fixedWidth, original.getFixedHeight(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("StateColorConfig");
         {
+            // The one family whose rebuild cannot be structural: the states map is private with no
+            // getter, so a rebuild can only restate hover and select through the getters. That is
+            // exactly why this config's operator== compares resolved colours rather than fields --
+            // an absent state and one set explicitly to base are the same role.
             const auto key = ConfigKeys::MainPanel_Background;
             const auto original = factory.getStateColorConfig(key);
-            const auto newBase = (original.getBase() == ColorManager::White) ? ColorManager::Black : ColorManager::White;
-            const StateColorConfig modified(newBase);
-            factory.setStateColorConfig(key, modified);
-            expect(factory.getStateColorConfig(key).getBase() == newBase);
-
-            // Restore — rebuilding hover/select explicitly is functionally equivalent to the
-            // original for any caller, since every getter always resolves to a real value either way.
-            const StateColorConfig restored(original.getBase(),
-                                             { { StateColorConfig::State::Hover, original.getHover() },
-                                               { StateColorConfig::State::Select, original.getSelect() } });
-            factory.setStateColorConfig(key, restored);
+            const auto flippedBase = (original.getBase() == ColorManager::White) ? ColorManager::Black
+                                                                                : ColorManager::White;
+            roundTrip([&] { return factory.getStateColorConfig(key); },
+                      [&](const StateColorConfig& config) { factory.setStateColorConfig(key, config); },
+                      [&](const ColorManager::Type base)
+                      {
+                          return StateColorConfig(base, { { StateColorConfig::State::Hover, original.getHover() },
+                                                          { StateColorConfig::State::Select, original.getSelect() } });
+                      },
+                      original.getBase(), flippedBase);
         }
+    }
+
+private:
+    // Not used by any real config entry, so the flip is a visible change whichever value the entry
+    // under test starts with.
+    static constexpr int sentinelFixedWidth = 999;
+
+    /** Toggles a fixed width between absent and the sentinel, so the flip is never a no-op. */
+    static std::optional<int> flipWidth(const std::optional<int> fixedWidth)
+    {
+        return fixedWidth.has_value() ? std::nullopt : std::optional(sentinelFixedWidth);
+    }
+
+    /**
+        Runs one config family's whole-object round-trip.
+
+        @param get      The factory's typed getter for the key under test.
+        @param set      Its matching setter.
+        @param rebuild  Reconstructs the config from every one of the original's getters,
+                        substituting its argument for the single field this family flips.
+        @param unflipped The original's value for that field.
+        @param flipped   A different value for it.
+
+        Three assertions, each catching a failure the others cannot see. The rebuild reproduces the
+        original, so a field the rebuild does not name is caught -- this is the assertion the old
+        per-field tests were missing, and the reason a margin key added after them went unchecked.
+        The factory returns exactly what it was given, over every field rather than the flipped one.
+        And the original is actually back afterwards, since this singleton outlives the test.
+    */
+    template <typename Get, typename Set, typename Rebuild, typename Field>
+    void roundTrip(Get get, Set set, Rebuild rebuild, const Field& unflipped, const Field& flipped)
+    {
+        const auto original = get();
+        expect(rebuild(unflipped) == original, "rebuilding from the getters did not reproduce the config");
+
+        const auto modified = rebuild(flipped);
+        set(modified);
+        expect(get() == modified, "the factory did not return the config it was given");
+
+        set(original);
+        expect(get() == original, "the original config was not restored");
     }
 };
 

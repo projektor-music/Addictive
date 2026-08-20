@@ -84,6 +84,20 @@ public:
         return ColorManager::getInstance().get(state.has_value() ? resolve(*state) : base);
     }
 
+    /**
+        Equality on what this role resolves to, not on how it was written.
+
+        The only config whose == is not `= default`, and deliberately so: a state absent from the
+        map and a state set explicitly to base are the same role by this class's own contract, since
+        the fallback to base *is* the design. A structural comparison would call those two unequal,
+        and the map is private with no getter -- so a caller holding only the getters could never
+        construct an object that compared equal to one built with an empty map.
+    */
+    bool operator==(const StateColorConfig& other) const
+    {
+        return base == other.base && getHover() == other.getHover() && getSelect() == other.getSelect();
+    }
+
 private:
     /** The single fallback point: a state absent from the map resolves to base, never to another state. */
     [[nodiscard]] ColorManager::Type resolve(State state) const
