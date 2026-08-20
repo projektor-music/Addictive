@@ -120,6 +120,12 @@ namespace
             line << r.componentType << "::" << r.keyName;
             if (r.outcome != ScreenshotTestRunner::Outcome::New)
                 line << "  (" << juce::String(r.percentDifferent, 2) << "% differing)";
+            // A size change reports as a flat 100% differing and gets no overlay, so without this
+            // line the run says only that everything changed, and the missing overlay file reads as
+            // a broken harness rather than as the one case that cannot produce one.
+            if (r.outcome != ScreenshotTestRunner::Outcome::New && r.baselineSize != r.renderedSize)
+                line << "\n  size mismatch: baseline " << r.baselineSize.x << "x" << r.baselineSize.y
+                     << ", rendered " << r.renderedSize.x << "x" << r.renderedSize.y;
             if (r.newRenderFile.existsAsFile())
                 line << "\n  new render: " << r.newRenderFile.getFullPathName();
             if (r.diffOverlayFile.existsAsFile())

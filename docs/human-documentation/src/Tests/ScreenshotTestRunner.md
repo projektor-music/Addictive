@@ -81,6 +81,24 @@ trustworthy.
 in dimensions, treated as 100% different. Comparing differently-sized renders pixel-by-pixel would produce a
 meaningless small percentage for what is usually a serious layout change.
 
+**That tolerance is what made the overlay dangerous, and the fix is a guard plus a printed size (2026-08-20).**
+`buildDiffOverlay()` sized its loop from the baseline and indexed straight into both bitmaps, and JUCE's
+`Image::BitmapData` pixel accessors do **no bounds checking** — so a smaller render was an out-of-bounds
+*read*, not a garbled picture. The path was ordinary rather than exotic: a mismatch scores 100%, 100% fails,
+and a failing entry under `--details` is exactly what asks for an overlay. So changing an entry's `width` or
+`height` and re-running with `--details` — precisely when a developer *would* pass `--details` — walked into
+it. The guard returns a **null image**, and no `.diff.png` is written at all. **Two alternatives were
+rejected**: returning the baseline unchanged would write an overlay with no red in it, which contradicts the
+100% the same run just reported; and returning null *silently* leaves a developer with "100% differing", no
+overlay, and no reason — indistinguishable from a broken harness. So `Result` carries both sizes and the run
+prints `size mismatch: baseline 140x100, rendered 140x88`. **A percentage says something changed; only the
+sizes say the entry changed shape rather than colour.**
+
+**`percentPixelsDiffering()` and `buildDiffOverlay()` are public, unlike the rest of the machinery.** Both are
+pure functions of their two images — they cannot observe or disturb a runner's state — so exposing them costs
+nothing and lets `ScreenshotTestRunnerTests` drive the guard directly. The alternative, a `friend`
+declaration, would have introduced a pattern the codebase does not otherwise use anywhere.
+
 **Artifacts are written only with `--details`.** A normal run produces verdicts and percentages; `--details`
 additionally writes the new render and, when a baseline existed, a **diff overlay**. The overlay is the
 important one: it exists because the agent-integration layer instructs Claude to `Read` the image paths
@@ -113,6 +131,13 @@ instance's first layout pass floored its scale step, corrupting its first real s
 **And it has confirmed a refactor was behaviour-preserving.** When `62b413a` removed the local starvation
 system entirely, the repurposed `TuningComponent_Starved` baseline reproduced **byte-for-byte identical** to
 the already-approved image — evidence a pure-reasoning review could not have produced.
+
+**The harness got its own unit coverage on 2026-08-20**, which it had never had:
+`ScreenshotTestRunnerTests` drives the two comparison helpers directly. It exists because of the
+out-of-bounds read described above, and its mismatch case runs all four directions (smaller in both axes,
+smaller in each axis alone, larger in both) — the original defect only read out of bounds when the render was
+the *smaller* of the two, so a single case could have passed while the guard was wrong in the direction that
+mattered. Verified by disabling the guard and watching the case go red, rather than by trusting a green run.
 
 **Per the module doc's classification, this system's entries are almost entirely regression-shaped**, and
 that is expected rather than a shortfall: interface design is iterative and driven by visual feedback, so

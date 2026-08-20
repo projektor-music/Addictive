@@ -39,19 +39,20 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapter 1 is done. Step 1.2 — `scripts/check_doc_links.py` — reports the
-> whole `docs/` tree clean (91 files, 0 findings across all four checks), with detection verified
-> against a temporary self-test file rather than against the expected true positive, which had
-> already been fixed at `60388e8`.
+> **Last completed:** Chapter 2, step 2.1 — `buildDiffOverlay()` now returns a null image on a size
+> mismatch instead of reading out of bounds, no `.diff.png` is written for one, and the run prints
+> both sizes. Covered by the new `ScreenshotTestRunnerTests`, whose mismatch case was verified red
+> with the guard disabled. Chapter 1 is complete.
 >
-> **Next action:** Chapter 2, step 2.1 — the `buildDiffOverlay()` size-mismatch guard.
+> **Next action:** Chapter 2, step 2.2 — `--key`/`--approve` matching on `keyName` alone.
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
 > noise the grill predicted was wrong in both count and location, which changed 1.2's design from
 > markers to structural skipping — see the step's own notes. (3) **Chapter 6's first checkbox was
 > already satisfied** by `60388e8` and is ticked with that noted. See Known issues for three
-> further finds.
+> further finds. (4) 2.1 gained a **size-reporting** step beyond the plan's letter, agreed with the
+> developer — see the step's own notes for the two rejected alternatives.
 >
 > **Chapter order matters here:** the two scripts come first because the rest of the plan uses them —
 > `check_doc_links.py` in particular is what verifies Chapter 6's documentation work.
@@ -159,13 +160,32 @@ It sizes the overlay from the **baseline** and indexes both bitmaps with
 entry's `width`/`height` in `registerEntries()` and running with `--details` walks straight into it —
 and that is precisely when a developer *would* pass `--details`.
 
-- [ ] Guard: return an empty image (or the baseline unchanged) when the sizes differ. There is no
-  meaningful overlay to draw across two different sizes.
-- [ ] Keep the existing contract comment, which already states that the caller is the one tolerating
-  the mismatch.
-- [ ] Add a unit case driving mismatched sizes through the guard.
-- [ ] **Verify**: unit suite green; screenshots unaffected — this path only runs on failure.
-- [ ] Commit.
+- [x] Guard: returns a **null image** when the sizes differ, and `diffEntry()` then writes no
+  `.diff.png` at all. Returning the baseline unchanged was rejected — an overlay with no red in it
+  contradicts the 100% the same run just reported.
+- [x] **Report the two sizes** (decided with the developer 2026-08-20, beyond the plan's letter).
+  Returning null *silently* leaves "100% differing", no overlay, and no reason — indistinguishable
+  from a broken harness. `Result` now carries `baselineSize`/`renderedSize` and the run prints
+  `size mismatch: baseline 140x100, rendered 140x88`. A percentage says something changed; only the
+  sizes say the entry changed *shape* rather than colour.
+- [x] ~~Keep the existing contract comment~~ — it could not be kept as written: it opened with
+  "REQUIRES both images to be the same size, and does not check", which the guard makes false. A
+  contract comment that is now wrong is worse than none, so it was rewritten to state the new
+  contract (returns null, check `isValid()`) while keeping the part that still holds — that a size
+  mismatch is an ordinary path here, since `percentPixelsDiffering()` reports one as 100%.
+- [x] Add a unit case driving mismatched sizes through the guard — `ScreenshotTestRunnerTests`,
+  the suite's first test of test infrastructure. It runs **all four directions** (smaller in both
+  axes, smaller in each axis alone, larger in both), because the original defect only read out of
+  bounds when the render was the smaller of the two.
+- [x] **Made `percentPixelsDiffering()` and `buildDiffOverlay()` public** so the test can reach
+  them. Both are pure functions of their two images and can neither observe nor disturb runner
+  state. The alternative, a `friend` declaration, would have introduced a pattern that appears
+  nowhere else in `src/`.
+- [x] **Verify**: unit suite green (and verified red by disabling the guard, rather than trusted
+  green); full screenshot suite passes with no baseline moved. The guard was additionally driven
+  end to end by temporarily shrinking `TuningComponent_Starved` to 140x88 and running `--details`:
+  it reported the mismatch, wrote no overlay, and did not crash.
+- [x] Commit.
 
 ### 2.2 — `--key` and `--approve` match on `keyName` alone
 

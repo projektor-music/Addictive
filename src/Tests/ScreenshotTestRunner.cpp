@@ -452,6 +452,12 @@ double ScreenshotTestRunner::percentPixelsDiffering(const juce::Image& a, const 
 
 juce::Image ScreenshotTestRunner::buildDiffOverlay(const juce::Image& baseline, const juce::Image& rendered)
 {
+    // The loop below sizes itself from the baseline and then indexes both bitmaps, and JUCE's pixel
+    // accessors do no bounds checking -- so without this a smaller `rendered` is an out-of-bounds
+    // read rather than a garbled image.
+    if (baseline.getWidth() != rendered.getWidth() || baseline.getHeight() != rendered.getHeight())
+        return {};
+
     const int w = baseline.getWidth();
     const int h = baseline.getHeight();
     juce::Image overlay(juce::Image::ARGB, w, h, true);
@@ -491,6 +497,7 @@ ScreenshotTestRunner::Result ScreenshotTestRunner::diffEntry(const Entry& entry,
     result.keyName = entry.keyName;
 
     const juce::Image rendered = renderEntry(entry);
+    result.renderedSize = { rendered.getWidth(), rendered.getHeight() };
     const juce::File baseline = baselineFile(entry);
 
     if (writeDetails)
@@ -512,20 +519,27 @@ ScreenshotTestRunner::Result ScreenshotTestRunner::diffEntry(const Entry& entry,
     }
 
     const juce::Image baselineImage = juce::ImageFileFormat::loadFrom(baseline).convertedToFormat(juce::Image::ARGB);
+    result.baselineSize = { baselineImage.getWidth(), baselineImage.getHeight() };
     const double percent = percentPixelsDiffering(baselineImage, rendered);
     result.percentDifferent = percent < 0.0 ? 100.0 : percent;
     result.outcome = result.percentDifferent > failThresholdPercent ? Outcome::Fail : Outcome::Pass;
 
     if (writeDetails && result.outcome == Outcome::Fail)
     {
+        // Null on a size mismatch, and then no file is written at all: an overlay showing no
+        // differences would contradict the 100% this entry just reported. The sizes carried on the
+        // Result are what explains the absence to whoever reads the run.
         const juce::Image overlay = buildDiffOverlay(baselineImage, rendered);
-        juce::PNGImageFormat png;
-        juce::File dof = diffOverlayFile(entry);
-        dof.deleteFile();
-        std::unique_ptr<juce::FileOutputStream> stream(dof.createOutputStream());
-        if (stream != nullptr)
-            png.writeImageToStream(overlay, *stream);
-        result.diffOverlayFile = dof;
+        if (overlay.isValid())
+        {
+            juce::PNGImageFormat png;
+            juce::File dof = diffOverlayFile(entry);
+            dof.deleteFile();
+            std::unique_ptr<juce::FileOutputStream> stream(dof.createOutputStream());
+            if (stream != nullptr)
+                png.writeImageToStream(overlay, *stream);
+            result.diffOverlayFile = dof;
+        }
     }
 
     return result;

@@ -60,8 +60,15 @@ public:
 
         // Where the diff overlay was written. Populated only when details were requested AND the
         // entry actually failed -- a passing entry never gets one, since there would be nothing to
-        // look at.
+        // look at. Stays empty on a size mismatch, which has no overlay to draw.
         juce::File diffOverlayFile;
+
+        // The baseline's size and this run's render size, as (width, height). Both are populated
+        // whenever a baseline existed; baselineSize stays (0, 0) for New. A difference between them
+        // is what forces percentDifferent to a flat 100%, so reporting them is the only way a
+        // reader learns that the entry changed size rather than changed pixels.
+        juce::Point<int> baselineSize;
+        juce::Point<int> renderedSize;
     };
 
     /** Constructs the shared processor the parameter-bound entries need. Creates no editor. */
@@ -90,6 +97,34 @@ public:
         key matches the name.
     */
     bool approve(const juce::String& keyName);
+
+    /**
+        Share of pixels differing between two images, as a percentage.
+
+        A pixel counts as differing only when a channel is off by more than the per-channel
+        tolerance, which absorbs the sub-value noise text antialiasing produces between runs.
+
+        Returns -1.0 when the images differ in size. Callers treat that as a full mismatch rather
+        than as an error -- a resized component is a real regression, not a broken comparison.
+
+        Public, like buildDiffOverlay(), because both are pure functions of their two images: the
+        unit suite drives them directly, and neither can observe or disturb a runner's state.
+    */
+    static double percentPixelsDiffering(const juce::Image& a, const juce::Image& b);
+
+    /**
+        Builds an image marking where the two differ, for a human or agent to look at.
+
+        Uses the same per-channel tolerance as the comparison, so the overlay always agrees with the
+        reported percentage.
+
+        Returns a null image when the two differ in size, because there is no meaningful overlay to
+        draw across two different rectangles. Check isValid() before using the result: a size
+        mismatch is an ordinary path here, not an exceptional one, since percentPixelsDiffering()
+        reports one as 100% differing -- which fails the entry, which is exactly when a caller
+        reaches for an overlay.
+    */
+    static juce::Image buildDiffOverlay(const juce::Image& baseline, const juce::Image& rendered);
 
 private:
     /**
@@ -145,31 +180,6 @@ private:
 
     /** Where the diff overlay is written under --details, when a baseline exists. */
     static juce::File diffOverlayFile(const Entry& entry);
-
-    /**
-        Share of pixels differing between two images, as a percentage.
-
-        A pixel counts as differing only when a channel is off by more than the per-channel
-        tolerance, which absorbs the sub-value noise text antialiasing produces between runs.
-
-        Returns -1.0 when the images differ in size. Callers treat that as a full mismatch rather
-        than as an error -- a resized component is a real regression, not a broken comparison.
-    */
-    static double percentPixelsDiffering(const juce::Image& a, const juce::Image& b);
-
-    /**
-        Builds an image marking where the two differ, for a human or agent to look at.
-
-        Uses the same per-channel tolerance as the comparison, so the overlay always agrees with the
-        reported percentage.
-
-        REQUIRES both images to be the same size, and does not check. It iterates the baseline's
-        dimensions and indexes straight into both bitmaps, and JUCE's pixel accessors do no bounds
-        checking -- so a smaller `rendered` is an out-of-bounds read, not a garbled image. Note that
-        percentPixelsDiffering() tolerates a size mismatch by reporting 100%, which makes the entry
-        fail, which is exactly when the caller reaches for this.
-    */
-    static juce::Image buildDiffOverlay(const juce::Image& baseline, const juce::Image& rendered);
 
     /**
         Renders one entry and scores it, producing its Result.
