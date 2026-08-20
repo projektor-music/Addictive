@@ -23,7 +23,7 @@ void BaseComponent::applyFixedSizeFromConfig()
     setSize(getFixedWidth().value_or(getWidth()), getFixedHeight().value_or(getHeight()));
 }
 
-void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
+void BaseComponent::layoutRow(const std::vector<LayoutParticipant*>& children, juce::Rectangle<int> bounds,
                               juce::FlexBox::Direction direction, juce::FlexItem::AlignSelf fixedChildAlignment)
 {
     const bool isRow = direction == juce::FlexBox::Direction::row || direction == juce::FlexBox::Direction::rowReverse;
@@ -41,7 +41,7 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
 
     for (auto* child : children)
     {
-        juce::FlexItem item(*child);
+        juce::FlexItem item(child->asComponent());
 
         const std::optional<int> fixedWidth = child->getFixedWidth();
         const std::optional<int> fixedHeight = child->getFixedHeight();
@@ -92,11 +92,11 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
 
         if (step >= 1.0f)
         {
-            child->setTransform(juce::AffineTransform());
+            child->asComponent().setTransform(juce::AffineTransform());
             continue;
         }
 
-        const auto footprint = child->getBounds();
+        const auto footprint = child->asComponent().getBounds();
         const std::optional<int> fixedWidth = child->getFixedWidth();
         const std::optional<int> fixedHeight = child->getFixedHeight();
 
@@ -105,8 +105,8 @@ void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce:
         const float logicalX = (float) footprint.getX() / step;
         const float logicalY = (float) footprint.getY() / step;
 
-        child->setBounds((int) std::round(logicalX), (int) std::round(logicalY),
-                         (int) std::round(logicalWidth), (int) std::round(logicalHeight));
-        child->setTransform(juce::AffineTransform::scale(step));
+        child->asComponent().setBounds((int) std::round(logicalX), (int) std::round(logicalY),
+                                       (int) std::round(logicalWidth), (int) std::round(logicalHeight));
+        child->asComponent().setTransform(juce::AffineTransform::scale(step));
     }
 }

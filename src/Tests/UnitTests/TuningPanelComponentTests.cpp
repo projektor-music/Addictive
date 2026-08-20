@@ -17,6 +17,7 @@
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
 #include "Graphics/Components/BaseComponent.h"
+#include "Graphics/Components/LayoutParticipant.h"
 #include "Graphics/Units/TuningComponent.h"
 
 #include <cmath>
@@ -97,7 +98,7 @@ public:
             GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
 
             TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
-            const std::vector<BaseComponent*> children { &panel };
+            const std::vector<LayoutParticipant*> children { &panel };
             panel.layoutRow(children, { 0, 0, 1000, 1000 });
 
             expectWithinAbsoluteError(std::sqrt(std::abs(panel.getTransform().getDeterminant())), 0.7f, 0.0001f,

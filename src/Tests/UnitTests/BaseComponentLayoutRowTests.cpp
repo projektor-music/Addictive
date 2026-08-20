@@ -11,6 +11,9 @@
 #include <cmath>
 
 #include "Graphics/Components/BaseComponent.h"
+#include "Graphics/Components/LayoutParticipant.h"
+#include "Graphics/Components/BaseInteractiveSliderComponent.h"
+#include "Graphics/Components/BaseViewportComponent.h"
 #include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Util/Constants.h"
 
@@ -30,6 +33,42 @@ namespace
     public:
         /** std::nullopt on an axis means that axis flexes, exactly as in a real component. */
         TestRowComponent(std::optional<int> fixedWidthValue, std::optional<int> fixedHeightValue)
+            : fixedWidthValue(fixedWidthValue), fixedHeightValue(fixedHeightValue) {}
+
+        [[nodiscard]] std::optional<int> getFixedWidth() const override { return fixedWidthValue; }
+        [[nodiscard]] std::optional<int> getFixedHeight() const override { return fixedHeightValue; }
+
+    private:
+        std::optional<int> fixedWidthValue;
+        std::optional<int> fixedHeightValue;
+    };
+
+    /**
+        The same harness as TestRowComponent, but rooted in juce::Slider rather than
+        juce::Component -- the family that could not be a row member at all before 2026-08-20.
+
+        It exists to prove the row mechanism reads the contract, not the concrete type: nothing here
+        overrides layout behaviour, only the two getters every participant forwards.
+    */
+    class TestRowSlider  : public BaseInteractiveSliderComponent
+    {
+    public:
+        TestRowSlider(std::optional<int> fixedWidthValue, std::optional<int> fixedHeightValue)
+            : fixedWidthValue(fixedWidthValue), fixedHeightValue(fixedHeightValue) {}
+
+        [[nodiscard]] std::optional<int> getFixedWidth() const override { return fixedWidthValue; }
+        [[nodiscard]] std::optional<int> getFixedHeight() const override { return fixedHeightValue; }
+
+    private:
+        std::optional<int> fixedWidthValue;
+        std::optional<int> fixedHeightValue;
+    };
+
+    /** TestRowSlider's counterpart for the viewport family. */
+    class TestRowViewport  : public BaseViewportComponent
+    {
+    public:
+        TestRowViewport(std::optional<int> fixedWidthValue, std::optional<int> fixedHeightValue)
             : fixedWidthValue(fixedWidthValue), fixedHeightValue(fixedHeightValue) {}
 
         [[nodiscard]] std::optional<int> getFixedWidth() const override { return fixedWidthValue; }
@@ -91,7 +130,7 @@ public:
             TestRowComponent left(std::nullopt, std::nullopt);
             TestRowComponent middle(std::nullopt, std::nullopt);
             TestRowComponent right(std::nullopt, std::nullopt);
-            const std::vector<BaseComponent*> children { &left, &middle, &right };
+            const std::vector<LayoutParticipant*> children { &left, &middle, &right };
 
             left.layoutRow(children, { 0, 0, 300, 50 });
             expectEquals(left.getWidth(), 100);
@@ -115,7 +154,7 @@ public:
             // Fixed width, flexible height.
             TestRowComponent middle(100, std::nullopt);
             TestRowComponent right(std::nullopt, std::nullopt);
-            const std::vector<BaseComponent*> children { &left, &middle, &right };
+            const std::vector<LayoutParticipant*> children { &left, &middle, &right };
 
             left.layoutRow(children, { 0, 0, 300, 50 });
             expectEquals(middle.getWidth(), 100, "main axis stays frozen at its fixed size");
@@ -135,7 +174,7 @@ public:
             // Flexible width, fixed height.
             TestRowComponent middle(std::nullopt, 30);
             TestRowComponent right(std::nullopt, std::nullopt);
-            const std::vector<BaseComponent*> children { &left, &middle, &right };
+            const std::vector<LayoutParticipant*> children { &left, &middle, &right };
 
             // Default alignment (flexStart): the fixed cross axis anchors to the top.
             left.layoutRow(children, { 0, 0, 300, 80 });
@@ -155,7 +194,7 @@ public:
             TestRowComponent left(std::nullopt, std::nullopt);
             TestRowComponent middle(100, 50);
             TestRowComponent right(std::nullopt, std::nullopt);
-            const std::vector<BaseComponent*> children { &left, &middle, &right };
+            const std::vector<LayoutParticipant*> children { &left, &middle, &right };
 
             left.layoutRow(children, { 0, 0, 300, 50 });
             expectEquals(middle.getWidth(), 100);
@@ -183,7 +222,7 @@ public:
         {
             TestRowComponent left(std::nullopt, std::nullopt);
             TestRowComponent middle(100, 50);
-            const std::vector<BaseComponent*> children { &left, &middle };
+            const std::vector<LayoutParticipant*> children { &left, &middle };
 
             left.layoutRow(children, { 0, 0, 300, 50 });
             expect(middle.getTransform().isIdentity(), "global step is 1.0 by default -- no scaling applied");
@@ -195,7 +234,7 @@ public:
             GlobalScaleManager::getInstance().updateFromEditorSize(100, 100);
 
             TestRowComponent onlyChild(std::nullopt, std::nullopt);
-            const std::vector<BaseComponent*> children { &onlyChild };
+            const std::vector<LayoutParticipant*> children { &onlyChild };
 
             onlyChild.layoutRow(children, { 0, 0, 300, 50 });
 
@@ -211,7 +250,7 @@ public:
 
             // Fixed on both axes, matching the real tuning component's authored size.
             TestRowComponent middle(200, 60);
-            const std::vector<BaseComponent*> children { &middle };
+            const std::vector<LayoutParticipant*> children { &middle };
 
             // Generous bounds, so the global step is the only thing that can constrain the child.
             middle.layoutRow(children, { 0, 0, 1000, 1000 });
@@ -231,7 +270,7 @@ public:
         beginTest("layoutRow(): a previously-starved child recovers to identity once the global step returns to 1.0");
         {
             TestRowComponent middle(200, 60);
-            const std::vector<BaseComponent*> children { &middle };
+            const std::vector<LayoutParticipant*> children { &middle };
 
             GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
             middle.layoutRow(children, { 0, 0, 1000, 1000 });
@@ -254,7 +293,7 @@ public:
             GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
 
             TestRowComponent middle(200, std::nullopt);
-            const std::vector<BaseComponent*> children { &middle };
+            const std::vector<LayoutParticipant*> children { &middle };
 
             middle.layoutRow(children, { 0, 0, 1000, 63 });
 
@@ -274,7 +313,7 @@ public:
 
             TestRowComponent fixedChild(200, std::nullopt);
             TestRowComponent flexChild(std::nullopt, std::nullopt);
-            const std::vector<BaseComponent*> children { &fixedChild, &flexChild };
+            const std::vector<LayoutParticipant*> children { &fixedChild, &flexChild };
 
             fixedChild.layoutRow(children, { 0, 0, 300, 100 });
             const auto fixedFootprint = fixedChild.getBoundsInParent();
@@ -310,7 +349,7 @@ public:
             TestRowComponent harmonic(std::nullopt, std::nullopt);
             TestRowComponent waveform(std::nullopt, std::nullopt);
             TestRowComponent output(150, std::nullopt);
-            const std::vector<BaseComponent*> children { &tuning, &harmonic, &waveform, &output };
+            const std::vector<LayoutParticipant*> children { &tuning, &harmonic, &waveform, &output };
 
             tuning.layoutRow(children, { 0, 0, 705, 100 });
 
@@ -327,6 +366,69 @@ public:
             expectEquals(o.getX(), w.getRight(), "output must start exactly where waveform's footprint ends");
             expectEquals(o.getRight(), 705, "the row must exactly fill its bounds, never overflow");
             expectEquals(h.getWidth(), w.getWidth(), "the two flex siblings split whatever's left evenly");
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+        }
+
+        beginTest("layoutRow(): a slider is a row member, and its fixed axis is honoured");
+        {
+            TestRowSlider fixedSlider(100, std::nullopt);
+            TestRowComponent flexPanel(std::nullopt, std::nullopt);
+            const std::vector<LayoutParticipant*> children { &fixedSlider, &flexPanel };
+
+            flexPanel.layoutRow(children, { 0, 0, 300, 50 });
+
+            expectEquals(fixedSlider.getWidth(), 100, "the slider keeps its declared width");
+            expectEquals(flexPanel.getWidth(), 200, "the panel absorbs exactly what is left");
+            expectEquals(fixedSlider.getHeight(), 50, "its flexing cross axis stretches to fill");
+        }
+
+        beginTest("layoutRow(): a viewport is a row member, and its fixed axis is honoured");
+        {
+            TestRowViewport fixedViewport(std::nullopt, 40);
+            TestRowComponent flexPanel(std::nullopt, std::nullopt);
+            const std::vector<LayoutParticipant*> children { &fixedViewport, &flexPanel };
+
+            flexPanel.layoutRow(children, { 0, 0, 300, 80 });
+
+            expectEquals(fixedViewport.getHeight(), 40, "fixed on the cross axis -- aligned, not stretched");
+            expectEquals(fixedViewport.getY(), 0, "flexStart is the default cross-axis alignment");
+            expectEquals(flexPanel.getHeight(), 80, "the flex sibling still stretches the full height");
+        }
+
+        beginTest("layoutRow(): a mixed row of all three families distributes as an all-panel row does");
+        {
+            // The point of the whole extraction: one row, three JUCE base classes, one contract.
+            TestRowComponent panel(120, std::nullopt);
+            TestRowSlider slider(80, std::nullopt);
+            TestRowViewport viewport(std::nullopt, std::nullopt);
+            const std::vector<LayoutParticipant*> children { &panel, &slider, &viewport };
+
+            panel.layoutRow(children, { 0, 0, 400, 60 });
+
+            expectEquals(panel.getWidth(), 120, "panel keeps its fixed width");
+            expectEquals(slider.getWidth(), 80, "slider keeps its fixed width");
+            expectEquals(viewport.getWidth(), 200, "the viewport flexes into the remaining 200");
+            expectEquals(panel.getX(), 0);
+            expectEquals(slider.getX(), 120, "the slider starts exactly where the panel ends");
+            expectEquals(viewport.getX(), 200, "and the viewport exactly where the slider ends");
+            expectEquals(viewport.getRight(), 400, "the row fills its bounds exactly, never overflows");
+        }
+
+        beginTest("layoutRow(): the global step reaches a slider exactly as it reaches a panel");
+        {
+            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_5, Constants::height);
+
+            TestRowComponent panel(200, std::nullopt);
+            TestRowSlider slider(200, std::nullopt);
+            const std::vector<LayoutParticipant*> children { &panel, &slider };
+
+            panel.layoutRow(children, { 0, 0, 1000, 100 });
+
+            // getBoundsInParent() is the transformed footprint; getWidth() is the logical size.
+            expectEquals(panel.getBoundsInParent().getWidth(), 100, "panel: 0.5 * 200 == 100");
+            expectEquals(slider.getBoundsInParent().getWidth(), 100, "slider: the same step, not a different one");
+            expectEquals(slider.getWidth(), 200, "its logical bounds stay at the authored constant");
 
             GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }

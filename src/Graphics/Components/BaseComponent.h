@@ -60,6 +60,16 @@ public:
     /**
         Lays `children` out along `direction`'s main axis within `bounds`, via juce::FlexBox.
 
+        Takes LayoutParticipant*, not BaseComponent*, so a row may mix panels with sliders and
+        viewports -- the two families that cannot derive BaseComponent. A BaseComponent* converts
+        implicitly, so existing call sites are unaffected; a std::vector<BaseComponent*> does NOT,
+        since vectors of different element types are unrelated, so a caller holding one must
+        declare it as std::vector<LayoutParticipant*> instead.
+
+        Stays a BaseComponent member rather than moving onto LayoutParticipant: only a parent lays
+        out a row, and a parent doing so is always a BaseComponent. Moving it would widen the
+        contract for no caller.
+
         Per axis: a flexible axis gets flexGrow = flexShrink = 1, so every flexible sibling splits
         the remaining space evenly; a fixed axis keeps the child's own declared size regardless of
         `bounds`. A child fixed only on the cross axis is aligned by `fixedChildAlignment`
@@ -82,7 +92,7 @@ public:
         so two levels each applying their own step would multiply. Do not reintroduce a per-child
         or per-row scale calculation here.
     */
-    virtual void layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
+    virtual void layoutRow(const std::vector<LayoutParticipant*>& children, juce::Rectangle<int> bounds,
                            juce::FlexBox::Direction direction = juce::FlexBox::Direction::row,
                            juce::FlexItem::AlignSelf fixedChildAlignment = juce::FlexItem::AlignSelf::flexStart);
 
