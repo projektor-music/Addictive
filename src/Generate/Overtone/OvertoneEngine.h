@@ -109,11 +109,15 @@ public:
     void noteOn(int noteNumber, float velocity);
 
     /**
-        Stops every voice whose note number matches -- plural, deliberately or not.
+        Releases exactly one voice: the oldest-triggered one still sounding on `noteNumber`.
 
-        Nothing prevents one pitch from occupying two slots, since noteOn() does not check
-        whether that pitch is already sounding, and this clears all matches. With no release
-        phase the window for that is narrow.
+        One pitch can occupy several slots, because noteOn() does not check whether it is
+        already sounding. Each note-off therefore pairs with the earliest note-on it has not
+        already answered, leaving any later voices on that pitch untouched. A pitch with no
+        sounding voice is a no-op -- including when an inactive slot still carries that note
+        number from an earlier note.
+
+        Allocates nothing.
     */
     void noteOff(int noteNumber);
 
@@ -151,6 +155,14 @@ private:
     */
     struct ActiveNote
     {
+        /**
+            The pitch this slot was last started on. Stale on an inactive slot by design:
+            releasing a voice clears isActive and leaves this untouched, because a released
+            voice's pitch is what voice stealing, legato and same-note restrike need to know.
+
+            So this must never be matched on its own -- every lookup tests isActive alongside
+            it, or it will find voices that were already let go.
+        */
         int midiNote = 0;
         double frequency = 0.0;
         bool isActive = false;

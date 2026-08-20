@@ -278,11 +278,22 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 
 void OvertoneEngine::noteOff(int noteNumber)
 {
+    ActiveNote* oldest = nullptr;
+
     for (auto& note : activeNotes)
     {
-        if (note.midiNote == noteNumber)
-            note.isActive = false;
+        // isActive is part of the match, not a filter applied afterwards: a released slot keeps
+        // its midiNote on purpose, so matching on pitch alone would also find voices that were
+        // already let go.
+        if (!note.isActive || note.midiNote != noteNumber)
+            continue;
+
+        if (oldest == nullptr || note.noteOnSequence < oldest->noteOnSequence)
+            oldest = &note;
     }
+
+    if (oldest != nullptr)
+        oldest->isActive = false;
 }
 
 double OvertoneEngine::readSample()
