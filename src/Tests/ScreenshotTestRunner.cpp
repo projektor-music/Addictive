@@ -10,6 +10,8 @@
 
 #include "ScreenshotTestRunner.h"
 
+#include <map>
+
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 #include "Core/Managers/GlobalScaleManager.h"
@@ -547,34 +549,125 @@ ScreenshotTestRunner::Result ScreenshotTestRunner::diffEntry(const Entry& entry,
 
 //==============================================================================
 
-std::vector<ScreenshotTestRunner::Result> ScreenshotTestRunner::runAll(const juce::String& onlyKeyName, const bool writeDetails)
+juce::StringArray ScreenshotTestRunner::registeredKeyNames() const
 {
-    std::vector<Result> results;
+    juce::StringArray names;
     for (const auto& entry : entries)
-    {
-        if (onlyKeyName.isNotEmpty() && entry.keyName != onlyKeyName)
-            continue;
-        results.push_back(diffEntry(entry, writeDetails));
-    }
-    return results;
+        names.add(entry.componentType + "::" + entry.keyName);
+    return names;
 }
 
-bool ScreenshotTestRunner::approve(const juce::String& keyName)
+juce::String ScreenshotTestRunner::duplicateKeyNameError(const juce::StringArray& qualifiedNames)
 {
-    for (const auto& entry : entries)
-    {
-        if (entry.keyName != keyName)
-            continue;
+    // Grouped by bare name rather than compared pairwise, so three entries sharing one name are
+    // reported once with all three named, not as three separate collisions to fix one at a time.
+    std::map<juce::String, juce::StringArray> byKeyName;
+    for (const auto& qualified : qualifiedNames)
+        byKeyName[qualified.fromLastOccurrenceOf("::", false, false)].add(qualified);
 
-        const juce::Image rendered = renderEntry(entry);
-        screenshotDir(entry).createDirectory();
-        juce::File baseline = baselineFile(entry);
-        baseline.deleteFile();
-        std::unique_ptr<juce::FileOutputStream> stream(baseline.createOutputStream());
-        if (stream == nullptr)
-            return false;
-        juce::PNGImageFormat png;
-        return png.writeImageToStream(rendered, *stream);
+    juce::StringArray messages;
+    for (const auto& [keyName, sharing] : byKeyName)
+        if (sharing.size() > 1)
+            messages.add("Duplicate screenshot key name \"" + keyName + "\": " + sharing.joinIntoString(", "));
+
+    if (messages.isEmpty())
+        return {};
+
+    return messages.joinIntoString("\n")
+         + "\nA key name must be unique across the whole suite -- --key and --approve resolve on it."
+           " Rename the screenshot entry, not the config key.";
+}
+
+ScreenshotTestRunner::KeyResolution ScreenshotTestRunner::resolveKey(const juce::StringArray& qualifiedNames,
+                                                                    const juce::String& query)
+{
+    KeyResolution resolution;
+
+    if (query.contains("::"))
+    {
+        const int index = qualifiedNames.indexOf(query);
+        if (index < 0)
+            resolution.error = "No screenshot entry named \"" + query + "\".";
+        else
+            resolution.indices.push_back(index);
+        return resolution;
     }
-    return false;
+
+    juce::StringArray candidates;
+    for (int i = 0; i < qualifiedNames.size(); ++i)
+        if (qualifiedNames[i].fromLastOccurrenceOf("::", false, false) == query)
+        {
+            resolution.indices.push_back(i);
+            candidates.add(qualifiedNames[i]);
+        }
+
+    if (resolution.indices.empty())
+        resolution.error = "No screenshot entry named \"" + query + "\".";
+    else if (resolution.indices.size() > 1)
+        resolution.error = "\"" + query + "\" is ambiguous -- " + juce::String(candidates.size())
+                         + " entries share that key name: " + candidates.joinIntoString(", ")
+                         + ". Pass one of those qualified names instead.";
+
+    if (resolution.error.isNotEmpty())
+        resolution.indices.clear();
+
+    return resolution;
+}
+
+//==============================================================================
+
+ScreenshotTestRunner::Report ScreenshotTestRunner::runAll(const juce::String& onlyKeyName, const bool writeDetails)
+{
+    Report report;
+
+    // Validation first, and it fails the whole run rather than the matching entry: while two entries
+    // share a name, every result the run reports for either of them is attributed to a name that
+    // cannot identify which one it came from.
+    report.error = duplicateKeyNameError(registeredKeyNames());
+    if (report.error.isNotEmpty())
+        return report;
+
+    if (onlyKeyName.isEmpty())
+    {
+        for (const auto& entry : entries)
+            report.results.push_back(diffEntry(entry, writeDetails));
+        return report;
+    }
+
+    const auto resolution = resolveKey(registeredKeyNames(), onlyKeyName);
+    if (resolution.error.isNotEmpty())
+    {
+        report.error = resolution.error;
+        return report;
+    }
+
+    for (const int index : resolution.indices)
+        report.results.push_back(diffEntry(entries[(size_t) index], writeDetails));
+
+    return report;
+}
+
+juce::String ScreenshotTestRunner::approve(const juce::String& keyName)
+{
+    if (const auto validation = duplicateKeyNameError(registeredKeyNames()); validation.isNotEmpty())
+        return validation;
+
+    const auto resolution = resolveKey(registeredKeyNames(), keyName);
+    if (resolution.error.isNotEmpty())
+        return resolution.error;
+
+    const Entry& entry = entries[(size_t) resolution.indices.front()];
+
+    const juce::Image rendered = renderEntry(entry);
+    screenshotDir(entry).createDirectory();
+    juce::File baseline = baselineFile(entry);
+    baseline.deleteFile();
+    std::unique_ptr<juce::FileOutputStream> stream(baseline.createOutputStream());
+
+    juce::PNGImageFormat png;
+    if (stream == nullptr || ! png.writeImageToStream(rendered, *stream))
+        return "Could not write the baseline for " + entry.componentType + "::" + entry.keyName
+             + " to " + baseline.getFullPathName();
+
+    return {};
 }

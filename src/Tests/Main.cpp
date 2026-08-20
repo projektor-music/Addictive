@@ -88,9 +88,9 @@ namespace
         if (approveIndex >= 0 && approveIndex + 1 < args.size())
         {
             const auto key = args[approveIndex + 1];
-            const bool ok = runner.approve(key);
-            std::cout << (ok ? ("Approved baseline for " + key) : ("No such key: " + key)) << std::endl;
-            return ok ? 0 : 1;
+            const auto error = runner.approve(key);
+            std::cout << (error.isEmpty() ? ("Approved baseline for " + key) : error) << std::endl;
+            return error.isEmpty() ? 0 : 1;
         }
 
         const bool details = args.contains("--details");
@@ -99,16 +99,18 @@ namespace
         if (keyIndex >= 0 && keyIndex + 1 < args.size())
             onlyKey = args[keyIndex + 1];
 
-        const auto results = runner.runAll(onlyKey, details);
+        const auto report = runner.runAll(onlyKey, details);
 
-        if (results.empty())
+        // A refusal, not an empty result list: the suite failed validation, or the key was
+        // ambiguous or unknown. Each carries its own printable reason.
+        if (report.error.isNotEmpty())
         {
-            std::cout << "No matching key: " << onlyKey << std::endl;
+            std::cout << report.error << std::endl;
             return 1;
         }
 
         int failures = 0;
-        for (const auto& r : results)
+        for (const auto& r : report.results)
         {
             juce::String line;
             switch (r.outcome)
@@ -131,7 +133,10 @@ namespace
             if (r.diffOverlayFile.existsAsFile())
                 line << "\n  diff overlay: " << r.diffOverlayFile.getFullPathName();
             if (r.outcome != ScreenshotTestRunner::Outcome::Pass)
-                line << "\n  reproduce: Addictive_Tests screenshot --key " << r.keyName << " --details";
+                // Qualified, so the printed command is copy-pasteable and cannot resolve to the
+                // wrong entry -- a bare key name is only unambiguous while nothing else shares it.
+                line << "\n  reproduce: Addictive_Tests screenshot --key "
+                     << r.componentType << "::" << r.keyName << " --details";
 
             std::cout << line << std::endl;
         }
@@ -256,8 +261,8 @@ namespace
     {
         std::cout << "Usage: Addictive_Tests <subcommand> [options]\n"
                       "  unittest [--filter <name>]\n"
-                      "  screenshot [--key <name>] [--details]\n"
-                      "  screenshot --approve <name>\n"
+                      "  screenshot [--key <[ComponentType::]keyName>] [--details]\n"
+                      "  screenshot --approve <[ComponentType::]keyName>\n"
                       "  nulltest <test-case.json> [--index <n>] [--details]\n"
                       "  nulltest <test-case.json> --approve <n>\n"
                       "  nulltest --write-default-preset <path>\n";

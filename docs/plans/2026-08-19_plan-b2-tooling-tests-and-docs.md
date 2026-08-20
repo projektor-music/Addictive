@@ -39,12 +39,14 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapter 2, step 2.1 — `buildDiffOverlay()` now returns a null image on a size
-> mismatch instead of reading out of bounds, no `.diff.png` is written for one, and the run prints
-> both sizes. Covered by the new `ScreenshotTestRunnerTests`, whose mismatch case was verified red
-> with the guard disabled. Chapter 1 is complete.
+> **Last completed:** Chapters 1 and 2 are done. Step 2.2 — `--key`/`--approve` now resolve through
+> `resolveKey()`: qualified `ComponentType::keyName` always works, a bare name works while unique, an
+> ambiguous one is an error listing candidates, and duplicate registration fails the whole run naming
+> every colliding entry. `runAll()`/`approve()` return a printable reason instead of an empty vector
+> and a bare `bool`.
 >
-> **Next action:** Chapter 2, step 2.2 — `--key`/`--approve` matching on `keyName` alone.
+> **Next action:** Chapter 3, step 3.1 — `operator==` on the fifteen configs, and whole-object
+> round-trips in `ConfigFactoryTests`.
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
@@ -201,21 +203,37 @@ under co-location.
 
 The ruling has three parts (see `docs/conventions.md` → Testing for the settled rule):
 
-- [ ] **Prevent it at source.** Validate at entry registration that no two entries share a `keyName`,
+- [x] **Prevent it at source.** Validate at entry registration that no two entries share a `keyName`,
   failing the run and **naming both offending entries**. This is a real validation pass, **not a
   `jassert`** — a `jassert` compiles out of Release and reads as a developer trap rather than an error
   a run reports.
-- [ ] **Accept qualified names.** `ComponentType::keyName` always resolves unambiguously — and it is
+- [x] **Accept qualified names.** `ComponentType::keyName` always resolves unambiguously — and it is
   the exact form the runner already prints (`PASS PanelComponent::TabPanel`), so it is copy-pasteable
   from output.
-- [ ] **Reject ambiguous bare names.** A bare name that matches more than one entry is an error listing
+- [x] **Reject ambiguous bare names.** A bare name that matches more than one entry is an error listing
   the candidates, never a silent first-match. Bare names keep working when unique.
-- [ ] Apply all of the above to **both** `--key` and `--approve`.
-- [ ] Fix the `reproduce:` hint to emit the qualified form.
-- [ ] Add unit cases: unique bare name resolves; qualified name resolves; ambiguous bare name errors;
-  duplicate registration fails validation.
-- [ ] **Verify**: unit suite green; full screenshot run passes unchanged.
-- [ ] Commit.
+- [x] Apply all of the above to **both** `--key` and `--approve`.
+- [x] **`runAll()` and `approve()` changed shape**, which the plan did not anticipate but the ruling
+  requires: a `std::vector<Result>` whose emptiness meant "no match" and a bare `bool` had nowhere to
+  put *which* refusal happened, so `Main.cpp` printed one flat `No such key` for an unknown name, an
+  ambiguous name and an invalid suite alike. They now return a `Report` carrying an error string, and
+  an error string. `--approve` additionally reports a baseline it could not write, which the old
+  `bool` also flattened.
+- [x] Fix the `reproduce:` hint to emit the qualified form.
+- [x] Add unit cases: unique bare name resolves; qualified name resolves; ambiguous bare name errors;
+  an unknown name (bare and qualified) errors; duplicate registration fails validation naming both, and
+  a clean list validates clean. **Plus one on the real suite** — that it has no duplicate key names
+  today, which is the actual regression guard; the others run against three synthetic names so no
+  future entry can invalidate them.
+- [x] **`resolveKey()`/`duplicateKeyNameError()` are pure statics over a `StringArray` of qualified
+  names**, not methods walking `entries`. That is what makes every branch testable without
+  constructing a runner (which builds a whole processor) and without depending on the live suite.
+- [x] **Verify**: unit suite green; full screenshot run passes unchanged (32 entries, no baseline
+  moved). CLI paths driven by hand: unique bare name runs, qualified name runs, unknown name (bare and
+  qualified) and unknown `--approve` each print a reason and exit 1. The validation path was driven end
+  to end by temporarily registering a second `TabPanel` entry: the run refused before rendering
+  anything and named both entries.
+- [x] Commit.
 
 ---
 

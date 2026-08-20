@@ -71,13 +71,34 @@ public:
         juce::Point<int> renderedSize;
     };
 
+    /** What a run produced, or why it never started. Exactly one of the two is ever populated. */
+    struct Report
+    {
+        std::vector<Result> results;
+
+        // Empty when the run happened. Otherwise a complete, printable message: the suite failed
+        // its uniqueness validation, or the requested key did not resolve to exactly one entry.
+        juce::String error;
+    };
+
+    /** Which entries a --key/--approve argument selected, or why it selected none. */
+    struct KeyResolution
+    {
+        // Indices into registration order. Empty whenever `error` is set.
+        std::vector<int> indices;
+
+        // Empty on success. An ambiguous bare name names its candidates here, because picking one
+        // of them is the whole fix.
+        juce::String error;
+    };
+
     /** Constructs the shared processor the parameter-bound entries need. Creates no editor. */
     ScreenshotTestRunner();
 
     ~ScreenshotTestRunner();
 
     /**
-        Runs every registered key, or only the one whose key name matches `onlyKeyName`.
+        Runs every registered key, or only the entry `onlyKeyName` resolves to.
 
         `writeDetails` additionally writes each new render, plus a diff overlay where a baseline
         existed. It changes what is written and reported, never what is rendered, so a detailed run
@@ -86,17 +107,60 @@ public:
         Entries are independent by construction: the global scale is reset to the reference size
         before each one, so an entry that deliberately exercises a downscale cannot leak into the
         next. That makes results order-independent.
+
+        Refuses to run at all when the suite fails uniqueness validation, or when `onlyKeyName` is
+        ambiguous or matches nothing -- the reason arrives in `Report::error`, never as a silently
+        empty result list.
     */
-    std::vector<Result> runAll(const juce::String& onlyKeyName = {}, bool writeDetails = false);
+    Report runAll(const juce::String& onlyKeyName = {}, bool writeDetails = false);
 
     /**
-        Re-renders one key and overwrites its baseline PNG, creating the folder on a first capture.
+        Re-renders the entry `keyName` resolves to and overwrites its baseline PNG, creating the
+        folder on a first capture.
 
         Destructive and unconditional: it does not check whether the key currently passes, so
-        approving a genuine regression is a real possibility. Returns false only when no registered
-        key matches the name.
+        approving a genuine regression is a real possibility.
+
+        Returns an empty string on success, otherwise the reason -- an unresolved or ambiguous name,
+        a suite that failed validation, or a baseline that could not be written. Resolution is the
+        same as runAll()'s, so an ambiguous name approves nothing rather than approving whichever
+        entry happens to come first.
     */
-    bool approve(const juce::String& keyName);
+    juce::String approve(const juce::String& keyName);
+
+    /**
+        Every registered entry's qualified "ComponentType::keyName", in registration order.
+
+        This is the form the runner prints and the form both --key and --approve accept, so a name
+        copied out of a run's output resolves unambiguously.
+    */
+    [[nodiscard]] juce::StringArray registeredKeyNames() const;
+
+    /**
+        Empty when every entry's bare key name is unique across `qualifiedNames`; otherwise a message
+        naming every colliding entry.
+
+        A run must fail on a non-empty result. This is deliberately not a jassert: a jassert compiles
+        out of Release and reads as a developer trap, where a duplicate is an error a run reports.
+
+        The collision is not hypothetical and the naming instinct causes it -- a keyName usually
+        mirrors the ConfigKeys enumerator it is built from, and two component types sharing one
+        config key is normal under co-location. Baseline *files* survive it, since they sit in
+        per-component-type folders, which is what makes it invisible until an --approve silently
+        does nothing.
+    */
+    static juce::String duplicateKeyNameError(const juce::StringArray& qualifiedNames);
+
+    /**
+        Resolves one --key/--approve argument against `qualifiedNames`.
+
+        A qualified "ComponentType::keyName" always resolves to at most one entry. A bare name
+        resolves only while it is unique; once two entries share it, it is an error listing the
+        candidates rather than a silent first match -- the defect this replaced.
+
+        `query` must not be empty; "run everything" is the caller's own case, not a resolution.
+    */
+    static KeyResolution resolveKey(const juce::StringArray& qualifiedNames, const juce::String& query);
 
     /**
         Share of pixels differing between two images, as a percentage.

@@ -94,6 +94,32 @@ overlay, and no reason — indistinguishable from a broken harness. So `Result` 
 prints `size mismatch: baseline 140x100, rendered 140x88`. **A percentage says something changed; only the
 sizes say the entry changed shape rather than colour.**
 
+**A key name is a namespace, and the runner enforces that rather than trusting it (2026-08-20).** `--key`
+and `--approve` used to compare `entry.keyName` and act on the first match. Two entries sharing a name were
+therefore indistinguishable to both: an `--approve` silently approved whichever came first and left the
+other `New`. **Baseline *files* survive the collision** — they sit in per-component-type folders — which is
+precisely what made it invisible: nothing goes wrong until an approval quietly does nothing. And **the
+naming instinct causes it**: a `keyName` usually mirrors the [`ConfigKeys`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md)
+enumerator it is built from, and two component types sharing one config key is normal under co-location.
+
+The fix has three parts, and each rules out a different silent outcome:
+- **Registration is validated.** `duplicateKeyNameError()` fails the whole run and names every colliding
+  entry. Deliberately **not a `jassert`** — that compiles out of Release and reads as a developer trap,
+  where a duplicate is an error a run should report. It fails the *run*, not just the matching entry:
+  while two entries share a name, every result reported for either is attributed to a name that cannot
+  identify which one produced it.
+- **Qualified names resolve.** `ComponentType::keyName` is unambiguous by construction, and it is the exact
+  form the runner already prints, so it is copy-pasteable straight out of a failure line. The `reproduce:`
+  hint now emits it.
+- **An ambiguous bare name is an error listing the candidates**, never a first match. Bare names keep
+  working while they are unique, which keeps the common case short.
+
+**Resolution is a pure function over a list of names** (`resolveKey()`), not a method walking `entries`.
+That is what lets the unit suite drive every branch — unique bare, qualified, ambiguous, unknown — against
+three synthetic names instead of against the real 32-entry suite, where a case would be invalidated by any
+entry someone adds later. The real suite is asserted on separately, and only for the property that actually
+matters to it: that it contains no duplicates today.
+
 **`percentPixelsDiffering()` and `buildDiffOverlay()` are public, unlike the rest of the machinery.** Both are
 pure functions of their two images — they cannot observe or disturb a runner's state — so exposing them costs
 nothing and lets `ScreenshotTestRunnerTests` drive the guard directly. The alternative, a `friend`
@@ -131,6 +157,14 @@ instance's first layout pass floored its scale step, corrupting its first real s
 **And it has confirmed a refactor was behaviour-preserving.** When `62b413a` removed the local starvation
 system entirely, the repurposed `TuningComponent_Starved` baseline reproduced **byte-for-byte identical** to
 the already-approved image — evidence a pure-reasoning review could not have produced.
+
+**`runAll()` and `approve()` changed shape in the same 2026-08-20 pass**, because a refusal had nowhere to
+live. `runAll()` returned a bare `std::vector<Result>` whose emptiness meant "no match", and `approve()`
+returned a bare `bool` — neither could distinguish "unknown name" from "ambiguous name" from "the suite
+itself is invalid", so [`docs/human-documentation/src/Tests/Main.md`](docs/human-documentation/src/Tests/Main.md)
+printed one flat `No such key` for all of them. They now return a `Report` carrying an error string, and an
+error string, respectively. **The refusal explains itself**, which is what separates a name a developer can
+fix from a harness they assume is broken.
 
 **The harness got its own unit coverage on 2026-08-20**, which it had never had:
 `ScreenshotTestRunnerTests` drives the two comparison helpers directly. It exists because of the

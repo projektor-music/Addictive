@@ -40,6 +40,14 @@ alongside `FAIL` — an unreviewed first capture is not a pass.
 re-run is copy-pasteable from the failure itself rather than reconstructed from documentation — which
 matters most for the agent path, where the triaging model has the output but not the surrounding context.
 
+**The screenshot reproduce hint is qualified, and that is a correctness fix rather than formatting
+(2026-08-20).** It prints `--key ComponentType::keyName`, because a bare key name is only unambiguous while
+nothing else shares it — and pasting an ambiguous one used to act on whichever entry came first. The same
+change made a failed `--key`/`--approve` print the runner's own reason (unknown name, ambiguous name, or a
+suite that failed its uniqueness validation) instead of the flat `No such key`. **A refusal now explains
+itself**, which is the difference between a developer fixing the name and a developer assuming the harness
+is broken.
+
 **Detail artifacts are opt-in via `--details`.** A normal run prints verdicts and numbers; `--details`
 additionally writes new-render files and computes the expensive extra diagnostics (diff overlays, worst
 windows). Cheap by default, thorough on demand — and the reproduce hints always include `--details`, so
