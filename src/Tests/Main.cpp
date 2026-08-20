@@ -41,7 +41,7 @@ namespace
     };
 
     /**
-        Runs the juce::UnitTest suites, optionally narrowed by a --filter category.
+        Runs the juce::UnitTest suites, optionally narrowed to a single suite by its --filter name.
 
         Assertions on failure are switched off deliberately: a failing expectation must be reported
         as a line of output the wrapper script can read, not as a debugger break that stops the run.

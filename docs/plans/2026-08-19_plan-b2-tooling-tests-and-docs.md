@@ -29,20 +29,25 @@ is the constraint that breaks.
 
 ## Status
 
-> # ⛔ NOT THE ACTIVE PLAN — do not start this one.
+> # ▶ THIS IS THE ACTIVE PLAN (since 2026-08-20).
 >
-> **Four plans came out of the same grill and all four are dated 2026-08-19, so "most recently
-> touched" cannot identify the active one.** The order is **A → B1 → B2 → C**. Start this plan only
-> once **A and B1 are both finished**; if they are not, the active plan is the earliest unfinished one.
->
-> Chapter 3 additionally **cannot** be implemented before Plan A lands — it reuses A's
-> allocation-counting harness.
+> **A and B1 are both finished**, so B2 is active under the grill's **A → B1 → B2 → C** order. **C
+> still carries its ⛔ banner** and must not be started before this plan finishes. Plan A has landed,
+> so Chapter 3's dependency on its allocation-counting harness is satisfied.
 >
 > ---
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Next action once this plan is active:** Chapter 1, step 1 — `scripts/run_unit_tests.py`.
+> **Last completed:** Chapter 1, step 1.1 — `scripts/run_unit_tests.py` exists, is wired into
+> `CLAUDE.md`'s scripts table and `docs/structure.md`, and was verified both green (exit 0) and red
+> (exit 1, by temporarily breaking a `MenuNodeTests` expectation and restoring it).
+>
+> **Next action:** Chapter 1, step 1.2 — `scripts/check_doc_links.py`.
+>
+> **Drift noticed:** `--filter` matches a suite's exact `juce::UnitTest` **name**
+> (`runTestsWithName`), not its category — `Main.cpp`'s doc comment claimed "category" and was
+> corrected in the same commit. See Known issues for two further finds.
 >
 > **Chapter order matters here:** the two scripts come first because the rest of the plan uses them —
 > `check_doc_links.py` in particular is what verifies Chapter 6's documentation work.
@@ -92,14 +97,14 @@ The unit suite is the only testing system without a wrapper, and that is not cos
 `CordicTests` went unnoticed for weeks** precisely because `unittest` is invoked by hand and therefore
 effectively never.
 
-- [ ] Build it on `build_debug_tests.py` exactly as `run_screenshot_tests.py` and `run_null_tests.py`
+- [x] Build it on `build_debug_tests.py` exactly as `run_screenshot_tests.py` and `run_null_tests.py`
   do — build, run `Addictive_Tests unittest`, print output, exit with its code.
-- [ ] Accept `--filter <name>`, which the runner already supports.
-- [ ] **Raw-tier only.** No `claude --print` layer — see `docs/conventions.md` → Testing.
-- [ ] Add it to `CLAUDE.md`'s scripts table.
-- [ ] **Verify**: it runs, and its exit code is non-zero when a test fails (check by temporarily
+- [x] Accept `--filter <name>`, which the runner already supports.
+- [x] **Raw-tier only.** No `claude --print` layer — see `docs/conventions.md` → Testing.
+- [x] Add it to `CLAUDE.md`'s scripts table.
+- [x] **Verify**: it runs, and its exit code is non-zero when a test fails (check by temporarily
   breaking one, then restoring it).
-- [ ] Commit.
+- [x] Commit.
 
 ### 1.2 — `scripts/check_doc_links.py`
 
@@ -360,4 +365,17 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
 
 ## Known issues / follow-ups (for whatever plan comes next)
 
-*(Empty — this plan has not started. Anything found while implementing goes here.)*
+- **`unittest --filter <x>` exits 0 when `<x>` matches no suite (found 2026-08-20).** Verified:
+  `--filter Core` — the plausible guess, since `Core`/`Graphics`/`Generate` are the categories the
+  test classes actually carry — runs zero suites, prints "All tests passed." and exits 0. That is a
+  false green in the one tool this chapter exists to make trustworthy. Not fixed in 1.1 to keep the
+  step scoped; the fix is in `Main.cpp`'s `runUnitTests()`: when `--filter` is given and
+  `getTestsWithName()` is empty, report the unmatched name and return 1. Same family as Chapter 2.2's
+  ruling that a name matching nothing (or matching ambiguously) is an error, never a silent pass.
+- **`run_screenshot_tests.py` and `run_null_tests.py` cite a plan path that has moved.** Both
+  docstrings point at `docs/plans/2026-07-04_testing-system.md` (§6 / §5); that file now lives in
+  `docs_old/plans/`. Harmless today, but it is a stale citation of exactly the kind the
+  "comments are standalone" convention exists to prevent — and `check_doc_links.py` (step 1.2) will
+  not catch it, since it only sweeps `docs/`. `run_unit_tests.py` deliberately cites no path.
+- **`build_debug_tests.py`'s docstring said `run_unit_tests.py` was still "(later)".** Now stale in
+  the opposite direction; not touched in the 1.1 commit to keep it scoped, worth a one-line fix.
