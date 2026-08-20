@@ -169,8 +169,8 @@ Addictive/
 │
 └── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)
     ├── bin/                              # Addictive_Tests.exe build output (RUNTIME_OUTPUT_DIRECTORY, gitignored; lands flat or under a <Config>/ subfolder depending on the build dir's generator -- see docs/lessons.md)
-    ├── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile); init_overtone.xml is a default-state OvertoneGenerator preset
+    ├── presets/                          # Plain-text XML preset fixtures (PresetSerializer::saveXmlFile/loadXmlFile); init_overtone.xml is a default-state OvertoneGenerator preset, tuned_overtone.xml exercises all five tuning parameters, aliased_overtone.xml is init plus frequencyOffset -1000 so the lowest harmonics fall below zero Hz
     ├── settings/                         # JSON user-settings fixtures (UserSettingsManager::load); default.json (1x) and high_oversampling.json (8x)
     ├── screenshots/                      # Idle-state baseline PNGs, one folder per component type: <ComponentType>/<KeyName>_idle.png
-    └── audio/                            # Null-test-case JSON files (e.g. overtone_tests.json) plus baselines/ -- 32-bit float WAVs, one per case, referenced by each case's "baseline" field
+    └── audio/                            # Null-test-case JSON files plus baselines/ -- 32-bit float WAVs, one per case, referenced by each case's "baseline" field. overtone_tests.json is the default suite; overtone_aliasing_tests.json is deliberately a separate file because its case only passes in a build with ParameterConfigs::frequencyOffsetAliasingEnabled hand-flipped to true -- see that file's own "_requires" note
 ```

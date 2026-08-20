@@ -209,6 +209,11 @@ private:
         Stops at the first harmonic that does not fit and returns the count, which is valid only
         because harmonic frequency is monotonic in h -- a constant additive offset preserves
         that. A future per-harmonic frequency array would break this early exit.
+
+        An upper bound only. The test is `< sampleRate / 2`, which every negative frequency
+        passes, so a counted harmonic is not guaranteed to have a positive frequency. What keeps
+        |f| below Nyquist at the bottom end is ParameterConfigs::frequencyOffsetMin, not anything
+        here -- retuneHarmonics() relies on that when it recovers a sine's sign.
     */
     int computeActiveHarmonicCount(double frequency) const;
 

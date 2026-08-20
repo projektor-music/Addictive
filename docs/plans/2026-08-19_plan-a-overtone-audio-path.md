@@ -39,42 +39,54 @@ filled by asking, not by opening the archive.
 
 ## Status
 
-> # ▶▶ THIS IS THE ACTIVE PLAN — START HERE.
+> # ✅ THIS PLAN IS COMPLETE — all three chapters done, 2026-08-20.
 >
-> **Four plans came out of one grilling session on 2026-08-19 and all four carry that date**, so
-> `CLAUDE.md`'s "most recently touched is active" rule cannot tell them apart. The order is
-> **A → B1 → B2 → C**, and **this is A**. B1, B2 and C each carry a ⛔ banner saying not to start them.
-> All four complete before the next feature implementation.
+> **Do not start B1, B2 or C from this line alone.** The order out of the 2026-08-19 grilling session
+> is **A → B1 → B2 → C**; A is this file and is now finished, so **B1 is next**. All four plans carry
+> the same date, so `CLAUDE.md`'s "most recently touched is active" rule cannot tell them apart —
+> B1's own ⛔ banner needs clearing before it becomes the active plan. All four complete before the
+> next feature implementation.
 >
-> **Fully grilled — every open question in this plan is answered.** No ❓ markers remain; nothing here
-> waits on a decision.
+> Per `CLAUDE.md`, this file **stays in `docs/plans/`** until the developer reviews it and moves it
+> manually. Its "Known issues" section below is the first input to whatever plan comes next.
 >
-> **Chapter 1 is COMPLETE.** Two commits: the engine fix (pointer arrays resolved in the constructor,
-> `noteOn()` reading through them, three doc comments corrected), then the verification harness
-> (`src/Tests/AllocationCounter.h`/`.cpp` and `src/Tests/UnitTests/OvertoneEngineAllocationTests.cpp`).
-> `noteOn()` now performs **zero** heap allocations, and a unit test holds it there permanently.
+> **Chapter 1 — `noteOn()` allocation.** Two commits: the engine fix (pointer arrays resolved in the
+> constructor, `noteOn()` reading through them, three doc comments corrected), then the verification
+> harness (`src/Tests/AllocationCounter.h`/`.cpp` and
+> `src/Tests/UnitTests/OvertoneEngineAllocationTests.cpp`). `noteOn()` performs **zero** heap
+> allocations, and a unit test holds it there permanently.
 >
-> Verified: all three null-test baselines bit-identical (RMS diff 0.000000) both before and after the
-> harness landed; full unit suite green; `check_comments.py` at 0 across 109 files.
+> **Chapter 2 — note-off voice semantics.** One commit: `noteOff()` releases exactly one voice, the
+> oldest-triggered one still sounding on that pitch, plus its header contract, the
+> `ActiveNote::midiNote` staleness invariant, and `src/Tests/UnitTests/OvertoneEngineVoiceTests.cpp`.
+> Voice count is observed by rendering a **lockstep reference engine** rather than by adding a
+> test-only accessor.
 >
-> **Next action:** Chapter 2, step 1 — rewrite `noteOff()` to release exactly one voice, the
-> oldest-triggered one for that pitch.
+> **Chapter 3 — sine-sign recovery.** One commit: `std::copysign` against the recomputed outgoing
+> harmonic frequency, the rewritten body comment, the Nyquist-bound contract on
+> `computeActiveHarmonicCount()`, and the first-ever regression coverage of the fold-back path
+> (`tests/presets/aliased_overtone.xml`, `tests/audio/overtone_aliasing_tests.json`,
+> `tests/audio/baselines/C4_aliased_1sec.wav`).
 >
-> **Drift found and corrected in Chapter 1:** the plan said `noteOn()` builds 2048 strings from 1024
-> volumes and 1024 phases. `Constants::harmonicAmount` is **512**, so it is 1024 strings from
-> 512 + 512. Numbers corrected; the defect and the fix were unaffected. No other drift — every line
-> number Chapters 1–3 cite still pointed at what they claimed.
+> **Verification at close.** Three default null baselines bit-identical (RMS diff 0.000000) after
+> every chapter; full unit suite green; `check_comments.py` at 0 across 110 files. Each of the two
+> new guards was validated by watching it fail: restoring the old `noteOff()` fails the stacked voice
+> case, and reverting the `copysign` fails the aliasing case at RMS diff 1.105820.
 >
-> **Verification caveat carried forward:** `run_unit_tests.py` does not exist (it is Plan B2's
-> Chapter 1.1), so the unit suite must be run by invoking `tests/bin/Debug/Addictive_Tests.exe
-> unittest` directly. Chapters 2 and 3 both call for unit cases and will hit the same gap.
+> **The one gap, deliberate and ruled.** `tests/audio/overtone_aliasing_tests.json` only passes in a
+> build with `ParameterConfigs::frequencyOffsetAliasingEnabled` hand-edited to `true`; at the shipped
+> `false` it fails at RMS diff 0.552910. That is why it is a separate file from the default suite.
+> Unattended coverage is blocked until the flag moves into `Constants.h` under P4 — see Chapter 3's
+> implementation note for why wiring it to `UserSettingsManager` was rejected.
 >
-> **Chapters 2 and 3 not started.**
+> **Drift found across the plan:** only Chapter 1's, which said `noteOn()` builds 2048 strings from
+> 1024 volumes and 1024 phases. `Constants::harmonicAmount` is **512**, so it is 1024 strings from
+> 512 + 512. Chapters 2 and 3 matched the code exactly — every line number they cited still pointed
+> at what they claimed.
 >
-> **The other three plans:**
-> `docs/plans/2026-08-19_plan-b1-layout-participant-interface.md`,
-> `docs/plans/2026-08-19_plan-b2-tooling-tests-and-docs.md`,
-> `docs/plans/2026-08-19_plan-c-menu-scroll.md` — all drafted and grilled, none started.
+> **Verification caveat for anyone re-running this:** `run_unit_tests.py` does not exist (it is Plan
+> B2's Chapter 1.1), so the unit suite must be run by invoking `tests/bin/Debug/Addictive_Tests.exe
+> unittest` directly, after `run_null_tests.py` has built the target.
 
 ---
 
@@ -349,7 +361,7 @@ tests `isActive && midiNote == n`, never `midiNote` alone.
 
 ### Steps
 
-- [ ] Rewrite `noteOff()`:
+- [x] Rewrite `noteOff()`:
 
   ```cpp
   void OvertoneEngine::noteOff(int noteNumber)
@@ -373,9 +385,9 @@ tests `isActive && midiNote == n`, never `midiNote` alone.
   }
   ```
 
-- [ ] Write `noteOff()`'s contract into the header — that it releases exactly one voice, the
+- [x] Write `noteOff()`'s contract into the header — that it releases exactly one voice, the
   oldest-triggered one for that pitch, and that a pitch with no sounding voice is a no-op.
-- [ ] Record the invariant at `ActiveNote::midiNote`'s declaration: it is **stale on an inactive slot
+- [x] Record the invariant at `ActiveNote::midiNote`'s declaration: it is **stale on an inactive slot
   by design**, and must never be matched without `isActive`.
 
 ### Verification — the unit test is the only possible guard
@@ -385,19 +397,40 @@ tests `isActive && midiNote == n`, never `midiNote` alone.
 future regression of it are both invisible to hands-on play. That makes the automated test the sole
 guard rather than a supplement, and it is why these cases are worth more than their size suggests.
 
-- [ ] Drive the cases through **`processBlock()` with a constructed `juce::MidiBuffer`**, not by
+- [x] Drive the cases through **`processBlock()` with a constructed `juce::MidiBuffer`**, not by
   calling `noteOn`/`noteOff` directly. Calling the methods directly would prove the voice bookkeeping
   works while proving nothing about the MIDI path that actually reaches it.
-- [ ] Cases to cover:
+- [x] Cases to cover:
   - Two note-ons on one pitch, then one note-off → **exactly one** voice remains active.
   - A second note-off for that pitch → no voices remain active.
   - A note-off for a pitch with nothing sounding → no-op, and in particular does not disturb an
     inactive slot that still carries that `midiNote` from an earlier note.
   - Ordinary non-overlapping play still behaves exactly as before.
-- [ ] **Verify**: null tests bit-identical. Every existing baseline is a single note with no overlap,
+- [x] **Verify**: null tests bit-identical. Every existing baseline is a single note with no overlap,
   so this change cannot reach them — a diff would mean the fix altered the ordinary path.
-- [ ] **Verify**: unit suite green.
-- [ ] Commit.
+- [x] **Verify**: unit suite green.
+- [x] Commit.
+
+**Implemented 2026-08-20, as `src/Tests/UnitTests/OvertoneEngineVoiceTests.cpp`.** Three notes for
+whoever reads this next:
+
+- **How voice count is observed, which this chapter did not specify.** The engine exposes no voice
+  inspection, and adding an accessor purely for a test would widen the public surface for the test's
+  convenience. Instead each case renders a **reference engine in lockstep** with the engine under
+  test: voices started on the same sample at the same pitch are identical to each other, so N
+  sounding voices are exactly N times the reference block, and "neither released" / "one released" /
+  "both released" fall out as scale factors of 2 / 1 / 0. No production-code change was needed.
+- **The tests were validated by watching them fail.** The old `noteOff()` was temporarily restored,
+  rebuilt, and the suite re-run: the stacked case failed with exactly its intended message. That step
+  also revealed that **only one of the three cases actually discriminates against this bug** — the
+  no-op case and the ordinary-play case both pass against the old implementation too, because
+  clearing `isActive` on an already-inactive slot is harmless. They are kept deliberately: they pin
+  the *contract* (a note-off for a pitch that is not sounding does nothing) rather than the defect,
+  so they catch a different class of future regression. Worth knowing before anyone concludes from a
+  green run that all three are guarding the same thing.
+- **`allocateNote()`'s doc comment was left alone.** It still says `noteNumber` "is kept because a
+  smarter policy would want it", which stayed true: the smarter policy landed in `noteOff()`, and
+  `allocateNote()` still ignores the argument by the deliberate choice recorded above.
 
 ---
 
@@ -447,7 +480,7 @@ regression coverage, so that when P4 lands the behaviour underneath is already p
 
 ### Steps
 
-- [ ] Recompute the outgoing harmonic frequency inside the `newActiveHarmonicCount` loop and apply the
+- [x] Recompute the outgoing harmonic frequency inside the `newActiveHarmonicCount` loop and apply the
   sign:
 
   ```cpp
@@ -465,15 +498,15 @@ regression coverage, so that when P4 lands the behaviour underneath is already p
   (`OvertoneEngine.h:201-205`) already requires that of its caller and overwrites them on the way out,
   so confirm during implementation that the overwrite happens after this loop.
 
-- [ ] Update the `:134-140` comment: it currently explains why taking the positive root is *acceptable*
+- [x] Update the `:134-140` comment: it currently explains why taking the positive root is *acceptable*
   given a precondition. After the fix it should explain why `copysign` is *correct*, and keep the
   existing note that `max()` is only floating-point-drift protection and no part of the sign reasoning.
-- [ ] Record the `|f| < Nyquist` precondition explicitly. It holds today because
+- [x] Record the `|f| < Nyquist` precondition explicitly. It holds today because
   `ParameterConfigs::frequencyOffsetMin` is `-10000`, so a harmonic cannot fall below −10 kHz and
   cannot wrap past −π at any real sample rate. **`computeActiveHarmonicCount()` does not enforce
   this** — it tests only `< sampleRate / 2.0`, which any negative number passes.
 
-- [ ] Add a null-test case with the aliasing path exercised, giving it its **first-ever** regression
+- [x] Add a null-test case with the aliasing path exercised, giving it its **first-ever** regression
   coverage. **Obstacle to solve first:** `frequencyOffsetAliasingEnabled` is a compile-time
   `inline bool` in `ParameterConfigs.h:230`, not a runtime setting, so `tests/audio/overtone_tests.json`
   cannot currently select it the way it selects oversampling via `tests/settings/*.json`. Options, to be
@@ -486,11 +519,42 @@ regression coverage, so that when P4 lands the behaviour underneath is already p
   The fixture also needs a preset whose `frequencyOffset` is negative enough to drive low harmonics
   through zero — `tests/presets/tuned_overtone.xml` already exercises `frequencyOffset`, so it is the
   natural starting point.
-- [ ] **Verify**: the three existing baselines stay **bit-identical**. They all run with the flag false,
+- [x] **Verify**: the three existing baselines stay **bit-identical**. They all run with the flag false,
   where the fix is unreachable — so any movement means the change leaked into the default path.
-- [ ] **Verify**: the new aliasing baseline is stable across two consecutive runs before it is approved.
-- [ ] **Verify**: unit suite green.
-- [ ] Commit.
+- [x] **Verify**: the new aliasing baseline is stable across two consecutive runs before it is approved.
+- [x] **Verify**: unit suite green.
+- [x] Commit.
+
+**Implemented 2026-08-20.** Four notes, one of which corrects an assumption this chapter made:
+
+- **The obstacle in step 4 was resolved by ruling (2026-08-20): hand-flip the flag, do not wire it to
+  a setting.** Both of this chapter's listed options were rejected, and so was a third found during
+  implementation (letting `NullTestRunner` write the mutable `inline bool` from a test-case field).
+  The reason is that the flag's destination is already decided — **`Constants.h`, as part of the
+  configurable-constants system (P4)** — so routing it through `UserSettingsManager` would put it in
+  the wrong home and have to be undone. The cost is accepted knowingly: until P4, the aliasing case
+  only passes in a hand-edited build.
+- **The fixture therefore lives in its own file**, `tests/audio/overtone_aliasing_tests.json`, not in
+  `overtone_tests.json`. With the flag at its shipped `false` it fails (RMS diff 0.552910), so
+  putting it in the default suite would have left every future step's verification permanently red.
+  The file carries `_requires` and `_covers` keys stating this; the runner ignores unknown keys.
+- **This chapter assumed a null test could cover the fix, and a first reading during implementation
+  said it could not — the reading was wrong, and only the experiment settled it.** The argument was
+  that a static-parameter render performs just one already-running retune, at the *same* angle, where
+  `secondLast = x·cosOld − ((x·cosOld − secondLast)/sinOld)·sinOld` is an identity and `sinOld`'s
+  sign cancels. It does not cancel, because `sinNew` comes from a correctly-signed `std::sin` while
+  `sinOld` came from a bare `sqrt`: the rebuilt sample becomes `sin(p + a)` instead of `sin(p − a)`.
+  Reverting the `copysign` and re-rendering fails the case at **RMS diff 1.105820**. Worth keeping
+  because the lesson generalises: when reasoning says a test cannot detect a bug, run it before
+  writing the limitation down.
+  - Also non-obvious, and needed for any future case like this: a static render *does* reach the
+    already-running branch at all, because `lastSeenTuningValues` starts zero-initialised, so the
+    first dirty-check always fires and retunes the voice that was started microseconds earlier in
+    the same sample.
+- **The Nyquist precondition went into `computeActiveHarmonicCount()`'s contract, not only the body
+  comment.** "This function bounds `f` above but not below" survives any reimplementation, so it is
+  caller-facing contract; the header now says the lower bound comes from
+  `ParameterConfigs::frequencyOffsetMin` instead of from anything in the engine.
 
 ---
 
@@ -517,4 +581,18 @@ regression coverage, so that when P4 lands the behaviour underneath is already p
   active codebase-cleanup plan", but that plan closed on 2026-08-09. Doc drift, noted during the grill.
 - **Exposing `frequencyOffsetAliasingEnabled` to users** is a feature candidate for when P4 lands —
   see Chapter 3's reasoning for the sound-design rationale. Not this plan's work, recorded so the
-  intent is not lost.
+  intent is not lost. **Its destination is now decided (2026-08-20): `Constants.h`, as part of the
+  configurable-constants system**, not `UserSettingsManager` and not a test-case field.
+
+- **`tests/audio/overtone_aliasing_tests.json` cannot run unattended, and that is the cost of the
+  ruling above.** It only passes in a build with the flag hand-edited to `true`. Whoever implements
+  P4 should fold it back into the default suite — at which point its baseline must be re-approved,
+  since the fixture is currently a flag-true render sitting in a flag-false repository. Until then,
+  the `_requires` note in the file is the only thing stopping a future session from reading its
+  failure as a regression.
+
+- **`retuneHarmonics()`'s sign recovery depends on `ParameterConfigs::frequencyOffsetMin` and nothing
+  enforces the link.** `sign(sin θ) == sign(f)` needs `|f| < Nyquist`; the lower bound comes only
+  from that parameter's `-10000` floor. Widening the range breaks the sign recovery silently — no
+  compiler error, no test failure at the default flag setting. Written into
+  `computeActiveHarmonicCount()`'s contract, but a contract is not enforcement.

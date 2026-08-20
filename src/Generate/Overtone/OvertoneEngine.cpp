@@ -143,13 +143,28 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
             // below possible at all -- it is overwritten a few lines further down.
             const double cosOld = note.recurrenceCoefficients[h] * 0.5;
 
-            // sin of the outgoing angle, recovered from its cosine without a trig call. Taking
-            // the positive root is correct while the angle is in (0, pi), which holds for any
-            // harmonic at a positive frequency below Nyquist. It does NOT hold for a
-            // negative-frequency harmonic, which only exists when
-            // frequencyOffsetAliasingEnabled is on. The max() is not part of that reasoning --
-            // it only stops floating-point drift from pushing the radicand slightly below zero.
-            const double sinOld = std::sqrt(std::max(0.0, 1.0 - cosOld * cosOld));
+            // The outgoing angle's frequency, rebuilt from the two fields retuneHarmonics() has
+            // not overwritten yet. This is the same expression that produced the coefficient
+            // cosOld was just read back out of, so it names exactly that angle.
+            const double oldHarmonicFrequency = note.frequency * (h + 1)
+                                              + note.frequencyOffsetAtLastRetune;
+
+            // sin of the outgoing angle, recovered from its cosine without a trig call. The root
+            // gives the magnitude; the sign is the outgoing frequency's, because for
+            // |f| < Nyquist the angle lies in (-pi, pi), where sin(theta) and theta always agree
+            // in sign. Recovering only the positive root, as this did before, silently negated
+            // every negative-frequency harmonic's rebuilt state on every retune.
+            //
+            // That precondition holds because ParameterConfigs::frequencyOffsetMin is -10000, so
+            // no harmonic falls below -10 kHz and none can wrap past -pi at any real sample rate.
+            // computeActiveHarmonicCount() does NOT enforce it -- it tests only
+            // < sampleRate / 2.0, which every negative number passes -- so the bound comes from
+            // the parameter range alone, and widening that range would break this.
+            //
+            // The max() is no part of the sign reasoning: it only stops floating-point drift from
+            // pushing the radicand slightly below zero.
+            const double sinOld = std::copysign(std::sqrt(std::max(0.0, 1.0 - cosOld * cosOld)),
+                                                oldHarmonicFrequency);
             const double sinNew = std::sin(angularFrequency);
 
             // x and y are amplitude*sin(phase) and amplitude*cos(phase) -- the harmonic's true

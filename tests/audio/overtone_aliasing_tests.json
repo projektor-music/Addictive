@@ -1,0 +1,16 @@
+{
+  "_requires": "ParameterConfigs::frequencyOffsetAliasingEnabled must be hand-edited to true before building, and set back to false afterwards. It is a compile-time inline bool, so no test-case field can reach it. Run this file with a flag-false build and the case FAILS -- that is expected, not a regression. It is kept out of tests/audio/overtone_tests.json for exactly that reason, so the default suite stays green. Permanent, unattended coverage is blocked until the flag moves into the configurable-constants system (Constants.h, infrastructure priority P4).",
+  "_covers": "The negative-frequency fold-back path, and specifically retuneHarmonics()' sine-sign recovery. Verified 2026-08-20 to be a real guard, not decoration: reverting the std::copysign and re-rendering fails this case at RMS diff 1.105820.",
+  "tests": [
+    {
+      "name": "C4, frequencyOffset -1000 with fold-back enabled (REQUIRES a hand-flipped frequencyOffsetAliasingEnabled)",
+      "preset": "tests/presets/aliased_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 1.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/C4_aliased_1sec.wav"
+    }
+  ]
+}
