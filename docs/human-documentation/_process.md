@@ -150,9 +150,11 @@ The single rule: **every link target is a path from the project root**, and noth
   headings, so there is no `#anchor` to target — a link can only reach the file as a whole. Linking
   every glossary term to the whole glossary was judged noise and deliberately skipped; link it only
   where the term is genuinely the subject of the sentence.
-- **Verifying a linking pass** — existence alone is not enough, and this is established rather than
-  theoretical. A 2026-07-25 check reported the whole tree "0 broken" while the developer was looking
-  at links that did not work. Check all three:
+- **Verifying a linking pass** — run [`scripts/check_doc_links.py`](scripts/check_doc_links.py),
+  which makes all three assertions below. Existence alone is not enough, and this is established
+  rather than theoretical: a 2026-07-25 check reported the whole tree "0 broken" while the developer
+  was looking at links that did not work. Until the script existed (2026-08-20) this check was
+  rewritten by hand each time, which is why it kept being skipped. The three assertions:
   1. every `](target)` resolves against the filesystem, **case-exactly** (Windows is
      case-insensitive and hides mismatches that break on GitHub);
   2. no target contains a **raw space**;

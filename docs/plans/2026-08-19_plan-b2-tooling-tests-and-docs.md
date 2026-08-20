@@ -39,15 +39,19 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapter 1, step 1.1 — `scripts/run_unit_tests.py` exists, is wired into
-> `CLAUDE.md`'s scripts table and `docs/structure.md`, and was verified both green (exit 0) and red
-> (exit 1, by temporarily breaking a `MenuNodeTests` expectation and restoring it).
+> **Last completed:** Chapter 1 is done. Step 1.2 — `scripts/check_doc_links.py` — reports the
+> whole `docs/` tree clean (91 files, 0 findings across all four checks), with detection verified
+> against a temporary self-test file rather than against the expected true positive, which had
+> already been fixed at `60388e8`.
 >
-> **Next action:** Chapter 1, step 1.2 — `scripts/check_doc_links.py`.
+> **Next action:** Chapter 2, step 2.1 — the `buildDiffOverlay()` size-mismatch guard.
 >
-> **Drift noticed:** `--filter` matches a suite's exact `juce::UnitTest` **name**
-> (`runTestsWithName`), not its category — `Main.cpp`'s doc comment claimed "category" and was
-> corrected in the same commit. See Known issues for two further finds.
+> **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
+> category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
+> noise the grill predicted was wrong in both count and location, which changed 1.2's design from
+> markers to structural skipping — see the step's own notes. (3) **Chapter 6's first checkbox was
+> already satisfied** by `60388e8` and is ticked with that noted. See Known issues for three
+> further finds.
 >
 > **Chapter order matters here:** the two scripts come first because the rest of the plan uses them —
 > `check_doc_links.py` in particular is what verifies Chapter 6's documentation work.
@@ -113,16 +117,29 @@ valid check asserts (case-exact resolution, no raw spaces, no `.`/`/` prefixes) 
 it, so it gets rewritten ad hoc each time. The 2026-07-06 `Components/` reorganisation left **22 broken
 links unnoticed for three weeks**.
 
-- [ ] Resolve every `](target)` under `docs/` against the filesystem; exit 1 on any miss.
-- [ ] **It needs a skip mechanism or it cries wolf.** A bare sweep reports five hits, **four of them
-  false positives in `_process.md`** — three are deliberate ❌-marked examples of *wrong* link forms,
-  one is the prose token `](target)` itself. Signal is 20% without a skip. Support an inline
-  `check-doc-links-ignore` marker, mirroring `check_comments.py`'s `check-comments-ignore`.
-- [ ] Skip external links (`http://`, `https://`, `mailto:`) — this checks the repo, not the internet.
-- [ ] Add it to `CLAUDE.md`'s scripts table.
-- [ ] **Verify**: it reports the known broken link in `PanelComponent.md:27` and **nothing else**. That
-  is the acceptance test — one true positive, zero false ones.
-- [ ] Commit.
+- [x] Resolve every `](target)` under `docs/` against the filesystem; exit 1 on any miss.
+- [x] **It needs a skip mechanism or it cries wolf.** The grill predicted five hits, four false;
+  the bare sweep actually reported **seven, all seven false** — and they were distributed
+  differently, which changed the design. The ❌ examples are inside a **fenced code block**, not
+  live links, so they need no marker; the real noise source is the literal token `](target)` quoted
+  as prose, which appears in four separate docs. So the skip is **structural**: fenced blocks and
+  inline code spans are skipped, because backticked text is code rather than a link. The
+  `check-doc-links-ignore` marker is implemented and verified as the escape hatch, but nothing in
+  the tree needs it — the one remaining hit was a token written *without* backticks in
+  `lessons.md`, fixed by backticking it rather than by suppressing the check.
+- [x] **Skip by match position, never by line.** A code span may wrap onto the next line (the tree
+  contains one), leaving an unpaired backtick; skipping the whole line would swallow a real link
+  after it. Masking a genuine break is the one failure this checker cannot afford.
+- [x] Skip external links (`http://`, `https://`, `mailto:`) — this checks the repo, not the internet.
+- [x] Add it to `CLAUDE.md`'s scripts table.
+- [x] **Verify**: zero false positives across all 91 docs — but the intended true positive was
+  **already fixed** before this step ran (`60388e8`, "docs: fix a broken link to a mirrored doc that
+  never existed", repointed `PanelComponent.md:27` at the `.cpp` — one of the two remedies Chapter 6
+  prescribes). Detection was therefore verified against a temporary self-test file instead: one
+  case per check plus every should-not-fire form (fence, inline code, external, bare `#anchor`,
+  anchor on a real file, suppression marker, image link). All four checks fired, nothing else did,
+  and the tree returned to 0 once it was deleted.
+- [x] Commit.
 
 ---
 
@@ -319,10 +336,11 @@ the class; "Overtone Generator" is the label. Neither constrains the other.
 Ruled in on 2026-08-19 from the burndown's Chapter 8. **Run `check_doc_links.py` at the end of this
 chapter** — it exists by Chapter 1 specifically so this work is verifiable.
 
-- [ ] **Fix the broken link.** `PanelComponent.md:27` points at
+- [x] **Fix the broken link.** ~~`PanelComponent.md:27` points at
   `docs/human-documentation/src/Tests/UnitTests/PanelComponentTests.md`, which **does not exist and
-  never will** — `Tests/_module.md`'s scope note says `UnitTests/` files deliberately get no per-file
-  docs. Introduced at `8c6ea86`. Repoint it at `Tests/_module.md` or at the `.cpp`.
+  never will**~~ — **already done at `60388e8`** (2026-08-20, before this plan became active): it
+  now points at `src/Tests/UnitTests/PanelComponentTests.cpp`, the second of the two remedies this
+  step offered. Confirmed by `check_doc_links.py` in step 1.2, which reports the whole tree clean.
 - [ ] **Record `PluginEntry`'s motive.** Answered 2026-08-19: **the split fixed a real linker break**,
   so it is a **requirement, not a preference**. The doc must say that merging it back reintroduces the
   failure — currently it documents only the mechanism (translation-unit granularity in static-library
