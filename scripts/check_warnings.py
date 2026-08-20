@@ -40,6 +40,11 @@ Troubleshooting:
     This switches clang-tidy to MSVC-compatible parsing mode.
 """
 
+# Required on this machine: Python is 3.9.5, where PEP 604 annotations (`dict | None`) are a
+# runtime TypeError at import rather than a syntax the interpreter understands. Without this
+# the whole script fails before main() runs. new_file.py carries the same line.
+from __future__ import annotations
+
 import argparse
 import glob
 import json
@@ -53,7 +58,7 @@ from pathlib import Path
 PROJECT_ROOT    = Path(__file__).parent.parent
 CLION_BUILD_DIR = PROJECT_ROOT / 'cmake-build-debug'
 TIDY_BUILD_DIR  = PROJECT_ROOT / 'cmake-build-clang-tidy'
-DOCS_DIR        = PROJECT_ROOT / 'docs' / 'clang tidy check'
+DOCS_DIR        = PROJECT_ROOT / 'docs' / 'clang-tidy-check'
 
 
 # ---------------------------------------------------------------------------
@@ -449,7 +454,7 @@ def main():
                    cwd=str(PROJECT_ROOT))
 
     if out_file.exists():
-        print(f'\n[3/3] Fix plan saved: docs/clang tidy check/{out_file.name}')
+        print(f'\n[3/3] Fix plan saved: docs/clang-tidy-check/{out_file.name}')
     else:
         print(
             f'\n[3/3] Claude finished. If no file was created, run interactively:\n'

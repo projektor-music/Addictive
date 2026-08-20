@@ -322,7 +322,7 @@ section-specific configs.
 
 How the interface should behave, so interactions stay consistent as the plugin grows. Some of these describe systems that don't exist yet — treat them as the agreed direction to build toward.
 
-- **User-facing display text is independent of code identifiers (settled 2026-08-19).** A label the user reads is written for a reader, not derived from the class, enum, folder or parameter ID behind it — and neither constrains the other. The case that settled it: the oscillator panel header rendered `"OvertoneGenerator"`, the class name, where the label wanted is **"Overtone Generator"** — two words, because that is how it should read on screen. So a code rename never obliges a UI rename and vice versa; when they happen to match it is convenience, not a rule. **Practical consequence:** changing display text is a UI decision that needs a ruling, which is why a mechanical folder/class rename must leave display strings alone rather than sweeping them along with it.
+- **User-facing display text is independent of code identifiers (settled 2026-08-19).** A label the user reads is written for a reader, not derived from the class, enum, folder or parameter ID behind it — and neither constrains the other. The case that settled it: the oscillator panel header rendered `"OvertoneGenerator"`, the class name, where the label wanted is **"Overtone Generator"** — two words, because that is how it should read on screen. So a code rename never obliges a UI rename and vice versa; when they happen to match it is convenience, not a rule. **Practical consequence:** changing display text is a UI decision that needs a ruling, which is why a mechanical folder/class rename must leave display strings alone rather than sweeping them along with it. **Applied 2026-08-20:** the oscillator panel header now reads "Overtone Generator" where it read "OvertoneGenerator" — the class is still `OvertoneGenerator`, and neither constrains the other.
 
 **Modifier keys — consistent meaning across every control.** Where a control can sensibly support it:
 - **Ctrl → finer control** of the current action: slower/higher-resolution dragging, and bypassing value snapping (e.g. the harmonic volume sliders' 0.5 standard-series snap). Always read **live** (`ModifierKeys::getCurrentModifiersRealtime()`), so it engages/disengages mid-gesture, never only at gesture start. The target of the refinement **need not be a parameter** — Ctrl can equally refine a non-parameter gesture (a zoom or pan on a canvas, say); it means "finer control of whatever this drag does," not specifically "finer parameter adjustment." (Confirmed 2026-07-23; `BoxSliderHorizontalComponent` is the working reference implementation, `TextLabelDraggableComponent` the one still missing it — see `docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`.)
@@ -366,7 +366,7 @@ Cross-cutting principles settled across the 2026-07-18 vision-upgrade grilling (
 
 `docs/` holds only live, current documentation — anything superseded moves out via `git mv` to
 `docs_old/`, which mirrors `docs/`'s own subfolder layout (`docs_old/plans/`, `docs_old/overviews/`,
-`docs_old/clang tidy check/`) so a retired file lands in the same relative spot it left. This keeps
+`docs_old/clang-tidy-check/`) so a retired file lands in the same relative spot it left. This keeps
 `docs/` trustworthy to read at face value: if it's there, it's current. See `CLAUDE.md`'s "Plan &
 overview lifecycle" for exactly when a plan or overview makes that move.
 
@@ -381,10 +381,12 @@ overview lifecycle" for exactly when a plan or overview makes that move.
   percent-encode (`human%20documentation`) — it parses, but it makes every link visually noisy and any
   hand-written link that forgets the encoding fails *silently*, which is the exact invisible-failure
   mode this whole pass existed to remove. Renaming fixes it once, permanently.
-  - **`docs/clang tidy check/` is the one folder still spaced**, and it is a live counter-example
-    rather than an exception on principle: nothing links into it yet (it is empty), but its path is
-    hardcoded in `scripts/check_warnings.py`, so renaming it is a code change rather than a docs
-    change. Rename it the moment anything needs to link to a report inside it.
+  - **The last spaced folder, `docs/clang tidy check/`, was renamed to `docs/clang-tidy-check/` on
+    2026-08-20.** It had survived the doc-root rename for one concrete reason: its path is hardcoded
+    in `scripts/check_warnings.py` (twice), so renaming it was a code change that did not belong in a
+    documentation pass. It was harmless only while the folder was empty and nothing linked into it —
+    the first generated report that needed linking would have broken exactly as the doc tree's links
+    did. No spaced folder remains under `docs/`.
 - **File names use hyphens between words, all lowercase** — `plugin-vision.md`, `conventions.md`,
   and the free-form part of a dated filename (below). No spaces, no `PascalCase`, in a `docs/`
   filename.

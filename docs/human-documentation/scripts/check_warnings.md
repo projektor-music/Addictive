@@ -2,7 +2,7 @@
 
 ## Related docs
 - Module doc: [`docs/human-documentation/scripts/_module.md`](docs/human-documentation/scripts/_module.md) — including the design-versus-reality gap this script sits at the centre of.
-- Its output folder: `docs/clang tidy check/` (dated fix plans).
+- Its output folder: `docs/clang-tidy-check/` (dated fix plans).
 - [`docs/conventions.md`](docs/conventions.md) — the coding conventions the warnings are judged against.
 - The wrappers that copy its shape: [`docs/human-documentation/scripts/build_debug_tests.md`](docs/human-documentation/scripts/build_debug_tests.md) and the test runners in [`docs/human-documentation/src/Tests/_module.md`](docs/human-documentation/src/Tests/_module.md).
 
@@ -84,7 +84,18 @@ skip-on-clean rule. The decision was then applied **backwards** into this script
 here too. So the influence ran in both directions: this file shaped the design of the testing wrappers, and
 the design then changed this file.
 
-**`docs/clang tidy check/` is deliberately a separate folder** from the `docs/test-results/` the testing
+**The output folder was `docs/clang tidy check/` until 2026-08-20**, the last spaced folder name under
+`docs/`. It outlived the doc-root rename because its path is hardcoded here — twice — so renaming it was a
+code change rather than a documentation one. It was harmless only while the folder stayed empty: the first
+generated report that anything linked to would have broken exactly as the doc tree's links did.
+
+**This script did not run at all on the developer's Python until the same day.** It is 3.9.5 here, and
+`_get_msvc_env()`'s `dict | None` annotation is a PEP 604 runtime `TypeError` at *import* time on 3.9 — so
+the module raised before `main()` was ever reached, whatever arguments it was given. Fixed with
+`from __future__ import annotations`, which `new_file.py` already carried. Worth knowing when adding
+annotations to any script here: the target is 3.9, not "current Python".
+
+**`docs/clang-tidy-check/` is deliberately a separate folder** from the `docs/test-results/` the testing
 wrappers were designed to write into — different report categories, not one shared bucket. Notably, the
 second folder was never created, because the layer that would write to it was never built.
 
@@ -95,7 +106,7 @@ second folder was never created, because the layer that would write to it was ne
   preference that never applies.
 - **It is the only checker that calls Claude**, despite being the model for three others. That asymmetry is
   worth resolving in one direction or the other.
-- **The output is a *plan*, not a fix.** Claude writes a dated fix plan to `docs/clang tidy check/`; applying
+- **The output is a *plan*, not a fix.** Claude writes a dated fix plan to `docs/clang-tidy-check/`; applying
   it is manual. Reasonable for warnings needing judgement, but it means the loop only closes if someone reads
   the plan.
 - **No agent-facing summary of what it decided.** Reports accumulate as dated files with no index or status,

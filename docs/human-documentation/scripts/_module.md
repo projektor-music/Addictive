@@ -58,7 +58,7 @@ where an unconditional call is felt far more than on an occasional lint pass.
 > say so in their own docstrings — *"no agent-integration layer yet (that's shared across all four
 > testing-system wrappers, see §9, not built yet)."* They build, run, print, and exit. **`docs/test-results/`,
 > the report destination that layer was designed to write into, does not exist.** Only
-> `docs/clang tidy check/` does, which is `check_warnings.py`'s own.
+> `docs/clang-tidy-check/` does, which is `check_warnings.py`'s own.
 >
 > So `check_warnings.py` is simultaneously **the origin of the pattern and its only implementation** — the
 > shared layer was designed by generalizing from it and then never built. Anyone reading the plan, or the

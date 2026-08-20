@@ -3,7 +3,7 @@
 
     ConfigFactory.cpp
     Created: 27 Jun 2026 11:03:15am
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */
@@ -324,7 +324,7 @@ ConfigFactory::ConfigFactory()
 
     headerConfigs.emplace(OscillatorHeader,
         HeaderConfig(CloseButton, MinimizeButton, PresetBrowserComponent,
-                     "OvertoneGenerator", OscillatorHeader_Text, OscillatorHeader_OutlineMain, OscillatorHeader_OutlineAccent,
+                     "Overtone Generator", OscillatorHeader_Text, OscillatorHeader_OutlineMain, OscillatorHeader_OutlineAccent,
                      false, 1.0f, 5, 20));
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,

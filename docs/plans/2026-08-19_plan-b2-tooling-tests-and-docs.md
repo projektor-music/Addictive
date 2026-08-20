@@ -39,12 +39,13 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapters 1–4 are done. Chapter 4 gave `PanelComponent` an outline-width
-> accessor that `paint()` and `HarmonicEditor` both read, and moved `HeaderComponent`'s bare `+ 2`
-> button-strip clearance into `HeaderConfig`. No pixel moved: both steps changed where a number comes
-> from, not what it is.
+> **Last completed:** Chapters 1–5 are done. Chapter 5 fixed `new_file.py`'s author stamp and swept
+> the 47 files carrying the old one, renamed `docs/clang tidy check/` → `docs/clang-tidy-check/` with
+> every reference (and found `check_warnings.py` unable to run at all on Python 3.9), and changed the
+> oscillator header's display text to "Overtone Generator", approving the one baseline that moved.
 >
-> **Next action:** Chapter 5, step 5.1 — `new_file.py`'s author stamp.
+> **Next action:** Chapter 6 — the documentation chapter. Its first checkbox is already satisfied
+> (see Chapter 6), so start from **"Record `PluginEntry`'s motive"**.
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
@@ -374,10 +375,17 @@ in code. **The value stays 2**, so nothing moves; it becomes retunable without a
 It derives the name from `git config user.name` → `projektor-music`, where every pre-existing file says
 `Projektor`.
 
-- [ ] Fix the script to emit `Projektor`.
-- [ ] `MenuNode.h` carries the script's version deliberately — hand-editing it would diverge from the
-  project's own generator. Decide then whether the one odd file is worth touching; it lives in a
-  file-header banner `check_comments.py` explicitly does not check, so nothing will surface it again.
+- [x] Fix the script to emit `Projektor` — a fixed `AUTHOR` constant, not `git config user.name`.
+- [x] **The plan's premise was wrong and the developer re-ruled it (2026-08-20).** It said "every
+  pre-existing file says `Projektor`" with `MenuNode.h` the lone exception. In fact **47 files said
+  `projektor-music`** (everything the script had ever generated) against **28 saying `Projektor`** —
+  the generated form was already the majority. Ruled: `Projektor` is the name in the source tree, the
+  handle belongs to git, and all 47 were swept to match. `src/` is now uniform at 75.
+- [x] ~~`MenuNode.h` carries the script's version deliberately~~ — moot once the generator changed:
+  editing it now *aligns* with the generator rather than diverging from it, and it was one of the 47
+  in the sweep. The underlying point still stands and is recorded in the script's doc: nothing
+  enforces this, since `check_comments.py` does not look at file-header banners, so only the script
+  keeps it true.
 
 ### 5.2 — Rename `docs/clang tidy check/`
 
@@ -388,9 +396,16 @@ markdown link**. This folder survived the doc-root rename for one concrete reaso
 **only because the folder is empty and nothing links into it** — the first generated report that needs
 linking breaks exactly as the doc tree's links did.
 
-- [ ] Rename to `docs/clang-tidy-check/` and update **both** `check_warnings.py` references in the same
+- [x] Rename to `docs/clang-tidy-check/` and update **both** `check_warnings.py` references in the same
   commit.
-- [ ] **Verify**: `check_doc_links.py` (Chapter 1) still reports zero.
+- [x] **Verify**: `check_doc_links.py` reports zero. Every other reference was updated in the same
+  commit too — `conventions.md` (which advertised it as "the one folder still spaced"),
+  `structure.md`, `CLAUDE.md`'s scripts table, and both mirrored script docs.
+- [x] **Found while renaming: `check_warnings.py` could not run at all.** This machine's Python is
+  3.9.5, and `_get_msvc_env()`'s `dict | None` annotation is a PEP 604 runtime `TypeError` at *import*
+  time there — the module raised before `main()` was ever reached, whatever arguments it got. Fixed
+  with `from __future__ import annotations`, which `new_file.py` already carried. Verified by running
+  `--help` and by reading `DOCS_DIR` back, which is how the rename above was checked at all.
 
 ### 5.3 — The oscillator panel header text
 
@@ -402,11 +417,20 @@ consequence.
 worth keeping: **user-facing display text is independent of code identifiers.** `OvertoneGenerator` is
 the class; "Overtone Generator" is the label. Neither constrains the other.
 
-- [ ] Change the display text.
-- [ ] **Verify**: this **does** move any screenshot baseline showing that header — the one deliberate
-  exception to this plan's no-movement property. Inspect the diff and confirm the only change is the
-  text before approving.
-- [ ] Commit.
+- [x] Change the display text.
+- [x] **Verify**: two entries moved and the diffs were measured pixel-by-pixel before approving
+  anything. `HeaderComponent::OscillatorHeader` failed at 0.20%, with **all 16 differing pixels on
+  one row (y=1, x=147..206)** — the decorative bars, whose start is derived from the measured title
+  width, so a wider name shifts them. `PanelComponent::OscillatorPanel` moved 0.06% → 0.07%, its 84
+  differing pixels confined to the header band (y=1..15). Nothing outside the header changed in
+  either. Only the failing entry was approved — **through its qualified name**, which is step 2.2's
+  work in use.
+- [x] **The rename is barely visible in that baseline, which is worth knowing.** The entry renders the
+  header 400px wide, where the preset browser and buttons overdraw the title region, so the changed
+  glyphs are hidden and only the bar shift shows. The real editor is 1300px wide and the strip is
+  anchored right, so the full two-word name shows there. The baseline asserts the layout consequence
+  of the rename, not the text itself.
+- [x] Commit.
 
 ---
 
@@ -462,12 +486,16 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
 
 ## Known issues / follow-ups (for whatever plan comes next)
 
-- **`PanelComponent::OscillatorPanel` never reaches 0.00% (noticed 2026-08-20).** It reports a stable
-  **0.06% differing** on every run — before and after each of this plan's changes, and identical across
-  runs, so it is a standing difference from its approved baseline rather than run-to-run noise. It
-  passes because 0.06% is under the fail threshold, which is exactly what makes it easy to stop
-  seeing. Worth one `--details` look to find out whether the baseline is simply stale (re-approve) or
-  something genuinely renders differently now.
+- **`PanelComponent::OscillatorPanel` never reaches 0.00% (noticed 2026-08-20).** It reported a stable
+  **0.06% differing** on every run before this plan's changes — identical across runs, so a standing
+  difference from its approved baseline rather than noise. It passes because 0.06% is under the fail
+  threshold, which is exactly what makes it easy to stop seeing. **Chapter 5.3 added evidence:** a
+  pixel-level diff put every differing pixel inside the header band (y=1..15), which is also where
+  that entry's title text sits — so the standing difference is most likely title-glyph rendering
+  rather than anything structural. It now reads **0.07%**, because that baseline additionally still
+  shows the pre-rename `"OvertoneGenerator"`. Deliberately **not** re-approved: approving would bake
+  in the older, unexplained difference along with the intended one. Explain the 0.06% first, then
+  re-approve once.
 - **`unittest --filter <x>` exits 0 when `<x>` matches no suite (found 2026-08-20).** Verified:
   `--filter Core` — the plausible guess, since `Core`/`Graphics`/`Generate` are the categories the
   test classes actually carry — runs zero suites, prints "All tests passed." and exits 0. That is a
