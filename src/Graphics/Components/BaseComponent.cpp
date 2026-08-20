@@ -9,7 +9,6 @@
 #include "BaseComponent.h"
 
 #include "Core/Managers/GlobalScaleManager.h"
-#include "Graphics/Configs/ConfigFactory.h"
 
 #include <cmath>
 
@@ -19,92 +18,9 @@ BaseComponent::~BaseComponent()
 {
 }
 
-std::optional<int> BaseComponent::getFixedWidth() const
-{
-    return std::nullopt;
-}
-
-std::optional<int> BaseComponent::getFixedHeight() const
-{
-    return std::nullopt;
-}
-
-std::optional<ConfigKeys::EdgeType> BaseComponent::getMarginKey() const
-{
-    return std::nullopt;
-}
-
-std::optional<ConfigKeys::EdgeType> BaseComponent::getPaddingKey() const
-{
-    return std::nullopt;
-}
-
 void BaseComponent::applyFixedSizeFromConfig()
 {
     setSize(getFixedWidth().value_or(getWidth()), getFixedHeight().value_or(getHeight()));
-}
-
-juce::Rectangle<int> BaseComponent::getBorderBounds() const
-{
-    return removeEdges(getLocalBounds(), getMarginKey());
-}
-
-juce::Rectangle<int> BaseComponent::getContentBounds() const
-{
-    return removeEdges(getBorderBounds(), getPaddingKey());
-}
-
-float BaseComponent::resolveTextHeight(int maxTextHeight) const
-{
-    // Height alone, never the string's measured width. Fitting to width would size each instance
-    // from its own content, so two fields sharing a config would render at different sizes as soon
-    // as their values differed in length -- and a single field would resize mid-drag as its value
-    // crossed 9 to 10, or gained a minus sign. Overflowing a narrow box is the accepted cost.
-    return juce::jmin((float) maxTextHeight, (float) getContentBounds().getHeight());
-}
-
-int BaseComponent::getTotalMarginWidth() const
-{
-    return resolveEdges(getMarginKey()).getLeftAndRight();
-}
-
-int BaseComponent::getTotalMarginHeight() const
-{
-    return resolveEdges(getMarginKey()).getTopAndBottom();
-}
-
-juce::BorderSize<int> BaseComponent::resolveEdges(std::optional<ConfigKeys::EdgeType> key) const
-{
-    if (!key.has_value())
-        return {};
-
-    const EdgeConfig& edges = ConfigFactory::getInstance().getEdgeConfig(*key);
-
-    // A transform this component was given by its parent's layoutRow() already scales everything
-    // painted inside it, edges included -- scaling here as well would square the step. Only the
-    // untransformed case, which renders 1:1, has to scale its own edges. Reading isTransformed()
-    // rather than re-deriving layoutRow's own fixed-axis branch means this stays correct whoever
-    // applied the transform, and setTransform(identity) resets JUCE's stored transform to null, so
-    // layoutRow clearing a step of 1.0 correctly reports as untransformed here.
-    const float step = isTransformed() ? 1.0f : GlobalScaleManager::getInstance().getScale();
-
-    const auto scaled = [step](int edge) { return (int) std::round((float) edge * step); };
-
-    return { scaled(edges.getTop()), scaled(edges.getLeft()),
-             scaled(edges.getBottom()), scaled(edges.getRight()) };
-}
-
-juce::Rectangle<int> BaseComponent::removeEdges(juce::Rectangle<int> bounds,
-                                                std::optional<ConfigKeys::EdgeType> key) const
-{
-    const auto edges = resolveEdges(key);
-
-    // Deliberately not BorderSize::subtractedFrom(), which does not clamp -- an inset wider than
-    // its box would hand back a negative size rather than an empty rectangle.
-    return { bounds.getX() + edges.getLeft(),
-             bounds.getY() + edges.getTop(),
-             juce::jmax(0, bounds.getWidth()  - edges.getLeftAndRight()),
-             juce::jmax(0, bounds.getHeight() - edges.getTopAndBottom()) };
 }
 
 void BaseComponent::layoutRow(const std::vector<BaseComponent*>& children, juce::Rectangle<int> bounds,
