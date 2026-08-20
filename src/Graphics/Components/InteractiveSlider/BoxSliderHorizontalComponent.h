@@ -11,6 +11,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/BoxSliderHorizontalConfig.h"
@@ -42,15 +43,14 @@ public:
     */
     explicit BoxSliderHorizontalComponent(ConfigKeys::BoxSliderHorizontalType key);
     /**
-        True only when both axes flex.
+        This widget's fixed size per axis, forwarded straight from its config.
 
-        The expression is duplicated from BaseComponent rather than forwarded, because this class
-        derives juce::Slider and so cannot inherit it. Keep the two identical: the config's two
-        per-axis optionals are the single source of truth, and the config deliberately carries no
-        isResizable() field of its own for them to disagree with.
+        The config's two per-axis optionals are the single source of truth; there is deliberately
+        no isResizable() field of its own for them to disagree with. LayoutParticipant derives
+        isResizable() from these two, so nothing can answer it inconsistently.
     */
-    [[nodiscard]] bool isResizable() const override
-    { return !config.getFixedWidth().has_value() && !config.getFixedHeight().has_value(); }
+    [[nodiscard]] std::optional<int> getFixedWidth()  const override { return config.getFixedWidth();  }
+    [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;

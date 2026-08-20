@@ -26,10 +26,11 @@
     bases derive juce::Slider and juce::Viewport instead. C++ cannot cleanly multiple-inherit both
     a Component-rooted base and a second Component-rooted JUCE branch, because JUCE declares
     Component as a plain base in Slider and Viewport rather than a virtual one -- combining them
-    yields two ambiguous Component subobjects. Those families therefore re-declare the
-    isResizable() contract locally and duplicate a few lines of bookkeeping, while sharing the
-    part that actually matters through StateColorConfig::getColor(), which is a value-object
-    method neither branch has to inherit.
+    yields two ambiguous Component subobjects. What those families no longer have to duplicate is
+    the layout contract: all three inherit it from LayoutParticipant, which is Component-free and
+    so sits under any of the branches. They still duplicate a few lines of hover/press
+    bookkeeping, and still share colour resolution through StateColorConfig::getColor(), a
+    value-object method neither branch has to inherit.
 
     The layout contract -- the per-axis fixed-size getters, the margin and padding keys, and the
     box model built on them -- is not declared here. It lives on LayoutParticipant, which this

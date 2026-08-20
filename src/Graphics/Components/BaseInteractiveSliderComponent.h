@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include <optional>
 
+#include "Graphics/Components/LayoutParticipant.h"
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 
@@ -28,25 +29,24 @@
     inheriting them, and shares the colour resolution that actually matters through
     StateColorConfig::getColor(), a value-object method tied to neither branch's inheritance.
 
+    The layout contract is no longer among what has to be duplicated. LayoutParticipant carries it
+    without deriving juce::Component, so this class inherits the same definition BaseComponent does
+    -- one shared box model rather than a per-family copy kept in step by hand.
+
     mouseDown and mouseUp are deliberately not final: the concrete box sliders override both to add
     drag-start capture and value updates, chaining to this class's implementation first. An
     override that forgets to chain loses the press state and therefore the Select colour.
     mouseEnter/mouseExit need no override anywhere, so they stay final.
 */
-class BaseInteractiveSliderComponent  : public juce::Slider
+class BaseInteractiveSliderComponent  : public juce::Slider, public LayoutParticipant
 {
 public:
     BaseInteractiveSliderComponent() = default;
     ~BaseInteractiveSliderComponent() override;
 
-    /**
-        Whether both axes flex -- the same contract BaseComponent exposes, re-declared here because
-        this class stands outside that hierarchy.
-
-        Pure virtual rather than defaulted: a slider in this family always has a config to forward
-        to, so there is no sensible default and forgetting to answer should not compile.
-    */
-    [[nodiscard]] virtual bool isResizable() const = 0;
+    /** This slider as a juce::Component, for LayoutParticipant's box maths. */
+    [[nodiscard]] juce::Component&       asComponent()       override { return *this; }
+    [[nodiscard]] const juce::Component& asComponent() const override { return *this; }
 
     void mouseDown  (const juce::MouseEvent&) override;
     void mouseUp    (const juce::MouseEvent&) override;

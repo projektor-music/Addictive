@@ -10,15 +10,16 @@
 
 #include <JuceHeader.h>
 
+#include "Graphics/Components/LayoutParticipant.h"
+
 //==============================================================================
 /**
     Sibling of BaseComponent for components that need real juce::Viewport API rather than plain
     juce::Component.
 
-    It exists for one reason only: so a Viewport-rooted widget can still answer the same
-    isResizable() question every other widget in this folder answers, letting callers treat the
-    whole folder uniformly. Unlike the interactive bases, it shares no behaviour -- there is no
-    hover/press logic here to inherit.
+    It exists so a Viewport-rooted widget can participate in the same box model and layout
+    contract every other widget in this folder does, via LayoutParticipant. Unlike the interactive
+    bases, it shares no behaviour of its own -- there is no hover/press logic here to inherit.
 
     It stands outside the BaseComponent hierarchy because C++ forces it to. JUCE declares Component
     as a plain base in Viewport rather than a virtual one, so inheriting both a Component-rooted
@@ -26,20 +27,25 @@
     that makes the slider base a standalone sibling, and it applies to any Component-rooted JUCE
     branch.
 */
-class BaseViewportComponent  : public juce::Viewport
+class BaseViewportComponent  : public juce::Viewport, public LayoutParticipant
 {
 public:
     BaseViewportComponent() = default;
     ~BaseViewportComponent() override;
 
-    /**
-        Whether both axes flex -- the same contract BaseComponent exposes, re-declared here because
-        this class stands outside that hierarchy.
+    /** This viewport as a juce::Component, for LayoutParticipant's box maths. */
+    [[nodiscard]] juce::Component&       asComponent()       override { return *this; }
+    [[nodiscard]] const juce::Component& asComponent() const override { return *this; }
 
-        Pure virtual rather than defaulted: a viewport in this family always has a config to forward
-        to, so forgetting to answer should not compile.
+    /**
+        Disambiguates getContentBounds(), which juce::Viewport also declares.
+
+        Viewport's own is a private member describing its scrollable content area -- an unrelated
+        quantity that happens to share the name. Both bases are searched by unqualified lookup, and
+        ambiguity is decided before access is, so without this the name would be a compile error in
+        every subclass rather than quietly resolving to Viewport's. This picks the box model's.
     */
-    [[nodiscard]] virtual bool isResizable() const = 0;
+    using LayoutParticipant::getContentBounds;
 
     JUCE_DECLARE_NON_COPYABLE (BaseViewportComponent)
 };
