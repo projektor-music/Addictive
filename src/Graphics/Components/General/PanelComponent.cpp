@@ -45,7 +45,7 @@ void PanelComponent::paint (juce::Graphics& g)
     const auto& outlineMain = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineMainKey());
     if (outlineMain.getBase() != ColorManager::Transparent) {
         g.setColour(ColorManager::getInstance().get(outlineMain.getBase()));
-        g.drawRect(getLocalBounds(), static_cast<int>(config.getOutlineWidth()));
+        g.drawRect(getLocalBounds(), getOutlineWidth());
     }
 }
 

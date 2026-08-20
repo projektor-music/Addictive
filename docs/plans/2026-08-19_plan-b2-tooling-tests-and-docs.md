@@ -328,8 +328,9 @@ number comes from, not what it is.
 
 ### 4.1 — `PanelComponent` exposes its outline width
 
-- [ ] Add an accessor for the outline width `PanelComponent` already reads from
-  `config.getOutlineWidth()`.
+- [x] Add an accessor for the outline width `PanelComponent` already reads from
+  `config.getOutlineWidth()` — `int getOutlineWidth()`, returning whole pixels. **`paint()` now reads
+  it too**, so the config's float is truncated in exactly one place rather than once per caller.
 
 ### 4.2 — `HarmonicEditor`'s `.reduced(1)` derives from it
 
@@ -339,8 +340,10 @@ settled 2026-08-07 this is a **stroke-derived** inset, not authored spacing, so 
 the outline rather than be authored beside it. **That distinction is the reusable part**, and it is why
 this is not simply moved into a config.
 
-- [ ] Derive the inset from 4.1's accessor.
-- [ ] **Verify**: screenshots at 0.00% — same value, different source.
+- [x] Derive the inset from 4.1's accessor.
+- [x] **Verify**: full screenshot run passes, every entry at 0.00% except `PanelComponent::
+  OscillatorPanel` at 0.06% — which read 0.06% before this change too (see Known issues), so nothing
+  moved here.
 
 ### 4.3 — `HeaderComponent`'s `+2` clearance becomes an authored value
 

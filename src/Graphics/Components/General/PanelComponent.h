@@ -102,6 +102,19 @@ public:
     */
     void minimize();
 
+    /**
+        The outline's width in whole pixels -- exactly what paint() strokes with.
+
+        Units: pixels, already truncated from the config's float, so a caller inseting content off
+        the border does not repeat that cast and cannot drift from what is actually drawn. paint()
+        reads this same accessor, so there is one truncation rather than two.
+
+        This is a *stroke-derived* measurement, not authored spacing: content that must clear the
+        outline tracks it through here, where content that is deliberately spaced from an edge
+        belongs in an EdgeConfig band instead.
+    */
+    [[nodiscard]] int getOutlineWidth() const { return static_cast<int>(config.getOutlineWidth()); }
+
     /** Whether this panel is currently floating. The panel is the source of truth for that state. */
     [[nodiscard]] bool isFloating() const { return floating; }
 

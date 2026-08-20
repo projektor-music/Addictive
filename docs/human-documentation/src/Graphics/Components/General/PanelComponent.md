@@ -14,6 +14,18 @@ The base container widget for the plugin's panelled UI: draws background/outline
 
 ## Design reasoning
 
+**The outline width is exposed, because something outside the panel has to clear it (2026-08-20).**
+[`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) insets its
+viewport off this panel's border, and did so with a literal `1` — a second copy of a number only the panel
+knows. `getOutlineWidth()` returns the width in whole pixels, already truncated from the config's float,
+and `paint()` now strokes with that same accessor so there is **one** truncation rather than two.
+
+**This is deliberately not spacing, and the distinction is the reusable part.** Under the criterion settled
+2026-08-07, a gap a designer *authored* belongs in an `EdgeConfig` band; a measurement that exists only
+because a stroke covers pixels must **track** that stroke. The box model does not fix a stroke-derived
+inset and was wrongly framed as if it would — putting `1` in a margin key would just move the duplicate,
+since it would still not follow the outline when the outline changed.
+
 **Outline visibility is derived from a colour, not a bool field — because of a circular-include constraint.** [`PanelConfig`](docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md) has no `hasOutline` flag. `PanelComponent::paint()` resolves `outlineMainKey` to a [`StateColorConfig`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md) and skips drawing the border only if that colour resolves to `ColorManager::Transparent`. This existence-via-transparency approach (matching how header/other optional visuals resolve elsewhere) isn't the "presence of an optional key" pattern used for `headerKey` — `PanelConfig` genuinely cannot ask [`ConfigFactory`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) whether a colour is transparent itself without introducing a circular include against `ConfigFactory.h`, so the check is pushed to `PanelComponent::paint()`, the one place that already resolves the colour to paint it.
 
 **`close()`'s host-window-aware branching was built to avoid depending on the host's own window chrome — an assumption that may no longer hold.** When the panel's parent is a `juce::AudioProcessorEditor`, `close()` looks for an outer `juce::DocumentWindow` to close, or quits standalone, rather than just detaching itself — the original intent was for the plugin to manage its own "close the whole window" behavior without relying on whatever window frame a given host provides. Since writing this, it's come to light that many hosts don't allow a plugin editor with no host-provided window at all, which may make this branch's premise moot. **Flagged below as an open question rather than resolved now.**
@@ -58,6 +70,7 @@ Every member of `PanelComponent`, one line each, grouped by role.
 - `explicit PanelComponent(ConfigKeys::PanelType key)` — resolves `PanelConfig` from `ConfigFactory`; builds a `HeaderComponent` from `config.getHeaderKey()` when present, wires its close/minimize callbacks, and pushes the initial `floating` value down.
 - `~PanelComponent() override` — empty; default member teardown. **Deliberately kept while the 17 leaf classes lost theirs (2026-08-08):** an out-of-line destructor definition anchors the vtable to one translation unit instead of emitting it in every one, which is a property only a polymorphic base has. See `docs/conventions.md` → "Empty destructors". **`PanelComponent` counts as a base despite its name** — `OvertoneComponent` and `TuningPanelComponent` derive from it, which is what kept it out of the sweep.
 - `void paint(juce::Graphics&) override` — fills the background colour, and draws the outline unless it resolves to `ColorManager::Transparent`.
+- `int getOutlineWidth() const` *(inline)* — the outline's width in whole pixels, as `paint()` strokes it. Exists so a caller inseting content off the border tracks the outline instead of restating it; see Design reasoning.
 - `void resized() override` — sizes the header, if present, to the full width and `headerStripHeight()`, then calls `updateChildVisibility()`.
 
 **Window actions**

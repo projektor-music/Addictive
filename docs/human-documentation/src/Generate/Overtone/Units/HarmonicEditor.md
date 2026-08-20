@@ -83,6 +83,12 @@ rectangle, and the scrollable content was a *second* `PanelComponent` drawing a 
   What vanished was the redundant duplicate. Fixed by pointing `HarmonicContentPanel`'s background and
   outline at `ColorManager::Transparent` — `PanelComponent::paint()` already skips a transparent outline
   outright, and a transparent fill is a no-op, so the border panel behind shows through.
+- **The viewport's inset now derives from the border panel rather than restating it (2026-08-20).**
+  `repositionViewport()` insetted by a literal `1`, duplicating [`PanelComponent`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md)'s
+  outline width; it now calls that panel's `getOutlineWidth()`. Nothing moves — same number, different
+  source — but restyling the panel's outline now carries the viewport with it. **Not a box-model change:**
+  this is a *stroke-derived* inset, not authored spacing, so under the 2026-08-07 criterion it has to
+  track the outline rather than live beside it in an `EdgeConfig`.
 - **Why restyle rather than swap in a plain `juce::Component`** (the developer's call): the smaller diff
   keeps the key, its config and its screenshot entry alive. The cost is a `PanelComponent` that draws
   nothing, which could read as an oversight later — so it is stated here and in `ConfigFactory.cpp`, and

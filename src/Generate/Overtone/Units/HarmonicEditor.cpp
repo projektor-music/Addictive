@@ -347,8 +347,10 @@ void HarmonicEditor::repositionViewport(const juce::Rectangle<int> viewportArea)
     // widget including the control bar, while `viewportArea` is only the scrollable region above
     // that bar. The viewport is a child of the border panel, and the panel is positioned at the
     // editor's origin, so the two share a coordinate space and `viewportArea` needs no translation.
-    // The 1px inset keeps the viewport off the panel's own 1px outline.
-    harmonic_viewport->setBounds(viewportArea.reduced(1));
+    // Inset by the border panel's own outline, read from the panel rather than restated as a literal:
+    // this is a stroke-derived measurement, so it must track whatever the outline is rather than be
+    // authored beside it. Restyling the panel's outline now moves the viewport with it.
+    harmonic_viewport->setBounds(viewportArea.reduced(harmonic_border_panel->getOutlineWidth()));
     harmonic_content_panel->setBounds(0, 0,
         harmonicSliderWidth * Constants::harmonicAmount,
         harmonic_viewport->getMaximumVisibleHeight());
