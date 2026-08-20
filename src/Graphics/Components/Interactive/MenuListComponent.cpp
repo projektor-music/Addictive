@@ -3,7 +3,7 @@
 
     MenuListComponent.cpp
     Created: 8 Aug 2026 5:22:10pm
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

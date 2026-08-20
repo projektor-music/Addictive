@@ -113,7 +113,7 @@ Grouped by role. Templates and interview helpers are collapsed to one line per *
 **Paths (module-level)** — `PROJECT_ROOT`, `CONFIG_KEYS_PATH`, `CONFIG_FACTORY_H_PATH`,
 `CONFIG_FACTORY_CPP_PATH`, `COLOR_MANAGER_H_PATH`, `STATE_COLOR_CONFIG_H_PATH`, `DEFAULT_SKIN_PATH`.
 
-**Small helpers** — `ask()`, `get_timestamp()`, `get_author()`, `header_block()`, `_enable_windows_ansi()`.
+**Small helpers** — `ask()`, `get_timestamp()`, `get_author()`, `header_block()`, `_enable_windows_ansi()`. `get_author()` returns the fixed string `Projektor`: it used to read `git config user.name`, which is the GitHub handle `projektor-music`, so **every file the script generated disagreed with every hand-written one** — and by 2026-08-20 the generated form was the majority, 47 files to 28. Settled that day: `Projektor` is the name in the source tree, the handle belongs to git, and the 47 were swept to match. Nothing enforces this — `check_comments.py` does not look at file-header banners — so it is only the script that keeps it true.
 
 **Templates** — one function per generated artifact: `template_cpp_h`/`template_cpp_cpp` (plain pair),
 `template_header_h` (header-only), `template_component_h`/`template_component_cpp` (key-based component),

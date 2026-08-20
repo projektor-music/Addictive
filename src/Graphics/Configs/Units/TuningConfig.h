@@ -3,7 +3,7 @@
 
     TuningConfig.h
     Created: 28 Jun 2026
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

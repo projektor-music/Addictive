@@ -53,12 +53,16 @@ def get_timestamp() -> str:
     return f"{now.day} {now.strftime('%b %Y')} {hour}:{now.strftime('%M:%S')}{ampm}"
 
 
+# The file-header banner's author, fixed rather than read from git. It used to come from
+# `git config user.name`, which is the GitHub handle "projektor-music" -- so every generated file
+# disagreed with the hand-written ones, and by 2026-08-20 the generated form was the majority (47
+# files to 28). Settled that day: "Projektor" is the name in the source tree, the handle is for git.
+AUTHOR = 'Projektor'
+
+
 def get_author() -> str:
-    result = subprocess.run(
-        ['git', '-C', str(PROJECT_ROOT), 'config', 'user.name'],
-        capture_output=True, text=True, encoding='utf-8'
-    )
-    return result.stdout.strip() or 'Projektor'
+    """The author name stamped into a new file's header banner. Deliberately not git's user.name."""
+    return AUTHOR
 
 
 def header_block(filename: str, timestamp: str, author: str) -> str:

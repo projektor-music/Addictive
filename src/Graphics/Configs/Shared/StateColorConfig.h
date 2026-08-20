@@ -3,7 +3,7 @@
 
     StateColorConfig.h
     Created: 3 Jul 2026 7:51:32pm
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

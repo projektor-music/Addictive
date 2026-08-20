@@ -3,7 +3,7 @@
 
     AllocationCounter.h
     Created: 19 Aug 2026
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

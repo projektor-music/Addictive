@@ -3,7 +3,7 @@
 
     MenuNode.h
     Created: 8 Aug 2026 4:53:34pm
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

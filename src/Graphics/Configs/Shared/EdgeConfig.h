@@ -3,7 +3,7 @@
 
     EdgeConfig.h
     Created: 30 Jul 2026
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

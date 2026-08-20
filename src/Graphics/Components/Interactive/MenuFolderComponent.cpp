@@ -3,7 +3,7 @@
 
     MenuFolderComponent.cpp
     Created: 8 Aug 2026 5:48:02pm
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

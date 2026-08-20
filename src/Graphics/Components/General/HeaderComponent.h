@@ -3,7 +3,7 @@
 
     HeaderComponent.h
     Created: 27 Jun 2026 9:40:44am
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

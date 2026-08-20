@@ -3,7 +3,7 @@
 
     HeaderConfig.h
     Created: 27 Jun 2026 10:27:19am
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

@@ -3,7 +3,7 @@
 
     PresetBrowserComponent.h
     Created: 30 Jun 2026 7:41:37pm
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

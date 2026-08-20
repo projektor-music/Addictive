@@ -3,7 +3,7 @@
 
     TuningPanelComponent.h
     Created: 9 Jul 2026
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

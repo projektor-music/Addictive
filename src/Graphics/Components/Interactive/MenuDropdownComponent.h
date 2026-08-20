@@ -3,7 +3,7 @@
 
     MenuDropdownComponent.h
     Created: 1 Jul 2026
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

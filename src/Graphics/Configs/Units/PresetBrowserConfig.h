@@ -3,7 +3,7 @@
 
     PresetBrowserConfig.h
     Created: 30 Jun 2026 8:24:27pm
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */

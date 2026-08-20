@@ -3,7 +3,7 @@
 
     OvertoneEngineVoiceTests.cpp
     Created: 20 Aug 2026
-    Author:  projektor-music
+    Author:  Projektor
 
   ==============================================================================
 */
