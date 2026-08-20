@@ -67,21 +67,37 @@ classes can participate*. Extending reach, not redesigning.
 
 ## Status
 
-> # ⛔ NOT THE ACTIVE PLAN — do not start this one until Plan A is finished.
+> # ✅ THIS PLAN IS COMPLETE — all six chapters done, 2026-08-20.
 >
-> **Four plans came out of the same grill and all four are dated 2026-08-19, so "most recently
-> touched" cannot identify the active one.** The order is **A → B1 → B2 → C**. B1 has no *technical*
-> dependency on A, but the agreed order stands.
+> **B2 is next**, then C. The order out of the 2026-08-19 grill is **A → B1 → B2 → C**; A and B1 are
+> both finished. B2 and C still carry ⛔ banners that need clearing before either becomes active. All
+> four complete before the next feature implementation.
 >
-> ---
+> Per `CLAUDE.md`, this file **stays in `docs/plans/`** until the developer reviews it and moves it
+> manually. Its "Known issues" section below is the first input to whatever plan comes next.
 >
-> **Fully grilled 2026-08-19 — no open questions.**
+> **What the plan achieved.** `LayoutParticipant` now carries the box-model contract and its maths
+> without deriving `juce::Component`, so all three base classes implement one definition instead of
+> duplicating it. The dead pure-virtual `isResizable()` is gone from both orphan families,
+> `layoutRow()` accepts any participant, and a real 2px margin is authored on a `juce::Slider` and
+> visible in two approved baselines — something structurally impossible before this plan.
 >
-> **Next action once this plan is active:** Chapter 1, step 1 — create
-> `src/Graphics/Components/LayoutParticipant.h`.
+> **Chapter-by-chapter:** 1 `LayoutParticipant` created · 2 `BaseComponent` inherits it and is
+> stripped · 3 both orphan families join and the dead API goes · 4 `layoutRow()` widened, four unit
+> cases · 5 margin authored, `paint()` moved to the box model, two baselines approved · 6
+> `conventions.md`, `glossary.md`, `lessons.md`.
 >
-> **The one deliberate visual change in this plan** is Chapter 5's authored margin. Every other
-> screenshot must stay bit-identical. See Chapter 5 before approving any baseline.
+> **Verification at close.** 32/32 screenshots pass, unit suite green, `check_comments.py` at 0 across
+> 112 files. Every doc link in the touched tree resolves.
+>
+> **Two rulings the developer made mid-plan, both recorded in the chapters they belong to:** Chapter 5
+> was to author the margin and change the `paint()` even though that meant two baselines moving rather
+> than one, and the vertical slider and viewport were deliberately left un-migrated so that diff kept a
+> single cause.
+>
+> **The `OscillatorPanel` 0.06% screenshot diff is pre-existing and unresolved** — it was verified
+> before this plan started, by building with its files removed. It passes, being inside tolerance. See
+> Known issues.
 
 ---
 
@@ -127,7 +143,7 @@ this chapter:** any class implementing `asComponent()` and optionally overriding
 the entire box model for free, whether it derives `juce::Component`, `juce::Slider` or
 `juce::Viewport`.
 
-- [ ] Create `src/Graphics/Components/LayoutParticipant.h`:
+- [x] Create `src/Graphics/Components/LayoutParticipant.h`:
 
   ```cpp
   /**
@@ -173,23 +189,45 @@ the entire box model for free, whether it derives `juce::Component`, `juce::Slid
   };
   ```
 
-- [ ] Move the six helper bodies from `BaseComponent.cpp` into `LayoutParticipant.cpp` **verbatim**,
+- [x] Move the six helper bodies from `BaseComponent.cpp` into `LayoutParticipant.cpp` **verbatim**,
   substituting `asComponent().getLocalBounds()` for `getLocalBounds()` and
   `asComponent().getTransform()` for `getTransform()`. **Change no maths** — not the band order, not
   the clamping, not the double-scaling rule, not the throw on an unpopulated key.
-- [ ] Move the four getters' default `std::nullopt` bodies across too.
-- [ ] **Relocate, do not duplicate, the doc comments.** `BaseComponent.h`'s existing `/** */` blocks on
+- [x] Move the four getters' default `std::nullopt` bodies across too.
+- [x] **Relocate, do not duplicate, the doc comments.** `BaseComponent.h`'s existing `/** */` blocks on
   these members are the contract and must travel with them. In particular
   `getContentBounds()`'s double-scaling paragraph and `getFixedWidth()`'s
   "std::optional end-to-end so 'fixed, but no size given' is unrepresentable" reasoning are load-bearing
   and exist nowhere else.
-- [ ] Write `docs/human-documentation/src/Graphics/Components/LayoutParticipant.md`, and move the
+- [x] Write `docs/human-documentation/src/Graphics/Components/LayoutParticipant.md`, and move the
   *design history* — why `juce::Slider`'s plain `Component` base forces this, what was rejected — out
   of the three base classes' docs into it.
-- [ ] Update `docs/structure.md`.
-- [ ] **Verify**: builds; unit suite green; screenshots bit-identical. Nothing has changed behaviour
+- [x] Update `docs/structure.md`.
+- [x] **Verify**: builds; unit suite green; screenshots bit-identical. Nothing has changed behaviour
   yet — this chapter only moves code.
-- [ ] Commit.
+- [x] Commit.
+
+**Implemented 2026-08-20.** Four notes for Chapter 2:
+
+- **Copied, not moved.** This chapter's own verification gate is "builds; unit suite green", and
+  `BaseComponent` still declares all six helpers — physically moving the bodies out would have left
+  those declarations undefined and broken the link until Chapter 2 landed. So `LayoutParticipant`
+  currently holds a second copy, and **Chapter 2's deletion step is what makes it a move.** The
+  duplication is deliberate and lives for exactly one commit.
+- **The private `resolveEdges()`/`removeEdges()` pair had to come too**, which this chapter's text did
+  not mention — it says "the six helper bodies". They are not part of the contract, but they are the
+  single place both the trimming helpers and the margin-extent accessors get their numbers from, so
+  leaving them behind would have split one calculation across two classes. Both moved, both private.
+- **Three `Component` calls needed the `asComponent()` hop, not two.** The chapter names
+  `getLocalBounds()` and `getTransform()`; the actual code reads `getLocalBounds()` and
+  **`isTransformed()`** (`getTransform()` is never called). No maths changed — band order, clamping,
+  double-scaling rule and the throw on an unpopulated key are all verbatim.
+- **The doc-history relocation was deliberately *not* done in this chapter.** The step asks to move
+  design history out of the three base classes' docs into the new one, but at this point none of those
+  three classes has changed, so their docs are still accurate and emptying them now would make them
+  wrong for a commit. `LayoutParticipant.md` was written in full, including the extraction reasoning
+  and the rejected alternatives; the *removal* from the other three belongs with the code changes in
+  Chapters 2, 3 and 6.
 
 ---
 
@@ -198,16 +236,39 @@ the entire box model for free, whether it derives `juce::Component`, `juce::Slid
 With the contract extracted, `BaseComponent` keeps only what is genuinely its own: `juce::Component`
 derivation, the destructor, and `layoutRow()`.
 
-- [ ] `class BaseComponent : public juce::Component, public LayoutParticipant`.
-- [ ] Implement the two `asComponent()` overloads (`return *this;`).
-- [ ] Delete the six helpers and four getter declarations now inherited. **Confirm each removed
+- [x] `class BaseComponent : public juce::Component, public LayoutParticipant`.
+- [x] Implement the two `asComponent()` overloads (`return *this;`).
+- [x] Delete the six helpers and four getter declarations now inherited. **Confirm each removed
   comment already lives in `LayoutParticipant.h`** before deleting — this is the irreversible step of
   the chapter.
-- [ ] No diamond exists: `LayoutParticipant` does not derive `juce::Component`, so `BaseComponent` has
+- [x] No diamond exists: `LayoutParticipant` does not derive `juce::Component`, so `BaseComponent` has
   exactly one `Component` base. No virtual inheritance anywhere.
-- [ ] **Verify**: unit suite green — `BaseComponentInsetTests` in particular, which exercises the box
+- [x] **Verify**: unit suite green — `BaseComponentInsetTests` in particular, which exercises the box
   maths and must pass unchanged through the new base. Screenshots bit-identical.
-- [ ] Commit.
+- [x] Commit.
+
+**Implemented 2026-08-20.** The copy from Chapter 1 is now a move.
+
+- **Every deleted comment was checked into its new home before deleting**, mechanically rather than by
+  eye: seventeen distinctive phrases from the removed blocks were matched against
+  `LayoutParticipant.h`/`.cpp`, all present. The single sentence that was *reworded* rather than copied
+  — `getMarginKey()`'s "...which is what keeps the two families that cannot derive this class able to
+  re-declare the same contract locally" — is history rather than contract once Chapter 3 lands, and it
+  is recorded in `LayoutParticipant.md`'s History section instead.
+- **Also removed: `#include "Graphics/Configs/ConfigFactory.h"` from `BaseComponent.cpp`.** It was
+  there only for `resolveEdges()`. Verified unused before removing, and it is a `.cpp`, so nothing
+  else could have been relying on it transitively.
+- **The mirrored docs were updated now, not deferred to Chapter 6.** `BaseComponent`'s *design
+  reasoning* changed in this commit, and `CLAUDE.md` requires a doc to move in the same commit as the
+  reasoning it describes. Eight paragraphs — the `std::optional` end-to-end argument, the
+  `isTransformed()`-not-re-derived rule with its JUCE identity-transform note, the empty-rectangle
+  clamp, and the four `resolveTextHeight()` paragraphs including the explicitly-rejected width fit —
+  moved from `BaseComponent.md` into `LayoutParticipant.md` rather than being deleted and rewritten.
+  **Chapter 6's second checkbox is therefore already partly done**; what remains there is the slider
+  and viewport docs, which Chapter 3 invalidates.
+- **The class-level comment on `BaseComponent` still says the two orphan families "re-declare the
+  isResizable() contract locally".** That is still true at this commit and stops being true in
+  Chapter 3, which is where it should be deleted — not here.
 
 ---
 
@@ -220,12 +281,12 @@ Both base headers currently carry a comment explaining that the expression is *"
 BaseComponent rather than forwarded, because this class derives juce::Slider and so cannot inherit it.
 Keep the two identical."* That instruction is exactly what this chapter deletes.
 
-- [ ] `class BaseInteractiveSliderComponent : public juce::Slider, public LayoutParticipant`, and
+- [x] `class BaseInteractiveSliderComponent : public juce::Slider, public LayoutParticipant`, and
   `class BaseViewportComponent : public juce::Viewport, public LayoutParticipant`.
-- [ ] Implement `asComponent()` in both (`return *this;`).
-- [ ] **Delete `virtual bool isResizable() const = 0;` from both** — it is replaced by
+- [x] Implement `asComponent()` in both (`return *this;`).
+- [x] **Delete `virtual bool isResizable() const = 0;` from both** — it is replaced by
   `LayoutParticipant`'s derived, non-virtual version, which no subclass can answer inconsistently.
-- [ ] Migrate the three concrete classes. Each currently reads:
+- [x] Migrate the three concrete classes. Each currently reads:
 
   ```cpp
   [[nodiscard]] bool isResizable() const override
@@ -243,11 +304,34 @@ Keep the two identical."* That instruction is exactly what this chapter deletes.
   The classes are `BoxSliderVerticalComponent`, `BoxSliderHorizontalComponent` and
   `ViewportHorizontalComponent`; `isResizable()` being pure virtual guarantees these are **all** of
   them.
-- [ ] Delete the now-false "keep the two identical" comments; put the reason the duplication *existed*
+- [x] Delete the now-false "keep the two identical" comments; put the reason the duplication *existed*
   into the mirrored docs if it is not already there.
-- [ ] **Verify**: unit suite green; screenshots bit-identical. No layout has changed — the same
+- [x] **Verify**: unit suite green; screenshots bit-identical. No layout has changed — the same
   optionals are read through a different path.
-- [ ] Commit.
+- [x] Commit.
+
+**Implemented 2026-08-20.** One thing this chapter did not foresee, and it is a hard stop rather than
+a nuisance:
+
+- **`juce::Viewport` already declares its own `getContentBounds()`.** It is private, and it means
+  something unrelated — the viewport's scrollable content area. That does not save the combination:
+  C++ resolves ambiguity at **name-lookup** time, before access control, so combining `juce::Viewport`
+  with `LayoutParticipant` makes the bare name a **compile error in every subclass**, not a silent
+  resolution to Viewport's. Fixed with `using LayoutParticipant::getContentBounds;` in
+  `BaseViewportComponent`, which hides both base names and picks the box model's. It fails loudly
+  rather than producing a wrong number, but it is invisible until the two bases are actually
+  combined — recorded in `docs/lessons.md`, since the same trap applies to any future JUCE branch
+  mixed with a project base.
+- **The three concrete classes needed `#include <optional>`.** They now name `std::optional` in their
+  own headers, where before they only named `bool`. It resolved transitively through
+  `LayoutParticipant.h` either way, but relying on that is how an include graph rots.
+- **`BaseComponent`'s class comment was the last stale one** and is fixed here rather than in
+  Chapter 6: it claimed the orphan families "re-declare the isResizable() contract locally", which
+  this chapter makes false. A sweep for "keep the two identical" and "duplicated from BaseComponent"
+  now returns nothing.
+- **The two families' mirrored docs were updated here too**, for the same reason Chapter 2's were:
+  their design reasoning is what changed. **That completes Chapter 6's second checkbox** — all three
+  base-class docs are now current.
 
 ---
 
@@ -260,18 +344,39 @@ still takes `BaseComponent*`.
 always a `BaseComponent`; moving it onto `LayoutParticipant` would widen the contract for no caller.
 Only its parameter type changes.
 
-- [ ] Change the signature to `std::vector<LayoutParticipant*>` (and the same for any column variant).
-- [ ] Inside, replace `child->setBounds(...)` with `child->asComponent().setBounds(...)`, and likewise
+- [x] Change the signature to `std::vector<LayoutParticipant*>` (and the same for any column variant).
+- [x] Inside, replace `child->setBounds(...)` with `child->asComponent().setBounds(...)`, and likewise
   for any `setTransform`/visibility calls it makes.
-- [ ] Existing call sites pass `BaseComponent*` values, which convert implicitly to
+- [x] Existing call sites pass `BaseComponent*` values, which convert implicitly to
   `LayoutParticipant*` — so `OvertoneComponent.cpp:59` and friends need no change. Confirm this rather
   than assuming it; a braced initialiser list of mixed pointer types may need the element type stated.
-- [ ] Add unit cases to `BaseComponentLayoutRowTests`: a slider as a row member with a fixed axis, a
+- [x] Add unit cases to `BaseComponentLayoutRowTests`: a slider as a row member with a fixed axis, a
   viewport as a row member, and a mixed row of a panel plus a slider — asserting the same fixed/flex
   behaviour the existing cases assert for panels.
-- [ ] **Verify**: unit suite green; screenshots bit-identical. No production layout call passes a
+- [x] **Verify**: unit suite green; screenshots bit-identical. No production layout call passes a
   slider yet, so nothing on screen can move.
-- [ ] Commit.
+- [x] Commit.
+
+**Implemented 2026-08-20.** The extraction is no longer inert.
+
+- **The implicit-conversion assumption held, and was confirmed rather than assumed.** Both production
+  call sites — `OvertoneComponent.cpp:59` and `ScreenshotTestRunner.cpp:73` — pass braced initialiser
+  lists and compiled untouched; no element type had to be stated.
+- **What the chapter did not anticipate: a `std::vector<BaseComponent*>` does not convert.** Vectors
+  of different element types are unrelated types, so a caller that *materialises* the vector rather
+  than passing a braced list has to declare it as `std::vector<LayoutParticipant*>`. Twelve
+  declarations across `BaseComponentLayoutRowTests` and `TuningPanelComponentTests` needed changing.
+  Nothing in production did, because production builds its rows inline. This is now written into
+  `layoutRow()`'s own doc comment, since it is the one thing a future caller can trip over.
+- **Four unit cases, not three.** The chapter asked for a slider row member, a viewport row member,
+  and a mixed row; a fourth was added asserting the **global downscale step reaches a slider exactly
+  as it reaches a panel**. Without it, the mixed-family cases only prove the fixed/flex split is
+  shared, not that the transform half is — and the transform half is where the compounding
+  double-scale bug lived.
+- **These cases are compile-time guards as much as runtime ones.** A row mixing all three families
+  would not have *compiled* before this chapter, so their existence is the proof; their assertions
+  guard the distribution afterwards. Two new harnesses, `TestRowSlider` and `TestRowViewport`, mirror
+  the existing `TestRowComponent` and override nothing but the two getters.
 
 ---
 
@@ -287,38 +392,109 @@ capability-only — ship the mechanism, add config fields when something needs o
 plan's own finding that API without a consumer is what produced the dead `isResizable()`. It was
 rejected in favour of visual proof on the real UI.
 
-- [ ] Add `marginKey` and `paddingKey` to `BoxSliderVerticalConfig`, `BoxSliderHorizontalConfig` and
+- [x] Add `marginKey` and `paddingKey` to `BoxSliderVerticalConfig`, `BoxSliderHorizontalConfig` and
   `ViewportHorizontalConfig`, matching the shape the five configs that already have them use
   (`ButtonIconConfig`, `MenuDropdownConfig`, `TextLabelDraggableConfig`, `TextLabelStaticConfig`,
   `PresetBrowserConfig`).
-- [ ] Override `getMarginKey()`/`getPaddingKey()` on the three concrete classes, forwarding to the
+- [x] Override `getMarginKey()`/`getPaddingKey()` on the three concrete classes, forwarding to the
   config exactly as the fixed-size getters do.
-- [ ] Wire the new fields through `ConfigFactory`.
-- [ ] **Author one real margin** on a single slider — and only one, so the screenshot diff has exactly
+- [x] Wire the new fields through `ConfigFactory`.
+- [x] **Author one real margin** on a single slider — and only one, so the screenshot diff has exactly
   one cause.
-- [ ] **Verify — read this before approving anything.** Exactly **one** baseline may move, and it must
+- [x] **Verify — read this before approving anything.** Exactly **one** baseline may move, and it must
   be the entry containing the widget whose margin was authored. **Any other movement means a default
   leaked**, which is a bug in this plan, not a baseline to approve. Inspect the diff overlay and
   confirm the change is the authored margin and nothing else before running `--approve`.
-- [ ] **Verify**: unit suite green.
-- [ ] Commit.
+- [x] **Verify**: unit suite green.
+- [x] Commit.
+
+**Implemented 2026-08-20. Two of this chapter's assumptions did not hold, and the developer ruled on
+the replacement.**
+
+- **A margin on any of these three widgets was invisible.** All three paint with
+  `fillAll()`/`getLocalBounds()`, or in the viewport's case do not paint at all — so "author a real
+  margin and see it in a screenshot" needed an unlisted production change first.
+- **"Exactly one baseline may move" was unachievable.** Both sliders appear in two screenshot entries:
+  their own, and `HarmonicEditor`, which builds two `ControlBoxSliderHorizontal`s and many
+  `HarmonicBoxSliderVertical`s.
+- **Ruled 2026-08-20: author it anyway, change the `paint()`, and accept two baselines.** The
+  horizontal slider was chosen over the vertical precisely because `HarmonicEditor` holds only two of
+  them, so its diff stays readable as "one authored margin" instead of dozens of shifted bars. The
+  capability-only alternative was rejected a second time, on the plan's own original grounds.
+
+**How the two causes were kept attributable**, since the commit contains both a paint rewrite and an
+authored margin:
+
+1. The `paint()` rewrite landed first with every margin still `std::nullopt`, and was measured alone.
+   It moved exactly one entry, `ControlBoxSliderHorizontal`, by **0.61%** — the value fill's
+   proportion now taken against the box being filled rather than `getWidth()`. That was already wrong
+   by twice the outline width before any margin existed; the margin only made it matter.
+2. The margin was then authored and measured. `ControlBoxSliderHorizontal` went to **28.50%** and
+   `HarmonicEditor` to **2.19%**, and **no other entry moved at all**.
+3. Both diffs were inspected before approving. The slider's new render shows the box inset on all four
+   sides with the fill still at the half-value position; `HarmonicEditor`'s overlay highlights the Zoom
+   and Slope sliders and **nothing else** — no harmonic bar, label or panel edge. No default leaked.
+
+**Left deliberately unfinished, and recorded under Known issues:** the vertical slider's `paint()` and
+the viewport's layout still ignore the box model, so their new `marginKey`/`paddingKey` fields are
+inert. Wiring them was in this chapter's scope; making them *visible* was not, and doing it would have
+added causes to the one screenshot diff this chapter exists to keep clean.
 
 ---
 
 ## Chapter 6 — Documentation
 
-- [ ] `docs/conventions.md` — record that the box-model contract now lives on `LayoutParticipant`, that
+- [x] `docs/conventions.md` — record that the box-model contract now lives on `LayoutParticipant`, that
   all three families implement it, and that `isResizable()` is derived and non-virtual everywhere.
-- [ ] Update the mirrored docs for `BaseComponent`, `BaseInteractiveSliderComponent` and
+- [x] Update the mirrored docs for `BaseComponent`, `BaseInteractiveSliderComponent` and
   `BaseViewportComponent` — each currently explains the duplication as a permanent consequence of
   JUCE's inheritance, which stops being true in Chapter 3.
-- [ ] `docs/lessons.md` — an entry on the dead-API finding: a contract re-declared "for symmetry" with
+- [x] `docs/lessons.md` — an entry on the dead-API finding: a contract re-declared "for symmetry" with
   no consumer sat unused from 2026-07-10 until an audit found it, and the fix was to give it a consumer
   rather than another copy.
-- [ ] Commit.
+- [x] Commit.
+
+**Implemented 2026-08-20.**
+
+- **`conventions.md` had six false statements, not one.** The chapter asked only to record the new
+  home; the section also still said the viewport base shares "no behavior beyond the `isResizable()`
+  contract", that `isResizable()` lives on `BaseComponent`, that `layoutRow()` takes
+  `BaseComponent*`, that the `std::nullopt` default lives on `BaseComponent`, and — most misleading —
+  carried an "out of scope for now, by design" bullet listing this very plan's work as something not
+  being done. All corrected, plus a new bullet for the contract itself with four sub-points: why an
+  abstract base rather than an interface, that `isResizable()` is derived everywhere, the
+  `juce::Viewport` using-declaration requirement, and that wiring a margin key is not the same as
+  honouring it.
+- **The mirrored-doc checkbox was already complete**, done across Chapters 2 and 3 where the reasoning
+  actually changed rather than batched here. Nothing further was needed.
+- **`glossary.md` gained two terms**, which this chapter did not ask for: **Layout participant**,
+  because "participant" rather than "component" is load-bearing vocabulary now — it is what
+  `layoutRow()` accepts, so being one is what qualifies a widget as a row member; and **Dead API**,
+  because the burndown's whole framing changed once that concept had a name and a worked example.
 
 ---
 
 ## Known issues / follow-ups (for whatever plan comes next)
 
-*(Empty — this plan has not started. Anything found while implementing goes here.)*
+- **`PanelComponent::OscillatorPanel` differs from its screenshot baseline by 0.06%, and did so
+  before this plan started.** Confirmed 2026-08-20 by rebuilding with Chapter 1's new files removed:
+  the diff is identical either way, so it is a stale baseline or a rendering nondeterminism that
+  predates this work. It PASSes, being inside the harness tolerance, but it makes "every other
+  screenshot stays bit-identical" untrue for that one entry — which matters most at Chapter 5, where
+  the rule for approving a baseline is that exactly one entry may move. Worth diagnosing before then,
+  so it cannot be mistaken for the authored margin leaking.
+
+- **`marginKey`/`paddingKey` are inert on the vertical slider and the viewport.** Chapter 5 wired the
+  fields on all three configs but authored a margin, and moved a `paint()`, only on
+  `BoxSliderHorizontalComponent`. `BoxSliderVerticalComponent::paint()` still uses
+  `fillAll()`/`getLocalBounds()`, and `ViewportHorizontalComponent` has neither a `paint()` nor a
+  `resized()` of its own — `juce::Viewport` lays its viewed component out against its own local
+  bounds, which the box model does not reach. **Authoring a key on either today silently does
+  nothing**, which is a worse failure mode than not having the field. Both mirrored config docs say so.
+  Resolve before anyone authors one.
+
+- **`applyFixedSizeFromConfig()` stayed on `BaseComponent`** and was not extracted. It calls
+  `setSize()`, so it acts on a widget's bounds rather than querying them, and `LayoutParticipant` is
+  query-only by design; its three callers are all `BaseComponent` descendants today. If a slider or
+  viewport ever wants it, whether a query-only base should gain an action deserves an explicit answer
+  rather than drift. Noted 2026-08-20.
