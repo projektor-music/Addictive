@@ -88,7 +88,7 @@ Addictive/
 │   │   └── Util/
 │   │       └── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
 │   │
-│   ├── Generate/                        # The Generate tab's section folder (flat per-tab layout); one subfolder per oscillator type. Siblings Mix/, Effects/ and Modulation/ are deliberately NOT created until each is built
+│   ├── Generate/                        # The Generate tab's section folder (flat per-tab layout); one subfolder per oscillator type. Siblings Mix/ and Effects/ are deliberately NOT created until each is built; Modulation/ now exists because the anchor AHDSR is being built
 │   │   └── Overtone/                    # Additive synth: sums up to 512 harmonics per voice via digital resonators
 │   │       ├── OvertoneEngine           # DSP engine; processes MIDI and fills the audio buffer
 │   │       ├── OvertoneComponent        # UI panel for the generator; extends PanelComponent
@@ -148,6 +148,9 @@ Addictive/
 │   │       ├── PresetBrowserComponent   # Back/forward icon buttons, a preset-name MenuDropdownComponent, and a menu icon button
 │   │       └── TuningComponent          # Five TextLabelDraggableComponents for octave, semitone, cent, coarse pitch, frequency offset
 │   │
+│   ├── Modulation/                      # The Modulation section's folder (flat per-tab layout), created 2026-08-23 for the anchor AHDSR
+│   │   └── EnvelopeCurve.h              # Header-only namespace: the one bend function every envelope stage is both drawn with and rendered from, plus its closed-form inverse. Depends on neither the DSP nor the graphics, so the drawn line and the heard envelope cannot disagree
+│   │
 │   └── Tests/                           # Addictive_Tests console app; excluded from Addictive's own source glob
 │       ├── Main.cpp                     # Entry point; unittest/screenshot/nulltest subcommands all implemented
 │       ├── ScreenshotTestRunner         # Idle-state UI screenshot regression harness -- renders every ConfigKeys::XxxType component key headlessly, diffs against tests/screenshots/ baselines
@@ -164,6 +167,7 @@ Addictive/
 │           ├── OvertoneEngineVoiceTests # Holds OvertoneEngine::noteOff() to releasing exactly one voice; observes voice count by rendering a lockstep reference engine, not via a test-only accessor
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
+│           ├── EnvelopeCurveTests       # EnvelopeCurve's four chosen properties: exact endpoints, the linear shape, monotonicity, midpoint-height-is-the-shape, plus the dragged-point round trip and clamp totality
 │           ├── GlobalScaleManagerTests  # Editor-width/height ratio → snapped scale-step ladder rung, including the floor clamp
 │           ├── PanelComponentTests      # updateChildVisibility() hide/re-show round trip (self-hidden vs externally-hidden children)
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor

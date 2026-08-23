@@ -262,3 +262,14 @@ In `OvertoneEngine`, a harmonic crossing back *into* range after having left it 
 ### Phase accumulator
 
 (`ActiveNote::phaseAccumulator`) — A per-harmonic running phase (radians), advanced on every retune using only cheap arithmetic (no trig), for all 512 harmonics regardless of whether they're currently active. Exists so a dormant/silenced harmonic's reactivation phase is exact — derived from its true frequency path while it was inactive — rather than approximated from elapsed note-on time. See `docs/plans/2026-07-13_overtone-pitch-modulation-implementation.md`, Chapter 6 §6.6 (which replaced an earlier, tested-and-insufficient elapsed-time approximation, §6.5).
+
+### Tension / shape
+
+Two names for the **same number**: how much a curved envelope stage bows away from a straight line, stored as the height its curve reaches at its own midpoint (inverted). **Tension** is the user-facing name and the parameter name (`ampEnvAttackTension`); **shape** is the maths-facing name and the argument name (`EnvelopeCurve::apply(phase, shape)`). Range `(0,1)`, clamped to `[0.001, 0.999]`, where `0.5` is exactly linear, lower bulges upward and higher sags.
+
+The split is deliberate rather than drift — a tension is what you adjust, a shape is what the arithmetic takes — but it is one concept under two names, so expect to meet both. Only stages that curve have one: attack, decay and release. Hold and sustain are flat by definition, so there is no curve to bend and no parameter for it.
+
+### Anchor AHDSR
+
+The always-present, per-voice amplitude envelope every note passes through — "global" in identity only; it *is* the per-voice VCA. Fixed in place: it cannot be deleted or reordered like a modulator card, which is why it is rendered in the modulator panel's own chrome colour rather than in a modulator type-colour. Because its limitations become the instrument's limitations, it carries five stages including Hold rather than the usual four. Its parameters are prefixed `ampEnv`, which distinguishes it from the generic AHDSR modulators that will be slot-numbered when they arrive.
+
