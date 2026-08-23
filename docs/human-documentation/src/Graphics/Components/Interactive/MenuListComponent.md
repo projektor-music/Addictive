@@ -116,6 +116,27 @@ list drops the outline inset — and, worse, ignores the scroll offset, aiming t
 **Rows are reached through `rowAt()`, not `getChildComponent()`.** They are grandchildren now. The
 accessor exists because tests and, later, keyboard navigation must address a row directly.
 
+**The scroll offset is driven through a narrow accessor pair, not by exposing the viewport
+(2026-08-23).** `setScrollOffset()` / `getScrollOffset()` are two one-line forwards. **Why not
+`getViewport()`:** it would publish an implementation detail this class deliberately keeps private,
+and it is far wider than any caller needs. The pair is the same shape as `rowAt()` and exists for the
+same reasons — a measurement had to drive a scroll without a mouse, and scroll-to-selection and
+keyboard navigation will both want it. **Rejected:** reaching the viewport out of the list's children
+with a `dynamic_cast` from a test, which bakes an internal-structure assumption into that test and
+would break silently if the child order ever changed.
+
+`setScrollOffset()` reads the horizontal position back rather than zeroing it: the grid can be wider
+than the window on a narrow editor, and resetting it would yank the view sideways on every vertical
+step. Clamping to the scrollable range is the viewport's, so no caller has to know the content height.
+
+**Scroll cost is O(rows on screen), and always was (measured 2026-08-23).** In a one-column window, 50
+rows and 400 rows both paint 13 rows per scroll step; at editor size, four columns wide, 400 rows and
+1200 rows both paint 124. The count tracks what is visible and is flat in the total. **So
+virtualization would cut live component count and not one paint per frame** — the 2026-08-08 ruling
+that it was the wrong fix turns out to have been right for a reason it never stated, since it had only
+measured the cost of *opening* a menu. **What this does not explain is the lag reported from real
+use**, which stands unaccounted for; see the open question below.
+
 ## History & evolution
 
 **Extracted 2026-08-08 from `MenuDropdownComponent`, as step 2 of the shared menu-system wave (Chapter 7).** A pure refactor with a hard success criterion: the screenshot baselines had to be bit-identical afterwards, and were.
@@ -124,21 +145,35 @@ accessor exists because tests and, later, keyboard navigation must address a row
 
 **`MenuDropdownComponent` lost its `opened` flag in the same step.** The list already knows whether it is showing, and a mirrored bool on the owner is a second source of truth that can drift. `isOpened()` now delegates.
 
+**Scroll cost measured, and the scroll-offset accessors added, 2026-08-23.** `MenuListScaleTests`
+gained a repeated-repaint-while-scrolled case that counts row paints per step at two very different
+row counts. It refuted the assumption the work was scoped around: per-step cost was already bounded by
+what is on screen. The planned cheap fixes and the virtualization behind them were closed unstarted
+rather than built on a second unmeasured assumption — which is what the plan was written to prevent.
+
 ## Open questions / friction with Plugin-vision
 
 - ~~**Nesting is not built yet.**~~ **Built 2026-08-08** — folder rows, flyout submenus, the close cascade and the edge-flip rule. Covered by `MenuListNestingTests`, which asserts bounds directly because no screenshot can reach an open submenu.
 - ~~**No maximum height and no scrolling.**~~ **Fixed 2026-08-08** — the list caps itself to the window
   and scrolls. Still not a performance problem: building 500 rows takes ~2 ms, and virtualization remains
   unbuilt because live-component count was never the binding constraint.
-- **⚠ Scrolling a large menu lags.** Reported 2026-08-08 against a 400-preset folder, after the
-  row-major rework fixed the reading order and the sliced bottom row. Not diagnosed. **The earlier
-  "virtualization is not the fix" conclusion does not cover this**: it measured the cost of *opening* a
-  menu, where a clipped paint is paid once, not of *scrolling* one, where it is paid every frame with 400
-  live row components in the viewport. Virtualization is plausible again; cheaper suspects are buffering,
-  opacity, and whether the whole holder repaints per scroll step rather than the newly exposed band.
+- **⚠ Scrolling a large menu lags — still unexplained, but no longer a scaling problem.** Reported
+  2026-08-08 against a 400-preset folder. **Measured 2026-08-23: cost per scroll step is already
+  O(rows on screen) and flat in total row count**, so the suspicion that it grew with the preset count
+  is refuted and virtualization is off the table for this symptom. What is left is a *constant-factor*
+  question, which is a different shape of problem: "on screen" is 124 rows at the real editor size, and
+  every one of them resolves a font and lays out text on every frame. Two things noted while measuring
+  and neither verified — `Component::paintComponentAndChildren` iterates every child per paint (a real
+  but very cheap O(total rows) term), and `setOpaque(true)` on the rows, the obvious first fix, would
+  probably make it *worse*: JUCE scans all later siblings per painted child and calls
+  `excludeClipRegion()` for each opaque one, which is O(n²) `RectangleList` work across hundreds of
+  tiled rows.
 - **Scrolling has no keyboard or wheel-position memory.** A reopened menu starts at the top, and there is
   no "scroll to the selected row" behaviour — noticeable once a folder holds hundreds of presets and the
-  current one is far down.
+  current one is far down. **Ruled 2026-08-19:** scroll to the selected row on open, and open at the top
+  when there is nothing selected. Chosen over remembering the last offset because it stores nothing and
+  stays correct when the selection changed by another route while the menu was closed. Not built yet;
+  `setScrollOffset()` is the piece it needs.
 - **Nothing opens it from a button or a right-click point yet.** Clients 2 and 3 stay hypothetical until Randomization or the effects menu lands, so the separation is designed against one real consumer and two documented ones. Same risk the vision names for deferring the `Section` interface until a second section exists.
 - **It still takes `MenuDropdownConfig`**, which is the config of its *first client* rather than of itself. Harmless while the dropdown is the only opener, but a menu button opening one would be passing a dropdown's config to style a list it does not own. Likely wants its own config, or a shared list-style key, when client 2 arrives.
 
@@ -146,7 +181,7 @@ accessor exists because tests and, later, keyboard navigation must address a row
 
 - `explicit MenuListComponent(const MenuDropdownConfig&)` — resolves the row style once. Config held by reference and must outlive this object; throws if the item key was never registered.
 - `~MenuListComponent() override` — hides first, so no global mouse listener and no parent pointer outlives the object.
-- `void setNodes(const std::vector<MenuNode>&, std::function<void(const juce::String&)>)` — destroys existing rows, builds one per node (leaf → `MenuItemComponent`, folder → `MenuFolderComponent`), lays them out, and closes any open submenu. The callback fires with a **leaf's id only** — folders navigate, never select. Invalidates any pointer to a previous row.
+- `void setNodes(const std::vector<MenuNode>&, std::function<void(const juce::String&, bool)>)` — destroys existing rows, builds one per node (leaf → `MenuItemComponent`, folder → `MenuFolderComponent`), lays them out, and closes any open submenu. The callback fires with a **leaf's id only** — folders navigate, never select — plus that leaf's keep-open flag. Invalidates any pointer to a previous row.
 - `void openSubmenu(const MenuNode&, const MenuFolderComponent&)` *(private)* — opens a child list beside the row, replacing any submenu already open; re-clicking the open folder closes it instead.
 - `void closeSubmenu()` *(private)* — closes the open submenu and everything below it.
 - `bool chainContains(juce::Point<int>) const` *(private)* — whether a screen point is inside this list or any submenu below it. Walks the chain, because only the root watches for outside clicks.
@@ -154,6 +189,9 @@ accessor exists because tests and, later, keyboard navigation must address a row
 - `bool showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)` — floats over `anchor`'s top-level, covering an area given in `anchor`'s own coordinates. Excludes `anchor` from dismissal. **Returns false and does nothing when `anchor` has no parent.**
 - `void hide()` — detaches and stops listening. Idempotent.
 - `bool isShowing() const` — whether it is currently floating.
+- `int getColumnCount() const` — how many columns the rows are currently laid across. Asked for rather than derived: the list's width also carries its outline and, when it scrolls, a scrollbar, so back-computing it from pixels reports one column too few.
+- `void setScrollOffset(int offsetY)` — scrolls the row area so `offsetY` pixels sit above the visible top edge, in the row area's own pixels. Clamped to the scrollable range by the viewport, so an offset past either end lands at that end.
+- `int getScrollOffset() const` — how far the row area is currently scrolled, in pixels from the top.
 - `void updateBoundsFor(juce::Component&, juce::Rectangle<int>)` — re-positions without re-showing; no-op while hidden.
 - `std::function<void()> onDismiss` — fired on a click outside both the list and its anchor. **The list does not hide itself.**
 - `OutsideClickWatcher` *(private nested)* — a separate `MouseListener` rather than the list itself, because `juce::Component` already IS-A `MouseListener` and registering the list globally would make its own `mouseDown` fire for every click on screen.

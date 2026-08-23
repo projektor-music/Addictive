@@ -80,6 +80,21 @@ public:
     [[nodiscard]] juce::Component* rowAt(int index) const;
 
     /**
+        Scrolls the row area so `offsetY` pixels of it sit above the visible top edge.
+
+        Measured in the row area's own pixels, so it is independent of the outline inset. Clamped to
+        the scrollable range by the viewport: an offset past the end lands at the end, and a negative
+        one at the top, so no caller has to know the content height.
+
+        Exists for callers that must drive the scroll rather than wait for the mouse -- tests today,
+        scroll-to-selection and keyboard navigation when they arrive.
+    */
+    void setScrollOffset(int offsetY);
+
+    /** How far the row area is currently scrolled, in pixels from the top. */
+    [[nodiscard]] int getScrollOffset() const;
+
+    /**
         Floats this list over `anchor`'s top-level component, covering `anchorLocalArea`.
 
         `anchorLocalArea` is in `anchor`'s own coordinates and gets converted, so a caller works in

@@ -242,6 +242,19 @@ juce::Component* MenuListComponent::rowAt(const int index) const
     return rows[(size_t) index].get();
 }
 
+void MenuListComponent::setScrollOffset(const int offsetY)
+{
+    // The x position is read back rather than zeroed: the grid can be wider than the window on a
+    // narrow editor, and resetting the horizontal scroll here would yank the view sideways on every
+    // vertical step.
+    viewport.setViewPosition(viewport.getViewPositionX(), offsetY);
+}
+
+int MenuListComponent::getScrollOffset() const
+{
+    return viewport.getViewPositionY();
+}
+
 int MenuListComponent::outlineInset() const
 {
     return (int) dropdownConfig.getOutlineWidth();
