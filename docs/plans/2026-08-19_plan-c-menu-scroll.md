@@ -53,11 +53,12 @@ arbiter".
 
 ## Status
 
-> # ⛔ NOT THE ACTIVE PLAN — do not start this one.
+> # ⏭ NEXT UP — unblocked 2026-08-23, but not started.
 >
 > **Four plans came out of the same grill and all four are dated 2026-08-19, so "most recently
-> touched" cannot identify the active one.** The order is **A → B1 → B2 → C**. This plan is **last**;
-> start it only once A, B1 and B2 are all finished.
+> touched" cannot identify the active one.** The order is **A → B1 → B2 → C**. This plan is **last**,
+> and **A, B1 and B2 are now all finished**, so the precondition that held it back is met. It is still
+> **not active**: starting it is the developer's call, and no session should begin it unasked.
 >
 > ---
 >

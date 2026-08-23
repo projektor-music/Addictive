@@ -29,21 +29,28 @@ is the constraint that breaks.
 
 ## Status
 
-> # ▶ THIS IS THE ACTIVE PLAN (since 2026-08-20).
+> # ✅ FINISHED 2026-08-23 — every chapter is complete.
 >
-> **A and B1 are both finished**, so B2 is active under the grill's **A → B1 → B2 → C** order. **C
-> still carries its ⛔ banner** and must not be started before this plan finishes. Plan A has landed,
-> so Chapter 3's dependency on its allocation-counting harness is satisfied.
+> **A, B1 and B2 are all finished**, so **C is the next plan up** under the grill's **A → B1 → B2 → C**
+> order. C's banner has been updated to say its precondition is met; it is still **not started** —
+> that is the developer's call, and its Chapter 1 is a measurement that must produce a number before
+> anything is built.
+>
+> **This file stays in `docs/plans/`** per the standing rule that finished plans are reviewed and moved
+> by the developer, never automatically. Its **Known issues** section below is the first input to
+> whatever comes next, and it grew during implementation.
 >
 > ---
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapters 1–5 are done, and Chapter 6 is under way: `PluginEntry`'s motive is
-> recorded, and all 60 glossary terms are now `### Term` headings with unique, guessable anchors.
+> **Last completed:** Chapter 6, in seven commits. `PluginEntry`'s motive, all 60 glossary terms
+> promoted to anchor-able headings, the `Components/_module.md` sanity-read (which found the doc had
+> never learned about Plan B1's `LayoutParticipant`), the preset-serialization record corrected from
+> "unresolved defect" to accepted trade-off, five grilled principles graduated into `conventions.md`
+> and `glossary.md`, and the evolved working cycle folded into `CLAUDE.md`.
 >
-> **Next action:** Chapter 6, fourth checkbox — **sanity-read `Graphics/Components/_module.md`'s
-> History chapter**. Read-and-confirm, not a rewrite.
+> **Next action:** none in this plan. Review it, then decide whether to start C.
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
@@ -497,11 +504,21 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
   recorded tracker idea would *repair* an older one — two mechanisms one word away from being
   conflated. `plugin-vision.md` was not edited; the version-tracker idea is flagged for its expansion
   under Deliberately parked below.
-- [ ] **Fold the evolved working cycle into `CLAUDE.md`** — plans implemented by the agent after
+- [x] **Fold the evolved working cycle into `CLAUDE.md`** — plans implemented by the agent after
   discussion and grilling, grilling top-level design downward, a roadmap with dates and estimates, and
   the eight-step cycle from "find a plan based on the roadmap" through "update documentation". The
   content already exists in the closed cleanup plan's Known issues. **Note:** the one-plan-one-small-
   implementation rule already landed in `CLAUDE.md` on 2026-08-19, so this is the remainder.
+  **The capture lives in `docs_old/`, so the developer was asked before it was read** (answered: yes) —
+  the standing rule has no plan-pointer exemption. Landed as a new "The wider cycle a plan sits inside"
+  subsection under Planning sessions, plus one correction to the numbered workflow above it, whose
+  step 5 still read "I implement it myself" with agent execution as the alternative — the shift toward
+  automated design is exactly the reversal of those two. **The roadmap is written as not existing**,
+  because it does not: `plugin-vision.md` §2 stages milestones without dates, and an eight-step cycle
+  whose step 1 is "find a plan based on the roadmap" would otherwise instruct a future session to
+  consult a file that is not there. The capture's closing note — that the cycle keeps evolving with
+  user testing, GitHub issues and open-sourcing — is kept, since a process description that reads as
+  fixed is the failure mode here.
 - [x] **Secondary pass over `conventions.md`, `glossary.md` and `lessons.md`** for what the earlier
   grills established: the generalized state-preservation padlock (§5), "format follows the consumer"
   (§12), the three-tier modular preset hierarchy (§11), "adopt the industry-standard common language"
@@ -516,8 +533,12 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
   lose: "user testing is the ultimate arbiter" means a **LOCKED** marker reads as settled-to-build-
   against rather than permanent, so `conventions.md` now says outright that recording a convention is
   not a claim it survived testing.
-- [ ] **Verify**: `check_doc_links.py` reports zero; `check_comments.py` reports zero.
-- [ ] Commit.
+- [x] **Verify**: `check_doc_links.py` reports zero; `check_comments.py` reports zero. **Both clean**
+  (91 docs / 114 source files). Went further at plan close, since this plan's safety property is about
+  runtime behaviour rather than docs: **26/26 screenshot baselines pass and the full unit suite passes**.
+  `PanelComponent::OscillatorPanel` still reads its known standing **0.07%** — unchanged, still
+  deliberately not re-approved, and still the first entry in Known issues below.
+- [x] Commit.
 
 ### Deliberately parked (not this plan's work)
 

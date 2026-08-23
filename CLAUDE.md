@@ -70,10 +70,42 @@ When I have an architectural idea or want to design a new system, I will describ
 2. You explore the current codebase to understand the existing state.
 3. You produce a detailed implementation plan — not full file rewrites, but class declarations, method signatures, code snippets that illustrate the key ideas, and a checkbox list of steps in the order I should tackle them.
 4. The plan is saved to `docs/plans/` as a dated markdown file (e.g. `2026-06-27_header-panel-config.md`).
-5. I implement it myself and come back if I get stuck — or ask you to execute it directly via the resume loop below.
+5. You execute it via the resume loop below — or I implement it myself and come back if I get stuck.
 
 Plans must be self-contained enough that I can implement without you — complete class declarations, all field names and types, include paths, any non-obvious layout math, and explicit notes about which existing files need to be touched and how.
 I prefer written explanations with small segments of code to describe a function over a single code block of the whole function without explanation. If you choose a specific design pattern for the code, describe it and how it interacts with other components of the project when needed.
+
+#### The wider cycle a plan sits inside
+
+The workflow above describes one plan. It sits inside a larger cycle that has shifted over time toward
+**more automated design**: plans are now normally *implemented by the agent* after enough discussion and
+grilling up front, rather than written for me to type in by hand. Two things feed that:
+
+- **Grilling runs top-down.** Top-level design is grilled first, into a shared plugin vision
+  (`docs/plugin-vision.md`); implementation plans are then based on that vision rather than each
+  re-deciding architecture locally.
+- **A detailed roadmap with dates and estimates** is where plans should come *from*. **This does not
+  exist yet** — `docs/plugin-vision.md` §2 stages milestones without dates. The intent is a single
+  human-readable file, tracked automatically, holding both the schedule and its progress. Until it
+  exists, plans are chosen in conversation; don't cite a roadmap that isn't there.
+
+The intended cycle, once that roadmap exists:
+
+1. Find a plan to implement, based on the roadmap.
+2. Gather project knowledge.
+3. Discuss it with me.
+4. Grill until a final, checkpoint-based plan is established.
+5. Execute it.
+6. Review the plan once it is finished.
+7. Fix what is directly fixable; turn deferred items into the next plan, or record them in a
+   longer-term document.
+8. Update documentation — code comments, `docs/human-documentation/`, overviews, `conventions.md`,
+   `plugin-vision.md`, `lessons.md`, `glossary.md`, and the roadmap.
+
+Steps 5–8 are what the resume loop below already implements at the per-checkbox level; steps 1–4 are the
+part that is still done by hand. **The cycle is expected to keep evolving** — user testing, GitHub
+issues, and whatever else open-sourcing brings will each change it, so treat this as the current shape,
+not a fixed process.
 
 #### Structuring a plan document
 
