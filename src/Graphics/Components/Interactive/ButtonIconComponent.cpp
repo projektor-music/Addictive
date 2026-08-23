@@ -22,6 +22,12 @@ ButtonIconComponent::ButtonIconComponent(ConfigKeys::ButtonIconType key, const j
     setInterceptsMouseClicks(true, false);
 }
 
+void ButtonIconComponent::setIcon(const juce::String& newIcon)
+{
+    icon = newIcon;
+    repaint();
+}
+
 void ButtonIconComponent::paint (juce::Graphics& g)
 {
     // Everything is drawn inside the border box rather than getLocalBounds(), so the margin band

@@ -18,12 +18,36 @@ ConfigFactory::ConfigFactory()
     using enum StateColorConfig::State;
 
     // Every emplacement below stays in the same alphabetical order as the key enums it uses.
-    // Ordering is the only thing that keeps eighteen parallel families navigable here.
+    // Ordering is the only thing that keeps nineteen parallel families navigable here.
     //
     // Colour roles come first because every other family's colour fields are keys into them.
     // Otherwise the order between families does not matter: a parent config holds its children's
     // KEYS rather than their configs, so construction is flat and nothing here depends on
     // anything else here already existing.
+
+    stateColorConfigs.emplace(AhdsrGraphButtonIcon_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(AhdsrGraphButtonIcon_Icon,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(AhdsrGraphButtonIcon_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+
+    stateColorConfigs.emplace(AhdsrGraph_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(AhdsrGraph_Curve,
+        StateColorConfig(ColorManager::Color_1));
+    // White, not a Foreground role. The node handles are the graph's primary controls and sit
+    // directly on top of the curve, so they have to out-contrast it: Foreground_1 (#364450) was
+    // tried first and is a dark slate that all but disappears against Color_1's cyan.
+    stateColorConfigs.emplace(AhdsrGraph_Handle,
+        StateColorConfig(ColorManager::White));
+    stateColorConfigs.emplace(AhdsrGraph_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    // Deliberately a different role from the node handles: a tension handle edits the shape of a
+    // segment rather than a stage boundary, and the two must not look interchangeable when they
+    // sit a few pixels apart on a short stage.
+    stateColorConfigs.emplace(AhdsrGraph_TensionHandle,
+        StateColorConfig(ColorManager::Color_1));
 
     stateColorConfigs.emplace(AhdsrKnob_Background,
         StateColorConfig(ColorManager::Background_2));
@@ -240,6 +264,18 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(WaveformDisplayPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
 
+    // Every number here is a first draft for the interface-approval gate rather than a settled
+    // value. The two pixel widths are the ones worth understanding: 40px of sustain plateau is a
+    // width with no duration behind it, since sustain has none, and the 12px fit-mode floor is what
+    // keeps a zero-length stage grabbable in the mode that exists to make handles reachable.
+    ahdsrGraphConfigs.emplace(AhdsrGraph,
+        AhdsrGraphConfig(AhdsrGraph_Background, AhdsrGraph_Outline, AhdsrGraph_Curve,
+                         AhdsrGraph_Handle, AhdsrGraph_TensionHandle, AhdsrGraphButtonIcon,
+                         1.0f, 2.0f, 0.18f,
+                         4.0f, 3.0f, 9.0f,
+                         40, 12, 1.25f, 18,
+                         std::nullopt, AhdsrGraph_Padding));
+
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
                                   ControlBoxSliderHorizontal_ValueDisplay, 1.0f, false, false, 150,
@@ -280,6 +316,11 @@ ConfigFactory::ConfigFactory()
     // The first margin authored on a widget outside the BaseComponent hierarchy (2026-08-20). A
     // juce::Slider could not carry one at all until LayoutParticipant gave the two orphan families
     // the box model, so this entry is the visible proof that the extraction reaches real widgets.
+    edgeConfigs.emplace(AhdsrGraphButtonIcon_Margin, EdgeConfig(3));
+    // Padding rather than margin: the inset is between the graph's own border and its plotting
+    // area, so a handle sitting at time zero or at full level is drawn whole instead of being
+    // clipped in half by the frame.
+    edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8));
     edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(4));
     edgeConfigs.emplace(ControlBoxSliderHorizontal_Margin, EdgeConfig(2));
     edgeConfigs.emplace(MenuItem_Padding, EdgeConfig(0, 0, 0, 6));
@@ -322,6 +363,11 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(TuningComponent_Padding, EdgeConfig(1));
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
+
+    buttonIconConfigs.emplace(AhdsrGraphButtonIcon,
+        ButtonIconConfig(AhdsrGraphButtonIcon_Background, AhdsrGraphButtonIcon_Outline, AhdsrGraphButtonIcon_Icon,
+                         FontManager::Icon, 12, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, AhdsrGraphButtonIcon_Margin));
 
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
@@ -477,6 +523,11 @@ ConfigFactory& ConfigFactory::getInstance()
     return instance;
 }
 
+const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
+{
+    return ahdsrGraphConfigs.at(key);
+}
+
 const BoxSliderHorizontalConfig& ConfigFactory::getBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key)
 {
     return boxSliderHorizontalConfigs.at(key);
@@ -565,6 +616,11 @@ const TuningConfig& ConfigFactory::getTuningConfig(ConfigKeys::TuningType key)
 const StateColorConfig& ConfigFactory::getStateColorConfig(ConfigKeys::StateColorType key)
 {
     return stateColorConfigs.at(key);
+}
+
+void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)
+{
+    ahdsrGraphConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key, const BoxSliderHorizontalConfig& config)

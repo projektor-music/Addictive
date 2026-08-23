@@ -28,8 +28,8 @@
 
     The flipped field is fixedWidth for most families: toggled between std::nullopt and a sentinel
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
-    already fixed on that axis. EdgeConfig, HarmonicEditorConfig, OvertoneConfig and
-    StateColorConfig carry no fixed size, so each flips a field it does have.
+    already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig
+    and StateColorConfig carry no fixed size, so each flips a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -39,6 +39,30 @@ public:
     void runTest() override
     {
         auto& factory = ConfigFactory::getInstance();
+
+        beginTest("AhdsrGraphConfig");
+        {
+            const auto key = ConfigKeys::AhdsrGraph;
+            const auto original = factory.getAhdsrGraphConfig(key);
+            roundTrip([&] { return factory.getAhdsrGraphConfig(key); },
+                      [&](const AhdsrGraphConfig& config) { factory.setAhdsrGraphConfig(key, config); },
+                      [&](const std::optional<int> sustainPlateauWidth)
+                      {
+                          return AhdsrGraphConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                  original.getCurveKey(), original.getHandleKey(),
+                                                  original.getTensionHandleKey(), original.getToggleButtonKey(),
+                                                  original.getOutlineWidth(), original.getCurveThickness(),
+                                                  original.getCurveFillOpacity(), original.getHandleRadius(),
+                                                  original.getTensionHandleRadius(), original.getGrabRadius(),
+                                                  sustainPlateauWidth.value_or(0), original.getMinStageWidth(),
+                                                  original.getZoomStepRatio(), original.getToggleButtonSize(),
+                                                  original.getMarginKey(), original.getPaddingKey());
+                      },
+                      // This family carries no fixed size, so it flips the plateau width instead --
+                      // wrapped in an optional only because that is the shape roundTrip() takes.
+                      std::optional<int>(original.getSustainPlateauWidth()),
+                      std::optional<int>(original.getSustainPlateauWidth() + 7));
+        }
 
         beginTest("BoxSliderHorizontalConfig");
         {

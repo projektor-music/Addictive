@@ -273,3 +273,11 @@ The split is deliberate rather than drift — a tension is what you adjust, a sh
 
 The always-present, per-voice amplitude envelope every note passes through — "global" in identity only; it *is* the per-voice VCA. Fixed in place: it cannot be deleted or reordered like a modulator card, which is why it is rendered in the modulator panel's own chrome colour rather than in a modulator type-colour. Because its limitations become the instrument's limitations, it carries five stages including Hold rather than the usual four. Its parameters are prefixed `ampEnv`, which distinguishes it from the generic AHDSR modulators that will be slot-numbered when they arrive.
 
+### Fit mode
+
+The envelope graph's second view mode. Every stage is floored at a grabbable minimum width and the space left over is shared out in proportion to duration, so the whole envelope is always in view and no handle is ever too small to hit. The trade it makes against **absolute mode** (the default, one shared millisecond-per-pixel scale) is not "fits or doesn't" — it is **truthful durations against reachable handles**. Absolute mode draws a 2 ms attack 250 times narrower than a 500 ms decay, which is honest and nearly ungrabbable; fit mode guarantees the grab and gives up comparing time between stages.
+
+Consequence worth knowing: horizontal dragging behaves differently in the two. Absolute mode is positional (the handle sits under the pointer); fit mode is rate-based, because its axis rescales the moment a duration changes and a positional handle would chase the pointer outward.
+
+Its toggle is deliberately **not** the padlock icon — that glyph is reserved for state preservation, and one symbol may not carry two unrelated meanings on the same interface.
+

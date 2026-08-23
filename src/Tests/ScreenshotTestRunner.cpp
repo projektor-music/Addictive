@@ -23,6 +23,7 @@
 #include "Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
+#include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/General/HeaderComponent.h"
@@ -46,6 +47,24 @@ namespace
     // Phosphor (regular) private-use-area codepoint reused as representative icon content --
     // matches PresetBrowserComponent's own menu-icon glyph (see res/Fonts/Icon.otf).
     constexpr juce::juce_wchar iconList = 0xE2F0;
+
+    /**
+        Sets a parameter to a value in its own units, so an entry can pose the state it wants to
+        capture.
+
+        Every entry shares one processor, so parameter state left behind by an earlier entry is
+        inherited by a later one. An entry whose render depends on a parameter therefore has to
+        state that value rather than assume the default is still in place -- including when the
+        value it wants IS the default.
+    */
+    void poseParameter(juce::AudioProcessorValueTreeState& apvts, const juce::String& id, float value)
+    {
+        if (auto* parameter = apvts.getParameter(id))
+        {
+            const auto& range = parameter->getNormalisableRange();
+            parameter->setValueNotifyingHost(range.convertTo0to1(juce::jlimit(range.start, range.end, value)));
+        }
+    }
 
     /**
         Wraps a fixed-size component so it can be screenshotted through a real layout pass.
@@ -221,13 +240,41 @@ void ScreenshotTestRunner::registerEntries()
             return slider;
         } });
 
+    // AhdsrGraphComponent binds all eight envelope parameters, so it takes the registry rather than
+    // a parameter. Wide and short, matching the card's own graph slot.
+    entries.push_back({ "AhdsrGraphComponent", "AhdsrGraph", 400, 160,
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            // Posed rather than left at the defaults, because the default envelope is degenerate as
+            // a baseline: sustain sits at 0 dB, so the decay stage is a flat line at full level and
+            // hold is zero-length. A regression in the decay curve, in the sustain level or in the
+            // hold segment would all render identically to a correct one. These values give every
+            // stage a visible length and bend every curve off linear, so the baseline can actually
+            // fail when the drawing is wrong.
+            poseParameter(apvts, ParameterConfigs::ampEnvAttackID, 80.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvHoldID, 40.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvDecayID, 300.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvSustainID, -12.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvReleaseID, 150.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvAttackTensionID, 0.30f);
+            poseParameter(apvts, ParameterConfigs::ampEnvDecayTensionID, 0.70f);
+            poseParameter(apvts, ParameterConfigs::ampEnvReleaseTensionID, 0.35f);
+
+            return std::make_unique<AhdsrGraphComponent>(ConfigKeys::AhdsrGraph, registry);
+        } });
+
     // KnobComponent needs a real juce::RangedAudioParameter&. Attack is used because its default
     // of 2 ms sits very near the bottom of a skewed 16-second range, so the baseline captures a
     // short arc rather than a near-empty or near-full one -- a mid-travel default would hide an
     // arc drawn from the wrong end.
     entries.push_back({ "KnobComponent", "AhdsrKnob", 44, 44,
         [&apvts]() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<KnobComponent>(ConfigKeys::AhdsrKnob, *apvts.getParameter(ParameterConfigs::ampEnvAttackID)); } });
+        {
+            // Restated, not assumed: the graph entry above poses this same parameter, so relying on
+            // the registered default here would make this baseline depend on entry order.
+            poseParameter(apvts, ParameterConfigs::ampEnvAttackID, ParameterConfigs::ampEnvAttackDefaultMs);
+            return std::make_unique<KnobComponent>(ConfigKeys::AhdsrKnob, *apvts.getParameter(ParameterConfigs::ampEnvAttackID));
+        } });
 
     entries.push_back({ "ButtonIconComponent", "PresetBrowserButtonIcon", 28, 28,
         []() -> std::unique_ptr<juce::Component>

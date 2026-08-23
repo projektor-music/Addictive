@@ -43,6 +43,18 @@ public:
     */
     ButtonIconComponent(ConfigKeys::ButtonIconType key, const juce::String& icon);
 
+    /**
+        Replaces the glyph, for a button whose meaning changes with the state it controls.
+
+        Same form as the constructor's `icon`: one private-use-area codepoint built with
+        juce::String::charToString, not literal text. Repaints. Message thread only, as all
+        component mutation is.
+
+        Added 2026-08-23 for the envelope graph's view-mode toggle, which shows one glyph per mode.
+        A button whose glyph never changes simply never calls this.
+    */
+    void setIcon(const juce::String& newIcon);
+
     void paint (juce::Graphics&) override;
     void resized() override;
 

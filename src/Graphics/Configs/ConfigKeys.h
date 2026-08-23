@@ -63,6 +63,11 @@
 */
 namespace ConfigKeys
 {
+    enum AhdsrGraphType
+    {
+        AhdsrGraph,                     // The anchor amplitude envelope's directly-editable curve graph
+    };
+
     enum BoxSliderHorizontalType
     {
         ControlBoxSliderHorizontal,     // The zoom/slope sliders in the harmonic editor control bar
@@ -75,6 +80,7 @@ namespace ConfigKeys
 
     enum ButtonIconType
     {
+        AhdsrGraphButtonIcon,           // The envelope graph's absolute/fit view-mode toggle
         PresetBrowserButtonIcon,        // Shared style for the preset browser's back/forward/menu icon buttons
     };
 
@@ -97,6 +103,8 @@ namespace ConfigKeys
     */
     enum EdgeType
     {
+        AhdsrGraphButtonIcon_Margin,        // Spacing around the envelope graph's view-mode toggle button
+        AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area, so edge handles are not clipped
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
@@ -156,6 +164,14 @@ namespace ConfigKeys
     */
     enum StateColorType
     {
+        AhdsrGraphButtonIcon_Background,             // The envelope graph's view-mode toggle fill color
+        AhdsrGraphButtonIcon_Icon,                   // The envelope graph's view-mode toggle glyph color
+        AhdsrGraphButtonIcon_Outline,                // The envelope graph's view-mode toggle outline color
+        AhdsrGraph_Background,                       // The envelope graph's plotting-area fill color
+        AhdsrGraph_Curve,                            // The envelope curve line, and the translucent fill beneath it
+        AhdsrGraph_Handle,                           // The four stage-boundary node handles
+        AhdsrGraph_Outline,                          // The envelope graph's border and its sustain-plateau divider lines
+        AhdsrGraph_TensionHandle,                    // The three mid-segment curve-bend handles, deliberately distinct from the node handles
         AhdsrKnob_Background,                        // The anchor envelope's stage knobs' dial fill color
         AhdsrKnob_Outline,                           // The anchor envelope's stage knobs' dial outline and unfilled-track color
         AhdsrKnob_ValueDisplay,                      // The anchor envelope's stage knobs' filled value-arc color
