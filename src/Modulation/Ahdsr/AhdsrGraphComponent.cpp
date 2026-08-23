@@ -21,11 +21,10 @@
 
 namespace
 {
-    // Phosphor (regular) private-use-area codepoints -- see res/Fonts/Icon.otf. Checked against the
+    // Phosphor (regular) private-use-area codepoint -- see res/Fonts/Icon.otf. Checked against the
     // font's own cmap and against the upstream name-to-codepoint mapping rather than guessed: a
     // wrong codepoint in this range renders a different icon instead of failing.
     constexpr juce::juce_wchar iconFrameCorners = 0xE626;
-    constexpr juce::juce_wchar iconCornersOut   = 0xE1D0;
 
     // A level difference below which a stage is flat, so it has no visible bend to drag.
     constexpr float flatStageEpsilon = 1.0e-4f;
@@ -35,7 +34,8 @@ namespace
 }
 
 AhdsrGraphComponent::AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, ParameterRegistry& registry)
-    : config(ConfigFactory::getInstance().getAhdsrGraphConfig(key))
+    : config(ConfigFactory::getInstance().getAhdsrGraphConfig(key)),
+      visibleMs(config.getDefaultVisibleMs())
 {
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
@@ -60,19 +60,12 @@ AhdsrGraphComponent::AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, Paramet
         parameters[(size_t) i]->addListener(this);
     }
 
-    viewModeButton = std::make_unique<ButtonIconComponent>(config.getToggleButtonKey(),
-                                                           juce::String::charToString(iconFrameCorners));
-    viewModeButton->onClick = [this]
-    {
-        viewMode = (viewMode == ViewMode::Absolute) ? ViewMode::Fit : ViewMode::Absolute;
-
-        // Two glyphs, one per mode, each naming what the *next* click does: frame-corners offers to
-        // fit the envelope into view, corners-out offers to go back to true relative durations.
-        viewModeButton->setIcon(juce::String::charToString(viewMode == ViewMode::Absolute ? iconFrameCorners
-                                                                                          : iconCornersOut));
-        repaint();
-    };
-    addAndMakeVisible(*viewModeButton);
+    // One glyph, permanently: an action has one meaning, so there is nothing for a second glyph to
+    // say. frame-corners reads as "fit this into view", which is the whole of what pressing it does.
+    fitButton = std::make_unique<ButtonIconComponent>(config.getFitButtonKey(),
+                                                      juce::String::charToString(iconFrameCorners));
+    fitButton->onClick = [this] { fitToEnvelope(); };
+    addAndMakeVisible(*fitButton);
 }
 
 AhdsrGraphComponent::~AhdsrGraphComponent()
@@ -116,39 +109,14 @@ AhdsrGraphComponent::SegmentWidths AhdsrGraphComponent::absoluteWidths(const Sta
     return widths;
 }
 
-AhdsrGraphComponent::SegmentWidths AhdsrGraphComponent::fitWidths(const StageTimes& times, float availablePx,
-                                                                  float plateauPx, float minStagePx)
+float AhdsrGraphComponent::msPerPixelFor(float visibleMs, float timeWidthPx)
 {
-    SegmentWidths widths;
-    widths.plateau = plateauPx;
+    return juce::jmax(visibleMs, tinyPositive) / juce::jmax(timeWidthPx, tinyPositive);
+}
 
-    const float timeSpace = juce::jmax(0.0f, availablePx - plateauPx);
-
-    // Not enough room for four floors means the graph is too small to edit in either mode, so the
-    // floor is abandoned rather than allowed to overflow the area it exists to fit inside.
-    if (timeSpace < minStagePx * 4.0f)
-    {
-        widths.attack = widths.hold = widths.decay = widths.release = timeSpace * 0.25f;
-        return widths;
-    }
-
-    // Floor first, then share out only what is left. The other order -- proportional first, then
-    // clamping short stages up to the floor -- overflows the available space by whatever the
-    // clamping added, which is exactly the space the floor was supposed to come out of.
-    const float shareable = timeSpace - minStagePx * 4.0f;
-    const float total = times.attackMs + times.holdMs + times.decayMs + times.releaseMs;
-
-    if (total <= 0.0f)
-    {
-        widths.attack = widths.hold = widths.decay = widths.release = minStagePx + shareable * 0.25f;
-        return widths;
-    }
-
-    widths.attack = minStagePx + shareable * (times.attackMs / total);
-    widths.hold = minStagePx + shareable * (times.holdMs / total);
-    widths.decay = minStagePx + shareable * (times.decayMs / total);
-    widths.release = minStagePx + shareable * (times.releaseMs / total);
-    return widths;
+float AhdsrGraphComponent::fitVisibleMs(const StageTimes& times)
+{
+    return juce::jmax(times.attackMs + times.holdMs + times.decayMs + times.releaseMs, tinyPositive);
 }
 
 //==============================================================================
@@ -180,37 +148,35 @@ AhdsrGraphComponent::StageTimes AhdsrGraphComponent::currentTimes() const
     return times;
 }
 
-float AhdsrGraphComponent::effectiveMsPerPixel(juce::Rectangle<float> plot, const StageTimes& times) const
+float AhdsrGraphComponent::timeWidthPx(juce::Rectangle<float> plot) const
 {
-    if (msPerPixel.has_value())
-        return juce::jmax(*msPerPixel, tinyPositive);
+    return plot.getWidth() - (float) config.getSustainPlateauWidth();
+}
 
-    // The auto-fit state: derived fresh rather than stored, so the whole envelope stays in view as
-    // its durations change. Storing it is what the first zoom does, and that is what pins it.
-    const float total = times.attackMs + times.holdMs + times.decayMs + times.releaseMs;
-    const float timeSpace = juce::jmax(1.0f, plot.getWidth() - (float) config.getSustainPlateauWidth());
-    return juce::jmax(total, 1.0e-3f) / timeSpace;
+float AhdsrGraphComponent::effectiveMsPerPixel(juce::Rectangle<float> plot) const
+{
+    // Derived from the span rather than stored, so a resize changes how much fits on screen instead
+    // of silently changing what the stored number means.
+    return msPerPixelFor(visibleMs, timeWidthPx(plot));
+}
+
+void AhdsrGraphComponent::fitToEnvelope()
+{
+    visibleMs = fitVisibleMs(currentTimes());
+    viewStartMs = 0.0f;
+    repaint();
 }
 
 AhdsrGraphComponent::SegmentWidths AhdsrGraphComponent::currentWidths(juce::Rectangle<float> plot) const
 {
-    const auto times = currentTimes();
-    const float plateauPx = (float) config.getSustainPlateauWidth();
-
-    if (viewMode == ViewMode::Fit)
-        return fitWidths(times, plot.getWidth(), plateauPx, (float) config.getMinStageWidth());
-
-    return absoluteWidths(times, effectiveMsPerPixel(plot, times), plateauPx);
+    return absoluteWidths(currentTimes(), effectiveMsPerPixel(plot),
+                          (float) config.getSustainPlateauWidth());
 }
 
 float AhdsrGraphComponent::timeOriginX(juce::Rectangle<float> plot) const
 {
-    // Fit mode has no pan, and neither does the auto-fit state -- both always start at time zero.
-    // Only a zoom that anchored somewhere other than the start moves this.
-    if (viewMode == ViewMode::Fit || ! msPerPixel.has_value())
-        return plot.getX();
-
-    return plot.getX() - viewStartMs / juce::jmax(*msPerPixel, tinyPositive);
+    // Only a zoom that anchored somewhere other than the start moves this off the left edge.
+    return plot.getX() - viewStartMs / effectiveMsPerPixel(plot);
 }
 
 float AhdsrGraphComponent::boundaryX(float originX, const SegmentWidths& widths, int segmentsBefore)
@@ -384,11 +350,11 @@ void AhdsrGraphComponent::paint (juce::Graphics& g)
 void AhdsrGraphComponent::resized()
 {
     const auto plot = getContentBounds();
-    const int size = config.getToggleButtonSize();
+    const int size = config.getFitButtonSize();
 
     // Top-right, over the plotting area. That corner is the emptiest part of almost any AHDSR
     // shape, since the curve has already fallen to sustain by the time it gets there.
-    viewModeButton->setBounds(plot.getRight() - size, plot.getY(), size, size);
+    fitButton->setBounds(plot.getRight() - size, plot.getY(), size, size);
 }
 
 //==============================================================================
@@ -399,19 +365,6 @@ void AhdsrGraphComponent::mouseDown(const juce::MouseEvent& e)
 
     if (grabbed == Handle::None)
         return;
-
-    const auto plot = getContentBounds().toFloat();
-    const auto widths = currentWidths(plot);
-    dragStartTimes = currentTimes();
-
-    switch (grabbed)
-    {
-        case Handle::AttackEnd:  dragStartStageWidth = widths.attack;  break;
-        case Handle::HoldEnd:    dragStartStageWidth = widths.hold;    break;
-        case Handle::DecayEnd:   dragStartStageWidth = widths.decay;   break;
-        case Handle::ReleaseEnd: dragStartStageWidth = widths.release; break;
-        default:                 dragStartStageWidth = 0.0f;           break;
-    }
 
     // The sustain corner is the one handle that moves on both axes, so it is the one that opens two
     // gestures. Every other handle opens exactly one.
@@ -455,54 +408,27 @@ void AhdsrGraphComponent::setRangedParameter(int index, float value)
 }
 
 void AhdsrGraphComponent::dragBoundaryHorizontally(const juce::MouseEvent& e, juce::Rectangle<float> plot,
-                                                   const SegmentWidths& widths, const StageTimes& times)
+                                                   const SegmentWidths& widths)
 {
-    // Which parameter this handle writes, how many segments sit to its left, and what its stage
-    // measured when the drag began.
+    // Which parameter this handle writes, and how many segments sit to its left.
     int index = Attack;
     int segmentsBefore = 0;
-    float startMs = 0.0f;
 
     switch (grabbed)
     {
-        case Handle::AttackEnd:
-            index = Attack;  segmentsBefore = 0; startMs = dragStartTimes.attackMs;  break;
-        case Handle::HoldEnd:
-            index = Hold;    segmentsBefore = 1; startMs = dragStartTimes.holdMs;    break;
-        case Handle::DecayEnd:
-            index = Decay;   segmentsBefore = 2; startMs = dragStartTimes.decayMs;   break;
-        case Handle::ReleaseEnd:
-            index = Release; segmentsBefore = 4; startMs = dragStartTimes.releaseMs; break;
+        case Handle::AttackEnd:  index = Attack;  segmentsBefore = 0; break;
+        case Handle::HoldEnd:    index = Hold;    segmentsBefore = 1; break;
+        case Handle::DecayEnd:   index = Decay;   segmentsBefore = 2; break;
+        case Handle::ReleaseEnd: index = Release; segmentsBefore = 4; break;
         default:
             return;
     }
 
-    const float origin = timeOriginX(plot);
-
-    if (viewMode == ViewMode::Absolute)
-    {
-        // Positional: the boundary goes to the time under the pointer. Absolute mode's scale does
-        // not depend on the durations, so the handle can sit exactly where the pointer is without
-        // moving the axis out from under itself.
-        const float stageStartX = boundaryX(origin, widths, segmentsBefore);
-        setRangedParameter(index, (e.position.x - stageStartX) * effectiveMsPerPixel(plot, times));
-        return;
-    }
-
-    // Rate-based, because fit mode's axis rescales the moment a duration changes: a positional
-    // handle would widen its own stage, push itself further from the pointer, and chase outward.
-    // Measured from the drag's start so the rescale a drag causes cannot feed back into the drag.
-    //
-    // A stage sitting at zero has no scale of its own to convert with, so it borrows the whole
-    // axis's -- otherwise its rate would be zero and the one stage fit mode exists to make
-    // reachable could never be grown.
-    const float totalMs = times.attackMs + times.holdMs + times.decayMs + times.releaseMs;
-    const float msPerPx = (startMs > 0.0f && dragStartStageWidth > 0.0f)
-                        ? startMs / dragStartStageWidth
-                        : juce::jmax(totalMs, 1.0e-3f) / juce::jmax(widths.timeWidth(), 1.0f);
-
-    const float dx = (float) (e.getPosition().x - e.getMouseDownPosition().x);
-    setRangedParameter(index, startMs + dx * msPerPx);
+    // Positional: the boundary goes to the time under the pointer. Nothing needs measuring from the
+    // drag's start, because the scale is authored rather than derived from the durations -- so
+    // widening a stage cannot move the axis out from under the pointer and make the handle chase it.
+    const float stageStartX = boundaryX(timeOriginX(plot), widths, segmentsBefore);
+    setRangedParameter(index, (e.position.x - stageStartX) * effectiveMsPerPixel(plot));
 }
 
 void AhdsrGraphComponent::dragVertically(const juce::MouseEvent& e, juce::Rectangle<float> plot,
@@ -559,7 +485,7 @@ void AhdsrGraphComponent::mouseDrag(const juce::MouseEvent& e)
 
     if (grabbed == Handle::AttackEnd || grabbed == Handle::HoldEnd
         || grabbed == Handle::DecayEnd || grabbed == Handle::ReleaseEnd)
-        dragBoundaryHorizontally(e, plot, widths, times);
+        dragBoundaryHorizontally(e, plot, widths);
 
     // The sustain corner falls through to both: it is the only handle with a vertical axis of its
     // own, and the three bend handles are vertical only.
@@ -572,14 +498,8 @@ void AhdsrGraphComponent::mouseDrag(const juce::MouseEvent& e)
 
 void AhdsrGraphComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
-    // Fit mode's widths come from the durations rather than from a zoom, so it has no scale of its
-    // own for a wheel to change.
-    if (viewMode == ViewMode::Fit)
-        return;
-
     const auto plot = getContentBounds().toFloat();
-    const auto times = currentTimes();
-    const float currentScale = effectiveMsPerPixel(plot, times);
+    const float currentScale = effectiveMsPerPixel(plot);
 
     // Read live rather than from e.mods, so Ctrl engages and disengages mid-gesture. Finer means a
     // ratio nearer 1, which is why this divides the step's excess above 1 rather than the ratio.
@@ -587,18 +507,18 @@ void AhdsrGraphComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::
     const float excess = (config.getZoomStepRatio() - 1.0f)
                        / (ctrlDown ? (float) Constants::ctrlFineDragRatio : 1.0f);
 
-    // Wheel up zooms in, which means showing less time across the same width -- fewer milliseconds
-    // per pixel, so the ratio is the reciprocal.
+    // Wheel up zooms in, which means showing less time across the same width -- a shorter visible
+    // span, so the ratio is the reciprocal.
     const float ratio = (wheel.deltaY > 0.0f) ? 1.0f / (1.0f + excess) : (1.0f + excess);
+
+    visibleMs = juce::jmax(visibleMs * ratio, tinyPositive);
 
     // Whatever time sits under the pointer has to still be under it afterwards -- that is what
     // zooming about the cursor means. Solving for the new left edge is what keeps it there.
     const float pointerOffsetPx = e.position.x - plot.getX();
     const float timeUnderPointer = viewStartMs + pointerOffsetPx * currentScale;
-    const float newScale = juce::jmax(currentScale * ratio, tinyPositive);
 
-    msPerPixel = newScale;
-    viewStartMs = juce::jmax(0.0f, timeUnderPointer - pointerOffsetPx * newScale);
+    viewStartMs = juce::jmax(0.0f, timeUnderPointer - pointerOffsetPx * effectiveMsPerPixel(plot));
 
     repaint();
 }

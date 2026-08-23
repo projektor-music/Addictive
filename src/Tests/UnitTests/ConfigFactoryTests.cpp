@@ -69,12 +69,12 @@ public:
                       {
                           return AhdsrGraphConfig(original.getBackgroundKey(), original.getOutlineKey(),
                                                   original.getCurveKey(), original.getHandleKey(),
-                                                  original.getTensionHandleKey(), original.getToggleButtonKey(),
+                                                  original.getTensionHandleKey(), original.getFitButtonKey(),
                                                   original.getOutlineWidth(), original.getCurveThickness(),
                                                   original.getCurveFillOpacity(), original.getHandleRadius(),
                                                   original.getTensionHandleRadius(), original.getGrabRadius(),
-                                                  sustainPlateauWidth.value_or(0), original.getMinStageWidth(),
-                                                  original.getZoomStepRatio(), original.getToggleButtonSize(),
+                                                  sustainPlateauWidth.value_or(0), original.getDefaultVisibleMs(),
+                                                  original.getZoomStepRatio(), original.getFitButtonSize(),
                                                   original.getMarginKey(), original.getPaddingKey());
                       },
                       // This family carries no fixed size, so it flips the plateau width instead --

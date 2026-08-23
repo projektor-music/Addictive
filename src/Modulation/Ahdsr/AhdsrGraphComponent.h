@@ -24,8 +24,8 @@
 
 //==============================================================================
 /**
-    The anchor amplitude envelope's directly-editable curve: five stages, four boundary handles,
-    three curve-bend handles, and two view modes.
+    The anchor amplitude envelope's directly-editable curve: five stages, four boundary handles and
+    three curve-bend handles, drawn on one authored-zoom time axis.
 
     Every handle writes a real parameter through host change gestures, and the component listens on
     all eight so a knob move, a preset load or host automation redraws it.
@@ -34,6 +34,11 @@
     sustain segment is drawn at a fixed pixel width and is excluded from the time scale entirely,
     because sustain has no duration -- giving it one on a time axis would be a fiction. So the axis
     is a real millisecond axis on each side of a fixed-width gap, at one shared scale.
+
+    **That scale is authored, never auto-fitted.** The axis spans `visibleMs` of time, starting at
+    the config's default and changed only by the wheel or by the fit action. Durations are therefore
+    always drawn to true relative size: a 0.1 ms stage occupies a fraction of a pixel, which is what
+    the axis is for. Fit is a one-shot action rather than a mode, so nothing rescales on its own.
 
     **Vertical is linear amplitude, not decibels.** The sustain *parameter* is stored in dB, because
     that is the useful thing for a knob to control; the graph converts it to a linear gain for
@@ -55,7 +60,7 @@ class AhdsrGraphComponent  : public BaseComponent,
 public:
     /**
         Resolves `key`'s config, binds every one of the envelope's eight parameters from `registry`,
-        and builds the view-mode toggle.
+        and builds the fit-action button. The time axis starts at the config's `defaultVisibleMs`.
 
         `registry` is held only for the duration of the constructor; the parameter pointers it
         vends are kept and must outlive this component. The config is held by reference, so a later
@@ -65,13 +70,6 @@ public:
 
     /** Deregisters from all eight parameters; required, since they outlive this component. */
     ~AhdsrGraphComponent() override;
-
-    /** Which of the two view modes the graph is currently drawn in. */
-    enum class ViewMode
-    {
-        Absolute,   // one shared ms-per-pixel scale, so relative durations are honest
-        Fit         // every stage floored at a grabbable width, so nothing is unreachable
-    };
 
     /**
         The five values the graph draws, in the units it draws them in.
@@ -107,8 +105,8 @@ public:
     };
 
     /**
-        Segment widths for absolute mode: one shared scale, so a 2 ms stage really is drawn 250
-        times narrower than a 500 ms one.
+        The segment widths at a given scale: one shared ms-per-pixel, so a 2 ms stage really is drawn
+        250 times narrower than a 500 ms one.
 
         Pure and static so it can be tested without a component or a mouse. `msPerPixel` must be
         positive; the plateau is passed through unchanged, since it is not a duration.
@@ -116,18 +114,24 @@ public:
     [[nodiscard]] static SegmentWidths absoluteWidths(const StageTimes& times, float msPerPixel, float plateauPx);
 
     /**
-        Segment widths for fit mode: each of the four time stages is floored at `minStagePx`, and
-        whatever width is left over is shared out in proportion to duration.
+        The scale a visible span implies across a given time-axis width, in milliseconds per pixel.
 
-        Flooring first and sharing the remainder is what makes both guarantees hold at once -- every
-        stage stays grabbable, and the four still sum exactly to the space available. If there is
-        not even room for four floors, the space is split evenly and the floor is not honoured;
-        that is a graph too small to edit in either mode.
+        `timeWidthPx` is the plotting area's width **minus the plateau**, since the plateau carries
+        no time. Both arguments are floored at a tiny positive value, so this never returns zero and
+        never divides by it.
 
         Pure and static, for the same reason as absoluteWidths().
     */
-    [[nodiscard]] static SegmentWidths fitWidths(const StageTimes& times, float availablePx,
-                                                 float plateauPx, float minStagePx);
+    [[nodiscard]] static float msPerPixelFor(float visibleMs, float timeWidthPx);
+
+    /**
+        The visible span that makes the envelope exactly fill the time axis -- what the fit action
+        sets.
+
+        The sum of the four durations, floored at a tiny positive value so a zero-length envelope
+        cannot produce a scale of zero. Pure and static, for the same reason as absoluteWidths().
+    */
+    [[nodiscard]] static float fitVisibleMs(const StageTimes& times);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -138,11 +142,9 @@ public:
     /**
         Applies the drag to whichever handle was grabbed, or does nothing if none was.
 
-        Horizontal behaviour differs by mode, deliberately. In absolute mode the handle is
-        **positional**: it goes to the time under the pointer. In fit mode the axis rescales the
-        moment a duration changes, so a positional handle would chase the pointer outward; there
-        the drag is a **rate**, converting distance to a duration delta at the stage's current
-        pixels-per-millisecond.
+        Horizontal dragging is **positional** everywhere: the boundary goes to the time under the
+        pointer. That is safe because the scale is authored rather than derived from the durations,
+        so moving a boundary cannot move the axis out from under the pointer.
     */
     void mouseDrag(const juce::MouseEvent& e) override;
 
@@ -150,13 +152,11 @@ public:
     void mouseUp(const juce::MouseEvent& e) override;
 
     /**
-        Zooms the absolute-mode time scale about the pointer, leaving the time under it fixed.
+        Zooms the time axis about the pointer, leaving the time under it fixed.
 
-        A no-op in fit mode, which has no scale of its own to change. The first zoom also pins the
-        scale: until then it auto-fits the envelope's total length on every repaint.
-
-        Ctrl is read live and moves the step toward 1, per the plugin-wide finer-control modifier --
-        which explicitly covers a non-parameter gesture such as a zoom.
+        Scales `visibleMs` by the config's step ratio per notch. Ctrl is read live and moves the
+        step toward 1, per the plugin-wide finer-control modifier -- which explicitly covers a
+        non-parameter gesture such as a zoom.
     */
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
 
@@ -212,14 +212,21 @@ private:
     /** Reads all five drawn values out of the parameters, converting sustain from dB to gain. */
     [[nodiscard]] StageTimes currentTimes() const;
 
-    /**
-        Absolute mode's scale: the pinned one once the user has zoomed, and an auto-fit one before
-        that.
+    /** The width of the time axis inside `plot` -- the plotting area minus the fixed plateau. */
+    [[nodiscard]] float timeWidthPx(juce::Rectangle<float> plot) const;
 
-        Derived rather than stored while auto-fitting, so the whole envelope stays in view as its
-        durations change. Storing it is precisely what the first zoom does.
+    /** The current scale in milliseconds per pixel, derived from `visibleMs` and the axis width. */
+    [[nodiscard]] float effectiveMsPerPixel(juce::Rectangle<float> plot) const;
+
+    /**
+        The fit action: spans the axis over exactly the current envelope and scrolls back to zero.
+
+        One shot -- nothing is toggled and nothing is remembered, so the next parameter change does
+        not re-fit. It is also what keeps a very short envelope editable: at an ordinary zoom, four
+        sub-millisecond stages sit within a fraction of a pixel of each other and only the first is
+        grabbable, and this is what rescales them apart.
     */
-    [[nodiscard]] float effectiveMsPerPixel(juce::Rectangle<float> plot, const StageTimes& times) const;
+    void fitToEnvelope();
 
     /**
         The x at which the time ruler begins, which is the plotting area's left edge except after a
@@ -227,7 +234,7 @@ private:
     */
     [[nodiscard]] float timeOriginX(juce::Rectangle<float> plot) const;
 
-    /** The segment widths for the current mode, scale and parameter values. */
+    /** The segment widths for the current scale and parameter values. */
     [[nodiscard]] SegmentWidths currentWidths(juce::Rectangle<float> plot) const;
 
     /** The x of a segment boundary, given the ruler's origin and how many segments precede it. */
@@ -263,7 +270,7 @@ private:
 
     /** Applies a horizontal drag to the stage boundary `handle` controls. */
     void dragBoundaryHorizontally(const juce::MouseEvent& e, juce::Rectangle<float> plot,
-                                  const SegmentWidths& widths, const StageTimes& times);
+                                  const SegmentWidths& widths);
 
     /** Applies a vertical drag to a tension handle, or to the sustain level. */
     void dragVertically(const juce::MouseEvent& e, juce::Rectangle<float> plot, const StageTimes& times);
@@ -275,27 +282,18 @@ private:
 
     std::array<juce::RangedAudioParameter*, ParamCount> parameters {};
 
-    std::unique_ptr<ButtonIconComponent> viewModeButton;
+    std::unique_ptr<ButtonIconComponent> fitButton;
 
-    ViewMode viewMode = ViewMode::Absolute;
+    // How much time the axis spans. A span rather than a millisecond-per-pixel because the latter
+    // depends on the widget's width, so a stored one would silently change meaning when the card is
+    // resized. Initialised from the config; changed only by the wheel and by the fit action.
+    float visibleMs;
 
-    // Absolute mode's scale. Empty until the user zooms, which is what "auto-fit until touched,
-    // then pinned" means -- an empty optional is the auto-fit state, not an uninitialised one.
-    std::optional<float> msPerPixel;
-
-    // Absolute mode's left edge, in milliseconds along the (plateau-free) time ruler. Non-zero only
+    // The axis's left edge, in milliseconds along the (plateau-free) time ruler. Non-zero only
     // after a zoom that anchored somewhere other than the start.
     float viewStartMs = 0.0f;
 
     Handle grabbed = Handle::None;
-
-    // The stage durations when the current drag began. Fit mode's rate-based horizontal drag is
-    // measured against these rather than against the live values, so the rescale a drag causes
-    // cannot feed back into the drag itself.
-    StageTimes dragStartTimes;
-
-    // The grabbed stage's width in pixels when the drag began, for the same reason.
-    float dragStartStageWidth = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AhdsrGraphComponent)
 };

@@ -273,11 +273,21 @@ The split is deliberate rather than drift — a tension is what you adjust, a sh
 
 The always-present, per-voice amplitude envelope every note passes through — "global" in identity only; it *is* the per-voice VCA. Fixed in place: it cannot be deleted or reordered like a modulator card, which is why it is rendered in the modulator panel's own chrome colour rather than in a modulator type-colour. Because its limitations become the instrument's limitations, it carries five stages including Hold rather than the usual four. Its parameters are prefixed `ampEnv`, which distinguishes it from the generic AHDSR modulators that will be slot-numbered when they arrive.
 
-### Fit mode
+### Visible span
 
-The envelope graph's second view mode. Every stage is floored at a grabbable minimum width and the space left over is shared out in proportion to duration, so the whole envelope is always in view and no handle is ever too small to hit. The trade it makes against **absolute mode** (the default, one shared millisecond-per-pixel scale) is not "fits or doesn't" — it is **truthful durations against reachable handles**. Absolute mode draws a 2 ms attack 250 times narrower than a 500 ms decay, which is honest and nearly ungrabbable; fit mode guarantees the grab and gives up comparing time between stages.
+How much time the envelope graph's horizontal axis covers, in milliseconds — the field `visibleMs`, started from the config's `defaultVisibleMs` (2000 ms) and changed only by the wheel and by the **fit action**. It is the graph's entire axis model: there is one scale, `visibleMs / timeWidthPx`, and durations are always drawn to true relative size. A 2 ms attack really is drawn 250 times narrower than a 500 ms decay.
 
-Consequence worth knowing: horizontal dragging behaves differently in the two. Absolute mode is positional (the handle sits under the pointer); fit mode is rate-based, because its axis rescales the moment a duration changes and a positional handle would chase the pointer outward.
+It is stored as a *time span* rather than as a millisecond-per-pixel on purpose. A ms-per-pixel depends on the widget's width, so a stored one silently changes meaning when the card is resized; a span does not.
 
-Its toggle is deliberately **not** the padlock icon — that glyph is reserved for state preservation, and one symbol may not carry two unrelated meanings on the same interface.
+The accepted cost is that a very short envelope's handles overlap and only the first is grabbable — which is what the fit action is for.
+
+### Fit action
+
+The envelope graph's one-shot "make the envelope fill the axis" button: sets the **visible span** to the envelope's own total (`attack + hold + decay + release`) and scrolls back to zero. Nothing is toggled and nothing is remembered, so the next parameter change does not re-fit.
+
+**It is an action, not a mode** (changed 2026-08-23). The graph originally had two view modes — an absolute one and a *fit* one that floored every stage at a grabbable width — but with no zoom pinned, the absolute default derived its scale on every repaint so the envelope exactly filled the width. That is auto-fit under another name, and it made four 0.1 ms stages look like the longest thing on the graph. Collapsing to one authored zoom fixed it, and took `ViewMode`, `fitWidths()`, `minStageWidth` and the rate-vs-positional drag split with it. Horizontal dragging is now positional everywhere.
+
+So the action is not a convenience: at an ordinary zoom, sub-millisecond stages sit within a fraction of a pixel of each other and only `AttackEnd` can be grabbed. Pressing fit is what rescales them apart and makes the other three editable at all.
+
+Its button is deliberately **not** the padlock icon — that glyph is reserved for state preservation, and one symbol may not carry two unrelated meanings on the same interface. It carries `frame-corners`, permanently: an action has one meaning, so there is no second glyph to swap to.
 

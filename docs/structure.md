@@ -155,7 +155,7 @@ Addictive/
 │   │   └── Ahdsr/                       # The anchor amplitude envelope (the per-voice VCA)
 │   │       ├── AhdsrComponent           # The anchor envelope card: graph on top, five knob columns beneath (knob + name + draggable value each). Extends PanelComponent; shares the modulator panel's chrome colour roles outright as the §6.1 protection cue, so it reads as part of the frame rather than as a removable card
 │   │       ├── AhdsrConfig              # Layout data for AhdsrComponent; holds the PanelType key and its four child keys, so the card takes one key not two. Two draggable-label keys, since the times read in ms and sustain in dB
-│   │       ├── AhdsrGraphComponent      # The directly-editable envelope curve: four boundary handles, three curve-bend handles, absolute/fit view modes, wheel zoom. Draws by sampling EnvelopeCurve::apply() and nothing else. Horizontal axis is piecewise -- the sustain plateau is a fixed pixel width excluded from the time scale, since sustain has no duration; vertical is linear amplitude, not dB
+│   │       ├── AhdsrGraphComponent      # The directly-editable envelope curve: four boundary handles, three curve-bend handles, wheel zoom, one-shot fit action. Draws by sampling EnvelopeCurve::apply() and nothing else. One authored-zoom time axis (visibleMs), never auto-fitted, so short stages really are drawn short. Horizontal axis is piecewise -- the sustain plateau is a fixed pixel width excluded from the time scale, since sustain has no duration; vertical is linear amplitude, not dB
 │   │       └── AhdsrGraphConfig         # Style/interaction data for AhdsrGraphComponent; co-located with its component like HarmonicEditorConfig, since it configures a section-specific Unit rather than a reusable widget
 │   │
 │   └── Tests/                           # Addictive_Tests console app; excluded from Addictive's own source glob
@@ -175,7 +175,7 @@ Addictive/
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
 │           ├── EnvelopeCurveTests       # EnvelopeCurve's four chosen properties: exact endpoints, the linear shape, monotonicity, midpoint-height-is-the-shape, plus the dragged-point round trip and clamp totality
-│           ├── AhdsrGraphLayoutTests    # AhdsrGraphComponent's two pure axis-layout functions: absolute mode's shared scale, fit mode's floor-then-share, and the degenerate cases each has to survive
+│           ├── AhdsrGraphLayoutTests    # AhdsrGraphComponent's three pure axis-layout functions: the shared-scale widths, the span-to-scale conversion, the fit action's span -- plus the sub-millisecond envelope case the authored-zoom rework exists to fix
 │           ├── GlobalScaleManagerTests  # Editor-width/height ratio → snapped scale-step ladder rung, including the floor clamp
 │           ├── PanelComponentTests      # updateChildVisibility() hide/re-show round trip (self-hidden vs externally-hidden children)
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor

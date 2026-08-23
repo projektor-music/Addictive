@@ -5,11 +5,11 @@
 - Its own style config: [`docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphConfig.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphConfig.md).
 - The parameters it binds: [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 - The other new control on the same card, which binds one parameter where this binds eight: [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/KnobComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/KnobComponent.md).
-- [`docs/glossary.md`](docs/glossary.md) — **tension / shape**, **anchor AHDSR**, **fit mode**.
+- [`docs/glossary.md`](docs/glossary.md) — **tension / shape**, **anchor AHDSR**, **fit action**, **visible span**.
 - [`docs/conventions.md`](docs/conventions.md) — the Ctrl-for-finer-control modifier rule, which explicitly covers a non-parameter gesture such as this component's zoom.
 
 ## Role
-The anchor amplitude envelope's directly-editable curve: five stages, four boundary handles, three curve-bend handles, two view modes.
+The anchor amplitude envelope's directly-editable curve: five stages, four boundary handles and three curve-bend handles, drawn on one authored-zoom time axis.
 
 ## Design reasoning
 
@@ -19,16 +19,17 @@ The anchor amplitude envelope's directly-editable curve: five stages, four bound
 
 **Vertical is linear amplitude, not decibels** (settled during implementation, 2026-08-23). The sustain *parameter* is stored in dB, because that is the useful thing for a knob to control — a linear sustain knob spends most of its travel where the ear barely separates anything. The graph converts to linear gain for display, because the graph is a picture of what the signal does. So a sustain of −6 dB sits at half height rather than at nine tenths. The consequence, which the approval gate should judge: dragging the sustain corner is very non-uniform in dB terms, since the bottom half of the drag covers −6 dB down to −60 dB. The rejected alternative was a dB-scaled vertical axis, which makes the drag uniform but draws an envelope shape that is not the shape the signal has.
 
-**Two view modes, and what separates them is a trade, not "fits or doesn't".**
+**There is one axis model — an authored zoom — and fit is an action rather than a mode** (developer's call, 2026-08-23, replacing the two-mode system this file originally described).
 
-- **Absolute** (the default) uses one shared millisecond-per-pixel scale, so relative durations are honest: a 2 ms attack really is drawn 250 times narrower than a 500 ms decay. The accepted cost is that very short stages become hard to grab.
-- **Fit** floors every stage at a grabbable width and shares the remaining space out in proportion to duration, so the whole envelope is always in view and every handle is always reachable. The cost is that time is no longer comparable between stages.
+The graph first shipped with two modes: an *absolute* one at a shared millisecond-per-pixel scale, and a *fit* one that floored every stage at a grabbable width. Absolute was the default, but with no zoom yet pinned it derived its scale on every repaint so the envelope exactly filled the width — which is auto-fit under another name. **That inverted the mode's whole purpose.** The developer found it directly: *"if I set attack, hold, decay and release very low, the sustain still takes up just a little part of the graph, even though the other 4 stages are 0.1ms each, they look like they take up the most amount of time in the graph."* Four 0.1 ms stages were being *magnified* until they spanned the axis, so the mode meant to make short stages look short did the exact opposite by default.
 
-**Fit mode floors first and shares the remainder — the order matters.** The obvious implementation (allocate proportionally, then clamp short stages up to the floor) overflows the available space by exactly however much the clamping added. Flooring first and distributing only `available − 4 × floor` makes both guarantees hold at once: every stage stays grabbable *and* the four still sum exactly to the space available. When there is not even room for four floors, the floor is abandoned rather than allowed to overflow — that is a graph too small to edit in either mode, and staying inside the component is the guarantee that survives.
+**An authored default zoom is what fixes it.** At a fixed span, 0.4 ms of total envelope occupies a fraction of a pixel and the plateau dominates, which is the truthful picture. The fit behaviour does not disappear — it stops being automatic and becomes something the user asks for, with the same button.
 
-**Horizontal dragging is positional in absolute mode and rate-based in fit mode** (developer's call, 2026-08-23). Absolute mode's scale does not depend on the durations, so a handle can sit exactly under the pointer. Fit mode's scale *does*: a positional handle there would widen its own stage, which widens that stage's share of the graph, which pushes the handle further right — a feedback loop that makes the handle chase the pointer outward. So in fit mode the drag converts distance to a duration delta at the stage's pixels-per-millisecond, measured from the drag's start so the rescale a drag causes cannot feed back into it. The two rejected options: positional in both modes (accepting the rubber-banding), and making fit mode view-only for boundaries — the latter rejected because the mode a user reaches for when a stage is too small to grab would be the one that will not let them grab it.
+**What that deleted, and why deleting it was a real simplification.** `ViewMode`, `fitWidths()` and `AhdsrGraphConfig::minStageWidth` all went, and with them the entire rate-vs-positional drag split: horizontal dragging is now **positional everywhere**. That split existed only because fit mode's scale depended on the durations, so a positional handle there would widen its own stage, push itself further from the pointer and chase outward. With one authored scale that feedback loop cannot exist, so the drag can simply put the boundary under the pointer and nothing has to be measured from the drag's start.
 
-**A zero-length stage borrows the whole axis's scale.** In fit mode a stage sitting at 0 ms has a rate of `0 ms / 12 px` = zero, so dragging it would do nothing — defeating the exact case the floor exists for. When a stage's duration is zero it converts using the whole time axis's scale instead.
+**The visible span is stored as a time, not as a millisecond-per-pixel.** A ms-per-pixel depends on the widget's width, so a stored one silently changes meaning the moment the card is resized; a time span does not. The scale is derived as `visibleMs / timeWidthPx` wherever it is needed. Same reasoning as `ampEnvTimeCentreMs` — state the musical fact, not its arithmetic consequence.
+
+**A consequence accepted knowingly, and the reason the fit action matters.** At the default zoom, four 0.1 ms stages sit within a fraction of a pixel of each other, so their handles overlap and `handleAt()`'s nearest-wins-ties-to-the-earlier rule always returns `AttackEnd`. The other three are ungrabbable **until the fit action is pressed**, which rescales them apart. That is exactly the job fit mode used to do continuously, now done on request — so the action is not a convenience, it is what keeps a very short envelope editable at all.
 
 **One expression covers all three curved stages.** The design states three formulas — attack `apply(p,s)`, decay `1 + (sustain−1)·apply(p,s)`, release `start·(1−apply(p,s))`. They are the same expression: `startLevel + (endLevel − startLevel) · apply(phase, shape)`. Substituting each stage's own start and end levels reproduces all three, including the sign flip that makes falling stages fall. Its inverse, used when a bend handle is dragged, is `(level − startLevel) / (endLevel − startLevel)` — the "normalise a falling stage back to a 0..1 progression" step the curve model requires of every caller. Without it, dragging a decay's bend upward would bend it the wrong way.
 
@@ -38,7 +39,9 @@ The anchor amplitude envelope's directly-editable curve: five stages, four bound
 
 **Node handles are white; bend handles are hollow rings in the curve's colour.** The node handles are the primary controls and sit directly on top of the curve, so they have to out-contrast it — `Foreground_1` (#364450) was tried first and is a dark slate that all but disappears against the cyan. The bend handles are drawn hollow *and* smaller because they sit on the line itself, where a filled dot would read as part of the curve rather than as a control.
 
-**The view-mode toggle is not a padlock.** [`docs/conventions.md`](docs/conventions.md) reserves the padlock for *state preservation* — "preserve this state across a mutating operation" — and reusing it for fit-to-view would give one symbol two unrelated meanings on the same interface. The toggle carries two Phosphor glyphs instead, one per mode, each naming what the *next* click does: `frame-corners` offers to fit the envelope into view, `corners-out` offers to return to true relative durations. Swapping the glyph is what `ButtonIconComponent::setIcon()` was added for.
+**The fit button is not a padlock.** [`docs/conventions.md`](docs/conventions.md) reserves the padlock for *state preservation* — "preserve this state across a mutating operation" — and reusing it for fit-to-view would give one symbol two unrelated meanings on the same interface. It carries the Phosphor `frame-corners` glyph instead, which reads as "fit this into view" — the whole of what pressing it does.
+
+**One glyph, permanently.** While fit was a mode the button swapped between `frame-corners` and `corners-out`, each naming what the *next* click would do, and `ButtonIconComponent::setIcon()` was added for that swap. An action has one meaning, so the second glyph has no job — and `setIcon()` was **removed with it**, rather than left as an unused public setter on a shared component that nothing exercises. Re-adding it later is three lines.
 
 **The codepoints were verified, not guessed.** Phosphor addresses glyphs by private-use-area codepoint, and a wrong one in that range renders a *different icon* rather than failing — so it cannot be caught by a compiler or a test. `res/Fonts/Icon.otf` carries no glyph names (its `post` table is version 3.0), so the font alone cannot identify them; the mapping was taken from the upstream package and cross-checked by confirming that the three codepoints already in the codebase match it exactly, and that the new ones are present in the font's own `cmap`.
 
@@ -50,36 +53,43 @@ The anchor amplitude envelope's directly-editable curve: five stages, four bound
 
 **The screenshot baseline is posed rather than left at the defaults.** At the registered defaults the envelope is degenerate as a regression baseline — sustain sits at 0 dB, so the decay stage is a flat line at full level, and hold is zero-length. A regression in the decay curve, the sustain level or the hold segment would all render identically to a correct one. The entry therefore sets every stage to a visible length and bends every curve off linear. Because the screenshot harness shares **one processor** across all its entries, that posing leaks into any later entry reading the same parameters — so the `KnobComponent` entry now restates its own parameter value rather than trusting the default to still be in place.
 
-**The sustain plateau was widened 40 px → 80 px at the approval gate**, its first authored value to be reacted to rather than defended. It changes nothing in this file — the width is read from the config and flows through `absoluteWidths()`/`fitWidths()` untouched, because it is not a duration — but it moves both screenshot baselines, and it exposes the axis problem the gate really found: at auto-fit, the four time stages always expand to fill whatever the plateau leaves, so a wider plateau makes short stages *look* correct without making the axis truthful. Fixing that is the zoom-by-default rework, not this change.
+**The sustain plateau was widened 40 px → 80 px at the approval gate**, its first authored value to be reacted to rather than defended. It changed nothing in this file — the width is read from the config and flows through `absoluteWidths()` untouched, because it is not a duration — but it moved both screenshot baselines, and it exposed the axis problem the gate really found: while the axis auto-fitted, the four time stages always expanded to fill whatever the plateau left, so a wider plateau made short stages *look* correct without making the axis truthful.
+
+**The two-mode axis was then replaced by a single authored zoom**, which is what actually fixed that — see the axis-model reasoning above. Net effect on this file: `ViewMode`, `viewMode`, `fitWidths()` and `dragStartStageWidth` deleted; `std::optional<float> msPerPixel` replaced by a plain `float visibleMs`; two new pure statics, `msPerPixelFor()` and `fitVisibleMs()`, so the fit action and the scale derivation are both testable without a component. `dragStartTimes` went too, unlisted in the plan but unused the moment the rate-based branch did: it existed only so a rescale mid-drag could not feed back into the drag, and there is no longer a rescale mid-drag.
+
+**`defaultVisibleMs` was authored at 2000 ms and confirmed by eye** rather than derived. At that span the posed baseline envelope (570 ms in total) fills roughly the left 43% of the graph — visibly not filling it, which is the bug being fixed, and visibly not a sliver. 1000 ms and 4000 ms were the alternatives put side by side; 2000 was kept.
 
 ## Open questions / friction with Plugin-vision
 
-- **Only the pure layout functions are unit-tested.** `absoluteWidths()` and `fitWidths()` are static and pure precisely so a suite could exist for them. Hit-testing, the drag-to-parameter writes and the wheel zoom all need a live pointer and are **manually verified only** — the screenshot harness captures idle state, so it cannot cover interaction.
-- **Absolute-mode panning has no gesture of its own.** `viewStartMs` moves only as a side effect of zooming about the pointer. Once zoomed in there is no way to pan without zooming, which is likely to feel like a missing feature rather than a deliberate omission.
+- **Only the pure layout functions are unit-tested.** `absoluteWidths()`, `msPerPixelFor()` and `fitVisibleMs()` are static and pure precisely so a suite could exist for them. Hit-testing, the drag-to-parameter writes and the wheel zoom all need a live pointer and are **manually verified only** — the screenshot harness captures idle state, so it cannot cover interaction. `fitToEnvelope()` is covered only in its pure half: the span it computes is tested, the button click that calls it is not.
+- **Panning has no gesture of its own.** `viewStartMs` moves only as a side effect of zooming about the pointer, and the fit action resets it to zero. Once zoomed in there is no way to pan without zooming, which is likely to feel like a missing feature rather than a deliberate omission.
 - **Nothing constrains a stage boundary against its neighbours.** Each handle writes its own parameter clamped to that parameter's own range, so nothing stops a drag from producing a shape that is awkward to read — the axis simply rescales around it.
 - **The sustain corner's vertical drag is non-uniform in dB**, as noted above. Whether that is acceptable is a gate question.
-- **Two glyph choices and most pixel values are still first drafts** for the approval gate: the 270-degree of the graph's sizing, the 12 px fit floor, the 1.25 zoom step, the 9 px grab radius. The sustain plateau is the one that has been reacted to and settled — see `AhdsrGraphConfig.md`.
+- **Most pixel values are still first drafts** for the approval gate: the 270-degree of the graph's sizing, the 1.25 zoom step, the 9 px grab radius. The sustain plateau (80 px) and the default visible span (2000 ms) are the two that have been reacted to and settled — see [`AhdsrGraphConfig.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphConfig.md).
+- **A very short envelope is only editable via the fit action.** Overlapping handles resolve to `AttackEnd` by the tie rule, so three of the four boundaries cannot be grabbed until fit rescales them apart. Accepted knowingly, but it means a user who does not find the button has no way through.
 
 ## Reference
 
-- `AhdsrGraphComponent(ConfigKeys::AhdsrGraphType, ParameterRegistry&)` — resolves the config, binds and listens on all eight envelope parameters, builds the view-mode toggle.
+- `AhdsrGraphComponent(ConfigKeys::AhdsrGraphType, ParameterRegistry&)` — resolves the config, binds and listens on all eight envelope parameters, builds the fit-action button, starts the axis at `defaultVisibleMs`.
 - `~AhdsrGraphComponent()` — deregisters from all eight.
-- `enum class ViewMode { Absolute, Fit }` — which of the two axis models is in use.
 - `struct StageTimes` — the five drawn values; `sustainLevel` is a **linear gain**, already converted from dB.
 - `struct SegmentWidths` — the five drawn segment widths, plus `timeWidth()` for the four that the time axis covers.
 - `static SegmentWidths absoluteWidths(const StageTimes&, float msPerPixel, float plateauPx)` — pure; one shared scale.
-- `static SegmentWidths fitWidths(const StageTimes&, float availablePx, float plateauPx, float minStagePx)` — pure; floor-then-share.
+- `static float msPerPixelFor(float visibleMs, float timeWidthPx)` — pure; the scale a span implies. Both arguments floored positive, so it never returns or divides by zero.
+- `static float fitVisibleMs(const StageTimes&)` — pure; the span that makes the envelope exactly fill the axis, floored positive.
 - `void paint(juce::Graphics&) override` — background, dividers, curve fill, curve stroke, handles, border. Clips to the border box.
-- `void resized() override` — places the toggle top-right over the plotting area.
+- `void resized() override` — places the fit button top-right over the plotting area.
 - `void mouseDown / mouseDrag / mouseUp(const juce::MouseEvent&) override` — grab, apply, release; the sustain corner is the one handle opening two gestures.
-- `void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override` — absolute-mode zoom about the pointer; a no-op in fit mode.
+- `void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override` — scales `visibleMs` about the pointer.
 - `std::optional<ConfigKeys::EdgeType> getMarginKey() / getPaddingKey() const override` — pure forwards.
 - `enum class Handle` *(private)* — the seven draggable points plus `None`, boundary handles first.
 - `enum ParamIndex` *(private)* — index into the eight bound parameters, so binding/listening/reading can be loops.
 - `static juce::Colour colour(ConfigKeys::StateColorType)` *(private)* — the base colour of a role.
 - `float parameterValue(int) const` *(private)* — a bound parameter denormalised through its own range.
 - `StageTimes currentTimes() const` *(private)* — all five drawn values, sustain converted dB to gain.
-- `float effectiveMsPerPixel(juce::Rectangle<float>, const StageTimes&) const` *(private)* — the pinned scale, or an auto-fit one before the first zoom.
+- `float timeWidthPx(juce::Rectangle<float>) const` *(private)* — the plotting area minus the fixed plateau.
+- `float effectiveMsPerPixel(juce::Rectangle<float>) const` *(private)* — `visibleMs` over that width.
+- `void fitToEnvelope()` *(private)* — the fit action: spans the axis over the envelope, resets `viewStartMs`, repaints. One shot.
 - `float timeOriginX(juce::Rectangle<float>) const` *(private)* — where the time ruler begins; the plot's left edge except after a zoom.
 - `static float boundaryX(float originX, const SegmentWidths&, int segmentsBefore)` *(private)*.
 - `static float levelToY(juce::Rectangle<float>, float)` / `static float yToLevel(juce::Rectangle<float>, float)` *(private)*.
@@ -90,7 +100,7 @@ The anchor amplitude envelope's directly-editable curve: five stages, four bound
 - `void dragBoundaryHorizontally(...)` / `void dragVertically(...)` *(private)*.
 - `void parameterValueChanged(int, float) override` *(private)* — hops to the message thread via a `SafePointer`.
 - `void parameterGestureChanged(int, bool) override` *(private)* — empty.
-- Fields *(private)*: `config`, `parameters` (eight), `viewModeButton`, `viewMode`, `msPerPixel` (empty = auto-fit), `viewStartMs`, `grabbed`, `dragStartTimes`, `dragStartStageWidth`.
+- Fields *(private)*: `config`, `parameters` (eight), `fitButton`, `visibleMs` (initialised from the config), `viewStartMs`, `grabbed`.
 
 ## Source files
 

@@ -26,11 +26,11 @@
     Carries no fixed size. The graph flexes on both axes by design, so there is deliberately
     nothing here for a getFixedWidth()/getFixedHeight() override to forward.
 
-    Two of its numbers are pixel quantities that exist for reachability rather than for looks, and
-    are worth telling apart. `sustainPlateauWidth` is how wide the sustain segment is drawn; sustain
-    has no duration, so this is not a time at all and is excluded from the time axis.
-    `minStageWidth` is the floor a stage's width is given in fit mode, so a zero-length stage still
-    has something to grab.
+    Two of its numbers describe the horizontal axis and are worth telling apart, because they are
+    in different units. `sustainPlateauWidth` is how wide the sustain segment is drawn, in pixels;
+    sustain has no duration, so this is not a time at all and is excluded from the time axis.
+    `defaultVisibleMs` is how much time the axis spans before the user zooms, in milliseconds --
+    the graph has one axis model, an authored zoom, and this is where it starts.
 */
 class AhdsrGraphConfig
 {
@@ -41,7 +41,7 @@ public:
         @param curveKey            Key for the envelope line and the translucent fill beneath it.
         @param handleKey           Key for the four stage-boundary node handles.
         @param tensionHandleKey    Key for the three mid-segment curve-bend handles.
-        @param toggleButtonKey     Key for the absolute/fit view-mode toggle button.
+        @param fitButtonKey        Key for the fit-to-envelope action button.
         @param outlineWidth        Border stroke width in pixels.
         @param curveThickness      Envelope-line stroke width in pixels.
         @param curveFillOpacity    Opacity of the fill under the curve, 0..1.
@@ -53,12 +53,13 @@ public:
                                    that is only grabbable where it is visible is hard to hit.
         @param sustainPlateauWidth Fixed pixel width of the sustain segment. NOT a duration: sustain
                                    has none, so this width is excluded from the time axis entirely.
-        @param minStageWidth       Floor on a stage's drawn width in fit mode, so a zero-length
-                                   stage stays reachable. Ignored in absolute mode, where a short
-                                   stage being narrow is the honesty the mode exists for.
-        @param zoomStepRatio       Multiplier applied to the absolute-mode scale per wheel notch;
-                                   Ctrl moves it toward 1 for finer steps.
-        @param toggleButtonSize    Side length of the square view-mode toggle, in pixels.
+        @param defaultVisibleMs    Time span the axis covers before the user zooms, in milliseconds.
+                                   A span rather than a millisecond-per-pixel on purpose: the latter
+                                   depends on the widget's width, so it would silently change meaning
+                                   when the card is resized.
+        @param zoomStepRatio       Multiplier applied to the visible span per wheel notch; Ctrl moves
+                                   it toward 1 for finer steps.
+        @param fitButtonSize       Side length of the square fit-action button, in pixels.
         @param marginKey           Key for the graph's margin, or std::nullopt for none.
         @param paddingKey          Key for the graph's padding -- the inset between its border and
                                    its plotting area, which is what stops an edge handle being
@@ -66,18 +67,18 @@ public:
     */
     AhdsrGraphConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                      ConfigKeys::StateColorType curveKey, ConfigKeys::StateColorType handleKey,
-                     ConfigKeys::StateColorType tensionHandleKey, ConfigKeys::ButtonIconType toggleButtonKey,
+                     ConfigKeys::StateColorType tensionHandleKey, ConfigKeys::ButtonIconType fitButtonKey,
                      float outlineWidth, float curveThickness, float curveFillOpacity,
                      float handleRadius, float tensionHandleRadius, float grabRadius,
-                     int sustainPlateauWidth, int minStageWidth, float zoomStepRatio, int toggleButtonSize,
+                     int sustainPlateauWidth, float defaultVisibleMs, float zoomStepRatio, int fitButtonSize,
                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), curveKey(curveKey),
-          handleKey(handleKey), tensionHandleKey(tensionHandleKey), toggleButtonKey(toggleButtonKey),
+          handleKey(handleKey), tensionHandleKey(tensionHandleKey), fitButtonKey(fitButtonKey),
           outlineWidth(outlineWidth), curveThickness(curveThickness), curveFillOpacity(curveFillOpacity),
           handleRadius(handleRadius), tensionHandleRadius(tensionHandleRadius), grabRadius(grabRadius),
-          sustainPlateauWidth(sustainPlateauWidth), minStageWidth(minStageWidth),
-          zoomStepRatio(zoomStepRatio), toggleButtonSize(toggleButtonSize),
+          sustainPlateauWidth(sustainPlateauWidth), defaultVisibleMs(defaultVisibleMs),
+          zoomStepRatio(zoomStepRatio), fitButtonSize(fitButtonSize),
           marginKey(marginKey), paddingKey(paddingKey)
     {
     }
@@ -87,7 +88,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getCurveKey()         const { return curveKey; }
     [[nodiscard]] ConfigKeys::StateColorType getHandleKey()        const { return handleKey; }
     [[nodiscard]] ConfigKeys::StateColorType getTensionHandleKey() const { return tensionHandleKey; }
-    [[nodiscard]] ConfigKeys::ButtonIconType getToggleButtonKey()  const { return toggleButtonKey; }
+    [[nodiscard]] ConfigKeys::ButtonIconType getFitButtonKey()     const { return fitButtonKey; }
     [[nodiscard]] float getOutlineWidth()        const { return outlineWidth; }
     [[nodiscard]] float getCurveThickness()      const { return curveThickness; }
     [[nodiscard]] float getCurveFillOpacity()    const { return curveFillOpacity; }
@@ -95,9 +96,9 @@ public:
     [[nodiscard]] float getTensionHandleRadius() const { return tensionHandleRadius; }
     [[nodiscard]] float getGrabRadius()          const { return grabRadius; }
     [[nodiscard]] int   getSustainPlateauWidth() const { return sustainPlateauWidth; }
-    [[nodiscard]] int   getMinStageWidth()       const { return minStageWidth; }
+    [[nodiscard]] float getDefaultVisibleMs()    const { return defaultVisibleMs; }
     [[nodiscard]] float getZoomStepRatio()       const { return zoomStepRatio; }
-    [[nodiscard]] int   getToggleButtonSize()    const { return toggleButtonSize; }
+    [[nodiscard]] int   getFitButtonSize()       const { return fitButtonSize; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
@@ -117,7 +118,7 @@ private:
     ConfigKeys::StateColorType curveKey;
     ConfigKeys::StateColorType handleKey;
     ConfigKeys::StateColorType tensionHandleKey;
-    ConfigKeys::ButtonIconType toggleButtonKey;
+    ConfigKeys::ButtonIconType fitButtonKey;
     float outlineWidth;
     float curveThickness;
     float curveFillOpacity;
@@ -125,9 +126,9 @@ private:
     float tensionHandleRadius;
     float grabRadius;
     int   sustainPlateauWidth;
-    int   minStageWidth;
+    float defaultVisibleMs;
     float zoomStepRatio;
-    int   toggleButtonSize;
+    int   fitButtonSize;
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

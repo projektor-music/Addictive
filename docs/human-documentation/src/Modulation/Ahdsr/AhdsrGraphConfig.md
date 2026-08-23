@@ -7,7 +7,7 @@
 - [`docs/conventions.md`](docs/conventions.md) — the `ConfigKeys` naming rules and the `StateColorType` role convention.
 
 ## Role
-Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour roles, a child button key, stroke widths and radii, and the handful of pixel and ratio values that tune its two view modes.
+Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour roles, a child button key, stroke widths and radii, and the handful of values that tune its time axis.
 
 ## Design reasoning
 
@@ -15,10 +15,12 @@ Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour role
 
 **It carries no fixed size,** because the graph flexes on both axes by design — so there is deliberately nothing here for a `getFixedWidth()`/`getFixedHeight()` override to forward. That is also why its round-trip test flips `sustainPlateauWidth` instead: the family has no fixed-size field to toggle, the way most of the other seventeen do.
 
-**Two of its numbers are pixel quantities that exist for reachability rather than for looks, and telling them apart matters.**
+**Two of its numbers describe the horizontal axis, and telling them apart matters, because they are in different units.**
 
-- `sustainPlateauWidth` is how wide the sustain segment is drawn. It is **not a duration** — sustain has none — so it is excluded from the time axis entirely. Anyone reading it as "how long sustain lasts" has misread the whole axis model.
-- `minStageWidth` is the floor a stage's width is given **in fit mode only**, so a zero-length stage still has something to grab. It is deliberately ignored in absolute mode, where a short stage being drawn narrow is the honesty that mode exists for.
+- `sustainPlateauWidth` is how wide the sustain segment is drawn, in **pixels**. It is **not a duration** — sustain has none — so it is excluded from the time axis entirely. Anyone reading it as "how long sustain lasts" has misread the whole axis model.
+- `defaultVisibleMs` is how much time the axis spans before the user zooms, in **milliseconds**. The graph has exactly one axis model — an authored zoom — and this is where that zoom starts.
+
+**`defaultVisibleMs` is a time span rather than a millisecond-per-pixel, and that is the load-bearing part.** A ms-per-pixel depends on the widget's width, so a stored one silently changes meaning the moment the card is resized — the same number would mean a different picture. A visible time span does not; the component derives `visibleMs / timeWidthPx` wherever it needs a scale. Same reasoning as `ampEnvTimeCentreMs`: state the musical fact, not its arithmetic consequence.
 
 **`arcThickness` and `curveThickness` are separate from `outlineWidth`** for the same reason `KnobConfig` splits its two: a boundary and a readout are different kinds of line, and a design wanting a hairline frame with a bold curve is ordinary. One number could not express it.
 
@@ -32,9 +34,15 @@ Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour role
 
 **Created 2026-08-23**, alongside `AhdsrGraphComponent`, as the nineteenth `ConfigFactory` family.
 
-**Its one authored entry, `AhdsrGraph`, is a first draft in every value.** 1 px outline, 2 px curve, 0.18 fill opacity, 4 px node handles, 3 px bend handles, 9 px grab radius, 80 px sustain plateau, 12 px fit floor, 1.25 zoom step, 18 px toggle. All of it is meant to be reacted to at the interface-approval gate rather than defended.
+**Its one authored entry, `AhdsrGraph`, started as a first draft in every value.** 1 px outline, 2 px curve, 0.18 fill opacity, 4 px node handles, 3 px bend handles, 9 px grab radius, 1.25 zoom step, 18 px button. All of it was meant to be reacted to at the interface-approval gate rather than defended, and two of them since have been.
 
-**The plateau was widened 40 px → 80 px at the approval gate (2026-08-23)**, and it is the one number here that is no longer a draft. The developer's reason is not a matter of taste: sustain is where a held note actually lives, so it is the only stage that *is* the sound rather than a transition into or out of it — drawing it as the narrowest thing on the graph inverts its importance. **A fixed pixel width remains the right shape for it.** Sustain has no duration, so it cannot be given a share of a time axis without inventing one; widening the fixed block is the entire available lever, by design rather than as a limitation being worked around. **This change alone does not fix the complaint that produced it** — while the time axis auto-fits, four 0.1 ms stages still stretch to fill whatever the plateau leaves over, however short they really are. That is what the zoom-by-default rework addresses.
+**The plateau was widened 40 px → 80 px at the approval gate (2026-08-23)**, the first number here to stop being a draft. The developer's reason is not a matter of taste: sustain is where a held note actually lives, so it is the only stage that *is* the sound rather than a transition into or out of it — drawing it as the narrowest thing on the graph inverts its importance. **A fixed pixel width remains the right shape for it.** Sustain has no duration, so it cannot be given a share of a time axis without inventing one; widening the fixed block is the entire available lever, by design rather than as a limitation being worked around. **That change alone did not fix the complaint that produced it** — while the time axis auto-fitted, four 0.1 ms stages still stretched to fill whatever the plateau left over, however short they really were.
+
+**`minStageWidth` was deleted and `defaultVisibleMs` added in its place (2026-08-23)**, which is what did fix it. The graph's two view modes collapsed into one authored-zoom axis, so the fit-mode floor `minStageWidth` existed for has nothing left to floor — see [`AhdsrGraphComponent.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphComponent.md) for the full reasoning, which belongs with the component rather than here. What belongs here is the shape of the replacement: one authored number, in milliseconds, that the whole axis derives from.
+
+**2000 ms was chosen by eye, not derived.** The brief was "long enough that an ordinary envelope does not fill the graph, short enough that one is not a sliver". At 2000 the posed baseline envelope (570 ms) fills roughly the left 43% of the graph. 1000 ms (~68%) and 4000 ms (~31%) were put beside it; 2000 was kept.
+
+**`toggleButtonKey`/`toggleButtonSize` were renamed to `fitButtonKey`/`fitButtonSize` in the same change.** The button stopped being a toggle when fit became an action, and a config field describing a control as something it is not is exactly the kind of staleness that outlives whoever knows better. The `ConfigKeys` key itself, `AhdsrGraphButtonIcon`, was already generic and did not move.
 
 ## Open questions / friction with Plugin-vision
 
@@ -43,7 +51,7 @@ Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour role
 
 ## Reference
 
-Constructor parameters, in declaration order: `backgroundKey`, `outlineKey`, `curveKey`, `handleKey`, `tensionHandleKey`, `toggleButtonKey`, `outlineWidth`, `curveThickness`, `curveFillOpacity`, `handleRadius`, `tensionHandleRadius`, `grabRadius`, `sustainPlateauWidth`, `minStageWidth`, `zoomStepRatio`, `toggleButtonSize`, `marginKey`, `paddingKey`. Each has a `get…()` accessor of the matching name, plus:
+Constructor parameters, in declaration order: `backgroundKey`, `outlineKey`, `curveKey`, `handleKey`, `tensionHandleKey`, `fitButtonKey`, `outlineWidth`, `curveThickness`, `curveFillOpacity`, `handleRadius`, `tensionHandleRadius`, `grabRadius`, `sustainPlateauWidth`, `defaultVisibleMs`, `zoomStepRatio`, `fitButtonSize`, `marginKey`, `paddingKey`. Each has a `get…()` accessor of the matching name, plus:
 
 - `bool operator==(const AhdsrGraphConfig&) const = default` — field-by-field equality, so the round-trip test can compare a whole object rather than naming fields one at a time.
 

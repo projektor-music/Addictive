@@ -25,6 +25,8 @@ A clickable icon button with hover/pressed color states, styled by [`ButtonIconC
 
 **Its interaction/color plumbing lives on the base from the start of the base's existence (2026-07-05).** When `BaseInteractiveComponent` was introduced, `ButtonIconComponent` was one of the four widgets whose identical mouse/color bookkeeping was lifted into it, so this class owns only its icon-drawing `paint()` and its `config`/`icon` fields. See [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md).
 
+**A `setIcon()` was added and removed the same day (2026-08-23), and the round trip is the point.** It was added for the envelope graph's view-mode toggle, which showed one glyph per mode. When that toggle became a one-shot fit *action* later the same day, its only caller went — and rather than leave a public setter on a shared component that nothing exercises (an invitation to use behaviour no test covers), the setter went with it. **The icon is per-instance construction content, not mutable state**, and it stays that way until something genuinely needs otherwise; re-adding it is three lines.
+
 ## Open questions / friction with Plugin-vision
 
 - **The hardcoded-font-height gap described in `_module.md` is closed here (2026-07-26).** `paint()` now reads `config.getTextHeight()`; `ButtonIconConfig` gained the field in the same pass that gave it to the three other affected configs.

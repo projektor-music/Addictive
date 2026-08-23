@@ -6,7 +6,7 @@
 - The two controls each stage column pairs: [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/KnobComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/KnobComponent.md) and [`docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md).
 - The base it extends, whose call-order rule it has to obey: [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md).
 - The closest existing precedent for a Unit composing parameter-bound labels: [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md).
-- [`docs/glossary.md`](docs/glossary.md) — **anchor AHDSR**, **fit mode**, **tension / shape**.
+- [`docs/glossary.md`](docs/glossary.md) — **anchor AHDSR**, **fit action**, **visible span**, **tension / shape**.
 - [`docs/conventions.md`](docs/conventions.md) — the shared-`StateColorType` rule this card's chrome cue depends on, and the parent-resolves-child's-style pattern its placement uses.
 
 ## Role
