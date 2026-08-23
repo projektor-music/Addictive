@@ -85,7 +85,13 @@ void AhdsrGraphComponent::parameterValueChanged(int, float)
     juce::MessageManager::callAsync([safeThis]
     {
         if (safeThis != nullptr)
+        {
+            // The view itself has not moved, but the envelope's total has -- and that IS the
+            // extent, so anything mirroring the view is now out of date even though nothing here
+            // scrolled.
+            safeThis->notifyViewChanged();
             safeThis->repaint();
+        }
     });
 }
 
@@ -117,6 +123,25 @@ float AhdsrGraphComponent::msPerPixelFor(float visibleMs, float timeWidthPx)
 float AhdsrGraphComponent::fitVisibleMs(const StageTimes& times)
 {
     return juce::jmax(times.attackMs + times.holdMs + times.decayMs + times.releaseMs, tinyPositive);
+}
+
+AhdsrGraphComponent::ViewRange AhdsrGraphComponent::getViewRange() const
+{
+    ViewRange range;
+    range.startMs = viewStartMs;
+    range.visibleMs = visibleMs;
+
+    // Stretching the extent to cover wherever the view actually is, rather than clamping the view
+    // into a fixed extent. Both keep a scrollbar consistent; only this one leaves the picture alone
+    // when a stage is shortened out from under a scrolled-away view.
+    range.extentMs = juce::jmax(fitVisibleMs(currentTimes()), viewStartMs + visibleMs);
+    return range;
+}
+
+void AhdsrGraphComponent::setViewStart(float startMs)
+{
+    viewStartMs = juce::jmax(0.0f, startMs);
+    repaint();
 }
 
 //==============================================================================
@@ -164,7 +189,15 @@ void AhdsrGraphComponent::fitToEnvelope()
 {
     visibleMs = fitVisibleMs(currentTimes());
     viewStartMs = 0.0f;
+
+    notifyViewChanged();
     repaint();
+}
+
+void AhdsrGraphComponent::notifyViewChanged()
+{
+    if (onViewChanged != nullptr)
+        onViewChanged();
 }
 
 AhdsrGraphComponent::SegmentWidths AhdsrGraphComponent::currentWidths(juce::Rectangle<float> plot) const
@@ -523,6 +556,7 @@ void AhdsrGraphComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::
         // horizontal scrolling. Clamped at zero: there is no envelope before time zero to show.
         viewStartMs = juce::jmax(0.0f, viewStartMs - (wheel.deltaY > 0.0f ? step : -step));
 
+        notifyViewChanged();
         repaint();
         return;
     }
@@ -552,6 +586,8 @@ void AhdsrGraphComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::
     if (anchorAtOrigin)
     {
         viewStartMs = 0.0f;
+
+        notifyViewChanged();
         repaint();
         return;
     }
@@ -563,5 +599,6 @@ void AhdsrGraphComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::
 
     viewStartMs = juce::jmax(0.0f, timeUnderPointer - pointerOffsetPx * effectiveMsPerPixel(plot));
 
+    notifyViewChanged();
     repaint();
 }

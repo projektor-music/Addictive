@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 #include <array>
+#include <functional>
 #include <optional>
 
 #include "Core/Parameters/ParameterRegistry.h"
@@ -138,6 +139,42 @@ public:
     */
     [[nodiscard]] static float fitVisibleMs(const StageTimes& times);
 
+    /**
+        Everything an external scrollbar needs to draw itself, in milliseconds.
+
+        `extentMs` is the envelope's own total, **stretched to `startMs + visibleMs` whenever the
+        view has been scrolled or zoomed past the end**. That is what keeps the view still when a
+        stage is shortened: a fixed extent would have to drag the view back inside it, yanking the
+        picture out from under someone zoomed in on the release tail.
+    */
+    struct ViewRange
+    {
+        float startMs = 0.0f;
+        float visibleMs = 0.0f;
+        float extentMs = 0.0f;
+    };
+
+    /** The current view, for a scrollbar or anything else that has to mirror it. */
+    [[nodiscard]] ViewRange getViewRange() const;
+
+    /**
+        Scrolls the axis so it begins at `startMs`, clamped at zero. Repaints.
+
+        Does **not** fire onViewChanged: this is an external control telling the graph where to go,
+        and notifying back would loop into whoever just called it. The graph's own gestures do fire
+        it.
+    */
+    void setViewStart(float startMs);
+
+    /**
+        Fired after the graph itself moves the view -- the wheel, the fit action, or a parameter
+        change that resizes the envelope and so the extent.
+
+        Optional; an empty std::function is checked before invoking. Owned by whoever assigns it,
+        and the lambda must not outlive what it captures.
+    */
+    std::function<void()> onViewChanged;
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -224,6 +261,9 @@ private:
 
     /** Reads all five drawn values out of the parameters, converting sustain from dB to gain. */
     [[nodiscard]] StageTimes currentTimes() const;
+
+    /** Invokes onViewChanged if anything is listening. */
+    void notifyViewChanged();
 
     /** The width of the time axis inside `plot` -- the plotting area minus the fixed plateau. */
     [[nodiscard]] float timeWidthPx(juce::Rectangle<float> plot) const;

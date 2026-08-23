@@ -41,6 +41,12 @@ The load-bearing observation is which stage a pointer-anchored zoom destroys. At
 
 **The pan step is a fraction of the visible span, not a millisecond count.** `panStepFraction` (0.1) means one notch always moves the same *visible distance*, whatever the zoom. A fixed millisecond step would crawl when zoomed out and fly when zoomed in — the same argument that makes `zoomStepRatio` a multiplier rather than an absolute step.
 
+**The view is published rather than kept private, so a scrollbar can mirror it** (2026-08-23). `getViewRange()`, `setViewStart()` and `onViewChanged` are the whole of that surface, and the graph stays the single source of truth — the bar holds no copy. `setViewStart()` deliberately does **not** fire `onViewChanged`, since an external control moving the view does not need telling about it, and notifying would loop back into whoever just called.
+
+**`extentMs` stretches rather than clamping, and that was a decision with a rejected alternative.** It is the envelope's own total, *or* `startMs + visibleMs` when the view has been scrolled or zoomed past the end, whichever is larger. A fixed extent would be a tidier bar, but it would have to drag the view back inside itself whenever a stage was shortened — yanking the picture out from under someone zoomed in on the release tail. Letting the track grow instead means the view never moves except when the user moves it. A third option, extent plus a fixed percentage of headroom, was rejected as having the same jump in smaller form plus a number nobody could justify.
+
+**`onViewChanged` also fires on a parameter change**, which looks wrong and is not: the view has not moved, but the envelope's total *is* the extent, so anything mirroring the view is out of date the moment a stage duration changes.
+
 **A consequence accepted knowingly, and the reason the fit action matters.** At the default zoom, four 0.1 ms stages sit within a fraction of a pixel of each other, so their handles overlap and `handleAt()`'s nearest-wins-ties-to-the-earlier rule always returns `AttackEnd`. The other three are ungrabbable **until the fit action is pressed**, which rescales them apart. That is exactly the job fit mode used to do continuously, now done on request — so the action is not a convenience, it is what keeps a very short envelope editable at all.
 
 **One expression covers all three curved stages.** The design states three formulas — attack `apply(p,s)`, decay `1 + (sustain−1)·apply(p,s)`, release `start·(1−apply(p,s))`. They are the same expression: `startLevel + (endLevel − startLevel) · apply(phase, shape)`. Substituting each stage's own start and end levels reproduces all three, including the sign flip that makes falling stages fall. Its inverse, used when a bend handle is dragged, is `(level − startLevel) / (endLevel − startLevel)` — the "normalise a falling stage back to a 0..1 progression" step the curve model requires of every caller. Without it, dragging a decay's bend upward would bend it the wrong way.
@@ -77,7 +83,7 @@ The load-bearing observation is which stage a pointer-anchored zoom destroys. At
 
 - **Only the pure layout functions are unit-tested.** `absoluteWidths()`, `msPerPixelFor()` and `fitVisibleMs()` are static and pure precisely so a suite could exist for them. Hit-testing, the drag-to-parameter writes and the wheel zoom all need a live pointer and are **manually verified only** — the screenshot harness captures idle state, so it cannot cover interaction. `fitToEnvelope()` is covered only in its pure half: the span it computes is tested, the button click that calls it is not.
 - ~~**Panning has no gesture of its own.**~~ **Resolved 2026-08-23** — Shift+wheel scrolls the axis. It arrived together with the origin-anchored zoom, and had to: anchoring at the origin is only tolerable if there is a deliberate way to leave the origin.
-- **Nothing stops the view scrolling past the end of the envelope.** `viewStartMs` is clamped at zero but has no upper bound, so Shift+wheel can scroll into empty axis indefinitely. The fit action is the way back. Left unbounded on purpose for now — the natural bound is the envelope's own total, but a hard stop there would fight a user zoomed in on the release tail.
+- **Nothing stops the view scrolling past the end of the envelope.** `viewStartMs` is clamped at zero but has no upper bound, so Shift+wheel can scroll into empty axis indefinitely. Confirmed as deliberate 2026-08-23 when the scrollbar arrived: a hard stop would fight a user zoomed in on the release tail, which is why `extentMs` stretches instead. The visible cost is that the scrollbar's thumb shrinks as you scroll into emptiness, since the track it sits in is growing — odd-looking, but honest about where the view actually is.
 - **Nothing constrains a stage boundary against its neighbours.** Each handle writes its own parameter clamped to that parameter's own range, so nothing stops a drag from producing a shape that is awkward to read — the axis simply rescales around it.
 - **The sustain corner's vertical drag is non-uniform in dB**, as noted above. Whether that is acceptable is a gate question.
 - **Most pixel values are still first drafts** for the approval gate: the 270-degree of the graph's sizing, the 1.25 zoom step, the 9 px grab radius. The sustain plateau (80 px) and the default visible span (2000 ms) are the two that have been reacted to and settled — see [`AhdsrGraphConfig.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphConfig.md).
@@ -92,6 +98,10 @@ The load-bearing observation is which stage a pointer-anchored zoom destroys. At
 - `static SegmentWidths absoluteWidths(const StageTimes&, float msPerPixel, float plateauPx)` — pure; one shared scale.
 - `static float msPerPixelFor(float visibleMs, float timeWidthPx)` — pure; the scale a span implies. Both arguments floored positive, so it never returns or divides by zero.
 - `static float fitVisibleMs(const StageTimes&)` — pure; the span that makes the envelope exactly fill the axis, floored positive.
+- `struct ViewRange { startMs, visibleMs, extentMs }` — everything an external scrollbar needs. `extentMs` stretches to `startMs + visibleMs` rather than clamping the view.
+- `ViewRange getViewRange() const` — the current view.
+- `void setViewStart(float)` — scrolls the axis, clamped at zero. Silent: does not fire `onViewChanged`.
+- `std::function<void()> onViewChanged` — fired after the graph itself moves the view, or after a parameter change resizes the extent.
 - `void paint(juce::Graphics&) override` — background, dividers, curve fill, curve stroke, handles, border. Clips to the border box.
 - `void resized() override` — places the fit button top-right over the plotting area.
 - `void mouseDown / mouseDrag / mouseUp(const juce::MouseEvent&) override` — grab, apply, release; the sustain corner is the one handle opening two gestures.
@@ -104,7 +114,8 @@ The load-bearing observation is which stage a pointer-anchored zoom destroys. At
 - `StageTimes currentTimes() const` *(private)* — all five drawn values, sustain converted dB to gain.
 - `float timeWidthPx(juce::Rectangle<float>) const` *(private)* — the plotting area minus the fixed plateau.
 - `float effectiveMsPerPixel(juce::Rectangle<float>) const` *(private)* — `visibleMs` over that width.
-- `void fitToEnvelope()` *(private)* — the fit action: spans the axis over the envelope, resets `viewStartMs`, repaints. One shot.
+- `void fitToEnvelope()` *(private)* — the fit action: spans the axis over the envelope, resets `viewStartMs`, notifies, repaints. One shot.
+- `void notifyViewChanged()` *(private)* — invokes `onViewChanged` if anything is listening.
 - `float timeOriginX(juce::Rectangle<float>) const` *(private)* — where the time ruler begins; the plot's left edge except after a zoom.
 - `static float boundaryX(float originX, const SegmentWidths&, int segmentsBefore)` *(private)*.
 - `static float levelToY(juce::Rectangle<float>, float)` / `static float yToLevel(juce::Rectangle<float>, float)` *(private)*.

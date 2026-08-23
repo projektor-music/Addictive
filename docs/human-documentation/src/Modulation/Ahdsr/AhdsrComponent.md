@@ -10,7 +10,7 @@
 - [`docs/conventions.md`](docs/conventions.md) — the shared-`StateColorType` rule this card's chrome cue depends on, and the parent-resolves-child's-style pattern its placement uses.
 
 ## Role
-The anchor amplitude envelope's card: the editable graph across the top, five stage columns beneath it, inside a headerless panel shell docked at the left of the modulator dock.
+The anchor amplitude envelope's card: the editable graph across the top, a time-axis scrollbar under it, five stage columns beneath that, inside a headerless panel shell docked at the left of the modulator dock.
 
 ## Design reasoning
 
@@ -27,6 +27,12 @@ That is the one case `ConfigKeys.h`'s rule 7 permits sharing for: owners permane
 The 20 px the header used to occupy went **back to the graph and the knob row**, not into a shorter card: the developer explicitly liked the card's 240 px height, so the card kept it. No code change was needed for that — `AhdsrComponent::resized()` already starts from `getContentTop()`, which a headerless `PanelConfig` makes 0, so the content simply expands into the freed space. The `AhdsrHeader` `HeaderType` key and its `ConfigFactory` entry were deleted rather than left unused.
 
 **Graph on top, knob row beneath** (developer's decision, 2026-08-23). The card's first draft put the graph on the left with the five knob columns in a row beside it, and it was rejected because a horizontal knob row competing for the same width starves the graph — and the graph is what the whole card exists for. Stacking gives the graph the card's full width. The named fallback, if the arrangement does not survive the approval gate, is graph-left with the five knobs stacked vertically in a single column on the right; it was deliberately **not** built up front, because rewriting is cheap and building both speculatively is wasted work.
+
+**The scrollbar's strip comes out of the knob row's share, not the graph's, and that is what made it free** (2026-08-23). The developer spotted that the band between the graph's frame and the knobs looked like exactly enough room for a scrollbar. Measured, it was **4 px** — enough to draw a bar in, and nowhere near enough to grab one in. A taller component placed there would have overlapped the knobs and stolen presses from their top edge, which is not a trade worth making for a scrollbar.
+
+What made it work is that the knob is a **fixed 44 px in a 58 px slot**. Taking the 10 px strip from the column area rather than from the graph spends slack that was doing nothing: the graph keeps its full plotting height, the knobs move down about 10 px, and 10 + 48 + 14 + 18 comes to exactly the 90 px below the graph. The rejected alternative was lowering `graphHeightRatio`, which would have cost the graph real height to solve a problem the knob row was already able to pay for.
+
+**The card owns the wiring, because neither of the two components should own the other.** The graph holds the view state and the bar draws it, so `AhdsrComponent` runs two one-directional wires: `graph->onViewChanged` pushes into `scrollBar->setView()`, and `scrollBar->onViewStartChanged` pushes into `graph->setViewStart()`. Neither call fires the other's callback, which is what stops the pair chasing each other — see [`ScrollBarHorizontalComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/ScrollBarHorizontalComponent.md) for why silence was chosen over a re-entrancy guard.
 
 **Every split goes through `layoutRow()`, even the single-child ones.** That call is the one point at which the editor-wide downscale step is applied, so a component that positions a child with `setBounds()` silently opts that child out of `GlobalScaleManager` — with nothing to report it. Laying out one child through a one-element vector looks redundant and is not.
 
@@ -56,6 +62,7 @@ Nothing could have caught it. Every screenshot entry renders one component in is
 - **The knob and the readout are two controls on one value, with no shared drag state.** Dragging one while the other is mid-gesture is not prevented. In practice a mouse can only be in one place, but nothing enforces it.
 - **Most pixel values are still first drafts** — the 420×240 card, the 0.62 graph share, the 14/18 px label rows, the 12/8 px placement offsets. The card's 240 px height is the one the developer has explicitly confirmed and asked to keep.
 - **The graph and knob row silently absorbed the header's 20 px**, since the split is a ratio of whatever height is left. That is the intended outcome, but it means the 0.62 graph share now divides a taller box than it was authored against — worth re-judging by eye rather than assuming it still balances.
+- **`AhdsrConfig`'s own `paddingKey` is never read**, found 2026-08-23. It names `AhdsrCard_Padding` (6 px on all four edges), but `AhdsrComponent` does not override `getPaddingKey()`, so `PanelComponent`'s forwarding wins and the card actually uses `AhdsrPanel`'s `Panel_Padding` — 3 px on top, **zero on the other three sides**. That is why the graph runs edge-to-edge across the card rather than sitting inside a 6 px band. Not fixed here, because honouring the intended padding would move every child and is a look change rather than a bug fix; it needs a decision, not a patch.
 - **`Constants::ahdsrCardOffsetX`/`OffsetY` are placeholders.** They position one card by hand; the two-tier strip will eventually own where cards sit, at which point they stop being positions and become the strip's own padding.
 
 ## Reference

@@ -58,6 +58,14 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(AhdsrGraph_TensionHandle,
         StateColorConfig(ColorManager::Color_1));
 
+    // The groove is the graph's own background, so the bar reads as a continuation of the plotting
+    // area rather than as a separate strip laid under it. The thumb carries all three states: at
+    // four pixels tall there is no room to change shape, so colour is the only feedback available.
+    stateColorConfigs.emplace(AhdsrScrollBarHorizontal_Track,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(AhdsrScrollBarHorizontal_Thumb,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Color_1} }));
+
     stateColorConfigs.emplace(AhdsrKnob_Background,
         StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(AhdsrKnob_Outline,
@@ -295,7 +303,8 @@ ConfigFactory::ConfigFactory()
     ahdsrConfigs.emplace(Ahdsr,
         AhdsrConfig(AhdsrPanel, AhdsrGraph, AhdsrKnob,
                     AhdsrTextLabelDraggable, AhdsrTextLabelDraggable_Sustain, AhdsrTextLabelStatic,
-                    0.62f, 14, 18,
+                    AhdsrScrollBarHorizontal,
+                    0.62f, 14, 18, 10,
                     420, 240, AhdsrCard_Padding));
 
     // Most numbers here are still first drafts for the interface-approval gate rather than settled
@@ -339,6 +348,14 @@ ConfigFactory::ConfigFactory()
                    juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f,
                    false, false, 150,
                    44, 44, AhdsrKnob_Margin));
+
+    // 4px drawn inside a 10px component, and the gap between those two numbers is the design rather
+    // than a leftover: the bar has to be unobtrusive under the graph and still land under a pointer.
+    // The 12px thumb floor is what keeps it grabbable at deep zoom, where its proportional width
+    // would otherwise fall below a pixel.
+    scrollBarHorizontalConfigs.emplace(AhdsrScrollBarHorizontal,
+        ScrollBarHorizontalConfig(AhdsrScrollBarHorizontal_Track, AhdsrScrollBarHorizontal_Thumb,
+                                  4.0f, 2.0f, 12.0f));
 
     // Margins ADD rather than collapse (settled 2026-07-30), so two adjacent siblings each contribute
     // one edge. The outline is drawn CENTRED on the border box, though, so half its width bleeds back
@@ -700,6 +717,11 @@ const OvertoneConfig& ConfigFactory::getOvertoneConfig(ConfigKeys::OvertoneType 
     return overtoneConfigs.at(key);
 }
 
+const ScrollBarHorizontalConfig& ConfigFactory::getScrollBarHorizontalConfig(ConfigKeys::ScrollBarHorizontalType key)
+{
+    return scrollBarHorizontalConfigs.at(key);
+}
+
 const PresetBrowserConfig& ConfigFactory::getPresetBrowserConfig(ConfigKeys::PresetType key)
 {
     return presetBrowserConfigs.at(key);
@@ -798,6 +820,12 @@ void ConfigFactory::setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, 
 void ConfigFactory::setOvertoneConfig(ConfigKeys::OvertoneType key, const OvertoneConfig& config)
 {
     overtoneConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setScrollBarHorizontalConfig(ConfigKeys::ScrollBarHorizontalType key,
+                                                const ScrollBarHorizontalConfig& config)
+{
+    scrollBarHorizontalConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config)

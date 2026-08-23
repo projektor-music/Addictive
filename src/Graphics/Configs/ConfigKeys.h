@@ -147,6 +147,11 @@ namespace ConfigKeys
         PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
     };
 
+    enum ScrollBarHorizontalType
+    {
+        AhdsrScrollBarHorizontal,       // The envelope graph's time-axis scrollbar, under the graph
+    };
+
     enum PanelType
     {
         AhdsrPanel,                     // The anchor amplitude envelope card's own panel shell
@@ -221,6 +226,8 @@ namespace ConfigKeys
         ModulationPanel_OutlineAccent,                // The bottom modulation panel's accent color
         ModulationPanel_Selected,                      // Selected-state color passed down to the modulation panel's children
         ModulationPanel_BackgroundHover,               // Hover background color passed down to the modulation panel's children
+        AhdsrScrollBarHorizontal_Track,                // The envelope scrollbar's groove color
+        AhdsrScrollBarHorizontal_Thumb,                // The envelope scrollbar's thumb color; hover/select states carry its feedback
         ModulatorRackPanel_Background,                 // The modulator rack's fill color -- deliberately darker than the panel it sits in
         ModulatorRackPanel_OutlineMain,                // The modulator rack's border color
         ModulatorRackPanel_OutlineAccent,              // The modulator rack's accent color

@@ -116,6 +116,7 @@ Addictive/
 │   │   │   │   ├── MenuFolderComponent  # A row that opens a submenu instead of selecting: a menu item plus a trailing caret. Styled from MenuItemConfig, the SAME config its sibling rows use, since folder and item rows are permanently co-located and must agree on background/divider/font/height
 │   │   │   │   ├── MenuItemComponent    # One row in an opened menu list; hover/clicked colour states, label + index are ctor args
 │   │   │   │   ├── MenuListComponent    # The floating row list a menu opens: owns the rows, floats over the top-level component to escape clipping, and reports outside clicks via onDismiss. Extracted out of MenuDropdownComponent 2026-08-08 so a menu button or right-click point can open one too
+│   │   │   │   ├── ScrollBarHorizontalComponent # Horizontal scrollbar over a VIRTUAL range -- one whose content is drawn, not a real child, so juce::Viewport's own bars cannot serve it. Told (start, visible, extent) and reports a new start; holds no copy of what it scrolls. Drawn thinner than it is tall, the surplus being grab area
 │   │   │   │   ├── MenuNode             # Plain value type describing menu CONTENT: label, stable id, children. Children non-empty = folder. Not a component -- the one non-component header in Components/, co-located with the menu family that owns it
 │   │   │   │   └── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
 │   │   │   ├── InteractiveSlider/       # : BaseInteractiveSliderComponent
@@ -131,6 +132,7 @@ Addictive/
 │   │   │   │   ├── BoxSliderHorizontalConfig # Style data for BoxSliderHorizontalComponent (colours, drag sensitivity)
 │   │   │   │   ├── BoxSliderVerticalConfig # Style data for BoxSliderVerticalComponent (colours, drag sensitivity)
 │   │   │   │   ├── ButtonIconConfig     # Style data for ButtonIconComponent (state colours, outline width/rounding); icon glyph is a ctor arg
+│   │   │   │   ├── ScrollBarHorizontalConfig # Style data for ScrollBarHorizontalComponent; barThickness is the DRAWN height, deliberately not the component's, and minThumbWidth is a reachability floor rather than a cosmetic one
 │   │   │   │   ├── ButtonTextConfig     # Style data for ButtonTextComponent (state colours, outline width/rounding); label is a ctor arg
 │   │   │   │   ├── HeaderConfig         # Style data for HeaderComponent; holds optional close/minimize ButtonTextType keys and an optional PresetType key for a header-hosted preset browser
 │   │   │   │   ├── KnobConfig           # Style data for KnobComponent (colours, outline/arc widths, start+end angles, bipolar flag, drag sensitivity)
@@ -179,6 +181,7 @@ Addictive/
 │           ├── GlobalScaleManagerTests  # Editor-width/height ratio → snapped scale-step ladder rung, including the floor clamp
 │           ├── ModulatorDockLayoutTests # Arithmetic between the dock's authored constants and configs: the stack fits modulatorPanelHeight, the rack keeps a positive width, minHeight leaves a usable tab area, and the dock+tab area tile the editor exactly. Exists because PluginEditor::resized() is exercised by nothing else -- every screenshot entry renders one component in isolation
 │           ├── PanelComponentTests      # updateChildVisibility() hide/re-show round trip (self-hidden vs externally-hidden children)
+│           ├── ScrollBarHorizontalTests # ScrollBarHorizontalComponent::thumbFor()'s geometry: width as the window's share of the extent, the min-width floor, the offset-track case, and the off-by-a-thumb error -- scrolled fully to the end, the thumb's right edge must land on the track's
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor
 │           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)
 │           ├── TuningPanelComponentTests # No local starvation logic of its own -- confirms the global step cascades from a real layoutRow() transform down to TuningComponent, via real TuningPanelComponent/OvertoneComponent instances

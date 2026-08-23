@@ -20,6 +20,7 @@
 #include "Graphics/Configs/Components/ButtonTextConfig.h"
 #include "Graphics/Configs/Components/HeaderConfig.h"
 #include "Graphics/Configs/Components/KnobConfig.h"
+#include "Graphics/Configs/Components/ScrollBarHorizontalConfig.h"
 #include "Graphics/Configs/Components/MenuDropdownConfig.h"
 #include "Graphics/Configs/Components/MenuItemConfig.h"
 #include "Graphics/Configs/Components/PanelConfig.h"
@@ -88,6 +89,9 @@ public:
     [[nodiscard]] const HeaderConfig&              getHeaderConfig(ConfigKeys::HeaderType key);
     /** The KnobConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const KnobConfig&                getKnobConfig(ConfigKeys::KnobType key);
+
+    /** The ScrollBarHorizontalConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ScrollBarHorizontalConfig& getScrollBarHorizontalConfig(ConfigKeys::ScrollBarHorizontalType key);
     /** The MenuDropdownConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const MenuDropdownConfig&        getMenuDropdownConfig(ConfigKeys::MenuDropdownType key);
     /** The MenuItemConfig registered for `key`. Throws if that key was never populated. */
@@ -129,6 +133,9 @@ public:
     void setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config);
     /** Registers or replaces `key`'s KnobConfig. Existing references to it see the new value. */
     void setKnobConfig(ConfigKeys::KnobType key, const KnobConfig& config);
+
+    /** Registers or replaces `key`'s ScrollBarHorizontalConfig. Existing references to it see the new value. */
+    void setScrollBarHorizontalConfig(ConfigKeys::ScrollBarHorizontalType key, const ScrollBarHorizontalConfig& config);
     /** Registers or replaces `key`'s MenuDropdownConfig. Existing references to it see the new value. */
     void setMenuDropdownConfig(ConfigKeys::MenuDropdownType key, const MenuDropdownConfig& config);
     /** Registers or replaces `key`'s MenuItemConfig. Existing references to it see the new value. */
@@ -171,6 +178,7 @@ private:
     std::map<ConfigKeys::EdgeType,                EdgeConfig>                edgeConfigs;
     std::map<ConfigKeys::HeaderType,              HeaderConfig>              headerConfigs;
     std::map<ConfigKeys::KnobType,                KnobConfig>                knobConfigs;
+    std::map<ConfigKeys::ScrollBarHorizontalType, ScrollBarHorizontalConfig> scrollBarHorizontalConfigs;
     std::map<ConfigKeys::MenuDropdownType,        MenuDropdownConfig>        menuDropdownConfigs;
     std::map<ConfigKeys::MenuItemType,            MenuItemConfig>            menuItemConfigs;
     std::map<ConfigKeys::PanelType,               PanelConfig>               panelConfigs;

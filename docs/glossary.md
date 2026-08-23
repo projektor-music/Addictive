@@ -285,6 +285,8 @@ The accepted cost is that a very short envelope's handles overlap and only the f
 
 **Shift+wheel scrolls the axis**, by `panStepFraction` of the visible span per notch, clamped at time zero. It exists because the anchoring rule needs it: holding the origin is only tolerable if there is a deliberate way to leave the origin. Ctrl refines either gesture.
 
+**A scrollbar under the graph shows and drags the same span** (2026-08-23). Its track is the envelope's own total, *stretched* to `viewStart + visibleMs` whenever the view has gone past the end — so the view never gets dragged back inside a shrinking extent when a stage is shortened. The bar holds no copy of the view: the graph publishes it through `getViewRange()`/`setViewStart()`/`onViewChanged`, and the card wires the two together in one direction each.
+
 ### Fit action
 
 The envelope graph's one-shot "make the envelope fill the axis" button: sets the **visible span** to the envelope's own total (`attack + hold + decay + release`) and scrolls back to zero. Nothing is toggled and nothing is remembered, so the next parameter change does not re-fit.

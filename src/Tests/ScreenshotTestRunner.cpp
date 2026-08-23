@@ -23,6 +23,7 @@
 #include "Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
+#include "Graphics/Components/Interactive/ScrollBarHorizontalComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
@@ -298,6 +299,18 @@ void ScreenshotTestRunner::registerEntries()
             // the registered default here would make this baseline depend on entry order.
             poseParameter(apvts, ParameterConfigs::ampEnvAttackID, ParameterConfigs::ampEnvAttackDefaultMs);
             return std::make_unique<KnobComponent>(ConfigKeys::AhdsrKnob, *apvts.getParameter(ParameterConfigs::ampEnvAttackID));
+        } });
+
+    // Posed part-scrolled rather than left at its defaults, for the same reason the graph entry is
+    // posed: at the card's default view the window covers the whole extent, so the thumb fills the
+    // track and a regression in either its width or its position would render identically to a
+    // correct one. A quarter-width thumb, a third of the way along, pins both.
+    entries.push_back({ "ScrollBarHorizontalComponent", "AhdsrScrollBarHorizontal", 200, 10,
+        []() -> std::unique_ptr<juce::Component>
+        {
+            auto bar = std::make_unique<ScrollBarHorizontalComponent>(ConfigKeys::AhdsrScrollBarHorizontal);
+            bar->setView(300.0f, 500.0f, 2000.0f);
+            return bar;
         } });
 
     entries.push_back({ "ButtonIconComponent", "PresetBrowserButtonIcon", 28, 28,

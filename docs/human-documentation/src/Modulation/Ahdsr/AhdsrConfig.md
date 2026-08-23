@@ -22,6 +22,8 @@ Layout data for the anchor envelope card: its panel key, its five children's key
 
 **Proportions are a ratio; text-row heights are pixels.** `graphHeightRatio` says how the card *divides*, so it survives the card being given a different size. `stageNameHeight` and `stageValueHeight` are pixel counts because type does not scale with a ratio — a label given a proportional height stops matching its own font. The general split the codebase already follows: this file says how the card divides, and the box-model edge keys say how far things sit apart.
 
+**`scrollBarKey` and `scrollBarHeight` were added 2026-08-23**, for the time-axis scrollbar between the graph and the knob row. `scrollBarHeight` (10) is a pixel count rather than a ratio, unlike `graphHeightRatio` — the bar's grab band is a fixed physical target, so scaling it with the card would make it harder to hit on a small card, which is exactly backwards. It is also **taller than the bar drawn inside it**; that gap is the grab area and belongs to the bar's own config, not here.
+
 ## History & evolution
 
 **Created 2026-08-23**, alongside `AhdsrComponent`, as the twentieth `ConfigFactory` family and the last one added in Phase 1 of the anchor-envelope work.

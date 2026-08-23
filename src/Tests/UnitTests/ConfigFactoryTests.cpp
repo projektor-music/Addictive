@@ -51,8 +51,9 @@ public:
                           return AhdsrConfig(original.getPanelKey(), original.getGraphKey(),
                                              original.getKnobKey(), original.getTimeFieldKey(),
                                              original.getSustainFieldKey(), original.getDescriptorKey(),
+                                             original.getScrollBarKey(),
                                              original.getGraphHeightRatio(), original.getStageNameHeight(),
-                                             original.getStageValueHeight(),
+                                             original.getStageValueHeight(), original.getScrollBarHeight(),
                                              fixedWidth, original.getFixedHeight(),
                                              original.getPaddingKey());
                       },
@@ -82,6 +83,23 @@ public:
                       // wrapped in an optional only because that is the shape roundTrip() takes.
                       std::optional<int>(original.getSustainPlateauWidth()),
                       std::optional<int>(original.getSustainPlateauWidth() + 7));
+        }
+
+        beginTest("ScrollBarHorizontalConfig");
+        {
+            const auto key = ConfigKeys::AhdsrScrollBarHorizontal;
+            const auto original = factory.getScrollBarHorizontalConfig(key);
+            roundTrip([&] { return factory.getScrollBarHorizontalConfig(key); },
+                      [&](const ScrollBarHorizontalConfig& config) { factory.setScrollBarHorizontalConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return ScrollBarHorizontalConfig(original.getTrackKey(), original.getThumbKey(),
+                                                           original.getBarThickness(), original.getCornerRadius(),
+                                                           original.getMinThumbWidth(),
+                                                           fixedWidth, original.getFixedHeight(),
+                                                           original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
         beginTest("BoxSliderHorizontalConfig");

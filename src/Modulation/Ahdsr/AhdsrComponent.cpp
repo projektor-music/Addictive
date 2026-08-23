@@ -25,6 +25,16 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
     graph = std::make_unique<AhdsrGraphComponent>(config.getGraphKey(), registry);
     addAndMakeVisible(graph.get());
 
+    scrollBar = std::make_unique<ScrollBarHorizontalComponent>(config.getScrollBarKey());
+
+    // Two one-directional wires rather than a shared model: the graph tells the bar where the view
+    // is whenever anything moves it, and a bar drag tells the graph where to go. Neither echoes
+    // back, because setViewStart() and setView() are both deliberately silent.
+    graph->onViewChanged = [this] { syncScrollBar(); };
+    scrollBar->onViewStartChanged = [this](float startMs) { graph->setViewStart(startMs); };
+
+    addAndMakeVisible(scrollBar.get());
+
     // Name and parameter per column, in the order the stages occur in time. Sustain is the odd one:
     // it is a level rather than a duration, which is why it reads through the decibel label variant
     // while the other four share the millisecond one.
@@ -60,9 +70,17 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
     // Last in the constructor body, and never from a base: a virtual call during base construction
     // would dispatch to the base's fixed-size getters rather than this class's.
     applyFixedSizeFromConfig();
+
+    syncScrollBar();
 }
 
 AhdsrComponent::~AhdsrComponent() = default;
+
+void AhdsrComponent::syncScrollBar()
+{
+    const auto view = graph->getViewRange();
+    scrollBar->setView(view.startMs, view.visibleMs, view.extentMs);
+}
 
 void AhdsrComponent::resized()
 {
@@ -80,6 +98,14 @@ void AhdsrComponent::resized()
     // out of GlobalScaleManager without anything reporting it.
     std::vector<LayoutParticipant*> graphRow { graph.get() };
     layoutRow(graphRow, graphArea);
+
+    // Taken from the knob row's share rather than the graph's, which is what makes it free: the
+    // knob is a fixed 44px in a slot that was taller than it needed, so the strip comes out of
+    // slack that was doing nothing rather than out of the plotting area.
+    const auto scrollBarArea = content.removeFromTop(config.getScrollBarHeight());
+
+    std::vector<LayoutParticipant*> scrollBarRow { scrollBar.get() };
+    layoutRow(scrollBarRow, scrollBarArea);
 
     // The five columns split the remaining width evenly, each flexing because none declares a fixed
     // width -- so the row reflows with the card rather than needing a per-column pixel budget.

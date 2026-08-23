@@ -24,6 +24,8 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include "Modulation/Ahdsr/AhdsrConfig.h"
+#include "Graphics/Components/Interactive/ScrollBarHorizontalComponent.h"
+
 #include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 
 //==============================================================================
@@ -96,9 +98,24 @@ private:
         std::unique_ptr<TextLabelDraggableComponent> value;
     };
 
+    /**
+        Pushes the graph's current view into the scrollbar.
+
+        One-directional on purpose: the graph owns the view and the bar only draws it, so this is
+        the only thing that ever writes to the bar. The bar's own drag goes the other way, straight
+        into the graph, and does not come back through here -- which is what keeps the two from
+        chasing each other.
+    */
+    void syncScrollBar();
+
     const AhdsrConfig& config;
 
     std::unique_ptr<AhdsrGraphComponent> graph;
+
+    // The graph's time axis, made visible and draggable. It holds no view state of its own; the
+    // graph stays the single source of truth for where the axis is.
+    std::unique_ptr<ScrollBarHorizontalComponent> scrollBar;
+
     std::array<StageColumn, StageCount> columns;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AhdsrComponent)
