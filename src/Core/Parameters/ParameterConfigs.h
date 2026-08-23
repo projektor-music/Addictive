@@ -54,6 +54,15 @@ namespace ParameterConfigs
     */
     inline constexpr int tuningParameterCount = 5;
 
+    /**
+        How many parameters make up the anchor amplitude envelope -- its five stage values plus the
+        three curve tensions.
+
+        Sits beside tuningParameterCount for the same reason: anything that snapshots the group as
+        a fixed-size array reads the count from here rather than restating an 8 of its own.
+    */
+    inline constexpr int ampEnvParameterCount = 8;
+
     /** Builds harmonic `index`'s volume parameter ID. Index is 0-based. */
     inline juce::String harmonicVolumeID(int index)
     {
@@ -188,6 +197,113 @@ namespace ParameterConfigs
     inline int frequencyOffsetMin = -10000;
     inline int frequencyOffsetMax = 10000;
     inline int frequencyOffsetDefault = 0;
+
+    // The eight parameters below are the anchor amplitude envelope: the always-present, per-voice
+    // AHDSR that every note passes through. The ampEnv prefix marks it as the *anchor* envelope,
+    // distinguishing it from the generic AHDSR modulators that will be slot-numbered when they
+    // arrive -- the anchor has no slot, so it sidesteps that naming question rather than answering
+    // it.
+    //
+    // Their properties carry a unit suffix (Ms, Db) where no other group in this file does, because
+    // this is the first group that mixes units: four times in milliseconds sit beside a level in
+    // decibels, and an unsuffixed ampEnvSustainMin would read as another time. The three tensions
+    // are unitless and carry no suffix.
+
+    /**
+        The upper bound every envelope time shares: 16 seconds.
+
+        Shared rather than restated per stage because the four times are one quantity with four
+        different minima and defaults. A maximum that differed between attack and release would be
+        a bug rather than a feature, so there is only one of it.
+    */
+    inline float ampEnvTimeMaxMs = 16000.0f;
+
+    /**
+        The interval every envelope time shares, in milliseconds.
+
+        Two decimal places, chosen to match what a millisecond field prints -- the same
+        step-agrees-with-display relationship coarsePitchStep states above, and for the same reason:
+        a value that snaps finer than it displays makes the shown number stop matching the stored
+        one.
+    */
+    inline float ampEnvTimeStepMs = 0.01f;
+
+    /**
+        The value an envelope time's control lands on at half travel, in milliseconds.
+
+        Not a value anything reads directly -- it is fed to
+        juce::NormalisableRange::setSkewForCentre() to bend the range. A linear 0.1 ms to 16 s range
+        puts every musically ordinary time inside the first few percent of a control's travel;
+        skewing so its midpoint is 400 ms spends the control where the music is.
+    */
+    inline float ampEnvTimeCentreMs = 400.0f;
+
+    /** Attack: silence to full level, in milliseconds. */
+    inline juce::String ampEnvAttackID = "ampEnvAttack";
+    inline float ampEnvAttackMinMs = 0.1f;
+    inline float ampEnvAttackDefaultMs = 2.0f;
+
+    /**
+        Hold: how long full level is held before the decay starts, in milliseconds.
+
+        Its minimum is 0, where the other three times floor at 0.1 ms, and its default is 0 too. A
+        five-stage envelope has to be able to behave as a four-stage one, because no hold at all is
+        the common case -- so "off" has to be reachable rather than merely approachable.
+    */
+    inline juce::String ampEnvHoldID = "ampEnvHold";
+    inline float ampEnvHoldMinMs = 0.0f;
+    inline float ampEnvHoldDefaultMs = 0.0f;
+
+    /** Decay: full level down to the sustain level, in milliseconds. */
+    inline juce::String ampEnvDecayID = "ampEnvDecay";
+    inline float ampEnvDecayMinMs = 0.1f;
+    inline float ampEnvDecayDefaultMs = 500.0f;
+
+    /**
+        Sustain: the level held while a note is down, in decibels -- not as a linear gain.
+
+        Decibels because a linear sustain control spends most of its travel across a region the ear
+        barely separates, so most of the knob would do almost nothing audible.
+
+        The floor doubles as silence and needs no special case: juce::Decibels::decibelsToGain(db,
+        -60.0f) returns exactly 0 when db is -60, so a sustain of zero falls out of the ordinary
+        conversion. Conversion to a linear gain belongs once per block, never per sample.
+    */
+    inline juce::String ampEnvSustainID = "ampEnvSustain";
+    inline float ampEnvSustainMinDb = -60.0f;
+    inline float ampEnvSustainMaxDb = 0.0f;
+    inline float ampEnvSustainStepDb = 0.01f;
+    inline float ampEnvSustainDefaultDb = 0.0f;
+
+    /** Release: the sustain level down to silence after the note lifts, in milliseconds. */
+    inline juce::String ampEnvReleaseID = "ampEnvRelease";
+    inline float ampEnvReleaseMinMs = 0.1f;
+    inline float ampEnvReleaseDefaultMs = 50.0f;
+
+    /**
+        The range every stage tension shares: 0..1, where 0.5 is a straight line.
+
+        A tension bends the *shape* of a stage rather than its duration or its endpoints -- below
+        0.5 the curve sags, above it the curve bulges, and both endpoints stay put either way. The
+        0.5-is-linear midpoint is what makes the default a neutral starting position rather than an
+        extreme of the range.
+
+        Three of these exist and not five, because hold and sustain are flat by definition: there is
+        no curve between two equal levels to bend, so there is no parameter for one.
+    */
+    inline float ampEnvTensionMin = 0.0f;
+    inline float ampEnvTensionMax = 1.0f;
+    inline float ampEnvTensionStep = 0.001f;
+    inline float ampEnvTensionDefault = 0.5f;
+
+    /** The bend applied to the attack stage. Shares the tension range above. */
+    inline juce::String ampEnvAttackTensionID = "ampEnvAttackTension";
+
+    /** The bend applied to the decay stage. Shares the tension range above. */
+    inline juce::String ampEnvDecayTensionID = "ampEnvDecayTension";
+
+    /** The bend applied to the release stage. Shares the tension range above. */
+    inline juce::String ampEnvReleaseTensionID = "ampEnvReleaseTension";
 
     /**
         How a pitch change reaches the running voices.

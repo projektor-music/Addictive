@@ -42,6 +42,23 @@ That also explains why the live-retuning machinery exists at all. A parameter th
 - **`pitchRetunePeriodSamples = 64`** is deliberately **independent of the host buffer size**, so behaviour does not change when a user changes their audio device's block size.
 - **`frequencyOffsetAliasingEnabled = false`** makes negative-frequency fold-back an **explicit opt-in**. When `frequencyOffset` pushes a harmonic's frequency to zero or below, the choice is between silencing it and letting it fold back to its positive mirror. Silence is the default because the fold-back is an aliasing artifact; the flag exists so the artifact can be enabled deliberately rather than happening unnoticed.
 
+**The anchor amplitude envelope's eight parameters joined 2026-08-23, and the decision that shaped them is that they are real APVTS parameters at all.** The envelope's Phase-1 interface was built *before* anything read it, which only works because the knobs and graph handles bind genuine `juce::RangedAudioParameter`s from the start. The rejected alternative was dummy state — a temporary non-parameter constructor for the knob widget plus plain floats behind the graph — and it lost because every binding would then have to be written twice and the first set deleted. Registering them early costs nothing in audio terms, since nothing consumed them until the engine hookup, and it makes the drag behaviour genuine rather than simulated.
+
+**Three tensions, not five.** Hold and sustain are flat by definition, so there is no curve between two equal levels to bend and therefore no parameter to bend it with. `0.5` is the linear midpoint rather than an endpoint, which is what makes the default a neutral resting position instead of one extreme of the travel.
+
+**Sustain is stored in decibels, not as a linear gain**, and the reason is perceptual rather than notational: a linear sustain control spends most of its travel across a region the ear barely separates, so most of the knob would do almost nothing audible. The `−60 dB` floor was chosen partly because it doubles as silence for free — `juce::Decibels::decibelsToGain(db, −60.0f)` returns exactly `0` at the floor, so a silent sustain needs no special case anywhere downstream. Conversion to a linear gain belongs once per block in the engine, never per sample.
+
+**The four times are skewed, and the skew is authored as a *centre* rather than as a skew factor.** A linear `0.1 ms – 16 s` range puts every musically ordinary time inside the first few percent of a control's travel. `ampEnvTimeCentreMs = 400.0f` is fed to `juce::NormalisableRange::setSkewForCentre()`, so half travel lands on 400 ms — stating the musical fact ("the middle of the knob should be 400 ms") instead of the arithmetic consequence of it (a skew of ≈0.188, a number nobody can sanity-check).
+
+**Only the minimum varies between the four times; max, step and skew are shared.** Hold floors at `0` where attack/decay/release floor at `0.1 ms`, because a five-stage envelope has to be able to behave as a four-stage one, so "no hold" must be reachable rather than merely approachable. Everything else is one shared constant each, so the rejected shape — four independently hand-built ranges — cannot drift apart stage by stage. The range *object* is built in [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), not here, because this file states ranges as separate numbers and deliberately vends no range objects.
+
+**These constants carry a unit suffix (`Ms`, `Db`) where no other group in the file does.** This is the first group that mixes units — four milliseconds values sitting beside one decibel value — and an unsuffixed `ampEnvSustainMin` reads as another time. The suffix is therefore doing disambiguation work rather than decoration; the three tensions are unitless and carry none, which keeps the suffix meaningful.
+
+**The steps were chosen as display precision (developer's call, 2026-08-23):** `0.01` ms, `0.01` dB, `0.001` tension. The rule applied is the one `coarsePitchStep` already states — a step matches the decimals its field prints, so the stored value and the shown value cannot disagree. Two alternatives were put up and lost: effectively-continuous steps in the harmonic parameters' `0.0000001f` style (snapping never observable, but the step/display relationship is given up), and coarser host-friendly steps of `0.1`/`0.1`/`0.01` (smaller `getNumSteps()` counts for hosts that expose it as a keyboard increment, at the cost of visible quantization in a field).
+
+**The `ampEnv` prefix sidesteps the per-slot naming question rather than answering it.** It marks this as the *anchor* envelope, distinct from the generic AHDSR modulators that will be slot-numbered when they arrive. Because the anchor has no slot, it needs no slot-numbering scheme — so this deliberately is **not** an attempt to settle the open per-slot parameter-naming question below.
+
+
 ## History & evolution
 
 **A gap-period file.** Its header dates it **2026-05-03**, but it first enters git at `d01275f` (2026-06-26) — created after the old repository's last commit and only tracked once the CMake repo began. In the old repo, parameter IDs were **raw string literals built at the call site**: `OvertoneEngine::noteOn()` read `registry.getParameterValue("Harmonic " + juce::String(harmonicIndex) + " volume")`. So this file's real contribution was replacing an ad-hoc string convention duplicated across engine and editor with one authoritative construction point — and the ID format changed in the process (`"Harmonic 3 volume"` → `harmonic_3_volume`).
@@ -98,9 +115,20 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 - `coarsePitchID` — float, −48.0..48.0 **semitones**, step **0.01**, default 0.0. Continuous, for smooth pitch slides; see Design reasoning for why it is not redundant with `semitoneID`, and for why the step is spelled out.
 - `frequencyOffsetID` — int, −10000..10000 Hz, default 0. Step of 1, structural.
 
+**Anchor amplitude-envelope parameters** (added 2026-08-23; five stage values plus three curve tensions):
+- `ampEnvTimeMaxMs = 16000.0f` / `ampEnvTimeStepMs = 0.01f` / `ampEnvTimeCentreMs = 400.0f` — the maximum, interval and skew centre shared by all four times. The centre is fed to `setSkewForCentre()`, not read as a value.
+- `ampEnvAttackID` — float, `0.1`..`16000` **ms**, default `2.0`. Skewed.
+- `ampEnvHoldID` — float, `0.0`..`16000` **ms**, default `0.0`. Skewed; the only time reaching 0.
+- `ampEnvDecayID` — float, `0.1`..`16000` **ms**, default `500.0`. Skewed.
+- `ampEnvSustainID` — float, `−60.0`..`0.0` **dB**, step `0.01`, default `0.0`. Linear in dB, no skew; `−60` means silence.
+- `ampEnvReleaseID` — float, `0.1`..`16000` **ms**, default `50.0`. Skewed.
+- `ampEnvTensionMin`/`Max`/`Step`/`Default` — `0.0`/`1.0`/`0.001`/`0.5`, the unitless range shared by all three tensions; `0.5` is linear.
+- `ampEnvAttackTensionID` / `ampEnvDecayTensionID` / `ampEnvReleaseTensionID` — the three bendable stages. Hold and sustain are flat, so they have none.
+
 **Parameter-set facts** (not any one parameter):
 - `juce::String parameterTreeID = "PARAMETERS"` — the APVTS root node's type name; part of saved state.
 - `constexpr int tuningParameterCount = 5` — size of the engine's per-block tuning snapshot.
+- `constexpr int ampEnvParameterCount = 8` — the envelope group's size, for anything snapshotting it as a fixed-size array.
 
 **Engine strategy switches** (not parameters):
 - `enum class PitchUpdateStrategy { SampleAccurate, Periodic }`.

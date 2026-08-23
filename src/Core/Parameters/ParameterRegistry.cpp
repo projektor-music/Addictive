@@ -13,6 +13,29 @@
 
 //==============================================================================
 
+namespace
+{
+    /**
+        Builds one envelope time's range: `minMs` to the shared 16-second maximum, at the shared
+        interval, skewed so half travel lands on the shared centre.
+
+        The minimum is the only thing that varies between the four times -- hold reaches 0 where the
+        others floor above it -- so everything else is shared by construction rather than by four
+        copies of it staying in step.
+
+        Lives here rather than in ParameterConfigs.h because that file states ranges as separate
+        min/max/step numbers and deliberately vends no range objects; building one is the registry's
+        job.
+    */
+    juce::NormalisableRange<float> makeEnvelopeTimeRange(float minMs)
+    {
+        juce::NormalisableRange<float> range(minMs, ParameterConfigs::ampEnvTimeMaxMs,
+                                             ParameterConfigs::ampEnvTimeStepMs);
+        range.setSkewForCentre(ParameterConfigs::ampEnvTimeCentreMs);
+        return range;
+    }
+}
+
 ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor)
     : apvts(processor, nullptr, ParameterConfigs::parameterTreeID, createParameterLayout())
 {
@@ -96,6 +119,39 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     juce::NormalisableRange<float> coarsePitchRange(coarsePitchMin, coarsePitchMax, coarsePitchStep);
     parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(coarsePitchName), coarsePitchName, coarsePitchRange, coarsePitchDefault));
     parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(frequencyOffsetName), frequencyOffsetName, frequencyOffsetMin, frequencyOffsetMax, frequencyOffsetDefault));
+
+    // The anchor amplitude envelope. Appended after the tuning group rather than slotted among it, so
+    // the list keeps reflecting call order: pitch resolves what frequency a note plays at, then
+    // amplitude shapes what comes out of it. Position is only what the host *lists* parameters in --
+    // it is not what identifies them, because the VST3 wrapper derives each parameter's host-side ID
+    // by hashing its string ID, so appending here cannot repoint existing automation.
+    juce::String ampEnvAttackName = ParameterConfigs::ampEnvAttackID;
+    juce::String ampEnvHoldName = ParameterConfigs::ampEnvHoldID;
+    juce::String ampEnvDecayName = ParameterConfigs::ampEnvDecayID;
+    juce::String ampEnvSustainName = ParameterConfigs::ampEnvSustainID;
+    juce::String ampEnvReleaseName = ParameterConfigs::ampEnvReleaseID;
+
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvAttackName), ampEnvAttackName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvAttackMinMs), ParameterConfigs::ampEnvAttackDefaultMs));
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvHoldName), ampEnvHoldName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvHoldMinMs), ParameterConfigs::ampEnvHoldDefaultMs));
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvDecayName), ampEnvDecayName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvDecayMinMs), ParameterConfigs::ampEnvDecayDefaultMs));
+
+    // Sustain is a level, not a time, so it shares neither the range factory above nor the tension
+    // range below: decibels over a linear scale, where the floor means silence.
+    juce::NormalisableRange<float> ampEnvSustainRange(ParameterConfigs::ampEnvSustainMinDb, ParameterConfigs::ampEnvSustainMaxDb, ParameterConfigs::ampEnvSustainStepDb);
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvSustainName), ampEnvSustainName, ampEnvSustainRange, ParameterConfigs::ampEnvSustainDefaultDb));
+
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvReleaseName), ampEnvReleaseName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvReleaseMinMs), ParameterConfigs::ampEnvReleaseDefaultMs));
+
+    // One range for all three tensions, built once for the same reason the harmonic ranges are: they
+    // are the same quantity measured on the same scale, and only the stage they bend differs.
+    juce::NormalisableRange<float> ampEnvTensionRange(ParameterConfigs::ampEnvTensionMin, ParameterConfigs::ampEnvTensionMax, ParameterConfigs::ampEnvTensionStep);
+    juce::String ampEnvAttackTensionName = ParameterConfigs::ampEnvAttackTensionID;
+    juce::String ampEnvDecayTensionName = ParameterConfigs::ampEnvDecayTensionID;
+    juce::String ampEnvReleaseTensionName = ParameterConfigs::ampEnvReleaseTensionID;
+
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvAttackTensionName), ampEnvAttackTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvDecayTensionName), ampEnvDecayTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
+    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvReleaseTensionName), ampEnvReleaseTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
 
     return { parameters.begin(), parameters.end() };
 }

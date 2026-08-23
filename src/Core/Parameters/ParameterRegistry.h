@@ -89,8 +89,9 @@ private:
         Builds the complete parameter layout, in registration order.
 
         Registers a volume and a phase float per harmonic over a shared 0..1 range, then the
-        five tuning parameters. Runs once, from the member-initializer list, before apvts is
-        constructed -- so it must not touch any other member.
+        five tuning parameters, then the eight belonging to the anchor amplitude envelope.
+        Runs once, from the member-initializer list, before apvts is constructed -- so it must
+        not touch any other member.
     */
     juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
