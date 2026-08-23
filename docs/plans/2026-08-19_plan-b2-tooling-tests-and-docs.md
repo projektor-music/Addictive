@@ -502,10 +502,20 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
   the eight-step cycle from "find a plan based on the roadmap" through "update documentation". The
   content already exists in the closed cleanup plan's Known issues. **Note:** the one-plan-one-small-
   implementation rule already landed in `CLAUDE.md` on 2026-08-19, so this is the remainder.
-- [ ] **Secondary pass over `conventions.md`, `glossary.md` and `lessons.md`** for what the earlier
+- [x] **Secondary pass over `conventions.md`, `glossary.md` and `lessons.md`** for what the earlier
   grills established: the generalized state-preservation padlock (§5), "format follows the consumer"
   (§12), the three-tier modular preset hierarchy (§11), "adopt the industry-standard common language"
-  and "user testing is the ultimate arbiter" (§1).
+  and "user testing is the ultimate arbiter" (§1). **All five graduated, each sourced from
+  `plugin-vision.md` itself rather than from memory.** `conventions.md`: the two §1 principles and the
+  padlock joined "Usability & design practices", the other two joined the serialization chapter.
+  `glossary.md`: **Format follows the consumer** and **Preset hierarchy** are new terms, and
+  **Randomization lock** was *renamed* to **State-preservation lock** — §5 explicitly asks for that
+  widening, and the old name was the narrower trigger presenting itself as the concept. **`lessons.md`
+  deliberately untouched:** all five are settled conventions, not discoveries made the hard way, and
+  nothing already in it contradicts them (checked). Two of the entries carry a caveat that is easy to
+  lose: "user testing is the ultimate arbiter" means a **LOCKED** marker reads as settled-to-build-
+  against rather than permanent, so `conventions.md` now says outright that recording a convention is
+  not a claim it survived testing.
 - [ ] **Verify**: `check_doc_links.py` reports zero; `check_comments.py` reports zero.
 - [ ] Commit.
 

@@ -155,9 +155,17 @@ A composite widget under `src/Graphics/Units/` (e.g. `PresetBrowserComponent`, `
 
 *(randomization, not yet built)* — A per-parameter property declared alongside its range (uniform / logarithmic-skewed / discrete-choice / scale-snapped) that drives how a "randomize parameters" pass samples it. Multi-parameter/correlated intelligence instead lives in a per-component `randomize()` override, not a central engine. See §11 (R5).
 
-### Randomization lock
+### State-preservation lock
 
-*(padlock; randomization, not yet built)* — An always-visible, directly-clickable, keyboard-navigable padlock that protects a value from randomization. Primarily **per-sub-component** (the boolean owned by the parent component), with **per-parameter overrides** for special cases (e.g. purely-visual params like zoom/slope). Pure domain state — no automation/modulation/MIDI — saved with the preset. See §11 (R3).
+*(the padlock; not yet built)* — An always-visible, directly-clickable, keyboard-navigable padlock that protects a value **across a mutating operation**. **Widened from "randomization lock" (§5):** one icon, one concept, multiple triggers — the operation is *randomize* today and *preset-load* in the planned design, so it is not a randomization-only affordance. Distinct from the *inherent* persistence an oscillator's shared lane components already have across a type swap, which needs no lock. In its randomization role it protects a value from randomization. Primarily **per-sub-component** (the boolean owned by the parent component), with **per-parameter overrides** for special cases (e.g. purely-visual params like zoom/slope). Pure domain state — no automation/modulation/MIDI — saved with the preset. See §11 (R3).
+
+### Format follows the consumer
+
+*(serialization, partly built)* — A file's format is chosen by **who reads and writes it**, not by a project-wide uniformity rule. Presets are machine-persisted → JUCE-native XML packed to binary; skins are human-authored → JSON; null-test fixtures straddle (preset *data*, plain-text XML so a developer can hand-author and git-diff them). The resulting mix of formats is the principle working correctly, **not an inconsistency to reconcile** — which is the point of naming it, since it otherwise reads as one. See `docs/plugin-vision.md` §12 and `docs/conventions.md` → "Parameter, modulation & serialization architecture".
+
+### Preset hierarchy
+
+*(component ⊂ section ⊂ global; not yet built)* — Three nested preset scopes, each independently a valid preset. **Component** (oscillator, effect, modulator) is self-contained and portable into any matching slot; **section** (Generate/Mix/Effects) recovers the relational data a component preset must drop and doubles as a standalone section-plugin's *global* preset; **global** is the whole plugin state. Nesting is **structural, not file-embedding** — bigger presets don't contain smaller preset files, the section-partitioned tree just makes components extractable, so factory content authored once as globals flows down to the lower tiers automatically. See `docs/plugin-vision.md` §11.
 
 ### Key / Scale / Mode
 
