@@ -146,10 +146,12 @@ The single rule: **every link target is a path from the project root**, and noth
   purposes — one is a navigation header, the other is a term the reader hits mid-sentence.
 - **`_module` is not linkable as a term.** Nine docs share that filename, so a bare `` `_module` ``
   cannot identify one; link module docs by their full path instead.
-- **Glossary terms cannot be anchor-linked.** `docs/glossary.md` defines terms as **bold text**, not
-  headings, so there is no `#anchor` to target — a link can only reach the file as a whole. Linking
-  every glossary term to the whole glossary was judged noise and deliberately skipped; link it only
-  where the term is genuinely the subject of the sentence.
+- **Glossary terms are anchor-linkable since 2026-08-23**, when all 60 were promoted from **bold
+  text** to `### Term` headings for exactly this reason. Target the definition, not the file:
+  `docs/glossary.md#co-located`. Anchors are the GitHub-slugged **bare term** (lowercased, spaces to
+  hyphens, punctuation dropped) — the glossary keeps qualifiers off its headings so the slug stays
+  guessable from the term alone. The old restraint still holds: linking every glossary term was
+  judged noise and stays skipped; link only where the term is genuinely the subject of the sentence.
 - **Verifying a linking pass** — run [`scripts/check_doc_links.py`](scripts/check_doc_links.py),
   which makes all three assertions below. Existence alone is not enough, and this is established
   rather than theoretical: a 2026-07-25 check reported the whole tree "0 broken" while the developer

@@ -39,12 +39,11 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapters 1–5 are done, and Chapter 6 is under way: `PluginEntry`'s motive is now
-> recorded — the split is documented as a requirement that fixed a real link break, in both the
-> mirrored doc and the function's own comment block.
+> **Last completed:** Chapters 1–5 are done, and Chapter 6 is under way: `PluginEntry`'s motive is
+> recorded, and all 60 glossary terms are now `### Term` headings with unique, guessable anchors.
 >
-> **Next action:** Chapter 6, third checkbox — **promote `docs/glossary.md`'s ~30 terms to `### Term`
-> headings** so `docs/glossary.md#co-located` resolves.
+> **Next action:** Chapter 6, fourth checkbox — **sanity-read `Graphics/Components/_module.md`'s
+> History chapter**. Read-and-confirm, not a rewrite.
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
@@ -454,9 +453,19 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
   sentence), because that block already carries "DO NOT move this back" and was the surface asserting
   only mechanism-and-consequence; leaving the code weaker than its mirrored doc is the exact drift the
   documentation rules exist to prevent.
-- [ ] **Promote `docs/glossary.md`'s ~30 terms to `### Term` headings**, so `docs/glossary.md#co-located`
+- [x] **Promote `docs/glossary.md`'s ~30 terms to `### Term` headings**, so `docs/glossary.md#co-located`
   resolves. They are `**Term** — definition` today, giving no anchor to target, so a doc can only link
-  the file as a whole.
+  the file as a whole. **Done — 60 terms, not ~30.** The one design fork was what the heading text is,
+  and this step's own example settled it: a heading must be the **bare term**, because a qualifier
+  lands in the slug and makes the anchor unguessable (`### Co-located (owners)` yields
+  `#co-located-owners`, not the `#co-located` this step asks for). So every qualifier moved down onto
+  the definition line — scope tags like *(Effects Patcher, not yet built)*, clarifying asides like
+  *(owners)*, and implementing identifiers like `` (`ActiveNote::phaseAccumulator`) ``. Verified: all
+  60 anchors unique, `#co-located` among them, and every definition string carried over verbatim
+  (checked mechanically against `HEAD`, 0 lost). The rule is recorded in the glossary's own Format
+  line so future additions follow it. **Also updated `_process.md`**, whose linking chapter stated as
+  a standing fact that glossary terms *cannot* be anchor-linked — this step falsified it, and it is
+  the doc that governs how the mirrored docs link.
 - [ ] **Sanity-read `Graphics/Components/_module.md`'s History chapter.** It was assembled **entirely
   from facts already recorded elsewhere**, with no new "why" invented — but it is the one section built
   by relocation rather than sourced from the developer. This is a read-and-confirm step, not a rewrite.
