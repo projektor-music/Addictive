@@ -2,6 +2,7 @@
 
 ## Related docs
 - [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md) — the top-level reasoning for why `Components/`, `Configs/`, `Units/` are split at all; read that first, this file goes one level deeper into `Components/` specifically.
+- The folder's box-model contract, extracted 2026-08-20: [`docs/human-documentation/src/Graphics/Components/LayoutParticipant.md`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md).
 - The folder's base-class spine (added 2026-07-05/06, now the architectural root of everything here): [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md).
 - [`docs/conventions.md`](docs/conventions.md) → "Component and config architecture" — the mechanical spec of how self-resolution, the bool convention, and `PanelComponent` subclassing work today.
 - [`docs/conventions.md`](docs/conventions.md) → "Subclassing `PanelComponent`" — the concrete rules (`getContentTop()`, call `PanelComponent::resized()` last) referenced in the open question below.
@@ -45,17 +46,28 @@ needs each require a single home; the argument is recorded in `BaseComponent.md`
 byte-for-byte-identical `resolveColor()` plumbing off the individual widgets and onto
 `BaseInteractiveComponent`/`BaseInteractiveSliderComponent`.
 
-**The colour-resolution model changed a day earlier, on 2026-07-04** (`docs/plans/2026-07-04_state-color-config-refactor.md`
-Phase 3.2). `ButtonTextComponent`, `ButtonIconComponent`, [`MenuDropdownComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md)
+**The colour-resolution model changed a day earlier, on 2026-07-04** (`docs_old/plans/2026-07-04_state-color-config-refactor.md`
+Phase 3.2 — that plan is finished and has since moved to `docs_old/`). `ButtonTextComponent`, `ButtonIconComponent`, [`MenuDropdownComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md)
 and [`MenuItemComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuItemComponent.md)
 dropped their cached `current*` colour members for the flag-pair-plus-`resolveColor()` shape that
 [`TextLabelStaticComponent`](docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md)
 already used — the change that makes live re-skinning correct under hover, described above.
 
 **On 2026-07-06 the flat folder was split into subfolders** mirroring the inheritance branches
-(`General/`, `Interactive/`, `InteractiveSlider/`, `Viewport/`), with the four base classes left at the
-root. That split is also the origin of a documentation lesson: it silently broke 22 links in this doc tree
-and left the mirror flat for roughly three weeks, since nothing in the build surfaces a stale doc path.
+(`General/`, `Interactive/`, `InteractiveSlider/`, `Viewport/`), with the base classes left at the root —
+four of them at the time, five since the extraction below. That split is also the origin of a documentation
+lesson: it silently broke 22 links in this doc tree and left the mirror flat for roughly three weeks, since
+nothing in the build surfaces a stale doc path.
+
+**On 2026-08-20 the box model was extracted to [`LayoutParticipant`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md)**,
+a fifth root-level class and the first one here that is not a `juce::Component` at all. The three base
+classes had each re-declared the four box-model getters, because the JUCE diamond constraint (a `Slider`
+or `Viewport` subclass cannot also derive a `Component`-rooted base) rules out one shared ancestor —
+so the maths had no single home, and `layoutRow()` could not accept a slider or a viewport as a row
+member. `LayoutParticipant` sidesteps the diamond by not deriving `juce::Component`, reaching the two
+`Component` methods the maths needs through a virtual `asComponent()` hop. Nothing about the box model
+itself changed; what changed is which classes can participate in it. The rejected alternatives, and why
+the class carries implementation rather than being a pure interface, are in its own doc.
 
 ## Open questions / friction with Plugin-vision
 
@@ -94,7 +106,7 @@ and left the mirror flat for roughly three weeks, since nothing in the build sur
 
 ## Reference
 
-**Base classes** (directly in `Components/`, no config of their own): [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md), `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`, [`BaseViewportComponent`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md) — see their own docs.
+**Base classes** (directly in `Components/`, no config of their own): [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md), `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`, [`BaseViewportComponent`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md) — see their own docs. Alongside them sits [`LayoutParticipant`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md), which is **not** a base class in the same sense: it derives no `juce::Component`, and the three `Base*` classes that carry the box model implement it rather than inherit from each other.
 
 **Concrete widgets**, grouped into subfolders that mirror the inheritance branch (`General/`, `Interactive/`, `InteractiveSlider/`, `Viewport/`): `PanelComponent`, `HeaderComponent`, `TextLabelStaticComponent` (General); `ButtonTextComponent`, `ButtonIconComponent`, `TextLabelDraggableComponent`, `MenuDropdownComponent`, `MenuItemComponent` (Interactive); `BoxSliderHorizontalComponent`, `BoxSliderVerticalComponent` (InteractiveSlider); `ViewportHorizontalComponent` (Viewport). Each pairs 1:1 with a config type in `src/Graphics/Configs/Components/`.
 
@@ -109,6 +121,8 @@ and left the mirror flat for roughly three weeks, since nothing in the build sur
 - [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp)
 - [`src/Graphics/Components/BaseViewportComponent.h`](src/Graphics/Components/BaseViewportComponent.h)
 - [`src/Graphics/Components/BaseViewportComponent.cpp`](src/Graphics/Components/BaseViewportComponent.cpp)
+- [`src/Graphics/Components/LayoutParticipant.h`](src/Graphics/Components/LayoutParticipant.h)
+- [`src/Graphics/Components/LayoutParticipant.cpp`](src/Graphics/Components/LayoutParticipant.cpp)
 - [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h)
 - [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.cpp)
 - [`src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h)

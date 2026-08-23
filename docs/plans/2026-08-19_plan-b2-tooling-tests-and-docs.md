@@ -466,9 +466,21 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
   line so future additions follow it. **Also updated `_process.md`**, whose linking chapter stated as
   a standing fact that glossary terms *cannot* be anchor-linked — this step falsified it, and it is
   the doc that governs how the mirrored docs link.
-- [ ] **Sanity-read `Graphics/Components/_module.md`'s History chapter.** It was assembled **entirely
+- [x] **Sanity-read `Graphics/Components/_module.md`'s History chapter.** It was assembled **entirely
   from facts already recorded elsewhere**, with no new "why" invented — but it is the one section built
   by relocation rather than sourced from the developer. This is a read-and-confirm step, not a rewrite.
+  **Confirmed:** all four relocated claims check out against git — the `PanelComponent`-subclassing era,
+  the 2026-07-05 consolidation (`5d5141a`, widgets migrated across `3aabe4f`/`218aea9`/`d1103aa` the next
+  day), the 2026-07-04 colour-resolution change, and the 2026-07-06 folder split (`efa8156`, with
+  `Viewport/` arriving in the same day's `3aabe4f`). No invented "why" found. **Three corrections, all
+  factual:** (1) it cited the state-color plan at `docs/plans/`, which has since moved to `docs_old/`;
+  (2) "the four base classes left at the root" read as a present-tense count and is now five;
+  (3) **the doc predated Plan B1 entirely** — `LayoutParticipant` appeared nowhere in it, not in History,
+  not in the Reference base-class list, not in Source files. B1's own doc was written, but the module doc
+  it links to was never updated to match, so the mirror claimed a four-class root three days after it
+  stopped being one. Added a History entry sourced from `LayoutParticipant.md` (diamond constraint,
+  no box-model rule changed, only *which classes can participate*) rather than restating its rejected
+  alternatives, which stay in its own doc.
 - [ ] **Correct the preset-serialization record.** The backlog frames the drift from the 2025
   human-readable-domain-value design to raw normalized APVTS storage as an unresolved defect. **Ruled
   2026-08-19: it is an accepted trade-off** — presets may break across plugin builds, and that is
