@@ -281,6 +281,10 @@ It is stored as a *time span* rather than as a millisecond-per-pixel on purpose.
 
 The accepted cost is that a very short envelope's handles overlap and only the first is grabbable — which is what the fit action is for.
 
+**Zoom anchors at time zero while the view starts there, and at the pointer once it does not** (2026-08-23). Attack is drawn first, at the left edge, so a pointer-anchored zoom pushes it off-screen — and it is the stage a user is most often looking at while editing. Anchoring at the origin keeps it visible. The predicate is deliberately `viewStartMs <= 0` rather than "some of the attack is on screen": the latter would have to *move* the view back to zero to honour itself, so a zoom after a partial scroll would jump sideways. This way a zoom either holds the origin or holds the pointer, and never moves the view unexpectedly.
+
+**Shift+wheel scrolls the axis**, by `panStepFraction` of the visible span per notch, clamped at time zero. It exists because the anchoring rule needs it: holding the origin is only tolerable if there is a deliberate way to leave the origin. Ctrl refines either gesture.
+
 ### Fit action
 
 The envelope graph's one-shot "make the envelope fill the axis" button: sets the **visible span** to the envelope's own total (`attack + hold + decay + release`) and scrolls back to zero. Nothing is toggled and nothing is remembered, so the next parameter change does not re-fit.

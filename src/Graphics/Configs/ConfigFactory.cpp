@@ -305,13 +305,15 @@ ConfigFactory::ConfigFactory()
     // actually lives, so the one segment that is the sound rather than a transition should not be
     // drawn as the narrowest thing on the graph. 2000ms is how much time the axis spans before the
     // user zooms -- long enough that an ordinary envelope does not fill the graph, short enough
-    // that one is not a sliver.
+    // that one is not a sliver. The 27px button is 1.5x its original 18: the fit action is the only
+    // control on the graph that is not a handle, and at 18 it read as an ornament rather than
+    // something to press.
     ahdsrGraphConfigs.emplace(AhdsrGraph,
         AhdsrGraphConfig(AhdsrGraph_Background, AhdsrGraph_Outline, AhdsrGraph_Curve,
                          AhdsrGraph_Handle, AhdsrGraph_TensionHandle, AhdsrGraphButtonIcon,
                          1.0f, 2.0f, 0.18f,
                          4.0f, 3.0f, 9.0f,
-                         80, 2000.0f, 1.25f, 18,
+                         80, 2000.0f, 1.25f, 0.1f, 27,
                          std::nullopt, AhdsrGraph_Padding));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,

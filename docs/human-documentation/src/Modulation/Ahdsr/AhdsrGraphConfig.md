@@ -28,6 +28,8 @@ Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour role
 
 **`zoomStepRatio` is a multiplier per wheel notch rather than an absolute step,** because the axis it scales is itself multiplicative: a fixed millisecond step would feel enormous when zoomed in and negligible when zoomed out. Ctrl divides the ratio's *excess above 1* rather than the ratio itself — dividing the ratio would invert the zoom rather than refine it.
 
+**`panStepFraction` is a fraction of the visible span for the same reason**, one step further along. Shift+wheel moving a fixed number of milliseconds would crawl across a zoomed-out axis and fly across a zoomed-in one; a fraction moves the same *visible distance* at every zoom level. Ctrl divides it directly here — unlike the zoom ratio, a pan step has no "1 means no change" identity to work around.
+
 **The colour roles are five, not three.** The curve, the node handles and the bend handles each get their own, because all three are drawn on top of one another and the node handles in particular have to out-contrast the curve they sit on. That was learned by looking: `Foreground_1` was tried for the node handles first and is a dark slate that all but disappears against the curve's cyan.
 
 ## History & evolution
@@ -40,6 +42,8 @@ Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour role
 
 **`minStageWidth` was deleted and `defaultVisibleMs` added in its place (2026-08-23)**, which is what did fix it. The graph's two view modes collapsed into one authored-zoom axis, so the fit-mode floor `minStageWidth` existed for has nothing left to floor — see [`AhdsrGraphComponent.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphComponent.md) for the full reasoning, which belongs with the component rather than here. What belongs here is the shape of the replacement: one authored number, in milliseconds, that the whole axis derives from.
 
+**`panStepFraction` and a larger `fitButtonSize` arrived together on 2026-08-23**, with the origin-anchored zoom. The button went 18 px → 27 px (1.5×) because at 18 it read as an ornament rather than as something to press — and it is now the only control on the graph that is not a handle, so it has to look pressable. `panStepFraction` is the pan gesture that the new anchoring rule made necessary: see [`AhdsrGraphComponent.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphComponent.md).
+
 **2000 ms was chosen by eye, not derived.** The brief was "long enough that an ordinary envelope does not fill the graph, short enough that one is not a sliver". At 2000 the posed baseline envelope (570 ms) fills roughly the left 43% of the graph. 1000 ms (~68%) and 4000 ms (~31%) were put beside it; 2000 was kept.
 
 **`toggleButtonKey`/`toggleButtonSize` were renamed to `fitButtonKey`/`fitButtonSize` in the same change.** The button stopped being a toggle when fit became an action, and a config field describing a control as something it is not is exactly the kind of staleness that outlives whoever knows better. The `ConfigKeys` key itself, `AhdsrGraphButtonIcon`, was already generic and did not move.
@@ -51,7 +55,7 @@ Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour role
 
 ## Reference
 
-Constructor parameters, in declaration order: `backgroundKey`, `outlineKey`, `curveKey`, `handleKey`, `tensionHandleKey`, `fitButtonKey`, `outlineWidth`, `curveThickness`, `curveFillOpacity`, `handleRadius`, `tensionHandleRadius`, `grabRadius`, `sustainPlateauWidth`, `defaultVisibleMs`, `zoomStepRatio`, `fitButtonSize`, `marginKey`, `paddingKey`. Each has a `get…()` accessor of the matching name, plus:
+Constructor parameters, in declaration order: `backgroundKey`, `outlineKey`, `curveKey`, `handleKey`, `tensionHandleKey`, `fitButtonKey`, `outlineWidth`, `curveThickness`, `curveFillOpacity`, `handleRadius`, `tensionHandleRadius`, `grabRadius`, `sustainPlateauWidth`, `defaultVisibleMs`, `zoomStepRatio`, `panStepFraction`, `fitButtonSize`, `marginKey`, `paddingKey`. Each has a `get…()` accessor of the matching name, plus:
 
 - `bool operator==(const AhdsrGraphConfig&) const = default` — field-by-field equality, so the round-trip test can compare a whole object rather than naming fields one at a time.
 

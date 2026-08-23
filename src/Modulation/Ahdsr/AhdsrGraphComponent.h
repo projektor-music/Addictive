@@ -40,6 +40,11 @@
     always drawn to true relative size: a 0.1 ms stage occupies a fraction of a pixel, which is what
     the axis is for. Fit is a one-shot action rather than a mode, so nothing rescales on its own.
 
+    **The wheel does two things, and Shift picks which.** Plain wheel zooms; Shift+wheel scrolls the
+    axis sideways. Zoom anchors at time zero while the view is still at the envelope's start, so the
+    attack stage cannot be zoomed off the left edge -- and anchors at the pointer once the user has
+    scrolled away from the start, where there is no start to hold on to. Ctrl refines either.
+
     **Vertical is linear amplitude, not decibels.** The sustain *parameter* is stored in dB, because
     that is the useful thing for a knob to control; the graph converts it to a linear gain for
     display, because the graph is a picture of what the signal does. The two are different jobs, so
@@ -152,11 +157,19 @@ public:
     void mouseUp(const juce::MouseEvent& e) override;
 
     /**
-        Zooms the time axis about the pointer, leaving the time under it fixed.
+        Zooms or, with Shift held, scrolls the time axis.
 
-        Scales `visibleMs` by the config's step ratio per notch. Ctrl is read live and moves the
-        step toward 1, per the plugin-wide finer-control modifier -- which explicitly covers a
-        non-parameter gesture such as a zoom.
+        Zoom scales `visibleMs` by the config's step ratio per notch. It anchors at **time zero**
+        while `viewStartMs` is zero, so the attack stage stays pinned to the left edge and cannot be
+        zoomed out of sight; once the user has scrolled away from the start it anchors at the
+        pointer instead, leaving the time under the cursor fixed.
+
+        Shift scrolls by the config's pan fraction of the visible span per notch, wheel-up moving
+        toward earlier times. Never scrolls before time zero.
+
+        Both modifiers are read live rather than from the event, so either engages and disengages
+        mid-gesture. Ctrl refines whichever gesture is active, per the plugin-wide finer-control
+        modifier -- which explicitly covers a non-parameter gesture such as a zoom or a pan.
     */
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
 

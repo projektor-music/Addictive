@@ -74,7 +74,8 @@ public:
                                                   original.getCurveFillOpacity(), original.getHandleRadius(),
                                                   original.getTensionHandleRadius(), original.getGrabRadius(),
                                                   sustainPlateauWidth.value_or(0), original.getDefaultVisibleMs(),
-                                                  original.getZoomStepRatio(), original.getFitButtonSize(),
+                                                  original.getZoomStepRatio(), original.getPanStepFraction(),
+                                                  original.getFitButtonSize(),
                                                   original.getMarginKey(), original.getPaddingKey());
                       },
                       // This family carries no fixed size, so it flips the plateau width instead --

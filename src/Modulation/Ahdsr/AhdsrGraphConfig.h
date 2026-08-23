@@ -59,6 +59,10 @@ public:
                                    when the card is resized.
         @param zoomStepRatio       Multiplier applied to the visible span per wheel notch; Ctrl moves
                                    it toward 1 for finer steps.
+        @param panStepFraction     How far Shift+wheel scrolls per notch, as a fraction of the
+                                   visible span. A fraction rather than a millisecond count so a
+                                   notch moves the same *visible distance* at every zoom level;
+                                   Ctrl divides it for finer steps.
         @param fitButtonSize       Side length of the square fit-action button, in pixels.
         @param marginKey           Key for the graph's margin, or std::nullopt for none.
         @param paddingKey          Key for the graph's padding -- the inset between its border and
@@ -70,7 +74,8 @@ public:
                      ConfigKeys::StateColorType tensionHandleKey, ConfigKeys::ButtonIconType fitButtonKey,
                      float outlineWidth, float curveThickness, float curveFillOpacity,
                      float handleRadius, float tensionHandleRadius, float grabRadius,
-                     int sustainPlateauWidth, float defaultVisibleMs, float zoomStepRatio, int fitButtonSize,
+                     int sustainPlateauWidth, float defaultVisibleMs, float zoomStepRatio,
+                     float panStepFraction, int fitButtonSize,
                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), curveKey(curveKey),
@@ -78,7 +83,7 @@ public:
           outlineWidth(outlineWidth), curveThickness(curveThickness), curveFillOpacity(curveFillOpacity),
           handleRadius(handleRadius), tensionHandleRadius(tensionHandleRadius), grabRadius(grabRadius),
           sustainPlateauWidth(sustainPlateauWidth), defaultVisibleMs(defaultVisibleMs),
-          zoomStepRatio(zoomStepRatio), fitButtonSize(fitButtonSize),
+          zoomStepRatio(zoomStepRatio), panStepFraction(panStepFraction), fitButtonSize(fitButtonSize),
           marginKey(marginKey), paddingKey(paddingKey)
     {
     }
@@ -98,6 +103,7 @@ public:
     [[nodiscard]] int   getSustainPlateauWidth() const { return sustainPlateauWidth; }
     [[nodiscard]] float getDefaultVisibleMs()    const { return defaultVisibleMs; }
     [[nodiscard]] float getZoomStepRatio()       const { return zoomStepRatio; }
+    [[nodiscard]] float getPanStepFraction()     const { return panStepFraction; }
     [[nodiscard]] int   getFitButtonSize()       const { return fitButtonSize; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
@@ -128,6 +134,7 @@ private:
     int   sustainPlateauWidth;
     float defaultVisibleMs;
     float zoomStepRatio;
+    float panStepFraction;
     int   fitButtonSize;
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;

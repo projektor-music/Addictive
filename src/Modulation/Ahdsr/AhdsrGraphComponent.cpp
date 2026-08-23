@@ -349,12 +349,15 @@ void AhdsrGraphComponent::paint (juce::Graphics& g)
 
 void AhdsrGraphComponent::resized()
 {
-    const auto plot = getContentBounds();
+    const auto border = getBorderBounds();
     const int size = config.getFitButtonSize();
 
-    // Top-right, over the plotting area. That corner is the emptiest part of almost any AHDSR
-    // shape, since the curve has already fallen to sustain by the time it gets there.
-    fitButton->setBounds(plot.getRight() - size, plot.getY(), size, size);
+    // Top-right, and against the BORDER box rather than the plotting area -- so it sits inside the
+    // padding band, held off the frame only by its own margin. The padding exists to keep a handle
+    // at time zero or full level from being clipped in half, and the button is not a handle, so
+    // there is nothing for it to be held clear of. That buys back the corner the curve never
+    // reaches anyway: by the top right, an AHDSR has already fallen to sustain.
+    fitButton->setBounds(border.getRight() - size, border.getY(), size, size);
 }
 
 //==============================================================================
@@ -501,17 +504,57 @@ void AhdsrGraphComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::
     const auto plot = getContentBounds().toFloat();
     const float currentScale = effectiveMsPerPixel(plot);
 
-    // Read live rather than from e.mods, so Ctrl engages and disengages mid-gesture. Finer means a
-    // ratio nearer 1, which is why this divides the step's excess above 1 rather than the ratio.
-    const bool ctrlDown = juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
-    const float excess = (config.getZoomStepRatio() - 1.0f)
-                       / (ctrlDown ? (float) Constants::ctrlFineDragRatio : 1.0f);
+    // Both read live rather than from e.mods, so either engages and disengages mid-gesture -- the
+    // plugin-wide rule for Ctrl, applied to Shift here for the same reason.
+    const auto modifiers = juce::ModifierKeys::getCurrentModifiersRealtime();
+    const bool ctrlDown = modifiers.isCtrlDown();
+    const float fineDivisor = ctrlDown ? (float) Constants::ctrlFineDragRatio : 1.0f;
+
+    // deltaY even under Shift, which is verified rather than assumed: JUCE's Windows peer maps
+    // WM_MOUSEWHEEL to deltaY and only the separate WM_MOUSEHWHEEL to deltaX, so a shifted wheel on
+    // an ordinary mouse still arrives here as a vertical delta. Shift is a mode flag, not an axis.
+    if (modifiers.isShiftDown())
+    {
+        // A fraction of the visible span rather than a fixed millisecond count, so one notch moves
+        // the same visible distance however far in the user is zoomed.
+        const float step = visibleMs * config.getPanStepFraction() / fineDivisor;
+
+        // Wheel up scrolls toward earlier times, matching the shifted-wheel direction of ordinary
+        // horizontal scrolling. Clamped at zero: there is no envelope before time zero to show.
+        viewStartMs = juce::jmax(0.0f, viewStartMs - (wheel.deltaY > 0.0f ? step : -step));
+
+        repaint();
+        return;
+    }
+
+    // Finer means a ratio nearer 1, which is why this divides the step's excess above 1 rather than
+    // the ratio.
+    const float excess = (config.getZoomStepRatio() - 1.0f) / fineDivisor;
 
     // Wheel up zooms in, which means showing less time across the same width -- a shorter visible
     // span, so the ratio is the reciprocal.
     const float ratio = (wheel.deltaY > 0.0f) ? 1.0f / (1.0f + excess) : (1.0f + excess);
 
+    // Anchoring at time zero while the view already starts there is what keeps the attack stage
+    // visible: it is the first thing drawn, so a pointer-anchored zoom near the right of the graph
+    // would push it off the left edge, and the stage a user most often wants to see is the one the
+    // gesture would hide. Once they have scrolled away from the start there is no start to hold on
+    // to, so the pointer becomes the anchor and the time under the cursor stays put.
+    //
+    // The predicate is "the view begins at zero" rather than "some of the attack is on screen"
+    // deliberately. The latter reads closer to the intent but has to *move* viewStartMs back to
+    // zero to honour it, so a zoom after a partial scroll would jump the view sideways. This way a
+    // zoom never moves the view unexpectedly -- it either holds the origin or holds the pointer.
+    const bool anchorAtOrigin = viewStartMs <= 0.0f;
+
     visibleMs = juce::jmax(visibleMs * ratio, tinyPositive);
+
+    if (anchorAtOrigin)
+    {
+        viewStartMs = 0.0f;
+        repaint();
+        return;
+    }
 
     // Whatever time sits under the pointer has to still be under it afterwards -- that is what
     // zooming about the cursor means. Solving for the new left edge is what keeps it there.
