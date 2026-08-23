@@ -275,6 +275,23 @@ namespace ParameterConfigs
     inline float ampEnvSustainStepDb = 0.01f;
     inline float ampEnvSustainDefaultDb = 0.0f;
 
+    /**
+        The value sustain's control lands on at half travel, in decibels.
+
+        Fed to juce::NormalisableRange::setSkewForCentre() rather than read directly, the same way
+        ampEnvTimeCentreMs is -- and for a related but distinct reason. Decibels already fix the
+        problem a linear *gain* control has; they do not fix the fact that a decibel is not equally
+        interesting everywhere on the scale. Across an unskewed -60..0 dB range, the drop from -30
+        to -40 dB gets five times the travel of the drop from -2 to -4 dB, while the ear cares far
+        more about the second.
+
+        -6 dB is the anchor because it is where a level reads as half as loud, so half the control
+        lands on half the volume. The accepted cost is at the quiet end: below roughly -25 dB the
+        travel compresses hard, and the last 20 dB occupies a fraction of a percent of the control.
+        That is the trade being made on purpose -- precision is spent where notes actually sit.
+    */
+    inline float ampEnvSustainCentreDb = -6.0f;
+
     /** Release: the sustain level down to silence after the note lifts, in milliseconds. */
     inline juce::String ampEnvReleaseID = "ampEnvRelease";
     inline float ampEnvReleaseMinMs = 0.1f;

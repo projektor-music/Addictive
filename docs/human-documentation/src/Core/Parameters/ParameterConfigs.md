@@ -48,6 +48,12 @@ That also explains why the live-retuning machinery exists at all. A parameter th
 
 **Sustain is stored in decibels, not as a linear gain**, and the reason is perceptual rather than notational: a linear sustain control spends most of its travel across a region the ear barely separates, so most of the knob would do almost nothing audible. The `−60 dB` floor was chosen partly because it doubles as silence for free — `juce::Decibels::decibelsToGain(db, −60.0f)` returns exactly `0` at the floor, so a silent sustain needs no special case anywhere downstream. Conversion to a linear gain belongs once per block in the engine, never per sample.
 
+**Sustain is skewed as well as being in decibels, and the two do different jobs** (2026-08-23). Decibels stop a linear *gain* control wasting its travel on a region the ear barely separates. They do not stop every decibel being equally wide — and a decibel near 0 dB matters far more than one near the floor. Unskewed over `-60..0 dB`, the drop from -30 to -40 dB got **five times** the travel of the drop from -2 to -4 dB, which is exactly backwards for a control a player reaches for to set how loud a held note sits.
+
+`ampEnvSustainCentreDb = -6.0f` fixes it by anchoring half the travel on half the perceived volume. Measured against the old linear range, -2..-4 dB goes from 3.3% of the control to **16.5%**, while -30..-40 dB goes from 16.7% to **1.0%**. **The cost is accepted knowingly and is at the quiet end:** below roughly -25 dB the travel compresses hard, and the last 20 dB occupies well under a percent — dialling an exact -45 dB sustain is effectively impossible. That is the trade, not an oversight: precision is spent where notes actually sit.
+
+It changed no audio and no preset behaviour — the skew affects only how a control's travel maps to the value, and the test presets carry no `ampEnv` entries so every one of them uses the unchanged 0 dB default. It *did* move the sustain knob's drawn arc, since the arc reads the normalised position: -12 dB now sits at 23% of travel where it used to sit at 80%.
+
 **The four times are skewed, and the skew is authored as a *centre* rather than as a skew factor.** A linear `0.1 ms – 16 s` range puts every musically ordinary time inside the first few percent of a control's travel. `ampEnvTimeCentreMs = 400.0f` is fed to `juce::NormalisableRange::setSkewForCentre()`, so half travel lands on 400 ms — stating the musical fact ("the middle of the knob should be 400 ms") instead of the arithmetic consequence of it (a skew of ≈0.188, a number nobody can sanity-check).
 
 **Only the minimum varies between the four times; max, step and skew are shared.** Hold floors at `0` where attack/decay/release floor at `0.1 ms`, because a five-stage envelope has to be able to behave as a four-stage one, so "no hold" must be reachable rather than merely approachable. Everything else is one shared constant each, so the rejected shape — four independently hand-built ranges — cannot drift apart stage by stage. The range *object* is built in [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), not here, because this file states ranges as separate numbers and deliberately vends no range objects.
@@ -117,6 +123,7 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 
 **Anchor amplitude-envelope parameters** (added 2026-08-23; five stage values plus three curve tensions):
 - `ampEnvTimeMaxMs = 16000.0f` / `ampEnvTimeStepMs = 0.01f` / `ampEnvTimeCentreMs = 400.0f` — the maximum, interval and skew centre shared by all four times. The centre is fed to `setSkewForCentre()`, not read as a value.
+- `ampEnvSustainCentreDb = -6.0f` — sustain's own skew centre, fed to `setSkewForCentre()` the same way. Half the control lands on half the perceived volume.
 - `ampEnvAttackID` — float, `0.1`..`16000` **ms**, default `2.0`. Skewed.
 - `ampEnvHoldID` — float, `0.0`..`16000` **ms**, default `0.0`. Skewed; the only time reaching 0.
 - `ampEnvDecayID` — float, `0.1`..`16000` **ms**, default `500.0`. Skewed.

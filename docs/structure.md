@@ -22,6 +22,7 @@ Addictive/
 │   ├── conventions.md                   # Single source of truth for cross-cutting coding conventions across the whole plugin
 │   ├── glossary.md                      # Project-specific vocabulary (what "key", "co-located", etc. mean here)
 │   ├── lessons.md                       # Running log of discoveries and decisions; managed by manage_lessons.py
+│   ├── deferred.md                      # Things known, understood, and DELIBERATELY not being worked on. An item lands here only once the developer has looked at it and decided "not now" -- which is what separates it from something merely unfinished. Each entry records why it was deferred and what a future fix has to survive
 │   ├── plugin-vision.md                 # Full architectural vision doc for the plugin
 │   ├── plans/                           # Implementation plans from Claude planning sessions (dated .md files)
 │   ├── overviews/                        # Codebase snapshots and code review reports (dated .md files)

@@ -136,8 +136,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvDecayName), ampEnvDecayName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvDecayMinMs), ParameterConfigs::ampEnvDecayDefaultMs));
 
     // Sustain is a level, not a time, so it shares neither the range factory above nor the tension
-    // range below: decibels over a linear scale, where the floor means silence.
+    // range below: decibels over a skewed scale, where the floor means silence.
     juce::NormalisableRange<float> ampEnvSustainRange(ParameterConfigs::ampEnvSustainMinDb, ParameterConfigs::ampEnvSustainMaxDb, ParameterConfigs::ampEnvSustainStepDb);
+
+    // Skewed even though the scale is already logarithmic: decibels fix a linear gain control
+    // spending its travel where the ear hears nothing, but they leave every decibel equally wide,
+    // and a decibel near 0 matters far more than one near the floor. Anchoring half the travel on
+    // -6 dB -- half the perceived volume -- moves the resolution to where notes actually sit.
+    ampEnvSustainRange.setSkewForCentre(ParameterConfigs::ampEnvSustainCentreDb);
     parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvSustainName), ampEnvSustainName, ampEnvSustainRange, ParameterConfigs::ampEnvSustainDefaultDb));
 
     parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvReleaseName), ampEnvReleaseName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvReleaseMinMs), ParameterConfigs::ampEnvReleaseDefaultMs));
