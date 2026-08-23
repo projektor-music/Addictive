@@ -283,15 +283,18 @@ ConfigFactory::ConfigFactory()
                     420, 240, AhdsrCard_Padding));
 
     // Every number here is a first draft for the interface-approval gate rather than a settled
-    // value. The two pixel widths are the ones worth understanding: 40px of sustain plateau is a
+    // value. The two pixel widths are the ones worth understanding: 80px of sustain plateau is a
     // width with no duration behind it, since sustain has none, and the 12px fit-mode floor is what
-    // keeps a zero-length stage grabbable in the mode that exists to make handles reachable.
+    // keeps a zero-length stage grabbable in the mode that exists to make handles reachable. The
+    // plateau was widened from 40 at the approval gate: sustain is where a held note actually
+    // lives, so the one segment that is the sound rather than a transition should not be drawn as
+    // the narrowest thing on the graph.
     ahdsrGraphConfigs.emplace(AhdsrGraph,
         AhdsrGraphConfig(AhdsrGraph_Background, AhdsrGraph_Outline, AhdsrGraph_Curve,
                          AhdsrGraph_Handle, AhdsrGraph_TensionHandle, AhdsrGraphButtonIcon,
                          1.0f, 2.0f, 0.18f,
                          4.0f, 3.0f, 9.0f,
-                         40, 12, 1.25f, 18,
+                         80, 12, 1.25f, 18,
                          std::nullopt, AhdsrGraph_Padding));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,

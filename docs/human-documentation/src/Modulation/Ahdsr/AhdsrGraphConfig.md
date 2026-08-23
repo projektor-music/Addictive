@@ -32,7 +32,9 @@ Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour role
 
 **Created 2026-08-23**, alongside `AhdsrGraphComponent`, as the nineteenth `ConfigFactory` family.
 
-**Its one authored entry, `AhdsrGraph`, is a first draft in every value.** 1 px outline, 2 px curve, 0.18 fill opacity, 4 px node handles, 3 px bend handles, 9 px grab radius, 40 px sustain plateau, 12 px fit floor, 1.25 zoom step, 18 px toggle. All of it is meant to be reacted to at the interface-approval gate rather than defended.
+**Its one authored entry, `AhdsrGraph`, is a first draft in every value.** 1 px outline, 2 px curve, 0.18 fill opacity, 4 px node handles, 3 px bend handles, 9 px grab radius, 80 px sustain plateau, 12 px fit floor, 1.25 zoom step, 18 px toggle. All of it is meant to be reacted to at the interface-approval gate rather than defended.
+
+**The plateau was widened 40 px → 80 px at the approval gate (2026-08-23)**, and it is the one number here that is no longer a draft. The developer's reason is not a matter of taste: sustain is where a held note actually lives, so it is the only stage that *is* the sound rather than a transition into or out of it — drawing it as the narrowest thing on the graph inverts its importance. **A fixed pixel width remains the right shape for it.** Sustain has no duration, so it cannot be given a share of a time axis without inventing one; widening the fixed block is the entire available lever, by design rather than as a limitation being worked around. **This change alone does not fix the complaint that produced it** — while the time axis auto-fits, four 0.1 ms stages still stretch to fill whatever the plateau leaves over, however short they really are. That is what the zoom-by-default rework addresses.
 
 ## Open questions / friction with Plugin-vision
 

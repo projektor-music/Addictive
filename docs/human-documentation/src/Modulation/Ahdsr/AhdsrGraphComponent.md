@@ -50,13 +50,15 @@ The anchor amplitude envelope's directly-editable curve: five stages, four bound
 
 **The screenshot baseline is posed rather than left at the defaults.** At the registered defaults the envelope is degenerate as a regression baseline — sustain sits at 0 dB, so the decay stage is a flat line at full level, and hold is zero-length. A regression in the decay curve, the sustain level or the hold segment would all render identically to a correct one. The entry therefore sets every stage to a visible length and bends every curve off linear. Because the screenshot harness shares **one processor** across all its entries, that posing leaks into any later entry reading the same parameters — so the `KnobComponent` entry now restates its own parameter value rather than trusting the default to still be in place.
 
+**The sustain plateau was widened 40 px → 80 px at the approval gate**, its first authored value to be reacted to rather than defended. It changes nothing in this file — the width is read from the config and flows through `absoluteWidths()`/`fitWidths()` untouched, because it is not a duration — but it moves both screenshot baselines, and it exposes the axis problem the gate really found: at auto-fit, the four time stages always expand to fill whatever the plateau leaves, so a wider plateau makes short stages *look* correct without making the axis truthful. Fixing that is the zoom-by-default rework, not this change.
+
 ## Open questions / friction with Plugin-vision
 
 - **Only the pure layout functions are unit-tested.** `absoluteWidths()` and `fitWidths()` are static and pure precisely so a suite could exist for them. Hit-testing, the drag-to-parameter writes and the wheel zoom all need a live pointer and are **manually verified only** — the screenshot harness captures idle state, so it cannot cover interaction.
 - **Absolute-mode panning has no gesture of its own.** `viewStartMs` moves only as a side effect of zooming about the pointer. Once zoomed in there is no way to pan without zooming, which is likely to feel like a missing feature rather than a deliberate omission.
 - **Nothing constrains a stage boundary against its neighbours.** Each handle writes its own parameter clamped to that parameter's own range, so nothing stops a drag from producing a shape that is awkward to read — the axis simply rescales around it.
 - **The sustain corner's vertical drag is non-uniform in dB**, as noted above. Whether that is acceptable is a gate question.
-- **Two glyph choices and every pixel value are first drafts** for the approval gate: the 270-degree of the graph's sizing, the 40 px plateau, the 12 px fit floor, the 1.25 zoom step, the 9 px grab radius.
+- **Two glyph choices and most pixel values are still first drafts** for the approval gate: the 270-degree of the graph's sizing, the 12 px fit floor, the 1.25 zoom step, the 9 px grab radius. The sustain plateau is the one that has been reacted to and settled — see `AhdsrGraphConfig.md`.
 
 ## Reference
 
