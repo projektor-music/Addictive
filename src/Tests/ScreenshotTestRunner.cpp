@@ -23,6 +23,7 @@
 #include "Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
+#include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
@@ -238,6 +239,29 @@ void ScreenshotTestRunner::registerEntries()
             auto slider = std::make_unique<BoxSliderVerticalComponent>(ConfigKeys::HarmonicBoxSliderVertical);
             slider->setValue(0.5, juce::dontSendNotification);
             return slider;
+        } });
+
+    // The card sizes itself from its own config's fixed pair, so its entry reads those rather than
+    // restating them -- a size change in the config then moves the baseline with it instead of
+    // silently cropping the render.
+    entries.push_back({ "AhdsrComponent", "Ahdsr",
+        *factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedWidth(),
+        *factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedHeight(),
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            // Posed for the same reason the graph entry is: at the registered defaults sustain sits
+            // at 0 dB, so decay draws as a flat line and hold has no length at all. These values
+            // give every stage something to show and every readout a distinct number.
+            poseParameter(apvts, ParameterConfigs::ampEnvAttackID, 80.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvHoldID, 40.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvDecayID, 300.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvSustainID, -12.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvReleaseID, 150.0f);
+            poseParameter(apvts, ParameterConfigs::ampEnvAttackTensionID, 0.30f);
+            poseParameter(apvts, ParameterConfigs::ampEnvDecayTensionID, 0.70f);
+            poseParameter(apvts, ParameterConfigs::ampEnvReleaseTensionID, 0.35f);
+
+            return std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, registry);
         } });
 
     // AhdsrGraphComponent binds all eight envelope parameters, so it takes the registry rather than

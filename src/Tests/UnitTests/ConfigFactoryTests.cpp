@@ -40,6 +40,25 @@ public:
     {
         auto& factory = ConfigFactory::getInstance();
 
+        beginTest("AhdsrConfig");
+        {
+            const auto key = ConfigKeys::Ahdsr;
+            const auto original = factory.getAhdsrConfig(key);
+            roundTrip([&] { return factory.getAhdsrConfig(key); },
+                      [&](const AhdsrConfig& config) { factory.setAhdsrConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return AhdsrConfig(original.getPanelKey(), original.getGraphKey(),
+                                             original.getKnobKey(), original.getTimeFieldKey(),
+                                             original.getSustainFieldKey(), original.getDescriptorKey(),
+                                             original.getGraphHeightRatio(), original.getStageNameHeight(),
+                                             original.getStageValueHeight(),
+                                             fixedWidth, original.getFixedHeight(),
+                                             original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
         beginTest("AhdsrGraphConfig");
         {
             const auto key = ConfigKeys::AhdsrGraph;

@@ -45,6 +45,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, p.getParameterRegistry());
 
+    ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry());
+
     generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "GENERATE");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "MIX");
     effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "EFFECT");
@@ -100,6 +102,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     testGenerator.get()->setVisible(true);
     generatePanel->addChildComponent(testGenerator.get());
+
+    ahdsrCard.get()->setVisible(true);
+    modulatorPanel->addChildComponent(ahdsrCard.get());
 
     generateTabButton.get()->setVisible(true);
     mixTabButton.get()->setVisible(true);
@@ -177,6 +182,21 @@ void AddictiveAudioProcessorEditor::resized()
                              generatePanel->getBounds().getHeight() - Constants::generatorHeightReduction);
 
     modulatorPanel->setBounds(0, modulatorBoundryY + 2, bounds.getWidth(), (bounds.getHeight() * (1 - Constants::modulatorDividerPercentage)) - 2);
+
+    // Placed below the panel's header strip rather than at its y=0: PanelComponent hides any child
+    // sitting above that line as "inside the header", silently and with no error. The strip's height
+    // is resolved from the factory the same way the panel resolves it internally -- a parent needing
+    // a child's style as layout input is the established route, since the panel holds only the
+    // header's KEY and getContentTop() is protected. hasHeader() has to be checked first, because
+    // getHeaderKey() dereferences an optional.
+    const auto& modulationPanelConfig = ConfigFactory::getInstance().getPanelConfig(ConfigKeys::ModulationPanel);
+    const int modulationHeaderHeight = modulationPanelConfig.hasHeader()
+        ? ConfigFactory::getInstance().getHeaderConfig(modulationPanelConfig.getHeaderKey()).getHeight()
+        : 0;
+
+    // Its size comes from its own config's fixed pair, so this only positions it.
+    ahdsrCard->setTopLeftPosition(Constants::ahdsrCardOffsetX,
+                                  modulationHeaderHeight + Constants::ahdsrCardOffsetY);
 
     // JUCE has no clean "resize gesture ended" callback, so this saves on every resized() call --
     // including continuously during a live drag. Deliberate: settings.json is tiny, and correctness

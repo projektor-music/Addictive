@@ -18,12 +18,21 @@ ConfigFactory::ConfigFactory()
     using enum StateColorConfig::State;
 
     // Every emplacement below stays in the same alphabetical order as the key enums it uses.
-    // Ordering is the only thing that keeps nineteen parallel families navigable here.
+    // Ordering is the only thing that keeps twenty parallel families navigable here.
     //
     // Colour roles come first because every other family's colour fields are keys into them.
     // Otherwise the order between families does not matter: a parent config holds its children's
     // KEYS rather than their configs, so construction is flat and nothing here depends on
     // anything else here already existing.
+
+    stateColorConfigs.emplace(AhdsrTextLabelDraggable_Background,
+        StateColorConfig(ColorManager::Textfield));
+    stateColorConfigs.emplace(AhdsrTextLabelDraggable_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(AhdsrTextLabelDraggable_ValueDisplay,
+        StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(AhdsrTextLabelStatic_Text,
+        StateColorConfig(ColorManager::Text_alt));
 
     stateColorConfigs.emplace(AhdsrGraphButtonIcon_Background,
         StateColorConfig(ColorManager::Background_2));
@@ -264,6 +273,15 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(WaveformDisplayPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
 
+    // 0.62 of the height to the graph and the rest to the knob row, with the two text rows inside
+    // that row sized in pixels because they are type, not proportion -- a name label scaled by a
+    // ratio would stop matching its font. Every number here is a first draft for the gate.
+    ahdsrConfigs.emplace(Ahdsr,
+        AhdsrConfig(AhdsrPanel, AhdsrGraph, AhdsrKnob,
+                    AhdsrTextLabelDraggable, AhdsrTextLabelDraggable_Sustain, AhdsrTextLabelStatic,
+                    0.62f, 14, 18,
+                    420, 240, AhdsrCard_Padding));
+
     // Every number here is a first draft for the interface-approval gate rather than a settled
     // value. The two pixel widths are the ones worth understanding: 40px of sustain plateau is a
     // width with no duration behind it, since sustain has none, and the 12px fit-mode floor is what
@@ -316,6 +334,9 @@ ConfigFactory::ConfigFactory()
     // The first margin authored on a widget outside the BaseComponent hierarchy (2026-08-20). A
     // juce::Slider could not carry one at all until LayoutParticipant gave the two orphan families
     // the box model, so this entry is the visible proof that the extraction reaches real widgets.
+    edgeConfigs.emplace(AhdsrCard_Padding, EdgeConfig(6));
+    edgeConfigs.emplace(AhdsrTextLabelDraggable_Margin, EdgeConfig(1, 3, 1, 3));
+    edgeConfigs.emplace(AhdsrTextLabelStatic_Margin, EdgeConfig(1, 2, 1, 2));
     edgeConfigs.emplace(AhdsrGraphButtonIcon_Margin, EdgeConfig(3));
     // Padding rather than margin: the inset is between the graph's own border and its plotting
     // area, so a handle sitting at time zero or at full level is drawn whole instead of being
@@ -386,6 +407,17 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
                          FontManager::Main, 14, 2.0f, 4.0f));
 
+    // Shares ModulationHeader's three colour roles rather than declaring its own. This is the
+    // protection cue, not a coincidence of taste: the anchor envelope is fixed in place and cannot
+    // be removed or reordered, so it has to read as part of the panel's chrome rather than as one
+    // more card sitting in it. Separate keys holding matching colours would break that cue silently
+    // the first time the panel was re-skinned -- which is exactly the case the shared-key rule is
+    // for. No close button, for the same reason: there is nothing here to close.
+    headerConfigs.emplace(AhdsrHeader,
+        HeaderConfig(std::nullopt, std::nullopt, std::nullopt,
+                     "AHDSR", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
+                     false, 1.0f, 5, 20));
+
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
@@ -429,6 +461,15 @@ ConfigFactory::ConfigFactory()
                     MainPanel_Background, MainPanel_OutlineMain, MainPanel_OutlineAccent,
                     MainPanel_Selected, MainPanel_BackgroundHover, 1.0f));
 
+    // Every colour role shared with ModulationPanel, for the reason spelled out at AhdsrHeader
+    // above: the card is meant to look like the panel's own chrome, so it draws in the panel's own
+    // colours by construction rather than by two entries being kept in step by hand.
+    panelConfigs.emplace(AhdsrPanel,
+        PanelConfig(AhdsrHeader,
+                    ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
+                    ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
+                    420, 240, Panel_Padding));
+
     panelConfigs.emplace(ModulationPanel,
         PanelConfig(ModulationHeader,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
@@ -469,6 +510,19 @@ ConfigFactory::ConfigFactory()
                     WaveformDisplayPanel_Background, WaveformDisplayPanel_OutlineMain, WaveformDisplayPanel_OutlineAccent,
                     WaveformDisplayPanel_Selected, WaveformDisplayPanel_BackgroundHover, 1.0f));
 
+    // Two entries and not one: the four times read in milliseconds and sustain reads in decibels, so
+    // they differ in decimal places and in how far a drag moves them. A time spans 0.1 to 16000 ms,
+    // which is why its sensitivity is the finer of the two.
+    textLabelDraggableConfigs.emplace(AhdsrTextLabelDraggable,
+        TextLabelDraggableConfig(AhdsrTextLabelDraggable_Background, AhdsrTextLabelDraggable_Outline,
+                                 AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 1, 0.0025f,
+                                 std::nullopt, std::nullopt, AhdsrTextLabelDraggable_Margin));
+
+    textLabelDraggableConfigs.emplace(AhdsrTextLabelDraggable_Sustain,
+        TextLabelDraggableConfig(AhdsrTextLabelDraggable_Background, AhdsrTextLabelDraggable_Outline,
+                                 AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 1, 0.005f,
+                                 std::nullopt, std::nullopt, AhdsrTextLabelDraggable_Margin));
+
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
                                  TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.0005f,
@@ -483,6 +537,11 @@ ConfigFactory::ConfigFactory()
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
                                  TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.005f,
                                  std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
+
+    textLabelStaticConfigs.emplace(AhdsrTextLabelStatic,
+        TextLabelStaticConfig(AhdsrTextLabelStatic_Text, FontManager::Small, 12, false,
+                              juce::Justification::centred,
+                              std::nullopt, std::nullopt, AhdsrTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,
@@ -521,6 +580,11 @@ ConfigFactory& ConfigFactory::getInstance()
 {
     static ConfigFactory instance;
     return instance;
+}
+
+const AhdsrConfig& ConfigFactory::getAhdsrConfig(ConfigKeys::AhdsrType key)
+{
+    return ahdsrConfigs.at(key);
 }
 
 const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
@@ -616,6 +680,11 @@ const TuningConfig& ConfigFactory::getTuningConfig(ConfigKeys::TuningType key)
 const StateColorConfig& ConfigFactory::getStateColorConfig(ConfigKeys::StateColorType key)
 {
     return stateColorConfigs.at(key);
+}
+
+void ConfigFactory::setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig& config)
+{
+    ahdsrConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)

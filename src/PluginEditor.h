@@ -20,6 +20,7 @@
 #include "Core/Util/Constants.h"
 
 #include "Generate/Overtone/OvertoneComponent.h"
+#include "Modulation/Ahdsr/AhdsrComponent.h"
 
 //==============================================================================
 /**
@@ -67,6 +68,12 @@ private:
     std::unique_ptr<PanelComponent>  effectPanel;
     std::unique_ptr<PanelComponent>  modulatorPanel;
     std::unique_ptr<PanelComponent>  matrixPanel;
+
+    // The anchor amplitude envelope, placed directly into modulatorPanel as its first real child.
+    // Deliberately NOT through the planned two-tier modulator strip -- there is no compact grab bar
+    // and no horizontal scrolling yet, and building them for a single card that cannot be removed
+    // or reordered would be designing the strip against nothing.
+    std::unique_ptr<AhdsrComponent>  ahdsrCard;
 
     std::unique_ptr<ButtonTextComponent> generateTabButton;
     std::unique_ptr<ButtonTextComponent> mixTabButton;

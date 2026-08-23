@@ -153,6 +153,8 @@ Addictive/
 │   ├── Modulation/                      # The Modulation section's folder (flat per-tab layout), created 2026-08-23 for the anchor AHDSR
 │   │   ├── EnvelopeCurve.h              # Header-only namespace: the one bend function every envelope stage is both drawn with and rendered from, plus its closed-form inverse. Depends on neither the DSP nor the graphics, so the drawn line and the heard envelope cannot disagree
 │   │   └── Ahdsr/                       # The anchor amplitude envelope (the per-voice VCA)
+│   │       ├── AhdsrComponent           # The anchor envelope card: graph on top, five knob columns beneath (knob + name + draggable value each). Extends PanelComponent; shares the modulator panel's chrome colour roles outright as the §6.1 protection cue, so it reads as part of the frame rather than as a removable card
+│   │       ├── AhdsrConfig              # Layout data for AhdsrComponent; holds the PanelType key and its four child keys, so the card takes one key not two. Two draggable-label keys, since the times read in ms and sustain in dB
 │   │       ├── AhdsrGraphComponent      # The directly-editable envelope curve: four boundary handles, three curve-bend handles, absolute/fit view modes, wheel zoom. Draws by sampling EnvelopeCurve::apply() and nothing else. Horizontal axis is piecewise -- the sustain plateau is a fixed pixel width excluded from the time scale, since sustain has no duration; vertical is linear amplitude, not dB
 │   │       └── AhdsrGraphConfig         # Style/interaction data for AhdsrGraphComponent; co-located with its component like HarmonicEditorConfig, since it configures a section-specific Unit rather than a reusable widget
 │   │

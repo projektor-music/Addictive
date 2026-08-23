@@ -63,6 +63,11 @@
 */
 namespace ConfigKeys
 {
+    enum AhdsrType
+    {
+        Ahdsr,                          // The anchor amplitude envelope card in the modulator panel
+    };
+
     enum AhdsrGraphType
     {
         AhdsrGraph,                     // The anchor amplitude envelope's directly-editable curve graph
@@ -103,6 +108,9 @@ namespace ConfigKeys
     */
     enum EdgeType
     {
+        AhdsrCard_Padding,                  // Inset between the envelope card's border and its graph/knob-row split
+        AhdsrTextLabelDraggable_Margin,     // Spacing around each of the envelope's five value readouts
+        AhdsrTextLabelStatic_Margin,        // Spacing around each of the envelope's five stage-name labels
         AhdsrGraphButtonIcon_Margin,        // Spacing around the envelope graph's view-mode toggle button
         AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area, so edge handles are not clipped
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
@@ -120,6 +128,7 @@ namespace ConfigKeys
 
     enum HeaderType
     {
+        AhdsrHeader,                    // The header for the anchor amplitude envelope card
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
     };
@@ -141,6 +150,7 @@ namespace ConfigKeys
 
     enum PanelType
     {
+        AhdsrPanel,                     // The anchor amplitude envelope card's own panel shell
         HarmonicBorderPanel,            // The border panel around the harmonic editor viewport
         HarmonicContentPanel,           // The scrolled content panel holding the harmonic sliders
         MainPanel,                      // The root container panel that hosts everything
@@ -164,6 +174,10 @@ namespace ConfigKeys
     */
     enum StateColorType
     {
+        AhdsrTextLabelDraggable_Background,          // Shared field fill color for every envelope value readout
+        AhdsrTextLabelDraggable_Outline,             // Shared field outline color for every envelope value readout
+        AhdsrTextLabelDraggable_ValueDisplay,        // Shared value-text color for every envelope value readout
+        AhdsrTextLabelStatic_Text,                   // Shared text color for the five stage-name labels
         AhdsrGraphButtonIcon_Background,             // The envelope graph's view-mode toggle fill color
         AhdsrGraphButtonIcon_Icon,                   // The envelope graph's view-mode toggle glyph color
         AhdsrGraphButtonIcon_Outline,                // The envelope graph's view-mode toggle outline color
@@ -260,6 +274,8 @@ namespace ConfigKeys
 
     enum TextLabelDraggableType
     {
+        AhdsrTextLabelDraggable,                // The envelope's four millisecond stage readouts
+        AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
         TuningTextLabelDraggable,               // General whole-number tuning fields (semitone, cent, frequency offset)
         TuningTextLabelDraggable_CoarsePitch,   // The 2-decimal coarse-pitch field
         TuningTextLabelDraggable_Octave,        // The octave field (finer sensitivity)
@@ -267,6 +283,7 @@ namespace ConfigKeys
 
     enum TextLabelStaticType
     {
+        AhdsrTextLabelStatic,           // The labels naming each of the envelope's five stages
         TuningTextLabelStatic,          // The descriptor labels naming each tuning field
     };
 

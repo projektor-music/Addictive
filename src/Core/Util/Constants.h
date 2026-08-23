@@ -88,6 +88,18 @@ namespace Constants
     constexpr int ctrlFineDragRatio = 4;
 
     /**
+        Inset of the anchor envelope card from the modulator panel's left edge, in pixels.
+
+        Authored against the 1300x700 reference like every other layout constant here, and a
+        placeholder in the sense that the two-tier modulator strip will eventually own where cards
+        sit -- at which point this stops being a position and becomes the strip's own padding.
+    */
+    constexpr int ahdsrCardOffsetX = 12;
+
+    /** Gap between the modulator panel's header strip and the top of the anchor envelope card. */
+    constexpr int ahdsrCardOffsetY = 8;
+
+    /**
         Polyphony ceiling: the fixed size of the engine's voice pool, allocated once in
         prepareToPlay() and never resized.
 

@@ -33,6 +33,7 @@
 
 // The configs that live outside Graphics/, because their components are generator-specific rather
 // than part of the reusable component library.
+#include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Generate/Overtone/Units/HarmonicEditorConfig.h"
 #include "Generate/Overtone/OvertoneConfig.h"
@@ -43,7 +44,7 @@
     The single owner of every component's style config, keyed by the enums in ConfigKeys.h.
 
     One map, one getter and one setter per config type, all held in the same alphabetical order
-    as the key enums themselves. That ordering is the only thing keeping nineteen parallel
+    as the key enums themselves. That ordering is the only thing keeping twenty parallel
     families navigable, so keep it when adding an eighteenth. StateColorConfig is the one
     deliberate exception, kept last because every other family's colour fields are keys into it.
 
@@ -69,6 +70,8 @@ public:
     ConfigFactory(const ConfigFactory&) = delete;
     ConfigFactory& operator=(const ConfigFactory&) = delete;
 
+    /** The AhdsrConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const AhdsrConfig&               getAhdsrConfig(ConfigKeys::AhdsrType key);
     /** The AhdsrGraphConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const AhdsrGraphConfig&          getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key);
     /** The BoxSliderHorizontalConfig registered for `key`. Throws if that key was never populated. */
@@ -108,6 +111,8 @@ public:
     /** The StateColorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const StateColorConfig&          getStateColorConfig(ConfigKeys::StateColorType key);
 
+    /** Registers or replaces `key`'s AhdsrConfig. Existing references to it see the new value. */
+    void setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig& config);
     /** Registers or replaces `key`'s AhdsrGraphConfig. Existing references to it see the new value. */
     void setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config);
     /** Registers or replaces `key`'s BoxSliderHorizontalConfig. Existing references to it see the new value. */
@@ -157,6 +162,7 @@ private:
     */
     ConfigFactory();
 
+    std::map<ConfigKeys::AhdsrType,               AhdsrConfig>               ahdsrConfigs;
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
     std::map<ConfigKeys::BoxSliderHorizontalType, BoxSliderHorizontalConfig> boxSliderHorizontalConfigs;
     std::map<ConfigKeys::BoxSliderVerticalType,   BoxSliderVerticalConfig>   boxSliderVerticalConfigs;

@@ -1,0 +1,116 @@
+/*
+  ==============================================================================
+
+    AhdsrComponent.cpp
+    Created: 23 Aug 2026 3:31:07pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+#include "AhdsrComponent.h"
+
+#include "Core/Parameters/ParameterConfigs.h"
+#include "Graphics/Configs/ConfigFactory.h"
+
+//==============================================================================
+
+AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& registry)
+    : PanelComponent(ConfigFactory::getInstance().getAhdsrConfig(key).getPanelKey()),
+      config(ConfigFactory::getInstance().getAhdsrConfig(key))
+{
+    auto& apvts = registry.getAudioProcessorValueTreeState();
+
+    graph = std::make_unique<AhdsrGraphComponent>(config.getGraphKey(), registry);
+    addAndMakeVisible(graph.get());
+
+    // Name and parameter per column, in the order the stages occur in time. Sustain is the odd one:
+    // it is a level rather than a duration, which is why it reads through the decibel label variant
+    // while the other four share the millisecond one.
+    const std::array<juce::String, StageCount> names { "Attack", "Hold", "Decay", "Sustain", "Release" };
+    const std::array<juce::String, StageCount> ids {
+        ParameterConfigs::ampEnvAttackID,
+        ParameterConfigs::ampEnvHoldID,
+        ParameterConfigs::ampEnvDecayID,
+        ParameterConfigs::ampEnvSustainID,
+        ParameterConfigs::ampEnvReleaseID
+    };
+
+    for (int i = 0; i < StageCount; ++i)
+    {
+        auto* parameter = apvts.getParameter(ids[(size_t) i]);
+
+        // Dereferenced immediately below, so a missing parameter is a build-time mistake rather
+        // than a runtime condition -- it fails here instead of drawing a card wired to nothing.
+        jassert(parameter != nullptr);
+
+        const auto fieldKey = (i == Sustain) ? config.getSustainFieldKey() : config.getTimeFieldKey();
+
+        auto& column = columns[(size_t) i];
+        column.knob = std::make_unique<KnobComponent>(config.getKnobKey(), *parameter);
+        column.name = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), names[(size_t) i]);
+        column.value = std::make_unique<TextLabelDraggableComponent>(fieldKey, *parameter);
+
+        addAndMakeVisible(column.knob.get());
+        addAndMakeVisible(column.name.get());
+        addAndMakeVisible(column.value.get());
+    }
+
+    // Last in the constructor body, and never from a base: a virtual call during base construction
+    // would dispatch to the base's fixed-size getters rather than this class's.
+    applyFixedSizeFromConfig();
+}
+
+AhdsrComponent::~AhdsrComponent() = default;
+
+void AhdsrComponent::resized()
+{
+    // getContentBounds() rather than getLocalBounds(), and starting below getContentTop(): anything
+    // this class places above that Y is treated by the base as sitting inside the header and is
+    // hidden, silently and with no error.
+    auto content = getContentBounds();
+    content.setTop(juce::jmax(content.getY(), getContentTop()));
+
+    const int graphHeight = juce::roundToInt((float) content.getHeight() * config.getGraphHeightRatio());
+    const auto graphArea = content.removeFromTop(graphHeight);
+
+    // Through layoutRow() rather than setBounds() even for a single child, because that call is the
+    // one place the editor-wide downscale step is applied. Laying a child out by hand would opt it
+    // out of GlobalScaleManager without anything reporting it.
+    std::vector<LayoutParticipant*> graphRow { graph.get() };
+    layoutRow(graphRow, graphArea);
+
+    // The five columns split the remaining width evenly, each flexing because none declares a fixed
+    // width -- so the row reflows with the card rather than needing a per-column pixel budget.
+    const int columnWidth = content.getWidth() / StageCount;
+
+    for (int i = 0; i < StageCount; ++i)
+    {
+        auto column = content.removeFromLeft(i == StageCount - 1 ? content.getWidth() : columnWidth);
+        auto& parts = columns[(size_t) i];
+
+        // Value first off the bottom, then the name above it, leaving whatever is left for the
+        // knob. Sizing the two text rows in pixels and giving the knob the remainder is deliberate:
+        // type does not scale with a ratio, but a dial does.
+        const auto valueArea = column.removeFromBottom(config.getStageValueHeight());
+        const auto nameArea = column.removeFromBottom(config.getStageNameHeight());
+
+        std::vector<LayoutParticipant*> knobRow { parts.knob.get() };
+        std::vector<LayoutParticipant*> nameRow { parts.name.get() };
+        std::vector<LayoutParticipant*> valueRow { parts.value.get() };
+
+        // Laid out as a COLUMN rather than a row, purely to get the knob centred horizontally.
+        // layoutRow() aligns a fixed child on the cross axis only, so a row would centre it
+        // vertically and leave it pinned to the left of its column -- five knobs all hugging one
+        // side of their slots. In a column the cross axis is the horizontal one, which is the axis
+        // that needs centring here.
+        layoutRow(knobRow, column, juce::FlexBox::Direction::column, juce::FlexItem::AlignSelf::center);
+        layoutRow(nameRow, nameArea);
+        layoutRow(valueRow, valueArea);
+    }
+
+    // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
+    // method has just set, and running it first would hide everything still sitting at y = 0.
+    PanelComponent::resized();
+}
