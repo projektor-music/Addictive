@@ -18,6 +18,12 @@ common JUCE arrangement. It was split out by `8296f45`, the commit that added th
 [`Addictive_Tests`](docs/human-documentation/src/Tests/_module.md) target, as part of making `Addictive` a
 shared core that both the plugin formats and the headless test binary link against.
 
+**The split is a requirement, not a preference** (confirmed by the developer, 2026-08-19). It was made
+because the test binary would not link otherwise — not to keep the processor file tidy, and not to avoid
+carrying a harmless dead symbol. **Merging this function back into `PluginProcessor.cpp` reintroduces that
+failure.** The mechanism below explains *how* the separation avoids it; this is the part that says *why it
+has to*, and it is the reason the file's `/** */` block opens with "DO NOT move this back".
+
 **The mechanism is translation-unit granularity, not a build-system exclusion** — worth stating precisely,
 because `CMakeLists.txt` contains no filter naming this file. `src/*.cpp` is globbed wholesale into
 `Addictive` (only `/src/Tests/` is filtered out, and that runs the other direction — keeping test code out
@@ -62,10 +68,13 @@ excludable symbol has no reason to grow.
   (not a build-system exclusion), why the file must stay one function long, and that it is the template for
   the future per-section entry points. It opens with "DO NOT move this back into `PluginProcessor.cpp`",
   since preventing that specific tidy-up is the comment's whole purpose.
-- **Still unverified: whether the split was *necessary* or merely tidy.** Would the test binary actually have
-  failed to link, or would it just have carried a dead symbol? `8296f45`'s message frames the split as
-  enabling core reuse, not as fixing a break. The comment deliberately states the *mechanism* and the
-  *consequence* — both verifiable — and asserts nothing about necessity.
+- ~~**Still unverified: whether the split was *necessary* or merely tidy.**~~ **Answered 2026-08-19 by the
+  developer: necessary.** The test binary really did fail to link; it would not merely have carried a dead
+  symbol. `8296f45`'s message frames the split as enabling core reuse rather than as fixing a break, which
+  is why this sat open — the commit is not evidence either way, and the answer came from the person who hit
+  it. The specific linker error was not recorded at the time and is not reconstructed here; what is durable
+  is that **undoing the split reintroduces a link failure**, which is now stated in Design reasoning above
+  and in the function's own `/** */` block.
 
 ## Reference
 

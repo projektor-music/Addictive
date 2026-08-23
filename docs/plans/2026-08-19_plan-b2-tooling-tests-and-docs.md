@@ -39,13 +39,12 @@ is the constraint that breaks.
 >
 > **Fully grilled 2026-08-19 — no open questions.**
 >
-> **Last completed:** Chapters 1–5 are done. Chapter 5 fixed `new_file.py`'s author stamp and swept
-> the 47 files carrying the old one, renamed `docs/clang tidy check/` → `docs/clang-tidy-check/` with
-> every reference (and found `check_warnings.py` unable to run at all on Python 3.9), and changed the
-> oscillator header's display text to "Overtone Generator", approving the one baseline that moved.
+> **Last completed:** Chapters 1–5 are done, and Chapter 6 is under way: `PluginEntry`'s motive is now
+> recorded — the split is documented as a requirement that fixed a real link break, in both the
+> mirrored doc and the function's own comment block.
 >
-> **Next action:** Chapter 6 — the documentation chapter. Its first checkbox is already satisfied
-> (see Chapter 6), so start from **"Record `PluginEntry`'s motive"**.
+> **Next action:** Chapter 6, third checkbox — **promote `docs/glossary.md`'s ~30 terms to `### Term`
+> headings** so `docs/glossary.md#co-located` resolves.
 >
 > **Drift noticed so far:** (1) `--filter` matches a suite's exact `juce::UnitTest` **name**, not its
 > category — `Main.cpp`'s doc comment claimed "category" and was corrected. (2) The link-check
@@ -444,10 +443,17 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
   never will**~~ — **already done at `60388e8`** (2026-08-20, before this plan became active): it
   now points at `src/Tests/UnitTests/PanelComponentTests.cpp`, the second of the two remedies this
   step offered. Confirmed by `check_doc_links.py` in step 1.2, which reports the whole tree clean.
-- [ ] **Record `PluginEntry`'s motive.** Answered 2026-08-19: **the split fixed a real linker break**,
+- [x] **Record `PluginEntry`'s motive.** Answered 2026-08-19: **the split fixed a real linker break**,
   so it is a **requirement, not a preference**. The doc must say that merging it back reintroduces the
   failure — currently it documents only the mechanism (translation-unit granularity in static-library
-  linking), which reads as a stylistic choice.
+  linking), which reads as a stylistic choice. **Done:** `PluginEntry.md`'s Design reasoning now states
+  the necessity ahead of the mechanism, and the "still unverified: necessary or merely tidy" open
+  question is struck through and answered. The specific linker error was not recorded in 2026-07 and is
+  deliberately **not** reconstructed — the doc says so explicitly rather than inventing one. **Beyond
+  the plan's letter:** the same claim was added to `PluginEntry.cpp`'s own `/** */` block (one
+  sentence), because that block already carries "DO NOT move this back" and was the surface asserting
+  only mechanism-and-consequence; leaving the code weaker than its mirrored doc is the exact drift the
+  documentation rules exist to prevent.
 - [ ] **Promote `docs/glossary.md`'s ~30 terms to `### Term` headings**, so `docs/glossary.md#co-located`
   resolves. They are `**Term** — definition` today, giving no anchor to target, so a doc can only link
   the file as a whole.

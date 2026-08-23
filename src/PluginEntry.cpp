@@ -20,9 +20,11 @@
     Called once per plugin instance a host loads, on whatever thread that host uses. Nothing may
     depend on any editor or UI state existing yet: at this point none does.
 
-    DO NOT move this back into PluginProcessor.cpp, which is where JUCE more commonly puts it. It is
-    a separate translation unit on purpose, and the mechanism is linker granularity rather than any
-    build-system exclusion -- CMake globs every .cpp here wholesale and filters nothing by name. The
+    DO NOT move this back into PluginProcessor.cpp, which is where JUCE more commonly puts it. Doing
+    so is not a style regression whose only cost is a dead symbol -- it reintroduces a link failure of
+    the test binary, which is what the split was made to fix. It is a separate translation unit on
+    purpose, and the mechanism is linker granularity rather than any build-system exclusion -- CMake
+    globs every .cpp here wholesale and filters nothing by name. The
     test target links the plugin as a static library, and a linker pulls in only object files that
     resolve a symbol something references; nothing in the tests calls this function, so this object
     never comes along. At the bottom of PluginProcessor.cpp -- a translation unit the tests *do*
