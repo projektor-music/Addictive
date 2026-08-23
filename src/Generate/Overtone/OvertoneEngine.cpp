@@ -26,6 +26,20 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
     tuningParams.coarsePitch     = registry.getRawParameterPointer(ParameterConfigs::coarsePitchID);
     tuningParams.frequencyOffset = registry.getRawParameterPointer(ParameterConfigs::frequencyOffsetID);
 
+    ampEnvParams.attack         = registry.getRawParameterPointer(ParameterConfigs::ampEnvAttackID);
+    ampEnvParams.hold           = registry.getRawParameterPointer(ParameterConfigs::ampEnvHoldID);
+    ampEnvParams.decay          = registry.getRawParameterPointer(ParameterConfigs::ampEnvDecayID);
+    ampEnvParams.sustain        = registry.getRawParameterPointer(ParameterConfigs::ampEnvSustainID);
+    ampEnvParams.release        = registry.getRawParameterPointer(ParameterConfigs::ampEnvReleaseID);
+    ampEnvParams.attackTension  = registry.getRawParameterPointer(ParameterConfigs::ampEnvAttackTensionID);
+    ampEnvParams.decayTension   = registry.getRawParameterPointer(ParameterConfigs::ampEnvDecayTensionID);
+    ampEnvParams.releaseTension = registry.getRawParameterPointer(ParameterConfigs::ampEnvReleaseTensionID);
+
+    jassert(ampEnvParams.attack != nullptr && ampEnvParams.hold != nullptr
+            && ampEnvParams.decay != nullptr && ampEnvParams.sustain != nullptr
+            && ampEnvParams.release != nullptr && ampEnvParams.attackTension != nullptr
+            && ampEnvParams.decayTension != nullptr && ampEnvParams.releaseTension != nullptr);
+
     // Resolved here rather than in prepareToPlay() for the same reason the five above are: the
     // registry cannot exist without its full parameter set, so this is the earliest point at
     // which it is possible, and one resolution site is one rule to remember instead of two.
@@ -43,12 +57,21 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
 {
     this->sampleRate = sampleRate;
     activeNotes.assign(maxNotes, ActiveNote{});
+
+    // Every envelope needs the rate too. A default-constructed AhdsrEnvelope assumes 44100, so
+    // skipping this would silently render every stage at the wrong length on any other rate --
+    // wrong by exactly the ratio between them, which is subtle enough to pass for a design choice.
+    for (auto& note : activeNotes)
+        note.envelope.prepare(sampleRate);
 }
 
 void OvertoneEngine::clear()
 {
     for (auto& note : activeNotes)
+    {
         note = ActiveNote{};
+        note.envelope.prepare(sampleRate);
+    }
 }
 
 double OvertoneEngine::computeTunedFrequency(int midiNote) const
@@ -219,14 +242,50 @@ OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
         if (!note.isActive)
             return note;
 
-    // All voices in use: steal the oldest-triggered one.
-    auto oldest = std::min_element(activeNotes.begin(), activeNotes.end(),
-        [](const ActiveNote& a, const ActiveNote& b) { return a.noteOnSequence < b.noteOnSequence; });
-    return *oldest;
+    // Every slot is sounding, so something has to be cut short. A voice that is only ringing out
+    // its release goes first, however old the held ones are: the user has already let go of it,
+    // where stealing a key they are still holding down is the far more audible failure. Only when
+    // every slot is still held does age decide.
+    ActiveNote* oldestReleasing = nullptr;
+    ActiveNote* oldestOfAll = nullptr;
+
+    for (auto& note : activeNotes)
+    {
+        if (oldestOfAll == nullptr || note.noteOnSequence < oldestOfAll->noteOnSequence)
+            oldestOfAll = &note;
+
+        if (! note.isHeld && (oldestReleasing == nullptr
+                              || note.noteOnSequence < oldestReleasing->noteOnSequence))
+            oldestReleasing = &note;
+    }
+
+    return oldestReleasing != nullptr ? *oldestReleasing : *oldestOfAll;
+}
+
+void OvertoneEngine::refreshEnvelopeSettings()
+{
+    envelopeSettings.attackMs  = ampEnvParams.attack->load();
+    envelopeSettings.holdMs    = ampEnvParams.hold->load();
+    envelopeSettings.decayMs   = ampEnvParams.decay->load();
+    envelopeSettings.releaseMs = ampEnvParams.release->load();
+
+    // The one place decibels become gain. The parameter is dB because that is what a knob wants;
+    // the envelope is linear because that is what a signal wants. Converting here costs one call
+    // per block rather than one per voice per sample.
+    envelopeSettings.sustainGain = juce::Decibels::decibelsToGain(ampEnvParams.sustain->load(),
+                                                                  ParameterConfigs::ampEnvSustainMinDb);
+
+    envelopeSettings.attackShape  = ampEnvParams.attackTension->load();
+    envelopeSettings.decayShape   = ampEnvParams.decayTension->load();
+    envelopeSettings.releaseShape = ampEnvParams.releaseTension->load();
 }
 
 void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
+    // Once per block, before any sample is rendered. Per-sample would put eight atomic loads and
+    // a decibel conversion on the hot path for values that cannot change within a block anyway.
+    refreshEnvelopeSettings();
+
     auto midiIterator = midiMessages.cbegin();
     const auto midiEnd = midiMessages.cend();
 
@@ -280,7 +339,14 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
     note = ActiveNote{};
     note.midiNote = noteNumber;
     note.isActive = true;
+    note.isHeld = true;
     note.noteOnSequence = nextNoteOnSequence++;
+
+    // Assigning a default ActiveNote over the slot above also default-constructs its envelope,
+    // which resets the sample rate to AhdsrEnvelope's own assumption -- so the rate has to be
+    // handed back before the note starts. prepare() resets to Idle; noteOn() then enters Attack.
+    note.envelope.prepare(sampleRate);
+    note.envelope.noteOn();
 
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
@@ -297,10 +363,12 @@ void OvertoneEngine::noteOff(int noteNumber)
 
     for (auto& note : activeNotes)
     {
-        // isActive is part of the match, not a filter applied afterwards: a released slot keeps
-        // its midiNote on purpose, so matching on pitch alone would also find voices that were
-        // already let go.
-        if (!note.isActive || note.midiNote != noteNumber)
+        // Both flags are part of the match, not filters applied afterwards. A retired slot keeps
+        // its midiNote on purpose, so pitch alone would find voices that already finished --
+        // and isHeld is what stops a second note-off landing on a voice that is merely still
+        // ringing out, which would cut that tail off AND leave the genuinely held voice sounding
+        // forever.
+        if (!note.isActive || !note.isHeld || note.midiNote != noteNumber)
             continue;
 
         if (oldest == nullptr || note.noteOnSequence < oldest->noteOnSequence)
@@ -308,7 +376,11 @@ void OvertoneEngine::noteOff(int noteNumber)
     }
 
     if (oldest != nullptr)
-        oldest->isActive = false;
+    {
+        // The voice keeps sounding. Only the envelope reaching Idle retires it, in readSample().
+        oldest->isHeld = false;
+        oldest->envelope.noteOff();
+    }
 }
 
 double OvertoneEngine::readSample()
@@ -330,7 +402,22 @@ double OvertoneEngine::readSample()
             noteOut += y * note.volumes[h];
         }
 
-        output += noteOut;
+        // ==== THE TEMPORARY VCA SEAM ====
+        // One multiplication, in one place, on purpose. The amplitude envelope is meant to reach
+        // the signal through the modulation router, targeting mixer output, like every other
+        // modulator -- this is a knowing stand-in until that router exists. Deleting it means
+        // deleting these two lines and the envelope member they read; nothing else in the audio
+        // path knows the envelope is here, which is exactly why it is not threaded through the
+        // harmonic loop above.
+        const float envelopeGain = note.envelope.nextSample(envelopeSettings);
+        output += noteOut * (double) envelopeGain;
+        // ==== END VCA SEAM ====
+
+        // The only place a voice is retired. Note-off begins a release; the slot stays in use for
+        // the whole tail and becomes reusable here, one sample after the envelope reaches Idle.
+        if (! note.envelope.isActive())
+            note.isActive = false;
+
         ++note.samplesSinceLastRetune;
     }
 

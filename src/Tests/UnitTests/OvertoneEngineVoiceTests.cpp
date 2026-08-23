@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "PluginProcessor.h"
@@ -17,28 +18,36 @@
 //==============================================================================
 
 /**
-    Holds noteOff() to releasing exactly one voice.
+    Holds noteOff() to releasing exactly one voice, and holds the voice lifetime to what it became
+    when the anchor envelope arrived.
 
     Until 2026-08-20 noteOff() cleared isActive on every slot whose midiNote matched, while
     noteOn() never checked whether a pitch was already sounding. Two overlapping note-ons on one
     pitch -- trivially drawn in a piano roll and entirely legal MIDI -- therefore left two voices
     sounding, and the first note-off silenced both.
 
-    This is the only possible guard on that. Ableton, the DAW used for manual testing here, does
-    not send a second note-on for a pitch without an intervening note-off, so neither the defect
-    nor a future regression of it is reachable by hands-on play.
+    **Rewritten 2026-08-23, when note-off stopped meaning "stop".** A voice now sounds from note-on
+    until its envelope reaches Idle, so a note-off only begins a release and the slot stays busy for
+    the whole tail. Every case that previously asserted silence immediately after a note-off now has
+    to render the release out first. That is not a weakening: it added the isHeld distinction, which
+    is what stops a second note-off landing on a voice that is merely still ringing out.
+
+    This is the only possible guard on any of it. Ableton, the DAW used for manual testing here,
+    does not send a second note-on for a pitch without an intervening note-off, so neither the
+    original defect nor a regression of it is reachable by hands-on play.
 
     Everything is driven through processBlock() with a constructed juce::MidiBuffer rather than by
     calling noteOn()/noteOff() directly, because the dispatch inside processBlock() is the path a
-    host actually takes; testing the methods alone would prove the voice bookkeeping while proving
-    nothing about what reaches it.
+    host actually takes -- and because processBlock() is what refreshes the envelope settings, so
+    calling the methods alone would render with stale ones.
 
     How the voice count is observed: the engine exposes no voice inspection, so each case renders a
     reference engine in lockstep with the engine under test and compares the two outputs sample by
     sample. Voices started at the same sample on the same pitch are identical to each other -- same
-    parameter snapshot, same retune, same recurrence -- so N sounding voices produce exactly N times
-    the reference. "Neither released", "one released" and "both released" are therefore
-    distinguishable as scale factors of 2, 1 and 0, with no test-only accessor added to the engine.
+    parameter snapshot, same retune, same recurrence, and now the same envelope -- so N sounding
+    voices produce exactly N times the reference. "Neither released", "one released" and "both
+    released" are therefore distinguishable as scale factors of 2, 1 and 0, with no test-only
+    accessor added to the engine.
 */
 class OvertoneEngineVoiceTests : public juce::UnitTest
 {
@@ -47,6 +56,26 @@ public:
 
     void runTest() override
     {
+        beginTest("a note-off begins a release rather than stopping the voice");
+        {
+            AddictiveAudioProcessor processor;
+            OvertoneEngine engine(processor.getParameterRegistry());
+            prepare(engine);
+
+            juce::AudioBuffer<float> block;
+            render(engine, block, midiWith({ noteOn(60) }));
+            expect(peak(block) > 0.0f, "A single note-on rendered silence");
+
+            // The behaviour the anchor envelope exists to produce. Before it, this block was
+            // silent: the voice stopped mid-cycle at the note-off.
+            render(engine, block, midiWith({ noteOff(60) }));
+            expect(peak(block) > 0.0f, "The voice stopped at the note-off instead of releasing");
+
+            renderBlocks(engine, releaseBlocks());
+            render(engine, block, {});
+            expectEquals(peak(block), 0.0f, "The release never finished");
+        }
+
         beginTest("one note-off releases one of two voices stacked on a pitch");
         {
             AddictiveAudioProcessor processor;
@@ -66,20 +95,31 @@ public:
             expect(matches(stackedBlock, referenceBlock, 2.0f),
                    "Two note-ons on one pitch did not produce two sounding voices");
 
+            // Rendered in lockstep so the surviving voice stays in phase with the reference. The
+            // comparison has to wait for the tail: while the released voice is still fading, the
+            // sum is somewhere between 1x and 2x and equals neither.
             render(stacked, stackedBlock, midiWith({ noteOff(60) }));
+            render(reference, referenceBlock, {});
+            renderBlocks(stacked, releaseBlocks());
+            renderBlocks(reference, releaseBlocks());
+
+            render(stacked, stackedBlock, {});
             render(reference, referenceBlock, {});
 
             expect(peak(referenceBlock) > 0.0f, "The reference voice fell silent on its own");
             expect(matches(stackedBlock, referenceBlock, 1.0f),
                    "One note-off did not leave exactly one voice sounding");
 
-            // The second note-off answers the second note-on, and the pitch goes quiet.
+            // The second note-off answers the second note-on. It must find the still-HELD voice,
+            // not the one that already released -- the isHeld half of the match.
             render(stacked, stackedBlock, midiWith({ noteOff(60) }));
+            renderBlocks(stacked, releaseBlocks());
+            render(stacked, stackedBlock, {});
             expectEquals(peak(stackedBlock), 0.0f,
                          "A second note-off left the pitch still sounding");
         }
 
-        beginTest("a note-off for a pitch with nothing sounding is a no-op");
+        beginTest("a note-off for a pitch that is only releasing is a no-op");
         {
             AddictiveAudioProcessor processor;
             OvertoneEngine engine(processor.getParameterRegistry());
@@ -91,18 +131,25 @@ public:
             render(engine, engineBlock, midiWith({ noteOn(60), noteOn(64) }));
             render(reference, referenceBlock, midiWith({ noteOn(64) }));
 
-            // Releasing 60 leaves its slot inactive while still carrying midiNote 60, which is
-            // deliberate -- so the redundant note-off below is exactly the case that would expose
-            // a lookup matching on pitch without also testing isActive.
+            // The case the isHeld flag exists for. 60's slot is still isActive while it releases,
+            // so a match on isActive alone would answer this second note-off with the releasing
+            // voice -- cutting its tail short, and, worse, consuming a note-off that belonged to
+            // nothing. Sent twice on purpose.
             render(engine, engineBlock, midiWith({ noteOff(60) }));
             render(reference, referenceBlock, {});
 
             render(engine, engineBlock, midiWith({ noteOff(60) }));
+            render(reference, referenceBlock, {});
+
+            renderBlocks(engine, releaseBlocks());
+            renderBlocks(reference, releaseBlocks());
+
+            render(engine, engineBlock, {});
             render(reference, referenceBlock, {});
 
             expect(peak(referenceBlock) > 0.0f, "The reference voice rendered silence");
             expect(matches(engineBlock, referenceBlock, 1.0f),
-                   "A note-off for an already-released pitch disturbed another sounding voice");
+                   "A note-off for an already-releasing pitch disturbed another sounding voice");
         }
 
         beginTest("ordinary non-overlapping play is unaffected");
@@ -120,10 +167,47 @@ public:
             expect(peak(block) > 0.0f, "A note-off on an unrelated pitch silenced the voice");
 
             render(engine, block, midiWith({ noteOff(60) }));
+            renderBlocks(engine, releaseBlocks());
+            render(engine, block, {});
             expectEquals(peak(block), 0.0f, "A note-off left its own voice sounding");
 
             render(engine, block, midiWith({ noteOn(60) }));
             expect(peak(block) > 0.0f, "The pitch could not be retriggered after its note-off");
+        }
+
+        beginTest("voice stealing takes a releasing voice before a held one");
+        {
+            // A two-voice pool, so the third note has to steal and the choice is forced. Sized
+            // through prepareToPlay() rather than by playing 32 notes, which would make the same
+            // point with an unreadable amount of setup.
+            AddictiveAudioProcessor processor;
+            OvertoneEngine engine(processor.getParameterRegistry());
+            OvertoneEngine reference(processor.getParameterRegistry());
+            engine.prepareToPlay(sampleRate, blockSize, 2);
+            reference.prepareToPlay(sampleRate, blockSize, 2);
+
+            juce::AudioBuffer<float> engineBlock, referenceBlock;
+
+            // 60 is the OLDER voice and stays held; 64 is newer and is released. Age alone would
+            // steal 60, which is the audible mistake: the user is still holding that key.
+            render(engine, engineBlock, midiWith({ noteOn(60) }));
+            render(reference, referenceBlock, midiWith({ noteOn(60) }));
+
+            render(engine, engineBlock, midiWith({ noteOn(64) }));
+            render(reference, referenceBlock, {});
+
+            render(engine, engineBlock, midiWith({ noteOff(64) }));
+            render(reference, referenceBlock, {});
+
+            // The steal. The reference gets 67 at the same sample but never had a 64 to lose, so
+            // the two agree exactly if and only if the engine took 64's slot: 60 survived in
+            // lockstep and 64 was replaced outright rather than left ringing.
+            render(engine, engineBlock, midiWith({ noteOn(67) }));
+            render(reference, referenceBlock, midiWith({ noteOn(67) }));
+
+            expect(peak(referenceBlock) > 0.0f, "The reference rendered silence");
+            expect(matches(engineBlock, referenceBlock, 1.0f),
+                   "Stealing took the held voice instead of the releasing one");
         }
     }
 
@@ -134,6 +218,18 @@ private:
     static void prepare(OvertoneEngine& engine)
     {
         engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+    }
+
+    /**
+        Blocks needed for a default-length release to finish, plus a margin.
+
+        Derived from the parameter rather than hardcoded, so lengthening the default release does
+        not silently turn every "and then it is silent" assertion into a test of the tail's middle.
+    */
+    static int releaseBlocks()
+    {
+        const double samples = ParameterConfigs::ampEnvReleaseDefaultMs * sampleRate / 1000.0;
+        return (int) std::ceil(samples / (double) blockSize) + 2;
     }
 
     static juce::MidiMessage noteOn(int noteNumber)
@@ -167,6 +263,15 @@ private:
         engine.processBlock(block, midi);
     }
 
+    /** Renders `count` empty blocks, discarding them. For running a release out. */
+    static void renderBlocks(OvertoneEngine& engine, int count)
+    {
+        juce::AudioBuffer<float> scratch;
+
+        for (int i = 0; i < count; ++i)
+            render(engine, scratch, {});
+    }
+
     static float peak(const juce::AudioBuffer<float>& block)
     {
         return block.getMagnitude(0, block.getNumSamples());
@@ -176,9 +281,9 @@ private:
         Whether `block` is `scale` times `expected`, sample for sample.
 
         The tolerance is far wider than the expected error: voices stacked on one pitch step
-        identical recurrences, and scaling a float by a small integer is exact, so a passing
-        comparison is normally exact. The tolerance is only there so the test is not hostage to the
-        summation order inside readSample().
+        identical recurrences and identical envelopes, and scaling a float by a small integer is
+        exact, so a passing comparison is normally exact. The tolerance is only there so the test is
+        not hostage to the summation order inside readSample().
     */
     static bool matches(const juce::AudioBuffer<float>& block,
                         const juce::AudioBuffer<float>& expected,

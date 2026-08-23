@@ -17,6 +17,8 @@
 
 #include "Core/Util/Constants.h"
 
+#include "Modulation/Ahdsr/AhdsrEnvelope.h"
+
 //==============================================================================
 /**
     The additive DSP engine: a fixed pool of voices, each running up to
@@ -49,16 +51,28 @@
     converted on use. readSample() returns an unnormalised sum -- it grows with harmonic count
     and voice count and is not bounded to [-1, 1].
 
-    Deliberately not handled: there is no envelope and no VCA. noteOff() stops a voice
-    mid-cycle, and velocity is ignored. Both are known gaps awaiting the global AHDSR, not
-    design decisions.
+    Voice lifetime, which is not the obvious one: a voice is sounding from note-on until its
+    envelope reaches Idle, NOT until note-off. noteOff() only begins the release. So isActive
+    stays true through the whole release tail, and readSample() is what finally clears it. A
+    second flag, isHeld, is what distinguishes "still held down" from "released and ringing
+    out" -- see ActiveNote::midiNote for why every pitch lookup has to test it.
+
+    The VCA is temporary and deliberately conspicuous. readSample() multiplies each voice's
+    harmonic sum by that voice's envelope at ONE named point, and that is not where the
+    amplitude envelope is meant to reach the signal: it is supposed to arrive through the
+    modulation router, targeting mixer output, like every other modulator. That router does not
+    exist yet, and shipping a silent-by-design envelope until it does was judged worse. The
+    single multiplication is what makes the stand-in trivially findable and trivially
+    deletable.
+
+    Deliberately not handled: velocity is ignored -- a known gap, not a design decision.
 */
 class OvertoneEngine
 {
 public:
     /**
         Caches every parameter atomic this engine ever reads from `registryReference`: the five
-        tuning parameters, and every harmonic's volume and phase.
+        tuning parameters, the anchor envelope's eight, and every harmonic's volume and phase.
 
         Resolving all of them here is what keeps the audio path free of name lookups. It is
         valid because a ParameterRegistry cannot exist without its whole parameter set: the
@@ -109,24 +123,34 @@ public:
     void noteOn(int noteNumber, float velocity);
 
     /**
-        Releases exactly one voice: the oldest-triggered one still sounding on `noteNumber`.
+        Begins the release of exactly one voice: the oldest-triggered one still HELD on
+        `noteNumber`.
+
+        It does not stop the voice. The slot keeps sounding -- and keeps isActive -- for the
+        whole release tail, and only readSample() retires it once the envelope reaches Idle.
 
         One pitch can occupy several slots, because noteOn() does not check whether it is
         already sounding. Each note-off therefore pairs with the earliest note-on it has not
         already answered, leaving any later voices on that pitch untouched. A pitch with no
-        sounding voice is a no-op -- including when an inactive slot still carries that note
-        number from an earlier note.
+        held voice is a no-op -- including when a slot is still ringing out its release on that
+        same note number, which is exactly why the match tests isHeld and not just isActive.
 
         Allocates nothing.
     */
     void noteOff(int noteNumber);
 
     /**
-        Advances every active voice by one sample and returns their sum.
+        Advances every active voice by one sample, applies each voice's envelope, and returns
+        their sum.
 
         Mutates: this is not a peek. Each call steps every harmonic's two-sample recurrence
-        state and increments each voice's retune counter, so calling it twice for one output
-        sample advances the oscillators twice.
+        state, advances every active voice's envelope by one sample, and increments each
+        voice's retune counter -- so calling it twice for one output sample advances all three
+        twice. It also **retires voices**: a voice whose envelope has reached Idle has its
+        isActive cleared here, which is the only place that happens.
+
+        Uses the envelope settings resolved by the last processBlock() call, so calling this
+        directly without one uses AhdsrEnvelope::Settings' own defaults.
 
         The result is unnormalised, and scales with how many harmonics and voices are sounding.
     */
@@ -156,16 +180,43 @@ private:
     struct ActiveNote
     {
         /**
-            The pitch this slot was last started on. Stale on an inactive slot by design:
-            releasing a voice clears isActive and leaves this untouched, because a released
-            voice's pitch is what voice stealing, legato and same-note restrike need to know.
+            The pitch this slot was last started on. Stale on a retired slot by design: the
+            slot keeps this untouched, because a finished voice's pitch is what voice stealing,
+            legato and same-note restrike need to know.
 
-            So this must never be matched on its own -- every lookup tests isActive alongside
-            it, or it will find voices that were already let go.
+            So this must never be matched on its own. Which flags a lookup tests alongside it
+            depends on what the lookup is for, and the two are not interchangeable:
+            - **isActive && midiNote** finds every voice still producing sound, releasing ones
+              included -- what a retune wants.
+            - **isActive && isHeld && midiNote** finds only voices still held down -- what a
+              note-off wants. Testing isActive alone here would let a second note-off land on a
+              voice already releasing, cutting its tail off and leaving the genuinely held
+              voice sounding forever.
         */
         int midiNote = 0;
         double frequency = 0.0;
+
+        /**
+            The slot is producing sound, INCLUDING while it releases. Cleared only by
+            readSample(), when the envelope reaches Idle.
+        */
         bool isActive = false;
+
+        /**
+            The note has not received its note-off yet.
+
+            Meaningful only while isActive: a retired slot's value is stale like midiNote's.
+            isActive && !isHeld is exactly "releasing", which is what voice stealing prefers to
+            take and what a note-off must not match.
+        */
+        bool isHeld = false;
+
+        /**
+            This voice's amplitude envelope. Per-voice because the stage it is in is per-voice,
+            even though the eight parameters driving it are global -- which is why the settings
+            are passed to nextSample() rather than stored in here.
+        */
+        AhdsrEnvelope envelope;
 
         int activeHarmonicCount = 0;
         std::uint64_t noteOnSequence = 0;
@@ -185,7 +236,13 @@ private:
     };
 
     /**
-        Returns a slot to use for a new note: the first inactive one, else the oldest-triggered.
+        Returns a slot to use for a new note, in a three-step order of preference: the first
+        inactive slot, else the oldest-triggered slot that is only **releasing**, else the
+        oldest-triggered slot of all.
+
+        The middle step is the one worth stating. Stealing a note the user is still holding
+        down is a far more audible failure than cutting short one that is already fading out,
+        so a releasing voice is always taken first however old the held ones are.
 
         The returned reference is not reset -- the caller owns clearing it. Undefined behaviour
         if the pool is empty, i.e. before prepareToPlay(). `noteNumber` is ignored; it is kept
@@ -244,6 +301,16 @@ private:
     void retuneAllActiveNotes();
 
     /**
+        Re-reads the eight envelope parameters into `envelopeSettings`.
+
+        Called once per processBlock(), not per sample or per voice: the parameters are global
+        while the envelopes are per-voice, so one resolution per block serves every voice. This
+        is also where the sustain parameter's decibels become the linear gain the envelope
+        works in -- one conversion per block rather than one per voice per sample.
+    */
+    void refreshEnvelopeSettings();
+
+    /**
         The five tuning parameters' atomics, resolved once by name in the constructor so that no
         string lookup happens per read.
     */
@@ -256,6 +323,27 @@ private:
         std::atomic<float>* frequencyOffset = nullptr;
     };
     TuningParameterPointers tuningParams;
+
+    /**
+        The anchor envelope's eight atomics, resolved once by name in the constructor for the
+        same reason the tuning five are: no string lookup may reach the audio thread.
+    */
+    struct AmpEnvelopeParameterPointers
+    {
+        std::atomic<float>* attack = nullptr;
+        std::atomic<float>* hold = nullptr;
+        std::atomic<float>* decay = nullptr;
+        std::atomic<float>* sustain = nullptr;
+        std::atomic<float>* release = nullptr;
+        std::atomic<float>* attackTension = nullptr;
+        std::atomic<float>* decayTension = nullptr;
+        std::atomic<float>* releaseTension = nullptr;
+    };
+    AmpEnvelopeParameterPointers ampEnvParams;
+
+    // One block's envelope settings, shared by every voice. Refreshed at the top of each
+    // processBlock(); before the first one it holds AhdsrEnvelope::Settings' own defaults.
+    AhdsrEnvelope::Settings envelopeSettings;
 
     /**
         Every harmonic's volume and phase atomic, resolved once by name in the constructor.
