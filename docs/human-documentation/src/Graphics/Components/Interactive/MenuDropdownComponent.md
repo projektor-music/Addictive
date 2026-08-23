@@ -16,6 +16,20 @@ A click-to-open dropdown trigger showing the current selection, which opens a re
 
 **Outside-click detection uses a global mouse listener — this is now considered a candidate for replacement, not settled.** `OutsideClickWatcher` **moved to `MenuListComponent` on 2026-08-08**, because dismissal is a property of the floating list rather than of the trigger — the menu-button and right-click clients need it just as much. The list reports the click through `onDismiss` and this class decides to close, since closing also has to repaint the trigger.
 
+**The selection is pushed to the list at open time, not kept in sync from every writer (2026-08-23).**
+`open()` calls `MenuListComponent::setSelectedId()` immediately before showing, so the list can centre
+itself on the selected row. **Why at open rather than on every change:** opening is the one moment the
+list needs the answer, and reading it there means no path can change the selection without the next
+opening seeing it — including changes made while the menu was closed, which is exactly the case
+scroll-to-selection exists to handle. `selectId()` pushes it too, which matters only for a keep-open
+leaf: that leaves the menu on screen, so a submenu opened afterwards would otherwise still position
+against the previous selection. Nothing scrolls as a result of either call — the list acts on the id
+only when a list opens, so a selection made with the menu up cannot yank it out from under the cursor.
+
+**This class keeps owning the selection; the list is only told about it.** The alternative was giving
+`MenuListComponent` a selection of its own, which would have meant two things that can disagree, with
+nothing to detect it — the same reason the dropdown's mirrored `opened` flag was deleted in 2026-08-08.
+
 ## History & evolution
 
 **Created 2026-07-01 as the trigger half of the dropdown/preset-browser menu system** (with `MenuItemComponent`/[`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md), all `1 Jul 2026`). The whole menu family is built on bare `juce::Component`, not `juce::PopupMenu`/`ComboBox` — per the developer (2026-07-23 grill) an assistant recommendation accepted on trust rather than a reasoned rejection of the JUCE widgets, and explicitly reversible ("if the need arises to later have them inherit from their actual component we can do that later still"). Recorded with the honest provenance rather than a back-filled rationale.
@@ -57,14 +71,14 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 
 **Private helpers**
 - `void toggle()` — calls `open()` or `close()` depending on `isOpened()`.
-- `void selectId(const juce::String& id)` — records the selection, closes the list, then fires `onSelect`. Closing first leaves a handler free to repopulate or destroy this dropdown.
+- `void selectId(const juce::String& id, bool keepOpen)` — records the selection, hands it to the list, closes the list unless the leaf asked to stay open, then fires `onSelect`. Closing before the callback leaves a handler free to repopulate or destroy this dropdown.
 - `juce::Rectangle<int> listAreaInLocalSpace() const` — the list's rectangle in this trigger's own coordinates, hung off `getBorderBounds()` rather than `getLocalBounds()`, so the list lines up with the visible trigger rather than with the margin band around it.
 - `void updateListBounds()` — hands that rectangle to the list, which converts it. No-op while closed.
 
 **Private fields**
 - `const MenuDropdownConfig& config` — resolved style data.
 - `std::vector<MenuNode> nodes` — per-instance menu content, flat or nested.
-- `juce::String selectedId` — the currently selected leaf's id. **Not an index**: with a tree, a position is not an identity.
+- `juce::String selectedId` — the currently selected leaf's id, and the single source of truth for it. **Not an index**: with a tree, a position is not an identity. Handed to the list on every open, so the list can centre itself on that row without tracking selection of its own.
 - `std::unique_ptr<MenuListComponent> list` — owned for the component's whole lifetime; only its parentage changes on open/close. **There is no `opened` flag** — the list already knows whether it is showing, and a mirrored bool would be a second source of truth that can drift, so `isOpened()` delegates.
 
 **Nested helper classes**

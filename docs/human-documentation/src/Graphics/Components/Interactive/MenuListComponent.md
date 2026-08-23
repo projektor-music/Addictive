@@ -129,6 +129,34 @@ would break silently if the child order ever changed.
 than the window on a narrow editor, and resetting it would yank the view sideways on every vertical
 step. Clamping to the scrollable range is the viewport's, so no caller has to know the content height.
 
+**An opening list centres itself on the selected row, and it is told which row that is rather than
+tracking it (2026-08-23).** `setSelectedId()` hands the list a leaf id; `showFor()` and the submenu
+path both call `scrollToSelectedRow()` after sizing, which centres that row or scrolls to the top when
+this list holds no row for it. The list still does not track selection, never changes the id in
+response to a click, and does not scroll when the id is set — only when a list opens.
+
+**An id, not a row index, and it travels down the whole chain.** An index would be wrong the moment
+the tree is rebuilt in a different order, and it means nothing in a submenu, whose rows are a
+different vector entirely. **This matters more than it sounds:** in the preset browser the selection
+almost always lives *inside a folder*, so the root list has no row for it and the list that actually
+needs to scroll is the submenu. `openSubmenu()` copies the id into each new submenu, so one value is
+correct in whichever list happens to contain that leaf — and harmlessly matches nothing in all the
+others, which is the ordinary case rather than an error.
+
+**Recomputed on every open, storing no offset.** The rejected alternative was remembering where the
+user last scrolled to. Scroll-to-selection wins because it is self-correcting: when the selection
+changed by some other route while the menu was closed — next/prev, a preset load, host automation —
+this opens on the row that is selected *now*, where a remembered offset would open on a region
+unrelated to it. The reset to offset 0 for a list holding no selected row is part of the same
+property, and is not merely "leave it alone": the list object outlives any one opening, so without it
+a reopened menu would resume wherever the last visit left the viewport.
+
+**Centred rather than top- or bottom-aligned (developer's call, 2026-08-23).** Rows either side of the
+selection stay visible, which reads as a position in the list rather than as its edge. The viewport
+clamps at both ends, so a selection near the start or end lands off-centre instead of leaving a gap
+above the first row. Minimal-scroll-from-the-top was rejected because in a long folder it puts the
+selected row hard against the bottom edge, which is the common case rather than a corner one.
+
 **Scroll cost is O(rows on screen), and always was (measured 2026-08-23).** In a one-column window, 50
 rows and 400 rows both paint 13 rows per scroll step; at editor size, four columns wide, 400 rows and
 1200 rows both paint 124. The count tracks what is visible and is flat in the total. **So
@@ -168,12 +196,10 @@ rather than built on a second unmeasured assumption — which is what the plan w
   probably make it *worse*: JUCE scans all later siblings per painted child and calls
   `excludeClipRegion()` for each opaque one, which is O(n²) `RectangleList` work across hundreds of
   tiled rows.
-- **Scrolling has no keyboard or wheel-position memory.** A reopened menu starts at the top, and there is
-  no "scroll to the selected row" behaviour — noticeable once a folder holds hundreds of presets and the
-  current one is far down. **Ruled 2026-08-19:** scroll to the selected row on open, and open at the top
-  when there is nothing selected. Chosen over remembering the last offset because it stores nothing and
-  stays correct when the selection changed by another route while the menu was closed. Not built yet;
-  `setScrollOffset()` is the piece it needs.
+- ~~**Scrolling has no wheel-position memory or scroll-to-selection.**~~ **Built 2026-08-23** — an
+  opening list centres itself on the selected row, including a submenu opening onto a selection inside
+  it, and opens at the top when it holds no such row. Keyboard navigation is still absent; when it
+  arrives it wants the same `setScrollOffset()` the centring uses.
 - **Nothing opens it from a button or a right-click point yet.** Clients 2 and 3 stay hypothetical until Randomization or the effects menu lands, so the separation is designed against one real consumer and two documented ones. Same risk the vision names for deferring the `Section` interface until a second section exists.
 - **It still takes `MenuDropdownConfig`**, which is the config of its *first client* rather than of itself. Harmless while the dropdown is the only opener, but a menu button opening one would be passing a dropdown's config to style a list it does not own. Likely wants its own config, or a shared list-style key, when client 2 arrives.
 
@@ -192,6 +218,9 @@ rather than built on a second unmeasured assumption — which is what the plan w
 - `int getColumnCount() const` — how many columns the rows are currently laid across. Asked for rather than derived: the list's width also carries its outline and, when it scrolls, a scrollbar, so back-computing it from pixels reports one column too few.
 - `void setScrollOffset(int offsetY)` — scrolls the row area so `offsetY` pixels sit above the visible top edge, in the row area's own pixels. Clamped to the scrollable range by the viewport, so an offset past either end lands at that end.
 - `int getScrollOffset() const` — how far the row area is currently scrolled, in pixels from the top.
+- `void setSelectedId(juce::String)` — names the leaf whose row counts as the current selection, for this list and every submenu it opens afterwards. **Does not scroll by itself**; an empty id means nothing is selected. Matched by id rather than index so one value is correct anywhere in the chain.
+- `int indexOfSelectedRow() const` *(private)* — the selected leaf's row index in this list's own nodes, or -1. **-1 is the ordinary answer**, not an error: it is what every list above the one actually holding the selection returns. Folders never match.
+- `void scrollToSelectedRow()` *(private)* — centres the selected row, or scrolls to the top when this list holds no such row. Called after `setBounds()` on every open, since the scroll is measured against a viewport that only gets its size from the `resized()` that `setBounds()` triggers.
 - `void updateBoundsFor(juce::Component&, juce::Rectangle<int>)` — re-positions without re-showing; no-op while hidden.
 - `std::function<void()> onDismiss` — fired on a click outside both the list and its anchor. **The list does not hide itself.**
 - `OutsideClickWatcher` *(private nested)* — a separate `MouseListener` rather than the list itself, because `juce::Component` already IS-A `MouseListener` and registering the list globally would make its own `mouseDown` fire for every click on screen.

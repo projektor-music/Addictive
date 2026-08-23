@@ -53,27 +53,28 @@ arbiter".
 
 ## Status
 
-> # 🛑 CHAPTER 1 DONE — AND IT SAYS THE PLAN IS MISAIMED. STOP HERE.
+> # ✅ FINISHED 2026-08-23 — one chapter measured, two closed unstarted, one built.
 >
-> **Measured 2026-08-23. Cost per scroll step is already O(visible rows), not O(total rows) — the
-> exact outcome Chapter 1 named as "stop and re-scope".** Eight times the rows costs the same per
-> step; see "Chapter 1 — the result" below for the numbers.
+> **Chapter 1 (measure)** — done, and it refuted the plan's own premise: cost per scroll step was
+> already O(rows on screen), not O(total rows). Numbers in "Chapter 1 — the result".
 >
-> **Chapters 2 and 3 are therefore closed unstarted, not merely unfinished.** They were gated on
-> Chapter 1 confirming the problem, and it did the opposite. Building either now would be the
-> original mistake with the sign flipped — machinery on an unmeasured assumption — which is the one
-> thing this plan was written to prevent. **Do not start them.**
+> **Chapters 2 and 3 (cheap fixes, virtualization)** — **closed unstarted**, because they were gated
+> on Chapter 1 confirming the problem and it did the opposite. Do not implement them as written; one
+> of Chapter 2's bullets is now known to point the wrong way.
 >
-> **Chapter 4 is untouched by this and is still valid work.** It was never a performance item; it is
-> the scroll-to-selected-row behaviour, and nothing measured here bears on it.
+> **Chapter 4 (scroll to the selected row)** — **built**. An opening list centres itself on the
+> selected row, including a submenu opening onto a selection inside it, and opens at the top when it
+> holds no such row. Eight unit cases in `MenuListScrollTests`, screenshots unchanged.
 >
-> **The lag the developer reported from real use is not accounted for.** The count target is met and
-> the symptom may still be real — the two are not in conflict, because the target turned out to bound
-> the wrong quantity. What to do about that is a re-scoping decision, not a checkbox: see "Where the
-> lag might actually be" below for what the measurement leaves standing.
+> ---
 >
-> **Next action: the developer decides** — re-scope the remaining question, or go straight to Chapter
-> 4 and close the rest. No session should pick either unasked.
+> **The reported scroll lag is deliberately left open, by the developer's call 2026-08-23** — noted
+> for now, returned to later. It is not forgotten and it is not fixed: "Where the lag might actually
+> be" below is the standing input, and the strongest lead is a *constant-factor* one (124 rows each
+> resolving a font and laying out text, every frame), not the scaling problem this plan assumed.
+>
+> **Nothing further should be started from this file.** Its "Known issues" section is the input to
+> whatever plan comes next.
 
 ---
 
@@ -256,14 +257,50 @@ automation), where a remembered offset would open on a region unrelated to what 
 The no-selection fallback is the developer's own clarification of the case the original question left
 undefined.
 
-- [ ] On open, scroll so the selected row is visible.
-- [ ] With no selection, open at offset 0 — no stored state, no special case beyond the null check.
-- [ ] Add unit cases: selected row visible on open; no selection opens at top; a selection changed while
+- [x] On open, scroll so the selected row is visible.
+- [x] With no selection, open at offset 0 — no stored state, no special case beyond the null check.
+- [x] Add unit cases: selected row visible on open; no selection opens at top; a selection changed while
   closed still opens at the new selection.
-- [ ] **Verify**: screenshots — the idle baselines capture a closed or freshly-opened menu, so confirm
+- [x] **Verify**: screenshots — the idle baselines capture a closed or freshly-opened menu, so confirm
   whether any baseline shows an opened menu with a selection. If one does, it may move deliberately;
   inspect before approving.
-- [ ] Commit.
+  - No baseline shows an opened menu, and none moved. Nothing scrolls at rest: the centring runs on
+    open, and an idle render never opens anything.
+- [x] Commit.
+
+### What the chapter turned out to mean
+
+**The rule as ruled did not reach the case it was filed for, and that only became visible on
+implementation.** "Scroll to the selected row on open" reads as a property of the list that opens —
+but the preset browser's menu is *nested*: its 400-preset folder is a submenu, and the root list has
+six rows and never scrolls. A selected preset is not a row in the root list at all, so implementing
+the ruling literally would have had **no visible effect anywhere in the plugin today**.
+
+**Developer's clarification, 2026-08-23:** the goal is *"prevent the user from opening the folder that
+has the selected preset in it and the preset itself not showing up in the options laid in front of
+it."* So the behaviour belongs to **any list that opens and contains the selection**, submenus
+included — not to the root list alone.
+
+That is what shaped the design:
+
+- **The list is told the selection by id, not by row index.** An index is wrong the moment the tree is
+  rebuilt in a different order, and it means nothing in a submenu, whose rows are a different vector
+  entirely. One id is correct in whichever list holds that leaf, and harmlessly matches nothing in all
+  the others — which is the ordinary case, not an error.
+- **The id travels down the chain.** `openSubmenu()` copies it into each new submenu, so a folder
+  three levels deep still knows which of its rows is selected without consulting an owner.
+- **The dropdown keeps owning the selection.** It pushes the id to the list at open time. Giving the
+  list a selection of its own would have created two things that can disagree with nothing to detect
+  it — the same reason the dropdown's mirrored `opened` flag was deleted in 2026-08-08.
+- **Nothing scrolls when the id is set, only when a list opens.** So a keep-open leaf selected with the
+  menu still on screen cannot yank the list out from under the cursor.
+
+**Placement: centred (developer's call, 2026-08-23).** Rows either side of the selection stay visible,
+which reads as a position in the list rather than as its edge. The viewport clamps at both ends, so a
+selection near the start or end lands off-centre rather than leaving a gap above the first row.
+**Rejected:** top-aligned (shows nothing before the selection) and minimal-scroll-from-the-top (puts
+the selected row hard against the bottom edge, which in a long folder is the common case rather than a
+corner one).
 
 ---
 
@@ -280,3 +317,14 @@ undefined.
 - **The `RowPaintCounter` probe and `setBufferedToImage` cannot coexist.** Both work by installing a
   `CachedComponentImage`, so installing one replaces the other. Anything that later measures buffering
   on these rows needs a different instrument, or must measure the two in separate runs.
+- **A ruling written against one list can silently miss a nested one.** Chapter 4's rule was ruled on
+  2026-08-19 and only turned out to name the wrong list when it was implemented on 2026-08-23. Worth
+  carrying into future grills: when a menu behaviour is decided, ask which list in the *chain* it
+  applies to, because "the list" is ambiguous the moment folders exist.
+- **`PanelComponent::OscillatorPanel`'s screenshot sits at 0.07% differing** — stable across repeated
+  runs, inside the pass tolerance, and unrelated to anything in this plan (nothing here changes an idle
+  render). Noted because a baseline that is *almost* matching is the state a real regression would hide
+  in. Not investigated.
+- **`MenuListScaleTests` shadows `rowHeight`** (MSVC C4456, a `const int` inside one `beginTest` block
+  hiding the one at the top of `runTest`). Predates this plan; left alone rather than folded into a
+  commit that does not describe it.

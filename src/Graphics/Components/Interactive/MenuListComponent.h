@@ -80,6 +80,23 @@ public:
     [[nodiscard]] juce::Component* rowAt(int index) const;
 
     /**
+        Names the leaf whose row counts as the current selection, for this list and every submenu
+        it opens afterwards.
+
+        The list holds the id rather than a row index on purpose: an index would be wrong the moment
+        the tree is rebuilt in a different order, and it means nothing in a submenu, whose rows are a
+        different vector entirely. Matching by id lets one value travel down the whole chain and be
+        correct in whichever list happens to contain that leaf -- or in none of them, which is the
+        normal case for the lists above the one holding the selection.
+
+        **Does not scroll anything by itself.** Scrolling happens when a list opens, so setting this
+        while a menu is on screen cannot yank a list out from under the cursor.
+
+        An empty id means nothing is selected, which is what a list opens at the top for.
+    */
+    void setSelectedId(juce::String id);
+
+    /**
         Scrolls the row area so `offsetY` pixels of it sit above the visible top edge.
 
         Measured in the row area's own pixels, so it is independent of the outline inset. Clamped to
@@ -189,6 +206,31 @@ private:
     /** Pushes the current depth answer onto every row, so the highlight follows navigation. */
     void applyDepthToRows();
 
+    /**
+        The row index of the selected leaf in this list's own nodes, or -1 when it holds no such row.
+
+        -1 is the ordinary answer, not an error: with nothing selected, and in every list of the open
+        chain except the one actually containing the selection. Folders are never matched -- an id
+        belongs to a leaf.
+    */
+    [[nodiscard]] int indexOfSelectedRow() const;
+
+    /**
+        Centres the selected row in the viewport, or scrolls to the top when this list has no such
+        row.
+
+        Called on every open and derived from nothing but the current selection, so it stores no
+        offset. That is the whole reason it beats remembering where the user last scrolled to: when
+        the selection changed by some other route while the menu was closed -- next/prev, a preset
+        load, host automation -- this opens on the row that is selected *now*, where a remembered
+        offset would open on a region unrelated to it.
+
+        Centred rather than top- or bottom-aligned so the rows either side are visible too, which
+        reads as a position in the list rather than as its edge. The viewport clamps at both ends, so
+        a selection near the start or end simply lands off-centre instead of leaving a gap.
+    */
+    void scrollToSelectedRow();
+
     /** The inset the outline occupies, which rows must stay clear of or they paint over it. */
     [[nodiscard]] int outlineInset() const;
 
@@ -249,6 +291,11 @@ private:
     std::vector<std::unique_ptr<juce::Component>> rows;
     std::vector<MenuNode> nodes;
     std::function<void(const juce::String&, bool)> onLeafChosen;
+
+    // The selected leaf's id, pushed in from whatever owns the selection -- this list does not track
+    // selection itself, and never changes this in response to a click. Copied into each submenu as
+    // it opens, so the whole chain agrees without any of them consulting an owner.
+    juce::String selectedId;
 
     // The submenu currently open below this list, if any. Recursive by construction: a submenu is
     // just another list, so depth is unbounded without any special case for it.

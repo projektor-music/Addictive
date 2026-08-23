@@ -149,6 +149,11 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
 
     submenu = std::make_unique<MenuListComponent>(dropdownConfig);
     submenu->parentList = this;
+
+    // Carried down before the rows exist, so the submenu can position itself the moment it is sized.
+    // The chain shares one id rather than each list asking an owner, which is what lets a submenu
+    // three levels deep still know which of its rows is the selected one.
+    submenu->setSelectedId(selectedId);
     submenu->setNodes(node.children, onLeafChosen);
 
     auto* top = getTopLevelComponent();
@@ -190,6 +195,11 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
     fitInside(area, *top);
 
     submenu->setBounds(area);
+
+    // After setBounds, never before: the scroll is measured against the viewport, and the viewport
+    // only gets its size from the resized() that setBounds triggers.
+    submenu->scrollToSelectedRow();
+
     top->addAndMakeVisible(submenu.get());
     submenu->toFront(false);
     submenu->showing = true;
@@ -240,6 +250,48 @@ juce::Component* MenuListComponent::rowAt(const int index) const
         return nullptr;
 
     return rows[(size_t) index].get();
+}
+
+void MenuListComponent::setSelectedId(juce::String id)
+{
+    selectedId = std::move(id);
+}
+
+int MenuListComponent::indexOfSelectedRow() const
+{
+    if (selectedId.isEmpty())
+        return -1;
+
+    for (int i = 0; i < (int) nodes.size(); ++i)
+    {
+        const auto& node = nodes[(size_t) i];
+
+        if (! node.isFolder() && node.id == selectedId)
+            return i;
+    }
+
+    return -1;
+}
+
+void MenuListComponent::scrollToSelectedRow()
+{
+    const int index = indexOfSelectedRow();
+
+    if (index < 0)
+    {
+        // Not merely "leave it alone": this object outlives any one opening, so without the reset a
+        // reopened menu would resume wherever the previous visit was scrolled to.
+        setScrollOffset(0);
+        return;
+    }
+
+    const int rowHeight = itemConfig.getRowHeight();
+
+    // The grid is row-major, so a row index maps to a grid ROW by dividing out the columns -- the
+    // selected entry may be in any column, but every column scrolls together.
+    const int rowTop = (index / juce::jmax(1, columnCount)) * rowHeight;
+
+    setScrollOffset(rowTop + rowHeight / 2 - viewport.getMaximumVisibleHeight() / 2);
 }
 
 void MenuListComponent::setScrollOffset(const int offsetY)
@@ -326,6 +378,11 @@ bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> an
     layOutColumns(area, *top, top->getWidth());
     fitInside(area, *top);
     setBounds(area);
+
+    // After setBounds for the same reason the submenu path is, and on every open rather than only
+    // the first: opening is exactly when the answer can have changed without this list hearing.
+    scrollToSelectedRow();
+
     top->addAndMakeVisible(this);
     toFront(false);
 

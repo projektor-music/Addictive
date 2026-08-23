@@ -158,7 +158,8 @@ Addictive/
 │           ├── BaseComponentLayoutRowTests # Per-axis fixed/flex distribution and the global downscale step (GlobalScaleManager), against synthetic children
 │           ├── MenuNodeTests           # MenuNode's leaf-vs-folder rule and makeFlatMenu; also the only thing that compiles the header until the menu components consume it
 │           ├── MenuListNestingTests    # Submenu open/close by click and hover, right-vs-left side flip and window clamping, keep-open leaf flags, the deepest-submenu marker, and visibility cascade
-│           ├── MenuListScaleTests      # Large lists: build cost and component count, column wrapping before scrolling, whole-row grid height, narrow-window column override, floating-list window cap
+│           ├── MenuListScaleTests      # Large lists: build cost and component count, row paints per scroll step at two row counts, column wrapping before scrolling, whole-row grid height, narrow-window column override, floating-list window cap
+│           ├── MenuListScrollTests     # Where an opening list is scrolled to: the selected row centred, the top when it holds no such row, and a submenu opening onto the selection inside it
 │           ├── OvertoneEngineAllocationTests # Holds OvertoneEngine::noteOn() to zero heap allocations, plus a self-check that the counter still sees an allocation it should catch
 │           ├── OvertoneEngineVoiceTests # Holds OvertoneEngine::noteOff() to releasing exactly one voice; observes voice count by rendering a lockstep reference engine, not via a test-only accessor
 │           ├── ColorManagerTests        # set/get round-trip for one key

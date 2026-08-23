@@ -90,6 +90,11 @@ void MenuDropdownComponent::open()
 {
     if (isOpened()) return;
 
+    // Pushed on every open rather than kept in sync from every writer: this is the one moment the
+    // list needs it, and reading it here means no path can change the selection without the next
+    // opening seeing it -- including changes made while the menu was closed.
+    list->setSelectedId(selectedId);
+
     // showFor() refuses when this trigger has no parent -- see MenuListComponent. Only repaint if it
     // actually opened, so a refused open cannot leave the trigger drawn as though it had.
     if (list->showFor(*this, listAreaInLocalSpace()))
@@ -111,6 +116,11 @@ void MenuDropdownComponent::toggle()
 void MenuDropdownComponent::selectId(const juce::String& id, const bool keepOpen)
 {
     selectedId = id;
+
+    // Matters only for a keep-open leaf, which leaves the menu on screen: a submenu opened after
+    // that would otherwise still be positioning against the previous selection. Nothing scrolls as
+    // a result of this call -- the list only acts on the id when a list opens.
+    list->setSelectedId(selectedId);
 
     // A keep-open leaf is an action meant to be repeated, so the menu stays put and the user can
     // click it again immediately. onSelect fires either way -- only the closing differs.
