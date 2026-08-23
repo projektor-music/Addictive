@@ -128,7 +128,6 @@ namespace ConfigKeys
 
     enum HeaderType
     {
-        AhdsrHeader,                    // The header for the anchor amplitude envelope card
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
     };
@@ -155,6 +154,7 @@ namespace ConfigKeys
         HarmonicContentPanel,           // The scrolled content panel holding the harmonic sliders
         MainPanel,                      // The root container panel that hosts everything
         ModulationPanel,                // The bottom modulation panel
+        ModulatorRackPanel,             // The darker area of the modulation panel where non-anchor modulators spawn
         OscillatorPanel,                // The panel for the overtone component
         OutputSectionPanel,             // Dummy placeholder for the future oscillator output section -- fixed-width, outline-only
         TabPanel,                       // The GENERATE/MIX/EFFECT/ASSIGN tab panels
@@ -221,6 +221,11 @@ namespace ConfigKeys
         ModulationPanel_OutlineAccent,                // The bottom modulation panel's accent color
         ModulationPanel_Selected,                      // Selected-state color passed down to the modulation panel's children
         ModulationPanel_BackgroundHover,               // Hover background color passed down to the modulation panel's children
+        ModulatorRackPanel_Background,                 // The modulator rack's fill color -- deliberately darker than the panel it sits in
+        ModulatorRackPanel_OutlineMain,                // The modulator rack's border color
+        ModulatorRackPanel_OutlineAccent,              // The modulator rack's accent color
+        ModulatorRackPanel_Selected,                   // Selected-state color passed down to the modulator rack's children
+        ModulatorRackPanel_BackgroundHover,            // Hover background color passed down to the modulator rack's children
         OscillatorHeader_Text,                          // The oscillator panel's header title text color
         OscillatorHeader_OutlineMain,                   // The oscillator panel's header button-outline/divider-line color
         OscillatorHeader_OutlineAccent,                 // The oscillator panel's header decorative bar/edge highlight color

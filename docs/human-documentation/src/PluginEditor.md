@@ -66,6 +66,43 @@ window-size persistence arrived with [`UserSettingsManager`](docs/human-document
 **`presetBrowser` was wired in at `a7d2200`/`717ba34`**, along with the icon-button and menu-dropdown systems
 it is built from.
 
+**The modulator dock has a fixed height, and the tab panels absorb every resize** (settled 2026-08-23).
+`resized()` takes `Constants::modulatorPanelHeight` off the bottom of the editor **first**, and the tab
+panels take the whole of what is left. The developer's reason is about the future rather than today's
+layout: *"make the modulation panel have a fixed height... this means we will not have to worry about
+resizing issues with the modulators later."* Modulator cards are themselves fixed size, so a container
+that also cannot change height means the two never have to negotiate — a whole class of problem removed
+rather than a tidier arrangement.
+
+**The cost is that the editor's minimum height stops being a free choice.** The dock and the tab row are
+both incompressible, so `Constants::minHeight` is now *derived* — `headerHeight + modulatorPanelHeight +
+minTabAreaHeight` — rather than authored as `height / 2`. It rose from 350 to 528 as a direct consequence.
+An authored minimum would silently stop holding the first time the dock's height changed.
+
+**What that replaced was subtly broken, and nothing could have reported it.** The old code derived both
+regions from `Constants::modulatorDividerPercentage`: it computed one number as a *height*
+(`bounds.getHeight() × 0.6`) and then used it as the modulator panel's absolute *Y* without adding
+`headerHeight`. At the 1300×700 reference that put the tab panels at 28–430 and the modulator panel at
+404–670 — a **26 px overlap** and a **30 px dead strip** along the bottom of the editor. It rendered
+without complaint for as long as it existed, because every screenshot entry renders one component in
+isolation and this file's own arithmetic was exercised by nothing. `ModulatorDockLayoutTests` now guards
+the identity that replaced it. The percentage constant was deleted rather than left as a constant nobody
+honours.
+
+**The dock's three zones are laid out by `layoutModulatorDock()`, not inline in `resized()`.** The dock is
+the one part of the editor whose layout does *not* follow from the window size — it is a fixed container
+being divided up — and reading that beside the resize arithmetic obscured both. Its zones, top to bottom
+and left to right: the panel's own header strip, then a reserved **assignment strip**
+(`Constants::modulatorAssignBarHeight`, laid out but deliberately empty, for the future secondary
+modulation add-bar), then the **docked anchor AHDSR card** on the left at its config's fixed 420×240, and
+the **modulator rack** taking whatever width is left to its right.
+
+**The rack is built empty on purpose.** It exists now so the dock's three zones are established *before*
+anything has to fit into them, rather than being carved out later around whatever modulator arrived first.
+It is a `ConfigKeys::ModulatorRackPanel` panel in `Background_1` (`#1E2327`) against the dock's
+`Background_3` (`#2E3539`) — the established content-panel contrast pair, so it reads as a recess inside
+the dock rather than as more of the dock.
+
 **The generator has always been provisional here.** It is held as `testGenerator`, a single hardcoded
 [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md), and positioned by four raw offsets — untouched by the `layoutRow()` work that rationalized layout *inside*
 the generator. So the newest layout machinery stops at this file's boundary. **Those four offsets were
@@ -112,6 +149,10 @@ right and bottom is much the larger share. Naming a value is not endorsing it.
   literals could have drifted into an overlap or a gap with nothing to catch it. `modulatorDividerPercentage`
   moved to [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) in the same pass. Both are
   there rather than on a config only because this editor resolves none — see that file's Design reasoning.
+  **Postscript, 2026-08-23:** the overlap this entry warned about happened anyway, by a different route —
+  not two literals drifting apart, but one constant used as a height in one place and as an absolute Y in
+  another. Centralising a value stops it from being *duplicated*; it does nothing about it being *misused*,
+  and only a test comparing the regions could have caught that.
 - **This is a sketch of §4, not an implementation of it.** [`docs/plugin-vision.md`](docs/plugin-vision.md)
   §4 is LOCKED and specifies eight oscillator lanes, a Mod Matrix tab, a persistent modulator panel with two
   tiers, and an always-visible keyboard strip. Here there are four empty tab panels, one modulator panel, and
@@ -130,11 +171,15 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
   applies the restored window size, sets resize limits, and assembles the component tree under `mainPanel`.
 - `~AddictiveAudioProcessorEditor() override` — calls `FontManager::getInstance().cleanup()`.
 - `void paint(juce::Graphics&) override` — empty; `mainPanel` paints the background.
-- `void resized() override` — updates `GlobalScaleManager` **first**, then lays out the tab row, preset
-  browser, tab panels, generator and modulator panel, and finally writes the current size back to
+- `void resized() override` — updates `GlobalScaleManager` **first**, then lays out the tab row and preset
+  browser, takes the dock's fixed height off the bottom, gives the tab panels the remainder, positions the
+  generator, calls `layoutModulatorDock()`, and finally writes the current size back to
   [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) and saves.
 
 **Private helpers**
+- `void layoutModulatorDock()` — divides `modulatorPanel` into its three zones: header strip, reserved
+  assignment strip, then the docked anchor card on the left with the rack filling the width to its right.
+  Reads `modulatorPanel`'s bounds, so it must be called after they are set.
 - `static juce::File getSettingsFile()` — `<userApplicationDataDirectory>/Addictive/settings.json`, shared
   by the constructor's load and `resized()`'s save so the two cannot disagree.
 - ~~`void initialize()`~~ — **deleted 2026-07-26.** It was declared and never defined or called, so calling
@@ -145,18 +190,24 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 - `std::unique_ptr<PanelComponent> mainPanel` — the full-window background, and parent of everything else.
 - `generatePanel`, `mixPanel`, `effectPanel`, `matrixPanel` — the four `ConfigKeys::TabPanel` panels, one
   per tab. (A fifth, `settingsPanel`, was deleted 2026-08-08 — see Open questions.)
-- `std::unique_ptr<PanelComponent> modulatorPanel` — the persistent lower third.
+- `std::unique_ptr<PanelComponent> modulatorPanel` — the persistent dock along the bottom, at a **fixed**
+  `Constants::modulatorPanelHeight` regardless of window size.
+- `std::unique_ptr<PanelComponent> modulatorRack` — the darker area inside the dock where every modulator
+  other than the anchor envelope will spawn. Laid out and drawn but deliberately empty.
 - `generateTabButton`, `mixTabButton`, `effectTabButton`, `matrixTabButton` — labelled "GENERATE", "MIX",
   "EFFECT", "ASSIGN"; each shows one panel and hides the other three.
 - `std::unique_ptr<PresetBrowserComponent> presetBrowser` — sized from its config's `getFixedWidth()` and
   handed the tab row's **full** height. It used to be inset here via a `getVerticalOffset()` the editor
   read and applied; since 2026-08-07 the browser carries that inset as its own margin, so reducing the
   slot here would apply it twice.
+- `std::unique_ptr<AhdsrComponent> ahdsrCard` — the anchor amplitude envelope, docked at the dock's left
+  edge. Sized entirely by its own config's fixed pair, so the editor only positions it. Headerless since
+  2026-08-23 — see [`AhdsrComponent.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrComponent.md).
 - `std::unique_ptr<OvertoneComponent> testGenerator` — the single hardcoded generator instance.
 
 **Other private fields**
 - `AddictiveAudioProcessor& audioProcessor`
-- *(`headerHeight` and `modulatorDividerPercentage` moved to [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) on 2026-07-26.)*
+- *(`headerHeight` and `modulatorDividerPercentage` moved to [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) on 2026-07-26; `modulatorDividerPercentage` was then deleted outright on 2026-08-23 when the dock became fixed-height and nothing honoured it any more.)*
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
 ## Source files

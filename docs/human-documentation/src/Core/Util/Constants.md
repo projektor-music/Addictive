@@ -11,7 +11,7 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 
 ## Design reasoning
 
-**1300×700 is a *reference* size, not a fixed one — and almost everything else here is derived from it.** `minWidth`/`minHeight` are half of it and `maxWidth`/`maxHeight` double it, expressed as arithmetic on `width`/`height` rather than as independent literals, so changing the reference moves the whole envelope coherently. The reference is also the denominator [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) measures the editor against, and the default [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) opens at.
+**1300×700 is a *reference* size, not a fixed one — and almost everything else here is derived from it.** `minWidth` is half of it and `maxWidth`/`maxHeight` double it, expressed as arithmetic on `width`/`height` rather than as independent literals, so changing the reference moves the whole envelope coherently. (`minHeight` was `height / 2` too until 2026-08-23 — see below.) The reference is also the denominator [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) measures the editor against, and the default [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) opens at.
 
 **`harmonicAmount = 512` is a locked decision with two stated grounds**: it **matches another plugin's convention** (Harmor uses 512), so users arrive already familiar with the range, and it covers most use cases. Note this constant is load-bearing well beyond the engine — it multiplies straight into the DAW-visible parameter count (512 volume + 512 phase = 1024 parameters registered by [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md)), so it is really a parameter-budget decision as much as a DSP one.
 
@@ -41,6 +41,12 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 
 **`draggableTextLabelSensitivity` was added with the tuning fields** (`00dbac6`, 2026-06-27), and later turned out to be at the centre of a real bug: the **octave** field's sensitivity was **25× smaller** than every other tuning field despite covering by far the narrowest range, requiring roughly 780px of drag per step. The correction is counter-intuitive and worth stating — sensitivity is normalized-value-per-pixel, so a **narrower** range needs a **larger** constant to keep per-step drag distance consistent, not a smaller one. The in-code comment describing it as "finer sensitivity" read as intentional, which is what made the bug easy to miss.
 
+**`minHeight` stopped being half the reference on 2026-08-23, and the reason is worth knowing.** The modulator dock gained a fixed height (`modulatorPanelHeight`), which makes it and the tab row both incompressible — so whatever the window's minimum height is, the tab area is exactly `minHeight − headerHeight − modulatorPanelHeight`, and that has to still be worth showing. `minHeight` is therefore now **derived from its own parts** rather than from the reference size: `headerHeight + modulatorPanelHeight + minTabAreaHeight`. It rose 350 → 528 as a direct consequence, which is a real cost accepted for the dock never having to negotiate with the cards inside it.
+
+The alternative — leaving `minHeight` authored and remembering to raise it whenever the dock's height changed — is exactly the drift this file's derived-not-literal style exists to prevent. It also placed the constant physically lower in the file, after the three values it is made of, since a `constexpr` cannot use a name declared below it.
+
+**`modulatorDividerPercentage` was deleted 2026-08-23, a second instance of the dead-constant pattern below.** Once the dock's height was fixed, the percentage had no reader — and the code that had been reading it was *wrong*: it computed one number as a height (`bounds.getHeight() × 0.6`) and then used it as the modulator panel's absolute Y without adding `headerHeight`, overlapping the two panels by 26 px and leaving a 30 px dead strip at the bottom of the editor. Deleting it rather than leaving it unread follows the same rule the sensitivity constant established.
+
 **And it was deleted 2026-07-26, having become dead without anyone noticing.** The bug above is exactly what killed it: the fix was per-field sensitivity, which meant a config field (`TextLabelDraggableConfig::getSensitivity()`), which left the constant with **zero readers** while every other entry in the file had 2–24. Nothing surfaces a dead `constexpr` — it compiles, it reads as intentional, and its own doc entry above argued it was *misplaced* rather than *unused*. It was found by counting readers per constant during the Chapter 4 audit, not by reading the file. **General lesson: when a value migrates into the config system, the migration is not finished until the original is deleted** — and a centralization pass should count readers, because "is this value in the right place" and "is anything still reading it" are different questions and only the first one is obvious.
 
 ## Open questions / friction with Plugin-vision
@@ -63,11 +69,14 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 All members are `constexpr` in `namespace Constants`.
 
 - `int width = 1300` / `int height = 700` — the reference editor size.
-- `int minWidth = width / 2` / `int minHeight = height / 2` — lower resize bounds, derived.
+- `int minWidth = width / 2` — lower resize bound on the horizontal axis, derived from the reference.
 - `int maxWidth = width * 2` / `int maxHeight = height * 2` — upper resize bounds, derived.
 - `int headerHeight = 28` — tab row height, and the Y at which every tab panel starts.
 - `int tabButtonWidth = 80` / `int tabButtonGap = 2` — one tab button, and the space between two.
-- `float modulatorDividerPercentage = 0.6f` — fraction of editor height given to the tab panel.
+- `int modulatorPanelHeight = 300` — the modulator dock's height at **every** editor size; it does not flex.
+- `int modulatorAssignBarHeight = 28` — the strip reserved across the dock's top for the future secondary modulation add-bar. Laid out, deliberately empty.
+- `int minTabAreaHeight = 200` — the shortest the tab area may become, which is what sets `minHeight`.
+- `int minHeight = headerHeight + modulatorPanelHeight + minTabAreaHeight` — lower resize bound on the vertical axis. Derived from its parts rather than from the reference size, and declared after them for that reason.
 - `int harmonicAmount = 512` — partials per voice; also the multiplier on the registered parameter count.
 - `int maxVoices = 32` — polyphony ceiling and the engine's fixed pool size.
 - `double semitonesPerOctave = 12.0` / `double centsPerSemitone = 100.0` — the 12-TET conversion facts.

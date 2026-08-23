@@ -69,7 +69,7 @@ Addictive/
 │
 ├── src/                                 # All C++ source; CMake globs recursively — drop a file here and it builds automatically
 │   ├── PluginProcessor.h / .cpp         # JUCE AudioProcessor; owns ParameterRegistry and OvertoneEngine
-│   ├── PluginEditor.h / .cpp            # JUCE AudioProcessorEditor; constructs all panels via ConfigFactory and lays out UI
+│   ├── PluginEditor.h / .cpp            # JUCE AudioProcessorEditor; constructs all panels via ConfigFactory and lays out UI. The modulator dock takes its fixed height off the bottom first and the tab panels take the whole remainder, so a resize can never shrink the dock; layoutModulatorDock() then divides it into assignment strip / docked anchor card / rack
 │   ├── PluginEntry.cpp                  # createPluginFilter() only; compiled into Addictive, harmlessly present in Addictive_Tests too
 │   │
 │   ├── Core/                            # Non-graphical engine code
@@ -177,6 +177,7 @@ Addictive/
 │           ├── EnvelopeCurveTests       # EnvelopeCurve's four chosen properties: exact endpoints, the linear shape, monotonicity, midpoint-height-is-the-shape, plus the dragged-point round trip and clamp totality
 │           ├── AhdsrGraphLayoutTests    # AhdsrGraphComponent's three pure axis-layout functions: the shared-scale widths, the span-to-scale conversion, the fit action's span -- plus the sub-millisecond envelope case the authored-zoom rework exists to fix
 │           ├── GlobalScaleManagerTests  # Editor-width/height ratio → snapped scale-step ladder rung, including the floor clamp
+│           ├── ModulatorDockLayoutTests # Arithmetic between the dock's authored constants and configs: the stack fits modulatorPanelHeight, the rack keeps a positive width, minHeight leaves a usable tab area, and the dock+tab area tile the editor exactly. Exists because PluginEditor::resized() is exercised by nothing else -- every screenshot entry renders one component in isolation
 │           ├── PanelComponentTests      # updateChildVisibility() hide/re-show round trip (self-hidden vs externally-hidden children)
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor
 │           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)

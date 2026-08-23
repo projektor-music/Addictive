@@ -57,6 +57,18 @@ public:
     void resized() override;
 
 private:
+    /**
+        Lays out the modulator dock's three zones inside modulatorPanel: the reserved assignment
+        strip along the top, the docked anchor card on the left, and the rack filling what is left
+        to the right.
+
+        Split out of resized() rather than inlined because the dock is the one part of the editor
+        whose layout does not follow from the window size -- it is a fixed-height container being
+        divided up, and reading it beside the resize arithmetic obscured both. Call it after
+        modulatorPanel has its bounds: it reads them.
+    */
+    void layoutModulatorDock();
+
     AddictiveAudioProcessor& audioProcessor;
 
     // Every panel resolves its own config from the ConfigFactory singleton, which outlives this
@@ -69,10 +81,15 @@ private:
     std::unique_ptr<PanelComponent>  modulatorPanel;
     std::unique_ptr<PanelComponent>  matrixPanel;
 
-    // The anchor amplitude envelope, placed directly into modulatorPanel as its first real child.
-    // Deliberately NOT through the planned two-tier modulator strip -- there is no compact grab bar
-    // and no horizontal scrolling yet, and building them for a single card that cannot be removed
-    // or reordered would be designing the strip against nothing.
+    // Where every modulator other than the anchor envelope will spawn. Laid out and drawn but
+    // deliberately empty: it exists now so the dock's three zones are established before anything
+    // has to fit into them, rather than being carved out later around whatever arrived first.
+    std::unique_ptr<PanelComponent>  modulatorRack;
+
+    // The anchor amplitude envelope, docked into modulatorPanel's left edge as its first real
+    // child. Deliberately NOT through the planned two-tier modulator strip -- there is no compact
+    // grab bar and no horizontal scrolling yet, and building them for a single card that cannot be
+    // removed or reordered would be designing the strip against nothing.
     std::unique_ptr<AhdsrComponent>  ahdsrCard;
 
     std::unique_ptr<ButtonTextComponent> generateTabButton;

@@ -150,6 +150,22 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(ModulationPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_2));
 
+    // Background_1 (#1E2327) against ModulationPanel's Background_3 (#2E3539). The rack has to read
+    // as a recess inside the dock rather than as more of the dock, and Background_1 is already the
+    // established content-panel grey -- so this is the existing contrast pair, not a new one. Its
+    // own keys rather than shared ones, unlike AhdsrPanel below: the rack is meant to look
+    // different from the panel, so nothing here is a protection cue to keep in step.
+    stateColorConfigs.emplace(ModulatorRackPanel_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(ModulatorRackPanel_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_3));
+    stateColorConfigs.emplace(ModulatorRackPanel_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(ModulatorRackPanel_Selected,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(ModulatorRackPanel_BackgroundHover,
+        StateColorConfig(ColorManager::Background_2));
+
     stateColorConfigs.emplace(OscillatorHeader_Text,
         StateColorConfig(ColorManager::Text_header));
     stateColorConfigs.emplace(OscillatorHeader_OutlineMain,
@@ -411,17 +427,6 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
                          FontManager::Main, 14, 2.0f, 4.0f));
 
-    // Shares ModulationHeader's three colour roles rather than declaring its own. This is the
-    // protection cue, not a coincidence of taste: the anchor envelope is fixed in place and cannot
-    // be removed or reordered, so it has to read as part of the panel's chrome rather than as one
-    // more card sitting in it. Separate keys holding matching colours would break that cue silently
-    // the first time the panel was re-skinned -- which is exactly the case the shared-key rule is
-    // for. No close button, for the same reason: there is nothing here to close.
-    headerConfigs.emplace(AhdsrHeader,
-        HeaderConfig(std::nullopt, std::nullopt, std::nullopt,
-                     "AHDSR", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
-                     false, 1.0f, 5, 20));
-
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
@@ -465,19 +470,41 @@ ConfigFactory::ConfigFactory()
                     MainPanel_Background, MainPanel_OutlineMain, MainPanel_OutlineAccent,
                     MainPanel_Selected, MainPanel_BackgroundHover, 1.0f));
 
-    // Every colour role shared with ModulationPanel, for the reason spelled out at AhdsrHeader
-    // above: the card is meant to look like the panel's own chrome, so it draws in the panel's own
-    // colours by construction rather than by two entries being kept in step by hand.
+    // Every colour role shared with ModulationPanel rather than declared separately. This is the
+    // protection cue, not a coincidence of taste: the anchor envelope is fixed in place and cannot
+    // be removed or reordered, so it has to read as part of the dock's chrome rather than as one
+    // more card sitting in it. Separate keys holding matching colours would break that cue silently
+    // the first time the panel was re-skinned -- which is exactly the case the shared-key rule is
+    // for.
+    //
+    // Headerless, and that is the same argument again rather than a saving: a title strip labels
+    // something that could be confused with something else, and this card is the only global
+    // modulator, is always in the same place, and cannot be closed, removed or reordered. The 20px
+    // its header used to cost goes back to the graph and the knob row, since the card keeps its
+    // 240px height.
     panelConfigs.emplace(AhdsrPanel,
-        PanelConfig(AhdsrHeader,
+        PanelConfig(std::nullopt,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
                     ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
                     420, 240, Panel_Padding));
 
+    // No fixed height here even though the dock has one. Constants::modulatorPanelHeight owns that
+    // number, because Constants::minHeight is derived from it at compile time and a config read at
+    // runtime cannot feed a constexpr. A fixed height here as well would be a second copy of one
+    // value, which is the drift the single-source rule exists to prevent -- and an inert one, since
+    // PluginEditor positions this panel by hand rather than through layoutRow().
     panelConfigs.emplace(ModulationPanel,
         PanelConfig(ModulationHeader,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
                     ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
+                    std::nullopt, std::nullopt, Panel_Padding));
+
+    // Headerless and flexible on both axes: it is a container the modulator cards will size
+    // themselves inside, so it takes whatever width the docked anchor card leaves.
+    panelConfigs.emplace(ModulatorRackPanel,
+        PanelConfig(std::nullopt,
+                    ModulatorRackPanel_Background, ModulatorRackPanel_OutlineMain, ModulatorRackPanel_OutlineAccent,
+                    ModulatorRackPanel_Selected, ModulatorRackPanel_BackgroundHover, 1.0f,
                     std::nullopt, std::nullopt, Panel_Padding));
 
     panelConfigs.emplace(OscillatorPanel,

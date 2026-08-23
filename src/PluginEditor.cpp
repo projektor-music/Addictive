@@ -42,6 +42,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     matrixPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
 
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
+    modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
     testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, p.getParameterRegistry());
 
@@ -103,6 +104,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     testGenerator.get()->setVisible(true);
     generatePanel->addChildComponent(testGenerator.get());
 
+    modulatorRack.get()->setVisible(true);
+    modulatorPanel->addChildComponent(modulatorRack.get());
+
     ahdsrCard.get()->setVisible(true);
     modulatorPanel->addChildComponent(ahdsrCard.get());
 
@@ -138,6 +142,41 @@ void AddictiveAudioProcessorEditor::paint(juce::Graphics& g)
     juce::ignoreUnused(g);
 }
 
+void AddictiveAudioProcessorEditor::layoutModulatorDock()
+{
+    // Everything below is in modulatorPanel's own coordinates, since both children are its.
+    auto dock = juce::Rectangle<int>(0, 0, modulatorPanel->getWidth(), modulatorPanel->getHeight());
+
+    // Started below the panel's header strip rather than at y=0: PanelComponent hides any child
+    // sitting above that line as "inside the header", silently and with no error. The strip's
+    // height is resolved from the factory the same way the panel resolves it internally -- a parent
+    // needing a child's style as layout input is the established route, since the panel holds only
+    // the header's KEY and getContentTop() is protected. hasHeader() has to be checked first,
+    // because getHeaderKey() dereferences an optional.
+    const auto& panelConfig = ConfigFactory::getInstance().getPanelConfig(ConfigKeys::ModulationPanel);
+    const int headerStrip = panelConfig.hasHeader()
+        ? ConfigFactory::getInstance().getHeaderConfig(panelConfig.getHeaderKey()).getHeight()
+        : 0;
+
+    dock.removeFromTop(headerStrip);
+
+    // Reserved and then discarded: the assignment strip is where the secondary modulation add-bar
+    // will go, and taking its height now is what stops everything below shifting when it arrives.
+    dock.removeFromTop(Constants::modulatorAssignBarHeight);
+
+    // The anchor card's own config fixes it at 420x240, so this only positions it -- and the rack
+    // then takes whatever is left to the right, which is why the card is placed first.
+    dock.removeFromTop(Constants::ahdsrCardOffsetY);
+    ahdsrCard->setTopLeftPosition(Constants::ahdsrCardOffsetX, dock.getY());
+
+    const int cardRight = Constants::ahdsrCardOffsetX + ahdsrCard->getWidth();
+    dock.removeFromLeft(cardRight + Constants::ahdsrCardOffsetX);
+    dock.removeFromRight(Constants::ahdsrCardOffsetX);
+    dock.setHeight(ahdsrCard->getHeight());
+
+    modulatorRack->setBounds(dock);
+}
+
 void AddictiveAudioProcessorEditor::resized()
 {
     // Must run before any child layout below. Every setBounds() call in this function triggers a
@@ -168,35 +207,30 @@ void AddictiveAudioProcessorEditor::resized()
 
     bounds.removeFromBottom(1);
 
-    int modulatorBoundryY = bounds.getHeight() * Constants::modulatorDividerPercentage;
+    // The dock takes its height off the bottom first, and the tab panels take the whole of what is
+    // left. That order is what makes the dock incompressible: a resize can only ever move the
+    // boundary between the tab area and the tab row, never shrink the dock. It also replaces a
+    // percentage split that was subtly wrong -- the old code computed one number as a HEIGHT
+    // (bounds.getHeight() x 0.6) and then used it as the modulator panel's absolute Y without
+    // adding headerHeight, so the two panels overlapped by 26px and left a 30px dead strip along
+    // the bottom of the editor. Nothing tested it, because every screenshot entry renders one
+    // component in isolation and the editor's own arithmetic is never exercised.
+    const auto modulatorArea = bounds.removeFromBottom(Constants::modulatorPanelHeight);
 
     // All four tab panels occupy the same rectangle and are shown one at a time, so they share the
     // header offset rather than each computing it.
-    generatePanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
-    mixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
-    effectPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
-    matrixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), modulatorBoundryY);
+    generatePanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
+    mixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
+    effectPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
+    matrixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
 
     testGenerator->setBounds(Constants::generatorOffsetX, Constants::generatorOffsetY,
                              generatePanel->getBounds().getWidth() - Constants::generatorWidthReduction,
                              generatePanel->getBounds().getHeight() - Constants::generatorHeightReduction);
 
-    modulatorPanel->setBounds(0, modulatorBoundryY + 2, bounds.getWidth(), (bounds.getHeight() * (1 - Constants::modulatorDividerPercentage)) - 2);
+    modulatorPanel->setBounds(modulatorArea);
 
-    // Placed below the panel's header strip rather than at its y=0: PanelComponent hides any child
-    // sitting above that line as "inside the header", silently and with no error. The strip's height
-    // is resolved from the factory the same way the panel resolves it internally -- a parent needing
-    // a child's style as layout input is the established route, since the panel holds only the
-    // header's KEY and getContentTop() is protected. hasHeader() has to be checked first, because
-    // getHeaderKey() dereferences an optional.
-    const auto& modulationPanelConfig = ConfigFactory::getInstance().getPanelConfig(ConfigKeys::ModulationPanel);
-    const int modulationHeaderHeight = modulationPanelConfig.hasHeader()
-        ? ConfigFactory::getInstance().getHeaderConfig(modulationPanelConfig.getHeaderKey()).getHeight()
-        : 0;
-
-    // Its size comes from its own config's fixed pair, so this only positions it.
-    ahdsrCard->setTopLeftPosition(Constants::ahdsrCardOffsetX,
-                                  modulationHeaderHeight + Constants::ahdsrCardOffsetY);
+    layoutModulatorDock();
 
     // JUCE has no clean "resize gesture ended" callback, so this saves on every resized() call --
     // including continuously during a live drag. Deliberate: settings.json is tiny, and correctness

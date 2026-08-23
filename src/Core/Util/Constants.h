@@ -35,7 +35,6 @@ namespace Constants
     constexpr int height = 700;
 
     constexpr int minWidth = width / 2;
-    constexpr int minHeight = height / 2;
     constexpr int maxWidth = width * 2;
     constexpr int maxHeight = height * 2;
 
@@ -50,8 +49,35 @@ namespace Constants
     constexpr int tabButtonWidth = 80;
     constexpr int tabButtonGap = 2;
 
-    /** Fraction of the editor's height given to the tab panel, with the rest going to modulators. */
-    constexpr float modulatorDividerPercentage = 0.6f;
+    /**
+        The modulator dock along the bottom of the editor, and the strip reserved at its top.
+
+        modulatorPanelHeight does NOT flex with the window: the dock keeps this height at every
+        editor size, and the tab panels above it absorb the whole of any resize. That is the point
+        of it rather than a simplification -- modulator cards are themselves fixed size, so a
+        container that also cannot change height means the two never have to negotiate.
+
+        modulatorAssignBarHeight is the strip across the top of the dock, reserved for the secondary
+        modulation add-bar. It is laid out but left empty; expect to revisit the number once the bar
+        is real.
+    */
+    constexpr int modulatorPanelHeight = 300;
+    constexpr int modulatorAssignBarHeight = 28;
+
+    /**
+        The shortest the tab area is allowed to become, which is what sets minHeight.
+
+        A fixed-height dock turns the editor's minimum height into arithmetic rather than a choice:
+        the dock and the tab row are both incompressible, so whatever is left has to still be worth
+        showing. 200 px is a little more than the tab area got at the old minimum, so no size that
+        used to be usable stops being so.
+    */
+    constexpr int minTabAreaHeight = 200;
+
+    // Derived rather than authored, and declared here rather than beside minWidth because it must
+    // follow the three values it is made of. An authored minimum would silently stop holding the
+    // moment the dock's height changed -- the exact drift this whole family is arranged to prevent.
+    constexpr int minHeight = headerHeight + modulatorPanelHeight + minTabAreaHeight;
 
     /**
         Where the generator sits inside its tab panel: an offset from the panel's top-left, and how

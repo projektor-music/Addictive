@@ -389,6 +389,12 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "PanelComponent", "ModulationPanel", 400, 200,
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel); } });
+    // Sized to match the ModulationPanel entry above on purpose: the one thing worth guarding here
+    // is that the rack reads clearly DARKER than the dock it sits in, and two same-sized baselines
+    // are what makes that comparable by eye when a skin changes.
+    entries.push_back({ "PanelComponent", "ModulatorRackPanel", 400, 200,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel); } });
     entries.push_back({ "PanelComponent", "OscillatorPanel", 400, 300,
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PanelComponent>(ConfigKeys::OscillatorPanel); } });
