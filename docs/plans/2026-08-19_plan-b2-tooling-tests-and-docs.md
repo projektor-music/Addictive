@@ -481,13 +481,22 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
   stopped being one. Added a History entry sourced from `LayoutParticipant.md` (diamond constraint,
   no box-model rule changed, only *which classes can participate*) rather than restating its rejected
   alternatives, which stay in its own doc.
-- [ ] **Correct the preset-serialization record.** The backlog frames the drift from the 2025
+- [x] **Correct the preset-serialization record.** The backlog frames the drift from the 2025
   human-readable-domain-value design to raw normalized APVTS storage as an unresolved defect. **Ruled
   2026-08-19: it is an accepted trade-off** — presets may break across plugin builds, and that is
   acceptable during early development. Rewrite the record to say so, and note the recorded future
   direction: **a version number / version tracker in the preset format**, so range changes could be
   rectified retroactively if that is ever wanted. Put the accepted trade-off in `docs/conventions.md`;
   flag the version-tracker idea for the `plugin-vision` expansion rather than editing that doc here.
+  **Done in four places, because the "unresolved defect" framing had spread:** `conventions.md` gains a
+  "Preset storage today" subsection (marked in-force, unlike that chapter's planned items),
+  `PresetSerializer.md`'s History says settled rather than pending-the-demo and its matching open
+  question is struck through, `NullTestRunner.md` no longer calls it "a still-open architectural
+  question" (it was the doc blaming the null-testing work for causing one), and the glossary's
+  **Preset version-gating** term now says explicitly that gating *blocks* a newer preset while the
+  recorded tracker idea would *repair* an older one — two mechanisms one word away from being
+  conflated. `plugin-vision.md` was not edited; the version-tracker idea is flagged for its expansion
+  under Deliberately parked below.
 - [ ] **Fold the evolved working cycle into `CLAUDE.md`** — plans implemented by the agent after
   discussion and grilling, grilling top-level design downward, a roadmap with dates and estimates, and
   the eight-step cycle from "find a plan based on the roadmap" through "update documentation". The
@@ -505,6 +514,12 @@ chapter** — it exists by Chapter 1 specifically so this work is verifiable.
 - **`plugin-vision.md`'s reasoning-grill remainder.** The ✅/◑/⬜ markers that tracked it are gone from
   the reformatted Index, so the remainder can no longer be read off the doc. **Ruled 2026-08-19: leave
   it** — it will be handled in a separate, dedicated expansion of that document.
+  - **Carry into that expansion: the preset "version tracker".** A version number in the preset format
+    that would let a parameter-range change be rectified retroactively, rather than breaking existing
+    presets. Recorded 2026-08-19 alongside the accepted trade-off above, and deliberately kept out of
+    `plugin-vision.md` by this plan. Distinct from §11/§12's version-*gating*, which blocks a
+    newer-than-current preset instead of repairing an older one — the expansion should state both and
+    say how they relate, since one word separates them.
 - **Voicing possibly moving to `Core/`** as a separated system rather than each oscillator owning its
   voices. **Ruled 2026-08-19: park it** — revisit when a second oscillator is implemented, which is when
   the question becomes real.

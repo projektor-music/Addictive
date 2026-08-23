@@ -64,8 +64,9 @@ resolved its concrete shape — the test-case format, the preset/settings split,
 settled before a test case could name a preset and a settings file at all. **This runner is why
 [`PresetSerializer`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md) has a plain-text flavour** — and, less happily, the null-testing work is also where
 preset serialization **diverged from the 2025 human-readable-domain-value contract**, adopting the standard
-JUCE normalized-APVTS path "to make everything easier." So this system's convenience is the direct cause of
-a still-open architectural question; see that file's History.
+JUCE normalized-APVTS path "to make everything easier." That divergence was **ruled an accepted trade-off on
+2026-08-19** rather than a defect, so this system's convenience is the direct cause of a *settled* design
+decision rather than of a standing open question; see that file's History.
 
 **`--all` matrix mode was specified and never built.** Every preset × every settings file, with a
 generated baseline naming scheme — dropped because its note/duration/sampleRate defaults and that naming

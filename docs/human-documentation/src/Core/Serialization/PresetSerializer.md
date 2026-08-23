@@ -43,7 +43,9 @@ Today's implementation does the opposite: it saves the **raw normalized APVTS Va
 
 **What it costs:** exactly the failure the 2025 reasoning existed to prevent — **presets today would break on a parameter range change.**
 
-**Why it stays open rather than being reverted:** the developer's position is that this is "something the demo should answer." One live pressure keeps it genuinely undecided: **cross-plugin preset compatibility** between the separable plugins ([`docs/plugin-vision.md`](docs/plugin-vision.md) §17) may push back toward a more portable, possibly human-readable representation. His current lean, recorded 2026-07-24, is to **keep the normalized-APVTS system** and drop the human-readable requirement — but that is a lean pending the demo, not a settled reversal of the 2025 contract.
+**Settled 2026-08-19: this is an accepted trade-off, not an open question and not a defect.** The 2026-07-24 lean — keep the normalized-APVTS system, drop the human-readable requirement — is now the decision. Presets may break across plugin builds, and that is acceptable while ranges are still moving; freezing them to protect presets nobody has authored yet would cost more than it saves. The record previously framed this as drift awaiting the demo's verdict, which read as a bug someone should eventually fix.
+
+**The recorded future direction is a version stamp, not a return to domain values.** A **version number / version tracker in the preset format** would let a range change be rectified retroactively — read an old preset, know which ranges it was written against, migrate it. That is a *different* mechanism from the version-gating in [`docs/plugin-vision.md`](docs/plugin-vision.md) §11/§12, which **blocks** a newer-than-current preset rather than **repairing** an older one. Neither is built or scheduled. The remaining live pressure is unchanged: **cross-plugin preset compatibility** between the separable plugins (§17) may still push toward a more portable representation — but that is a question about portability, no longer about whether this file's current design was a mistake. See `docs/conventions.md` → "Preset storage today".
 
 ## Open questions / friction with Plugin-vision
 
@@ -51,7 +53,7 @@ Today's implementation does the opposite: it saves the **raw normalized APVTS Va
 - **No section partitioning.** §17 (SEP5) specifies section-partitioned, "ingest-what-you-understand" serialization, so a derived plugin's global preset equals the main plugin's section preset. This class serializes one flat tree with no section concept at all.
 - **No preset hierarchy.** §11's three-tier model (component ⊂ section ⊂ global) has no representation here; there is one whole-APVTS blob.
 - **Silent load failures.** Both load paths no-op on unparseable input with no logging and no return value, so a corrupt preset is indistinguishable from a preset that loaded correctly. That is a weaker contract than the Managers', which at least log — see [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md).
-- **The human-readable question is open by decision**, not by neglect — see History above.
+- ~~**The human-readable question is open by decision**, not by neglect.~~ **Closed 2026-08-19** — the normalized-APVTS design is the accepted answer, with presets breaking across builds as its accepted cost. See History above.
 
 ## Reference
 

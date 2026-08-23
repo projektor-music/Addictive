@@ -360,6 +360,29 @@ Cross-cutting principles settled across the 2026-07-18 vision-upgrade grilling (
 - **Undo spans domain state, one global stack.** A single plugin-wide undo/redo stack (global-header buttons) covers *both* APVTS params and non-APVTS domain state in one transaction boundary — any domain-state-touching op (randomize, routing edits, scale broadcast) must coordinate with APVTS's `UndoManager` so undo can't half-revert and desync the authoritative model. Design the undo architecture around this.
 - **Modulator type-color identity.** Each modulator *type* has a visual identity — an outline color plus a slightly-dimmed background tint — applied **everywhere that modulator is referenced** (the compact modulator bar, the wide device cards, the on-control modulation arc, the unified per-parameter popup, the Mod-Matrix strips), so one glance identifies the *kind* of modulator across every surface. Plugin-wide; flagged as possibly extending to oscillator/effect types later. See `docs/plugin-vision.md` §4.5/§6.1 (Interface I10).
 
+### Preset storage today — normalized APVTS, and presets may break between builds (settled 2026-08-19)
+
+Unlike the planned items above, this one **is in force now**, and it is an **accepted trade-off rather
+than an open question or a defect**.
+
+- **What is stored.** `PresetSerializer` saves the **raw normalized APVTS ValueTree**. Its plain-text
+  flavour exists so null-test fixtures are git-diffable by hand — that is a *different* sense of
+  "readable" from human-readable domain values, and the two are easy to conflate.
+- **What it costs, accepted knowingly.** A parameter's **range** change invalidates existing presets,
+  because a stored `0.5` means whatever the current range says it means. **Presets may therefore break
+  across plugin builds, and during early development that is fine** — ranges are still moving, and
+  freezing them to protect presets nobody has authored yet would be the more expensive mistake.
+- **The superseded alternative.** The 2025 four-layer value-domain contract specified presets storing
+  **human-readable domain values**, precisely so a later range change would *not* break them. It was
+  dropped during the null-testing work in favour of the standard JUCE import path, "to make everything
+  easier". That was a deliberate simplification, and 2026-08-19 confirms it stands rather than being a
+  drift to reverse.
+- **Recorded future direction, not scheduled work.** A **version number / version tracker in the preset
+  format** would let a range change be rectified retroactively — read an old preset, know which ranges
+  it was written against, migrate it. Note this is a *different* mechanism from the version-gating
+  bullet above: that one **blocks** a newer-than-current preset, this one would **repair** an older one.
+  Neither is built.
+
 ---
 
 ## Documentation folder structure & naming (`docs/`, `docs_old/`)
