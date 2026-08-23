@@ -328,6 +328,25 @@ How the interface should behave, so interactions stay consistent as the plugin g
 - **User testing is the ultimate arbiter — over this file too (§1).** Where empirical evidence and a priori design disagree, the evidence wins, and no decision is too established to revisit. This is why control placement is *factors to weigh, not a formula*, and it is how a **LOCKED** marker in `docs/plugin-vision.md` should be read: settled enough to build against, revisable by evidence — not permanent. Recording a convention here is therefore not a claim that it survived testing; most have not been tested yet.
 - **The padlock is a state-preservation tool, not a randomization tool (§5).** The always-visible lock icon introduced for randomization generalizes to **"preserve this state across a mutating operation"** — one icon, one concept, multiple triggers: *randomize* today, *preset-load* planned. Design it that way from the start rather than as a randomization-only affordance, and manual-document it as the ordinary way to hold some parameters steady while changing others. An oscillator's shared lane components (tuning, output/routing) benefit most, since they already persist across a type swap — but that persistence is *inherent*, a different thing from the lock.
 
+- **Typed parameter input — one plugin-wide system, not a per-module feature (settled 2026-08-23).**
+  Clicking a parameter lets the user **type a value**: a time-based entry (`250`, `250ms`) is used as
+  written, and a **musical timing** (`1/8`, `1/4T`) is converted for them. It is specified here rather
+  than inside any one module because it is the general answer to "let me enter this precisely", and it
+  is what delivers tempo-sync everywhere at once. *Why it matters as a convention:* it decides that
+  individual modules **do not grow their own sync toggles**. The case that settled it was the anchor
+  AHDSR — `plugin-vision.md` §22.6 asks that envelope for "note-length input for timing", and rather
+  than build a note-length mode into the envelope, the developer scoped it out so the envelope ships
+  with plain millisecond times and inherits sync when this system lands. *Rejected:* a per-module
+  sync toggle, which would have meant re-solving note-length parsing in every module that wanted it.
+  Not built yet.
+
+- **The padlock stays reserved for state preservation — a fit/zoom toggle needs its own icon
+  (settled 2026-08-23).** A direct corollary of the padlock bullet above: one icon, one concept. The
+  case that surfaced it was the AHDSR graph's absolute-vs-fit view toggle, which was initially
+  described as a "lock" — giving one symbol two unrelated meanings on the same interface. It gets a
+  distinct frame/fit glyph instead. Generalise: before reusing an established icon for a new
+  behaviour, check whether the *concept* carries over, not just whether the metaphor sounds right.
+
 **Modifier keys — consistent meaning across every control.** Where a control can sensibly support it:
 - **Ctrl → finer control** of the current action: slower/higher-resolution dragging, and bypassing value snapping (e.g. the harmonic volume sliders' 0.5 standard-series snap). Always read **live** (`ModifierKeys::getCurrentModifiersRealtime()`), so it engages/disengages mid-gesture, never only at gesture start. The target of the refinement **need not be a parameter** — Ctrl can equally refine a non-parameter gesture (a zoom or pan on a canvas, say); it means "finer control of whatever this drag does," not specifically "finer parameter adjustment." (Confirmed 2026-07-23; `BoxSliderHorizontalComponent` is the working reference implementation, `TextLabelDraggableComponent` the one still missing it — see `docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`.)
 - **Alt → alternative tool / alternate action** for the control (e.g. marquee-select = Alt-drag on a canvas).
