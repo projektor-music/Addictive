@@ -287,6 +287,14 @@ The accepted cost is that a very short envelope's handles overlap and only the f
 
 **A scrollbar under the graph shows and drags the same span** (2026-08-23). Its track is the envelope's own total, *stretched* to `viewStart + visibleMs` whenever the view has gone past the end — so the view never gets dragged back inside a shrinking extent when a stage is shortened. The bar holds no copy of the view: the graph publishes it through `getViewRange()`/`setViewStart()`/`onViewChanged`, and the card wires the two together in one direction each.
 
+### VCA seam
+
+The single multiplication in `OvertoneEngine::readSample()` where each voice's harmonic sum is scaled by that voice's `AhdsrEnvelope` value. Named because it is a **seam**, not a design: it is one commented line to delete, and nothing else in the audio path knows the envelope is there.
+
+**It exists against the stated architecture, knowingly and for a bounded period.** [`docs/plugin-vision.md`](docs/plugin-vision.md) §6.1 says the amplitude envelope reaches the signal through the modulation router targeting mixer output, exactly like every other modulator — no bespoke hardcoded VCA path. That router does not exist yet, and the alternative was shipping an envelope that was fully editable and permanently silent. So the violation is real, deliberate, and time-boxed.
+
+Keeping it to *one* multiplication at *one* point is the whole discipline of it: threading envelope reads through the harmonic loop would have spread it across the hottest code in the plugin and turned its eventual removal into a refactor instead of a deletion.
+
 ### Fit action
 
 The envelope graph's one-shot "make the envelope fill the axis" button: sets the **visible span** to the envelope's own total (`attack + hold + decay + release`) and scrolls back to zero. Nothing is toggled and nothing is remembered, so the next parameter change does not re-fit.
