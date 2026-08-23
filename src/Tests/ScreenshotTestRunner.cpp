@@ -22,6 +22,7 @@
 
 #include "Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
+#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/General/HeaderComponent.h"
@@ -219,6 +220,14 @@ void ScreenshotTestRunner::registerEntries()
             slider->setValue(0.5, juce::dontSendNotification);
             return slider;
         } });
+
+    // KnobComponent needs a real juce::RangedAudioParameter&. Attack is used because its default
+    // of 2 ms sits very near the bottom of a skewed 16-second range, so the baseline captures a
+    // short arc rather than a near-empty or near-full one -- a mid-travel default would hide an
+    // arc drawn from the wrong end.
+    entries.push_back({ "KnobComponent", "AhdsrKnob", 44, 44,
+        [&apvts]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<KnobComponent>(ConfigKeys::AhdsrKnob, *apvts.getParameter(ParameterConfigs::ampEnvAttackID)); } });
 
     entries.push_back({ "ButtonIconComponent", "PresetBrowserButtonIcon", 28, 28,
         []() -> std::unique_ptr<juce::Component>

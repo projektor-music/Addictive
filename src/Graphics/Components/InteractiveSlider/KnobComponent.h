@@ -1,0 +1,145 @@
+/*
+  ==============================================================================
+
+    KnobComponent.h
+    Created: 23 Aug 2026 12:52:19pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+#include <optional>
+
+#include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Configs/Components/KnobConfig.h"
+
+#include "Graphics/Components/BaseInteractiveSliderComponent.h"
+
+//==============================================================================
+/**
+    A rotary control: a dial with a value arc around it, no text box and no thumb.
+
+    General-purpose infrastructure rather than an envelope part -- every modulator, effect and
+    mixer strip that needs a rotary control should use this one. Style comes entirely from the
+    config key; only the parameter differs between two knobs sharing a key.
+
+    It drives its parameter directly rather than through a JUCE attachment, the way
+    TextLabelDraggableComponent does: dragging up raises the value, double-clicking resets it to
+    the parameter's default, and holding Ctrl slows the drag. The mouse is unbound during a drag,
+    so the pointer cannot run off the knob or hit a screen edge partway through.
+
+    **It inherits juce::Slider for the family's hover/press tracking and layout contract, not for
+    its value model.** juce::Slider's own value is never read or written here, and painting reads
+    the parameter every time -- so there is one source of truth rather than two copies that could
+    disagree. mouseDrag() deliberately does not chain to juce::Slider, which is what keeps the
+    inherited value inert.
+
+    A click that never moves is a no-op: it opens no host change gesture and leaves the parameter
+    untouched. Only a drag or a double-click ever reports a gesture to the host.
+
+    Deliberately not handled: the mouse wheel. juce::Slider's inherited wheel handling moves its
+    own value, which nothing here reads, so scrolling a knob does nothing. The box sliders do
+    respond to the wheel, so this is an inconsistency rather than a settled decision.
+*/
+class KnobComponent  : public BaseInteractiveSliderComponent,
+                       private juce::AudioProcessorParameter::Listener
+{
+public:
+    /**
+        Resolves `key`'s config and binds to `parameter`.
+
+        `parameter` is held by reference and must outlive this component; the config is held by
+        reference too, so the knob tracks a later style edit rather than snapshotting one. Throws
+        if `key` was never registered.
+
+        Registers as a listener on `parameter`, so the dial follows changes made by the host, by a
+        preset load, or by any other control bound to the same parameter.
+    */
+    KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter);
+
+    /** Deregisters from `parameter`; required, since the parameter outlives this component. */
+    ~KnobComponent() override;
+
+    /**
+        This widget's fixed size per axis, forwarded straight from its config.
+
+        The config's two per-axis optionals are the single source of truth; there is deliberately
+        no isResizable() field of its own for them to disagree with.
+    */
+    [[nodiscard]] std::optional<int> getFixedWidth()  const override { return config.getFixedWidth();  }
+    [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
+
+    /** This knob's margin and padding keys, forwarded straight from its config. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const override { return config.getMarginKey();  }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
+
+    /**
+        Tracks the press state for the Select colour, and records where the gesture started.
+
+        Chains to the base first, which is what keeps that press state correct. Deliberately does
+        not open a host change gesture -- see mouseDrag(), which opens one only once the pointer
+        actually moves.
+    */
+    void mouseDown(const juce::MouseEvent& e) override;
+
+    /**
+        Closes the change gesture a drag opened, and re-binds the mouse.
+
+        Chains to the base first. Safe after a plain click, which never opened a gesture: the
+        `dragging` guard is what keeps the begin/end calls matched, and an unmatched end is
+        something JUCE asserts on in debug builds.
+    */
+    void mouseUp(const juce::MouseEvent& e) override;
+
+    /**
+        Applies a vertical drag to the parameter, in normalised 0..1 space, clamped to that range.
+
+        The first call of a gesture is what opens the host change gesture and unbinds the mouse, so
+        a press with no movement never starts one. Displacement is measured from the original
+        mouse-down point rather than accumulated per event, which makes a drag idempotent in
+        position: returning the pointer to where it started returns the value there too.
+
+        Ctrl is read live on every event, so it can be pressed or released mid-drag.
+    */
+    void mouseDrag(const juce::MouseEvent& e) override;
+
+    /** Resets the parameter to its default, as one complete host gesture. */
+    void mouseDoubleClick(const juce::MouseEvent&) override;
+
+    void paint (juce::Graphics&) override;
+
+private:
+    /**
+        Repaints so the dial follows a change made anywhere other than this widget.
+
+        Called by JUCE on **whatever thread changed the parameter**, including the audio thread, so
+        it must not repaint directly -- it hops to the message thread instead. Fires for this
+        component's own drags too; the extra repaint is harmless.
+    */
+    void parameterValueChanged(int parameterIndex, float newValue) override;
+
+    /** Required by the interface; this component draws no gesture state, so there is nothing to do. */
+    void parameterGestureChanged(int parameterIndex, bool gestureIsStarting) override;
+
+    /** The angle, clockwise from twelve o'clock, at which a normalised 0..1 value sits on the track. */
+    [[nodiscard]] float angleForProportion(float proportion) const;
+
+    const KnobConfig& config;
+
+    juce::RangedAudioParameter& parameter;
+
+    // The parameter's normalised value when the current drag began. Only meaningful while
+    // `dragging` -- the initialiser exists so the field is never indeterminate, not because 0 is a
+    // meaningful starting value.
+    float dragStartValue = 0.0f;
+
+    bool dragging = false;
+
+    // The input source driving the current drag, kept so the mouse can be re-bound when it ends.
+    std::optional<juce::MouseInputSource> dragSource;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (KnobComponent)
+};

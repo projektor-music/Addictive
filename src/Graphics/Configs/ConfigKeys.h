@@ -97,6 +97,7 @@ namespace ConfigKeys
     */
     enum EdgeType
     {
+        AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
         Panel_Padding,                      // Gap between a panel's header strip and its content, on panels that have a header
@@ -113,6 +114,11 @@ namespace ConfigKeys
     {
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
+    };
+
+    enum KnobType
+    {
+        AhdsrKnob,                      // Shared style for all five of the anchor amplitude envelope's stage knobs
     };
 
     enum MenuDropdownType
@@ -150,6 +156,9 @@ namespace ConfigKeys
     */
     enum StateColorType
     {
+        AhdsrKnob_Background,                        // The anchor envelope's stage knobs' dial fill color
+        AhdsrKnob_Outline,                           // The anchor envelope's stage knobs' dial outline and unfilled-track color
+        AhdsrKnob_ValueDisplay,                      // The anchor envelope's stage knobs' filled value-arc color
         ControlBoxSliderHorizontal_Background,       // The harmonic editor control bar's zoom/slope sliders' box fill color
         ControlBoxSliderHorizontal_Outline,          // The harmonic editor control bar's zoom/slope sliders' box outline color
         ControlBoxSliderHorizontal_ValueDisplay,     // The harmonic editor control bar's zoom/slope sliders' value-bar fill color

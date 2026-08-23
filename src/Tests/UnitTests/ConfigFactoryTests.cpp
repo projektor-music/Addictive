@@ -144,6 +144,25 @@ public:
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
+        beginTest("KnobConfig");
+        {
+            const auto key = ConfigKeys::AhdsrKnob;
+            const auto original = factory.getKnobConfig(key);
+            roundTrip([&] { return factory.getKnobConfig(key); },
+                      [&](const KnobConfig& config) { factory.setKnobConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return KnobConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                            original.getValueDisplayKey(), original.getOutlineWidth(),
+                                            original.getArcThickness(), original.getStartAngleRadians(),
+                                            original.getEndAngleRadians(), original.isBipolar(),
+                                            original.isModulatable(), original.getDragSensitivity(),
+                                            fixedWidth, original.getFixedHeight(),
+                                            original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
         beginTest("MenuDropdownConfig");
         {
             const auto key = ConfigKeys::PresetBrowserMenuDropdown;

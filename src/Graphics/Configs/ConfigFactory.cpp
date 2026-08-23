@@ -18,12 +18,19 @@ ConfigFactory::ConfigFactory()
     using enum StateColorConfig::State;
 
     // Every emplacement below stays in the same alphabetical order as the key enums it uses.
-    // Ordering is the only thing that keeps seventeen parallel families navigable here.
+    // Ordering is the only thing that keeps eighteen parallel families navigable here.
     //
     // Colour roles come first because every other family's colour fields are keys into them.
     // Otherwise the order between families does not matter: a parent config holds its children's
     // KEYS rather than their configs, so construction is flat and nothing here depends on
     // anything else here already existing.
+
+    stateColorConfigs.emplace(AhdsrKnob_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(AhdsrKnob_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(AhdsrKnob_ValueDisplay,
+        StateColorConfig(ColorManager::Color_1));
 
     stateColorConfigs.emplace(ControlBoxSliderHorizontal_Background,
         StateColorConfig(ColorManager::Background_2));
@@ -242,6 +249,21 @@ ConfigFactory::ConfigFactory()
         BoxSliderVerticalConfig(HarmonicBoxSliderVertical_Background, HarmonicBoxSliderVertical_Outline,
                                 HarmonicBoxSliderVertical_ValueDisplay, 1.0f, false, false, 75));
 
+    // A 270-degree sweep with its gap at the bottom: the track runs from 1.2*pi to 2.8*pi, which is
+    // seven o'clock round to five o'clock. Those two numbers are JUCE's own rotary defaults, and the
+    // gap is what makes minimum and maximum visually distinct -- a full circle leaves them touching,
+    // so a knob at 0 and a knob at 1 read the same at a glance.
+    //
+    // The angles, the 44px size and the sensitivity are all a starting point to react to rather than
+    // settled values; this is the first rotary control in the plugin and nothing has judged it in
+    // place yet.
+    knobConfigs.emplace(AhdsrKnob,
+        KnobConfig(AhdsrKnob_Background, AhdsrKnob_Outline, AhdsrKnob_ValueDisplay,
+                   1.0f, 3.0f,
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f,
+                   false, false, 150,
+                   44, 44, AhdsrKnob_Margin));
+
     // Margins ADD rather than collapse (settled 2026-07-30), so two adjacent siblings each contribute
     // one edge. The outline is drawn CENTRED on the border box, though, so half its width bleeds back
     // out into the margin on each side -- the visible gap is (2 * edge) - outlineWidth, not 2 * edge.
@@ -258,6 +280,7 @@ ConfigFactory::ConfigFactory()
     // The first margin authored on a widget outside the BaseComponent hierarchy (2026-08-20). A
     // juce::Slider could not carry one at all until LayoutParticipant gave the two orphan families
     // the box model, so this entry is the visible proof that the extraction reaches real widgets.
+    edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(4));
     edgeConfigs.emplace(ControlBoxSliderHorizontal_Margin, EdgeConfig(2));
     edgeConfigs.emplace(MenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(PresetBrowserMenuDropdown_Padding, EdgeConfig(0, 0, 0, 6));
@@ -484,6 +507,11 @@ const HeaderConfig& ConfigFactory::getHeaderConfig(ConfigKeys::HeaderType key)
     return headerConfigs.at(key);
 }
 
+const KnobConfig& ConfigFactory::getKnobConfig(ConfigKeys::KnobType key)
+{
+    return knobConfigs.at(key);
+}
+
 const MenuDropdownConfig& ConfigFactory::getMenuDropdownConfig(ConfigKeys::MenuDropdownType key)
 {
     return menuDropdownConfigs.at(key);
@@ -567,6 +595,11 @@ void ConfigFactory::setEdgeConfig(ConfigKeys::EdgeType key, const EdgeConfig& co
 void ConfigFactory::setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config)
 {
     headerConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setKnobConfig(ConfigKeys::KnobType key, const KnobConfig& config)
+{
+    knobConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setMenuDropdownConfig(ConfigKeys::MenuDropdownType key, const MenuDropdownConfig& config)

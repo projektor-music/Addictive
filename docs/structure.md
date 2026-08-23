@@ -120,7 +120,8 @@ Addictive/
 │   │   │   │   └── TextLabelDraggableComponent # Text label bound to an APVTS parameter; drag to adjust, double-click to reset
 │   │   │   ├── InteractiveSlider/       # : BaseInteractiveSliderComponent
 │   │   │   │   ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
-│   │   │   │   └── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
+│   │   │   │   ├── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
+│   │   │   │   └── KnobComponent        # Rotary dial with a value arc. The plugin's first rotary control, and general infrastructure rather than an envelope part. Diverges from its box-slider siblings by binding a juce::RangedAudioParameter& directly (gestures, listener, conversion); inherits juce::Slider for the family's hover/press and layout contract only -- the inherited value is deliberately inert
 │   │   │   └── Viewport/                # : BaseViewportComponent
 │   │   │       └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
 │   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
@@ -132,6 +133,7 @@ Addictive/
 │   │   │   │   ├── ButtonIconConfig     # Style data for ButtonIconComponent (state colours, outline width/rounding); icon glyph is a ctor arg
 │   │   │   │   ├── ButtonTextConfig     # Style data for ButtonTextComponent (state colours, outline width/rounding); label is a ctor arg
 │   │   │   │   ├── HeaderConfig         # Style data for HeaderComponent; holds optional close/minimize ButtonTextType keys and an optional PresetType key for a header-hosted preset browser
+│   │   │   │   ├── KnobConfig           # Style data for KnobComponent (colours, outline/arc widths, start+end angles, bipolar flag, drag sensitivity)
 │   │   │   │   ├── MenuDropdownConfig   # Style data for MenuDropdownComponent; holds a MenuItemType key for its rows
 │   │   │   │   ├── MenuItemConfig       # Style data for MenuItemComponent (state colours, bottom divider, row height)
 │   │   │   │   ├── PanelConfig          # Style data for PanelComponent (colours, layout flags); holds an optional HeaderType key
