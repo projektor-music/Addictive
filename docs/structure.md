@@ -86,6 +86,8 @@ Addictive/
 │   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters
 │   │   ├── Serialization/
 │   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for an APVTS's state
+│   │   ├── Timing/
+│   │   │   └── TempoSource              # Caches the host's BPM from processBlock() into one atomic so the message thread can read it; JUCE allows the playhead to be dereferenced nowhere else. Falls back to 120 BPM and never returns a value unsafe to divide by
 │   │   └── Util/
 │   │       └── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
 │   │
@@ -187,6 +189,7 @@ Addictive/
 │           ├── ScrollBarHorizontalTests # ScrollBarHorizontalComponent::thumbFor()'s geometry: width as the window's share of the extent, the min-width floor, the offset-track case, and the off-by-a-thumb error -- scrolled fully to the end, the thumb's right edge must land on the track's
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor
 │           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)
+│           ├── TempoSourceTests         # What TempoSource accepts from a stub playhead and what it refuses: a null playhead, an absent position, a position without tempo, and a non-positive BPM all leave the cached value where it was
 │           ├── TuningPanelComponentTests # No local starvation logic of its own -- confirms the global step cascades from a real layoutRow() transform down to TuningComponent, via real TuningPanelComponent/OvertoneComponent instances
 │           └── UserSettingsManagerTests # Missing-file default behaviour and valid-file override
 │

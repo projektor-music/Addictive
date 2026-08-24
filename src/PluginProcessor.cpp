@@ -120,6 +120,11 @@ bool AddictiveAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts)
 void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     juce::ScopedNoDenormals noDenormals;
+
+    // The only place the playhead may legally be read, per its own documentation -- so the tempo is
+    // cached here every block and read from the cache by whatever needs it off the audio thread.
+    tempoSource.setFromPlayHead(getPlayHead());
+
     auto totalNumInputChannels = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
 
