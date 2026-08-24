@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "ParameterRegistry.h"
+#include "ParameterFormats.h"
 
 //==============================================================================
 
@@ -33,6 +34,25 @@ namespace
                                              ParameterConfigs::ampEnvTimeStepMs);
         range.setSkewForCentre(ParameterConfigs::ampEnvTimeCentreMs);
         return range;
+    }
+
+    /**
+        Constructs a parameter and publishes its address into `selfRef` in the same step.
+
+        Every parameter below goes through this rather than calling std::make_unique directly, so
+        the publish cannot be forgotten. A cell left empty is a parser with no fallback to reach
+        for, and nothing -- not the compiler, not a test of the parameter itself -- would catch it.
+
+        @param selfRef the cell to publish this parameter's address into, filled in on return.
+        @param args    forwarded verbatim to ParamType's constructor.
+    */
+    template <typename ParamType, typename... Args>
+    std::unique_ptr<ParamType> makeParameter(const ParameterFormats::SelfRef& selfRef, Args&&... args)
+    {
+        auto parameter = std::make_unique<ParamType>(std::forward<Args>(args)...);
+        selfRef->store(parameter.get());
+
+        return parameter;
     }
 }
 
@@ -76,10 +96,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     {
         juce::String harmonicVolumeSliderName = ParameterConfigs::harmonicVolumeID(i);
 		float volumeDefault = ParameterConfigs::harmonicVolumeDefault(i);
-        parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(harmonicVolumeSliderName), harmonicVolumeSliderName, volumeRange, volumeDefault));
+        auto harmonicVolumeSelfRef = ParameterFormats::makeSelfRef();
+        parameters.push_back(makeParameter<juce::AudioParameterFloat>(harmonicVolumeSelfRef, juce::ParameterID(harmonicVolumeSliderName), harmonicVolumeSliderName, volumeRange, volumeDefault));
         juce::String harmonicPhaseSliderName = ParameterConfigs::harmonicPhaseID(i);
 		float phaseDefault = ParameterConfigs::harmonicPhaseDefault(i);
-        parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(harmonicPhaseSliderName), harmonicPhaseSliderName, phaseRange, phaseDefault));
+        auto harmonicPhaseSelfRef = ParameterFormats::makeSelfRef();
+        parameters.push_back(makeParameter<juce::AudioParameterFloat>(harmonicPhaseSelfRef, juce::ParameterID(harmonicPhaseSliderName), harmonicPhaseSliderName, phaseRange, phaseDefault));
     }
 
     //parameter ordering reflects function call ordering.
@@ -109,16 +131,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     float coarsePitchDefault = ParameterConfigs::coarsePitchDefault;
     int frequencyOffsetDefault = ParameterConfigs::frequencyOffsetDefault;
 
-    parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(octaveName), octaveName, octaveMin, octaveMax, octaveDefault));
-    parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(semitoneName), semitoneName, semitoneMin, semitoneMax, semitoneDefault));
-    parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(centName), centName, centMin, centMax, centDefault));
+    auto octaveSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterInt>(octaveSelfRef, juce::ParameterID(octaveName), octaveName, octaveMin, octaveMax, octaveDefault));
+    auto semitoneSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterInt>(semitoneSelfRef, juce::ParameterID(semitoneName), semitoneName, semitoneMin, semitoneMax, semitoneDefault));
+    auto centSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterInt>(centSelfRef, juce::ParameterID(centName), centName, centMin, centMax, centDefault));
 
     // Built from an explicit NormalisableRange rather than the min/max/default AudioParameterFloat
     // constructor, which is the one that supplies an interval of 0.01 of its own accord. The value is
     // the same either way; stating it here is what stops it being a JUCE default nobody can see.
     juce::NormalisableRange<float> coarsePitchRange(coarsePitchMin, coarsePitchMax, coarsePitchStep);
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(coarsePitchName), coarsePitchName, coarsePitchRange, coarsePitchDefault));
-    parameters.push_back(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(frequencyOffsetName), frequencyOffsetName, frequencyOffsetMin, frequencyOffsetMax, frequencyOffsetDefault));
+    auto coarsePitchSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(coarsePitchSelfRef, juce::ParameterID(coarsePitchName), coarsePitchName, coarsePitchRange, coarsePitchDefault));
+    auto frequencyOffsetSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterInt>(frequencyOffsetSelfRef, juce::ParameterID(frequencyOffsetName), frequencyOffsetName, frequencyOffsetMin, frequencyOffsetMax, frequencyOffsetDefault));
 
     // The anchor amplitude envelope. Appended after the tuning group rather than slotted among it, so
     // the list keeps reflecting call order: pitch resolves what frequency a note plays at, then
@@ -131,9 +158,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     juce::String ampEnvSustainName = ParameterConfigs::ampEnvSustainID;
     juce::String ampEnvReleaseName = ParameterConfigs::ampEnvReleaseID;
 
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvAttackName), ampEnvAttackName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvAttackMinMs), ParameterConfigs::ampEnvAttackDefaultMs));
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvHoldName), ampEnvHoldName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvHoldMinMs), ParameterConfigs::ampEnvHoldDefaultMs));
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvDecayName), ampEnvDecayName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvDecayMinMs), ParameterConfigs::ampEnvDecayDefaultMs));
+    auto ampEnvAttackSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvAttackSelfRef, juce::ParameterID(ampEnvAttackName), ampEnvAttackName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvAttackMinMs), ParameterConfigs::ampEnvAttackDefaultMs));
+    auto ampEnvHoldSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvHoldSelfRef, juce::ParameterID(ampEnvHoldName), ampEnvHoldName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvHoldMinMs), ParameterConfigs::ampEnvHoldDefaultMs));
+    auto ampEnvDecaySelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvDecaySelfRef, juce::ParameterID(ampEnvDecayName), ampEnvDecayName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvDecayMinMs), ParameterConfigs::ampEnvDecayDefaultMs));
 
     // Sustain is a level, not a time, so it shares neither the range factory above nor the tension
     // range below: decibels over a skewed scale, where the floor means silence.
@@ -144,9 +174,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     // and a decibel near 0 matters far more than one near the floor. Anchoring half the travel on
     // -6 dB -- half the perceived volume -- moves the resolution to where notes actually sit.
     ampEnvSustainRange.setSkewForCentre(ParameterConfigs::ampEnvSustainCentreDb);
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvSustainName), ampEnvSustainName, ampEnvSustainRange, ParameterConfigs::ampEnvSustainDefaultDb));
+    auto ampEnvSustainSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvSustainSelfRef, juce::ParameterID(ampEnvSustainName), ampEnvSustainName, ampEnvSustainRange, ParameterConfigs::ampEnvSustainDefaultDb));
 
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvReleaseName), ampEnvReleaseName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvReleaseMinMs), ParameterConfigs::ampEnvReleaseDefaultMs));
+    auto ampEnvReleaseSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvReleaseSelfRef, juce::ParameterID(ampEnvReleaseName), ampEnvReleaseName, makeEnvelopeTimeRange(ParameterConfigs::ampEnvReleaseMinMs), ParameterConfigs::ampEnvReleaseDefaultMs));
 
     // One range for all three tensions, built once for the same reason the harmonic ranges are: they
     // are the same quantity measured on the same scale, and only the stage they bend differs.
@@ -155,9 +187,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     juce::String ampEnvDecayTensionName = ParameterConfigs::ampEnvDecayTensionID;
     juce::String ampEnvReleaseTensionName = ParameterConfigs::ampEnvReleaseTensionID;
 
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvAttackTensionName), ampEnvAttackTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvDecayTensionName), ampEnvDecayTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
-    parameters.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(ampEnvReleaseTensionName), ampEnvReleaseTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
+    auto ampEnvAttackTensionSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvAttackTensionSelfRef, juce::ParameterID(ampEnvAttackTensionName), ampEnvAttackTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
+    auto ampEnvDecayTensionSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvDecayTensionSelfRef, juce::ParameterID(ampEnvDecayTensionName), ampEnvDecayTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
+    auto ampEnvReleaseTensionSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvReleaseTensionSelfRef, juce::ParameterID(ampEnvReleaseTensionName), ampEnvReleaseTensionName, ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault));
 
     return { parameters.begin(), parameters.end() };
 }

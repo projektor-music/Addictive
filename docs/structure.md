@@ -83,7 +83,8 @@ Addictive/
 │   │   │   └── UserSettingsManager      # Singleton owning user-scoped preferences (e.g. oversamplingFactor) directly as private fields; loads/saves its own JSON format directly (load()/save()); one getter/setter pair per field
 │   │   ├── Parameters/
 │   │   │   ├── ParameterConfigs.h       # Compile-time string IDs and defaults for all APVTS parameters
-│   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters
+│   │   │   ├── ParameterFormats.h       # How a parameter turns into text and back, grouped by kind of quantity. Currently holds SelfRef -- the cell a parameter's address is published into, so its own parser can fall back to "leave the value alone", which juce::AudioParameterFloat's failure-channel-less valueFromString otherwise makes impossible
+│   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters, each through makeParameter() so its SelfRef cell is filled in at construction
 │   │   ├── Serialization/
 │   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for an APVTS's state
 │   │   ├── Timing/
