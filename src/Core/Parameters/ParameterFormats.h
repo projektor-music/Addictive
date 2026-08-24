@@ -13,6 +13,9 @@
 #include <JuceHeader.h>
 #include <atomic>
 #include <memory>
+#include <optional>
+
+#include "Core/Timing/TempoSource.h"
 
 //==============================================================================
 /**
@@ -58,4 +61,120 @@ namespace ParameterFormats
     {
         return std::make_shared<std::atomic<juce::RangedAudioParameter*>>(nullptr);
     }
+
+    /**
+        The kinds of quantity a parameter can measure.
+
+        Formatting and parsing vary by quantity rather than by parameter: four times in
+        milliseconds behave alike, and "1/8" is meaningful on a time and meaningless on a decibel
+        level or a semitone offset. So a registration reads as "this parameter is a time", and the
+        four envelope times cannot drift apart from one another by accident.
+
+        Rejected: one universal parser branching on getLabel(). That would make the unit string
+        load-bearing logic rather than display text, so renaming a label would silently change how
+        the parameter parses.
+    */
+    enum class Unit
+    {
+        Milliseconds,
+        Decibels,
+        Semitones,
+        Cents,
+        Octaves,
+        Hertz,
+        Normalised
+    };
+
+    /**
+        Parses `text` as a quantity in `unit`'s own units, or returns nullopt if it cannot.
+
+        The UI's validation entry point: a caller that can refuse bad input -- the plugin's own
+        typed-entry popup -- goes through here, where JUCE's valueFromString has to return a number
+        regardless of what it was handed.
+
+        Tolerant in three specific ways, and strict everywhere else. Surrounding whitespace is
+        trimmed. A trailing run of letters is dropped rather than checked, so `500`, `500ms` and
+        `500 ms` agree -- necessary because the fields print their unit, and retyping what you just
+        read must work. Anything else that is not a plain number is a refusal, not a zero: `abc`,
+        `12ab34` and empty text all return nullopt.
+
+        Note values (`1/8`, `1/4T`, `3/16d`) are accepted only for Unit::Milliseconds; on any other
+        unit a fraction is refused rather than silently read as its numerator. `bpm` is used only
+        for that form and ignored otherwise.
+
+        Does **not** clamp: the result can sit outside the parameter's range, and clamping it is the
+        caller's job. Callers that go through a parameter get that for free -- JUCE snaps and clamps
+        inside RangedAudioParameter::convertTo0to1().
+
+        @param unit the quantity `text` is being read as.
+        @param text the user's input, in any state of tidiness.
+        @param bpm  the tempo note values are resolved against; must be positive to be usable.
+    */
+    [[nodiscard]] std::optional<double> parse(Unit unit, const juce::String& text, double bpm);
+
+    /**
+        Renders `value` (in `unit`'s own units) to `decimals` places, without the unit suffix.
+
+        Takes the unit even though every unit currently renders the same way. The three functions
+        here are meant to be dispatched on one thing, and a unit that eventually renders
+        differently -- a normalised value shown as a percentage, a time that switches to seconds
+        past a threshold -- then has one obvious place to go rather than a new branch at every
+        call site.
+
+        @param unit     the quantity `value` is expressed in.
+        @param value    the value, already denormalised into `unit`'s own units.
+        @param decimals places to print; 0 means "as few as the value needs".
+    */
+    [[nodiscard]] juce::String format(Unit unit, double value, int decimals);
+
+    /** The suffix shown after a value in `unit` -- "ms", "dB", "st", "ct", "oct", "Hz", or empty for Normalised. */
+    [[nodiscard]] juce::String label(Unit unit);
+
+    /**
+        Attributes for a float parameter measured in milliseconds, note values included.
+
+        The only factory that needs a tempo, and it captures `tempo` by reference: the tempo source
+        must outlive every parameter built from it. Nothing enforces that but the order those two
+        are declared in.
+
+        @param selfRef  this parameter's own cell, read when text cannot be parsed.
+        @param tempo    the tempo note values are resolved against, read at parse time.
+        @param decimals places the value prints to.
+    */
+    [[nodiscard]] juce::AudioParameterFloatAttributes milliseconds(const SelfRef& selfRef, const TempoSource& tempo, int decimals);
+
+    /**
+        Attributes for a float parameter measured in decibels.
+
+        @param selfRef  this parameter's own cell, read when text cannot be parsed.
+        @param decimals places the value prints to.
+    */
+    [[nodiscard]] juce::AudioParameterFloatAttributes decibels(const SelfRef& selfRef, int decimals);
+
+    /**
+        Attributes for a float parameter measured in semitones.
+
+        @param selfRef  this parameter's own cell, read when text cannot be parsed.
+        @param decimals places the value prints to.
+    */
+    [[nodiscard]] juce::AudioParameterFloatAttributes semitones(const SelfRef& selfRef, int decimals);
+
+    /**
+        Attributes for a unitless float parameter -- one whose own scale is its meaning.
+
+        @param selfRef  this parameter's own cell, read when text cannot be parsed.
+        @param decimals places the value prints to.
+    */
+    [[nodiscard]] juce::AudioParameterFloatAttributes normalised(const SelfRef& selfRef, int decimals);
+
+    /**
+        Attributes for an integer parameter in `unit`.
+
+        Takes no decimal count, because juce::AudioParameterInt builds its own range with an
+        interval of 1 and there is no fractional part to print.
+
+        @param selfRef this parameter's own cell, read when text cannot be parsed.
+        @param unit    the quantity the integer counts.
+    */
+    [[nodiscard]] juce::AudioParameterIntAttributes integerUnit(const SelfRef& selfRef, Unit unit);
 }

@@ -83,7 +83,7 @@ Addictive/
 │   │   │   └── UserSettingsManager      # Singleton owning user-scoped preferences (e.g. oversamplingFactor) directly as private fields; loads/saves its own JSON format directly (load()/save()); one getter/setter pair per field
 │   │   ├── Parameters/
 │   │   │   ├── ParameterConfigs.h       # Compile-time string IDs and defaults for all APVTS parameters
-│   │   │   ├── ParameterFormats.h       # How a parameter turns into text and back, grouped by kind of quantity. Currently holds SelfRef -- the cell a parameter's address is published into, so its own parser can fall back to "leave the value alone", which juce::AudioParameterFloat's failure-channel-less valueFromString otherwise makes impossible
+│   │   │   ├── ParameterFormats         # How a parameter turns into text and back, grouped by kind of quantity (Unit). Vends the juce attribute sets the registry attaches to each parameter, plus parse()/format()/label() for the UI to validate against directly. Also holds SelfRef -- the cell a parameter's address is published into, so its own parser can fall back to "leave the value alone", which juce::AudioParameterFloat's failure-channel-less valueFromString otherwise makes impossible
 │   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters, each through makeParameter() so its SelfRef cell is filled in at construction
 │   │   ├── Serialization/
 │   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for an APVTS's state
@@ -189,6 +189,7 @@ Addictive/
 │           ├── PanelComponentTests      # updateChildVisibility() hide/re-show round trip (self-hidden vs externally-hidden children)
 │           ├── ScrollBarHorizontalTests # ScrollBarHorizontalComponent::thumbFor()'s geometry: width as the window's share of the extent, the min-width floor, the offset-track case, and the off-by-a-thumb error -- scrolled fully to the end, the thumb's right edge must land on the track's
 │           ├── PresetSerializerTests    # Packed-binary and plain-text XML round-trips via a real AddictiveAudioProcessor
+│           ├── ParameterFormatsTests    # The typed-input grammar: format/parse round trips per Unit, unit suffixes dropped, non-numbers refused rather than read as zero, the general note-value fraction with triplet/dotted markers at several tempos, and -- on real parameters -- printing, parsing, and the fallback that leaves a refused value where it was
 │           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)
 │           ├── TempoSourceTests         # What TempoSource accepts from a stub playhead and what it refuses: a null playhead, an absent position, a position without tempo, and a non-positive BPM all leave the cached value where it was
 │           ├── TuningPanelComponentTests # No local starvation logic of its own -- confirms the global step cascades from a real layoutRow() transform down to TuningComponent, via real TuningPanelComponent/OvertoneComponent instances
