@@ -26,7 +26,7 @@
     4. Keys are grouped by the element they configure; the group is sorted alphabetically
        within its enum and kept together, the general key first and more specific keys after.
        An underscore marks a key for one specific parameter/element, e.g.
-       TuningTextLabelDraggable, TuningTextLabelDraggable_CoarsePitch, TuningTextLabelDraggable_Octave.
+       TuningTextLabelDraggable, TuningTextLabelDraggable_Octave.
     5. When one general config is not enough and a component needs several for different
        targets, append the distinguishing style to the name (no underscore), e.g.
        TuningTextLabelDraggableBold, TuningTextLabelDraggableItalic.
@@ -47,7 +47,7 @@
        identical across the general key and all variants -> drop the variant suffix and share
        one key off the general name (TuningTextLabelDraggable_Background); a variant needing
        its own distinct colour -> keep its full name and add the role suffix
-       (TuningTextLabelDraggable_CoarsePitch_Background), where the second underscore signals
+       (TuningTextLabelDraggable_Octave_Background), where the second underscore signals
        a genuinely separate StateColorConfig.
    10. An EdgeType key names one box-model band -- margin or padding -- for one owner, never a
        whole component's spacing. It resolves to a single EdgeConfig carrying that band's four
@@ -288,9 +288,8 @@ namespace ConfigKeys
     {
         AhdsrTextLabelDraggable,                // The envelope's four millisecond stage readouts
         AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
-        TuningTextLabelDraggable,               // General whole-number tuning fields (semitone, cent, frequency offset)
-        TuningTextLabelDraggable_CoarsePitch,   // The 2-decimal coarse-pitch field
-        TuningTextLabelDraggable_Octave,        // The octave field (finer sensitivity)
+        TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)
+        TuningTextLabelDraggable_Octave,        // The octave field (coarser sensitivity)
     };
 
     enum TextLabelStaticType

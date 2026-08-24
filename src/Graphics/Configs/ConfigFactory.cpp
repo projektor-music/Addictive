@@ -1,4 +1,4 @@
-﻿/*
+/*
   ==============================================================================
 
     ConfigFactory.cpp
@@ -560,32 +560,30 @@ ConfigFactory::ConfigFactory()
                     WaveformDisplayPanel_Background, WaveformDisplayPanel_OutlineMain, WaveformDisplayPanel_OutlineAccent,
                     WaveformDisplayPanel_Selected, WaveformDisplayPanel_BackgroundHover, 1.0f));
 
-    // Two entries and not one: the four times read in milliseconds and sustain reads in decibels, so
-    // they differ in decimal places and in how far a drag moves them. A time spans 0.1 to 16000 ms,
-    // which is why its sensitivity is the finer of the two.
+    // Two entries and not one, and the difference is sensitivity alone -- not decimal places, which
+    // these configs no longer carry. A time spans 0.1 to 16000 ms against sustain's 60 dB, so the
+    // same drag has to travel further on a time for the field to feel the same under the hand.
     textLabelDraggableConfigs.emplace(AhdsrTextLabelDraggable,
         TextLabelDraggableConfig(AhdsrTextLabelDraggable_Background, AhdsrTextLabelDraggable_Outline,
-                                 AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 1, 0.0025f,
+                                 AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.0025f,
                                  std::nullopt, std::nullopt, AhdsrTextLabelDraggable_Margin));
 
     textLabelDraggableConfigs.emplace(AhdsrTextLabelDraggable_Sustain,
         TextLabelDraggableConfig(AhdsrTextLabelDraggable_Background, AhdsrTextLabelDraggable_Outline,
-                                 AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 1, 0.005f,
+                                 AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, AhdsrTextLabelDraggable_Margin));
 
+    // Coarse pitch used to need an entry of its own here, purely to print two decimals where the
+    // other fields printed none. Now that the parameter decides that, the two entries were identical
+    // and collapsed into this one; octave keeps its own only because its sensitivity differs.
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.0005f,
-                                 std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
-
-    textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_CoarsePitch,
-        TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 2, 0.0005f,
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0.0005f,
                                  std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
 
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable_Octave,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
-                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0, 0.005f,
+                                 TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
 
     textLabelStaticConfigs.emplace(AhdsrTextLabelStatic,
@@ -621,7 +619,7 @@ ConfigFactory::ConfigFactory()
                             PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28));
 
     tuningConfigs.emplace(TuningComponent,
-        TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave, TuningTextLabelDraggable_CoarsePitch,
+        TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave,
                      TuningTextLabelStatic, TuningComponent_Background, TuningComponent_Outline,
                      200, 60, TuningComponent_Padding));
 }

@@ -24,11 +24,14 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
     // in practice that means: construct the registry first.
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
-    octave          = std::make_unique<TextLabelDraggableComponent>(config.getWholeFieldOctaveKey(),         *apvts.getParameter(ParameterConfigs::octaveID));
-    semitone        = std::make_unique<TextLabelDraggableComponent>(config.getWholeFieldKey(),               *apvts.getParameter(ParameterConfigs::semitoneID));
-    cent            = std::make_unique<TextLabelDraggableComponent>(config.getWholeFieldKey(),                *apvts.getParameter(ParameterConfigs::centID));
-    coarsePitch     = std::make_unique<TextLabelDraggableComponent>(config.getDecimalFieldKey(),              *apvts.getParameter(ParameterConfigs::coarsePitchID));
-    frequencyOffset = std::make_unique<TextLabelDraggableComponent>(config.getWholeFieldKey(),                *apvts.getParameter(ParameterConfigs::frequencyOffsetID));
+    // Coarse pitch shares the general key with the integer fields even though it reads with two
+    // decimals and in semitones: how a field reads comes from its parameter now, so the config it
+    // takes only has to match in look and in feel.
+    octave          = std::make_unique<TextLabelDraggableComponent>(config.getOctaveFieldKey(),   *apvts.getParameter(ParameterConfigs::octaveID));
+    semitone        = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *apvts.getParameter(ParameterConfigs::semitoneID));
+    cent            = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *apvts.getParameter(ParameterConfigs::centID));
+    coarsePitch     = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *apvts.getParameter(ParameterConfigs::coarsePitchID));
+    frequencyOffset = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *apvts.getParameter(ParameterConfigs::frequencyOffsetID));
 
     addAndMakeVisible(octave.get());
     addAndMakeVisible(semitone.get());
@@ -92,9 +95,12 @@ void TuningComponent::resized()
 
 void TuningComponent::layoutLeftColumn(juce::Rectangle<int> bounds)
 {
-    // The descriptor takes the wider share: "Semitone" needs the room, where the field beside it
-    // only ever holds a few digits.
-    constexpr float descriptorRatio = 0.6f;
+    // An even split, where the descriptor used to take the wider share. That was authored when the
+    // field held only digits; it prints its parameter unit alongside them as of 2026-08-24, and
+    // "-100 ct" did not fit -- drawText clips with an ellipsis rather than shrinking, so the cent
+    // field simply lost its unit. "Semitone" is the longest descriptor and still clears its
+    // narrower box; TuningComponent_WidestValues is the baseline that holds both halves of that.
+    constexpr float descriptorRatio = 0.5f;
 
     // Row edges are derived from the column's full height rather than by removing a fixed row
     // height three times. Integer division would otherwise strand a pixel at the bottom, making

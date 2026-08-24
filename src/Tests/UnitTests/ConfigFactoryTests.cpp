@@ -290,7 +290,7 @@ public:
                           return TextLabelDraggableConfig(original.getBackgroundKey(), original.getOutlineKey(),
                                                           original.getValueDisplayKey(), original.getFont(),
                                                           original.getTextHeight(), original.getOutlineWidth(),
-                                                          original.getDecimalPlaces(), original.getSensitivity(),
+                                                          original.getSensitivity(),
                                                           fixedWidth, original.getFixedHeight(),
                                                           original.getMarginKey());
                       },
@@ -381,8 +381,8 @@ public:
                       [&](const TuningConfig& config) { factory.setTuningConfig(key, config); },
                       [&](const std::optional<int> fixedWidth)
                       {
-                          return TuningConfig(original.getWholeFieldKey(), original.getWholeFieldOctaveKey(),
-                                              original.getDecimalFieldKey(), original.getDescriptorKey(),
+                          return TuningConfig(original.getFieldKey(), original.getOctaveFieldKey(),
+                                              original.getDescriptorKey(),
                                               original.getBackgroundKey(), original.getOutlineKey(),
                                               fixedWidth, original.getFixedHeight(), original.getPaddingKey());
                       },

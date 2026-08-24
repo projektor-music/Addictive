@@ -21,9 +21,13 @@
 /**
     Visual style data for a TextLabelDraggableComponent.
 
-    Holds shared style plus the decimal precision and drag sensitivity of the value; only the
-    bound parameter is per-instance and stays a constructor argument, so one config can serve
-    many labels that share the same look, precision and feel. Colour fields are StateColorType
+    Holds shared style plus the drag sensitivity of the value; only the bound parameter is
+    per-instance and stays a constructor argument, so one config can serve many labels that
+    share the same look and feel.
+
+    Deliberately says nothing about how the value reads. Decimal places and the unit suffix
+    belong to the parameter, which is the only thing every display of it has in common -- a
+    count kept here would be a second copy free to disagree with what the host shows. Colour fields are StateColorType
     keys rather than raw ColorManager::Type values — each resolves (via
     ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that role's base colour.
     These are single-state roles (TextLabelDraggableComponent only ever reads .getBase());
@@ -41,7 +45,6 @@ public:
                                 this height whenever the field's content box can hold it, and is capped
                                 to that box's height when it cannot.
         @param outlineWidth     Outline stroke width in pixels.
-        @param decimalPlaces    Number of decimal places shown for the value.
         @param sensitivity      Value change per pixel of vertical drag.
         @param fixedWidth       Pixel width the label keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight      Pixel height, same rule as fixedWidth.
@@ -50,11 +53,11 @@ public:
     */
     TextLabelDraggableConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                              ConfigKeys::StateColorType valueDisplayKey, FontManager::Type font, int textHeight,
-                             float outlineWidth, int decimalPlaces, float sensitivity,
+                             float outlineWidth, float sensitivity,
                              std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                              std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey), font(font),
-          textHeight(textHeight), outlineWidth(outlineWidth), decimalPlaces(decimalPlaces), sensitivity(sensitivity),
+          textHeight(textHeight), outlineWidth(outlineWidth), sensitivity(sensitivity),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
     {
     }
@@ -65,7 +68,6 @@ public:
     [[nodiscard]] FontManager::Type  getFont()         const { return font; }
     [[nodiscard]] int  getTextHeight()                 const { return textHeight; }
     [[nodiscard]] float getOutlineWidth()              const { return outlineWidth; }
-    [[nodiscard]] int  getDecimalPlaces()              const { return decimalPlaces; }
     [[nodiscard]] float getSensitivity()               const { return sensitivity; }
     [[nodiscard]] std::optional<int> getFixedWidth()   const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()  const { return fixedHeight; }
@@ -88,7 +90,6 @@ private:
     FontManager::Type  font;
     int  textHeight;
     float outlineWidth;
-    int  decimalPlaces;
     float sensitivity;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;

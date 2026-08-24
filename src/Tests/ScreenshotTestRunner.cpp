@@ -69,6 +69,24 @@ namespace
     }
 
     /**
+        Poses all five tuning parameters at their registered defaults.
+
+        Every tuning entry calls this, including the ones that want nothing but the defaults. That
+        is the rule poseParameter() states rather than an excess of caution: the widest-values entry
+        below leaves all five at their extremes, so an entry rendering after it and relying on the
+        defaults still being in place would silently capture that instead -- and would keep passing
+        against a baseline approved in the same wrong state.
+    */
+    void poseTuningDefaults(juce::AudioProcessorValueTreeState& apvts)
+    {
+        poseParameter(apvts, ParameterConfigs::octaveID, (float) ParameterConfigs::octaveDefault);
+        poseParameter(apvts, ParameterConfigs::semitoneID, (float) ParameterConfigs::semitoneDefault);
+        poseParameter(apvts, ParameterConfigs::centID, (float) ParameterConfigs::centDefault);
+        poseParameter(apvts, ParameterConfigs::coarsePitchID, ParameterConfigs::coarsePitchDefault);
+        poseParameter(apvts, ParameterConfigs::frequencyOffsetID, (float) ParameterConfigs::frequencyOffsetDefault);
+    }
+
+    /**
         Wraps a fixed-size component so it can be screenshotted through a real layout pass.
 
         Needed because renderEntry() sets every entry's size explicitly, regardless of whether the
@@ -265,6 +283,34 @@ void ScreenshotTestRunner::registerEntries()
             return std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, registry);
         } });
 
+    // Every readout at the widest string its parameter can produce: "16000.00 ms" on the four
+    // times, "-60.00 dB" on sustain. Exists because the fields print a unit as of 2026-08-24, which
+    // costs three characters, and a field's text is constrained by height alone -- text too wide
+    // for its box overflows horizontally with nothing to catch it. The posed entry above uses
+    // comfortable values and so would never show that; this one is the only thing that would.
+    entries.push_back({ "AhdsrComponent", "Ahdsr_WidestValues",
+        *factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedWidth(),
+        *factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedHeight(),
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            // poseParameter clamps into range, so asking for more than the maximum is a way of
+            // saying "whatever the widest legal value is" without restating the constant.
+            poseParameter(apvts, ParameterConfigs::ampEnvAttackID, ParameterConfigs::ampEnvTimeMaxMs);
+            poseParameter(apvts, ParameterConfigs::ampEnvHoldID, ParameterConfigs::ampEnvTimeMaxMs);
+            poseParameter(apvts, ParameterConfigs::ampEnvDecayID, ParameterConfigs::ampEnvTimeMaxMs);
+            poseParameter(apvts, ParameterConfigs::ampEnvReleaseID, ParameterConfigs::ampEnvTimeMaxMs);
+
+            // The floor, not the ceiling: -60.00 is a character wider than 0.00, and the minus is
+            // what makes it the widest the field can read.
+            poseParameter(apvts, ParameterConfigs::ampEnvSustainID, ParameterConfigs::ampEnvSustainMinDb);
+
+            poseParameter(apvts, ParameterConfigs::ampEnvAttackTensionID, 0.30f);
+            poseParameter(apvts, ParameterConfigs::ampEnvDecayTensionID, 0.70f);
+            poseParameter(apvts, ParameterConfigs::ampEnvReleaseTensionID, 0.35f);
+
+            return std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, registry);
+        } });
+
     // AhdsrGraphComponent binds all eight envelope parameters, so it takes the registry rather than
     // a parameter. Wide and short, matching the card's own graph slot.
     entries.push_back({ "AhdsrGraphComponent", "AhdsrGraph", 400, 160,
@@ -420,9 +466,6 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "TextLabelDraggableComponent", "TuningTextLabelDraggable", 50, 24,
         [&apvts]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<TextLabelDraggableComponent>(ConfigKeys::TuningTextLabelDraggable, *apvts.getParameter(ParameterConfigs::semitoneID)); } });
-    entries.push_back({ "TextLabelDraggableComponent", "TuningTextLabelDraggable_CoarsePitch", 50, 24,
-        [&apvts]() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<TextLabelDraggableComponent>(ConfigKeys::TuningTextLabelDraggable_CoarsePitch, *apvts.getParameter(ParameterConfigs::coarsePitchID)); } });
     entries.push_back({ "TextLabelDraggableComponent", "TuningTextLabelDraggable_Octave", 50, 24,
         [&apvts]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<TextLabelDraggableComponent>(ConfigKeys::TuningTextLabelDraggable_Octave, *apvts.getParameter(ParameterConfigs::octaveID)); } });
@@ -443,8 +486,27 @@ void ScreenshotTestRunner::registerEntries()
         { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain); } });
 
     entries.push_back({ "TuningComponent", "TuningComponent", *factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth(), *factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedHeight(),
-        [&registry]() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry); } });
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseTuningDefaults(apvts);
+            return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry);
+        } });
+
+    // The tuning row's counterpart to Ahdsr_WidestValues above, and there for the same reason:
+    // every field at its widest legal string, all five negative, so the minus sign and the unit
+    // suffix are present at once. Frequency offset is the tightest of the five ("-10000 Hz"
+    // against a default of "0 Hz"); coarse pitch is the only one that also carries decimals.
+    entries.push_back({ "TuningComponent", "TuningComponent_WidestValues", *factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth(), *factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedHeight(),
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseParameter(apvts, ParameterConfigs::octaveID, (float) ParameterConfigs::octaveMin);
+            poseParameter(apvts, ParameterConfigs::semitoneID, (float) ParameterConfigs::semitoneMin);
+            poseParameter(apvts, ParameterConfigs::centID, (float) ParameterConfigs::centMin);
+            poseParameter(apvts, ParameterConfigs::coarsePitchID, ParameterConfigs::coarsePitchMin);
+            poseParameter(apvts, ParameterConfigs::frequencyOffsetID, (float) ParameterConfigs::frequencyOffsetMin);
+
+            return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry);
+        } });
 
     // Automated coverage for the editor-wide downscale step. Rendered via
     // FixedSizeHarness (a real layoutRow() pass) inside a 140x100 canvas, with
@@ -457,8 +519,9 @@ void ScreenshotTestRunner::registerEntries()
     // TuningComponent renders at its normal internal layout (logically still 200x60) uniformly
     // scaled down to a 140x42 footprint, anchored at the harness's top-left.
     entries.push_back({ "TuningComponent", "TuningComponent_Starved", 140, 100,
-        [&registry]() -> std::unique_ptr<juce::Component>
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
         {
+            poseTuningDefaults(apvts);
             GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
             return std::make_unique<FixedSizeHarness>(std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry));
         } });
@@ -471,8 +534,11 @@ void ScreenshotTestRunner::registerEntries()
     // at the panel's top; the remaining (now much taller) reserved scale/key-lock slot stays empty
     // below it.
     entries.push_back({ "TuningPanelComponent", "TuningPanelComponent", 400, 240,
-        [&registry]() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry)); } });
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseTuningDefaults(apvts);
+            return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry));
+        } });
 }
 
 //==============================================================================

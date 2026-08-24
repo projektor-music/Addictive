@@ -119,11 +119,13 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
     auto font = FontManager::getInstance().get(config.getFont());
     g.setFont(font.withHeight(resolveTextHeight(config.getTextHeight())));
 
-    // Converted out of normalised space for display: the parameter is stored 0..1, but the user
-    // reads and reasons about the real quantity.
+    // Asked of the parameter rather than formatted here: it is the only thing that knows how many
+    // decimals it stores and what unit it is in, and it is what the host's automation lane reads
+    // too. Formatting locally is how the same value ends up printed two different ways.
     g.setColour(resolveColor(config.getValueDisplayKey()));
-    float actualValue = parameter.convertFrom0to1(parameter.getValue());
-    g.drawText(juce::String(actualValue, config.getDecimalPlaces()), getContentBounds(), juce::Justification::centred);
+    const juce::String value = parameter.getText(parameter.getValue(), 0);
+    const juce::String unit = parameter.getLabel();
+    g.drawText(unit.isEmpty() ? value : value + " " + unit, getContentBounds(), juce::Justification::centred);
 
     // drawRect contains its stroke inside the rectangle it is given, unlike drawRoundedRectangle,
     // so the outline sits wholly within the border box and none of it bleeds into the margin.
