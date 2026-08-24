@@ -22,8 +22,8 @@
     Ownership runs one way and is fixed at construction. The registry is built first and the engine
     holds a reference to it, so the declaration order of those two members is load-bearing --
     reversing it would hand the engine a registry that does not exist yet. The tempo source sits
-    above both for the same reason: it is the longest-lived of the three, and the registry is to be
-    handed a reference to it.
+    above both for the same reason: the registry hands a reference to it to every envelope-time
+    parameter, so it is the longest-lived of the three.
 
     Everything the editor and the engine share, they share through the registry rather than through
     each other. The editor is created on demand and may not exist; nothing here assumes it does.
@@ -85,9 +85,10 @@ public:
     ParameterRegistry& getParameterRegistry();
 
 private:
-    // Cached from processBlock() and read from the message thread. Declared above the registry
-    // deliberately -- the registry is to be handed a reference to it, so it must be constructed
-    // first and destroyed last, and nothing but this declaration order enforces that.
+    // Cached from processBlock() and read from the message thread, where a typed note value is
+    // resolved against it. Declared above the registry deliberately: the registry's envelope-time
+    // parameters hold a reference to it, so it must be constructed first and destroyed last, and
+    // nothing but this declaration order enforces that.
     TempoSource tempoSource;
     ParameterRegistry registry;
     OvertoneEngine overtoneEngine;

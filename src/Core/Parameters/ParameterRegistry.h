@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 #include "ParameterConfigs.h"
+#include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
 
 //==============================================================================
@@ -39,16 +40,26 @@
 class ParameterRegistry
 {
 public:
-    /** Constructs the APVTS with the full layout and no undo manager. Allocates. */
-    ParameterRegistry(juce::AudioProcessor& processor);
+    /**
+        Constructs the APVTS with the full layout and no undo manager. Allocates.
+
+        @param processor the processor the APVTS attaches to.
+        @param tempo     read by the envelope times when a note value is typed; must outlive this
+                         registry, since every one of those parameters keeps a reference to it.
+    */
+    ParameterRegistry(juce::AudioProcessor& processor, const TempoSource& tempo);
 
     /**
         As above, with the APVTS participating in an undo transaction from the start.
 
         Currently unused. It exists as groundwork: undo has to be wired in at construction,
         and retrofitting it later would mean changing every construction site.
+
+        @param processor   the processor the APVTS attaches to.
+        @param tempo       as above; must outlive this registry.
+        @param undoManager the transaction every parameter change joins.
     */
-    ParameterRegistry(juce::AudioProcessor &processor, juce::UndoManager *undoManager);
+    ParameterRegistry(juce::AudioProcessor &processor, const TempoSource& tempo, juce::UndoManager *undoManager);
 
     /**
         Reads a parameter's current value: a string lookup plus an atomic load.
@@ -89,11 +100,18 @@ private:
         Builds the complete parameter layout, in registration order.
 
         Registers a volume and a phase float per harmonic over a shared 0..1 range, then the
-        five tuning parameters, then the eight belonging to the anchor amplitude envelope.
+        five tuning parameters, then the eight belonging to the anchor amplitude envelope. Each
+        one is given its display name and its presentation -- unit, printing, parsing -- here,
+        because this is the only place that knows every parameter.
+
         Runs once, from the member-initializer list, before apvts is constructed -- so it must
-        not touch any other member.
+        not touch any other member. That is why the tempo arrives as an argument rather than
+        being read off one.
+
+        @param tempo passed through to the envelope times' attributes, which hold a reference
+                     to it for as long as they exist.
     */
-    juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout(const TempoSource& tempo);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ParameterRegistry)
 };
