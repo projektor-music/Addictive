@@ -24,6 +24,7 @@
 #include "Graphics/Configs/Components/MenuDropdownConfig.h"
 #include "Graphics/Configs/Components/MenuItemConfig.h"
 #include "Graphics/Configs/Components/PanelConfig.h"
+#include "Graphics/Configs/Components/TextEntryConfig.h"
 #include "Graphics/Configs/Components/TextLabelDraggableConfig.h"
 #include "Graphics/Configs/Components/TextLabelStaticConfig.h"
 #include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
@@ -98,6 +99,8 @@ public:
     [[nodiscard]] const MenuItemConfig&            getMenuItemConfig(ConfigKeys::MenuItemType key);
     /** The PanelConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const PanelConfig&               getPanelConfig(ConfigKeys::PanelType key);
+    /** The TextEntryConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const TextEntryConfig&           getTextEntryConfig(ConfigKeys::TextEntryType key);
     /** The TextLabelDraggableConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const TextLabelDraggableConfig&  getTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key);
     /** The TextLabelStaticConfig registered for `key`. Throws if that key was never populated. */
@@ -142,6 +145,8 @@ public:
     void setMenuItemConfig(ConfigKeys::MenuItemType key, const MenuItemConfig& config);
     /** Registers or replaces `key`'s PanelConfig. Existing references to it see the new value. */
     void setPanelConfig(ConfigKeys::PanelType key, const PanelConfig& config);
+    /** Registers or replaces `key`'s TextEntryConfig. Existing references to it see the new value. */
+    void setTextEntryConfig(ConfigKeys::TextEntryType key, const TextEntryConfig& config);
     /** Registers or replaces `key`'s TextLabelDraggableConfig. Existing references to it see the new value. */
     void setTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key, const TextLabelDraggableConfig& config);
     /** Registers or replaces `key`'s TextLabelStaticConfig. Existing references to it see the new value. */
@@ -182,6 +187,7 @@ private:
     std::map<ConfigKeys::MenuDropdownType,        MenuDropdownConfig>        menuDropdownConfigs;
     std::map<ConfigKeys::MenuItemType,            MenuItemConfig>            menuItemConfigs;
     std::map<ConfigKeys::PanelType,               PanelConfig>               panelConfigs;
+    std::map<ConfigKeys::TextEntryType,           TextEntryConfig>           textEntryConfigs;
     std::map<ConfigKeys::TextLabelDraggableType,  TextLabelDraggableConfig>  textLabelDraggableConfigs;
     std::map<ConfigKeys::TextLabelStaticType,     TextLabelStaticConfig>     textLabelStaticConfigs;
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;

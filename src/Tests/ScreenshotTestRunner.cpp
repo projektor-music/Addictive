@@ -24,6 +24,7 @@
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Components/Interactive/ScrollBarHorizontalComponent.h"
+#include "Graphics/Components/TextEditor/TextEntryComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
@@ -460,6 +461,22 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "PanelComponent", "TabPanel", 400, 300,
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PanelComponent>(ConfigKeys::TabPanel); } });
+
+    // Posed with text rather than left empty: an empty field renders as a bare box, which would
+    // pass its baseline whether or not the text, font and padding were being resolved at all. The
+    // string is deliberately long enough to sit against the padding on both sides.
+    //
+    // The caret is *not* in this baseline and cannot be. It only draws while the field has keyboard
+    // focus, which a headless render never grants, and it blinks -- so it would be a flickering
+    // difference between runs even if focus were available. Caret colour stays unverified by the
+    // suite; the manual pass in the standalone build is what covers it.
+    entries.push_back({ "TextEntryComponent", "TextEntry", 90, 24,
+        []() -> std::unique_ptr<juce::Component>
+        {
+            auto field = std::make_unique<TextEntryComponent>(ConfigKeys::TextEntry);
+            field->setText("250.00 ms", juce::dontSendNotification);
+            return field;
+        } });
 
     // TextLabelDraggableComponent needs a real juce::RangedAudioParameter& -- reuses whichever
     // parameter TuningComponent itself pairs with each key (see TuningComponent.cpp).

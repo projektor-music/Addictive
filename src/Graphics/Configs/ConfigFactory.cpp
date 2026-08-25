@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     ConfigFactory.cpp
@@ -273,6 +273,21 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(TuningPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
 
+    // The field reuses the same fill and outline roles the read-only value labels use, so an
+    // editable field and the label it replaces read as the same control in two states rather than
+    // as two different widgets. Caret and selection take Selected, the one role in the palette that
+    // already means "this is where you are".
+    stateColorConfigs.emplace(TextEntry_Background,
+        StateColorConfig(ColorManager::Textfield));
+    stateColorConfigs.emplace(TextEntry_Caret,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(TextEntry_Outline,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(TextEntry_Selection,
+        StateColorConfig(ColorManager::Foreground_1));
+    stateColorConfigs.emplace(TextEntry_Text,
+        StateColorConfig(ColorManager::Text_main));
+
     stateColorConfigs.emplace(TuningTextLabelDraggable_Background,
         StateColorConfig(ColorManager::Textfield));
     stateColorConfigs.emplace(TuningTextLabelDraggable_Outline,
@@ -421,6 +436,12 @@ ConfigFactory::ConfigFactory()
     // not a sum of two margins. Its right edge used to be 8px, an accident of the column-split
     // arithmetic rather than a chosen value; normalising it was a deliberate visual change.
     edgeConfigs.emplace(TuningComponent_Padding, EdgeConfig(1));
+    // Padding wider on the left than the right: the text is left-aligned, so the caret sits at its
+    // leading edge, and a caret drawn hard against the outline reads as a rendering fault rather
+    // than as a cursor. Four-value order is clockwise from the top, so this is left 3, right 2.
+    edgeConfigs.emplace(TextEntry_Margin, EdgeConfig(1, 2));
+    edgeConfigs.emplace(TextEntry_Padding, EdgeConfig(1, 2, 1, 3));
+
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
 
@@ -560,6 +581,13 @@ ConfigFactory::ConfigFactory()
                     WaveformDisplayPanel_Background, WaveformDisplayPanel_OutlineMain, WaveformDisplayPanel_OutlineAccent,
                     WaveformDisplayPanel_Selected, WaveformDisplayPanel_BackgroundHover, 1.0f));
 
+    // Outlined in Selected rather than in the labels' Foreground_2: a field that is taking
+    // keystrokes has to be findable at a glance, and it is the only widget on screen that ever is.
+    textEntryConfigs.emplace(TextEntry,
+        TextEntryConfig(TextEntry_Background, TextEntry_Outline, TextEntry_Text, TextEntry_Caret,
+                        TextEntry_Selection, FontManager::Main, 14, 1.0f,
+                        std::nullopt, std::nullopt, TextEntry_Margin, TextEntry_Padding));
+
     // Two entries and not one, and the difference is sensitivity alone -- not decimal places, which
     // these configs no longer carry. A time spans 0.1 to 16000 ms against sustain's 60 dB, so the
     // same drag has to travel further on a time for the field to feel the same under the hand.
@@ -695,6 +723,11 @@ const TextLabelDraggableConfig& ConfigFactory::getTextLabelDraggableConfig(Confi
     return textLabelDraggableConfigs.at(key);
 }
 
+const TextEntryConfig& ConfigFactory::getTextEntryConfig(ConfigKeys::TextEntryType key)
+{
+    return textEntryConfigs.at(key);
+}
+
 const TextLabelStaticConfig& ConfigFactory::getTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key)
 {
     return textLabelStaticConfigs.at(key);
@@ -798,6 +831,11 @@ void ConfigFactory::setPanelConfig(ConfigKeys::PanelType key, const PanelConfig&
 void ConfigFactory::setTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key, const TextLabelDraggableConfig& config)
 {
     textLabelDraggableConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setTextEntryConfig(ConfigKeys::TextEntryType key, const TextEntryConfig& config)
+{
+    textEntryConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key, const TextLabelStaticConfig& config)

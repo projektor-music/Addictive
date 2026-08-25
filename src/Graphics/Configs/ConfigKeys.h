@@ -121,6 +121,8 @@ namespace ConfigKeys
         PresetBrowserComponent_Margin,      // Inset between the preset browser and the header strip hosting it
         PresetBrowserMenuDropdown_Margin,   // Spacing around the preset browser's preset-name dropdown
         PresetBrowserMenuDropdown_Padding,  // Left inset of the dropdown trigger's selected text from its border box
+        TextEntry_Margin,                   // Spacing around an editable text field
+        TextEntry_Padding,                  // Inset between an editable text field's border and its text
         TuningComponent_Padding,            // Inset between the tuning unit's own border and its two columns
         TuningTextLabelDraggable_Margin,    // Spacing around each of the tuning unit's draggable value fields
         TuningTextLabelStatic_Margin,       // Spacing around each of the tuning unit's descriptor labels
@@ -265,6 +267,11 @@ namespace ConfigKeys
         TabPanel_OutlineAccent,                        // The GENERATE/MIX/EFFECT/ASSIGN tab panels' accent color
         TabPanel_Selected,                             // Selected-state color passed down to the tab panels' children
         TabPanel_BackgroundHover,                      // Hover background color passed down to the tab panels' children
+        TextEntry_Background,                          // Editable text field fill color
+        TextEntry_Caret,                               // Editable text field blinking caret color
+        TextEntry_Outline,                             // Editable text field outline color
+        TextEntry_Selection,                           // Editable text field fill behind a selected run of text
+        TextEntry_Text,                                // Editable text field text color
         TuningComponent_Outline,                       // The tuning unit's own surrounding box outline color
         TuningPanel_Background,                        // The tuning wrapping panel's fill color (Transparent -- pure layout wrapper, the parent panel shows through)
         TuningPanel_OutlineMain,                       // The tuning wrapping panel's border color (Transparent -- PanelComponent skips the border)
@@ -282,6 +289,11 @@ namespace ConfigKeys
         WaveformDisplayPanel_OutlineAccent,             // Dummy waveform-display panel accent color
         WaveformDisplayPanel_Selected,                  // Selected-state color passed down to the dummy waveform-display panel's children
         WaveformDisplayPanel_BackgroundHover,           // Hover background color passed down to the dummy waveform-display panel's children
+    };
+
+    enum TextEntryType
+    {
+        TextEntry,                              // The general editable text field, styled for a parameter value
     };
 
     enum TextLabelDraggableType

@@ -279,6 +279,24 @@ public:
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
+        beginTest("TextEntryConfig");
+        {
+            const auto key = ConfigKeys::TextEntry;
+            const auto original = factory.getTextEntryConfig(key);
+            roundTrip([&] { return factory.getTextEntryConfig(key); },
+                      [&](const TextEntryConfig& config) { factory.setTextEntryConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return TextEntryConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                 original.getTextKey(), original.getCaretKey(),
+                                                 original.getSelectionKey(), original.getFont(),
+                                                 original.getTextHeight(), original.getOutlineWidth(),
+                                                 fixedWidth, original.getFixedHeight(),
+                                                 original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
         beginTest("TextLabelDraggableConfig");
         {
             const auto key = ConfigKeys::TuningTextLabelDraggable;
