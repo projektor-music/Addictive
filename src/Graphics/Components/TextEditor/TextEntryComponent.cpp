@@ -87,13 +87,41 @@ void TextEntryComponent::visibilityChanged()
 {
     if (isVisible())
     {
-        previouslyFocused = juce::Component::getCurrentlyFocusedComponent();
-        grabKeyboardFocus();
+        takeFocusWhenShowing();
     }
     else
     {
+        // Cleared here rather than in takeFocusWhenShowing(), so the next time this field is shown
+        // it takes focus again -- one grab per showing, not one per lifetime.
+        hasTakenFocus = false;
         returnFocus();
     }
+}
+
+void TextEntryComponent::parentHierarchyChanged()
+{
+    if (isVisible())
+        takeFocusWhenShowing();
+}
+
+void TextEntryComponent::takeFocusWhenShowing()
+{
+    // grabKeyboardFocus() lands only on a component that is *showing*: visible, with every ancestor
+    // visible, under a real window. An owner that builds this field in its own constructor makes it
+    // visible before any of that is true, so becoming visible is the wrong moment to grab -- JUCE
+    // drops the grab and only says so through an assertion that fires under a debugger, and the
+    // field sits there unfocused until the user clicks it. Being parented is the other half of the
+    // same event, which is why both callbacks route here and why the test is isShowing().
+    if (hasTakenFocus || ! isShowing())
+        return;
+
+    // Captured at the moment focus actually moves, not at the visibility change -- with the grab now
+    // deferred until the field is parented, those are two different moments and only this one is
+    // about to be true.
+    previouslyFocused = juce::Component::getCurrentlyFocusedComponent();
+    hasTakenFocus = true;
+
+    grabKeyboardFocus();
 }
 
 void TextEntryComponent::applyStyle()

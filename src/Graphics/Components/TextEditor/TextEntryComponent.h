@@ -34,11 +34,16 @@
     Threading: message thread only, like every other component here.
 
     Focus, and the contract an owner has to know:
-      - It takes keyboard focus when it becomes visible, and hands focus back to whatever held it
-        when it becomes invisible. **Hiding is what returns focus** -- an owner that destroys the
-        field without hiding it first leaves focus wherever it was. That is deliberate: reaching
-        for another component from inside a destructor, when the thing being torn down may be that
-        component's own parent, is the more dangerous of the two behaviours.
+      - It takes keyboard focus **once, as soon as it is both visible and parented into a showing
+        window** -- not merely on becoming visible. An owner that builds the field inside its own
+        constructor and parents itself afterwards gets focus anyway, which is the ordinary case and
+        was the one the visible-only rule silently failed. Focus is taken once per showing; a field
+        the user has clicked away from is not taken back.
+      - It hands focus back to whatever held it when it becomes invisible. **Hiding is what returns
+        focus** -- an owner that destroys the field without hiding it first leaves focus wherever it
+        was. That is deliberate: reaching for another component from inside a destructor, when the
+        thing being torn down may be that component's own parent, is the more dangerous of the two
+        behaviours.
       - **Focus is not guaranteed inside a DAW.** Key capture in a plugin window is host-dependent
         and best-effort; some hosts swallow keystrokes for their own shortcuts before the plugin
         sees them. This is a real, user-visible failure mode rather than a note about the future,
@@ -91,8 +96,11 @@ public:
     /** Re-derives JUCE's text inset from the box model, then lets juce::TextEditor lay itself out. */
     void resized() override;
 
-    /** Takes keyboard focus on becoming visible; returns it on becoming invisible. */
+    /** Takes keyboard focus if it is now showing; returns it on becoming invisible. */
     void visibilityChanged() override;
+
+    /** Takes keyboard focus if being parented is what made this field showing. */
+    void parentHierarchyChanged() override;
 
 private:
     /**
@@ -108,15 +116,29 @@ private:
     /** One StateColorType key resolved through ConfigFactory to a live juce::Colour. */
     [[nodiscard]] juce::Colour resolveColour(ConfigKeys::StateColorType key) const;
 
+    /**
+        Takes keyboard focus, and records what held it, the first time this field is showing.
+
+        Does nothing while the field is not showing, and nothing once it has already taken focus for
+        this showing -- so it is safe to call from every callback that might be the moment the field
+        became showing.
+    */
+    void takeFocusWhenShowing();
+
     /** Hands focus back to whatever held it before this field took it, if that component still exists. */
     void returnFocus();
 
     const TextEntryConfig& config;
 
-    // Whatever had focus when this field became visible, captured rather than assumed to be the
+    // Whatever had focus at the moment this field took it, captured rather than assumed to be the
     // top-level component -- the field can be opened from anywhere. A SafePointer because that
     // component may be gone by the time the field is dismissed.
     juce::Component::SafePointer<juce::Component> previouslyFocused;
+
+    // Whether focus has already been taken for the current showing. Both callbacks that can be the
+    // moment the field starts showing route through the same grab, and a hierarchy change can fire
+    // long afterwards -- without this, a field the user had clicked away from would take focus back.
+    bool hasTakenFocus = false;
 
     // The colour existing text was last painted with. juce::TextEditor's textColourId only affects
     // text added afterwards, so recolouring what is already there takes a separate call -- and that
