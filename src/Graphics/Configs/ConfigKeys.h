@@ -117,6 +117,7 @@ namespace ConfigKeys
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
         Panel_Padding,                      // Gap between a panel's header strip and its content, on panels that have a header
+        ParameterPopup_Padding,             // Inset between the parameter popup's border and its three rows
         PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons
         PresetBrowserComponent_Margin,      // Inset between the preset browser and the header strip hosting it
         PresetBrowserMenuDropdown_Margin,   // Spacing around the preset browser's preset-name dropdown
@@ -248,6 +249,13 @@ namespace ConfigKeys
         OutputSectionPanel_OutlineAccent,               // Dummy output-section panel accent color
         OutputSectionPanel_Selected,                    // Selected-state color passed down to the dummy output-section panel's children
         OutputSectionPanel_BackgroundHover,             // Hover background color passed down to the dummy output-section panel's children
+        ParameterPopup_Background,                    // The parameter popup's fill color
+        ParameterPopup_Outline,                       // The parameter popup's border color
+        // Three variants and three roles rather than one shared role (rule 9): the three labels say
+        // different things and have to read differently, so their colours genuinely differ.
+        ParameterPopupTextLabelStatic_Name_Text,      // The parameter popup's title, naming which parameter it is about
+        ParameterPopupTextLabelStatic_Range_Text,     // The parameter popup's dimmest line, showing the parameter's range
+        ParameterPopupTextLabelStatic_Unit_Text,      // The unit annotation beside the parameter popup's value field
         PresetBrowserComponent_Background,           // Fill behind the whole browser strip, spanning the buttons and the dropdown together
         TuningComponent_Background,                  // Fill behind the tuning unit, drawn inside the same box as its outline
         PresetBrowserButtonIcon_Background,          // The preset browser's back/forward/menu icon buttons fill color
@@ -306,8 +314,11 @@ namespace ConfigKeys
 
     enum TextLabelStaticType
     {
-        AhdsrTextLabelStatic,           // The labels naming each of the envelope's five stages
-        TuningTextLabelStatic,          // The descriptor labels naming each tuning field
+        AhdsrTextLabelStatic,                   // The labels naming each of the envelope's five stages
+        ParameterPopupTextLabelStatic_Name,     // The parameter popup's title
+        ParameterPopupTextLabelStatic_Range,    // The parameter popup's range hint
+        ParameterPopupTextLabelStatic_Unit,     // The unit shown beside the parameter popup's value field
+        TuningTextLabelStatic,                  // The descriptor labels naming each tuning field
     };
 
     enum ViewportHorizontalType
@@ -330,6 +341,11 @@ namespace ConfigKeys
     };
 
     /** Which preset browser instance to style. */
+    enum ParameterPopupType
+    {
+        ParameterPopup,                         // The one per-parameter popup, raised by right-click on any parameter control
+    };
+
     enum PresetType
     {
         PresetBrowserComponent,         // The default PresetBrowserComponent configuration (all except exceptions below)

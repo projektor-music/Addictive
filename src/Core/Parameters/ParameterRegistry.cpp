@@ -78,13 +78,18 @@ namespace
 }
 
 ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor, const TempoSource& tempo)
-    : apvts(processor, nullptr, ParameterConfigs::parameterTreeID, createParameterLayout(tempo))
+    : tempoSource(tempo), apvts(processor, nullptr, ParameterConfigs::parameterTreeID, createParameterLayout(tempo))
 {
 }
 
 ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor, const TempoSource& tempo, juce::UndoManager* undoManager)
-    : apvts(processor, undoManager, ParameterConfigs::parameterTreeID, createParameterLayout(tempo))
+    : tempoSource(tempo), apvts(processor, undoManager, ParameterConfigs::parameterTreeID, createParameterLayout(tempo))
 {
+}
+
+const TempoSource& ParameterRegistry::getTempoSource() const
+{
+    return tempoSource;
 }
 
 juce::AudioProcessorValueTreeState& ParameterRegistry::getAudioProcessorValueTreeState() 

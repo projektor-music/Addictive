@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     AhdsrComponent.cpp
@@ -58,9 +58,11 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
         const auto fieldKey = (i == Sustain) ? config.getSustainFieldKey() : config.getTimeFieldKey();
 
         auto& column = columns[(size_t) i];
-        column.knob = std::make_unique<KnobComponent>(config.getKnobKey(), *parameter);
+        // The tempo goes to both, because both can raise the parameter popup and the envelope's
+        // four times are the only parameters in the plugin a typed note value means anything on.
+        column.knob = std::make_unique<KnobComponent>(config.getKnobKey(), *parameter, &registry.getTempoSource());
         column.name = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), names[(size_t) i]);
-        column.value = std::make_unique<TextLabelDraggableComponent>(fieldKey, *parameter);
+        column.value = std::make_unique<TextLabelDraggableComponent>(fieldKey, *parameter, &registry.getTempoSource());
 
         addAndMakeVisible(column.knob.get());
         addAndMakeVisible(column.name.get());

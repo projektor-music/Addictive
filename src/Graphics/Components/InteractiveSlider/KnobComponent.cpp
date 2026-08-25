@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     KnobComponent.cpp
@@ -16,8 +16,9 @@
 
 //==============================================================================
 
-KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter)
-    : config(ConfigFactory::getInstance().getKnobConfig(key)), parameter(parameter)
+KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter,
+                             const TempoSource* tempo)
+    : config(ConfigFactory::getInstance().getKnobConfig(key)), parameter(parameter), tempo(tempo)
 {
     // Cosmetic only: the inherited juce::Slider is never asked for a value, so this suppresses the
     // parts of it that would otherwise draw themselves on top of paint().
@@ -68,6 +69,11 @@ float KnobComponent::angleForProportion(float proportion) const
 
 void KnobComponent::mouseDown(const juce::MouseEvent& e)
 {
+    // First and returning early, so a right-click raises the popup and stops there rather than also
+    // being tracked as the start of a drag.
+    if (handleParameterPopupClick(e))
+        return;
+
     // Chain first: this reaches the base's press tracking, and through it juce::Slider. An override
     // that forgets to chain loses the Select colour for the whole drag.
     BaseInteractiveSliderComponent::mouseDown(e);
@@ -97,6 +103,11 @@ void KnobComponent::mouseDrag(const juce::MouseEvent& e)
     // Deliberately does not chain to juce::Slider::mouseDrag. That call is the only thing that
     // would move the inherited value, and leaving it out is what keeps the parameter the single
     // source of truth rather than one of two copies.
+
+    // A right-button drag belongs to the popup gesture, not to this one. mouseDown() returned
+    // early for it, so nothing here would be balanced by a mouseUp either.
+    if (e.mods.isPopupMenu())
+        return;
 
     // Lazily start the gesture on the first drag event rather than on mouse-down, so a plain click
     // never opens one. Unbinding the mouse here is what lets a long drag keep going past the knob's

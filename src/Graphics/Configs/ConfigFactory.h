@@ -30,6 +30,7 @@
 #include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
 #include "Graphics/Configs/Shared/EdgeConfig.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
+#include "Graphics/Configs/Units/ParameterPopupConfig.h"
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
 #include "Graphics/Configs/Units/TuningConfig.h"
 
@@ -111,6 +112,8 @@ public:
     [[nodiscard]] const HarmonicEditorConfig&      getHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key);
     /** The OvertoneConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const OvertoneConfig&            getOvertoneConfig(ConfigKeys::OvertoneType key);
+    /** The ParameterPopupConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ParameterPopupConfig&      getParameterPopupConfig(ConfigKeys::ParameterPopupType key);
     /** The PresetBrowserConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const PresetBrowserConfig&       getPresetBrowserConfig(ConfigKeys::PresetType key);
     /** The TuningConfig registered for `key`. Throws if that key was never populated. */
@@ -157,6 +160,8 @@ public:
     void setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config);
     /** Registers or replaces `key`'s OvertoneConfig. Existing references to it see the new value. */
     void setOvertoneConfig(ConfigKeys::OvertoneType key, const OvertoneConfig& config);
+    /** Registers or replaces `key`'s ParameterPopupConfig. Existing references to it see the new value. */
+    void setParameterPopupConfig(ConfigKeys::ParameterPopupType key, const ParameterPopupConfig& config);
     /** Registers or replaces `key`'s PresetBrowserConfig. Existing references to it see the new value. */
     void setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config);
     /** Registers or replaces `key`'s TuningConfig. Existing references to it see the new value. */
@@ -193,6 +198,7 @@ private:
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;
     std::map<ConfigKeys::OvertoneType,            OvertoneConfig>            overtoneConfigs;
+    std::map<ConfigKeys::ParameterPopupType,      ParameterPopupConfig>      parameterPopupConfigs;
     std::map<ConfigKeys::PresetType,              PresetBrowserConfig>       presetBrowserConfigs;
     std::map<ConfigKeys::TuningType,              TuningConfig>              tuningConfigs;
     std::map<ConfigKeys::StateColorType,          StateColorConfig>          stateColorConfigs;

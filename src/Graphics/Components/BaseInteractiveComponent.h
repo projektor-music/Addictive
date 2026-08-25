@@ -28,7 +28,11 @@
     The four mouse handlers are final. Every current descendant's behaviour is fully covered by
     this shared implementation, and a descendant that needs its own gesture on top -- a drag, say
     -- tracks that separately rather than overriding these. Wire extra click behaviour through
-    onClick instead of reaching for an override.
+    onClick, onHoverEnter or onMouseDown instead of reaching for an override.
+
+    onMouseDown is the newest of the three and the only one taking the event, which is a deliberate
+    asymmetry rather than an inconsistency: it exists for behaviour that has to know *which button*
+    was pressed, and there is no way to answer that from a callback with no MouseEvent in it.
 
     The slider base is this family's sibling, for components needing real juce::Slider API.
     The two cannot share one inheritance branch: JUCE declares Component as a plain base in
@@ -60,6 +64,20 @@ public:
         never repeatedly while inside.
     */
     std::function<void()> onHoverEnter;
+
+    /**
+        Fired on mouse-down, before the press state is set, with the event that caused it.
+
+        Exists for behaviour that has to inspect the event -- distinguishing a right-click from a
+        left one, which onClick cannot do because it carries no MouseEvent. Optional; an empty
+        std::function is the normal state.
+
+        It does not veto: the press bookkeeping runs either way, so a right-click still shows the
+        Select colour for as long as the button is held. That is a deliberate simplification rather
+        than an oversight -- a brief flash costs less than a base class that has to reason about
+        which of its own handlers a descendant wanted skipped.
+    */
+    std::function<void(const juce::MouseEvent&)> onMouseDown;
 
     void mouseDown  (const juce::MouseEvent&) override final;
     void mouseUp    (const juce::MouseEvent&) override final;

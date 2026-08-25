@@ -376,6 +376,24 @@ public:
                       original.getTopRowNumerator(), original.getTopRowNumerator() + 1);
         }
 
+        beginTest("ParameterPopupConfig");
+        {
+            const auto key = ConfigKeys::ParameterPopup;
+            const auto original = factory.getParameterPopupConfig(key);
+            roundTrip([&] { return factory.getParameterPopupConfig(key); },
+                      [&](const ParameterPopupConfig& config) { factory.setParameterPopupConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return ParameterPopupConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                      original.getNameKey(), original.getUnitKey(),
+                                                      original.getRangeKey(), original.getValueKey(),
+                                                      original.getOutlineWidth(),
+                                                      fixedWidth, original.getFixedHeight(),
+                                                      original.getPaddingKey(), original.getMarginKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
         beginTest("PresetBrowserConfig");
         {
             const auto key = ConfigKeys::PresetBrowserComponent;

@@ -93,7 +93,20 @@ public:
     */
     juce::AudioProcessorValueTreeState& getAudioProcessorValueTreeState();
 
+    /**
+        The tempo source the envelope times were built against.
+
+        Vended so a UI component that has to resolve a typed note value can reach one without
+        holding a route to the processor. Valid for as long as this registry is -- it is the
+        same object the constructor took, and it outlives the registry by construction.
+    */
+    [[nodiscard]] const TempoSource& getTempoSource() const;
+
 private:
+    // Declared before apvts so it is bound first: createParameterLayout() runs from the member
+    // initializer list and is handed this by argument, not read off the object.
+    const TempoSource& tempoSource;
+
     juce::AudioProcessorValueTreeState apvts;
 
     /**

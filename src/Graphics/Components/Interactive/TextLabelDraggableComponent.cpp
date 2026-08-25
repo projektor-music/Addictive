@@ -15,9 +15,14 @@
 
 //==============================================================================
 
-TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter)
-    : config(ConfigFactory::getInstance().getTextLabelDraggableConfig(key)), parameter(parameter)
+TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter,
+                                                         const TempoSource* tempo)
+    : config(ConfigFactory::getInstance().getTextLabelDraggableConfig(key)), parameter(parameter), tempo(tempo)
 {
+    // The base's four mouse handlers are final, so the right-click raise hangs off its own callback
+    // rather than an override -- which is the escape hatch that base documents for exactly this.
+    onMouseDown = [this](const juce::MouseEvent& e) { handleParameterPopupClick(e); };
+
     // The base fires onClick from its own final mouseUp, so this doubles as the gesture-end hook.
     // It fires on EVERY mouse-up though, including one with no drag in between, so the guard below
     // is what keeps the begin/end calls matched -- without it a plain click ends a gesture that
@@ -83,6 +88,12 @@ void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
         dragSource = e.source;
         dragSource->enableUnboundedMouseMovement(true);
     }
+
+    // A right-button drag belongs to the popup gesture, not to this one. Without this an
+    // unnoticed pixel of movement while right-clicking would move the value as well as opening the
+    // popup over it.
+    if (e.mods.isPopupMenu())
+        return;
 
     // Read live rather than from e.mods, so pressing or releasing Ctrl part-way through a drag takes
     // effect immediately. Sensitivity is value-per-pixel, so dividing it slows the drag down.

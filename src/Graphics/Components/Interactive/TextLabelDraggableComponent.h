@@ -22,6 +22,7 @@
 #include "Graphics/Configs/Components/TextLabelDraggableConfig.h"
 
 #include "Graphics/Components/BaseInteractiveComponent.h"
+#include "Graphics/Components/ParameterEditable.h"
 
 //==============================================================================
 /**
@@ -45,6 +46,7 @@
     Select colour with no extra bookkeeping here.
 */
 class TextLabelDraggableComponent  : public BaseInteractiveComponent,
+                                     public ParameterEditable,
                                      private juce::AudioProcessorParameter::Listener
 {
 public:
@@ -58,7 +60,20 @@ public:
         reassign it, and registers as a listener on `parameter` so the display follows external
         changes.
     */
-    TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter);
+    TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter,
+                                const TempoSource* tempo = nullptr);
+
+    /**
+        This widget, its parameter, and its tempo -- the three answers ParameterEditable needs to
+        raise the popup over it.
+
+        The tempo is nullable and defaulted, so only an owner whose parameter can take a note value
+        has to supply one; the rest pass nothing and typed note values fall back to 120 BPM, which
+        they would refuse anyway on a unit that is not a duration.
+    */
+    [[nodiscard]] juce::Component* asEditableComponent() override { return this; }
+    [[nodiscard]] juce::RangedAudioParameter* getEditableParameter() override { return &parameter; }
+    [[nodiscard]] const TempoSource* getEditableTempo() const override { return tempo; }
 
     /** Deregisters from `parameter`; required, since the parameter outlives this component. */
     ~TextLabelDraggableComponent() override;
@@ -100,6 +115,10 @@ private:
     const TextLabelDraggableConfig& config;
 
     juce::RangedAudioParameter& parameter;
+
+    // Null for every field whose parameter is not a duration, which is most of them. Only read when
+    // a note value is typed into the popup this field can raise.
+    const TempoSource* tempo;
 
     // The parameter's normalised value when the current drag began. Only meaningful while
     // `dragging` -- the initialiser exists so the field is never indeterminate, not because 0 is a

@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     KnobComponent.h
@@ -17,6 +17,7 @@
 #include "Graphics/Configs/Components/KnobConfig.h"
 
 #include "Graphics/Components/BaseInteractiveSliderComponent.h"
+#include "Graphics/Components/ParameterEditable.h"
 
 //==============================================================================
 /**
@@ -45,6 +46,7 @@
     respond to the wheel, so this is an inconsistency rather than a settled decision.
 */
 class KnobComponent  : public BaseInteractiveSliderComponent,
+                       public ParameterEditable,
                        private juce::AudioProcessorParameter::Listener
 {
 public:
@@ -58,7 +60,20 @@ public:
         Registers as a listener on `parameter`, so the dial follows changes made by the host, by a
         preset load, or by any other control bound to the same parameter.
     */
-    KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter);
+    KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter,
+                  const TempoSource* tempo = nullptr);
+
+    /**
+        This widget, its parameter, and its tempo -- the three answers ParameterEditable needs to
+        raise the popup over it.
+
+        The tempo is nullable and defaulted, so only an owner whose parameter can take a note value
+        has to supply one; the rest pass nothing and typed note values fall back to 120 BPM, which
+        they would refuse anyway on a unit that is not a duration.
+    */
+    [[nodiscard]] juce::Component* asEditableComponent() override { return this; }
+    [[nodiscard]] juce::RangedAudioParameter* getEditableParameter() override { return &parameter; }
+    [[nodiscard]] const TempoSource* getEditableTempo() const override { return tempo; }
 
     /** Deregisters from `parameter`; required, since the parameter outlives this component. */
     ~KnobComponent() override;
@@ -77,11 +92,13 @@ public:
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
 
     /**
-        Tracks the press state for the Select colour, and records where the gesture started.
+        Raises the parameter popup on a right-click, or tracks the press state for the Select
+        colour.
 
-        Chains to the base first, which is what keeps that press state correct. Deliberately does
-        not open a host change gesture -- see mouseDrag(), which opens one only once the pointer
-        actually moves.
+        The popup check runs first and returns early, so a right-click never reaches the drag
+        bookkeeping. Otherwise it chains to the base, which is what keeps the press state correct.
+        Deliberately does not open a host change gesture -- see mouseDrag(), which opens one only
+        once the pointer actually moves.
     */
     void mouseDown(const juce::MouseEvent& e) override;
 
@@ -130,6 +147,10 @@ private:
     const KnobConfig& config;
 
     juce::RangedAudioParameter& parameter;
+
+    // Null for every knob whose parameter is not a duration. Only read when a note value is typed
+    // into the popup this knob can raise.
+    const TempoSource* tempo;
 
     // The parameter's normalised value when the current drag began. Only meaningful while
     // `dragging` -- the initialiser exists so the field is never indeterminate, not because 0 is a

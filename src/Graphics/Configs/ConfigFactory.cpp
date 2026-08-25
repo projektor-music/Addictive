@@ -277,6 +277,22 @@ ConfigFactory::ConfigFactory()
     // editable field and the label it replaces read as the same control in two states rather than
     // as two different widgets. Caret and selection take Selected, the one role in the palette that
     // already means "this is where you are".
+    // Background_popup rather than one of the ordinary panel fills: the popup floats over whatever
+    // it was raised from, so it has to read as being in front of that rather than part of it.
+    stateColorConfigs.emplace(ParameterPopup_Background,
+        StateColorConfig(ColorManager::Background_popup));
+    stateColorConfigs.emplace(ParameterPopup_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+
+    // Three colours down a deliberate ladder -- header, main, alt -- so the eye lands on the name
+    // first, the value second and the range last, which is the order they are actually read in.
+    stateColorConfigs.emplace(ParameterPopupTextLabelStatic_Name_Text,
+        StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(ParameterPopupTextLabelStatic_Range_Text,
+        StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(ParameterPopupTextLabelStatic_Unit_Text,
+        StateColorConfig(ColorManager::Text_main));
+
     stateColorConfigs.emplace(TextEntry_Background,
         StateColorConfig(ColorManager::Textfield));
     stateColorConfigs.emplace(TextEntry_Caret,
@@ -439,6 +455,8 @@ ConfigFactory::ConfigFactory()
     // Padding wider on the left than the right: the text is left-aligned, so the caret sits at its
     // leading edge, and a caret drawn hard against the outline reads as a rendering fault rather
     // than as a cursor. Four-value order is clockwise from the top, so this is left 3, right 2.
+    edgeConfigs.emplace(ParameterPopup_Padding, EdgeConfig(6));
+
     edgeConfigs.emplace(TextEntry_Margin, EdgeConfig(1, 2));
     edgeConfigs.emplace(TextEntry_Padding, EdgeConfig(1, 2, 1, 3));
 
@@ -619,6 +637,20 @@ ConfigFactory::ConfigFactory()
                               juce::Justification::centred,
                               std::nullopt, std::nullopt, AhdsrTextLabelStatic_Margin));
 
+    // Left-aligned throughout, so the name, the value field and the range all start on one line
+    // down the popup's left edge rather than each centring in a row of its own width.
+    textLabelStaticConfigs.emplace(ParameterPopupTextLabelStatic_Name,
+        TextLabelStaticConfig(ParameterPopupTextLabelStatic_Name_Text, FontManager::Main, 15, false,
+                              juce::Justification::centredLeft));
+
+    textLabelStaticConfigs.emplace(ParameterPopupTextLabelStatic_Range,
+        TextLabelStaticConfig(ParameterPopupTextLabelStatic_Range_Text, FontManager::Small, 11, false,
+                              juce::Justification::centredLeft));
+
+    textLabelStaticConfigs.emplace(ParameterPopupTextLabelStatic_Unit,
+        TextLabelStaticConfig(ParameterPopupTextLabelStatic_Unit_Text, FontManager::Small, 13, false,
+                              juce::Justification::centredLeft));
+
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,
                               juce::Justification::centredLeft,
@@ -633,6 +665,14 @@ ConfigFactory::ConfigFactory()
     // Holds OscillatorPanel as a child key, so OvertoneComponent takes one key rather than two.
     overtoneConfigs.emplace(OvertoneComponent,
         OvertoneConfig(OscillatorPanel, 3, 5));
+
+    // Sized for the widest thing it has to hold, which is the range line rather than the name:
+    // "0.10 - 16000.00" on an envelope time is longer than any parameter name in the plugin.
+    parameterPopupConfigs.emplace(ParameterPopup,
+        ParameterPopupConfig(ParameterPopup_Background, ParameterPopup_Outline,
+                             ParameterPopupTextLabelStatic_Name, ParameterPopupTextLabelStatic_Unit,
+                             ParameterPopupTextLabelStatic_Range, TextEntry,
+                             1.0f, 150, 74, ParameterPopup_Padding));
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
         PresetBrowserConfig(PresetBrowserComponent_Background,
@@ -753,6 +793,11 @@ const ScrollBarHorizontalConfig& ConfigFactory::getScrollBarHorizontalConfig(Con
     return scrollBarHorizontalConfigs.at(key);
 }
 
+const ParameterPopupConfig& ConfigFactory::getParameterPopupConfig(ConfigKeys::ParameterPopupType key)
+{
+    return parameterPopupConfigs.at(key);
+}
+
 const PresetBrowserConfig& ConfigFactory::getPresetBrowserConfig(ConfigKeys::PresetType key)
 {
     return presetBrowserConfigs.at(key);
@@ -862,6 +907,11 @@ void ConfigFactory::setScrollBarHorizontalConfig(ConfigKeys::ScrollBarHorizontal
                                                 const ScrollBarHorizontalConfig& config)
 {
     scrollBarHorizontalConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setParameterPopupConfig(ConfigKeys::ParameterPopupType key, const ParameterPopupConfig& config)
+{
+    parameterPopupConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config)

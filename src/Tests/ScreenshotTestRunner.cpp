@@ -25,6 +25,7 @@
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Components/Interactive/ScrollBarHorizontalComponent.h"
 #include "Graphics/Components/TextEditor/TextEntryComponent.h"
+#include "Graphics/Units/ParameterPopupComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
@@ -501,6 +502,25 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponentMain", *factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getFixedWidth(), *factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponentMain).getFixedHeight(),
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain); } });
+
+    // Built directly rather than through the raise gesture, which is exactly why the popup has a
+    // standalone constructor: a component rendered in isolation is its own top-level component, so
+    // raiseParameterPopup() deliberately refuses there and there would be nothing to capture.
+    //
+    // Posed on an envelope time, because that is the parameter with the most to show -- a unit, two
+    // decimals, and the widest range line in the plugin. A null tempo is what a raiser with no route
+    // to one passes; it changes nothing here, since nothing is being typed.
+    entries.push_back({ "ParameterPopupComponent", "ParameterPopup",
+        *factory.getParameterPopupConfig(ConfigKeys::ParameterPopup).getFixedWidth(),
+        *factory.getParameterPopupConfig(ConfigKeys::ParameterPopup).getFixedHeight(),
+        [&apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseParameter(apvts, ParameterConfigs::ampEnvDecayID, 500.0f);
+
+            return std::make_unique<ParameterPopupComponent>(ConfigKeys::ParameterPopup,
+                                                             *apvts.getParameter(ParameterConfigs::ampEnvDecayID),
+                                                             nullptr);
+        } });
 
     entries.push_back({ "TuningComponent", "TuningComponent", *factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedWidth(), *factory.getTuningConfig(ConfigKeys::TuningComponent).getFixedHeight(),
         [&registry, &apvts]() -> std::unique_ptr<juce::Component>

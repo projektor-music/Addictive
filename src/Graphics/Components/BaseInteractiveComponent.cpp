@@ -16,7 +16,16 @@ BaseInteractiveComponent::~BaseInteractiveComponent()
 {
 }
 
-void BaseInteractiveComponent::mouseDown(const juce::MouseEvent&) { pressed = true; repaint(); }
+void BaseInteractiveComponent::mouseDown(const juce::MouseEvent& e)
+{
+    // Before the press bookkeeping, so a descendant that raises something on right-click sees the
+    // event first. It cannot cancel what follows -- see the callback's own documentation.
+    if (onMouseDown)
+        onMouseDown(e);
+
+    pressed = true;
+    repaint();
+}
 
 void BaseInteractiveComponent::mouseUp(const juce::MouseEvent&)
 {
