@@ -108,6 +108,7 @@ Addictive/
 │   │   │   ├── BaseComponent            # : juce::Component + LayoutParticipant. Universal root of every Components/ widget. Owns layoutRow() (FlexBox-backed row/column distribution over any LayoutParticipant*, and the single global-downscale application point) and applyFixedSizeFromConfig(); the layout contract itself is inherited, not declared -- keyboard-focus/accessibility still deferred
 │   │   │   ├── BaseInteractiveComponent # : BaseComponent. Shared hover/press tracking, onClick, resolveColor() for the "interactive" family (buttons, menu items/dropdown, drag labels)
 │   │   │   ├── BaseInteractiveSliderComponent # : juce::Slider + LayoutParticipant (standalone sibling of BaseInteractiveComponent -- can't share one Component branch, see docs/lessons.md). Same family, for Slider-dependent widgets (the box sliders); hover/press stays duplicated, the layout contract no longer is
+│   │   │   ├── BaseTextEditorComponent  # : juce::TextEditor + LayoutParticipant (standalone sibling, same diamond-inheritance reason as BaseInteractiveSliderComponent). The fourth such sibling. No behaviour of its own, and unlike BaseViewportComponent it needs no `using` -- juce::TextEditor's getTextHeight/getBorder collide with nothing on LayoutParticipant
 │   │   │   ├── BaseViewportComponent    # : juce::Viewport + LayoutParticipant (standalone sibling, same diamond-inheritance reason as BaseInteractiveSliderComponent). No behaviour of its own -- just asComponent() and a `using` that disambiguates getContentBounds(), which juce::Viewport also declares
 │   │   │   ├── General/                 # : BaseComponent directly -- no hover/press interaction state
 │   │   │   │   ├── HeaderComponent      # Panel header strip: title, decorative bars, optional close/minimize buttons and preset browser
@@ -127,6 +128,8 @@ Addictive/
 │   │   │   │   ├── BoxSliderHorizontalComponent # Horizontal juce::Slider drawn as a filled box (caller sets range)
 │   │   │   │   ├── BoxSliderVerticalComponent   # Vertical 0..1 juce::Slider drawn as a filled box
 │   │   │   │   └── KnobComponent        # Rotary dial with a value arc. The plugin's first rotary control, and general infrastructure rather than an envelope part. Diverges from its box-slider siblings by binding a juce::RangedAudioParameter& directly (gestures, listener, conversion); inherits juce::Slider for the family's hover/press and layout contract only -- the inherited value is deliberately inert
+│   │   │   ├── TextEditor/              # : BaseTextEditorComponent
+│   │   │   │   └── TextEntryComponent    # The plugin's only editable text field, and the first component in it that accepts a keystroke. Single-line, config-driven; takes keyboard focus on becoming visible and returns it on becoming invisible. Feeds JUCE's own text inset margin+padding together, because juce::TextEditor insets from the full bounds
 │   │   │   └── Viewport/                # : BaseViewportComponent
 │   │   │       └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
 │   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
@@ -143,6 +146,7 @@ Addictive/
 │   │   │   │   ├── MenuDropdownConfig   # Style data for MenuDropdownComponent; holds a MenuItemType key for its rows
 │   │   │   │   ├── MenuItemConfig       # Style data for MenuItemComponent (state colours, bottom divider, row height)
 │   │   │   │   ├── PanelConfig          # Style data for PanelComponent (colours, layout flags); holds an optional HeaderType key
+│   │   │   │   ├── TextEntryConfig      # Style data for TextEntryComponent. Five colour roles rather than the usual three -- a caret and a text selection are states no other widget here has
 │   │   │   │   ├── TextLabelDraggableConfig # Style data for TextLabelDraggableComponent; bound parameter is a ctor arg
 │   │   │   │   ├── TextLabelStaticConfig # Style data for TextLabelStaticComponent (colour, font, height, italic, justification)
 │   │   │   │   └── ViewportHorizontalConfig # Behaviour data for ViewportHorizontalComponent (carries the resizes flag)
@@ -192,6 +196,7 @@ Addictive/
 │           ├── ParameterRegistryTests   # What the registry says about its parameters, which no other suite sees: no parameter still named after its ID, and the display name / unit / printed text of every group. A wrong unit assignment parses, saves and sounds identical, so only asking each parameter catches it
 │           ├── ParameterFormatsTests    # The typed-input grammar: format/parse round trips per Unit, unit suffixes dropped, non-numbers refused rather than read as zero, the general note-value fraction with triplet/dotted markers at several tempos, and -- on real parameters -- printing, parsing, and the fallback that leaves a refused value where it was
 │           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)
+│           ├── TextEntryComponentTests   # The handover between the box model and juce::TextEditor's own text inset: margin+padding fed to one border, re-derived on resize, and the mutual recursion between setBorder() and resized() staying guarded. Keyboard focus is deliberately NOT tested -- a headless app has no peer, so focus is never granted and any assertion about it would be meaningless
 │           ├── TempoSourceTests         # What TempoSource accepts from a stub playhead and what it refuses: a null playhead, an absent position, a position without tempo, and a non-positive BPM all leave the cached value where it was
 │           ├── TuningPanelComponentTests # No local starvation logic of its own -- confirms the global step cascades from a real layoutRow() transform down to TuningComponent, via real TuningPanelComponent/OvertoneComponent instances
 │           └── UserSettingsManagerTests # Missing-file default behaviour and valid-file override

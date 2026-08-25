@@ -3,7 +3,7 @@
 ## Related docs
 - [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md) — the top-level reasoning for why `Components/`, `Configs/`, `Units/` are split at all; read that first, this file goes one level deeper into `Components/` specifically.
 - The folder's box-model contract, extracted 2026-08-20: [`docs/human-documentation/src/Graphics/Components/LayoutParticipant.md`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md).
-- The folder's base-class spine (added 2026-07-05/06, now the architectural root of everything here): [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md).
+- The folder's base-class spine (added 2026-07-05/06, now the architectural root of everything here): [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md`](docs/human-documentation/src/Graphics/Components/BaseInteractiveSliderComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseTextEditorComponent.md`](docs/human-documentation/src/Graphics/Components/BaseTextEditorComponent.md).
 - [`docs/conventions.md`](docs/conventions.md) → "Component and config architecture" — the mechanical spec of how self-resolution, the bool convention, and `PanelComponent` subclassing work today.
 - [`docs/conventions.md`](docs/conventions.md) → "Subclassing `PanelComponent`" — the concrete rules (`getContentTop()`, call `PanelComponent::resized()` last) referenced in the open question below.
 - Sibling module docs: [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md), [`docs/human-documentation/src/Graphics/Units/_module.md`](docs/human-documentation/src/Graphics/Units/_module.md).
@@ -104,9 +104,32 @@ the class carries implementation rather than being a pure interface, are in its 
     meaning pixels in four places and a fraction in a fifth. See `HeaderConfig.md`.
 - **No settled pattern for "drag to change a value": `BoxSliderHorizontalComponent` wraps `juce::Slider`, `TextLabelDraggableComponent` reimplements drag from scratch.** Both are "drag the mouse to change a bound value" widgets, but `BoxSliderHorizontalComponent` subclasses `juce::Slider` and reuses its value-range/drag machinery (overriding `mouseDown`/`mouseDrag` only to read modifier keys live), while `TextLabelDraggableComponent` subclasses plain `juce::Component` and reimplements the entire drag gesture itself (`dragStartY`/`dragStartValue` bookkeeping, manual `RangedAudioParameter` calls). **Confirmed as unintentional**: the two were written at different phases with no shared pattern ever established for this category of widget, not a considered split based on their different needs (e.g. decimal-place value display, default-value double-click reset). Worth deciding on one approach — or documenting when each applies — the next time a new drag-to-edit widget is added.
 
+## Keyboard focus arrived here, and late (2026-08-25)
+
+Until [`docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md`](docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md) there was **no component in the plugin that
+accepted a keystroke** — nothing called `setWantsKeyboardFocus`, and this folder's own deferred list
+carried keyboard focus as a future item. The first field to want it is therefore the one that set the
+precedent every later focusable component copies, and three parts of that precedent are worth having
+here rather than only in one component's doc:
+
+- **Focus is per-component.** A component that needs keys asks for them and takes focus itself. The
+  rejected alternative was an editor-level key listener routing keystrokes to whoever should have
+  them, which fights the framework and breaks the "whoever has focus handles keys" rule the planned
+  keyboard-navigation design is built on.
+- **Focus is returned by hiding, not by destruction.** The component captures whatever held focus when
+  it became visible and hands it back when it becomes invisible. Doing it from a destructor was
+  rejected: the component being reached for may be the one currently being torn down.
+- **Key capture inside a DAW is best-effort.** Hosts may swallow keystrokes for their own shortcuts
+  before the plugin sees them. This is now a live, user-visible failure mode rather than a note about
+  the future.
+
+**Nothing places a focusable component yet**, so none of the above has been exercised against a real
+window — the automated suites cannot grant focus, because a headless render has no peer. That gap is
+stated in the component's own doc and is the first thing its first consumer has to check.
+
 ## Reference
 
-**Base classes** (directly in `Components/`, no config of their own): [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md), `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`, [`BaseViewportComponent`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md) — see their own docs. Alongside them sits [`LayoutParticipant`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md), which is **not** a base class in the same sense: it derives no `juce::Component`, and the three `Base*` classes that carry the box model implement it rather than inherit from each other.
+**Base classes** (directly in `Components/`, no config of their own): [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md), `BaseInteractiveComponent`, `BaseInteractiveSliderComponent`, [`BaseViewportComponent`](docs/human-documentation/src/Graphics/Components/BaseViewportComponent.md), [`docs/human-documentation/src/Graphics/Components/BaseTextEditorComponent.md`](docs/human-documentation/src/Graphics/Components/BaseTextEditorComponent.md) — see their own docs. Alongside them sits [`LayoutParticipant`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md), which is **not** a base class in the same sense: it derives no `juce::Component`, and the three `Base*` classes that carry the box model implement it rather than inherit from each other.
 
 **Concrete widgets**, grouped into subfolders that mirror the inheritance branch (`General/`, `Interactive/`, `InteractiveSlider/`, `Viewport/`): `PanelComponent`, `HeaderComponent`, `TextLabelStaticComponent` (General); `ButtonTextComponent`, `ButtonIconComponent`, `TextLabelDraggableComponent`, `MenuDropdownComponent`, `MenuItemComponent` (Interactive); `BoxSliderHorizontalComponent`, `BoxSliderVerticalComponent` (InteractiveSlider); `ViewportHorizontalComponent` (Viewport). Each pairs 1:1 with a config type in `src/Graphics/Configs/Components/`.
 
@@ -120,6 +143,8 @@ the class carries implementation rather than being a pure interface, are in its 
 - [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h)
 - [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp)
 - [`src/Graphics/Components/BaseViewportComponent.h`](src/Graphics/Components/BaseViewportComponent.h)
+- [`src/Graphics/Components/BaseTextEditorComponent.h`](src/Graphics/Components/BaseTextEditorComponent.h)
+- [`src/Graphics/Components/TextEditor/TextEntryComponent.h`](src/Graphics/Components/TextEditor/TextEntryComponent.h)
 - [`src/Graphics/Components/BaseViewportComponent.cpp`](src/Graphics/Components/BaseViewportComponent.cpp)
 - [`src/Graphics/Components/LayoutParticipant.h`](src/Graphics/Components/LayoutParticipant.h)
 - [`src/Graphics/Components/LayoutParticipant.cpp`](src/Graphics/Components/LayoutParticipant.cpp)
