@@ -34,6 +34,13 @@ The alternative — deriving `BaseComponent` instead, like `TextLabelDraggableCo
 
 **The value arc is skipped, not stroked, when it has zero length.** A zero-length path with a rounded cap still paints a dot, which would show a filled arc at a value that has none.
 
+**It became a popup-raising surface on 2026-08-25.** Right-click opens [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md) over it, through [`docs/human-documentation/src/Graphics/Components/ParameterEditable.md`](docs/human-documentation/src/Graphics/Components/ParameterEditable.md) -- the contract carries the gesture and the popup's lifetime, so this class contributes three getters and one early return. Two details are load-bearing rather than incidental:
+
+- **The popup check runs first and returns early**, so a right-click never reaches the drag bookkeeping and never opens a host change gesture there is no matching end for.
+- **`mouseDrag` refuses a right-button drag too.** JUCE applies no drag threshold, so a single unnoticed pixel of movement while right-clicking would otherwise move the value as well as opening the popup over it.
+
+**Its constructor gained a nullable `const TempoSource*`, defaulted.** Only an owner whose parameter can take a typed note value has to supply one; the rest pass nothing, and note values then resolve against the fallback -- which they would refuse anyway on a unit that is not a duration.
+
 ## History & evolution
 
 **Created 2026-08-23** as the third chapter of the anchor-AHDSR work, and the first rotary control in the plugin — `Graphics/Components/InteractiveSlider/` held only the two box sliders before it.
@@ -52,7 +59,8 @@ The alternative — deriving `BaseComponent` instead, like `TextLabelDraggableCo
 - `~KnobComponent()` — deregisters from the parameter; required, since the parameter outlives the component.
 - `std::optional<int> getFixedWidth() / getFixedHeight() const override` — pure forwards of the config's per-axis optionals.
 - `std::optional<ConfigKeys::EdgeType> getMarginKey() / getPaddingKey() const override` — pure forwards.
-- `void mouseDown(const juce::MouseEvent&) override` — chains to the base for press tracking; opens no gesture.
+- `void mouseDown(const juce::MouseEvent&) override` — calls `handleParameterPopupClick(e)` first and returns early on a right-click; otherwise chains to the base for press tracking. Opens no gesture either way.
+- `juce::Component* asEditableComponent()` / `juce::RangedAudioParameter* getEditableParameter()` / `const TempoSource* getEditableTempo() const` — the three answers `ParameterEditable` needs to raise the popup over this knob.
 - `void mouseUp(const juce::MouseEvent&) override` — chains to the base, then ends the gesture and re-binds the mouse, guarded on `dragging`.
 - `void mouseDrag(const juce::MouseEvent&) override` — opens the gesture and unbinds the mouse on its first call; applies mouse-down-relative `dy / sensitivity`, clamped `0..1`, via `setValueNotifyingHost`. Does not chain to `juce::Slider`.
 - `void mouseDoubleClick(const juce::MouseEvent&) override` — resets to the parameter default as one complete gesture.

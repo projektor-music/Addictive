@@ -1,0 +1,83 @@
+# ParameterPopupComponent
+
+## Related docs
+- Parent module doc: [`docs/human-documentation/src/Graphics/Units/_module.md`](docs/human-documentation/src/Graphics/Units/_module.md).
+- The contract that raises it: [`docs/human-documentation/src/Graphics/Components/ParameterEditable.md`](docs/human-documentation/src/Graphics/Components/ParameterEditable.md).
+- The config it styles from: [`docs/human-documentation/src/Graphics/Configs/Units/ParameterPopupConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/ParameterPopupConfig.md).
+- Its editable child: [`docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md`](docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md).
+- The parser it commits through: [`docs/human-documentation/src/Core/Parameters/ParameterFormats.md`](docs/human-documentation/src/Core/Parameters/ParameterFormats.md), and the tempo a note value resolves against: [`docs/human-documentation/src/Core/Timing/TempoSource.md`](docs/human-documentation/src/Core/Timing/TempoSource.md).
+- [`docs/plugin-vision.md`](docs/plugin-vision.md) §4.6 (I5) — the surface this is the first slice of.
+- [`docs/glossary.md#parameter-popup`](docs/glossary.md#parameter-popup).
+- [`docs/conventions.md`](docs/conventions.md) → "Typed fields commit on Enter, cancel on Escape, and commit on click-away".
+
+## Role
+The one *everything about this parameter* popup: its name, its value as editable text with its unit, and the range that value has to fall in.
+
+## Design reasoning
+
+**It is the vision's I5 surface, built value-editing-half first, and that was the choice rather than the shortcut.** The vision already designates this popup as where a parameter's value is edited precisely and where its modulator list will live. Building the typing feature *as* the first slice of it means the popup's shape, positioning and lifetime get settled once. **Rejected: a shared floating entry component** that I5 would later embed — one less commitment now, two overlapping surfaces to reconcile later. **Also rejected: in-place editing per widget** — natural on [`TextLabelDraggableComponent`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md), but [`KnobComponent`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/KnobComponent.md) deliberately has no text box at all ("a dial with a value arc around it, no text box and no thumb"), so a text affordance would have to be invented for it and the entry logic duplicated per widget.
+
+**Its subject is exactly one parameter, and that fell out of a scope decision rather than being asserted.** `AhdsrGraphComponent` is excluded from typed input because **its parameters are already typeable in the knob row directly beneath the graph** — every value a graph handle controls has a draggable label under it, so a handle would be a second route to the same number, adding a gesture without adding reach. With the graph out, every remaining surface binds one parameter, and the awkward two-parameter case (the `DecayEnd` handle, which sets decay time horizontally and sustain level vertically) disappears with it.
+
+**Three things, one of them editable.** The **name** is mandatory rather than decorative: the harmonic bank puts 1024 near-identical bars side by side, and positional context alone cannot say which one was clicked. The **value field** is seeded with what the parameter itself prints, so the popup never becomes a second formatting of the same number. The **range hint** runs both endpoints through the same formatter — nearly free once the parameter owns its formatting, and exactly what someone about to type a number needs.
+
+**Nothing else in v1.** *Rejected: a reset action* — already double-click on every in-scope family. *Rejected: copy/paste of a value* — a small system of its own (what does pasting a dB value into a millisecond parameter mean?) and nothing else in the plugin has one.
+
+**Named for the parameter, not for typing.** `ParameterPopupComponent` matches the vision's own vocabulary, so the code and the vision doc use one word for one thing, and it stays correct once the modulator list moves in. *Rejected:* `ValueEntryPopupComponent` (a misnomer the moment the modulator list lands) and `ParameterEditorComponent` (collides with both `PluginEditor` and `juce::TextEditor` in a file that includes both).
+
+**Constructible standalone, and that is a hard requirement.** The screenshot harness renders each component in isolation, so a popup that could only exist through the raise path would be untestable — and [`ParameterEditable`](docs/human-documentation/src/Graphics/Components/ParameterEditable.md) is then only "construct it, then parent it", not a second construction path.
+
+**Commit semantics: Enter commits, Escape cancels, clicking away commits.** That is how text fields behave everywhere else. *Rejected: click-away cancels* — safer against accidents, but "I typed it, clicked back on the knob, and nothing happened" is the more confusing failure. *Rejected: live commit per keystroke* — typing `500` passes audibly through 5 and 50, and hands the host a gesture per keystroke.
+
+**A refusal leaves the text as typed and the popup open.** Blanking or reverting it would take away the only evidence the user has that the input did not land. Out of range is **not** a refusal: `20000` on a 16-second time commits 16000, because clamping is what dragging already does and typed and dragged input should behave alike.
+
+**A note value converts once, at commit.** `1/8` at 120 BPM writes 250 ms and the parameter stays an ordinary free-running time; a later tempo change does not move it. *Rejected: switching the parameter into a live tempo-synced mode* — a real system of its own (per-parameter sync state, preset serialization for it, the audio thread reading tempo per block, the label printing `1/8` instead of ms, and a defined way back to free mode). *Also rejected: keeping the note string on display while the value stays fixed ms* — display state that must be invalidated on drag, preset load, host automation and tempo change, with nothing enforcing it stays truthful.
+
+**The unit is recovered from what the parameter prints.** The parameter owns its unit as a display *string*, not as a `ParameterFormats::Unit`, so the popup matches the string back to the enum. An unrecognised suffix falls back to `Normalised` — a plain number — which is the behaviour least likely to surprise for a parameter whose label came from somewhere other than `ParameterFormats`.
+
+**`committing` exists for one specific race.** Writing the parameter fires the popup's own listener callback, which would otherwise reseed the field with the clamped value while the user is still looking at what they typed and the popup is dismissing.
+
+**It carries no ratios in its config.** How the popup divides itself is structure and stays as local constants, the same split `TuningComponent` settled. The range row takes *whatever remains* rather than a third computed height, because three rounded-down thirds strand a pixel and the row that should absorb it is the one nobody measures against.
+
+## History & evolution
+
+**Created 2026-08-25**, the third of four sequenced plans and the one that is actually the feature. It depends on both of its predecessors: the parser and per-parameter presentation from the first, and the editable field from the second.
+
+**The trigger was settled here rather than in the vision doc**, which had been *leaning* Shift+click. That lost on a collision: Shift is reserved plugin-wide for modulation-related interactions on a parameter control, which is precisely this surface, so Shift+click would have needed that convention amended in the same commit. Right-click won because double-click is already spent on reset across all three families and right-click is the route producers know from Vital and Serum, with no modifier to discover. Also rejected: **Alt+click**, which reads straight off the "Alt = alternative action" rule and would have left right-click free, at the cost of a modifier the user must find; and **right-click into a small menu with a "Type value…" entry**, more extensible but two clicks on the plugin's most common precision action. The vision doc was updated to match, and that is the one edit this plan set made to it.
+
+## Open questions / friction with Plugin-vision
+
+- **The modulator list is not built.** This is I5's value-editing half only. The layout is arranged so a second section can be added below the value row without moving it, which is the concrete form of that expectation.
+- **There is no outside-click dismissal of its own.** It dismisses on Enter, Escape, or the field losing focus — so a click elsewhere dismisses it only via focus loss. The menu list has an `OutsideClickWatcher` for exactly this and the popup does not; whether that matters is a manual-testing question.
+- **The unit is recovered by string matching**, which works because `ParameterFormats` is the only thing that sets labels today. A parameter labelled from anywhere else parses as a plain number, silently.
+- **Nothing verifies the raise gesture automatically**, and nothing can: the harness renders every component as its own top-level component, which is exactly the case `raiseParameterPopup()` refuses. Right-click, positioning and window-edge clamping are manual checks.
+
+## Reference
+
+- `ParameterPopupComponent(ConfigKeys::ParameterPopupType key, juce::RangedAudioParameter& parameter, const TempoSource* tempo)` — resolves the config, builds the four children, seeds the field, wires the three commit callbacks and registers as a parameter listener. `tempo` may be null, in which case note values resolve against `TempoSource::fallbackBpm`.
+- `~ParameterPopupComponent() override` — deregisters from the parameter. Required: the parameter outlives the popup.
+- `std::function<void()> onDismiss` — fired when the popup is finished. **Do not destroy the popup synchronously from inside it**; it fires from the popup's own handlers.
+- `getFixedWidth() / getFixedHeight() / getMarginKey() / getPaddingKey()` — pure forwarding from the config.
+- `void paint(juce::Graphics&) override` — fills and outlines the border box. Not `fillAll()`, which would flood the margin band.
+- `void resized() override` — name row, value row (field plus unit column), range row taking the remainder.
+- `bool commit()` *(private)* — parses, clamps, and writes as one host gesture. Returns whether the text was accepted.
+- `void refreshFromParameter()` *(private)* — seeds the field with the parameter's own text.
+- `ParameterFormats::Unit resolveUnit() const` *(private)* — matches `getLabel()` back to the enum, falling back to `Normalised`.
+- `void parameterValueChanged(int, float) override` *(private)* — hops to the message thread and reseeds, unless the popup's own commit caused it.
+- `void parameterGestureChanged(int, bool) override` *(private)* — empty; the popup draws no gesture state.
+- `bool committing` *(private)* — suppresses the reseed a commit would otherwise trigger.
+
+## Source files
+
+**Documents this file:**
+- [`src/Graphics/Units/ParameterPopupComponent.h`](src/Graphics/Units/ParameterPopupComponent.h)
+- [`src/Graphics/Units/ParameterPopupComponent.cpp`](src/Graphics/Units/ParameterPopupComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Graphics/Components/ParameterEditable.h`](src/Graphics/Components/ParameterEditable.h)
+- [`src/Graphics/Configs/Units/ParameterPopupConfig.h`](src/Graphics/Configs/Units/ParameterPopupConfig.h)
+- [`src/Graphics/Components/TextEditor/TextEntryComponent.h`](src/Graphics/Components/TextEditor/TextEntryComponent.h)
+- [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
+- [`src/Core/Parameters/ParameterFormats.h`](src/Core/Parameters/ParameterFormats.h)
+- [`src/Core/Timing/TempoSource.h`](src/Core/Timing/TempoSource.h)
+- [`src/Tests/UnitTests/ParameterPopupComponentTests.cpp`](src/Tests/UnitTests/ParameterPopupComponentTests.cpp)

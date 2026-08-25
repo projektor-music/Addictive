@@ -219,6 +219,10 @@ The **main plugin** (Addictive) compiles in every section; a **derived plugin** 
 
 *(testing, settled 2026-08-24)* — A screenshot entry that poses every readout at the **widest string its parameter can produce** (`16000.00 ms`, `-100 ct`), rather than at a comfortable or representative value. It is the only guard on text overflowing a field, because a field's text is constrained by height alone and `drawText` clips with an ellipsis rather than shrinking — silently, and invisibly at default values. `Ahdsr_WidestValues` and `TuningComponent_WidestValues` are the two; both found a real clip on their first render.
 
+### Parameter popup
+
+*(settled 2026-08-25, partially built)* — The one *everything about this parameter* surface, raised by **right-click** on any control implementing `ParameterEditable`. Shows the parameter's name, its value as an editable field with its unit, and its range; it will later also host that parameter's full modulator list, which is why it is named for the parameter rather than for typing. Its subject is always **exactly one** parameter — which is what excludes the envelope graph, whose DecayEnd handle drives two. See `docs/plugin-vision.md` §4.6 (I5) and `docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`.
+
 ### docs_old/
 
 Superseded snapshots of docs that have been renamed out of `docs/` (via `git mv`) once outdated. Never read or rely on content in `docs_old/` without asking first — treat it as historically interesting, not authoritative; using it unchecked risks "old doc poisoning" (acting on stale decisions that were later revised).

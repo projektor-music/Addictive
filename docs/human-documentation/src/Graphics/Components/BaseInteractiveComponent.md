@@ -19,6 +19,21 @@ The shared root of the "interactive" component family: everything whose color de
 
 **It shares the *real* reusable logic with its slider sibling via a value object, not a common base.** `currentState()` maps pressed→`Select`, hovering→`Hover`, else `std::nullopt`; `resolveColor()` feeds that to `StateColorConfig::getColor()`. That `getColor()` — the [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md) lookup plus base/hover/select fallback — is the logic that actually matters, and it lives on `StateColorConfig` (a value object) precisely so this family and the slider family can share it without sharing a C++ inheritance branch.
 
+**A third callback, `onMouseDown`, was added 2026-08-25, and it is the first one carrying the event.**
+The four handlers being final has always meant "wire a callback rather than reaching for an override",
+and the right-click that raises [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md)
+is the first behaviour that had to know *which button* was pressed — something `onClick` cannot answer,
+carrying no `MouseEvent`. So the asymmetry is deliberate rather than an inconsistency: it exists for
+exactly the class of behaviour the other two cannot serve.
+
+**It fires before the press bookkeeping and cannot veto it.** A right-click therefore still shows the
+Select colour for as long as the button is held. That is an accepted cost rather than an oversight —
+a brief flash costs less than a base class that has to reason about which of its own handlers a
+descendant wanted skipped. **The rejected alternative was un-finaling `mouseDown`**, which would have
+matched the slider sibling (whose `mouseDown`/`mouseUp` are not final, with a documented chaining
+requirement) — but it introduces that same forgot-to-chain hazard to a family with more descendants,
+where a callback has none.
+
 ## History & evolution
 
 **Born from the 2026-07-04 cached-color fix, formalized in the 2026-07-05 consolidation.** The four interactive widgets first cached resolved colors on mouse events (`current*` members, `paint()` only reading the cache). That was abandoned (`9e5666e`, 2026-07-04): a future live skin edit + `repaint()` would redraw *stale* colors whenever the mouse wasn't over the widget, because `paint()` never did the lookup. The successor — `pressed`/`hovering` flags + a `resolveColor()` helper called fresh from `paint()` — was chosen because [`TextLabelStaticComponent`](docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md) (written later, once the config system matured) *already* resolved fresh in `paint()`; the fix brought the four older widgets up to that existing standard rather than inventing a pattern. That fix left one question open — whether `resolveColor()` belongs on `StateColorConfig` itself — which `StateColorConfig::getColor()` (`5d5141a`) then answered, and this shared base is where the now-common flags + helper were lifted to.

@@ -3,7 +3,7 @@
 ## Related docs
 - [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md) — why `Units/` is a top-level sibling at all: composition (built from other Components/Units) vs. `Components/`'s primitives.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the "no settled pattern for drag-to-edit widgets" and Panel-inheritance-vs-composition tensions that Units sit downstream of.
-- [`docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md), [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) — the two per-file docs for this subsystem.
+- [`docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md), [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md), [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md) — the three per-file docs for this subsystem.
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 "Preset System" → "Randomization (OPEN)" — the undesigned future feature that [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md)'s since-removed `registry` field was groundwork for.
 - [`docs/glossary.md`](docs/glossary.md) — **Config**, **Key** terms.
 
@@ -13,6 +13,8 @@
 ## Design reasoning
 
 **A Unit is where audio-parameter wiring to named domain concepts actually happens — not just component composition.** [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) doesn't just arrange five [`TextLabelDraggableComponent`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md)s; its constructor resolves *specific* parameters by ID from [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) (`ParameterConfigs::octaveID`, `::semitoneID`, ...) and wires each to a specific child. A `TextLabelDraggableComponent` itself only knows about a generic `juce::RangedAudioParameter&` — it has no idea it's "the octave field." That translation from generic widget to named domain meaning is a Unit-level responsibility, not a `Components/`-level one.
+
+**A Unit need not be laid out by a parent — one is positioned instead (2026-08-25).** [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md) is the first Unit that is not placed by an owner's `resized()`: it is created on demand, parented to the top-level component and given bounds directly, so it escapes the clipping of whatever panel the control it was raised from sits in. That does not make it a different kind of thing — it still composes children and binds them to a named parameter, which is the definition above — but it does mean its config's fixed size is read by the *raiser* rather than by a layout pass, and both axes are expected to be set where most components leave them flexible.
 
 **Internal layout-proportion math stays a component-internal implementation detail, not part of the config-driven "style surface" — a deliberately drawn boundary, not an oversight.** `TuningComponent::resized()` hardcodes its own arrangement math (ratios, gaps) as local constants rather than [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) fields, even though Plugin-vision §9 describes skins exposing the "full config surface." The developer confirmed this as a genuine scope boundary (2026-07-04): colours, fonts, named sizes and outline geometry belong in config because a skin should be able to restyle them, but the internal proportional math of how a Unit lays out its own children is not part of that surface — promoting it was explicitly not wanted, as it adds positional-editing-via-config complexity with no clear need. **Distinguish this from the font-height gaps** in `Components/_module.md`, which are real omissions from the style surface; this one is a boundary decision about what the surface includes at all.
 
@@ -30,7 +32,7 @@
 
 ## Reference
 
-- **`src/Graphics/Units/`**: `PresetBrowserComponent` (purely compositional, draws nothing itself), `TuningComponent` (composes children *and* draws its own outline, the only Unit with a colour of its own today).
+- **`src/Graphics/Units/`**: `PresetBrowserComponent` (purely compositional, draws nothing itself), `TuningComponent` (composes children *and* draws its own outline), `ParameterPopupComponent` (composes four children, draws its own fill and outline, and is positioned rather than laid out).
 
 ## Source files
 

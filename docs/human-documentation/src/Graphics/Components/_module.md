@@ -104,6 +104,21 @@ the class carries implementation rather than being a pure interface, are in its 
     meaning pixels in four places and a fraction in a fifth. See `HeaderConfig.md`.
 - **No settled pattern for "drag to change a value": `BoxSliderHorizontalComponent` wraps `juce::Slider`, `TextLabelDraggableComponent` reimplements drag from scratch.** Both are "drag the mouse to change a bound value" widgets, but `BoxSliderHorizontalComponent` subclasses `juce::Slider` and reuses its value-range/drag machinery (overriding `mouseDown`/`mouseDrag` only to read modifier keys live), while `TextLabelDraggableComponent` subclasses plain `juce::Component` and reimplements the entire drag gesture itself (`dragStartY`/`dragStartValue` bookkeeping, manual `RangedAudioParameter` calls). **Confirmed as unintentional**: the two were written at different phases with no shared pattern ever established for this category of widget, not a considered split based on their different needs (e.g. decimal-place value display, default-value double-click reset). Worth deciding on one approach — or documenting when each applies — the next time a new drag-to-edit widget is added.
 
+## A second not-a-Component contract (2026-08-25)
+
+[`LayoutParticipant`](docs/human-documentation/src/Graphics/Components/LayoutParticipant.md) is no longer alone in its
+shape. [`docs/human-documentation/src/Graphics/Components/ParameterEditable.md`](docs/human-documentation/src/Graphics/Components/ParameterEditable.md) is a contract carrying behaviour, deriving no
+`juce::Component`, reached through a virtual accessor, that families rooted in different JUCE classes
+opt into independently — and it exists for the same reason: the widgets that raise the parameter popup
+descend from `juce::Slider` and `juce::Component` and cannot share a branch.
+
+**Neither takes a `Base` prefix.** `Base` marks shared scaffolding *under* `BaseComponent`; these are
+contracts, and the distinction is now load-bearing rather than incidental, because there are two of
+them to be consistent about.
+
+Both are abstract bases rather than pure interfaces, and for the same reason: helpers built on the
+getters belong in one place, or each family reimplements them and they drift.
+
 ## Keyboard focus arrived here, and late (2026-08-25)
 
 Until [`docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md`](docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md) there was **no component in the plugin that
@@ -145,6 +160,8 @@ stated in the component's own doc and is the first thing its first consumer has 
 - [`src/Graphics/Components/BaseViewportComponent.h`](src/Graphics/Components/BaseViewportComponent.h)
 - [`src/Graphics/Components/BaseTextEditorComponent.h`](src/Graphics/Components/BaseTextEditorComponent.h)
 - [`src/Graphics/Components/TextEditor/TextEntryComponent.h`](src/Graphics/Components/TextEditor/TextEntryComponent.h)
+- [`src/Graphics/Components/ParameterEditable.h`](src/Graphics/Components/ParameterEditable.h)
+- [`src/Graphics/Components/ParameterEditable.cpp`](src/Graphics/Components/ParameterEditable.cpp)
 - [`src/Graphics/Components/BaseViewportComponent.cpp`](src/Graphics/Components/BaseViewportComponent.cpp)
 - [`src/Graphics/Components/LayoutParticipant.h`](src/Graphics/Components/LayoutParticipant.h)
 - [`src/Graphics/Components/LayoutParticipant.cpp`](src/Graphics/Components/LayoutParticipant.cpp)
