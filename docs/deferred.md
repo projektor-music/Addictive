@@ -34,23 +34,6 @@ work, since it is relative to the content rather than an absolute end.
 
 ---
 
-## The envelope's value readouts show no units
-
-**Status:** deferred 2026-08-23 — the developer does not want to tackle it.
-
-The AHDSR card prints `80.0` and `-12.0` where the design sketch shows `80 ms` and `-12 dB`.
-
-**Why it is not a small change.** `TextLabelDraggableConfig` has a decimal-places field but no unit
-suffix, so adding one widens a **shared** config and every widget already using it — the tuning fields
-included. It also needs a ruling on whether the unit belongs to the config, the parameter, or the label,
-which is a question about the whole parameter-display story rather than about this card.
-
-**Why it is tolerable meanwhile:** the *name label* under each knob carries the meaning. It reads fine
-for `Attack 80.0` and genuinely ambiguously for `Sustain −12.0`, so the cost is real but confined to one
-control.
-
----
-
 ## The null tester cannot render a release tail
 
 **Status:** noted 2026-08-23 as work to do later, with a settled shape.

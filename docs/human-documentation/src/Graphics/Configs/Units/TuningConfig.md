@@ -13,7 +13,9 @@ Style/layout data for [`TuningComponent`](docs/human-documentation/src/Graphics/
 
 **Has two colour fields since 2026-08-08 — it had exactly one before that.** `outlineKey` and `backgroundKey` both exist because `TuningComponent` paints its own surface in addition to composing child widgets: a Unit config holds a colour field when, and only when, its component actually paints something beyond arranging children. **`backgroundKey` closed a real gap rather than adding polish** — the unit drew an outline around a box it never filled, so whatever sat behind it showed through the middle (Chapter 6.2(b)). Both are single-state roles (only `.getBase()` read), same as every other non-interactive config. Contrast [`PresetBrowserConfig`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md), which was the fully-compositional counterexample until it gained a background field on the same day.
 
-**Three separate `TextLabelDraggableType` keys for what's visually one field family.** `wholeFieldKey` (general integer fields), `wholeFieldOctaveKey` (finer sensitivity), and `decimalFieldKey` (coarse pitch) are three distinct keys rather than one shared key with per-instance overrides — because their drag sensitivity and decimal precision genuinely differ per field type, and those are config data, not per-instance constructor arguments (see `TextLabelDraggableConfig.md`).
+**Two `TextLabelDraggableType` keys for what's visually one field family — it was three until 2026-08-24.** `fieldKey` (every field but octave) and `octaveFieldKey` are distinct keys rather than one shared key with per-instance overrides, because their drag sensitivity genuinely differs and that is config data, not a per-instance constructor argument (see [`docs/human-documentation/src/Graphics/Configs/Components/TextLabelDraggableConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/TextLabelDraggableConfig.md)).
+
+**The third key, `decimalFieldKey`, is gone, and the remaining two were renamed with it.** It pointed at `TuningTextLabelDraggable_CoarsePitch`, which existed for one reason: to print two decimals where the general key printed none. When decimal places moved onto the parameter, that key became identical to the general one and both it and this field went. The rename matters as much as the removal: `wholeFieldKey` was named after the whole-number/decimal distinction that had just disappeared, and it now also serves the *fractional* coarse-pitch field — so leaving the name would have been knowingly wrong. `fieldKey`/`octaveFieldKey` name what actually distinguishes them, which is sensitivity.
 
 ## History & evolution
 
@@ -25,16 +27,15 @@ Style/layout data for [`TuningComponent`](docs/human-documentation/src/Graphics/
 
 Every member of `TuningConfig`, one line each:
 
-- `TuningConfig(wholeFieldKey, wholeFieldOctaveKey, decimalFieldKey, descriptorKey, backgroundKey, outlineKey, fixedWidth, fixedHeight, paddingKey)` — constructs the value object. `paddingKey` defaults to `std::nullopt`.
-- `getWholeFieldKey() const` — returns `wholeFieldKey`, for the general whole-number tuning fields.
-- `getWholeFieldOctaveKey() const` — returns `wholeFieldOctaveKey`, for the octave field (finer sensitivity).
-- `getDecimalFieldKey() const` — returns `decimalFieldKey`, for the fractional coarse-pitch field.
+- `TuningConfig(fieldKey, octaveFieldKey, descriptorKey, backgroundKey, outlineKey, fixedWidth, fixedHeight, paddingKey)` — constructs the value object. `paddingKey` defaults to `std::nullopt`.
+- `getFieldKey() const` — returns `fieldKey`, for every tuning field but octave — semitone, cent, coarse pitch and frequency offset alike.
+- `getOctaveFieldKey() const` — returns `octaveFieldKey`, for the octave field, whose drag sensitivity differs.
 - `getDescriptorKey() const` — returns `descriptorKey`, the `TextLabelStaticType` key shared by every descriptor label.
 - `getBackgroundKey() const` — returns `backgroundKey`, the fill drawn inside the same box as the outline. Added 2026-08-08.
 - `getOutlineKey() const` — returns `outlineKey`, the unit's own box outline colour.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::optional<int>`, since resizes plan §4.2 — was a plain `int`); always set to `200` at the one real call site, an absolute constant authored against the 1300x700 reference, consumed by `TuningComponent::getFixedWidth()`.
 - `getFixedHeight() const` — returns `fixedHeight`, same rule; always set to `60`. [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md)'s interim internal split reads this directly (`*tuningComponent->getFixedHeight()`) rather than a literal.
-- `wholeFieldKey`, `wholeFieldOctaveKey`, `decimalFieldKey` *(private)* — `TextLabelDraggableType` keys for the three field variants.
+- `fieldKey`, `octaveFieldKey` *(private)* — `TextLabelDraggableType` keys for the two field variants.
 - `descriptorKey` *(private)* — `TextLabelStaticType` key shared by every descriptor label.
 - `backgroundKey` *(private)* — the unit's own surface fill.
 - `outlineKey` *(private)* — the unit's own box outline colour.

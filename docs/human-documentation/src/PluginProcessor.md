@@ -20,10 +20,18 @@ visible here — `processBlock()` clears unused channels and then hands everythi
 access to is `getParameterRegistry()`. The class stays small by design; if it grows, something has been put
 in the wrong place.
 
-**It owns exactly two members, and the ownership order matters.** `registry` is declared before
+**It owns exactly three members, and the ownership order matters twice over.** `registry` is declared before
 `overtoneEngine` and constructed first, because the engine's constructor resolves and caches its parameter
-pointers from the registry — a reversed declaration order would read from an unconstructed object. This is
-the kind of coupling that member-declaration order silently enforces and nothing else checks.
+pointers from the registry — a reversed declaration order would read from an unconstructed object. Since
+2026-08-24 `tempoSource` sits above both for the same kind of reason: the registry hands a reference to it
+to every envelope-time parameter, so it has to outlive the registry. This is the kind of coupling that
+member-declaration order silently enforces and nothing else checks — no compiler error, no test failure,
+just a dangling reference the day someone tidies the member list.
+
+**`processBlock()` is the only place the playhead may legally be read**, so it is where the tempo is
+cached. JUCE's own `AudioPlayHead::getPosition()` documentation is categorical that calling it elsewhere
+is undefined behaviour, and note-value input is parsed on the message thread — so the value has to be
+published across the boundary rather than fetched where it is wanted. See [`docs/human-documentation/src/Core/Timing/TempoSource.md`](docs/human-documentation/src/Core/Timing/TempoSource.md).
 
 **`prepareToPlay` is where DSP state is sized, not the constructor.** Sample rate and voice count are only
 known once the host says so, and `prepareToPlay` may be called repeatedly with different values. This is the
@@ -106,7 +114,7 @@ processor to state a ceiling, so the constant landed here.
 Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 
 **Lifecycle and audio**
-- `AddictiveAudioProcessor()` — constructs the bus layout, then `registry` and `overtoneEngine` in that
+- `AddictiveAudioProcessor()` — constructs the bus layout, then `tempoSource`, `registry` and `overtoneEngine` in that
   order. There is no user-declared destructor: the implicit one destroys those members in reverse, which
   is all the removed empty destructor ever did (2026-08-08).
 - `void prepareToPlay(double sampleRate, int samplesPerBlock) override` — forwards to
@@ -114,8 +122,9 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 - `void releaseResources() override` — empty.
 - `bool isBusesLayoutSupported(const BusesLayout&) const override` — accepts mono or stereo main output
   (guarded by `JucePlugin_PreferredChannelConfigurations`).
-- `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override` — `ScopedNoDenormals`, clears
-  output channels beyond the input count, then delegates to the engine.
+- `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override` — `ScopedNoDenormals`, caches the
+  host tempo via `tempoSource.setFromPlayHead(getPlayHead())`, clears output channels beyond the input count,
+  then delegates to the engine.
 
 **Editor and parameters**
 - `juce::AudioProcessorEditor* createEditor() override` / `bool hasEditor() const override` — constructs
@@ -134,7 +143,8 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
   with empty implementations; presets go through this project's own system instead.
 
 **Private fields**
-- `ParameterRegistry registry` — declared **before** the engine, which depends on it.
+- `TempoSource tempoSource` — declared **above the registry**, whose envelope-time parameters hold a reference to it. Written once per `processBlock()` from `getPlayHead()`; read from the message thread.
+- `ParameterRegistry registry` — declared **before** the engine, which depends on it, and **after** the tempo source, which it depends on. Constructed with a `const TempoSource&`.
 - `OvertoneEngine overtoneEngine`
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 

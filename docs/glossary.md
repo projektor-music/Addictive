@@ -207,6 +207,18 @@ A minimal, explicitly-bounded dependency from one section into another that is d
 
 The **main plugin** (Addictive) compiles in every section; a **derived plugin** (e.g. Addictive FX) compiles in one carvable section plus the shared modulation/global pages. Because parameter IDs and serialization subtrees are section-scoped and identical across targets, a derived plugin's *global* preset is byte-identical to the main plugin's same-section preset (cross-portable). See `docs/plans/2026-07-17_codebase-cleanup.md` SEP2/SEP5/SEP6.
 
+### Parameter presentation
+
+*(settled 2026-08-24)* — A parameter's display name, unit, how it renders to text, and how text parses back into it — all four owned by the **parameter itself**, via `ParameterFormats`, rather than by a config or a widget. The point is one source of truth: the typed-entry popup, the draggable label, the host's parameter list and the automation lane all read the same answer, where four separate copies would drift. Grouped by *kind of quantity* (`ParameterFormats::Unit`), not per parameter, so the four envelope times cannot fall out of step. See `docs/conventions.md` -> "A parameter owns its own presentation".
+
+### Self-reference cell (`SelfRef`)
+
+*(settled 2026-08-24)* — A `shared_ptr<atomic<RangedAudioParameter*>>` holding a parameter's own address, published by `ParameterRegistry::makeParameter()` the instant the parameter is constructed. It exists because JUCE's `valueFromString` has **no failure channel** — it must return a number for any input — so "leave the value where it is" on unparseable text needs the parameter's current value, which is unreachable while its own attributes are still being built. One word of indirection breaks that cycle. See `docs/human-documentation/src/Core/Parameters/ParameterFormats.md`.
+
+### Widest-value baseline
+
+*(testing, settled 2026-08-24)* — A screenshot entry that poses every readout at the **widest string its parameter can produce** (`16000.00 ms`, `-100 ct`), rather than at a comfortable or representative value. It is the only guard on text overflowing a field, because a field's text is constrained by height alone and `drawText` clips with an ellipsis rather than shrinking — silently, and invisibly at default values. `Ahdsr_WidestValues` and `TuningComponent_WidestValues` are the two; both found a real clip on their first render.
+
 ### docs_old/
 
 Superseded snapshots of docs that have been renamed out of `docs/` (via `git mv`) once outdated. Never read or rely on content in `docs_old/` without asking first — treat it as historically interesting, not authoritative; using it unchecked risks "old doc poisoning" (acting on stale decisions that were later revised).

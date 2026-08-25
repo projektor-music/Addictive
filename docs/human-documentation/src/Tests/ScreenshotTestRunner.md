@@ -173,6 +173,10 @@ smaller in each axis alone, larger in both) — the original defect only read ou
 the *smaller* of the two, so a single case could have passed while the guard was wrong in the direction that
 mattered. Verified by disabling the guard and watching the case go red, rather than by trusting a green run.
 
+**Two entries exist to catch text overflowing its box, and they are shaped differently from the rest** (added 2026-08-24). `Ahdsr_WidestValues` and `TuningComponent_WidestValues` pose every readout at the widest string its parameter can produce — `16000.00 ms`, `-60.00 dB`, `-10000 Hz`, `-100 ct`. They exist because a field's text is constrained by height alone: text too wide for its box is clipped with an ellipsis, silently, and the fields flex so there is no fixed width to inspect either. The existing entries pose *comfortable* values by design — the envelope card's baseline was chosen to give every stage something to show — so none of them would ever have revealed this. **They earned their place on the first render:** `-100 ct` did not fit the cent field, and [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md)'s descriptor/field split was rebalanced because of it.
+
+**Adding the first parameter-posing tuning entry exposed a latent ordering fragility, and that is the more useful finding.** All entries share one processor, so the extremes leaked forward into `TuningComponent_Starved` and `TuningPanelComponent`, which had been relying on the defaults still being in place. That reliance was always a bug — `poseParameter`'s own contract already required an entry to state what it renders, *including when the value it wants is the default* — it had simply never been disturbed, because nothing before this touched the tuning parameters. `poseTuningDefaults()` is the fix. **The failure mode is quiet in the worst way:** a leaked value renders, the baseline is approved in that wrong state, and the suite then passes forever against it.
+
 **Per the module doc's classification, this system's entries are almost entirely regression-shaped**, and
 that is expected rather than a shortfall: interface design is iterative and driven by visual feedback, so
 specifying a screenshot suite in advance is genuinely hard. See [`docs/human-documentation/src/Tests/_module.md`](docs/human-documentation/src/Tests/_module.md).
@@ -190,7 +194,7 @@ specifying a screenshot suite in advance is genuinely hard. See [`docs/human-doc
 - **Entry sizes are magic numbers** with no recorded rationale per entry, so a baseline that looks wrong is
   hard to distinguish from a size that was always unrepresentative.
 - **A skin change invalidates every baseline at once.** Baselines encode the current palette, so editing
-  [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s defaults or loading a different skin fails all 25 entries simultaneously — correct, but it
+  [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)'s defaults or loading a different skin fails every entry in the suite simultaneously — correct, but it
   makes deliberate palette work (Chapter 6.3's header/preset-browser colour alignment) a mass re-approval.
 - **No tolerance threshold.** Any non-zero difference is a failure. Fine while rendering is deterministic;
   a font-rasterisation or driver difference across machines would make the suite machine-specific.
@@ -218,8 +222,14 @@ Every member of `ScreenshotTestRunner`, one line each, grouped by role.
 - `void registerEntries()` — the hand-maintained list of every key, its representative size, and its build
   lambda.
 - `std::vector<Entry> entries`
-- `std::unique_ptr<AddictiveAudioProcessor> processor` — backs the two entries needing a real
-  `RangedAudioParameter&`. Never used for audio; its editor is never created.
+- `std::unique_ptr<AddictiveAudioProcessor> processor` — backs every entry needing a real
+  `RangedAudioParameter&`. Never used for audio; its editor is never created. **One processor is shared by
+  every entry**, which is why an entry posing a parameter changes what later entries render — see below.
+- `void poseParameter(APVTS&, const juce::String& id, float value)` *(file-local)* — sets a parameter in its
+  own units, clamped into range, so an entry can pose the state it wants to capture.
+- `void poseTuningDefaults(APVTS&)` *(file-local, 2026-08-24)* — poses all five tuning parameters at their
+  registered defaults. Every tuning entry calls it, **including the ones that want nothing but the
+  defaults**, because `TuningComponent_WidestValues` leaves all five at their extremes.
 
 **Private rendering and paths**
 - `static juce::Image renderEntry(const Entry&)` — builds, force-`setSize()`s, then
