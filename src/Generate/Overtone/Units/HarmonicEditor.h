@@ -21,6 +21,7 @@
 
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -81,6 +82,44 @@ public:
     */
     void parameterChanged(const juce::String& paramID, float newValue) override;
 
+    //==============================================================================
+    /**
+        The conversions between a bar's displayed value and its parameter's value.
+
+        Public rather than private, and for the same reason AhdsrGraphComponent's own pure layout
+        functions are: they express a domain relationship worth asserting rather than an
+        implementation detail, and being static and pure is what makes asserting one possible.
+        HarmonicEditorParameterSpaceTests is the caller that matters -- typed entry deliberately
+        skips these, writing the parameter directly, and a change that routed it through the slider
+        instead would look correct at slope 0 and be wrong everywhere else.
+    */
+    /**
+        Parameter value -> slider display value, for one harmonic.
+
+        `paramValue` and the result are both 0..1. `slopeAmount` is 0..1 and interpolates
+        continuously between showing the value as-is (0) and showing it relative to that
+        harmonic's default sawtooth amplitude (1), where the default maps to the midpoint.
+
+        `snapToHalf` requests the midpoint snap, which applies only at slope exactly 1.0, and
+        `snapAmount` is the distance from 0.5 it covers. Pass snapToHalf false to reproduce a
+        Ctrl-held fine drag; passing true during one would re-snap the value on its round trip back
+        from the parameter.
+
+        Static and pure: it depends on nothing but its arguments, which is what lets the listener
+        callback use it from a lambda. That is why `snapAmount` is passed in rather than read from
+        the config -- a static has no instance to read one from.
+    */
+    static float calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount, float snapAmount, bool snapToHalf = true);
+
+    /**
+        Slider display value -> parameter value: the inverse of calculateSlopedSliderValue(),
+        with the same argument conventions.
+
+        Not an exact numerical inverse where the snap fires -- the snap deliberately collapses a
+        band of values onto 0.5, and no inverse can undo that.
+    */
+    static float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, float snapAmount, bool snapToHalf = true);
+
 private:
     /**
         The component's authored geometry values. Pixels unless stated otherwise.
@@ -135,8 +174,11 @@ private:
     std::unique_ptr<ViewportHorizontalComponent> harmonic_viewport;
     std::unique_ptr<PanelComponent>     harmonic_content_panel;
 
-    std::unique_ptr<juce::Slider> harmonic_volumes[Constants::harmonicAmount];
-    std::unique_ptr<juce::Slider> harmonic_phases[Constants::harmonicAmount];
+    // Typed as the concrete bar rather than as juce::Slider, which is what they had always been
+    // built as. The looser type predated there being anything to say beyond the juce::Slider API;
+    // publishing each bar's parameter for typed entry is the first thing that needs saying.
+    std::unique_ptr<BoxSliderVerticalComponent> harmonic_volumes[Constants::harmonicAmount];
+    std::unique_ptr<BoxSliderVerticalComponent> harmonic_phases[Constants::harmonicAmount];
     std::unique_ptr<juce::Label>  harmonic_labels[Constants::harmonicAmount];
 
     std::unique_ptr<juce::Label>  zoomLabel;
@@ -180,33 +222,6 @@ private:
         measured text width and at most half of `zoneWidth`, so the paired slider always keeps half.
     */
     [[nodiscard]] int controlLabelWidth(juce::Label& label, int zoneWidth) const;
-
-    /**
-        Parameter value -> slider display value, for one harmonic.
-
-        `paramValue` and the result are both 0..1. `slopeAmount` is 0..1 and interpolates
-        continuously between showing the value as-is (0) and showing it relative to that
-        harmonic's default sawtooth amplitude (1), where the default maps to the midpoint.
-
-        `snapToHalf` requests the midpoint snap, which applies only at slope exactly 1.0, and
-        `snapAmount` is the distance from 0.5 it covers. Pass snapToHalf false to reproduce a
-        Ctrl-held fine drag; passing true during one would re-snap the value on its round trip back
-        from the parameter.
-
-        Static and pure: it depends on nothing but its arguments, which is what lets the listener
-        callback use it from a lambda. That is why `snapAmount` is passed in rather than read from
-        the config -- a static has no instance to read one from.
-    */
-    static float calculateSlopedSliderValue(double paramValue, int harmonicIndex, double slopeAmount, float snapAmount, bool snapToHalf = true);
-
-    /**
-        Slider display value -> parameter value: the inverse of calculateSlopedSliderValue(),
-        with the same argument conventions.
-
-        Not an exact numerical inverse where the snap fires -- the snap deliberately collapses a
-        band of values onto 0.5, and no inverse can undo that.
-    */
-    static float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, float snapAmount, bool snapToHalf = true);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicEditor)
 };

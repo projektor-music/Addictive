@@ -207,6 +207,14 @@ void HarmonicEditor::createControls()
         registry.getAudioProcessorValueTreeState()
             .addParameterListener(ParameterConfigs::harmonicVolumeID(i), this);
 
+        // Published for typed entry only -- the popup reads and writes this parameter directly,
+        // while the drag path below keeps going through the slope conversion. That asymmetry is
+        // deliberate: the popup always works in PARAMETER space, so a typed number means one thing
+        // no matter where the slope control sits. At slope 1 the bar's height and the popup's
+        // number therefore disagree, which is exactly when the popup is most useful.
+        harmonic_volumes[i]->setEditableParameter(
+            registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::harmonicVolumeID(i)));
+
         harmonic_volumes[i]->onDragStart = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never); };
         harmonic_volumes[i]->onDragEnd   = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);   };
 
@@ -242,6 +250,12 @@ void HarmonicEditor::createControls()
 
         registry.getAudioProcessorValueTreeState()
             .addParameterListener(ParameterConfigs::harmonicPhaseID(i), this);
+
+        // Phase needs no special handling: it is untransformed, so display space and parameter
+        // space already coincide. Wired through the same call as volume so the two bars stay one
+        // kind of thing rather than two.
+        harmonic_phases[i]->setEditableParameter(
+            registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::harmonicPhaseID(i)));
 
         harmonic_phases[i]->onDragStart = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never); };
         harmonic_phases[i]->onDragEnd   = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);   };

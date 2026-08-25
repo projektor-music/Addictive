@@ -1,4 +1,4 @@
-/*
+﻿/*
   ==============================================================================
 
     BoxSliderVerticalComponent.cpp
@@ -33,6 +33,11 @@ BoxSliderVerticalComponent::BoxSliderVerticalComponent(ConfigKeys::BoxSliderVert
 
 void BoxSliderVerticalComponent::mouseDown(const juce::MouseEvent& e)
 {
+    // First and returning early: chaining on a right-click would fire onDragStart and open a host
+    // change gesture with no mouseUp to close it. Inert on a bar with no parameter published.
+    if (handleParameterPopupClick(e))
+        return;
+
     // Chain first: this reaches juce::Slider::mouseDown, which fires onDragStart and begins the
     // host's change gesture. Skipping it would also lose the base's press-state tracking.
     BaseInteractiveSliderComponent::mouseDown(e);
@@ -42,6 +47,12 @@ void BoxSliderVerticalComponent::mouseDown(const juce::MouseEvent& e)
 
 void BoxSliderVerticalComponent::mouseDrag(const juce::MouseEvent& e)
 {
+    // A right-button drag belongs to the popup gesture. mouseDown() returned early for it, so
+    // lastDragPos and dragProportion were never seeded and a delta here would be measured against
+    // whatever the previous drag left behind.
+    if (e.mods.isPopupMenu())
+        return;
+
     // The drag is driven here rather than by juce::Slider so the modifier can be read live on
     // every event: each delta is scaled by whatever sensitivity is in effect *now*, and the result
     // accumulated in proportion space, so toggling Ctrl mid-drag changes speed without a jump.
