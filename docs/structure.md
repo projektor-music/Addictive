@@ -83,6 +83,7 @@ Addictive/
 │   │   │   └── UserSettingsManager      # Singleton owning user-scoped preferences (e.g. oversamplingFactor) directly as private fields; loads/saves its own JSON format directly (load()/save()); one getter/setter pair per field
 │   │   ├── Parameters/
 │   │   │   ├── ParameterConfigs.h       # Compile-time string IDs and defaults for all APVTS parameters
+│   │   │   ├── DomainStateConfigs.h     # Compile-time IDs, kinds, shapes, ranges and default generators for every domain-state entry -- the modulatable-but-not-automatable tier -- plus the node/property names its serialized form uses. Declares Kind and DefaultGenerator so the registry can include this file rather than the reverse
 │   │   │   ├── ParameterFormats         # How a parameter turns into text and back, grouped by kind of quantity (Unit). Vends the juce attribute sets the registry attaches to each parameter, plus parse()/format()/label() for the UI to validate against directly. Also holds SelfRef -- the cell a parameter's address is published into, so its own parser can fall back to "leave the value alone", which juce::AudioParameterFloat's failure-channel-less valueFromString otherwise makes impossible
 │   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters, each through makeParameter() so its SelfRef cell is filled in at construction. Owns every parameter's display name and unit assignment, and derives each one's printed decimals from its step (decimalsForStep) rather than restating a number
 │   │   ├── Serialization/

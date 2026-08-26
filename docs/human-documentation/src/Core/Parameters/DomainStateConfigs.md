@@ -1,0 +1,90 @@
+# DomainStateConfigs.h
+
+## Related docs
+- Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
+- The automatable tier's equivalent file, which this one deliberately mirrors: [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
+- Its consumer is `DomainStateRegistry`, which allocates from these declarations; its doc does not exist yet and this bullet becomes a link when it does.
+- The serialization path the node/property names below are written through: [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md).
+- The tier rule this file's existence turns on: [`docs/glossary.md#automatable-and-modulatable-vs-modulatable-only`](docs/glossary.md#automatable-and-modulatable-vs-modulatable-only).
+- [`docs/conventions.md`](docs/conventions.md) — the write-choke-point and polling rules that govern the layer this file declares.
+
+## Role
+A header-only namespace holding every domain-state entry's ID, kind, shape, range and default generator, plus the `ValueTree` node and property names that state is serialized under — and, because the declarations need them to state themselves, the `Kind` enum and the `DefaultGenerator` alias.
+
+## Design reasoning
+
+**Why a second declaration file exists at all.** The plugin has two value tiers. The automatable one is host parameters, declared in [`ParameterConfigs.h`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md) and held in an APVTS. This is the other: state a preset must carry and a modulator must be able to reach, but that is invisible to the DAW's automation list. The split is not stylistic — it is a budget. The vision pre-allocates eight oscillator slots, and the per-harmonic arrays alone would be 12,288 host parameters across them, against roughly 800 for a five-insert effect chain on every lane. The insert count was never the problem; bulk array data is.
+
+**Bulk continuous array data is a third kind the tier rule was never written against.** The glossary's rule splits *continuous and bounded* (→ APVTS) from *discrete, structural or boolean* (→ domain state). Per-harmonic volume is continuous and bounded, so the rule as written says APVTS — but the rule's own stated rationale is keeping the parameter budget for real sound parameters, and arrays break that rationale by an order of magnitude. So the rule gained a third case: *arrayed* continuous values are domain state however continuous and bounded each element is.
+
+**One `Kind` alongside uniform float storage, rather than genuinely typed storage.** Every entry stores `float`; the kind is carried as metadata so the UI and serialization can still interpret a value. The precedent is JUCE's own: `AudioParameterBool` and `AudioParameterChoice` are floats with a step count, and `ParameterRegistry::getRawParameterPointer()` already hands back `std::atomic<float>*` for the integer tuning parameters as readily as for a harmonic volume. One read idiom across both tiers, one serialization path, one concurrency model.
+
+*Rejected:* **typed storage behind a variant** — a boolean would read as a boolean with no `0.5f` threshold anywhere, but it costs variant dispatch on the audio-thread read path and three serialization branches.
+
+**The stride exists because of a concurrency limit, not a shape preference.** The recommendation during design was float-plus-`Kind` with no stride, which makes a breakpoint curve *four* entries — position, value, tension, count — that must agree about their length, an invariant nothing enforces and exactly the class of bug with no compiler error and no test. The developer pushed back and asked why the structured-entry option was not recommended. The honest answer surfaced that the objection to structs was **concurrency, not shape**: a three-float breakpoint is 12 bytes, `std::atomic` of that is not lock-free on MSVC, so it falls back to a mutex and cannot be read on the audio thread at all. The stride resolves both — a curve is *one* entry of N points with *one* count that cannot desync, while storage stays plain atomic floats.
+
+*Rejected:* **a structured-entry escape hatch** — most faithful to how a curve editor thinks, but it buys a second entry species, a second serialization path, a second *concurrency design*, and has no answer to what modulating a whole breakpoint would mean.
+
+**A default is a generator, not a float, because "an entry has a default value" is false here.** The saw the plugin must open on is `0.67f / (element + 1)` across 512 harmonics, and the default phase series alternates. A single float cannot express either. Declaring the default as a function of `(element, lane)` keeps the formula inside the layer that owns the data — the rejected plain-float-per-entry option would have moved the saw formula outside it, at which point a reset could no longer restore it.
+
+**Shapes are stated as separate `elementCount`/`stride`/`min`/`max` values rather than as range or array objects**, for the same reason the automatable tier states its ranges as loose numbers: the registry allocating storage and the UI clamping a value both read the same numbers without either owning the other's representation.
+
+**`Kind` and `DefaultGenerator` are declared here rather than on the registry, which is a deviation from where the design plan first put them.** The plan declared both as nested types of `DomainStateRegistry`. That could not work once the layout builder lived in this file: the builder has to name a kind and a generator to state a declaration, so this file would have had to include the registry, while the registry includes this file for the layout — circular, and the reverse of the one-way direction the automatable pair already uses. Declaring them here and aliasing them back into the registry's scope keeps callers spelling `DomainStateRegistry::Kind` while the includes stay one-way.
+
+**IDs are flat and carry no section prefix**, following the existing precedent rather than pre-solving it: they are unique only as long as there is one generator. Making both declaration files slot-aware is one change to two files and belongs in the change that introduces the eight slots, not half-built here.
+
+**The layout version is written and read by nothing.** Whether a preset is rejected, migrated, or loaded blind is a whole-preset decision that has not been made, and gating this one node would leave a preset half-checked — a load that verified the domain-state node while ignoring every parameter would be worse than one that verified nothing, because it would look like it had checked. Writing the stamp now costs nothing and means the information exists when that decision is made.
+
+**Two entries are declared, and they belong to a module this file's own plan does not build.** `osc_mute` and `osc_polarity` are the oscillator output module's booleans. They are here because a layout with nothing in it cannot be tested: the registry's construction, defaults, reset and serialization all need real entries with real defaults to be verifiable end to end. The module's plan then only has to build UI and engine wiring against entries that already exist and already persist.
+
+## History & evolution
+
+**Created 2026-08-26**, as the first file of the domain-state layer. It has no history before that.
+
+Its content comes from a design session held 2026-08-25 that settled the OvertoneGenerator's architecture and hit a wall it recorded plainly: there was no domain-state infrastructure at all — nothing in `src/` held, serialized or modulated non-APVTS state. That single gap blocked four separate parts of the settled design, and the developer's decision was to build the layer immediately rather than ship the output module volume-only: *"we are going to need it and it will only get more expensive to implement later."*
+
+**The chapter order changed before the first line was written.** The implementation plan ordered the registry first and this file second. That could not be executed as written — the registry's constructor builds its entries from this file's layout, and the registry's own tests need real entries with real defaults, so nothing about the registry could compile, be tested or be committed before this file existed. The developer chose to swap the two rather than fold them into one commit or decouple the registry from its layout, keeping both chapters as separately-verified commits.
+
+**What is deliberately absent, and is not an oversight:** the harmonic arrays are not declared here. Moving them off APVTS is a separate change with its own consumer — the typed-input popup, which is hard-typed to `juce::RangedAudioParameter*` and would break the moment a harmonic bar stopped being a host parameter. Declaring the arrays here before that façade exists would leave right-clicking a bar silently dead.
+
+## Open questions / friction with Plugin-vision
+
+- **The eight-slot pre-allocation is not reflected here.** The vision's §16 gives every oscillator lane every parameter type, which makes flat IDs ambiguous the moment a second generator exists. This file follows the automatable tier's existing flat-ID precedent instead of pre-solving it, on the grounds that making both files slot-aware is one coordinated change rather than two independent ones. It is a known, dated debt, not a decision that this is correct long-term.
+- **`Kind::Enum` is declared but nothing uses it yet.** It exists because the per-insert target toggles and the oscillator type selector both want it, and adding an enumerator later is cheaper than discovering the read idiom cannot express one.
+
+## Reference
+
+Everything in `namespace DomainStateConfigs`, exhaustively.
+
+**Types:**
+- `Kind` — enum class, four values: `Bool`, `Int`, `Float`, `Enum`. What a value means, not how it is stored.
+- `DefaultGenerator` — `std::function<float(int element, int lane)>`. Produces one default; evaluated once per element/lane at registry construction.
+- `EntryDeclaration` — struct holding `id`, `kind`, `elementCount`, `stride`, `rangeMin`, `rangeMax`, `defaultGenerator`. Everything the registry needs to allocate and initialise one entry.
+
+**Serialized names** (every one of these is part of the saved state and cannot be renamed freely once presets exist):
+- `domainStateTreeID` — `"DOMAINSTATE"`, the node attached to the parameter state tree.
+- `entryNodeID` — `"ENTRY"`, one entry's node inside it.
+- `entryIdProperty` — `"id"`, matched against the declared layout on load.
+- `entryValueProperty` — `"value"`, readable text, written only for single-float entries.
+- `entryDataProperty` — `"data"`, a packed little-endian float blob, written only for multi-element entries.
+- `entryCountProperty` — `"count"`, how many elements the blob was written with.
+- `entryActiveProperty` — `"active"`, how many of those were meaningful at save time.
+- `versionProperty` — `"version"`, where `layoutVersion` is stamped.
+- `layoutVersion` — `1`. Bumped when an existing entry's meaning changes, not when one is added.
+
+**Entry IDs:**
+- `oscMuteID` — `"osc_mute"`. Boolean, defaults false.
+- `oscPolarityID` — `"osc_polarity"`. Boolean, defaults false.
+
+**Functions:**
+- `createEntryDeclarations()` — returns the complete entry set in allocation order. The single place the layout exists; called once from the registry's constructor. Allocates; message thread only.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
+- [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
+- [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)

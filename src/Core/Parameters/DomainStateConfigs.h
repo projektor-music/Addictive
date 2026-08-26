@@ -1,0 +1,191 @@
+/*
+  ==============================================================================
+
+    DomainStateConfigs.h
+    Created: 26 Aug 2026 7:46:41pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include <functional>
+#include <vector>
+
+//==============================================================================
+/**
+    Every domain-state entry's ID, kind, shape, range and default, in one place, plus the node and
+    property names its serialized form is written under.
+
+    Domain state is the plugin's second value tier: state a preset must carry and a modulator must be
+    able to reach, but that is deliberately NOT an automatable host parameter. The host's parameter
+    budget is the reason -- a boolean needs threshold semantics once modulated rather than a
+    continuous range, and bulk array data would consume that budget by an order of magnitude more
+    than it is worth.
+
+    Header-only and inline: there is no owner and no initialization order to reason about, the same
+    arrangement the automatable tier's own declaration file uses.
+
+    Shapes are stated as separate elementCount/stride/min/max values rather than as range or array
+    objects, so the registry (allocating the storage) and the UI (displaying or clamping a value) can
+    both read the same numbers without either owning the other's representation.
+
+    Kind and DefaultGenerator live here rather than on the registry because the declarations below
+    need them to state themselves, and the include direction is one-way: the registry includes this
+    file, never the reverse. The registry aliases both back into its own scope, so a caller still
+    spells them DomainStateRegistry::Kind and DomainStateRegistry::DefaultGenerator.
+
+    IDs are flat and carry no section prefix, so they are unique only as long as there is one
+    generator -- the same precedent, and the same eventual cost, as the automatable tier.
+*/
+namespace DomainStateConfigs
+{
+    /**
+        What a value MEANS, not how it is stored -- every entry stores float regardless.
+
+        Uniform float storage is what lets one registry hold every entry without the storage type
+        varying per entry, and what will let a modulator write to any of them through one path. The
+        kind is carried alongside so the UI and serialization can still interpret a value correctly.
+
+        Bool is stored as 0.0f/1.0f and read back with a > 0.5f test. Int and Enum are stored as
+        exact whole numbers and are the caller's responsibility to keep whole -- nothing rounds on
+        write.
+    */
+    enum class Kind
+    {
+        Bool,   // 0.0f or 1.0f; read back with > 0.5f
+        Int,    // a whole number the caller must keep whole
+        Float,  // any value inside the declared range
+        Enum    // a whole number indexing a set the caller knows
+    };
+
+    /**
+        How a value's default is produced, given its element index and its lane.
+
+        A function rather than a stored constant because the defaults that matter here are formulas of
+        the index -- a saw's harmonic volumes are 0.67f / (element + 1), which as 512 authored numbers
+        would be unreadable and unmaintainable. `lane` is always 0 for a stride-1 entry.
+
+        Evaluated once per (element, lane) at registry construction and never again, so it may be as
+        expensive as it needs to be. It must be pure: the same inputs must always give the same
+        result, or a reset would not restore what construction produced.
+    */
+    using DefaultGenerator = std::function<float(int element, int lane)>;
+
+    /**
+        One entry, fully declared -- everything the registry needs to allocate and initialise it.
+
+        The complete set of these is fixed at construction and nothing is added afterwards, which is
+        what lets the registry hand out handles that can never be invalidated.
+
+        elementCount is how many logical elements the entry holds; a scalar is 1. stride is how many
+        floats make one logical element -- 1 for an ordinary array, 3 for a breakpoint curve whose
+        points each carry a position, a value and a tension. The registry allocates
+        elementCount * stride floats and addresses them as (element, lane).
+
+        rangeMin/rangeMax are in plain units, not normalised, and every write is clamped to them. A
+        Bool declares 0..1 like any other entry; nothing special-cases it.
+    */
+    struct EntryDeclaration
+    {
+        juce::String id;
+        Kind kind = Kind::Float;
+        int elementCount = 1;
+        int stride = 1;
+        float rangeMin = 0.0f;
+        float rangeMax = 1.0f;
+        DefaultGenerator defaultGenerator;
+    };
+
+    /**
+        Type name of the domain-state node attached to the parameter state tree.
+
+        Part of the saved state, not just an in-memory label: a preset written under one name will not
+        load under another, so this is not free to rename once presets exist in the wild.
+    */
+    inline juce::String domainStateTreeID = "DOMAINSTATE";
+
+    /** Type name of one entry's node inside the domain-state node. Part of the saved state. */
+    inline juce::String entryNodeID = "ENTRY";
+
+    /** Property holding an entry's ID, which is what a load matches against the declared layout. */
+    inline juce::String entryIdProperty = "id";
+
+    /**
+        Property holding the whole value of a single-float entry, written as readable text.
+
+        Written only when elementCount * stride == 1. A scalar in a preset is worth being able to read
+        and hand-edit; a 512-element array is not, and gets the packed blob below instead.
+    */
+    inline juce::String entryValueProperty = "value";
+
+    /**
+        Property holding a multi-element entry's values as one packed little-endian float blob.
+
+        Written only when elementCount * stride > 1. A juce::var holding a MemoryBlock stringifies
+        through base64 on its way into XML, so this round-trips through the existing preset path with
+        no encoder of our own.
+    */
+    inline juce::String entryDataProperty = "data";
+
+    /** How many elements the blob was written with, so a load can detect a changed shape. */
+    inline juce::String entryCountProperty = "count";
+
+    /** How many of those elements were meaningful at save time. */
+    inline juce::String entryActiveProperty = "active";
+
+    /**
+        Property holding the layout version stamped on every save.
+
+        Written always, read by nothing yet: whether a preset is rejected, migrated or loaded blind is
+        a whole-preset decision that has not been made, and gating this one node would leave a preset
+        half-checked. Bump layoutVersion when an existing entry's MEANING changes -- a range
+        reinterpreted, a unit changed, an enum's values reordered -- not when an entry is added, since
+        an absent entry already loads at its default.
+    */
+    inline juce::String versionProperty = "version";
+
+    /** The current layout version. See versionProperty for when this is bumped. */
+    inline constexpr int layoutVersion = 1;
+
+    /**
+        The oscillator's output mute.
+
+        Boolean, false by default, so a new patch is audible rather than silent.
+    */
+    inline juce::String oscMuteID = "osc_mute";
+
+    /**
+        The oscillator's output polarity invert.
+
+        Boolean, false by default. Domain state rather than an automatable parameter because it is a
+        boolean: the moment a modulator reaches it, a continuous automation range would have to invent
+        threshold semantics for a value that only ever has two states.
+    */
+    inline juce::String oscPolarityID = "osc_polarity";
+
+    /**
+        The complete entry set, in the order the registry allocates it.
+
+        This is the single place the layout exists. The registry calls it once from its constructor
+        and never again, so an entry added here is an entry the whole plugin has, and an entry absent
+        here cannot be reached by any handle.
+
+        Allocates -- a vector of declarations, each holding a String and a std::function. Message
+        thread, at construction time only; never call it from the audio thread.
+    */
+    inline std::vector<EntryDeclaration> createEntryDeclarations()
+    {
+        // One shared generator rather than a lambda per entry: every boolean here defaults to false,
+        // and repeating the lambda would let two of them drift apart for no reason.
+        const DefaultGenerator alwaysFalse = [](int, int) { return 0.0f; };
+
+        return {
+            { oscMuteID,     Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
+            { oscPolarityID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse }
+        };
+    }
+}
