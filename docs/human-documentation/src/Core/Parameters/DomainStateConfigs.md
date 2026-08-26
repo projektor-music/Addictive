@@ -3,7 +3,7 @@
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - The automatable tier's equivalent file, which this one deliberately mirrors: [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
-- Its consumer is `DomainStateRegistry`, which allocates from these declarations; its doc does not exist yet and this bullet becomes a link when it does.
+- Its consumer, the registry that allocates from these declarations: [`docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md`](docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md).
 - The serialization path the node/property names below are written through: [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md).
 - The tier rule this file's existence turns on: [`docs/glossary.md#automatable-and-modulatable-vs-modulatable-only`](docs/glossary.md#automatable-and-modulatable-vs-modulatable-only).
 - [`docs/conventions.md`](docs/conventions.md) — the write-choke-point and polling rules that govern the layer this file declares.

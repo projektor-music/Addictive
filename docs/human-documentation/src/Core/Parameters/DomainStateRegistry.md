@@ -1,0 +1,111 @@
+# DomainStateRegistry.h / .cpp
+
+## Related docs
+- Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
+- The layout it is built from: [`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md).
+- Its sibling for the automatable tier, whose shape this deliberately copies: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md).
+- The tier rule that decides which registry a value belongs in: [`docs/glossary.md#automatable-and-modulatable-vs-modulatable-only`](docs/glossary.md#automatable-and-modulatable-vs-modulatable-only).
+- [`docs/conventions.md`](docs/conventions.md) — the write-choke-point rule this class exists to enforce.
+
+## Role
+Holds every domain-state value in the plugin — a fixed set of entries, each an array of `std::atomic<float>` addressed as `(element, lane)` and reachable through an opaque `Handle` — and is the only object that can change one.
+
+## Design reasoning
+
+**The unit of state is an entry, which is always an array, and that shape is a compromise between three consumers pulling in different directions.** The typed-input popup right-clicks *one bar*, so element addressing is required. The modulation router wants targets it can *enumerate*, and 12,288 of them is absurd. Serialization wants *one blob per array*, not 1,536 properties. One entry per array with an index carried through addressing and notification is the only shape that serves all three; a scalar is simply an entry of one element, so there is no second species to maintain.
+
+This is a change from the status quo rather than a preservation of it. Today each of the 1,024 harmonic sliders registers its own string-keyed `APVTS::Listener` and holds its own editable-parameter handle. Under this model `HarmonicEditor` will register two or three watches instead of 1,024.
+
+*Rejected:* **uniform scalars, 512 entries per array** — it preserves today's wiring almost unchanged, but reproduces exactly the per-element arithmetic that made these values non-parameters in the first place. And **two explicit kinds, scalar and bulk-array** — closer to how the tier rule frames the problem, but it costs two APIs, two serialization paths and two router stories.
+
+**Storage is private, and that is the class's whole point.** Every mutation in the plugin goes through `set()`. The value of a single choke point is not tidiness — it is that undo becomes a later one-function change instead of a search across every call site, and that a change has exactly one place it can be observed from. A second writer added anywhere silently costs both properties, with nothing to detect it. Undo is deliberately not built today; the shape that permits it is.
+
+**A `Handle` is an index, not a pointer, and it can never be invalidated.** The entry set is fixed at construction, so an index is permanently meaningful. This needed deciding on its own merits rather than being inherited: [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) is fixed at construction because *a host's parameter list is fixed for the lifetime of a plugin instance*, and that reason does not transfer at all here, since domain state is invisible to the host. It was chosen anyway because pre-allocating everything is roughly 40 entries and 49 KB of harmonic storage across the vision's eight oscillator slots — nothing — and it buys the property the engine's contract already depends on: no path reaching the audio thread looks a value up by name.
+
+*Rejected:* **dynamic registration** — nothing allocated for effects nobody instantiated, and the entry list would always describe what actually exists, but it needs synchronisation against audio-thread readers at every registration plus handle invalidation. And **pre-allocated capacity claimed at runtime** — the router would enumerate only real targets, at the cost of a claimed/unclaimed state on every entry.
+
+**Every accessor tolerates an invalid handle and an out-of-range index by answering benignly, rather than asserting.** A UI component holding a stale handle must not be able to fault the audio thread. `get()` returns `0.0f`, the shape accessors return `0`, and a write that addressed nothing does nothing *including not bumping a version* — a change notification for a change that did not happen would be worse than the silent no-op, because a watcher would act on it.
+
+**Version counters are the only change signal, and they are deliberately allowed to wrap.** A reader stores the last value it saw and tests whether it *differs*, never whether it is greater, so a wrap is indistinguishable from any ordinary change. One bump per write, whether or not the stored value actually moved: setting a value to what it already holds is still a write, and suppressing the bump would make "nothing happened" and "it was set back" indistinguishable. A reset is one bump for the whole entry rather than one per element — a per-element bump would cost 512 atomic read-modify-writes to deliver exactly the one callback a single bump delivers.
+
+**The memory ordering is one release/acquire pair and nothing else.** Values are stored and loaded `relaxed`; the version is bumped with `release` and read with `acquire`. The version is the fence and the values ride behind it, so a reader that has seen a new version is guaranteed to see the writes that preceded it. A reader that has *not* is reading a value that was legal a moment ago — which is exactly what a poll-based UI and an audio thread both want, since neither has anything useful to do with a torn wait.
+
+**Defaults are materialised into an array at construction, not kept as a callable.** "An entry has a default value" is false here: the saw the plugin must open on is `0.67f / (element + 1)` across 512 harmonics, and the phase series alternates, so a single float cannot express either. Evaluating the generator once into a stored array makes reset a copy — identical in cost for a constant and a formula, and cheap enough for the tolerance rules a preset load leans on, where every missing, mismatched or malformed entry resets. The cost is a second copy of each array (49 KB → 98 KB) and one `std::function` per entry, both at construction only.
+
+*Rejected:* **store the generator and call it per reset** — one representation of a default with no copy to go stale, but 512 indirect calls per reset and a reset unusable from any path with timing constraints. And **a plain default float per entry** — the simplest declaration, but the saw formula moves outside the layer that owns the data, and the reset rule can then no longer restore it.
+
+**A generated default is clamped to the entry's range, the same way a write is.** A generator is authored code and can be wrong; an unclamped default would leave an entry sitting at a value `set()` could never reach again, which is a state no amount of UI use could recover from.
+
+**Degenerate shapes are clamped up rather than rejected.** An `elementCount` or `stride` below 1 becomes 1. An entry of zero elements would be a handle that resolves successfully and then answers nothing — a failure that looks like working code, and much harder to notice than a scalar that is obviously the wrong shape.
+
+**There is a second constructor taking a declaration list, and it exists purely as a test seam.** The shipping layout is two booleans, so the two shapes this class was designed around — a formula-defaulted array and a strided entry — have no representative in it. Testing against the shipping layout alone would leave the stride, the thing the storage design was specifically reworked to provide, entirely unexercised. Production code uses the no-argument constructor and never sees the other.
+
+*Rejected:* **declaring the missing shapes as real entries** so the shipping layout could be tested directly — it would pre-declare state nothing owns, reads or persists. And **trimming the tests to what two booleans can prove** — it ships the stride untested.
+
+**`Entry` is held behind `unique_ptr` rather than by value, and that is forced rather than chosen.** It holds `std::atomic` members, which are neither copyable nor movable, so the vector could not reallocate even if it wanted to. For the same reason `values` is constructed at its final size rather than resized — sizing it once is the only way it gets a size at all.
+
+## History & evolution
+
+**Created 2026-08-26**, as the second file of the domain-state layer, immediately after [`DomainStateConfigs.h`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md). It has no history before that.
+
+Its content comes from a design session held 2026-08-25 which established that nothing in `src/` held, serialized or modulated non-APVTS state at all, and that this single gap blocked four separate parts of the settled OvertoneGenerator design. The developer's decision was to build the layer immediately rather than ship the oscillator output module volume-only: *"we are going to need it and it will only get more expensive to implement later."*
+
+**The stride is the one part of this design that came from the developer pushing back**, and it is worth recording why, because the recommendation it overturned was defensible. The recommendation was float storage plus a `Kind`, with no stride — which makes a breakpoint curve *four* entries (position, value, tension, count) that must agree about their length, an invariant nothing enforces and exactly the class of bug with no compiler error and no test. The developer asked why the structured-entry option had not been recommended instead. Answering that honestly surfaced that the objection to structs was **concurrency, not shape**: a three-float breakpoint is 12 bytes, `std::atomic` of that is not lock-free on MSVC, so it falls back to a mutex and cannot be read on the audio thread at all. The stride resolves both sides — a curve is *one* entry of N points with *one* count that cannot desync, while storage stays plain atomic floats.
+
+**The chapter order and the type locations both changed before implementation started.** The plan ordered this file first and the layout second; that could not be executed, because this constructor builds from that layout and these tests need real entries with real defaults. The developer chose swapping the two over folding them into one commit or decoupling the registry from its layout. `Kind` and `DefaultGenerator` moved to the layout file in the same decision, since the layout builder has to name both to state a declaration — this class aliases them back in, so a caller still spells them `DomainStateRegistry::Kind`.
+
+**Deliberately absent at creation, and each for a stated reason:** serialization (its own chapter), the polling watcher that turns version counters into UI callbacks (its own chapter), undo (the shape permits it, nothing records a transaction), and any modulation write path (a router running at audio rate must not write base values at all, so `set()` is not intended to become real-time safe).
+
+## Open questions / friction with Plugin-vision
+
+- **The eight-slot pre-allocation is not reflected here**, because it is not reflected in the layout this reads. Both files become slot-aware in one coordinated change or neither does.
+- **Nothing yet reads a `Kind`.** It is stored and returned faithfully, but the façade that would interpret it — turning a `Bool` into a toggle and an `Enum` into a choice list for the typed-input popup — does not exist, because the popup is still hard-typed to `juce::RangedAudioParameter*`. Until that refactor lands, right-clicking a domain-state control does nothing.
+- **`getActiveCount()` has no writer outside tests.** Variable-length entries are a curve editor's requirement and no curve entry is declared yet, so the mechanism ships proven-but-unused. That is intended, not overlooked: it is part of the same shape decision as the stride, and adding it later would have meant revisiting every entry.
+
+## Reference
+
+**Public types:**
+- `Kind` — alias of `DomainStateConfigs::Kind`.
+- `DefaultGenerator` — alias of `DomainStateConfigs::DefaultGenerator`.
+- `EntryDeclaration` — alias of `DomainStateConfigs::EntryDeclaration`.
+- `Handle` — opaque entry reference. `Handle()` default-constructs invalid; `isValid()`; defaulted `operator==`; private `Handle(int)` and `int index = -1`, with the registry as a friend.
+
+**Construction:**
+- `DomainStateRegistry()` — builds the shipping layout. Allocates; message thread.
+- `DomainStateRegistry(std::vector<EntryDeclaration>)` — builds a caller-supplied layout. The test seam.
+
+**Resolution:**
+- `resolve(const juce::String&)` — ID to handle, or an invalid handle. Message thread only; allocates.
+
+**Reads** (any thread including audio, allocation-free, benign on an invalid handle or out-of-range index):
+- `get(Handle, int element, int lane = 0)` — one value in plain units; `0.0f` when unaddressable.
+- `getElementCount(Handle)` / `getStride(Handle)` — the entry's shape; `0` when invalid.
+- `getKind(Handle)` — `Kind::Float` when invalid.
+- `getRange(Handle)` — the clamp range; an empty range when invalid.
+- `getActiveCount(Handle)` — how many elements are currently meaningful.
+- `getVersion(Handle)` — the change counter. Acquire load; compare for inequality only.
+
+**Writes** (message thread only, none real-time safe):
+- `set(Handle, int element, float plainValue, int lane = 0)` — the single write path. Clamps to range, bumps the version once.
+- `setActiveCount(Handle, int)` — clamped to `0 .. elementCount`; bumps the version; touches no value.
+- `resetToDefault(Handle)` — copies the materialised defaults back, restores the active count, bumps the version once.
+- `resetAllToDefault()` — the above for every entry.
+
+**Private:**
+- `struct Entry` — `id`, `kind`, `elementCount`, `stride`, `rangeMin`, `rangeMax`, `values` (atomic floats), `defaults` (plain floats), `activeCount`, `version`. Neither copyable nor movable.
+- `build(const std::vector<EntryDeclaration>&)` — the shared constructor body; clamps shapes, materialises defaults, fills the ID map.
+- `entryFor(Handle)` — the entry a handle names, or `nullptr`. The single bounds check every accessor funnels through.
+- `entries` — `std::vector<std::unique_ptr<Entry>>`; handles index into it.
+- `idToIndex` — `std::unordered_map<juce::String, int>`; the only thing that touches strings after construction.
+
+## Source files
+
+**Documents this file:**
+- [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
+- [`src/Core/Parameters/DomainStateRegistry.cpp`](src/Core/Parameters/DomainStateRegistry.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
+- [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
+- [`src/Tests/UnitTests/DomainStateRegistryTests.cpp`](src/Tests/UnitTests/DomainStateRegistryTests.cpp)
+- [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
