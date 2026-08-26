@@ -212,3 +212,206 @@ void DomainStateRegistry::resetAllToDefault()
     for (int index = 0; index < (int) entries.size(); ++index)
         resetToDefault(Handle(index));
 }
+
+//==============================================================================
+
+namespace
+{
+    /**
+        The entry node carrying `id`, or an invalid tree if the domain-state node holds none.
+
+        A linear scan rather than an index, because the tree's order is whatever the writing build
+        used and is not required to match the layout's. Runs once per entry per load, on the message
+        thread, over a handful of children.
+    */
+    juce::ValueTree findEntryNode(const juce::ValueTree& domainStateNode, const juce::String& id)
+    {
+        for (const auto child : domainStateNode)
+            if (child.hasType(DomainStateConfigs::entryNodeID)
+                && child.getProperty(DomainStateConfigs::entryIdProperty).toString() == id)
+                return child;
+
+        return {};
+    }
+
+    /**
+        Reads a packed float blob out of a property, whichever of its two shapes it arrived in.
+
+        @param property    the entry node's data property.
+        @param destination filled only when this returns true; untouched otherwise.
+        @returns whether the property held a blob at all -- not whether the blob is the right length,
+                 which only the entry's own shape can decide.
+    */
+    bool readBlob(const juce::var& property, juce::MemoryBlock& destination)
+    {
+        if (auto* binary = property.getBinaryData())
+        {
+            destination = *binary;
+            return true;
+        }
+
+        // The second shape: a hand-authored plain-text fixture can carry the blob as bare base64
+        // under the unprefixed attribute name, which comes back as a string rather than as binary.
+        // JUCE's own XML round trip does not need this -- it writes binary under a "base64:" prefix
+        // and decodes it on the way back -- but accepting it is what keeps a fixture writable by
+        // hand, which is the entire reason the plain-text path exists.
+        if (property.isString())
+            return destination.fromBase64Encoding(property.toString());
+
+        return false;
+    }
+}
+
+//==============================================================================
+
+void DomainStateRegistry::writeInto(juce::ValueTree& parentState) const
+{
+    if (! parentState.isValid())
+        return;
+
+    // Remove before appending rather than updating in place: a tree that came from a load already
+    // carries a domain-state node, and appending a second one would leave a load reading whichever
+    // getChildWithName() reached first.
+    parentState.removeChild(parentState.getChildWithName(DomainStateConfigs::domainStateTreeID), nullptr);
+
+    juce::ValueTree node(DomainStateConfigs::domainStateTreeID);
+    node.setProperty(DomainStateConfigs::versionProperty, DomainStateConfigs::layoutVersion, nullptr);
+
+    for (const auto& entry : entries)
+    {
+        juce::ValueTree entryNode(DomainStateConfigs::entryNodeID);
+        entryNode.setProperty(DomainStateConfigs::entryIdProperty, entry->id, nullptr);
+
+        const auto floatCount = entry->values.size();
+
+        if (floatCount == 1)
+        {
+            entryNode.setProperty(DomainStateConfigs::entryValueProperty,
+                                  entry->values[0].load(std::memory_order_relaxed), nullptr);
+        }
+        else
+        {
+            entryNode.setProperty(DomainStateConfigs::entryCountProperty, entry->elementCount, nullptr);
+            entryNode.setProperty(DomainStateConfigs::entryActiveProperty,
+                                  entry->activeCount.load(std::memory_order_relaxed), nullptr);
+
+            juce::MemoryBlock blob;
+
+            {
+                // Scoped so the stream flushes and sizes the block before the var copies it.
+                juce::MemoryOutputStream stream(blob, false);
+
+                for (size_t i = 0; i < floatCount; ++i)
+                    stream.writeFloat(entry->values[i].load(std::memory_order_relaxed));
+            }
+
+            entryNode.setProperty(DomainStateConfigs::entryDataProperty, juce::var(blob), nullptr);
+        }
+
+        node.appendChild(entryNode, nullptr);
+    }
+
+    parentState.appendChild(node, nullptr);
+}
+
+DomainStateRegistry::LoadResult DomainStateRegistry::readFrom(const juce::ValueTree& parentState)
+{
+    LoadResult result;
+
+    const auto node = parentState.getChildWithName(DomainStateConfigs::domainStateTreeID);
+
+    if (! node.isValid())
+    {
+        resetAllToDefault();
+        result.entriesDefaulted = (int) entries.size();
+        return result;
+    }
+
+    for (int index = 0; index < (int) entries.size(); ++index)
+        readEntry(Handle(index), node, result);
+
+    return result;
+}
+
+void DomainStateRegistry::readEntry(Handle handle, const juce::ValueTree& domainStateNode, LoadResult& result)
+{
+    auto* entry = entryFor(handle);
+
+    if (entry == nullptr)
+        return;
+
+    const auto entryNode = findEntryNode(domainStateNode, entry->id);
+
+    // Rule 1: declared but absent from the tree. The common case for a preset written by an older
+    // build, so it is a default rather than a complaint.
+    if (! entryNode.isValid())
+    {
+        resetToDefault(handle);
+        ++result.entriesDefaulted;
+        return;
+    }
+
+    if (entry->values.size() == 1)
+    {
+        const auto value = entryNode.getProperty(DomainStateConfigs::entryValueProperty);
+
+        // A node that exists but carries nothing readable is malformed rather than absent: something
+        // wrote it, so the two are worth telling apart.
+        if (value.isVoid())
+        {
+            resetToDefault(handle);
+            ++result.entriesMalformed;
+            return;
+        }
+
+        set(handle, 0, (float) (double) value);
+        ++result.entriesRestored;
+        return;
+    }
+
+    const auto countProperty = entryNode.getProperty(DomainStateConfigs::entryCountProperty);
+    juce::MemoryBlock blob;
+
+    if (countProperty.isVoid() || ! readBlob(entryNode.getProperty(DomainStateConfigs::entryDataProperty), blob))
+    {
+        resetToDefault(handle);
+        ++result.entriesMalformed;
+        return;
+    }
+
+    const int savedCount = countProperty;
+
+    // Rule 4: the blob's length has to be exactly what the saved element count and the CURRENT stride
+    // predict. That product is also what catches a stride change, which is why the stride itself is
+    // not written -- a separately stored stride could disagree with the blob it describes.
+    if (savedCount < 0 || blob.getSize() != (size_t) savedCount * (size_t) entry->stride * sizeof(float))
+    {
+        resetToDefault(handle);
+        ++result.entriesMalformed;
+        return;
+    }
+
+    // Reset before copying, so elements the saved data does not reach land on their declared default
+    // rather than on whatever this entry happened to be holding.
+    resetToDefault(handle);
+
+    const int copyCount = juce::jmin(savedCount, entry->elementCount);
+
+    juce::MemoryInputStream stream(blob, false);
+
+    for (int element = 0; element < copyCount; ++element)
+        for (int lane = 0; lane < entry->stride; ++lane)
+            set(handle, element, stream.readFloat(), lane);
+
+    const auto activeProperty = entryNode.getProperty(DomainStateConfigs::entryActiveProperty);
+
+    if (! activeProperty.isVoid())
+        setActiveCount(handle, activeProperty);
+
+    // Rule 3: a count that disagrees with the layout is a partial restore, not a clean one -- the
+    // values that arrived are kept, and the caller is told the entry did not come back whole.
+    if (savedCount == entry->elementCount)
+        ++result.entriesRestored;
+    else
+        ++result.entriesDefaulted;
+}

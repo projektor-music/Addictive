@@ -4,11 +4,12 @@
 - The entry point that constructs it: [`docs/human-documentation/src/PluginEntry.md`](docs/human-documentation/src/PluginEntry.md). Its UI counterpart: [`docs/human-documentation/src/PluginEditor.md`](docs/human-documentation/src/PluginEditor.md).
 - What it owns: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - How it persists state: [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md).
+- The second registry it owns, holding what the host cannot automate: [`docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md`](docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §3 "Signal Chain", §7 "Voice Model", §12 "Serialization".
 - Architecture context: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md) — the 2025 modular-design decision this class is the centre of.
 
 ## Role
-The plugin itself: owns the parameter registry and the audio engine, and is the host's single point of contact for audio, MIDI and state.
+The plugin itself: owns the parameter registry, the domain-state registry and the audio engine, and is the host's single point of contact for audio, MIDI and state.
 
 ## Design reasoning
 
@@ -20,13 +21,16 @@ visible here — `processBlock()` clears unused channels and then hands everythi
 access to is `getParameterRegistry()`. The class stays small by design; if it grows, something has been put
 in the wrong place.
 
-**It owns exactly three members, and the ownership order matters twice over.** `registry` is declared before
+**It owns four members, and the ownership order matters twice over — for three of them.** `registry` is declared before
 `overtoneEngine` and constructed first, because the engine's constructor resolves and caches its parameter
 pointers from the registry — a reversed declaration order would read from an unconstructed object. Since
 2026-08-24 `tempoSource` sits above both for the same kind of reason: the registry hands a reference to it
 to every envelope-time parameter, so it has to outlive the registry. This is the kind of coupling that
 member-declaration order silently enforces and nothing else checks — no compiler error, no test failure,
-just a dangling reference the day someone tidies the member list.
+just a dangling reference the day someone tidies the member list. `domainState`, added 2026-08-26, is the
+exception that proves the rule: it holds no reference to anything and nothing holds one to it at
+construction, so its position in the list carries no meaning at all. It is last only because it was
+added last, and that is stated at the declaration so nobody reads significance into it.
 
 **`processBlock()` is the only place the playhead may legally be read**, so it is where the tempo is
 cached. JUCE's own `AudioPlayHead::getPosition()` documentation is categorical that calling it elsewhere
@@ -41,10 +45,23 @@ JUCE contract, and the 2025 notes called it out specifically.
 that have no corresponding input, then delegation. No allocation, no locks, no UI calls — the audio-thread
 discipline the same 2025 notes set out.
 
-**State persistence is delegated whole.** `getStateInformation`/`setStateInformation` are one line each,
-forwarding to [`PresetSerializer`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md)'s packed-binary path. The host's
+**State persistence is delegated whole.** `getStateInformation`/`setStateInformation` forward to
+[`PresetSerializer`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md)'s packed-binary path. The host's
 session save/reload and the plugin's own preset format are therefore *the same code path* by construction,
 rather than two implementations that could drift.
+
+**They stopped being one line each on 2026-08-26**, when the saved state stopped being exactly one APVTS's.
+Both functions now join two sources into one tree, and each gained a rule worth knowing:
+
+- **Save copies the tree before augmenting it.** A host may call `getStateInformation` from a thread that is
+  neither the audio nor the message thread — which is exactly why `copyState()` exists — so attaching the
+  domain-state node by mutating `apvts.state` in place would be a data race against whatever the message
+  thread is doing to the same tree. Copy first, augment the copy, pack the copy.
+- **Load restores domain state before parameters, and abandons a corrupt tree before touching either.**
+  `replaceState()` sends parameter changes onward immediately, so doing it first would leave anything
+  listening seeing the new parameters against the old domain state for the length of that call. The parse
+  step returns an invalid tree rather than throwing, which is what makes "abandon before touching either"
+  expressible at all.
 
 **Bus layout accepts mono or stereo output.** Since the engine generates a mono signal written to every
 channel, stereo is currently two identical channels — which matches
@@ -132,8 +149,10 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 - `ParameterRegistry& getParameterRegistry()` — the editor's only route to parameters.
 
 **State persistence**
-- `void getStateInformation(juce::MemoryBlock&) override` / `void setStateInformation(const void*, int) override` —
-  one line each, delegating to `PresetSerializer::savePacked`/`loadPacked` over the registry's APVTS.
+- `void getStateInformation(juce::MemoryBlock&) override` — copies the APVTS state, has `domainState`
+  write its node into the copy, and packs the result. The copy is what keeps it safe on a non-message thread.
+- `void setStateInformation(const void*, int) override` — parses the tree, returns immediately if it is
+  invalid, then restores domain state and replaces the parameter state, in that order.
 
 **Host metadata and stubs**
 - `const juce::String getName() const override`, `acceptsMidi()`, `producesMidi()`, `isMidiEffect()`,
@@ -146,6 +165,7 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 - `TempoSource tempoSource` — declared **above the registry**, whose envelope-time parameters hold a reference to it. Written once per `processBlock()` from `getPlayHead()`; read from the message thread.
 - `ParameterRegistry registry` — declared **before** the engine, which depends on it, and **after** the tempo source, which it depends on. Constructed with a `const TempoSource&`.
 - `OvertoneEngine overtoneEngine`
+- `DomainStateRegistry domainState` — declaration order carries no meaning here, unlike the three above. Vended by `getDomainStateRegistry()`; written and read by the two state functions.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
 ## Source files
@@ -158,5 +178,6 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
 - [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
 - [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
+- [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
 - [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
 - [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)

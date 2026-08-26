@@ -146,15 +146,37 @@ juce::AudioProcessorEditor* AddictiveAudioProcessor::createEditor()
 
 void AddictiveAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
-    destData = PresetSerializer::savePacked(registry.getAudioProcessorValueTreeState());
+    // copyState() first, then augment. A host may call this from a thread that is neither the audio
+    // nor the message thread, and JUCE's own documentation names that as the reason copyState()
+    // exists -- so mutating apvts.state in place to attach the domain-state node would be a data
+    // race against whatever the message thread is doing to the same tree.
+    auto state = registry.getAudioProcessorValueTreeState().copyState();
+    domainState.writeInto(state);
+
+    destData = PresetSerializer::savePacked(state);
 }
 
 void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
-    PresetSerializer::loadPacked(registry.getAudioProcessorValueTreeState(), data, sizeInBytes);
+    auto state = PresetSerializer::parsePacked(data, sizeInBytes);
+
+    if (! state.isValid())
+        return;
+
+    // Domain state first, parameters second, and the order is not arbitrary: replaceState() sends
+    // the parameter changes onward immediately, so anything listening would otherwise see the new
+    // parameters against the old domain state for the length of that call.
+    domainState.readFrom(state);
+
+    registry.getAudioProcessorValueTreeState().replaceState(state);
 }
 
 ParameterRegistry& AddictiveAudioProcessor::getParameterRegistry()
 {
     return registry;
+}
+
+DomainStateRegistry& AddictiveAudioProcessor::getDomainStateRegistry()
+{
+    return domainState;
 }

@@ -209,6 +209,58 @@ public:
     */
     void resetAllToDefault();
 
+    //==============================================================================
+    // Serialization. Message thread only, and a pure transformation in both directions of a tree the
+    // caller owns -- this class never holds one.
+
+    /**
+        The outcome of a readFrom(), so a caller can tell a clean load from a partial one.
+
+        Deliberately not the silence the packed-preset path reports, where a corrupt preset is
+        indistinguishable from one that loaded. Nothing acts on this yet; it exists so that something
+        can, and so that a test can assert which tolerance rule fired rather than only that nothing
+        crashed.
+
+        The three counts always sum to the number of declared entries, since every entry is restored,
+        defaulted or found malformed exactly once.
+    */
+    struct LoadResult
+    {
+        int entriesRestored = 0;
+        int entriesDefaulted = 0;
+        int entriesMalformed = 0;
+
+        /** Whether every entry was understood -- not whether every entry was found. */
+        [[nodiscard]] bool ok() const { return entriesMalformed == 0; }
+    };
+
+    /**
+        Replaces any existing domain-state child of `parentState` with the current values.
+
+        Removes before appending, so calling it on a tree that already carries a domain-state node
+        (an APVTS whose state came from a load) leaves exactly one. An invalid tree is left alone.
+
+        A single-float entry is written as a readable text property; anything larger is written as
+        one packed little-endian float blob plus its element and active counts. The split is by
+        readability: a scalar in a preset is worth being able to hand-edit, and a 512-element array
+        is not. The stride is NOT written -- a stride change is detected on load as a blob-length
+        mismatch, since the length is a product of the two.
+    */
+    void writeInto(juce::ValueTree& parentState) const;
+
+    /**
+        Restores from `parentState`'s domain-state child, tolerating every way it can disagree.
+
+        Entries are matched by ID, so an entry that has been added since the tree was written loads
+        at its default and an entry that has been removed is ignored. Nothing here throws or
+        asserts: a preset written by a different build is a normal input, not an error.
+
+        Every value it restores goes through this class's own set()/setActiveCount()/resetToDefault(),
+        rather than reaching storage directly, so the single-write-path invariant holds through a
+        load as well. That is what would let a load participate in undo later.
+    */
+    LoadResult readFrom(const juce::ValueTree& parentState);
+
 private:
     /**
         One entry's complete state.
@@ -247,6 +299,18 @@ private:
 
     /** The entry a handle names, or nullptr if the handle is invalid or out of range. Allocation-free. */
     [[nodiscard]] Entry* entryFor(Handle handle) const noexcept;
+
+    /**
+        Restores one entry from `domainStateNode` and counts the outcome into `result`.
+
+        Exactly one of the three counts is incremented per call. Splitting this out of readFrom()
+        is what keeps the five tolerance rules readable as five early returns rather than as nesting.
+
+        @param handle          the entry to restore.
+        @param domainStateNode the domain-state node, not the entry's own node -- this finds that.
+        @param result          accumulated across every entry in one load.
+    */
+    void readEntry(Handle handle, const juce::ValueTree& domainStateNode, LoadResult& result);
 
     // unique_ptr rather than by value because Entry holds atomics, so the vector could not reallocate
     // even if it wanted to. Handles are indices into this and stay valid for this object's lifetime.

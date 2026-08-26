@@ -12,12 +12,14 @@
 
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "Core/Parameters/ParameterRegistry.h"
+#include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
 
 //==============================================================================
 /**
-    The plugin itself: owns the parameter registry, the audio engine, and the plugin's state.
+    The plugin itself: owns the parameter registry, the domain-state registry, the audio engine, and
+    the plugin's state.
 
     Ownership runs one way and is fixed at construction. The registry is built first and the engine
     holds a reference to it, so the declaration order of those two members is load-bearing --
@@ -84,6 +86,15 @@ public:
     */
     ParameterRegistry& getParameterRegistry();
 
+    /**
+        The registry holding every value the host cannot automate but a preset must still carry.
+
+        Owned by this processor and valid only for as long as it is, exactly like the parameter
+        registry above. Callers resolve handles out of it and keep them, so nothing holding one may
+        outlive the processor.
+    */
+    DomainStateRegistry& getDomainStateRegistry();
+
 private:
     // Cached from processBlock() and read from the message thread, where a typed note value is
     // resolved against it. Declared above the registry deliberately: the registry's envelope-time
@@ -92,6 +103,11 @@ private:
     TempoSource tempoSource;
     ParameterRegistry registry;
     OvertoneEngine overtoneEngine;
+
+    // Unlike the three above, this one's position in the declaration order carries no meaning: it
+    // holds no reference to anything and nothing holds a reference to it at construction. It is
+    // last only because it was added last.
+    DomainStateRegistry domainState;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessor)

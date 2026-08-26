@@ -5,10 +5,12 @@
 - The layout it is built from: [`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md).
 - Its sibling for the automatable tier, whose shape this deliberately copies: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md).
 - The tier rule that decides which registry a value belongs in: [`docs/glossary.md#automatable-and-modulatable-vs-modulatable-only`](docs/glossary.md#automatable-and-modulatable-vs-modulatable-only).
+- The container its node is packed into: [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md).
+- Its owner, and the caller of both serialization functions: [`docs/human-documentation/src/PluginProcessor.md`](docs/human-documentation/src/PluginProcessor.md).
 - [`docs/conventions.md`](docs/conventions.md) — the write-choke-point rule this class exists to enforce.
 
 ## Role
-Holds every domain-state value in the plugin — a fixed set of entries, each an array of `std::atomic<float>` addressed as `(element, lane)` and reachable through an opaque `Handle` — and is the only object that can change one.
+Holds every domain-state value in the plugin — a fixed set of entries, each an array of `std::atomic<float>` addressed as `(element, lane)` and reachable through an opaque `Handle` — is the only object that can change one, and reads and writes the whole set to a `ValueTree` so a preset carries it.
 
 ## Design reasoning
 
@@ -42,6 +44,18 @@ This is a change from the status quo rather than a preservation of it. Today eac
 
 *Rejected:* **declaring the missing shapes as real entries** so the shipping layout could be tested directly — it would pre-declare state nothing owns, reads or persists. And **trimming the tests to what two booleans can prove** — it ships the stride untested.
 
+**Serialization is split by readability, not by size.** A single-float entry is written as a plain text property; anything larger becomes one packed little-endian float blob plus its element and active counts. A scalar in a preset is worth being able to read and hand-edit; 512 floats spread over 512 properties is neither readable nor cheap, and it is the shape that made these values non-parameters in the first place.
+
+The blob needs no encoder here. JUCE writes a binary `var` as a `base64:`-prefixed XML attribute and decodes it back to binary on the way in, so the same property is base64 text in a readable fixture and binary everywhere else. That was verified through the real packed container rather than assumed, because the failure mode if it were false — a blob silently arriving as an unreadable string — would look exactly like a corrupt preset.
+
+**The stride is deliberately not written.** A load checks the blob's length against `savedCount * currentStride * sizeof(float)`, so a stride change surfaces as a length mismatch. Storing the stride separately would add a second number that could disagree with the blob it describes, and there is no useful thing to do with that disagreement that the length check does not already do.
+
+**A load tolerates every way a saved tree can disagree with the layout reading it, and says which way it did.** A preset written by a different build is a normal input, not an error: an entry missing from the tree loads at its default, an entry the layout no longer has is ignored, a length mismatch copies what fits and defaults the rest, and a blob of the wrong length resets the entry. `LoadResult` counts each outcome, so a test can assert *which* rule fired rather than only that nothing crashed. Nothing acts on the counts yet — the value of having them now is that the information exists at all, which is the exact gap the packed-preset path is criticised for elsewhere, where a corrupt preset is indistinguishable from one that loaded.
+
+**A load writes through this class's own public write surface**, element by element, rather than reaching storage directly. That costs one version bump per element on a large array, which is nothing on the message thread and coalesces to a single refresh under polling anyway. What it buys is that the single-write-path invariant is true *including during a load* — so the convention has no exception on the day it was written, and a load could later participate in undo without being special-cased.
+
+**`writeInto()` removes before appending.** A tree that came from a load already carries a domain-state node, so appending would leave two, and a subsequent load would silently read whichever `getChildWithName()` reached first.
+
 **`Entry` is held behind `unique_ptr` rather than by value, and that is forced rather than chosen.** It holds `std::atomic` members, which are neither copyable nor movable, so the vector could not reallocate even if it wanted to. For the same reason `values` is constructed at its final size rather than resized — sizing it once is the only way it gets a size at all.
 
 ## History & evolution
@@ -54,12 +68,15 @@ Its content comes from a design session held 2026-08-25 which established that n
 
 **The chapter order and the type locations both changed before implementation started.** The plan ordered this file first and the layout second; that could not be executed, because this constructor builds from that layout and these tests need real entries with real defaults. The developer chose swapping the two over folding them into one commit or decoupling the registry from its layout. `Kind` and `DefaultGenerator` moved to the layout file in the same decision, since the layout builder has to name both to state a declaration — this class aliases them back in, so a caller still spells them `DomainStateRegistry::Kind`.
 
-**Deliberately absent at creation, and each for a stated reason:** serialization (its own chapter), the polling watcher that turns version counters into UI callbacks (its own chapter), undo (the shape permits it, nothing records a transaction), and any modulation write path (a router running at audio rate must not write base values at all, so `set()` is not intended to become real-time safe).
+**Serialization arrived the next day, 2026-08-26**, along with the processor wiring that calls it. Its one correction to the original design: an earlier version of the plan had the processor attaching the domain-state node by mutating `apvts.state` in place, which would have been a data race — `getStateInformation` may be called from a thread that is neither the audio nor the message thread, which is why `copyState()` exists at all. The tree is copied first and augmented second.
+
+**Still deliberately absent, each for a stated reason:** the polling watcher that turns version counters into UI callbacks (its own chapter), undo (the shape permits it, nothing records a transaction), and any modulation write path (a router running at audio rate must not write base values at all, so `set()` is not intended to become real-time safe).
 
 ## Open questions / friction with Plugin-vision
 
 - **The eight-slot pre-allocation is not reflected here**, because it is not reflected in the layout this reads. Both files become slot-aware in one coordinated change or neither does.
 - **Nothing yet reads a `Kind`.** It is stored and returned faithfully, but the façade that would interpret it — turning a `Bool` into a toggle and an `Enum` into a choice list for the typed-input popup — does not exist, because the popup is still hard-typed to `juce::RangedAudioParameter*`. Until that refactor lands, right-clicking a domain-state control does nothing.
+- **`LoadResult` is returned and dropped.** `setStateInformation()` ignores it, because nothing yet decides what a partial load should *do* — warn, refuse, or load anyway. It is information that exists rather than information that is used.
 - **`getActiveCount()` has no writer outside tests.** Variable-length entries are a curve editor's requirement and no curve entry is declared yet, so the mechanism ships proven-but-unused. That is intended, not overlooked: it is part of the same shape decision as the stride, and adding it later would have meant revisiting every entry.
 
 ## Reference
@@ -91,10 +108,16 @@ Its content comes from a design session held 2026-08-25 which established that n
 - `resetToDefault(Handle)` — copies the materialised defaults back, restores the active count, bumps the version once.
 - `resetAllToDefault()` — the above for every entry.
 
+**Serialization** (message thread only; a pure transformation of a tree the caller owns):
+- `struct LoadResult` — `entriesRestored`, `entriesDefaulted`, `entriesMalformed`, and `ok()` (no entry was malformed). The three counts always sum to the number of declared entries.
+- `writeInto(juce::ValueTree&)` — replaces any existing domain-state child with the current values, stamping the layout version. Scalars as text, everything else as a packed blob plus counts.
+- `readFrom(const juce::ValueTree&)` — restores per the tolerance rules, matching entries by ID, and returns what happened. An absent domain-state node resets everything.
+
 **Private:**
 - `struct Entry` — `id`, `kind`, `elementCount`, `stride`, `rangeMin`, `rangeMax`, `values` (atomic floats), `defaults` (plain floats), `activeCount`, `version`. Neither copyable nor movable.
 - `build(const std::vector<EntryDeclaration>&)` — the shared constructor body; clamps shapes, materialises defaults, fills the ID map.
 - `entryFor(Handle)` — the entry a handle names, or `nullptr`. The single bounds check every accessor funnels through.
+- `readEntry(Handle, const juce::ValueTree&, LoadResult&)` — restores one entry and counts the outcome. Split out of `readFrom()` so the tolerance rules read as early returns rather than as nesting.
 - `entries` — `std::vector<std::unique_ptr<Entry>>`; handles index into it.
 - `idToIndex` — `std::unordered_map<juce::String, int>`; the only thing that touches strings after construction.
 
@@ -108,4 +131,7 @@ Its content comes from a design session held 2026-08-25 which established that n
 - [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/Tests/UnitTests/DomainStateRegistryTests.cpp`](src/Tests/UnitTests/DomainStateRegistryTests.cpp)
+- [`src/Tests/UnitTests/DomainStateSerializationTests.cpp`](src/Tests/UnitTests/DomainStateSerializationTests.cpp)
+- [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
+- [`src/PluginProcessor.h`](src/PluginProcessor.h)
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
