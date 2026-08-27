@@ -17,6 +17,7 @@
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Util/Constants.h"
 
 #include "Generate/Overtone/OvertoneComponent.h"
@@ -35,6 +36,9 @@
     colour managers, loads the embedded default skin, and restores the persisted window size; nothing
     else does. A component constructed outside an editor -- in a test, say -- has to do that itself
     before anything reads a colour.
+
+    It owns the plugin's only DomainStateWatcher for the same reason, and that placement is the point
+    of it: the poll timer exists only while a window does, so a headless or closed instance runs none.
 
     Created and destroyed freely by the host, possibly several times over one processor's life, so it
     must own nothing the processor needs and nothing that cannot be rebuilt.
@@ -70,6 +74,13 @@ private:
     void layoutModulatorDock();
 
     AddictiveAudioProcessor& audioProcessor;
+
+    // The one domain-state poller in the plugin, held by value so it starts with the window and stops
+    // with it -- a closed or headless instance runs no timer at all. Declared after audioProcessor
+    // because it is constructed from the registry that reference reaches. Nothing watches anything
+    // yet: the first consumer will be handed this by constructor injection, the way the registries
+    // already are, rather than reaching back through the editor for it.
+    DomainStateWatcher domainStateWatcher;
 
     // Every panel resolves its own config from the ConfigFactory singleton, which outlives this
     // editor -- so there are deliberately no config members here to keep in sync with the panels.

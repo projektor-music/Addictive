@@ -51,6 +51,17 @@ the editor drawing anything itself would be overdrawn immediately.
 **`FontManager::cleanup()` is called from the destructor**, giving JUCE font objects a defined release point
 rather than leaving them to static-destruction order.
 
+**It owns the plugin's only [`DomainStateWatcher`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md), and that placement is the point of it** (added 2026-08-27). The watcher is a ~60 Hz poll timer over the
+domain-state registry's version counters, and holding it here means the timer exists only while a window
+does — a closed or headless instance runs none. It is held by value rather than behind a `unique_ptr`,
+since it has no reason to be absent while the editor exists, and is declared after `audioProcessor`
+because it is constructed from the registry that reference reaches.
+
+**There is deliberately no accessor for the watcher.** Nothing watches anything yet — no UI control reads
+domain state — and the first consumer will be handed it by constructor injection, the way
+`ParameterRegistry` already is, rather than reaching back through the editor. A getter with no caller
+would be dead public surface.
+
 ## History & evolution
 
 **Its layout has been rewritten repeatedly as the config system matured.** The tab panels once took long
@@ -207,6 +218,7 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 
 **Other private fields**
 - `AddictiveAudioProcessor& audioProcessor`
+- `DomainStateWatcher domainStateWatcher` — the plugin's only domain-state poll timer, started by its own constructor and stopped by its destructor. No accessor; nothing registers with it yet.
 - *(`headerHeight` and `modulatorDividerPercentage` moved to [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) on 2026-07-26; `modulatorDividerPercentage` was then deleted outright on 2026-08-23 when the dock became fixed-height and nothing honoured it any more.)*
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 
@@ -217,6 +229,7 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
 
 **Related — source for files this doc refers to:**
+- [`src/Core/Parameters/DomainStateWatcher.h`](src/Core/Parameters/DomainStateWatcher.h)
 - [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
 - [`src/Graphics/Components/Interactive/ButtonTextComponent.cpp`](src/Graphics/Components/Interactive/ButtonTextComponent.cpp)
 - [`src/Core/Managers/ColorManager.h`](src/Core/Managers/ColorManager.h)

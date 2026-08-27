@@ -23,7 +23,7 @@ juce::File AddictiveAudioProcessorEditor::getSettingsFile()
 }
 
 AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProcessor& p)
-    : AudioProcessorEditor(&p), audioProcessor(p)
+    : AudioProcessorEditor(&p), audioProcessor(p), domainStateWatcher(p.getDomainStateRegistry())
 {
     FontManager::getInstance();
     ColorManager::getInstance();

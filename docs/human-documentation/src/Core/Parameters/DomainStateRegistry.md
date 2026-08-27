@@ -5,6 +5,7 @@
 - The layout it is built from: [`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md).
 - Its sibling for the automatable tier, whose shape this deliberately copies: [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md).
 - The tier rule that decides which registry a value belongs in: [`docs/glossary.md#automatable-and-modulatable-vs-modulatable-only`](docs/glossary.md#automatable-and-modulatable-vs-modulatable-only).
+- The one reader of its version counters: [`docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md).
 - The container its node is packed into: [`docs/human-documentation/src/Core/Serialization/PresetSerializer.md`](docs/human-documentation/src/Core/Serialization/PresetSerializer.md).
 - Its owner, and the caller of both serialization functions: [`docs/human-documentation/src/PluginProcessor.md`](docs/human-documentation/src/PluginProcessor.md).
 - [`docs/conventions.md`](docs/conventions.md) — the write-choke-point rule this class exists to enforce.
@@ -70,7 +71,9 @@ Its content comes from a design session held 2026-08-25 which established that n
 
 **Serialization arrived the next day, 2026-08-26**, along with the processor wiring that calls it. Its one correction to the original design: an earlier version of the plan had the processor attaching the domain-state node by mutating `apvts.state` in place, which would have been a data race — `getStateInformation` may be called from a thread that is neither the audio nor the message thread, which is why `copyState()` exists at all. The tree is copied first and augmented second.
 
-**Still deliberately absent, each for a stated reason:** the polling watcher that turns version counters into UI callbacks (its own chapter), undo (the shape permits it, nothing records a transaction), and any modulation write path (a router running at audio rate must not write base values at all, so `set()` is not intended to become real-time safe).
+**The polling watcher that reads these version counters arrived 2026-08-27**, as [`DomainStateWatcher`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md) — the last source file of the layer. Nothing registers with it yet, since no UI control reads domain state.
+
+**Still deliberately absent, each for a stated reason:** undo (the shape permits it, nothing records a transaction), and any modulation write path (a router running at audio rate must not write base values at all, so `set()` is not intended to become real-time safe).
 
 ## Open questions / friction with Plugin-vision
 
@@ -132,6 +135,7 @@ Its content comes from a design session held 2026-08-25 which established that n
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/Tests/UnitTests/DomainStateRegistryTests.cpp`](src/Tests/UnitTests/DomainStateRegistryTests.cpp)
 - [`src/Tests/UnitTests/DomainStateSerializationTests.cpp`](src/Tests/UnitTests/DomainStateSerializationTests.cpp)
+- [`src/Core/Parameters/DomainStateWatcher.h`](src/Core/Parameters/DomainStateWatcher.h)
 - [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
 - [`src/PluginProcessor.h`](src/PluginProcessor.h)
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
