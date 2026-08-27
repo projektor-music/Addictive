@@ -192,19 +192,51 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(OscillatorPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
 
-    // Dummy placeholder for the future oscillator output section (added 2026-07-12):
-    // Background is Transparent so only the outline reveals the panel's bounds -- a deliberately
-    // throwaway "where does this row member actually sit" visual, not a real widget's palette.
+    // Was a Transparent, outline-only placeholder until 2026-08-27, when the real module replaced
+    // it. It now carries the oscillator panel's own fill, so the module reads as part of the
+    // generator's surface with its controls outlined on top, rather than as a tile floating on it.
     stateColorConfigs.emplace(OutputSectionPanel_Background,
-        StateColorConfig(ColorManager::Transparent));
+        StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(OutputSectionPanel_OutlineMain,
-        StateColorConfig(ColorManager::White));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(OutputSectionPanel_OutlineAccent,
         StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(OutputSectionPanel_Selected,
         StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(OutputSectionPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
+
+    // The module's own controls (added 2026-08-27). Several of these resolve to the same palette
+    // roles the envelope card's equivalents do, and they are still separate keys: rule 7 shares a
+    // colour key only between owners co-located by design, which a modulator card and an
+    // oscillator's output module are not.
+    stateColorConfigs.emplace(OutputKnob_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(OutputKnob_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(OutputKnob_ValueDisplay,
+        StateColorConfig(ColorManager::Color_1));
+
+    stateColorConfigs.emplace(OutputTextLabelDraggable_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(OutputTextLabelDraggable_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(OutputTextLabelDraggable_ValueDisplay,
+        StateColorConfig(ColorManager::Text_alt));
+
+    stateColorConfigs.emplace(OutputTextLabelStatic_Text,
+        StateColorConfig(ColorManager::Text_alt));
+
+    // The only role in this group whose Select state is load-bearing: these two toggles latch, and
+    // Select is what a latched one paints. Hover is declared too, because the state ordering puts
+    // hover above the latch -- a toggle with no Hover entry would fall back to base while pointed
+    // at, which reads as the button going dead rather than as feedback.
+    stateColorConfigs.emplace(OutputToggleButton_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(OutputToggleButton_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Color_1} }));
+    stateColorConfigs.emplace(OutputToggleButton_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
 
     // Same tone as the controls sitting on it, so the strip reads as one surface carrying outlined
     // controls rather than as a row of separate tiles floating on the header behind them.
@@ -380,6 +412,16 @@ ConfigFactory::ConfigFactory()
                    false, false, 150,
                    44, 44, AhdsrKnob_Margin));
 
+    // The output module's level knob. Same geometry as the envelope's, because it is the same
+    // control doing the same job -- the numbers are duplicated rather than shared for the same
+    // reason the colour keys are: the two owners are not co-located and should be able to diverge.
+    knobConfigs.emplace(OutputKnob,
+        KnobConfig(OutputKnob_Background, OutputKnob_Outline, OutputKnob_ValueDisplay,
+                   1.0f, 3.0f,
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f,
+                   false, false, 150,
+                   44, 44, OutputKnob_Margin));
+
     // 4px drawn inside a 10px component, and the gap between those two numbers is the design rather
     // than a leftover: the bar has to be unobtrusive under the graph and still land under a pointer.
     // The 12px thumb floor is what keeps it grabbable at deep zoom, where its proportional width
@@ -413,6 +455,15 @@ ConfigFactory::ConfigFactory()
     // clipped in half by the frame.
     edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8));
     edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(4));
+
+    // The module's four bands. The toggles carry the widest margin of the group because they sit
+    // side by side: their margins meet in the middle of the row, so the visible gap between the two
+    // buttons is twice this number rather than equal to it.
+    edgeConfigs.emplace(OutputKnob_Margin, EdgeConfig(4));
+    edgeConfigs.emplace(OutputSectionComponent_Padding, EdgeConfig(8));
+    edgeConfigs.emplace(OutputTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(OutputTextLabelStatic_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(OutputToggleButton_Margin, EdgeConfig(3));
     edgeConfigs.emplace(ControlBoxSliderHorizontal_Margin, EdgeConfig(2));
     edgeConfigs.emplace(MenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(PresetBrowserMenuDropdown_Padding, EdgeConfig(0, 0, 0, 6));
@@ -480,6 +531,13 @@ ConfigFactory::ConfigFactory()
     buttonTextConfigs.emplace(MinimizeButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Small, 14, 2.0f, 4.0f));
+
+    // Rounded a little more than a tab and smaller in the text, so the two toggles read as controls
+    // inside a module rather than as navigation. No fixed size: the module's layout gives them the
+    // row it has, split in two.
+    buttonTextConfigs.emplace(OutputToggleButton,
+        ButtonTextConfig(OutputToggleButton_Background, OutputToggleButton_Outline, OutputToggleButton_Text,
+                         FontManager::Small, 11, 1.0f, 3.0f));
 
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
@@ -571,8 +629,9 @@ ConfigFactory::ConfigFactory()
                     OscillatorPanel_Selected, OscillatorPanel_BackgroundHover, 1.0f,
                     std::nullopt, std::nullopt, Panel_Padding));
 
-    // Dummy placeholder, fixed-width: doesn't resize on the row's main axis, matching the real
-    // output section's eventual behavior (added 2026-07-12 -- see OvertoneComponent).
+    // Fixed-width, flexible-height: it keeps its 150px in the generator row and stretches to fill
+    // the row's cross axis. Both numbers are inherited unchanged from the placeholder this replaced
+    // on 2026-08-27 -- keeping the width is what keeps layoutRow()'s fixed/flexible mix exercised.
     panelConfigs.emplace(OutputSectionPanel,
         PanelConfig(std::nullopt,
                     OutputSectionPanel_Background, OutputSectionPanel_OutlineMain, OutputSectionPanel_OutlineAccent,
@@ -622,6 +681,13 @@ ConfigFactory::ConfigFactory()
     // Coarse pitch used to need an entry of its own here, purely to print two decimals where the
     // other fields printed none. Now that the parameter decides that, the two entries were identical
     // and collapsed into this one; octave keeps its own only because its sensitivity differs.
+    // Sensitivity matches the envelope's sustain readout rather than its time readouts: both are a
+    // 60 dB range, so the same drag distance covers the same span.
+    textLabelDraggableConfigs.emplace(OutputTextLabelDraggable,
+        TextLabelDraggableConfig(OutputTextLabelDraggable_Background, OutputTextLabelDraggable_Outline,
+                                 OutputTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.005f,
+                                 std::nullopt, std::nullopt, OutputTextLabelDraggable_Margin));
+
     textLabelDraggableConfigs.emplace(TuningTextLabelDraggable,
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
                                  TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0.0005f,
@@ -631,6 +697,11 @@ ConfigFactory::ConfigFactory()
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
                                  TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
+
+    textLabelStaticConfigs.emplace(OutputTextLabelStatic,
+        TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
+                              juce::Justification::centred, std::nullopt, std::nullopt,
+                              OutputTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(AhdsrTextLabelStatic,
         TextLabelStaticConfig(AhdsrTextLabelStatic_Text, FontManager::Small, 12, false,
@@ -663,6 +734,14 @@ ConfigFactory::ConfigFactory()
         HarmonicEditorConfig(5, 40, 15, 0.01, 0.0, 0.03f));
 
     // Holds OscillatorPanel as a child key, so OvertoneComponent takes one key rather than two.
+    // All four rows in pixels. 52 is the knob's own 44 plus its 4px margin on both sides, so the
+    // row is exactly the footprint the knob claims rather than a box it floats in. 22px of toggle
+    // is the smallest that keeps an 11px label legible inside a 3px margin.
+    outputSectionConfigs.emplace(OutputSectionComponent,
+        OutputSectionConfig(OutputSectionPanel, OutputKnob, OutputTextLabelDraggable,
+                            OutputTextLabelStatic, OutputToggleButton,
+                            16, 52, 20, 22, OutputSectionComponent_Padding));
+
     overtoneConfigs.emplace(OvertoneComponent,
         OvertoneConfig(OscillatorPanel, 3, 5));
 
@@ -783,6 +862,11 @@ const HarmonicEditorConfig& ConfigFactory::getHarmonicEditorConfig(ConfigKeys::H
     return harmonicEditorConfigs.at(key);
 }
 
+const OutputSectionConfig& ConfigFactory::getOutputSectionConfig(ConfigKeys::OutputSectionType key)
+{
+    return outputSectionConfigs.at(key);
+}
+
 const OvertoneConfig& ConfigFactory::getOvertoneConfig(ConfigKeys::OvertoneType key)
 {
     return overtoneConfigs.at(key);
@@ -896,6 +980,11 @@ void ConfigFactory::setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalTy
 void ConfigFactory::setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config)
 {
     harmonicEditorConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setOutputSectionConfig(ConfigKeys::OutputSectionType key, const OutputSectionConfig& config)
+{
+    outputSectionConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setOvertoneConfig(ConfigKeys::OvertoneType key, const OvertoneConfig& config)

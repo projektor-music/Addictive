@@ -44,7 +44,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
-    testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, p.getParameterRegistry());
+    testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent,
+                                                       p.getParameterRegistry(), p.getDomainStateRegistry());
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry());
 

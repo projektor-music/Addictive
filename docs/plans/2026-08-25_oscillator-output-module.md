@@ -4,9 +4,49 @@
 > `docs/plans/2026-08-25_domain-state-layer.md`, is finished, so `DomainStateRegistry` and
 > `DomainStateWatcher` both exist and Chapters 3 and 4 can consume them. This is now **the active plan**.
 
-**Status: ACTIVE. Chapters 1 and 2 done.**
+**Status: ACTIVE. Chapters 1, 2 and 3 done.**
 
-- **Last completed:** Chapter 2 — the latched state on `ButtonTextComponent`, two new protected
+- **Last completed:** Chapter 3 — `OutputSectionComponent`/`OutputSectionConfig`, seventeen new config
+  keys, the real palette for `OutputSectionPanel`, the placeholder swapped out of `OvertoneComponent`,
+  two screenshot baselines and `OutputSectionComponentTests.cpp` (5 tests). Whole unit suite passes,
+  screenshots pass, null tests bit-identical.
+- **Next up:** Chapter 4 — binding the two toggles to `osc_mute` and `osc_polarity`.
+
+- **The interior layout was decided in conversation; the plan specified the key set, not the
+  arrangement** (2026-08-27). The developer chose the two toggles **side by side** beneath the knob,
+  over stacking them full-width (more room for the knob, but a third toggle would not fit the row
+  later) and over putting them above it (inverts the reading order every other block uses).
+- **A draggable numeric readout was added, which the plan's key table did not list.** Without it the
+  module shows no number at all, and Chapter 1's `-inf` floor would have been visible only in the
+  right-click popup and the host's parameter list. Cost: `OutputTextLabelDraggable` plus its margin
+  and three colour keys. Recorded rather than slipped in.
+- **The knob's row height had to become an authored config field, and that was a correction.** The
+  first draft sized the label, readout and toggle rows and gave the knob the leftover. Invisible in a
+  short row; in the generator's tall band it pinned the knob to the top with the readout stranded
+  above the toggles and a dead gap between. All four rows are now authored, the three level rows are
+  one group centred in what the toggles leave, and `knobHeight` is the knob's 44px plus its 4px
+  margins so the row is exactly the footprint it claims. **The module's own screenshot baseline is
+  what caught it** — and only because it got one; nothing else in the plugin renders the generator
+  row, so the appearance change this chapter makes would otherwise have gone unphotographed.
+- **Two screenshot entries were added, which the plan did not ask for.** `OutputSectionComponent` and
+  `OutputSectionComponent_Silent`; the second poses the level at its floor, so `-inf dB` is under
+  test as a rendering rule rather than a value, and it doubles as the module's widest-value baseline.
+- **Rule 9 was applied and came out the other way.** The module's knob and readout resolve to the same
+  palette roles the envelope card's do, and they still get their own keys: rule 7 shares a colour key
+  only between owners co-located **by design**, which a modulator card and an oscillator's output
+  module are not. The two toggles DO share one key per role, because they are that case.
+- **`getFixedWidth()`/`getFixedHeight()` are deliberately NOT overridden.** `PanelComponent` already
+  forwards the `PanelConfig`'s values, which are the placeholder's unchanged 150/flexible. Overriding
+  would create a second place the row's shape could be decided from — the mistake `TuningPanelComponent`
+  made and had to undo. A unit test asserts the declaration rather than the override.
+- **`OutputSectionPanel` stopped being Transparent.** It carries `Background_1` and a `Foreground_2`
+  outline now, so the module reads as part of the generator's surface with its controls outlined on
+  top rather than as an outline-only test rectangle.
+- **Carried into Chapter 4:** the toggles latch and repaint but write nothing; the module holds a
+  `DomainStateRegistry&` nothing reads; and there is no screenshot entry for a latched toggle, because
+  the module vends no accessor to pose one and nothing else can set the state yet.
+
+- **Previously completed:** Chapter 2 — the latched state on `ButtonTextComponent`, two new protected
   extension points on `BaseInteractiveComponent` (`clicked()` and a virtual `currentState()`), and
   `ButtonTextToggleTests.cpp` (8 tests). Whole unit suite passes; the screenshot suite is unchanged,
   which is the evidence that no existing button was affected.
@@ -327,31 +367,31 @@ separate even where they match today.
 
 ### Steps
 
-- [ ] Create `OutputSectionConfig.h` in `src/Generate/Overtone/Units/`, holding the child keys (panel, knob,
+- [x] Create `OutputSectionConfig.h` in `src/Generate/Overtone/Units/`, holding the child keys (panel, knob,
       two toggles, labels), the fixed width, and the interior split. State in its `/** */` why it is
       co-located rather than living in `Graphics/Configs/Components/` — it configures a section-specific Unit,
       not a reusable widget.
-- [ ] Add the keys above to `ConfigKeys.h` with their one-line comments, in their alphabetical positions.
-- [ ] Register their configs in `ConfigFactory.cpp`, and replace `OutputSectionPanel`'s five Transparent
+- [x] Add the keys above to `ConfigKeys.h` with their one-line comments, in their alphabetical positions.
+- [x] Register their configs in `ConfigFactory.cpp`, and replace `OutputSectionPanel`'s five Transparent
       colour values with real ones.
-- [ ] Create `OutputSectionComponent.h`/`.cpp` deriving `PanelComponent`, taking
+- [x] Create `OutputSectionComponent.h`/`.cpp` deriving `PanelComponent`, taking
       `(ConfigKeys::OutputSectionType key, ParameterRegistry& registry, DomainStateRegistry& domainState)`.
       Reach `PanelComponent`'s config through `getPanelKey()`, matching how `OvertoneComponent` takes one key
       rather than two.
-- [ ] Build the volume `KnobComponent` bound to `oscVolume`, and two `ButtonTextComponent` toggles.
-- [ ] Override the fixed-width / flexible-height declaration so `layoutRow()` still sees the same shape the
+- [x] Build the volume `KnobComponent` bound to `oscVolume`, and two `ButtonTextComponent` toggles.
+- [x] Override the fixed-width / flexible-height declaration so `layoutRow()` still sees the same shape the
       placeholder presented.
-- [ ] Replace `outputSectionPanel` in `OvertoneComponent` with the real component, leaving the
+- [x] Replace `outputSectionPanel` in `OvertoneComponent` with the real component, leaving the
       `layoutRow({...})` call's member order unchanged. Update `OvertoneComponent`'s member doc, which
       currently describes two throwaway placeholders and will then describe one.
-- [ ] Add `src/Tests/UnitTests/OutputSectionComponentTests.cpp` covering the interior layout and the fixed
+- [x] Add `src/Tests/UnitTests/OutputSectionComponentTests.cpp` covering the interior layout and the fixed
       width, following `TuningPanelComponentTests.cpp`'s shape.
-- [ ] Run `python scripts/run_unit_tests.py` and `python scripts/run_screenshot_tests.py --details`. The
+- [x] Run `python scripts/run_unit_tests.py` and `python scripts/run_screenshot_tests.py --details`. The
       generator row's appearance changes by design, so approve the new baseline **after** confirming the diff
       is what was intended.
-- [ ] Update `docs/structure.md` and write both mirrored `docs/human-documentation/` docs.
-- [ ] Run `python scripts/check_comments.py --details` and `python scripts/check_doc_links.py`.
-- [ ] Commit, scoped to this chapter.
+- [x] Update `docs/structure.md` and write both mirrored `docs/human-documentation/` docs.
+- [x] Run `python scripts/check_comments.py --details` and `python scripts/check_doc_links.py`.
+- [x] Commit, scoped to this chapter.
 
 ---
 

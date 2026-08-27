@@ -39,6 +39,7 @@
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Generate/Overtone/Units/HarmonicEditorConfig.h"
+#include "Generate/Overtone/Units/OutputSectionConfig.h"
 #include "Generate/Overtone/OvertoneConfig.h"
 
 //==============================================================================
@@ -110,6 +111,8 @@ public:
     [[nodiscard]] const ViewportHorizontalConfig&  getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key);
     /** The HarmonicEditorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HarmonicEditorConfig&      getHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key);
+    /** The OutputSectionConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const OutputSectionConfig&       getOutputSectionConfig(ConfigKeys::OutputSectionType key);
     /** The OvertoneConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const OvertoneConfig&            getOvertoneConfig(ConfigKeys::OvertoneType key);
     /** The ParameterPopupConfig registered for `key`. Throws if that key was never populated. */
@@ -158,6 +161,8 @@ public:
     void setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config);
     /** Registers or replaces `key`'s HarmonicEditorConfig. Existing references to it see the new value. */
     void setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config);
+    /** Registers or replaces `key`'s OutputSectionConfig. Existing references to it see the new value. */
+    void setOutputSectionConfig(ConfigKeys::OutputSectionType key, const OutputSectionConfig& config);
     /** Registers or replaces `key`'s OvertoneConfig. Existing references to it see the new value. */
     void setOvertoneConfig(ConfigKeys::OvertoneType key, const OvertoneConfig& config);
     /** Registers or replaces `key`'s ParameterPopupConfig. Existing references to it see the new value. */
@@ -197,6 +202,7 @@ private:
     std::map<ConfigKeys::TextLabelStaticType,     TextLabelStaticConfig>     textLabelStaticConfigs;
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;
+    std::map<ConfigKeys::OutputSectionType,       OutputSectionConfig>       outputSectionConfigs;
     std::map<ConfigKeys::OvertoneType,            OvertoneConfig>            overtoneConfigs;
     std::map<ConfigKeys::ParameterPopupType,      ParameterPopupConfig>      parameterPopupConfigs;
     std::map<ConfigKeys::PresetType,              PresetBrowserConfig>       presetBrowserConfigs;

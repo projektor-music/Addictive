@@ -93,6 +93,7 @@ namespace ConfigKeys
     {
         CloseButton,                    // Shared style for every header close (X) button
         MinimizeButton,                 // Shared style for every header minimize (-) button
+        OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
         TabButton,                      // The GENERATE/MIX/EFFECT/ASSIGN tab buttons
     };
 
@@ -116,6 +117,11 @@ namespace ConfigKeys
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
+        OutputKnob_Margin,                  // Spacing around the oscillator output module's volume knob
+        OutputSectionComponent_Padding,     // Inset between the output module's own border and its stacked controls
+        OutputTextLabelDraggable_Margin,    // Spacing around the output module's level readout
+        OutputTextLabelStatic_Margin,       // Spacing around the output module's VOLUME label
+        OutputToggleButton_Margin,          // Spacing around each of the output module's two toggles
         Panel_Padding,                      // Gap between a panel's header strip and its content, on panels that have a header
         ParameterPopup_Padding,             // Inset between the parameter popup's border and its three rows
         PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons
@@ -138,6 +144,7 @@ namespace ConfigKeys
     enum KnobType
     {
         AhdsrKnob,                      // Shared style for all five of the anchor amplitude envelope's stage knobs
+        OutputKnob,                     // The oscillator output module's level knob
     };
 
     enum MenuDropdownType
@@ -248,7 +255,24 @@ namespace ConfigKeys
         OutputSectionPanel_OutlineMain,                 // Dummy output-section panel border color
         OutputSectionPanel_OutlineAccent,               // Dummy output-section panel accent color
         OutputSectionPanel_Selected,                    // Selected-state color passed down to the dummy output-section panel's children
-        OutputSectionPanel_BackgroundHover,             // Hover background color passed down to the dummy output-section panel's children
+        OutputSectionPanel_BackgroundHover,             // Hover background color passed down to the output module's children
+        // Kept separate from the envelope card's equivalents even though several currently resolve
+        // to the same palette role. Rule 7 shares a colour key only between owners that are
+        // permanently co-located by design; a modulator card and an oscillator's output module are
+        // not, and merging them would make restyling one silently restyle the other.
+        OutputKnob_Background,                          // The output module's level knob fill color
+        OutputKnob_Outline,                             // The output module's level knob border color
+        OutputKnob_ValueDisplay,                        // The output module's level knob value-arc color
+        OutputTextLabelDraggable_Background,            // The output module's level readout fill color
+        OutputTextLabelDraggable_Outline,               // The output module's level readout border color
+        OutputTextLabelDraggable_ValueDisplay,          // The output module's level readout text color
+        OutputTextLabelStatic_Text,                     // The output module's VOLUME label text color
+        // One key per role across both toggles, not per toggle: mute and invert sit side by side in
+        // one row, are created from one config key, and are the rule-7 case of owners that are
+        // co-located by design rather than by coincidence.
+        OutputToggleButton_Background,                  // Shared fill color for the output module's mute and invert toggles -- its Select state is what a latched toggle paints
+        OutputToggleButton_Outline,                     // Shared border color for the output module's two toggles
+        OutputToggleButton_Text,                        // Shared label color for the output module's two toggles
         ParameterPopup_Background,                    // The parameter popup's fill color
         ParameterPopup_Outline,                       // The parameter popup's border color
         // Three variants and three roles rather than one shared role (rule 9): the three labels say
@@ -308,6 +332,7 @@ namespace ConfigKeys
     {
         AhdsrTextLabelDraggable,                // The envelope's four millisecond stage readouts
         AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
+        OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
         TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)
         TuningTextLabelDraggable_Octave,        // The octave field (coarser sensitivity)
     };
@@ -315,6 +340,7 @@ namespace ConfigKeys
     enum TextLabelStaticType
     {
         AhdsrTextLabelStatic,                   // The labels naming each of the envelope's five stages
+        OutputTextLabelStatic,                  // The label naming the oscillator output module's level knob
         ParameterPopupTextLabelStatic_Name,     // The parameter popup's title
         ParameterPopupTextLabelStatic_Range,    // The parameter popup's range hint
         ParameterPopupTextLabelStatic_Unit,     // The unit shown beside the parameter popup's value field
@@ -335,6 +361,11 @@ namespace ConfigKeys
     };
 
     /** Which overtone generator instance to configure. */
+    enum OutputSectionType
+    {
+        OutputSectionComponent,         // The per-oscillator output module in the generator row
+    };
+
     enum OvertoneType
     {
         OvertoneComponent,              // The default OvertoneComponent configuration

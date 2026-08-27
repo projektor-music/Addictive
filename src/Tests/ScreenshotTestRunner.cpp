@@ -44,6 +44,7 @@
 #include "Graphics/Units/TuningComponent.h"
 
 #include "Generate/Overtone/TuningPanelComponent.h"
+#include "Generate/Overtone/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
 
 namespace
@@ -244,6 +245,7 @@ void ScreenshotTestRunner::registerEntries()
     auto& factory = ConfigFactory::getInstance();
     auto& registry = processor->getParameterRegistry();
     auto& apvts = registry.getAudioProcessorValueTreeState();
+    auto& domainState = processor->getDomainStateRegistry();
 
     entries.push_back({ "BoxSliderHorizontalComponent", "ControlBoxSliderHorizontal", 150, 24,
         []() -> std::unique_ptr<juce::Component>
@@ -546,6 +548,33 @@ void ScreenshotTestRunner::registerEntries()
             poseParameter(apvts, ParameterConfigs::frequencyOffsetID, (float) ParameterConfigs::frequencyOffsetMin);
 
             return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry);
+        } });
+
+    // The output module at its own fixed width and a height typical of the generator row's top
+    // band. Height is deliberately generous: the knob absorbs all the slack, so a tall canvas is
+    // what shows whether the label, readout and toggle rows stay pinned where they belong.
+    entries.push_back({ "OutputSectionComponent", "OutputSectionComponent",
+        *factory.getPanelConfig(ConfigKeys::OutputSectionPanel).getFixedWidth(), 220,
+        [&registry, &domainState, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseParameter(apvts, ParameterConfigs::oscVolumeID, ParameterConfigs::oscVolumeDefaultDb);
+
+            return std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
+                                                            registry, domainState);
+        } });
+
+    // The floor, which prints "-inf dB" rather than a number. It is the only readout in the plugin
+    // whose text is not a formatted value, so it is the one place a rendering rule rather than a
+    // value is under test -- and "-inf dB" is also wider than "0.00 dB", making this the module's
+    // widest-value baseline as well.
+    entries.push_back({ "OutputSectionComponent", "OutputSectionComponent_Silent",
+        *factory.getPanelConfig(ConfigKeys::OutputSectionPanel).getFixedWidth(), 220,
+        [&registry, &domainState, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseParameter(apvts, ParameterConfigs::oscVolumeID, ParameterConfigs::oscVolumeMinDb);
+
+            return std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
+                                                            registry, domainState);
         } });
 
     // Automated coverage for the editor-wide downscale step. Rendered via

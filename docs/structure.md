@@ -103,7 +103,9 @@ Addictive/
 │   │       ├── TuningPanelComponent     # Headerless fixed-size panel: TuningComponent (top half) + reserved future scale/key-lock slot (bottom half); the first fixed-size layoutRow() row member
 │   │       └── Units/
 │   │           ├── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase; extends BaseComponent, unconditionally resizable
-│   │           └── HarmonicEditorConfig # Zoom/slope/snap data for HarmonicEditor; one of two configs outside Graphics/Configs/, kept next to the generator-specific Unit it configures
+│   │           ├── HarmonicEditorConfig # Zoom/slope/snap data for HarmonicEditor; one of several configs outside Graphics/Configs/, kept next to the generator-specific Unit it configures
+│   │           ├── OutputSectionComponent # The per-oscillator output module: level knob with its label and draggable readout, plus mute and invert toggles. The generator row's fixed-width member -- it inherits that shape from its PanelConfig rather than overriding the getters, so the row's fixed/flexible mix stays exercised. Owns no routing control, deliberately: routing stays editable only in the Mixer tab
+│   │           └── OutputSectionConfig  # Child keys and the four authored row heights for OutputSectionComponent. Every height is a pixel count including the knob's -- giving the knob the leftover instead left it pinned to the top of a tall module with the readout stranded above the toggles
 │   │
 │   ├── Graphics/
 │   │   ├── Components/                  # Reusable low-level UI building blocks. Base classes live at this root; concrete components sit in a subfolder mirroring the base-class hierarchy (folder-mirrors-inheritance convention)
@@ -210,6 +212,7 @@ Addictive/
 │           ├── StateColorConfigTests    # Base/hover/select fallback chain, tested directly (not through ConfigFactory)
 │           ├── TextEntryComponentTests   # The handover between the box model and juce::TextEditor's own text inset: margin+padding fed to one border, re-derived on resize, and the mutual recursion between setBorder() and resized() staying guarded. Keyboard focus is deliberately NOT tested -- a headless app has no peer, so focus is never granted and any assertion about it would be meaningless
 │           ├── TempoSourceTests         # What TempoSource accepts from a stub playhead and what it refuses: a null playhead, an absent position, a position without tempo, and a non-positive BPM all leave the cached value where it was
+│           ├── OutputSectionComponentTests # The output module's interior and the row shape it presents: toggles pinned to the bottom and tiling their row exactly, the three level rows staying one centred group as the module grows, and the fixed-width/flexing-height declaration the generator row depends on
 │           ├── TuningPanelComponentTests # No local starvation logic of its own -- confirms the global step cascades from a real layoutRow() transform down to TuningComponent, via real TuningPanelComponent/OvertoneComponent instances
 │           └── UserSettingsManagerTests # Missing-file default behaviour and valid-file override
 │

@@ -25,6 +25,7 @@
 #include "Core/Util/Constants.h"
 
 #include "Units/HarmonicEditor.h"
+#include "Units/OutputSectionComponent.h"
 #include "TuningPanelComponent.h"
 #include "OvertoneConfig.h"
 
@@ -52,21 +53,24 @@ public:
         Takes one key, not two: the PanelConfig the base class needs is reached through
         OvertoneConfig::getPanelKey() rather than being a second constructor argument.
 
-        `registry` and the config are both held by reference and must outlive this component;
-        `registry` is handed to the children that need it. Throws if `key` was never registered.
+        `registry`, `domainState` and the config are all held by reference and must outlive this
+        component; the two registries are handed to the children that need them. Throws if `key`
+        was never registered.
     */
-    OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry);
+    OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry,
+                      DomainStateRegistry& domainState);
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
     /**
-        Held only so the reference outlives the children it was handed to at construction; nothing
-        reads it afterwards. Expose it through a getter rather than making it public again if a
-        later consumer needs it.
+        Held only so the references outlive the children they were handed to at construction;
+        nothing reads them afterwards. Expose one through a getter rather than making it public
+        again if a later consumer needs it.
     */
     ParameterRegistry& registry;
+    DomainStateRegistry& domainState;
 
     const OvertoneConfig& config;
 
@@ -74,16 +78,19 @@ private:
     std::unique_ptr<TuningPanelComponent> tuningPanel;
 
     /**
-        Outline-only placeholders with no content, standing in for the wavecycle display
-        (resizable) and the output section (fixed-width).
+        An outline-only placeholder with no content, standing in for the wavecycle display.
 
-        They are throwaway, but keep them until the real widgets exist rather than shrinking the
-        row to two members: a four-member row with a mix of fixed and flexible children is what
+        It is throwaway, but keep it until the real widget exists rather than shrinking the row to
+        three members: a four-member row with a mix of fixed and flexible children is what
         exercises layoutRow()'s hard cases, and it has already caught two layout bugs that a
-        two-member row could not have surfaced.
+        two-member row could not have surfaced. Its fixed-width counterpart became real on
+        2026-08-27; this one is the last of the pair.
     */
     std::unique_ptr<PanelComponent> waveformDisplayPanel;
-    std::unique_ptr<PanelComponent> outputSectionPanel;
+
+    // The row's fixed-width member. It declares that width through its own PanelConfig, exactly as
+    // the placeholder before it did, so the row's shape did not change when it became real.
+    std::unique_ptr<OutputSectionComponent> outputSection;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OvertoneComponent)
 };

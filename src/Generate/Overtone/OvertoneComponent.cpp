@@ -18,19 +18,22 @@
 // The base class is constructed before any member of this one, so the panel key has to come from
 // its own factory lookup rather than from `config` -- that reference does not exist yet at the
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
-OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, ParameterRegistry& registry)
+OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, ParameterRegistry& registry,
+                                     DomainStateRegistry& domainState)
     : PanelComponent(ConfigFactory::getInstance().getOvertoneConfig(key).getPanelKey()),
       registry(registry),
+      domainState(domainState),
       config(ConfigFactory::getInstance().getOvertoneConfig(key))
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, registry);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry);
     waveformDisplayPanel = std::make_unique<PanelComponent>(ConfigKeys::WaveformDisplayPanel);
-    outputSectionPanel = std::make_unique<PanelComponent>(ConfigKeys::OutputSectionPanel);
+    outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
+                                                             registry, domainState);
     addAndMakeVisible(harmonicEditor.get());
     addAndMakeVisible(tuningPanel.get());
     addAndMakeVisible(waveformDisplayPanel.get());
-    addAndMakeVisible(outputSectionPanel.get());
+    addAndMakeVisible(outputSection.get());
 }
 
 void OvertoneComponent::paint (juce::Graphics& g)
@@ -51,12 +54,12 @@ void OvertoneComponent::resized()
     // under integer truncation, and this is the form the layout was authored and eyeballed against.
     auto top = bounds.removeFromTop((bounds.getHeight() / config.getTopRowDenominator()) * config.getTopRowNumerator());
 
-    // No widths are computed here on purpose. The tuning panel and outputSectionPanel each
+    // No widths are computed here on purpose. The tuning panel and the output section each
     // declare a fixed width and a flexible height, so they keep their width and stretch to fill
     // the row's cross axis; HarmonicEditor and waveformDisplayPanel declare no fixed axis and
     // split whatever remains evenly, which is layoutRow()'s only distribution -- no per-child
     // weighting mechanism exists yet.
-    layoutRow({ tuningPanel.get(), harmonicEditor.get(), waveformDisplayPanel.get(), outputSectionPanel.get() }, top);
+    layoutRow({ tuningPanel.get(), harmonicEditor.get(), waveformDisplayPanel.get(), outputSection.get() }, top);
 
     // Base layout (header bounds + child-visibility pass) must run AFTER our children
     // are positioned, otherwise updateChildVisibility() hides them (they'd be at y=0).

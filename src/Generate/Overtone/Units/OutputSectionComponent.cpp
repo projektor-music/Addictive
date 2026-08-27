@@ -1,0 +1,108 @@
+/*
+  ==============================================================================
+
+    OutputSectionComponent.cpp
+    Created: 27 Aug 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+#include "OutputSectionComponent.h"
+
+#include "Core/Parameters/ParameterConfigs.h"
+#include "Graphics/Configs/ConfigFactory.h"
+
+//==============================================================================
+
+// The base class is constructed before any member of this one, so the panel key has to come from
+// its own factory lookup rather than from `config` -- that reference does not exist yet at the
+// point PanelComponent's constructor runs. Both lookups resolve the same entry.
+OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionType key,
+                                               ParameterRegistry& registry,
+                                               DomainStateRegistry& domainState)
+    : PanelComponent(ConfigFactory::getInstance().getOutputSectionConfig(key).getPanelKey()),
+      config(ConfigFactory::getInstance().getOutputSectionConfig(key)),
+      registry(registry),
+      domainState(domainState)
+{
+    auto& apvts = registry.getAudioProcessorValueTreeState();
+    auto* volume = apvts.getParameter(ParameterConfigs::oscVolumeID);
+
+    // Dereferenced immediately below, so a missing parameter is a build-time mistake rather than a
+    // runtime condition -- it fails here instead of drawing a module wired to nothing.
+    jassert(volume != nullptr);
+
+    levelLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "VOLUME");
+
+    // No tempo passed to either: the level is measured in decibels, and a typed note value means
+    // nothing on a unit that is not a duration -- the parser refuses one regardless of the tempo.
+    levelKnob = std::make_unique<KnobComponent>(config.getKnobKey(), *volume);
+    levelValue = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *volume);
+
+    // "INV" rather than "POLARITY" or a phase glyph: the module is 150px wide and the label has to
+    // survive being halved. The word is what the toggle does, not what the state is called.
+    muteToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "MUTE");
+    invertToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "INV");
+
+    addAndMakeVisible(levelLabel.get());
+    addAndMakeVisible(levelKnob.get());
+    addAndMakeVisible(levelValue.get());
+    addAndMakeVisible(muteToggle.get());
+    addAndMakeVisible(invertToggle.get());
+}
+
+OutputSectionComponent::~OutputSectionComponent() = default;
+
+void OutputSectionComponent::resized()
+{
+    // getContentBounds() rather than getLocalBounds(), and starting below getContentTop(): anything
+    // placed above that Y is treated by the base as sitting inside the header and is hidden,
+    // silently and with no error. This panel is headerless today, so the clamp is a no-op -- it is
+    // here so giving it a header later cannot quietly swallow the label.
+    auto content = getContentBounds();
+    content.setTop(juce::jmax(content.getY(), getContentTop()));
+
+    // The toggles come off the BOTTOM first, so they stay pinned to the module's lower edge however
+    // tall the row it is given turns out to be.
+    auto toggleArea = content.removeFromBottom(config.getToggleHeight());
+
+    // The three level rows are one group, centred in what is left. Every one of them is authored in
+    // pixels, so the slack is known rather than absorbed: giving the knob the leftover instead left
+    // it pinned to the top of a tall module with the readout stranded above the toggles, which is
+    // what this arrangement replaced.
+    const int groupHeight = config.getLabelHeight() + config.getKnobHeight() + config.getValueHeight();
+    content.reduce(0, juce::jmax(0, (content.getHeight() - groupHeight) / 2));
+
+    const auto labelArea = content.removeFromTop(config.getLabelHeight());
+    const auto knobArea = content.removeFromTop(config.getKnobHeight());
+    const auto valueArea = content.removeFromTop(config.getValueHeight());
+
+    // Halved by integer division, with the remainder deliberately left to the second toggle: an odd
+    // width otherwise loses a pixel between them and the pair stops sitting symmetrically in a row
+    // whose padding is equal on both sides.
+    const auto muteArea = toggleArea.removeFromLeft(toggleArea.getWidth() / 2);
+
+    std::vector<LayoutParticipant*> labelRow { levelLabel.get() };
+    std::vector<LayoutParticipant*> knobRow { levelKnob.get() };
+    std::vector<LayoutParticipant*> valueRow { levelValue.get() };
+    std::vector<LayoutParticipant*> muteRow { muteToggle.get() };
+    std::vector<LayoutParticipant*> invertRow { invertToggle.get() };
+
+    layoutRow(labelRow, labelArea);
+
+    // Laid out as a COLUMN rather than a row, purely to get the knob centred horizontally.
+    // layoutRow() aligns a fixed child on the cross axis only, so a row would centre the 44px knob
+    // vertically and leave it pinned to the module's left edge. In a column the cross axis is the
+    // horizontal one, which is the axis that needs centring here.
+    layoutRow(knobRow, knobArea, juce::FlexBox::Direction::column, juce::FlexItem::AlignSelf::center);
+
+    layoutRow(valueRow, valueArea);
+    layoutRow(muteRow, muteArea);
+    layoutRow(invertRow, toggleArea);
+
+    // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
+    // method has just set, and running it first would hide everything still sitting at y = 0.
+    PanelComponent::resized();
+}

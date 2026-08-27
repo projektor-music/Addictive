@@ -362,6 +362,23 @@ public:
                       original.getZoomMax(), original.getZoomMax() + 1);
         }
 
+        beginTest("OutputSectionConfig");
+        {
+            const auto key = ConfigKeys::OutputSectionComponent;
+            const auto original = factory.getOutputSectionConfig(key);
+            roundTrip([&] { return factory.getOutputSectionConfig(key); },
+                      [&](const OutputSectionConfig& config) { factory.setOutputSectionConfig(key, config); },
+                      [&](const int knobHeight)
+                      {
+                          return OutputSectionConfig(original.getPanelKey(), original.getKnobKey(),
+                                                     original.getValueKey(), original.getDescriptorKey(),
+                                                     original.getToggleKey(), original.getLabelHeight(),
+                                                     knobHeight, original.getValueHeight(),
+                                                     original.getToggleHeight(), original.getPaddingKey());
+                      },
+                      original.getKnobHeight(), original.getKnobHeight() + 1);
+        }
+
         beginTest("OvertoneConfig");
         {
             const auto key = ConfigKeys::OvertoneComponent;
