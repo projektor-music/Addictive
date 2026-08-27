@@ -30,6 +30,13 @@
     -- tracks that separately rather than overriding these. Wire extra click behaviour through
     onClick, onHoverEnter or onMouseDown instead of reaching for an override.
 
+    Two protected virtuals are the exception to that, and they are for a descendant's OWN state
+    rather than for a listener's behaviour: clicked() lets a descendant react to its own click
+    before the owner's onClick runs, and currentState() lets one add a resting state of its own to
+    the hover/press pair. A latched button needs both -- it has to flip itself and it has to paint
+    differently at rest -- and neither is expressible as a callback, because both are things the
+    component is rather than things it reports.
+
     onMouseDown is the newest of the three and the only one taking the event, which is a deliberate
     asymmetry rather than an inconsistency: it exists for behaviour that has to know *which button*
     was pressed, and there is no way to answer that from a callback with no MouseEvent in it.
@@ -86,6 +93,16 @@ public:
 
 protected:
     /**
+        Called on mouse-up, before onClick, so a descendant can update its own state first.
+
+        A no-op here. It exists because a self-modifying descendant -- a latched button flipping
+        itself -- cannot use onClick for that: onClick is the OWNER's, and consuming it would mean
+        the owner could not have one. An overrider is called before onClick, so the owner's handler
+        already sees the new state.
+    */
+    virtual void clicked();
+
+    /**
         The interaction state to paint with: Select while pressed, Hover while hovered, and
         std::nullopt at rest.
 
@@ -93,8 +110,13 @@ protected:
         pressing and then dragging the mouse *out* clears hovering but not pressed, so the
         component keeps painting its Select colour until release -- which is the behaviour a user
         dragging off a control expects.
+
+        Virtual so a descendant can add a resting state of its own -- a latched button paints Select
+        at rest. An overrider is expected to consult this implementation FIRST and only substitute
+        for the std::nullopt it returns, so that hover and press keep behaving identically on every
+        component in the family.
     */
-    [[nodiscard]] std::optional<StateColorConfig::State> currentState() const;
+    [[nodiscard]] virtual std::optional<StateColorConfig::State> currentState() const;
 
     /**
         Resolves `key` to the colour for the component's current interaction state.

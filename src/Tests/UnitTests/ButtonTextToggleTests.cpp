@@ -1,0 +1,278 @@
+/*
+  ==============================================================================
+
+    ButtonTextToggleTests.cpp
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+
+#include "Core/Managers/ColorManager.h"
+#include "Core/Managers/FontManager.h"
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Configs/ConfigFactory.h"
+
+//==============================================================================
+
+/**
+    Covers the latched state added to ButtonTextComponent, and the one thing that had to stay true
+    while it was added: a button nobody toggles behaves exactly as it did before.
+
+    Two kinds of assertion, deliberately both. The state ones go through a probe subclass that
+    republishes the protected currentState(), because what the latch actually changes is which colour
+    ROLE resolves -- asserting that directly says what the feature is. The pixel ones render the
+    component and compare, because a state answer nobody paints would pass every state assertion and
+    still ship a button that never looks latched.
+
+    Mouse events are synthesised rather than driven by a real pointer: the four handlers are public
+    on juce::Component, so a constructed MouseEvent reaches exactly the code a real click does. That
+    is the only way to test the press-beats-latch ordering at all in a headless run.
+*/
+class ButtonTextToggleTests : public juce::UnitTest
+{
+public:
+    ButtonTextToggleTests() : juce::UnitTest("ButtonTextComponent toggle", "Graphics") {}
+
+    void runTest() override
+    {
+        // The same bootstrap order PluginEditor's constructor uses. A component built outside an
+        // editor has to do this itself before anything reads a colour or a font.
+        FontManager::getInstance();
+        ColorManager::getInstance();
+        ColorManager::getInstance().loadFromString(
+            juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
+
+        beginTest("a new button is not latched, and rests in no interaction state");
+        {
+            ProbeButton button;
+
+            expect(! button.getToggleState());
+            expect(! button.currentState().has_value(), "a resting, unlatched button has no state");
+        }
+
+        beginTest("latching resolves Select at rest, and unlatching gives the rest state back");
+        {
+            ProbeButton button;
+
+            button.setToggleState(true, juce::dontSendNotification);
+            expect(button.getToggleState());
+            expect(button.currentState() == StateColorConfig::State::Select);
+
+            button.setToggleState(false, juce::dontSendNotification);
+            expect(! button.getToggleState());
+            expect(! button.currentState().has_value(), "unlatching left a state behind");
+        }
+
+        beginTest("onToggle fires on a real change and reports the new value");
+        {
+            ProbeButton button;
+
+            std::vector<bool> reported;
+            button.onToggle = [&reported](bool on) { reported.push_back(on); };
+
+            button.setToggleState(true, juce::sendNotification);
+            button.setToggleState(false, juce::sendNotification);
+
+            expectEquals((int) reported.size(), 2);
+
+            if (reported.size() == 2)
+            {
+                expect(reported[0], "the first callback did not report the new state");
+                expect(! reported[1]);
+            }
+        }
+
+        beginTest("setting the state it already holds does nothing at all");
+        {
+            // The property an external refresh leans on: something polling a value the button
+            // mirrors can push it in unconditionally, every tick, without generating a change event
+            // or a repaint. Without this a poller would feed the button's own writes straight back.
+            ProbeButton button;
+
+            int calls = 0;
+            button.onToggle = [&calls](bool) { ++calls; };
+
+            button.setToggleState(false, juce::sendNotification);
+            expectEquals(calls, 0, "setting false on an already-false button reported a change");
+
+            button.setToggleState(true, juce::sendNotification);
+            button.setToggleState(true, juce::sendNotification);
+            expectEquals(calls, 1, "setting true twice reported two changes");
+        }
+
+        beginTest("dontSendNotification sets the state without reporting it");
+        {
+            ProbeButton button;
+
+            int calls = 0;
+            button.onToggle = [&calls](bool) { ++calls; };
+
+            button.setToggleState(true, juce::dontSendNotification);
+
+            expect(button.getToggleState(), "the state was not set");
+            expectEquals(calls, 0, "dontSendNotification still called back");
+        }
+
+        beginTest("a click flips the latch and reports it, and the owner's onClick still runs");
+        {
+            ProbeButton button;
+            button.setBounds(0, 0, 80, 24);
+
+            std::vector<bool> reported;
+            bool sawClick = false;
+
+            button.onToggle = [&reported](bool on) { reported.push_back(on); };
+
+            // The ordering the clicked() hook exists for: an owner's handler must see the state the
+            // click produced, not the one it is leaving.
+            bool stateSeenByOwner = false;
+            button.onClick = [&button, &sawClick, &stateSeenByOwner]
+            {
+                sawClick = true;
+                stateSeenByOwner = button.getToggleState();
+            };
+
+            click(button);
+
+            expect(sawClick, "onClick was not invoked");
+            expect(button.getToggleState(), "the click did not latch the button");
+            expect(stateSeenByOwner, "onClick ran before the latch was updated");
+            expectEquals((int) reported.size(), 1);
+
+            click(button);
+            expect(! button.getToggleState(), "a second click did not unlatch");
+            expectEquals((int) reported.size(), 2);
+        }
+
+        beginTest("hover beats the latch, and a press beats both");
+        {
+            // The settled ordering. Hover winning means a latched button stops looking latched while
+            // the pointer is on it -- accepted so hover feedback stays uniform across every button.
+            ProbeButton button;
+            button.setBounds(0, 0, 80, 24);
+
+            button.setToggleState(true, juce::dontSendNotification);
+            expect(button.currentState() == StateColorConfig::State::Select, "latched at rest");
+
+            button.mouseEnter(eventFor(button));
+            expect(button.currentState() == StateColorConfig::State::Hover,
+                   "hovering a latched button must paint Hover");
+
+            button.mouseDown(eventFor(button));
+            expect(button.currentState() == StateColorConfig::State::Select, "a press must win");
+
+            button.mouseUp(eventFor(button));
+            button.mouseExit(eventFor(button));
+
+            // The click above also unlatched it, so rest is now genuinely rest.
+            expect(! button.getToggleState());
+            expect(! button.currentState().has_value());
+        }
+
+        beginTest("the latch reaches the pixels, and leaves none behind when cleared");
+        {
+            // TabButton is used because its Background and Text roles both define a Select colour
+            // distinct from base. A config without one would render identically latched or not --
+            // which is the guarantee the next case covers, not this one.
+            ProbeButton latched;
+            ProbeButton plain;
+
+            const auto rest = render(plain);
+
+            expect(imagesMatch(rest, render(latched)), "two untouched buttons rendered differently");
+
+            latched.setToggleState(true, juce::dontSendNotification);
+            expect(! imagesMatch(rest, render(latched)), "latching changed nothing on screen");
+
+            latched.setToggleState(false, juce::dontSendNotification);
+            expect(imagesMatch(rest, render(latched)), "unlatching left a visible residue");
+        }
+
+        beginTest("a role whose Select falls back to base renders identically either way");
+        {
+            // Why no existing button had to change. StateColorConfig resolves an unset state to
+            // base, so every button whose config never declared Select paints the same latched as
+            // unlatched -- the feature is inert on them rather than opted out of.
+            auto& colors = ColorManager::getInstance();
+
+            const auto originalSelected = colors.get(ColorManager::Selected);
+            const auto originalWhite = colors.get(ColorManager::White);
+
+            // Forced equal to what TabButton's Background and Text roles use at rest, which
+            // reproduces a config that simply never declared a Select colour.
+            colors.set(ColorManager::Selected, colors.get(ColorManager::Background_2));
+            colors.set(ColorManager::White, colors.get(ColorManager::Text_alt));
+
+            ProbeButton button;
+            const auto rest = render(button);
+
+            button.setToggleState(true, juce::dontSendNotification);
+            expect(imagesMatch(rest, render(button)),
+                   "a Select that resolves to base still changed the button's appearance");
+
+            colors.set(ColorManager::Selected, originalSelected);
+            colors.set(ColorManager::White, originalWhite);
+        }
+    }
+
+private:
+    static constexpr int width = 80;
+    static constexpr int height = 24;
+
+    /**
+        A ButtonTextComponent with its protected state accessor republished.
+
+        The alternative was asserting the latch only through pixels, which says whether SOMETHING
+        changed but not which colour role resolved -- and the role is what the feature is.
+    */
+    struct ProbeButton : ButtonTextComponent
+    {
+        ProbeButton() : ButtonTextComponent(ConfigKeys::TabButton, "TOGGLE")
+        {
+            setBounds(0, 0, width, height);
+        }
+
+        using ButtonTextComponent::currentState;
+    };
+
+    /** A synthetic event over `component`'s centre. Every field but the target is a neutral default. */
+    static juce::MouseEvent eventFor(juce::Component& component)
+    {
+        const auto centre = component.getLocalBounds().getCentre().toFloat();
+
+        return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),
+                                centre, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                &component, &component, juce::Time::getCurrentTime(),
+                                centre, juce::Time::getCurrentTime(), 1, false);
+    }
+
+    /** A full press and release, which is what the base turns into clicked() and then onClick. */
+    static void click(juce::Component& component)
+    {
+        component.mouseDown(eventFor(component));
+        component.mouseUp(eventFor(component));
+    }
+
+    static juce::Image render(juce::Component& component)
+    {
+        return component.createComponentSnapshot(component.getLocalBounds())
+                        .convertedToFormat(juce::Image::ARGB);
+    }
+
+    /** Exact equality, pixel for pixel. Two renders of one component are deterministic. */
+    static bool imagesMatch(const juce::Image& a, const juce::Image& b)
+    {
+        if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
+            return false;
+
+        for (int y = 0; y < a.getHeight(); ++y)
+            for (int x = 0; x < a.getWidth(); ++x)
+                if (a.getPixelAt(x, y) != b.getPixelAt(x, y))
+                    return false;
+
+        return true;
+    }
+};
+
+static ButtonTextToggleTests buttonTextToggleTests;

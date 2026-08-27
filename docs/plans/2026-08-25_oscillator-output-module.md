@@ -4,9 +4,43 @@
 > `docs/plans/2026-08-25_domain-state-layer.md`, is finished, so `DomainStateRegistry` and
 > `DomainStateWatcher` both exist and Chapters 3 and 4 can consume them. This is now **the active plan**.
 
-**Status: ACTIVE. Chapter 1 done.**
+**Status: ACTIVE. Chapters 1 and 2 done.**
 
-- **Last completed:** Chapter 1 — `oscVolume` declared and registered, cached and applied in
+- **Last completed:** Chapter 2 — the latched state on `ButtonTextComponent`, two new protected
+  extension points on `BaseInteractiveComponent` (`clicked()` and a virtual `currentState()`), and
+  `ButtonTextToggleTests.cpp` (8 tests). Whole unit suite passes; the screenshot suite is unchanged,
+  which is the evidence that no existing button was affected.
+- **Next up:** Chapter 3 — the module component itself.
+
+- **Three things Chapter 2 settled that the plan did not specify** (all decided 2026-08-27).
+  **(a) Where the latch lives.** The flag and the public API are on `ButtonTextComponent` as the plan
+  said, and `BaseInteractiveComponent::currentState()` became `virtual` so it can reach the paint.
+  The developer chose that over putting the latch in the base (one implementation, no virtual, and a
+  selected menu item may want it later — but four classes gain public API none of them uses) and over
+  resolving the colour locally in `paint()` (smallest diff, but a second colour-resolution path,
+  which is the duplication `resolveColor()` exists to remove).
+  **(b) Who flips it.** The button flips itself through a new protected `clicked()` hook the base
+  calls from `mouseUp` *before* `onClick`, and reports through `onToggle`. Chosen over making each
+  owner flip it in its own `onClick` lambda (no new hook, but every call site repeats it and one that
+  forgets ships a dead-looking button) and over a `juce::Button`-style `setClickTogglesState()`
+  opt-in — deferred, not rejected, and reachable later without changing what exists.
+  **(c) The state ordering is pressed > hover > latched.** So a latched button stops looking latched
+  while the pointer is on it. Chosen over latched-beating-hover (keeps the state visible, but a
+  latched button then looks inert to the mouse) and over adding a fourth `Latched` role to
+  `StateColorConfig::State` — which removes the conflict rather than ranking it, but touches a shared
+  enum every colour role is defined against and every skin would want a value for.
+- **Why no existing button had to change, and how that is known.** `StateColorConfig` resolves a
+  state absent from its map to `base` with no fallback chain, so a config that never declared
+  `Select` paints identically latched or not — the feature is *inert* on every other button rather
+  than opted out of. The full screenshot suite passing unchanged is the evidence, not the claim.
+- **`setToggleState()` on the value it already holds does nothing** — no repaint, no callback. That
+  is deliberate and Chapter 4 depends on it: a watcher-driven refresh can push the domain-state value
+  in unconditionally without feeding the button's own writes back to it.
+- **Known gap carried forward:** every click latches, with no way to turn it off. A control driven
+  purely from outside would fight its own click handler. `setClickTogglesState()` is the known
+  answer; decide in Chapter 4 whether it is needed there.
+
+- **Previously completed:** Chapter 1 — `oscVolume` declared and registered, cached and applied in
   `OvertoneEngine`, the VCA seam's contract rewritten, and `ParameterFormats` taught to print a decibel
   floor as `-inf`. Whole unit suite passes; `tests/audio/overtone_tests.json` is bit-identical
   (RMS diff 0.000000 on every case), which is what proves the new multiply is inert at the 0 dB default.
@@ -234,17 +268,17 @@ it is, and reports its state. Buttons that never call the setter behave exactly 
 
 ### Steps
 
-- [ ] Add `setToggleState(bool, juce::NotificationType)` and `[[nodiscard]] bool getToggleState() const` to
+- [x] Add `setToggleState(bool, juce::NotificationType)` and `[[nodiscard]] bool getToggleState() const` to
       `ButtonTextComponent`, plus an `onToggle` callback for the click-to-flip path.
-- [ ] Make `paint()` resolve the `Select` colour role when latched. Change nothing about the unlatched path.
-- [ ] Add a unit test to `src/Tests/UnitTests/` proving a never-toggled button is pixel-identical to today's
+- [x] Make `paint()` resolve the `Select` colour role when latched. Change nothing about the unlatched path.
+- [x] Add a unit test to `src/Tests/UnitTests/` proving a never-toggled button is pixel-identical to today's
       and that a latched one resolves `Select`.
-- [ ] Run `python scripts/run_screenshot_tests.py --details` — this touches a widget used by the header's
+- [x] Run `python scripts/run_screenshot_tests.py --details` — this touches a widget used by the header's
       close/minimize buttons and the tab bar, so it is exactly the kind of change the baselines exist for.
       **Capture a fresh "before" baseline first** if the current one does not look current.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Update `docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md`.
-- [ ] Commit, scoped to this chapter.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Update `docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md`.
+- [x] Commit, scoped to this chapter.
 
 ---
 

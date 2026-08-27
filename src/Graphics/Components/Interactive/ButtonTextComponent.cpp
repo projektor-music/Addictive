@@ -22,6 +22,41 @@ ButtonTextComponent::ButtonTextComponent(ConfigKeys::ButtonTextType key, const s
     setInterceptsMouseClicks(true, false);
 }
 
+void ButtonTextComponent::setToggleState(bool shouldBeOn, juce::NotificationType notification)
+{
+    if (toggledOn == shouldBeOn)
+        return;
+
+    toggledOn = shouldBeOn;
+    repaint();
+
+    if (notification != juce::dontSendNotification && onToggle)
+        onToggle(toggledOn);
+}
+
+bool ButtonTextComponent::getToggleState() const noexcept
+{
+    return toggledOn;
+}
+
+void ButtonTextComponent::clicked()
+{
+    setToggleState(! toggledOn, juce::sendNotification);
+}
+
+std::optional<StateColorConfig::State> ButtonTextComponent::currentState() const
+{
+    // The base first, never instead of: pressed and hover keep meaning exactly what they mean on
+    // every other component in the family, and the latch only fills in what would have been rest.
+    if (const auto interaction = BaseInteractiveComponent::currentState())
+        return interaction;
+
+    if (toggledOn)
+        return StateColorConfig::State::Select;
+
+    return std::nullopt;
+}
+
 void ButtonTextComponent::paint (juce::Graphics& g)
 {
     // Painted onto the border box rather than getLocalBounds(), and NOT with fillAll(): fillAll()

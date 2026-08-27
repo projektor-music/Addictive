@@ -19,6 +19,14 @@ The shared root of the "interactive" component family: everything whose color de
 
 **It shares the *real* reusable logic with its slider sibling via a value object, not a common base.** `currentState()` maps pressed→`Select`, hovering→`Hover`, else `std::nullopt`; `resolveColor()` feeds that to `StateColorConfig::getColor()`. That `getColor()` — the [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md) lookup plus base/hover/select fallback — is the logic that actually matters, and it lives on `StateColorConfig` (a value object) precisely so this family and the slider family can share it without sharing a C++ inheritance branch.
 
+**Two protected virtuals were added 2026-08-27, and they are a different kind of extension point from the callbacks.** `clicked()` is called from `mouseUp` before `onClick`; `currentState()` became `virtual`. Both exist for a descendant's **own state** rather than for a listener's behaviour, which is the line between them and `onClick`/`onHoverEnter`/`onMouseDown`: a latched button has to flip *itself* and paint *itself* differently at rest, and neither is expressible as a callback because both are things the component **is** rather than things it reports.
+
+The `final` on the mouse handlers is untouched by that, and deliberately so. A descendant still cannot change *when* a click happens or what a press does to `pressed` — it can only add to what its own click means and what its own resting state paints. That keeps the property the `final` was for: hover and press behave identically on every component in the family.
+
+**`clicked()` runs before `onClick`, not after.** `onClick` belongs to the owner, and an owner's handler reading a state the component is about to change would be a trap with no compiler help. Running the descendant's own bookkeeping first means the owner always observes the state the click produced. *Rejected:* letting a self-modifying descendant consume `onClick` — it is the owner's slot, and taking it would mean the owner could not have one.
+
+**An overrider of `currentState()` is contractually required to consult this implementation first** and substitute only for the `std::nullopt` it returns. That is what stops a descendant quietly changing what hover or press look like on it alone, which is exactly the divergence this class was extracted to end.
+
 **A third callback, `onMouseDown`, was added 2026-08-25, and it is the first one carrying the event.**
 The four handlers being final has always meant "wire a callback rather than reaching for an override",
 and the right-click that raises [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md)
@@ -44,7 +52,8 @@ where a callback has none.
 
 ## Open questions / friction with Plugin-vision
 - **Accessibility identification may need to reach beyond interactive leaf widgets** (see the forward note). If navigable *panels* need the same handling, this family's boundary is wrong for it and the seam should move.
-- The `final` on the mouse handlers is a bet that no descendant needs its own mouse-event behavior; the first one that does forces a revisit.
+- The `final` on the mouse handlers is a bet that no descendant needs its own mouse-event behavior; the first one that does forces a revisit. The 2026-08-27 latch did **not** force it: it needed a hook inside `mouseUp` rather than a replacement for it, which is what `clicked()` is.
+- **Nothing enforces the `currentState()` override contract.** A descendant that ignores the base's answer instead of falling through to it would silently give itself different hover or press behaviour from every other component in the family, and no compiler or test would notice.
 
 ## Reference
 
@@ -53,9 +62,10 @@ Every member of `BaseInteractiveComponent`, one line each:
 - `BaseInteractiveComponent() = default` / `~BaseInteractiveComponent() override` — trivial ctor; empty dtor. **Deliberately kept while the 17 leaf classes lost theirs (2026-08-08):** an out-of-line destructor definition anchors the vtable to one translation unit instead of emitting it in every one, which is a property only a polymorphic base has. See `docs/conventions.md` → "Empty destructors".
 - `std::function<void()> onClick` *(public)* — fired from `mouseUp` if set.
 - `void mouseDown(const juce::MouseEvent&) final` — sets `pressed = true`, repaints.
-- `void mouseUp(const juce::MouseEvent&) final` — clears `pressed`, fires `onClick`, repaints.
+- `void mouseUp(const juce::MouseEvent&) final` — clears `pressed`, calls `clicked()`, fires `onClick`, repaints, in that order.
 - `void mouseEnter(const juce::MouseEvent&) final` / `mouseExit(...) final` — set/clear `hovering`, repaint.
-- `std::optional<StateColorConfig::State> currentState() const` *(protected)* — pressed→`Select`, hovering→`Hover`, else `std::nullopt`.
+- `virtual void clicked()` *(protected)* — a no-op here. Called from `mouseUp` **before** `onClick`, so a self-modifying descendant updates its own state before the owner's handler reads it.
+- `virtual std::optional<StateColorConfig::State> currentState() const` *(protected)* — pressed→`Select`, hovering→`Hover`, else `std::nullopt`. An overrider must consult this implementation first and substitute only for its `std::nullopt`.
 - `juce::Colour resolveColor(ConfigKeys::StateColorType key) const` *(protected)* — `ConfigFactory::getStateColorConfig(key).getColor(currentState())`.
 - `bool hovering = false` / `bool pressed = false` *(private)* — interaction state.
 - *(private)* `JUCE_DECLARE_NON_COPYABLE(BaseInteractiveComponent)`.

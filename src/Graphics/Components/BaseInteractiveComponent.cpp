@@ -30,9 +30,19 @@ void BaseInteractiveComponent::mouseDown(const juce::MouseEvent& e)
 void BaseInteractiveComponent::mouseUp(const juce::MouseEvent&)
 {
     pressed = false;
+
+    // Before onClick, so an owner's handler reads whatever state the click just produced rather
+    // than the state it is about to leave.
+    clicked();
+
     if (onClick)
         onClick();
+
     repaint();
+}
+
+void BaseInteractiveComponent::clicked()
+{
 }
 
 void BaseInteractiveComponent::mouseEnter(const juce::MouseEvent&)
