@@ -1,0 +1,376 @@
+# The per-oscillator output module
+
+> ⛔ **DO NOT START THIS PLAN YET.**
+>
+> This is **plan 2 of a sequenced set of two**, written in the same session as plan 1 so the order is
+> visible. It is blocked on **`docs/plans/2026-08-25_domain-state-layer.md`**, which must be finished
+> first: Chapters 3 and 4 below consume `DomainStateRegistry` and `DomainStateWatcher`, neither of which
+> exists yet.
+>
+> The active plan is plan 1. Start there.
+
+**Status: BLOCKED on plan 1. Not started.**
+
+- **Last completed:** nothing.
+- **Next up:** blocked. When plan 1 is done, start at Chapter 1 — which is the one chapter with no
+  dependency on it and could be pulled forward if wanted.
+- **Drift/blockers:** the blocker above. Verified against the codebase 2026-08-25: `OvertoneComponent`
+  still holds `outputSectionPanel` as a grey `PanelComponent` placeholder, and `OvertoneEngine::readSample()`
+  still carries the `==== THE TEMPORARY VCA SEAM ====` block at `OvertoneEngine.cpp:406-414`.
+
+**Where this came from.** `docs/plans/2026-08-25_overtone-generator-design.md`, decisions **O1** and **O2**
+(Session 2), plus **D12** which made the two placeholder blocks the first implementation work. That file
+holds the *why*, including rejected alternatives. This plan holds the *what*.
+
+---
+
+## ⚠ One question to confirm before Chapter 1
+
+**What range should the output volume have?** The design settles that it is *"an APVTS parameter
+(continuous and bounded — automatable and modulatable)"* (O1) but not its range, and it is a musical
+choice rather than a mechanical one.
+
+The proposal below is to mirror `ampEnvSustain` exactly — **−60 dB to 0 dB, step 0.01, skew centre
+−6 dB, default 0 dB** — because that shape is already authored and reasoned about in `ParameterConfigs.h`,
+and because `juce::Decibels::decibelsToGain(db, -60.0f)` returns exactly 0 at the floor, so silence falls
+out of the ordinary conversion with no special case.
+
+**The open part is whether it should be able to boost above 0 dB.** O2 makes this level the oscillator's
+**FM/PM modulation index** once the matrix exists, and an index that cannot exceed unity is a real
+limitation — but a boost is speculative until the matrix is built. Confirm before implementing; do not
+guess.
+
+---
+
+## Why this plan exists
+
+`OvertoneComponent` is a four-member row, and two of its four members are grey outline-only
+`PanelComponent` placeholders standing in for real widgets. D12 made those two blocks the first
+implementation work out of the design session. This plan makes one of them real.
+
+**It is second, not first, and O2 is why.** The output module is the only one of the two blocks that
+changes what the plugin sounds like, and `OvertoneEngine` already carries a hack pointing directly at it:
+a deliberately conspicuous per-voice multiplication whose own comment says the envelope *"is supposed to
+arrive through the modulation router, targeting mixer output."* O2 reverses that stated destination. The
+module **is** the per-voice gain point, so the envelope is already in the right place — what was wrong was
+the note saying it was in the wrong place.
+
+---
+
+## Files to be touched
+
+**Created:**
+
+| File | What |
+|---|---|
+| `src/Generate/Overtone/Units/OutputSectionComponent.h` / `.cpp` | The module: one volume knob, two toggles, their labels. |
+| `src/Generate/Overtone/Units/OutputSectionConfig.h` | Its layout and style data, co-located with the component the way `HarmonicEditorConfig` is. |
+| `src/Tests/UnitTests/OutputSectionComponentTests.cpp` | Layout maths and the domain-state binding. |
+| `docs/human-documentation/src/Generate/Overtone/Units/OutputSectionComponent.md` | Mirrored design-reasoning doc. |
+| `docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md` | Mirrored design-reasoning doc. |
+
+**Modified:**
+
+| File | What |
+|---|---|
+| `src/Core/Parameters/ParameterConfigs.h` | The output volume parameter's id, range, step, skew and default. |
+| `src/Core/Parameters/ParameterRegistry.cpp` | Register it in `createParameterLayout()`. |
+| `src/Core/Parameters/DomainStateConfigs.h` | Nothing — `osc_mute` and `osc_polarity` are already declared by plan 1, Chapter 2. |
+| `src/Generate/Overtone/OvertoneEngine.h` / `.cpp` | Read the three new values; apply them; rewrite the VCA seam's contract per O2. |
+| `src/Generate/Overtone/OvertoneComponent.h` / `.cpp` | Replace `outputSectionPanel` with the real component. |
+| `src/Graphics/Components/Interactive/ButtonTextComponent.h` / `.cpp` | Add a latched toggle state (see Chapter 2). |
+| `src/Graphics/Configs/ConfigKeys.h` | New keys for the knob, the toggles and the labels. |
+| `src/Graphics/Configs/ConfigFactory.cpp` | Register those keys' configs; give `OutputSectionPanel`'s five colour keys real values instead of Transparent. |
+| `docs/structure.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/lessons.md` | As the work makes them stale. |
+| `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md` | O2 supersedes its stated VCA destination. Required, not optional — the design doc names this file explicitly. |
+| `docs/plans/2026-08-25_overtone-generator-design.md` | Tick O1/O2 as landed. |
+
+---
+
+## Chapter 1 — The volume parameter and the engine
+
+**No dependency on plan 1.** Volume is an ordinary APVTS parameter, so this chapter could be pulled
+forward if the layer is delayed. Everything from Chapter 3 onward cannot.
+
+**Design pattern:** the established one for this engine — resolve the atomic once in the constructor, read
+it through the cached pointer, never look a parameter up by name on the audio path. `OvertoneEngine`'s
+class contract states that rule; this chapter must not be the thing that breaks it.
+
+**Where the three values apply, and why it is not all per-voice.** The envelope is per-voice because its
+*stage* is per-voice, and it stays exactly where it is. Volume, mute and polarity are per-oscillator
+scalars, so applying them to the summed output after the voice loop is **mathematically identical** to
+applying them inside it — `Σ(noteOut_i × env_i) × volume` equals `Σ(noteOut_i × env_i × volume)` — and
+costs one multiply per sample instead of one per voice per sample.
+
+**This equivalence has an expiry date, and it is worth writing down now.** It holds only while volume is a
+static scalar. Once the router exists and the anchor envelope actually *targets* volume per O2, the
+modulated volume becomes per-voice and the multiplication must move back inside the loop. Record that as a
+`//` comment at the site, not just here.
+
+### The parameter
+
+```cpp
+// ParameterConfigs.h -- proposed; confirm the range question above first.
+
+/**
+    The oscillator's output level, in decibels.
+
+    Decibels rather than a linear gain for the same reason ampEnvSustain is: a linear control spends most
+    of its travel across a region the ear barely separates. The floor doubles as silence with no special
+    case -- juce::Decibels::decibelsToGain(db, -60.0f) returns exactly 0 at -60.
+
+    O2 makes this the oscillator's FM/PM modulation index once the mixer matrix exists, so a change here
+    scales every modulation index this oscillator drives, not just how loud it is.
+*/
+inline juce::String oscVolumeID = "oscVolume";
+inline float oscVolumeMinDb     = -60.0f;
+inline float oscVolumeMaxDb     = 0.0f;
+inline float oscVolumeStepDb    = 0.01f;
+inline float oscVolumeCentreDb  = -6.0f;
+inline float oscVolumeDefaultDb = 0.0f;
+```
+
+### The seam, rewritten
+
+The code barely changes; its **contract** does. O2's *"the hack is deleted rather than relocated"* means
+the temporariness is deleted — the multiplication was never in the wrong place, only described as being
+there provisionally.
+
+```cpp
+        // ==== THE PER-VOICE GAIN POINT ====
+        // The anchor amplitude envelope applies here, per voice, because this IS the oscillator's
+        // output stage (O2) -- not as a stand-in for somewhere else. An earlier note here said the
+        // envelope was "supposed to arrive through the modulation router, targeting mixer output";
+        // that destination was reversed by O2, and the gain stays per-voice where it already lived.
+        //
+        // What is still provisional is the WIRING, not the position: the envelope is hardwired rather
+        // than reaching this point through a router connection. That is the only part left to replace.
+        const float envelopeGain = note.envelope.nextSample(envelopeSettings);
+        output += noteOut * (double) envelopeGain;
+        // ==== END PER-VOICE GAIN POINT ====
+```
+
+and, after the voice loop:
+
+```cpp
+    // Applied to the sum rather than per voice: all three are per-oscillator scalars, so the result is
+    // identical and this costs one multiply per sample instead of one per voice per sample.
+    //
+    // That equivalence expires. Once the router lets the anchor envelope actually target volume (O2),
+    // the modulated volume becomes per-voice and this multiply has to move back inside the loop above.
+    if (outputMuteIsOn())
+        return 0.0;
+
+    return output * outputVolumeGain * (outputPolarityIsInverted() ? -1.0 : 1.0);
+```
+
+### Steps
+
+- [ ] Add `oscVolume`'s constants to `ParameterConfigs.h` with a full `/** */` block — **after confirming
+      the range question at the top of this plan.**
+- [ ] Register it in `ParameterRegistry::createParameterLayout()`, with `setSkewForCentre(oscVolumeCentreDb)`,
+      its display name and its dB unit. Update `createParameterLayout()`'s own doc comment, which currently
+      enumerates exactly what it registers.
+- [ ] Cache its atomic in `OvertoneEngine`'s constructor beside the existing tuning and envelope pointers.
+- [ ] Convert dB to a linear gain **once per block** in `refreshEnvelopeSettings()` or a sibling — never per
+      sample, matching how `ampEnvSustain` is already handled.
+- [ ] Apply the gain after the voice loop in `readSample()`, and rewrite the seam comment as above.
+- [ ] Update `OvertoneEngine`'s class-level `/** */`: the paragraph beginning *"The VCA is temporary and
+      deliberately conspicuous"* is now wrong and must be replaced, not merely trimmed.
+- [ ] Update `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md` in the same commit — its
+      stated VCA destination is superseded by O2. **Do not delete the old reasoning; relocate it**, per
+      `CLAUDE.md`'s rule that reasoning may never leave a header without landing somewhere.
+- [ ] Extend `src/Tests/UnitTests/OvertoneEngineVoiceTests.cpp`: volume at 0 dB is unity; volume at −60 dB
+      is exactly silent; the gain scales the sum linearly across voices.
+- [ ] Run `python scripts/run_unit_tests.py --filter OvertoneEngine` and
+      `python scripts/run_null_tests.py --details` — this chapter changes rendered audio, so a null-test
+      baseline will need re-approving. Confirm the diff is the intended one **before** `--approve`.
+- [ ] Run `python scripts/check_comments.py --details`.
+- [ ] Commit, scoped to this chapter.
+
+---
+
+## Chapter 2 — A latched toggle button
+
+Mute and polarity are on/off controls, and the plugin has no on/off widget. `ButtonTextComponent` derives
+`BaseInteractiveComponent` and exposes `onClick` with no latched state; `grep` finds no toggle, selected or
+latched flag on it or on `ButtonIconComponent`.
+
+**The half that already exists.** `StateColorConfig` carries a `Select` role alongside `base` and `Hover`,
+and documents that an unset state *"silently falls back to base"* with no fallback chain. So a latched
+button needs no new colour machinery and no change to any existing button's config — every current
+`ButtonTextComponent` simply keeps resolving `Select` to `base`, exactly as it does today.
+
+**Design pattern:** extend the existing widget rather than add a sibling. The alternative — a
+`ButtonToggleComponent` — would duplicate `ButtonTextComponent`'s paint and hit-testing to add one boolean,
+and `docs/lessons.md` already records what that duplication costs in the
+`BaseInteractiveComponent`/`BaseInteractiveSliderComponent` split, which exists only because JUCE forced it.
+
+**Contract once done:** a `ButtonTextComponent` can be told it is latched, paints its `Select` colours when
+it is, and reports its state. Buttons that never call the setter behave exactly as before.
+
+### Steps
+
+- [ ] Add `setToggleState(bool, juce::NotificationType)` and `[[nodiscard]] bool getToggleState() const` to
+      `ButtonTextComponent`, plus an `onToggle` callback for the click-to-flip path.
+- [ ] Make `paint()` resolve the `Select` colour role when latched. Change nothing about the unlatched path.
+- [ ] Add a unit test to `src/Tests/UnitTests/` proving a never-toggled button is pixel-identical to today's
+      and that a latched one resolves `Select`.
+- [ ] Run `python scripts/run_screenshot_tests.py --details` — this touches a widget used by the header's
+      close/minimize buttons and the tab bar, so it is exactly the kind of change the baselines exist for.
+      **Capture a fresh "before" baseline first** if the current one does not look current.
+- [ ] Run `python scripts/run_unit_tests.py`.
+- [ ] Update `docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md`.
+- [ ] Commit, scoped to this chapter.
+
+---
+
+## Chapter 3 — The module component
+
+> Depends on plan 1 for `DomainStateRegistry`.
+
+The placeholder being replaced is `outputSectionPanel`, a fixed-width `PanelComponent` built from
+`ConfigKeys::OutputSectionPanel`. That key and its five `StateColorType` siblings already exist and are
+currently Transparent, described in `ConfigKeys.h` as an *"outline-only test placeholder"* — so this chapter
+gives existing keys real values rather than inventing a parallel set.
+
+**Keep the placeholder's structural role.** `OvertoneComponent`'s own doc explains why the four-member row
+matters: *"a four-member row with a mix of fixed and flexible children is what exercises layoutRow()'s hard
+cases, and it has already caught two layout bugs that a two-member row could not have surfaced."* The real
+component must therefore keep declaring a **fixed width and a flexible height**, exactly as the placeholder
+does, or that coverage is silently lost.
+
+**Design pattern:** a config-driven Unit component co-located with its config, the same shape
+`HarmonicEditor`/`HarmonicEditorConfig` and `TuningComponent`/`TuningConfig` already use. Per
+`ConfigKeys.h` rule 3, the config is the component name with `Config` for `Component`.
+
+**Contract once done:** the module renders volume, mute and polarity, and lays itself out inside whatever
+bounds the row gives it. It owns no engine access and no routing control — O1 excludes routing explicitly,
+because §4.1 I12 keeps routing editable only in the Mixer tab and a second editor of one state is the thing
+the vision avoids.
+
+**Deliberately excluded, per O1:** **pan** (§5's stereo/mono architecture is still OPEN and the oscillator
+front-end is mono) and **any routing control or readout**.
+
+### New config keys
+
+Following `ConfigKeys.h`'s rules 2–4 and 8 — grouped with their family, alphabetical within it, `<Owner><Family>_<Role>`:
+
+| Enum | Key |
+|---|---|
+| `ButtonTextType` | `OutputToggleButton` |
+| `KnobType` | `OutputKnob` |
+| `TextLabelStaticType` | `OutputTextLabelStatic` |
+| `EdgeType` | `OutputKnob_Margin`, `OutputToggleButton_Margin`, `OutputTextLabelStatic_Margin`, `OutputSectionComponent_Padding` |
+| `StateColorType` | `OutputKnob_Background`, `OutputKnob_Outline`, `OutputKnob_ValueDisplay`, `OutputToggleButton_Background`, `OutputToggleButton_Outline`, `OutputToggleButton_Text`, `OutputTextLabelStatic_Text` |
+
+Apply rule 9 before adding these: check the actual colour values first. If the toggle's three roles turn out
+identical to an existing family's, share the key rather than duplicating it — and if they differ, keep them
+separate even where they match today.
+
+### Steps
+
+- [ ] Create `OutputSectionConfig.h` in `src/Generate/Overtone/Units/`, holding the child keys (panel, knob,
+      two toggles, labels), the fixed width, and the interior split. State in its `/** */` why it is
+      co-located rather than living in `Graphics/Configs/Components/` — it configures a section-specific Unit,
+      not a reusable widget.
+- [ ] Add the keys above to `ConfigKeys.h` with their one-line comments, in their alphabetical positions.
+- [ ] Register their configs in `ConfigFactory.cpp`, and replace `OutputSectionPanel`'s five Transparent
+      colour values with real ones.
+- [ ] Create `OutputSectionComponent.h`/`.cpp` deriving `PanelComponent`, taking
+      `(ConfigKeys::OutputSectionType key, ParameterRegistry& registry, DomainStateRegistry& domainState)`.
+      Reach `PanelComponent`'s config through `getPanelKey()`, matching how `OvertoneComponent` takes one key
+      rather than two.
+- [ ] Build the volume `KnobComponent` bound to `oscVolume`, and two `ButtonTextComponent` toggles.
+- [ ] Override the fixed-width / flexible-height declaration so `layoutRow()` still sees the same shape the
+      placeholder presented.
+- [ ] Replace `outputSectionPanel` in `OvertoneComponent` with the real component, leaving the
+      `layoutRow({...})` call's member order unchanged. Update `OvertoneComponent`'s member doc, which
+      currently describes two throwaway placeholders and will then describe one.
+- [ ] Add `src/Tests/UnitTests/OutputSectionComponentTests.cpp` covering the interior layout and the fixed
+      width, following `TuningPanelComponentTests.cpp`'s shape.
+- [ ] Run `python scripts/run_unit_tests.py` and `python scripts/run_screenshot_tests.py --details`. The
+      generator row's appearance changes by design, so approve the new baseline **after** confirming the diff
+      is what was intended.
+- [ ] Update `docs/structure.md` and write both mirrored `docs/human-documentation/` docs.
+- [ ] Run `python scripts/check_comments.py --details` and `python scripts/check_doc_links.py`.
+- [ ] Commit, scoped to this chapter.
+
+---
+
+## Chapter 4 — Mute and polarity on domain state
+
+> Depends on plan 1 for `DomainStateRegistry` **and** `DomainStateWatcher`.
+
+This is the chapter P1 blocked, and the reason the layer got built first. Under the glossary's tier rule,
+mute and polarity are booleans and therefore modulatable-only domain state with no APVTS slot — *"booleans
+need threshold/gate semantics when modulated"*. The entries were already declared by plan 1, Chapter 2, so
+this chapter is purely binding.
+
+**Why the watcher is needed and a listener is not.** Loading a preset with mute engaged must light the
+button up. Under DS5 domain state has no push notification by design, so the module registers a watch and
+refreshes from it. A mute button is not a scope: register it at a **rate divisor of 4** (~15 Hz), not 1.
+
+**Contract once done:** clicking a toggle writes through `DomainStateRegistry::set()` and is heard on the
+next block; loading a preset moves the toggle within one poll interval; no other write path to those two
+values exists anywhere.
+
+### Steps
+
+- [ ] Resolve `osc_mute` and `osc_polarity` **once** in `OutputSectionComponent`'s constructor and keep the
+      handles. Never resolve by string afterwards.
+- [ ] Wire each toggle's `onToggle` to `DomainStateRegistry::set()`. Do not write storage any other way —
+      DS9's single-choke-point invariant is what keeps undo a later one-function change.
+- [ ] Register both handles with the `DomainStateWatcher` at divisor 4, refreshing the toggles' visual state.
+      Call `unwatchAll(this)` in the destructor.
+- [ ] Resolve the same two handles once in `OvertoneEngine`'s constructor and read them in `readSample()`,
+      filling in the `outputMuteIsOn()` / `outputPolarityIsInverted()` placeholders from Chapter 1.
+- [ ] Extend `src/Tests/UnitTests/OvertoneEngineAllocationTests.cpp` to prove the domain-state reads
+      allocate nothing on the audio path.
+- [ ] Extend the module's tests: a toggle click writes the entry; an entry written externally moves the
+      toggle after a driven `timerCallback()`.
+- [ ] Run `python scripts/run_unit_tests.py`, `python scripts/run_null_tests.py --details` (mute changes
+      rendered audio) and `python scripts/run_screenshot_tests.py --details`.
+- [ ] Run `python scripts/run_pluginval.py` — this is the first plan to put non-APVTS state into the saved
+      preset, so a strictness-5 state round-trip check is worth the time here specifically.
+- [ ] Commit, scoped to this chapter.
+
+---
+
+## Chapter 5 — Documentation and closing the design decisions
+
+- [ ] `docs/plugin-vision.md` §22.8 — the output module is real; note that it is **generator-owned for the
+      demo** and that §5's "Output / routing component" conflict is **deferred, not resolved**. The design
+      doc is explicit that this stays an open ownership question until V1 planning.
+- [ ] `docs/glossary.md` — add **anchor AHDSR default target** if it is not already there, recording that the
+      anchor envelope defaults to the oscillator's output volume rather than the mixer bus, and that this
+      makes it envelope the FM/PM modulation index too.
+- [ ] `docs/conventions.md` — record that a per-oscillator scalar may be applied to the summed output rather
+      than per voice **only while it is unmodulated**, with the expiry condition stated.
+- [ ] `docs/lessons.md` via `python scripts/manage_lessons.py` — the O2 reversal itself: a comment can be
+      correct about the code and wrong about the design, and the VCA seam was the case that proved it.
+- [ ] `docs/plans/2026-08-25_overtone-generator-design.md` — tick O1 and O2, and note that P1 is fully
+      discharged.
+- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py --details`.
+- [ ] Commit, scoped to this chapter.
+
+---
+
+## Known issues
+
+*Appended to as work proceeds. First input to whatever plan comes next.*
+
+- **The volume range is unconfirmed** — see the ⚠ at the top. Specifically whether it should boost above
+  0 dB, which O2's FM-index consequence argues for and which nothing else does yet.
+- **The envelope is still hardwired, not routed.** O2 settles *where* the anchor envelope applies and this
+  plan deletes the "temporary" framing, but the wiring is still a direct call rather than a router
+  connection. That is the router's plan, not this one.
+- **The per-oscillator scalars are applied to the sum**, which is only equivalent while volume is
+  unmodulated. Flagged at the call site as well as here, because it is a silent correctness change rather
+  than a compile error.
+- **Ownership of the output module is deferred, not decided** — §5 calls it a shared lane component, §22.8
+  puts it inside the generator. Generator-owned for the demo, per `_module.md`'s recorded deferral.
+- **No pan** (§5's stereo/mono architecture is OPEN) and **no routing control** (§4.1 I12), both excluded by
+  O1 rather than forgotten.
+- **The waveform display is still a placeholder.** `OvertoneComponent` keeps `waveformDisplayPanel` after
+  this plan; it needs D5's Frequency array first, and is plan 4 of the sequence.

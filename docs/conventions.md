@@ -449,6 +449,29 @@ than an open question or a defect**.
   bullet above: that one **blocks** a newer-than-current preset, this one would **repair** an older one.
   Neither is built.
 
+### Domain state — one write path, and a UI that polls (settled 2026-08-25, built 2026-08-26/27)
+
+Also **in force now**, not planned direction. These two rules govern every value in the
+modulatable-only tier — anything held by `DomainStateRegistry` rather than by the APVTS.
+
+- **Every write goes through `DomainStateRegistry::set()`, and its storage is private so that stays
+  true.** A second writer anywhere is a defect, not a shortcut. The point is not tidiness: a single
+  choke point is what keeps undo a later **one-function** change instead of a search across every call
+  site, and it is what gives a change exactly one place it can be observed from. A second writer
+  silently costs both properties, and nothing exists that could detect it. Undo is deliberately not
+  built today — the shape that permits it is. This holds **during a load too**: `readFrom()` restores
+  by calling the class's own public `set()`/`setActiveCount()`/`resetToDefault()` rather than reaching
+  storage directly, so the invariant has no exception on the day it was written down.
+- **UI learns about a domain-state change by polling a version counter through `DomainStateWatcher`,
+  never by a listener callback on the writing thread.** `MessageManager::callAsync` heap-allocates per
+  call, so a listener that marshals to the message thread is a real-time violation per value per tick
+  once the modulation router writes domain state from the audio thread. Polling moves that cost off the
+  write path entirely — a writer bumps one atomic counter and is done — and coalesces a 512-value
+  preset load into a single refresh. There is **one** poller, owned by the editor so it lives and dies
+  with the window; a consumer that wants a slower rate raises its own rate divisor rather than the
+  shared interval being lowered. Do not add a second timer for this, and do not add a listener list to
+  the registry. See `docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md`.
+
 ---
 
 ## Documentation folder structure & naming (`docs/`, `docs_old/`)

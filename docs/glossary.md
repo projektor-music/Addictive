@@ -127,6 +127,8 @@ A composite widget under `src/Graphics/Units/` (e.g. `PresetBrowserComponent`, `
 
 *(parameter tiers; cross-cutting, planned)* — A two-tier split settled repeatedly across grilling. *Continuous, bounded* controls (effect params, per-cable gains, matrix depths) become real APVTS params — DAW-**automatable AND modulatable**. *Discrete/structural or boolean* state (bypass, mute, solo, the matrix FM/PM/AM/RM mode dropdowns, key/scale/mode, randomization locks) is **modulatable-only internal domain state** with **no APVTS slot** (macros give indirect automation later). Rationale: keeps the tight §16 budget for real sound params, and booleans need threshold/gate semantics when modulated. Requires the modulation router to be able to target domain state, not just APVTS. See `docs/conventions.md` and Effects-Patcher branches 16–17, Mixer M5, Scale S3.
 
+**A third kind was added 2026-08-25: bulk continuous array data is domain state too**, however continuous and bounded each individual element is. The 512 harmonic amplitudes are the case — they satisfy the first tier's test element by element, and the tier's own rationale is what rules them out anyway: the §16 budget argument breaks down by an order of magnitude when one "control" is 512 values, and 1,024 host-visible parameters serve nobody's automation lane. So the deciding question is not "is this value continuous and bounded?" but "is this *one* value a user would automate?". See `docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md`.
+
 ### Modulator type-color identity
 
 *(modulation UI, planned)* — Each modulator *type* carries a visual identity (an outline color + a slightly-dimmed background tint) applied **everywhere that modulator is referenced** — the compact modulator bar, the wide device cards, the on-control modulation arc (§4.6), the unified per-parameter popup, and the Mod-Matrix strips (§4.4) — so one glance identifies the *kind* of modulator across every surface. A plugin-wide convention (flagged as possibly extending to oscillator/effect types later). See `docs/plugin-vision.md` §4.5/§6.1; Interface I10.
@@ -222,6 +224,18 @@ The **main plugin** (Addictive) compiles in every section; a **derived plugin** 
 ### Parameter popup
 
 *(settled 2026-08-25, partially built)* — The one *everything about this parameter* surface, raised by **right-click** on any control implementing `ParameterEditable`. Shows the parameter's name, its value as an editable field with its unit, and its range; it will later also host that parameter's full modulator list, which is why it is named for the parameter rather than for typing. Its subject is always **exactly one** parameter — which is what excludes the envelope graph, whose DecayEnd handle drives two. See `docs/plugin-vision.md` §4.6 (I5) and `docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`.
+
+### Domain-state entry
+
+*(settled 2026-08-25, built 2026-08-26/27)* — The unit of storage in `DomainStateRegistry`, and **always an array**: a scalar is simply an entry of one element, so there is no second species to maintain. One entry is one thing the modulation router can target, one thing serialization writes as a single blob, and one thing a version counter tracks — which is why 512 harmonic amplitudes are *one* entry rather than 512, and why `HarmonicEditor` will register two or three watches where it registers 1,024 APVTS listeners today. See `docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md`.
+
+### Handle
+
+*(domain state; settled 2026-08-25)* — An opaque, permanently valid reference to one domain-state entry, resolved **once** from a string ID and then kept. It is an index, not a pointer: entries are fixed at construction, so nothing can invalidate one. Its purpose is that no path reaching the audio thread ever looks a value up by name — `DomainStateRegistry::resolve()` is the one string operation on the class and is message-thread only. A default-constructed handle is invalid, and every accessor answers benignly rather than asserting when given one, so a stale UI handle cannot fault the audio thread.
+
+### Stride
+
+*(domain state; settled 2026-08-25)* — How many floats make **one logical element** of a domain-state entry, so a value is addressed as `(element, lane)`. A breakpoint curve is one entry of N points at stride 3 (position, value, tension) rather than three parallel arrays plus a length that nothing enforces — the count cannot desync from the data because there is only one count. It exists because the obvious alternative, a struct per element, is not workable: a 12-byte `std::atomic` is not lock-free on MSVC, falls back to a mutex, and therefore cannot be read on the audio thread at all. The stride keeps storage as plain atomic floats while giving the grouping a struct would have given.
 
 ### docs_old/
 
