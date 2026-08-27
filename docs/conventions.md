@@ -449,6 +449,24 @@ than an open question or a defect**.
   bullet above: that one **blocks** a newer-than-current preset, this one would **repair** an older one.
   Neither is built.
 
+### A per-oscillator scalar may be applied to the summed output — only while it is unmodulated (settled 2026-08-27)
+
+**In force now.** A value that is one scalar for every voice — an oscillator's output level, its mute,
+its polarity — may be applied to the **summed** output after the voice loop rather than inside it.
+`Σ(voice_i × env_i) × k` equals `Σ(voice_i × env_i × k)` exactly, so the result is identical and the
+cost is one multiply per sample instead of one per voice per sample.
+
+**The equivalence has a stated expiry, and it is the part that matters.** It holds only while the
+scalar is *static across voices*. The moment the modulation router can target one — which is the whole
+point of the modulation substrate being born-in — a modulated value becomes per-voice, and applying one
+voice's value to every voice's sum is simply wrong. **Any code taking this shortcut must say so at the
+site**, naming the condition that ends it, so the multiply that has to move is findable rather than
+being rediscovered as a bug. `OvertoneEngine::readSample()` is the reference case.
+
+The corollary is that this is a **licence to optimise, not a licence to assume**: a scalar that is
+already modulatable, or that is per-voice for any other reason, does not qualify and belongs inside the
+loop from the start.
+
 ### Domain state — one write path, and a UI that polls (settled 2026-08-25, built 2026-08-26/27)
 
 Also **in force now**, not planned direction. These two rules govern every value in the

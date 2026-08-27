@@ -10,8 +10,10 @@ It settles the *design* of the full generator per `docs/plugin-vision.md` §22.8
 cut from the settled design at the end, which is the ordering the developer chose explicitly — scoping
 the demo first would mean scoping it against a shape that later changes.
 
-**Nothing here is implemented yet.** Several decisions below invalidate existing code or existing vision
-text; each says so.
+**Partly implemented as of 2026-08-27.** P1 (the domain-state layer), O1 (the output module) and O2 (the
+anchor envelope's default target) have all landed and say so in place. Everything else below — D1–D12,
+W1–W5 — is still design only. Several decisions invalidate existing code or existing vision text; each
+says so.
 
 ---
 
@@ -447,7 +449,7 @@ oscilloscope arguably belongs at the output stage where it can be compared again
 cannot be baselined without a fixed synthetic state — §22.8's phrase "with modulations zeroed" exists
 precisely to make the computed view deterministic.
 
-### O1 — The output module is volume + mute + polarity
+### O1 — The output module is volume + mute + polarity — **BUILT 2026-08-27**
 
 **Decided:** three controls. **Volume** is an APVTS parameter (continuous and bounded — automatable and
 modulatable); **mute** and **polarity** are booleans, so modulatable-only domain state under the tier rule.
@@ -468,7 +470,7 @@ A/B gesture, which in an 8-lane instrument is reached for constantly) and **addi
 readout** (orientation without becoming an editor — but it duplicates §4.1's navigational routing strip a
 few hundred pixels away, two places showing one fact that must never disagree).
 
-### O2 — The anchor AHDSR defaults to the oscillator's output volume
+### O2 — The anchor AHDSR defaults to the oscillator's output volume — **LANDED 2026-08-27**
 
 **Decided:** both the oscillator's output volume and the mixer bus are legal targets — the router is fully
 composable, so this is only a question of default wiring — and the **default is the oscillator's output
@@ -492,6 +494,22 @@ stops following the envelope) and **oscillator volume only, not a bus target** (
 it makes the protected anchor a special case that does not behave like other modulators).
 
 **This supersedes the engine doc's stated intent**, which must be updated when this lands.
+
+**Landed 2026-08-27** via `docs/plans/2026-08-25_oscillator-output-module.md`. The engine doc and the
+header were both rewritten: the paragraph calling the VCA temporary is gone, replaced by a statement
+that the envelope applies per voice because that IS the oscillator's output stage, with the old
+reasoning relocated rather than deleted. What is still provisional is the envelope's **wiring** — it is
+hardwired to that point rather than reaching it through a router connection — and that is the only part
+left to replace. The FM/PM consequence is recorded in `docs/glossary.md` under *anchor AHDSR default
+target*, since it outlives this plan.
+
+**O1 shipped as specified, with one addition and one deferral.** Added: a draggable decibel readout
+under the knob, which the implementation plan's key table did not list — without it the module shows no
+number at all, and the −∞ floor would be visible only in the right-click popup. Deferred: §5 lists the
+output/routing component among the *shared lane* elements, while what was built is generator-owned.
+That conflict is left standing on purpose and is flagged in `docs/plugin-vision.md` §22.8 — it is the
+same undecided lane-versus-generator ownership question this document already records, and V1 planning
+is where it belongs.
 
 ---
 
@@ -541,6 +559,11 @@ rationale does not bite here — but its other rationale, that booleans need thr
 modulated, still does). **Decided in Session 3 below.** The developer chose to build the domain-state infrastructure now
 rather than ship the module volume-only — *"we are going to need it and it will only get more expensive
 to implement later"* — which promoted this system ahead of both placeholder blocks. See DS1–DS13.
+
+**Fully discharged 2026-08-27.** The layer landed first, and the output module then became its first
+real consumer — mute and polarity are held, serialized, written through the single choke point and
+polled by the UI, all by shipping code rather than by tests. P1 blocked O1's booleans specifically, and
+that block is gone.
 
 **Resolved by `docs/plans/2026-08-25_domain-state-layer.md`, finished 2026-08-27.** The layer now exists
 as four source files: `DomainStateConfigs.h` (the layout), `DomainStateRegistry.h`/`.cpp` (storage, the

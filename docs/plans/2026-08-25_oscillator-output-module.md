@@ -1,17 +1,30 @@
 # The per-oscillator output module
 
-> ✅ **UNBLOCKED 2026-08-27.** This was plan 2 of a sequenced set of two; plan 1,
-> `docs/plans/2026-08-25_domain-state-layer.md`, is finished, so `DomainStateRegistry` and
-> `DomainStateWatcher` both exist and Chapters 3 and 4 can consume them. This is now **the active plan**.
+> ✅ **FINISHED 2026-08-27.** This was plan 2 of a sequenced set of two, blocked on
+> `docs/plans/2026-08-25_domain-state-layer.md` until that finished the same day. Both plans are now
+> done, and both stay in `docs/plans/` for the developer's own review and manual archiving.
 
-**Status: ACTIVE. Chapters 1, 2, 3 and 4 done.**
+**Status: FINISHED 2026-08-27. All five chapters done.**
 
-- **Last completed:** Chapter 4 — the toggles bound to `osc_mute` and `osc_polarity` through
+- **Last completed:** Chapter 5 — `plugin-vision.md` §22.8 marks the module built and records the
+  deferred §5 ownership conflict, the glossary gains *anchor AHDSR default target*, `conventions.md`
+  gains the summed-scalar rule with its expiry condition, two `lessons.md` entries, and O1/O2/P1 all
+  closed in the design record.
+- **What shipped, end to end:** `oscVolume` (−60..0 dB, floor is silence, no boost) applied to the
+  summed output; `ParameterFormats` printing a decibel floor as `-inf`; a latched state on
+  `ButtonTextComponent` with two new extension points on `BaseInteractiveComponent`;
+  `OutputSectionComponent`/`OutputSectionConfig` with seventeen config keys; and mute and polarity
+  bound to domain state in both directions. Three screenshot baselines, 11 new unit cases across four
+  suites, null tests bit-identical throughout, pluginval clean at strictness 5.
+- **What it deliberately did not do:** no pan (§5's stereo/mono architecture is still open, and the
+  front-end is mono), no routing control or readout (§4.1 I12 keeps routing editable only in the
+  Mixer tab), and no resolution of §5's lane-versus-generator ownership of the output component —
+  deferred to V1 planning and flagged in the vision rather than settled here.
+
+- **Previously completed:** Chapter 4 — the toggles bound to `osc_mute` and `osc_polarity` through
   `DomainStateRegistry::set()`, refreshed by two watches at divisor 4, and read by `OvertoneEngine`
   per block. Whole unit suite passes (4 new module cases, 2 new allocation cases), null tests
   bit-identical, screenshots pass with one new baseline, **pluginval clean at strictness 5**.
-- **Next up:** Chapter 5, documentation only.
-
 - **The registry's `resolve()` contract was wrong, and this chapter found it** (2026-08-27). It said
   *"Allocates -- a string lookup"*; the allocation guard was written to assert that and **failed**.
   Handed one of the `DomainStateConfigs` ID constants it allocates nothing: `juce::String` is
@@ -479,38 +492,49 @@ values exists anywhere.
 
 ## Chapter 5 — Documentation and closing the design decisions
 
-- [ ] `docs/plugin-vision.md` §22.8 — the output module is real; note that it is **generator-owned for the
+- [x] `docs/plugin-vision.md` §22.8 — the output module is real; note that it is **generator-owned for the
       demo** and that §5's "Output / routing component" conflict is **deferred, not resolved**. The design
       doc is explicit that this stays an open ownership question until V1 planning.
-- [ ] `docs/glossary.md` — add **anchor AHDSR default target** if it is not already there, recording that the
+- [x] `docs/glossary.md` — add **anchor AHDSR default target** if it is not already there, recording that the
       anchor envelope defaults to the oscillator's output volume rather than the mixer bus, and that this
       makes it envelope the FM/PM modulation index too.
-- [ ] `docs/conventions.md` — record that a per-oscillator scalar may be applied to the summed output rather
+- [x] `docs/conventions.md` — record that a per-oscillator scalar may be applied to the summed output rather
       than per voice **only while it is unmodulated**, with the expiry condition stated.
-- [ ] `docs/lessons.md` via `python scripts/manage_lessons.py` — the O2 reversal itself: a comment can be
+- [x] `docs/lessons.md` via `python scripts/manage_lessons.py` — the O2 reversal itself: a comment can be
       correct about the code and wrong about the design, and the VCA seam was the case that proved it.
-- [ ] `docs/plans/2026-08-25_overtone-generator-design.md` — tick O1 and O2, and note that P1 is fully
+- [x] `docs/plans/2026-08-25_overtone-generator-design.md` — tick O1 and O2, and note that P1 is fully
       discharged.
-- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py --details`.
-- [ ] Commit, scoped to this chapter.
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py --details`.
+- [x] Commit, scoped to this chapter.
 
 ---
 
 ## Known issues
 
-*Appended to as work proceeds. First input to whatever plan comes next.*
+*The first input to whatever plan comes next.*
 
-- **The volume range is unconfirmed** — see the ⚠ at the top. Specifically whether it should boost above
-  0 dB, which O2's FM-index consequence argues for and which nothing else does yet.
-- **The envelope is still hardwired, not routed.** O2 settles *where* the anchor envelope applies and this
-  plan deletes the "temporary" framing, but the wiring is still a direct call rather than a router
-  connection. That is the router's plan, not this one.
-- **The per-oscillator scalars are applied to the sum**, which is only equivalent while volume is
-  unmodulated. Flagged at the call site as well as here, because it is a silent correctness change rather
-  than a compile error.
-- **Ownership of the output module is deferred, not decided** — §5 calls it a shared lane component, §22.8
-  puts it inside the generator. Generator-owned for the demo, per `_module.md`'s recorded deferral.
-- **No pan** (§5's stereo/mono architecture is OPEN) and **no routing control** (§4.1 I12), both excluded by
-  O1 rather than forgotten.
-- **The waveform display is still a placeholder.** `OvertoneComponent` keeps `waveformDisplayPanel` after
-  this plan; it needs D5's Frequency array first, and is plan 4 of the sequence.
+- **The envelope is hardwired to the per-voice gain point rather than routed to it.** O2 settled that
+  the position is correct and permanent; the wiring is still a direct call rather than a router
+  connection. That is the only part of the old "temporary VCA" framing that survives.
+- **Nothing can modulate the output level, and the code that applies it assumes nothing ever will.**
+  The multiply is on the summed output, which is exact only while the level is one scalar for every
+  voice. The comment at the site says so and `conventions.md` now states the rule, but nothing
+  enforces it — a modulation source wired to the level without moving the multiply inside the loop
+  would apply one voice's value to all of them.
+- **A partially-modulated boolean has no defined appearance.** Both the engine and the module read
+  mute and polarity as `>= 0.5f`. A value held at 0.4 silences nothing and shows the button
+  unlatched, which is coherent — but a continuously-modulated mute would make the button flicker at
+  the poll rate rather than showing what it is. Nobody has decided what it should look like.
+- **`ParameterEditable` is still hard-typed to `juce::RangedAudioParameter*`.** The level knob and its
+  readout can be right-clicked; the two toggles cannot, because domain state has no parameter to hand
+  the popup. DS13 put that refactor with the plan that moves the harmonic arrays off the APVTS.
+- **A third toggle would not fit the module's bottom row.** The side-by-side arrangement was chosen
+  knowing this; the reserved-slot controls §22.8 anticipates would need a second row or a rethink.
+- **The four row heights and the toggle palette are first drafts.** Nothing has judged them in place —
+  they were chosen to make an 11px label legible and to give the knob its exact footprint, not by any
+  interface-approval pass.
+- **`OutputSectionComponent` holds a `ParameterRegistry&` nothing reads after construction.** Same
+  shape, and same smell, as `OvertoneComponent`'s.
+- **The module is per-oscillator in name only.** One oscillator, one `oscVolume`, one pair of
+  domain-state entries, and flat unnamespaced IDs — §16's eight-slot pre-allocation needs
+  section-namespaced IDs that do not exist yet, so a second generator lane would collide immediately.
