@@ -57,13 +57,18 @@
     second flag, isHeld, is what distinguishes "still held down" from "released and ringing
     out" -- see ActiveNote::midiNote for why every pitch lookup has to test it.
 
-    The VCA is temporary and deliberately conspicuous. readSample() multiplies each voice's
-    harmonic sum by that voice's envelope at ONE named point, and that is not where the
-    amplitude envelope is meant to reach the signal: it is supposed to arrive through the
-    modulation router, targeting mixer output, like every other modulator. That router does not
-    exist yet, and shipping a silent-by-design envelope until it does was judged worse. The
-    single multiplication is what makes the stand-in trivially findable and trivially
-    deletable.
+    Gain is applied at two points, and which one a value uses follows from what it is. The
+    anchor amplitude envelope applies PER VOICE, because its stage is per voice -- readSample()
+    multiplies each voice's harmonic sum by that voice's envelope at one named point, and that
+    is this oscillator's output stage rather than a stand-in for somewhere else. The output
+    level applies to the SUM, because it is one per-oscillator scalar and multiplying the sum by
+    it is arithmetically identical to multiplying every voice by it, for one multiply per sample
+    instead of one per voice per sample. That identity holds only while the level is static: once
+    the modulation router can target it, a modulated level becomes per-voice and has to move
+    inside the loop.
+
+    What is still provisional is the envelope's WIRING, not its position: it is hardwired here
+    rather than reaching this point through a router connection.
 
     Deliberately not handled: velocity is ignored -- a known gap, not a design decision.
 */
@@ -311,6 +316,15 @@ private:
     void refreshEnvelopeSettings();
 
     /**
+        Re-reads the output level and converts it into `outputVolumeGain`.
+
+        A sibling of refreshEnvelopeSettings() rather than part of it, because that function's
+        subject is the envelope and this value is not one of its eight. Called from the same
+        place and for the same reason: one decibel conversion per block, never per sample.
+    */
+    void refreshOutputGain();
+
+    /**
         The five tuning parameters' atomics, resolved once by name in the constructor so that no
         string lookup happens per read.
     */
@@ -344,6 +358,19 @@ private:
     // One block's envelope settings, shared by every voice. Refreshed at the top of each
     // processBlock(); before the first one it holds AhdsrEnvelope::Settings' own defaults.
     AhdsrEnvelope::Settings envelopeSettings;
+
+    /**
+        The output level's atomic, resolved once by name in the constructor.
+
+        A bare pointer rather than a struct like the two above, because the output module's other
+        two values -- mute and polarity -- are domain state and will never live beside it here.
+    */
+    std::atomic<float>* outputVolumeParam = nullptr;
+
+    // One block's output level as a linear gain, applied to the summed output in readSample().
+    // Unity before the first refreshOutputGain(), so a read before any block is silent-safe rather
+    // than silent.
+    float outputVolumeGain = 1.0f;
 
     /**
         Every harmonic's volume and phase atomic, resolved once by name in the constructor.

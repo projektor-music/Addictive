@@ -209,6 +209,83 @@ public:
             expect(matches(engineBlock, referenceBlock, 1.0f),
                    "Stealing took the held voice instead of the releasing one");
         }
+
+        beginTest("the output level scales the whole sum, and 0 dB is exactly unity");
+        {
+            AddictiveAudioProcessor processor;
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            OvertoneEngine reference(processor.getParameterRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry());
+            prepare(reference);
+            prepare(engine);
+
+            juce::AudioBuffer<float> referenceBlock;
+            juce::AudioBuffer<float> engineBlock;
+
+            // The reference is rendered first, at the default, and that default IS 0 dB -- so this
+            // block doubles as the unity assertion: whatever the engine produces at 0 dB below has
+            // to equal it exactly, not merely closely.
+            setVolumeDb(apvts, ParameterConfigs::oscVolumeDefaultDb);
+            render(reference, referenceBlock, midiWith({ noteOn(60) }));
+            expect(peak(referenceBlock) > 0.0f, "The reference rendered silence");
+
+            setVolumeDb(apvts, -6.0f);
+            render(engine, engineBlock, midiWith({ noteOn(60) }));
+
+            const float expectedGain = juce::Decibels::decibelsToGain(-6.0f, ParameterConfigs::oscVolumeMinDb);
+
+            expect(matches(engineBlock, referenceBlock, expectedGain),
+                   "-6 dB did not scale the output by its linear gain");
+        }
+
+        beginTest("the floor is silence, not a very quiet value");
+        {
+            // The property the range's floor was chosen for: decibelsToGain(db, -60) returns exactly
+            // 0 at -60, so the bottom of the fader is silent with no special case anywhere. A value
+            // one step above it must still sound, or the test would pass on a broken conversion that
+            // simply returned zero.
+            AddictiveAudioProcessor processor;
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            OvertoneEngine engine(processor.getParameterRegistry());
+            prepare(engine);
+
+            juce::AudioBuffer<float> block;
+
+            setVolumeDb(apvts, ParameterConfigs::oscVolumeMinDb + ParameterConfigs::oscVolumeStepDb);
+            render(engine, block, midiWith({ noteOn(60) }));
+            expect(peak(block) > 0.0f, "One step above the floor was already silent");
+
+            setVolumeDb(apvts, ParameterConfigs::oscVolumeMinDb);
+            render(engine, block, {});
+            expectEquals(peak(block), 0.0f, "The floor left a residue instead of silence");
+        }
+
+        beginTest("the level scales the sum, so two voices stay exactly twice one");
+        {
+            // What makes applying the gain to the sum legitimate: it is a per-block scalar, not a
+            // per-voice one. Two voices at one level must be exactly twice one voice at that level.
+            AddictiveAudioProcessor processor;
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            OvertoneEngine reference(processor.getParameterRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry());
+            prepare(reference);
+            prepare(engine);
+
+            juce::AudioBuffer<float> referenceBlock;
+            juce::AudioBuffer<float> engineBlock;
+
+            setVolumeDb(apvts, -12.0f);
+
+            render(reference, referenceBlock, midiWith({ noteOn(60) }));
+            render(engine, engineBlock, midiWith({ noteOn(60), noteOn(60) }));
+
+            expect(peak(referenceBlock) > 0.0f, "The reference rendered silence");
+            expect(matches(engineBlock, referenceBlock, 2.0f),
+                   "Two voices at one level were not twice one voice at that level");
+        }
     }
 
 private:
@@ -230,6 +307,22 @@ private:
     {
         const double samples = ParameterConfigs::ampEnvReleaseDefaultMs * sampleRate / 1000.0;
         return (int) std::ceil(samples / (double) blockSize) + 2;
+    }
+
+    /**
+        Sets the output level, in decibels, the way a host would.
+
+        Through the parameter rather than by writing the tree, so the value goes through the same
+        normalise-and-snap the range applies to a real automation write -- which is what the engine
+        reads back.
+    */
+    static void setVolumeDb(juce::AudioProcessorValueTreeState& apvts, float decibels)
+    {
+        auto* parameter = apvts.getParameter(ParameterConfigs::oscVolumeID);
+        jassert(parameter != nullptr);
+
+        const auto& range = parameter->getNormalisableRange();
+        parameter->setValueNotifyingHost(range.convertTo0to1(juce::jlimit(range.start, range.end, decibels)));
     }
 
     static juce::MidiMessage noteOn(int noteNumber)

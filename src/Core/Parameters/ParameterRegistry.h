@@ -113,9 +113,10 @@ private:
         Builds the complete parameter layout, in registration order.
 
         Registers a volume and a phase float per harmonic over a shared 0..1 range, then the
-        five tuning parameters, then the eight belonging to the anchor amplitude envelope. Each
-        one is given its display name and its presentation -- unit, printing, parsing -- here,
-        because this is the only place that knows every parameter.
+        five tuning parameters, then the eight belonging to the anchor amplitude envelope, then
+        the oscillator's output level. Each one is given its display name and its presentation
+        -- unit, printing, parsing -- here, because this is the only place that knows every
+        parameter.
 
         Runs once, from the member-initializer list, before apvts is constructed -- so it must
         not touch any other member. That is why the tempo arrives as an argument rather than

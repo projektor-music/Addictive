@@ -127,10 +127,14 @@ All members are `inline` namespace-scope entities in `namespace ParameterConfigs
 - `ampEnvAttackID` — float, `0.1`..`16000` **ms**, default `2.0`. Skewed.
 - `ampEnvHoldID` — float, `0.0`..`16000` **ms**, default `0.0`. Skewed; the only time reaching 0.
 - `ampEnvDecayID` — float, `0.1`..`16000` **ms**, default `500.0`. Skewed.
-- `ampEnvSustainID` — float, `−60.0`..`0.0` **dB**, step `0.01`, default `0.0`. Linear in dB, no skew; `−60` means silence.
+- `ampEnvSustainID` — float, `−60.0`..`0.0` **dB**, step `0.01`, default `0.0`. Skewed on `ampEnvSustainCentreDb`; `−60` means silence and prints as `-inf`.
 - `ampEnvReleaseID` — float, `0.1`..`16000` **ms**, default `50.0`. Skewed.
 - `ampEnvTensionMin`/`Max`/`Step`/`Default` — `0.0`/`1.0`/`0.001`/`0.5`, the unitless range shared by all three tensions; `0.5` is linear.
 - `ampEnvAttackTensionID` / `ampEnvDecayTensionID` / `ampEnvReleaseTensionID` — the three bendable stages. Hold and sustain are flat, so they have none.
+
+**Oscillator output parameters** (added 2026-08-27):
+- `oscVolumeID` — float, `−60.0`..`0.0` **dB**, step `0.01`, default `0.0`. Skewed on `oscVolumeCentreDb`; `−60` is silence and prints as `-inf`. Deliberately the same shape as `ampEnvSustainID` — same quantity, same unit — with the two constant sets kept separate only so one could later move without dragging the other.
+- `oscVolumeCentreDb = -6.0f` — its skew centre, fed to `setSkewForCentre()`. Same reasoning as sustain's.
 
 **Parameter-set facts** (not any one parameter):
 - `juce::String parameterTreeID = "PARAMETERS"` — the APVTS root node's type name; part of saved state.

@@ -102,6 +102,11 @@ namespace ParameterFormats
         unit a fraction is refused rather than silently read as its numerator. `bpm` is used only
         for that form and ignored otherwise.
 
+        On Unit::Decibels only, negative infinity is accepted and read as -60 dB -- `-inf`,
+        `-infinity` or `-` followed by U+221E, in any case, with or without a `dB` suffix. That is
+        the value the field prints as `-inf`, so retyping what it shows works here too. An unsigned
+        `inf` is refused: on a level field it is as likely to mean the ceiling as the floor.
+
         Does **not** clamp: the result can sit outside the parameter's range, and clamping it is the
         caller's job. Callers that go through a parameter get that for free -- JUCE snaps and clamps
         inside RangedAudioParameter::convertTo0to1().
@@ -115,11 +120,15 @@ namespace ParameterFormats
     /**
         Renders `value` (in `unit`'s own units) to `decimals` places, without the unit suffix.
 
-        Takes the unit even though every unit currently renders the same way. The three functions
-        here are meant to be dispatched on one thing, and a unit that eventually renders
+        One unit renders specially today: on Unit::Decibels, -60 dB or below prints as `-inf`, and
+        `decimals` does not apply to it. -60 is where juce::Decibels::decibelsToGain(db, -60.0f)
+        reaches exactly 0, so a parameter floored there is genuinely silent -- and `-60.00` reads as
+        a quiet value, which is the opposite of what the bottom of that fader does.
+
+        Every other unit renders the same way, and the parameter is taken anyway: the three
+        functions here are meant to be dispatched on one thing, so a unit that eventually renders
         differently -- a normalised value shown as a percentage, a time that switches to seconds
-        past a threshold -- then has one obvious place to go rather than a new branch at every
-        call site.
+        past a threshold -- has one obvious place to go rather than a new branch at every call site.
 
         @param unit     the quantity `value` is expressed in.
         @param value    the value, already denormalised into `unit`'s own units.

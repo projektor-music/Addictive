@@ -21,9 +21,17 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 **Voices are a fixed pool, allocated once.** `prepareToPlay()` sizes `activeNotes` to `maxNotes` and nothing resizes it afterwards — no allocation ever happens on the audio thread. `allocateNote()` takes the first free slot, or steals the **oldest-triggered** note (tracked by a monotonically increasing `noteOnSequence`) when full.
 
-**The VCA is one named multiplication in `readSample()`, and it is temporary on purpose** (2026-08-23). The amplitude envelope is meant to reach the signal through the modulation router, targeting mixer output, like every other modulator — that router does not exist yet, and shipping a silent-by-design envelope until it did was judged worse than a knowing stand-in. Keeping it to **one** multiplication at **one** commented point is what makes the stand-in trivially findable and trivially deletable; threading envelope reads through the harmonic loop would have spread it across the hottest code in the plugin and made its removal a refactor rather than a deletion.
+**Gain is applied at two points, and which one a value uses follows from what the value is** (settled 2026-08-27). The anchor amplitude envelope applies **per voice**, because its *stage* is per voice — one named multiplication in `readSample()`'s voice loop. The **output level** applies to the **sum**, after the loop, because it is one per-oscillator scalar: `Σ(noteOut_i × env_i) × volume` equals `Σ(noteOut_i × env_i × volume)` exactly, so applying it to the sum is arithmetically identical and costs one multiply per sample instead of one per voice per sample.
 
-**`AhdsrEnvelope::Settings` is built once per `processBlock()`, not per voice and not per sample.** The eight parameters are global while the envelopes are per-voice, so one resolution per block serves every voice: eight atomic loads and one decibel-to-gain conversion per block, rather than eight per voice per sample. It is also the only place decibels become gain — the parameter is dB because that is what a knob wants, and the envelope is linear because that is what a signal wants.
+**That equivalence has an expiry date, and it is written at the call site as well as here.** It holds only while the level is a static scalar. Once the modulation router exists and the anchor envelope can actually *target* the level, the modulated value becomes per-voice and the multiplication has to move back inside the loop.
+
+**The envelope's position was never wrong — only its description was** (reversed 2026-08-27). From 2026-08-23 until then this file and the header both said the multiplication was a *temporary VCA*: that the envelope was "meant to reach the signal through the modulation router, targeting mixer output, like every other modulator", that the router did not exist yet, and that shipping a silent-by-design envelope until it did was judged worse than a knowing stand-in. **The destination in that reasoning was reversed when the per-oscillator output module was designed** — the module *is* the oscillator's output stage, and per-voice gain is exactly where it belongs, so what had been described as a stand-in turned out to be the real thing in the right place.
+
+What survives from the original reasoning, and still holds: keeping the envelope to **one** multiplication at **one** commented point, rather than threading envelope reads through the harmonic loop, which would have spread it across the hottest code in the plugin. That was originally argued as making a stand-in *deletable*; it is now what makes the gain point *findable*, which is the more durable version of the same property. **What is still provisional is the WIRING, not the position:** the envelope is hardwired to this point rather than reaching it through a router connection, and that is the only part left to replace.
+
+**`AhdsrEnvelope::Settings` is built once per `processBlock()`, not per voice and not per sample.** The eight parameters are global while the envelopes are per-voice, so one resolution per block serves every voice: eight atomic loads and one decibel-to-gain conversion per block, rather than eight per voice per sample. The parameter is dB because that is what a knob wants, and the envelope is linear because that is what a signal wants.
+
+**The output level's conversion is a sibling function, `refreshOutputGain()`, not an extra line inside that one.** It is called from the same place for the same reason — one decibel conversion per block, never per sample — but `refreshEnvelopeSettings()`'s subject is the envelope's eight parameters, and folding a ninth unrelated value into it would have made its name a lie. Two small functions called together beat one function whose name no longer describes it.
 
 **One note-off releases exactly one voice: the oldest still sounding on that pitch (2026-08-20).** Until then `noteOff()` looped the whole pool and cleared `isActive` on *every* slot whose `midiNote` matched, with no `break`, while `allocateNote()` ignored the pitch entirely and never checked whether it was already sounding. Two note-ons on one pitch therefore occupied two slots, and the first note-off silenced both. Recorded as unconfirmed when it was first spotted; confirmed by construction during the 2026-08-19 grill, and reachable from any overlapping same-pitch MIDI — trivially drawn in a piano roll, and entirely legal.
 - **FIFO, and the reason was the envelope that did not exist yet.** Releasing the oldest voice pairs each note-off with the note-on that preceded it in arrival order, which is what overlapping notes in a piano roll imply and what most polysynths do. It also reuses `noteOnSequence`, which the pool already maintains for voice stealing. When it was chosen the difference was **very nearly inaudible** — with no release phase both candidates cut instantly, and two same-pitch voices differ only in phase — so it was made for the code that came next. **That code arrived 2026-08-23**, and the choice is now audible exactly as anticipated: the released voice rings out over its release while the newer one keeps sounding.
@@ -153,10 +161,33 @@ Four commits, each fixing something real, and the abandoned approach is recorded
   4. **Octave drag sensitivity was 25× too small**, needing thousands of pixels per step. Sensitivity is normalized-value-per-pixel, so a *narrower* range needs a *larger* constant — the opposite of what the in-code comment claiming "finer sensitivity" implied.
   5. **A `frequencyOffset` peak-level swing of up to +13 dB was investigated and confirmed *not* a bug.** RMS stayed flat within 0.02 dB across every offset tested; the offset breaks the default preset's tuned low-crest-factor phase relationship, landing on a different but still-bounded peak. Logged as expected behaviour for a planned output normalizer.
 
+### The output level arrives, and the VCA stops being temporary (2026-08-27)
+
+The per-oscillator output module's first chapter added a single APVTS parameter, `oscVolume` — decibels over
+−60..0 with a −6 dB skew centre, the same shape as `ampEnvSustain` — cached as one atomic pointer in the
+constructor, converted to a linear gain once per block by `refreshOutputGain()`, and multiplied into the
+finished sum in `readSample()`.
+
+**No boost above 0 dB, decided rather than defaulted.** The argument for headroom was that this level becomes
+the oscillator's FM/PM modulation index once the mixer matrix exists, and an index capped at unity is a real
+limitation. It lost because that is speculative until the matrix is built, and a ceiling can be raised later
+without breaking a preset, whereas shipping headroom nothing needs invites patches authored against a
+behaviour that has not been designed.
+
+**The floor is silence rather than a quiet value, and it says so.** `juce::Decibels::decibelsToGain(db, -60.0f)`
+returns exactly 0 at −60, so no special case is needed to make the bottom of the fader silent — and the same
+day, `ParameterFormats` gained its first unit-specific rendering so a decibel value at the floor prints `-inf`
+instead of `-60.00`. See [`ParameterFormats.md`](docs/human-documentation/src/Core/Parameters/ParameterFormats.md).
+
+**The audio is provably unchanged.** The default is 0 dB, which is exactly unity, so the null-test suite renders
+bit-identical (RMS diff 0.000000 on all cases) across this change — which is what makes it safe to say the new
+multiply is inert until someone turns the knob.
+
 ## Open questions / friction with Plugin-vision
 
 - ~~**No envelope, and that is known.**~~ **Resolved 2026-08-23** — the anchor AHDSR is wired in, notes fade in and out, and `noteOff()` begins a release instead of stopping mid-cycle. See Design reasoning for the seam and the lifetime change. [`docs/plugin-vision.md`](docs/plugin-vision.md) §7's framing held up: "global" and "per-voice" are different axes, identity versus scope, and this envelope is global in identity and per-voice in scope.
-- **The VCA is in the wrong place, knowingly.** The envelope multiplies the voice sum directly rather than arriving through the modulation router at mixer output. It is one line to delete when that router exists, and it is commented as such at the call site — but until then the engine has a modulation path nothing else can see or reroute.
+- ~~**The VCA is in the wrong place, knowingly.**~~ **Reversed 2026-08-27** — the per-oscillator output module made per-voice gain the right place, so the position stands. What remains is narrower: the envelope is **hardwired** rather than reaching this point through a router connection, so the engine still has a modulation path nothing else can see or reroute. That is a wiring gap, not a placement one.
+- **The output level cannot be modulated yet, and the code that applies it assumes it never is.** It is multiplied into the *sum*, which is only valid while it is one static scalar for every voice. The router landing is what makes that assumption false, and the comment at the site says so — but nothing enforces it, and a modulation source wired to the level without moving the multiply would apply one voice's modulated value to all of them.
 - **No audio baseline covers the release tail.** The null-test fixtures send a note-on and never a note-off, so the whole release stage — the most complex part of the new behaviour — is guarded only by the unit tests. Closing that needs the fixture format to gain a note-off, which is out of this work's scope.
 - **Velocity is still `juce::ignoreUnused`.** The envelope arriving does not change that: velocity would scale the envelope's output, and nothing does yet.
 - **`noteOff()` silencing two voices at once: resolved 2026-08-20**, before the AHDSR rather than alongside it, so the envelope is designed against correct voice semantics instead of inheriting broken ones. See Design reasoning. `allocateNote()` still ignores its `noteNumber` argument — double allocation is *handled*, not prevented, and that was the deliberate choice.
@@ -176,17 +207,20 @@ Four commits, each fixing something real, and the abandoned approach is recorded
 Every member of `OvertoneEngine`, one line each, grouped by role.
 
 **Public interface**
-- `OvertoneEngine(ParameterRegistry&)` — resolves and caches every atomic the engine reads: the five tuning parameters, and every harmonic's volume and phase.
+- `OvertoneEngine(ParameterRegistry&)` — resolves and caches every atomic the engine reads: the five tuning parameters, the envelope's eight, the output level, and every harmonic's volume and phase.
 - `void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes)` — stores the sample rate and sizes the voice pool. `samplesPerBlock` is unused.
 - `void clear()` — resets every slot to a default `ActiveNote`.
 - `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)` — per sample: dispatch any MIDI at that position, run the retune strategy, call `readSample()`, and write the result to all channels.
 - `void noteOn(int noteNumber, float velocity)` — allocates a slot, resets it, stamps `noteOnSequence`, reads all harmonic volumes and phases unconditionally through the cached pointers, then calls `retuneHarmonics()`. **`velocity` is ignored.** Allocates nothing.
 - `void noteOff(int noteNumber)` — **begins the release** of exactly one slot: the lowest `noteOnSequence` among those that are **active, held**, and match that note number. Clears `isHeld` and calls `envelope.noteOff()`; does not clear `isActive`. A pitch with no *held* voice is a no-op, including one still ringing out on that number. Allocates nothing.
-- `double readSample()` — sums every active voice's active harmonics through the recurrence, advancing each harmonic's two-sample state, each voice's envelope, and each voice's `samplesSinceLastRetune`. Applies the VCA seam (one multiplication per voice) and **retires** any voice whose envelope has reached Idle — the only place `isActive` is cleared. Uses the settings from the last `processBlock()`.
+- `double readSample()` — sums every active voice's active harmonics through the recurrence, advancing each harmonic's two-sample state, each voice's envelope, and each voice's `samplesSinceLastRetune`. Applies the envelope per voice, scales the finished sum by `outputVolumeGain`, and **retires** any voice whose envelope has reached Idle — the only place `isActive` is cleared. Uses the settings from the last `processBlock()`.
 
 **Voice allocation** *(private)*
 - `struct ActiveNote` — per-voice state: `midiNote`, `frequency`, `isActive`, `isHeld`, `envelope`, `activeHarmonicCount`, `noteOnSequence`, `samplesSinceLastRetune`, `frequencyOffsetAtLastRetune`, plus seven `Constants::harmonicAmount`-sized arrays (`volumes`, `phases`, `recurrenceCoefficients`, `lastSample`, `secondLastSample`, `harmonicIsAudible`, `phaseAccumulator`).
-- `void refreshEnvelopeSettings()` *(private)* — re-reads the eight envelope atomics into `envelopeSettings`, once per `processBlock()`. The one dB-to-gain conversion happens here.
+- `void refreshEnvelopeSettings()` *(private)* — re-reads the eight envelope atomics into `envelopeSettings`, once per `processBlock()`. Sustain's dB-to-gain conversion happens here.
+- `void refreshOutputGain()` *(private)* — re-reads `outputVolumeParam` into `outputVolumeGain`, once per `processBlock()`. A sibling of the above rather than part of it, so that function's name keeps describing its eight parameters.
+- `std::atomic<float>* outputVolumeParam` *(private)* — the output level's atomic. A bare pointer rather than a struct, because the module's other two values (mute, polarity) are domain state and will never sit beside it.
+- `float outputVolumeGain` *(private)* — one block's output level as a linear gain, applied to the summed output. Unity before the first refresh.
 - `struct AmpEnvelopeParameterPointers` *(private)* / `ampEnvParams` — the envelope's eight atomics, resolved by name in the constructor like the tuning five.
 - `AhdsrEnvelope::Settings envelopeSettings` *(private)* — one block's settings, shared by every voice.
 - `ActiveNote& allocateNote(int)` — first free slot, else the lowest `noteOnSequence`. The argument is ignored.

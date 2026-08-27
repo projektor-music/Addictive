@@ -35,6 +35,10 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
     ampEnvParams.decayTension   = registry.getRawParameterPointer(ParameterConfigs::ampEnvDecayTensionID);
     ampEnvParams.releaseTension = registry.getRawParameterPointer(ParameterConfigs::ampEnvReleaseTensionID);
 
+    outputVolumeParam = registry.getRawParameterPointer(ParameterConfigs::oscVolumeID);
+
+    jassert(outputVolumeParam != nullptr);
+
     jassert(ampEnvParams.attack != nullptr && ampEnvParams.hold != nullptr
             && ampEnvParams.decay != nullptr && ampEnvParams.sustain != nullptr
             && ampEnvParams.release != nullptr && ampEnvParams.attackTension != nullptr
@@ -280,11 +284,21 @@ void OvertoneEngine::refreshEnvelopeSettings()
     envelopeSettings.releaseShape = ampEnvParams.releaseTension->load();
 }
 
+void OvertoneEngine::refreshOutputGain()
+{
+    // The same decibels-to-gain conversion sustain gets, and here for the same reason: once per
+    // block rather than once per sample. The floor is passed explicitly so the bottom of the range
+    // is exactly 0 rather than a very small number -- silence has to be silent, not inaudible.
+    outputVolumeGain = juce::Decibels::decibelsToGain(outputVolumeParam->load(),
+                                                      ParameterConfigs::oscVolumeMinDb);
+}
+
 void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
-    // Once per block, before any sample is rendered. Per-sample would put eight atomic loads and
-    // a decibel conversion on the hot path for values that cannot change within a block anyway.
+    // Once per block, before any sample is rendered. Per-sample would put nine atomic loads and
+    // two decibel conversions on the hot path for values that cannot change within a block anyway.
     refreshEnvelopeSettings();
+    refreshOutputGain();
 
     auto midiIterator = midiMessages.cbegin();
     const auto midiEnd = midiMessages.cend();
@@ -402,16 +416,19 @@ double OvertoneEngine::readSample()
             noteOut += y * note.volumes[h];
         }
 
-        // ==== THE TEMPORARY VCA SEAM ====
-        // One multiplication, in one place, on purpose. The amplitude envelope is meant to reach
-        // the signal through the modulation router, targeting mixer output, like every other
-        // modulator -- this is a knowing stand-in until that router exists. Deleting it means
-        // deleting these two lines and the envelope member they read; nothing else in the audio
-        // path knows the envelope is here, which is exactly why it is not threaded through the
-        // harmonic loop above.
+        // ==== THE PER-VOICE GAIN POINT ====
+        // The anchor amplitude envelope applies here, per voice, because this IS the oscillator's
+        // output stage -- not as a stand-in for somewhere else. An earlier note here said the
+        // envelope was "meant to reach the signal through the modulation router, targeting mixer
+        // output"; that destination was reversed once the output module was designed, and the gain
+        // stays per-voice where it already lived.
+        //
+        // What is still provisional is the WIRING, not the position: the envelope is hardwired
+        // rather than reaching this point through a router connection. That is the only part left
+        // to replace, and replacing it changes nothing about where the multiplication happens.
         const float envelopeGain = note.envelope.nextSample(envelopeSettings);
         output += noteOut * (double) envelopeGain;
-        // ==== END VCA SEAM ====
+        // ==== END PER-VOICE GAIN POINT ====
 
         // The only place a voice is retired. Note-off begins a release; the slot stays in use for
         // the whole tail and becomes reusable here, one sample after the envelope reaches Idle.
@@ -421,5 +438,11 @@ double OvertoneEngine::readSample()
         ++note.samplesSinceLastRetune;
     }
 
-    return output;
+    // Applied to the sum rather than per voice: the output level is a per-oscillator scalar, so
+    // Sum(noteOut_i * env_i) * volume equals Sum(noteOut_i * env_i * volume) exactly, and this costs
+    // one multiply per sample instead of one per voice per sample.
+    //
+    // That equivalence expires. Once the router lets the anchor envelope actually target this level,
+    // the modulated volume becomes per-voice and this multiply has to move back inside the loop.
+    return output * (double) outputVolumeGain;
 }

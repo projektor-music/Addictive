@@ -1,22 +1,38 @@
 # The per-oscillator output module
 
-> ⛔ **DO NOT START THIS PLAN YET.**
->
-> This is **plan 2 of a sequenced set of two**, written in the same session as plan 1 so the order is
-> visible. It is blocked on **`docs/plans/2026-08-25_domain-state-layer.md`**, which must be finished
-> first: Chapters 3 and 4 below consume `DomainStateRegistry` and `DomainStateWatcher`, neither of which
-> exists yet.
->
-> The active plan is plan 1. Start there.
+> ✅ **UNBLOCKED 2026-08-27.** This was plan 2 of a sequenced set of two; plan 1,
+> `docs/plans/2026-08-25_domain-state-layer.md`, is finished, so `DomainStateRegistry` and
+> `DomainStateWatcher` both exist and Chapters 3 and 4 can consume them. This is now **the active plan**.
 
-**Status: BLOCKED on plan 1. Not started.**
+**Status: ACTIVE. Chapter 1 done.**
 
-- **Last completed:** nothing.
-- **Next up:** blocked. When plan 1 is done, start at Chapter 1 — which is the one chapter with no
-  dependency on it and could be pulled forward if wanted.
-- **Drift/blockers:** the blocker above. Verified against the codebase 2026-08-25: `OvertoneComponent`
-  still holds `outputSectionPanel` as a grey `PanelComponent` placeholder, and `OvertoneEngine::readSample()`
-  still carries the `==== THE TEMPORARY VCA SEAM ====` block at `OvertoneEngine.cpp:406-414`.
+- **Last completed:** Chapter 1 — `oscVolume` declared and registered, cached and applied in
+  `OvertoneEngine`, the VCA seam's contract rewritten, and `ParameterFormats` taught to print a decibel
+  floor as `-inf`. Whole unit suite passes; `tests/audio/overtone_tests.json` is bit-identical
+  (RMS diff 0.000000 on every case), which is what proves the new multiply is inert at the 0 dB default.
+- **Next up:** Chapter 2 — the latched toggle on `ButtonTextComponent`.
+- **Drift/blockers:** none known.
+
+- **The `-inf` readout was not in the plan and is now part of it** (decided 2026-08-27). "Silence, not a
+  quiet value" is only true to a user if the field says so, and `-60.00 dB` says the opposite. The
+  developer chose treating −60 dB as silence **unit-wide** — so `ampEnvSustain` gets it too, where its
+  floor was already silent and had never admitted it — over threading each parameter's own floor through
+  `format()`/`floatAttributes()` (widens every dB call site for a distinction no parameter needs) or
+  deferring it (the audio is identical either way; the readout is the only thing that tells a user the
+  fader reaches silence at all). −60 is restated in `ParameterFormats.cpp` rather than read from
+  `ParameterConfigs`, because it is a fact about the decibel *scale* rather than about any one parameter;
+  a `ParameterFormatsTests` case holds it to every dB parameter's declared floor.
+- **It silently broke a screenshot baseline's premise, which is the part worth remembering.**
+  `Ahdsr_WidestValues` posed sustain at its floor precisely because `-60.00` is a character wider than
+  `0.00`. Once the floor prints `-inf` — four characters — that pose turned the widest-value baseline
+  into a narrow one, still passing and guarding nothing. It now poses one step above the floor. Any
+  future change to how a value *renders* has to be checked against every entry that posed an extreme.
+- **`refreshOutputGain()` is a sibling of `refreshEnvelopeSettings()`, not a line inside it.** That
+  function's subject is the envelope's eight parameters and its own doc comment says so; folding a ninth
+  unrelated value in would have made its name a lie.
+- **Drift fixed in passing:** `ParameterConfigs.md` described `ampEnvSustainID` as "Linear in dB, no
+  skew" two lines below the entry documenting its skew centre. Corrected while adding `oscVolume`
+  beside it.
 
 **Where this came from.** `docs/plans/2026-08-25_overtone-generator-design.md`, decisions **O1** and **O2**
 (Session 2), plus **D12** which made the two placeholder blocks the first implementation work. That file
@@ -24,21 +40,22 @@ holds the *why*, including rejected alternatives. This plan holds the *what*.
 
 ---
 
-## ⚠ One question to confirm before Chapter 1
+## The volume range — ANSWERED 2026-08-27
 
-**What range should the output volume have?** The design settles that it is *"an APVTS parameter
-(continuous and bounded — automatable and modulatable)"* (O1) but not its range, and it is a musical
-choice rather than a mechanical one.
+**The developer's answer: *"from -infinity (full silence) to 0dB"*.** So the proposal below stands as
+written — **−60 dB to 0 dB, step 0.01, skew centre −6 dB, default 0 dB**, mirroring `ampEnvSustain`
+exactly, since that shape is already authored and reasoned about in `ParameterConfigs.h`. The floor is
+*silence*, not a quiet value: `juce::Decibels::decibelsToGain(db, -60.0f)` returns exactly 0 at −60, so
+"−∞ dB" falls out of the ordinary conversion with no special case.
 
-The proposal below is to mirror `ampEnvSustain` exactly — **−60 dB to 0 dB, step 0.01, skew centre
-−6 dB, default 0 dB** — because that shape is already authored and reasoned about in `ParameterConfigs.h`,
-and because `juce::Decibels::decibelsToGain(db, -60.0f)` returns exactly 0 at the floor, so silence falls
-out of the ordinary conversion with no special case.
+**No boost above 0 dB.** O2 makes this level the oscillator's **FM/PM modulation index** once the mixer
+matrix exists, and an index capped at unity is a real limitation — that was the argument for a boost, and
+it lost. It is speculative until the matrix is built, and raising a ceiling
+later is cheap and breaks no preset, whereas shipping headroom nothing yet needs invites a user to
+author patches against a behaviour that has not been designed. Revisit when the matrix lands, not before.
 
-**The open part is whether it should be able to boost above 0 dB.** O2 makes this level the oscillator's
-**FM/PM modulation index** once the matrix exists, and an index that cannot exceed unity is a real
-limitation — but a boost is speculative until the matrix is built. Confirm before implementing; do not
-guess.
+**Consequence to carry into Chapter 1:** the floor must *read* as −∞, not as "−60.00 dB". Anything less
+makes a fader that reaches true silence look like one that merely gets quiet. See Chapter 1's step list.
 
 ---
 
@@ -166,27 +183,33 @@ and, after the voice loop:
 
 ### Steps
 
-- [ ] Add `oscVolume`'s constants to `ParameterConfigs.h` with a full `/** */` block — **after confirming
-      the range question at the top of this plan.**
-- [ ] Register it in `ParameterRegistry::createParameterLayout()`, with `setSkewForCentre(oscVolumeCentreDb)`,
+- [x] Add `oscVolume`'s constants to `ParameterConfigs.h` with a full `/** */` block. Range answered
+      2026-08-27: −60 dB to 0 dB, no boost, floor is true silence.
+- [x] Re-pose `Ahdsr_WidestValues`' sustain one step above the floor — added 2026-08-27, because the
+      `-inf` change turned the widest-value baseline into a narrow one without failing anything.
+- [x] Make the floor **display** as −∞ rather than as `-60.00 dB`, so a fader that reaches real silence
+      does not read as one that merely gets quiet. Check what `ParameterFormats`' dB unit does today
+      before adding anything — if it has no such case, that is a change to the shared unit, which affects
+      `ampEnvSustain` too and needs saying out loud rather than slipping in.
+- [x] Register it in `ParameterRegistry::createParameterLayout()`, with `setSkewForCentre(oscVolumeCentreDb)`,
       its display name and its dB unit. Update `createParameterLayout()`'s own doc comment, which currently
       enumerates exactly what it registers.
-- [ ] Cache its atomic in `OvertoneEngine`'s constructor beside the existing tuning and envelope pointers.
-- [ ] Convert dB to a linear gain **once per block** in `refreshEnvelopeSettings()` or a sibling — never per
+- [x] Cache its atomic in `OvertoneEngine`'s constructor beside the existing tuning and envelope pointers.
+- [x] Convert dB to a linear gain **once per block** in `refreshEnvelopeSettings()` or a sibling — never per
       sample, matching how `ampEnvSustain` is already handled.
-- [ ] Apply the gain after the voice loop in `readSample()`, and rewrite the seam comment as above.
-- [ ] Update `OvertoneEngine`'s class-level `/** */`: the paragraph beginning *"The VCA is temporary and
+- [x] Apply the gain after the voice loop in `readSample()`, and rewrite the seam comment as above.
+- [x] Update `OvertoneEngine`'s class-level `/** */`: the paragraph beginning *"The VCA is temporary and
       deliberately conspicuous"* is now wrong and must be replaced, not merely trimmed.
-- [ ] Update `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md` in the same commit — its
+- [x] Update `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md` in the same commit — its
       stated VCA destination is superseded by O2. **Do not delete the old reasoning; relocate it**, per
       `CLAUDE.md`'s rule that reasoning may never leave a header without landing somewhere.
-- [ ] Extend `src/Tests/UnitTests/OvertoneEngineVoiceTests.cpp`: volume at 0 dB is unity; volume at −60 dB
+- [x] Extend `src/Tests/UnitTests/OvertoneEngineVoiceTests.cpp`: volume at 0 dB is unity; volume at −60 dB
       is exactly silent; the gain scales the sum linearly across voices.
-- [ ] Run `python scripts/run_unit_tests.py --filter OvertoneEngine` and
+- [x] Run `python scripts/run_unit_tests.py --filter OvertoneEngine` and
       `python scripts/run_null_tests.py --details` — this chapter changes rendered audio, so a null-test
       baseline will need re-approving. Confirm the diff is the intended one **before** `--approve`.
-- [ ] Run `python scripts/check_comments.py --details`.
-- [ ] Commit, scoped to this chapter.
+- [x] Run `python scripts/check_comments.py --details`.
+- [x] Commit, scoped to this chapter.
 
 ---
 

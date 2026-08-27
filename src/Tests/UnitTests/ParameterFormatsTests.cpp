@@ -8,6 +8,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterFormats.h"
 #include "Core/Timing/TempoSource.h"
 
@@ -258,6 +259,82 @@ public:
             // Refused, so the value stays; a note value has no meaning in cents.
             hostView.setValueNotifyingHost(hostView.getValueForText("1/8"));
             expectEquals(parameter->get(), -37);
+        }
+
+        beginTest("a decibel floor prints as an infinity, and only at the floor");
+        {
+            using Unit = ParameterFormats::Unit;
+
+            expectEquals(ParameterFormats::format(Unit::Decibels, -60.0, 2), juce::String("-inf"));
+
+            // One step above still prints as a number. Without this the case would also pass if
+            // every decibel value had started printing "-inf".
+            expectEquals(ParameterFormats::format(Unit::Decibels, -59.99, 2), juce::String("-59.99"));
+            expectEquals(ParameterFormats::format(Unit::Decibels, 0.0, 2), juce::String("0.00"));
+
+            // Below the floor is unreachable through a parameter, which clamps -- but format() takes
+            // a bare double, so it has to answer something sane rather than "-70.00".
+            expectEquals(ParameterFormats::format(Unit::Decibels, -70.0, 2), juce::String("-inf"));
+        }
+
+        beginTest("no other unit turns its own floor into an infinity");
+        {
+            for (const auto unit : allUnits())
+            {
+                if (unit == ParameterFormats::Unit::Decibels)
+                    continue;
+
+                expectEquals(ParameterFormats::format(unit, -60.0, 2), juce::String("-60.00"),
+                             "unit " + ParameterFormats::label(unit) + " borrowed the decibel case");
+            }
+        }
+
+        beginTest("the spellings of negative infinity a decibel field accepts");
+        {
+            using Unit = ParameterFormats::Unit;
+
+            for (const auto* text : { "-inf", "-INF", "-inf dB", "-infdb", "-infinity", "-Infinity dB" })
+            {
+                const auto parsed = ParameterFormats::parse(Unit::Decibels, text, 120.0);
+
+                expect(parsed.has_value(), juce::String("did not parse: ") + text);
+
+                if (parsed.has_value())
+                    expectWithinAbsoluteError(*parsed, -60.0, 1.0e-9);
+            }
+
+            // The unicode sign, on input only -- the field never prints it.
+            const auto unicodeParsed = ParameterFormats::parse(Unit::Decibels,
+                                                               "-" + juce::String::charToString(0x221e), 120.0);
+            expect(unicodeParsed.has_value(), "the unicode infinity sign was refused");
+
+            // Unsigned is refused on purpose: on a level field it is as likely to mean the ceiling.
+            expect(! ParameterFormats::parse(Unit::Decibels, "inf", 120.0).has_value());
+            expect(! ParameterFormats::parse(Unit::Decibels, "+inf", 120.0).has_value());
+
+            // And it means nothing on any other unit, so it must not be read as a number there.
+            expect(! ParameterFormats::parse(Unit::Milliseconds, "-inf", 120.0).has_value());
+            expect(! ParameterFormats::parse(Unit::Hertz, "-inf", 120.0).has_value());
+        }
+
+        beginTest("every decibel parameter's floor is the value that prints as an infinity");
+        {
+            // The link the format code cannot make itself: it states -60 as a fact about the decibel
+            // scale rather than reading it from any parameter, so this is what stops a parameter
+            // being declared with a different floor and quietly never showing silence.
+            using Unit = ParameterFormats::Unit;
+
+            expectEquals(ParameterFormats::format(Unit::Decibels, ParameterConfigs::ampEnvSustainMinDb, 2),
+                         juce::String("-inf"), "ampEnvSustain's floor no longer reads as silence");
+            expectEquals(ParameterFormats::format(Unit::Decibels, ParameterConfigs::oscVolumeMinDb, 2),
+                         juce::String("-inf"), "oscVolume's floor no longer reads as silence");
+
+            // Both floors must also actually BE silence, which is the property the printed text
+            // claims. juce::Decibels::decibelsToGain returns exactly 0 at the floor it is given.
+            expectEquals(juce::Decibels::decibelsToGain(ParameterConfigs::ampEnvSustainMinDb,
+                                                        ParameterConfigs::ampEnvSustainMinDb), 0.0f);
+            expectEquals(juce::Decibels::decibelsToGain(ParameterConfigs::oscVolumeMinDb,
+                                                        ParameterConfigs::oscVolumeMinDb), 0.0f);
         }
     }
 

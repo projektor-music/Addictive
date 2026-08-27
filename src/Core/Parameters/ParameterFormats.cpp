@@ -16,6 +16,44 @@
 namespace
 {
     /**
+        The decibel value that means silence rather than "very quiet".
+
+        Not a display threshold picked for looks: juce::Decibels::decibelsToGain(db, -60.0f) returns
+        exactly 0 at -60, so a parameter floored here is genuinely silent and a reader is entitled to
+        see an infinity. It is restated rather than read from ParameterConfigs because it is a fact
+        about the decibel *scale* as this plugin presents it, not about any one parameter -- the
+        agreement between this and each dB parameter's floor is held by a unit test instead.
+    */
+    constexpr double silenceFloorDb = -60.0;
+
+    /** What silence prints as. ASCII on purpose, so a user can retype what the field shows. */
+    const juce::String silenceText = "-inf";
+
+    /** U+221E, accepted on input only. Named rather than written inline so no source file has to be
+        read as anything but ASCII to be edited safely. */
+    constexpr juce::juce_wchar infinitySign = 0x221e;
+
+    /**
+        Whether `text` is one of the spellings of negative infinity a decibel field accepts.
+
+        Wider on input than on output: the field only ever prints "-inf", but a user may reasonably
+        type the unicode sign or the whole word, and may retype the unit suffix along with it the way
+        every other decibel value tolerates. Anything unsigned is refused -- a bare "inf" on a level
+        field is as likely to mean the ceiling as the floor, and guessing would be worse than a
+        refusal the caller can show.
+    */
+    bool isSilenceText(const juce::String& text)
+    {
+        juce::String cleaned = text.toLowerCase().removeCharacters(" ");
+
+        if (cleaned.endsWith("db"))
+            cleaned = cleaned.dropLastCharacters(2);
+
+        return cleaned == "-inf" || cleaned == "-infinity"
+            || cleaned == "-" + juce::String::charToString(infinitySign);
+    }
+
+    /**
         Whether `text` is a plain number and nothing else: an optional sign, digits, at most one
         decimal point.
 
@@ -201,6 +239,12 @@ std::optional<double> ParameterFormats::parse(Unit unit, const juce::String& tex
 {
     const juce::String trimmed = text.trim();
 
+    // Checked before parseNumber, which could not read it anyway: that function strips a trailing
+    // run of letters, so "-inf" arrives there as a bare "-" and is refused. Confined to decibels
+    // because an infinity means nothing on a time, a pitch or a normalised value.
+    if (unit == Unit::Decibels && isSilenceText(trimmed))
+        return silenceFloorDb;
+
     // Every slash is routed here, not just well-formed ones. A slash means a fraction was intended,
     // and a fraction only means something as a duration -- so this is what stops "1/8" quietly
     // becoming 1 on a decibel field, and "5/" quietly becoming 5 on a time one.
@@ -217,7 +261,11 @@ std::optional<double> ParameterFormats::parse(Unit unit, const juce::String& tex
 
 juce::String ParameterFormats::format(Unit unit, double value, int decimals)
 {
-    juce::ignoreUnused(unit);
+    // The one place a unit currently changes what a value looks like. A decibel field that bottoms
+    // out at true silence must say so: "-60.00" reads as a quiet value, and the difference between
+    // quiet and silent is exactly what a user checks a fader's bottom for.
+    if (unit == Unit::Decibels && value <= silenceFloorDb)
+        return silenceText;
 
     return juce::String(value, decimals);
 }

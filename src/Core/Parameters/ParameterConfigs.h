@@ -323,6 +323,41 @@ namespace ParameterConfigs
     inline juce::String ampEnvReleaseTensionID = "ampEnvReleaseTension";
 
     /**
+        The oscillator's output level, in decibels.
+
+        Decibels for the same reason ampEnvSustain uses them: a linear gain control spends most of its
+        travel across a region the ear barely separates. Its shape is deliberately identical to
+        sustain's -- same floor, ceiling, step and skew centre -- because it is the same quantity
+        measured the same way, and two level controls that behaved differently under the same unit
+        would be a defect rather than a distinction.
+
+        The floor is silence, not a quiet value: juce::Decibels::decibelsToGain(db, -60.0f) returns
+        exactly 0 at -60, so full silence falls out of the ordinary conversion with no special case.
+        Conversion to a linear gain belongs once per block, never per sample.
+
+        No boost above 0 dB, decided rather than defaulted. This level becomes the oscillator's FM/PM
+        modulation index once the mixer matrix exists, and an index capped at unity is a real
+        limitation -- but that is speculative until the matrix is built, and raising a ceiling later
+        breaks no preset.
+    */
+    inline juce::String oscVolumeID = "oscVolume";
+    inline float oscVolumeMinDb = -60.0f;
+    inline float oscVolumeMaxDb = 0.0f;
+    inline float oscVolumeStepDb = 0.01f;
+    inline float oscVolumeDefaultDb = 0.0f;
+
+    /**
+        The value the output level's control lands on at half travel, in decibels.
+
+        Fed to juce::NormalisableRange::setSkewForCentre() rather than read directly. Shares
+        ampEnvSustainCentreDb's reasoning exactly, restated here only because the two are separate
+        parameters that could in principle diverge: -6 dB is where a level reads as half as loud, so
+        half the control lands on half the volume, at the accepted cost of the quiet end compressing
+        hard below roughly -25 dB.
+    */
+    inline float oscVolumeCentreDb = -6.0f;
+
+    /**
         How a pitch change reaches the running voices.
 
         SampleAccurate dirty-checks every sample; Periodic checks once every

@@ -302,9 +302,12 @@ void ScreenshotTestRunner::registerEntries()
             poseParameter(apvts, ParameterConfigs::ampEnvDecayID, ParameterConfigs::ampEnvTimeMaxMs);
             poseParameter(apvts, ParameterConfigs::ampEnvReleaseID, ParameterConfigs::ampEnvTimeMaxMs);
 
-            // The floor, not the ceiling: -60.00 is a character wider than 0.00, and the minus is
-            // what makes it the widest the field can read.
-            poseParameter(apvts, ParameterConfigs::ampEnvSustainID, ParameterConfigs::ampEnvSustainMinDb);
+            // One step ABOVE the floor, and the step is the whole point. Near the bottom, not at it:
+            // a negative two-digit value is the widest the field can read, but the floor itself now
+            // prints as "-inf", which is four characters. Posing at the floor would quietly turn the
+            // widest-value baseline into a narrow one and stop guarding anything.
+            poseParameter(apvts, ParameterConfigs::ampEnvSustainID,
+                          ParameterConfigs::ampEnvSustainMinDb + ParameterConfigs::ampEnvSustainStepDb);
 
             poseParameter(apvts, ParameterConfigs::ampEnvAttackTensionID, 0.30f);
             poseParameter(apvts, ParameterConfigs::ampEnvDecayTensionID, 0.70f);

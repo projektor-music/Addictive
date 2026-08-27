@@ -255,5 +255,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     parameters.push_back(makeParameter<juce::AudioParameterFloat>(ampEnvReleaseTensionSelfRef, juce::ParameterID(ampEnvReleaseTensionName), "Release Curve", ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault,
                                                                   ParameterFormats::normalised(ampEnvReleaseTensionSelfRef, ampEnvTensionDecimals)));
 
+    // The oscillator's output level. Built exactly like sustain above -- same range, same skew
+    // anchor, same unit -- because it is the same quantity, and the two constant sets are separate
+    // only so one could later move without dragging the other with it.
+    juce::String oscVolumeName = ParameterConfigs::oscVolumeID;
+    juce::NormalisableRange<float> oscVolumeRange(ParameterConfigs::oscVolumeMinDb, ParameterConfigs::oscVolumeMaxDb, ParameterConfigs::oscVolumeStepDb);
+    oscVolumeRange.setSkewForCentre(ParameterConfigs::oscVolumeCentreDb);
+    auto oscVolumeSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(oscVolumeSelfRef, juce::ParameterID(oscVolumeName), "Output Volume", oscVolumeRange, ParameterConfigs::oscVolumeDefaultDb,
+                                                                  ParameterFormats::decibels(oscVolumeSelfRef, decimalsForStep(ParameterConfigs::oscVolumeStepDb))));
+
     return { parameters.begin(), parameters.end() };
 }
