@@ -21,7 +21,7 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
 #endif
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #endif
-    ), registry(*this, tempoSource), overtoneEngine(registry)
+    ), registry(*this, tempoSource), overtoneEngine(registry, domainState)
 #endif
 {
 

@@ -57,10 +57,10 @@ does — a closed or headless instance runs none. It is held by value rather tha
 since it has no reason to be absent while the editor exists, and is declared after `audioProcessor`
 because it is constructed from the registry that reference reaches.
 
-**There is deliberately no accessor for the watcher.** Nothing watches anything yet — no UI control reads
-domain state — and the first consumer will be handed it by constructor injection, the way
-`ParameterRegistry` already is, rather than reaching back through the editor. A getter with no caller
-would be dead public surface.
+**There is deliberately no accessor for the watcher**, and its first consumer did not need one. Since
+2026-08-27 the watcher is handed down the same construction chain the registries already travel —
+into `OvertoneComponent`, and from there into the output module, which registers one watch per
+toggle. Constructor injection all the way down means there is still exactly one route to it.
 
 ## History & evolution
 
@@ -218,7 +218,7 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 
 **Other private fields**
 - `AddictiveAudioProcessor& audioProcessor`
-- `DomainStateWatcher domainStateWatcher` — the plugin's only domain-state poll timer, started by its own constructor and stopped by its destructor. No accessor; nothing registers with it yet.
+- `DomainStateWatcher domainStateWatcher` — the plugin's only domain-state poll timer, started by its own constructor and stopped by its destructor. No accessor; passed by reference into `OvertoneComponent` at construction. Declared **before** the panels, so every component holding a watch is destroyed while the watcher still exists.
 - *(`headerHeight` and `modulatorDividerPercentage` moved to [`Constants.h`](docs/human-documentation/src/Core/Util/Constants.md) on 2026-07-26; `modulatorDividerPercentage` was then deleted outright on 2026-08-23 when the dock became fixed-height and nothing honoured it any more.)*
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
 

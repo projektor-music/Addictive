@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
@@ -61,11 +62,16 @@
     anchor amplitude envelope applies PER VOICE, because its stage is per voice -- readSample()
     multiplies each voice's harmonic sum by that voice's envelope at one named point, and that
     is this oscillator's output stage rather than a stand-in for somewhere else. The output
-    level applies to the SUM, because it is one per-oscillator scalar and multiplying the sum by
-    it is arithmetically identical to multiplying every voice by it, for one multiply per sample
-    instead of one per voice per sample. That identity holds only while the level is static: once
-    the modulation router can target it, a modulated level becomes per-voice and has to move
-    inside the loop.
+    level, the mute and the polarity all apply to the SUM, because each is one per-oscillator
+    scalar and multiplying the sum by it is arithmetically identical to multiplying every voice
+    by it, for one multiply per sample instead of one per voice per sample. That identity holds
+    only while they are static: once the modulation router can target them, a modulated value
+    becomes per-voice and has to move inside the loop.
+
+    Mute silences the OUTPUT, not the voices. Every envelope keeps advancing and every voice
+    still retires on schedule while muted, so unmuting resumes what is actually playing rather
+    than a frozen snapshot of whatever was sounding when mute engaged -- and a note released
+    during a mute does not come back when it ends.
 
     What is still provisional is the envelope's WIRING, not its position: it is hardwired here
     rather than reaching this point through a router connection.
@@ -76,18 +82,20 @@ class OvertoneEngine
 {
 public:
     /**
-        Caches every parameter atomic this engine ever reads from `registryReference`: the five
-        tuning parameters, the anchor envelope's eight, and every harmonic's volume and phase.
+        Caches every value this engine ever reads by name: from `registryReference`, the five
+        tuning parameters, the anchor envelope's eight, the output level, and every harmonic's
+        volume and phase; from `domainStateReference`, handles for the output module's mute and
+        polarity.
 
-        Resolving all of them here is what keeps the audio path free of name lookups. It is
-        valid because a ParameterRegistry cannot exist without its whole parameter set: the
-        APVTS is built in its member-initialiser list. Asserts if any name fails to resolve, so
-        a typo fails at construction rather than as a null dereference on the first note.
+        Resolving all of them here is what keeps the audio path free of name lookups. It is valid
+        because neither registry can exist without its whole set: each builds it in its own
+        member-initialiser list. Asserts if any name fails to resolve, so a typo fails at
+        construction rather than as a null dereference on the first note.
 
         Does not size the voice pool -- prepareToPlay() does that, and until it runs this object
         cannot accept notes.
     */
-    OvertoneEngine(ParameterRegistry& registryReference);
+    OvertoneEngine(ParameterRegistry& registryReference, DomainStateRegistry& domainStateReference);
 
     /**
         Stores the sample rate and allocates a fixed pool of `maxNotes` voices.
@@ -316,13 +324,19 @@ private:
     void refreshEnvelopeSettings();
 
     /**
-        Re-reads the output level and converts it into `outputVolumeGain`.
+        Re-reads the output module's three values -- level, mute and polarity -- into their cached
+        per-block form.
 
         A sibling of refreshEnvelopeSettings() rather than part of it, because that function's
-        subject is the envelope and this value is not one of its eight. Called from the same
-        place and for the same reason: one decibel conversion per block, never per sample.
+        subject is the envelope and these are not among its eight. Called from the same place and
+        for the same reason: one decibel conversion and three reads per block, never per sample.
+
+        Reading the two domain-state entries here rather than in readSample() is a cost decision,
+        not a correctness one -- both reads are allocation-free and safe from the audio thread. It
+        also means mute and polarity change on a block boundary exactly as the level does, so the
+        three cannot land at different samples within one block.
     */
-    void refreshOutputGain();
+    void refreshOutputSettings();
 
     /**
         The five tuning parameters' atomics, resolved once by name in the constructor so that no
@@ -363,14 +377,26 @@ private:
         The output level's atomic, resolved once by name in the constructor.
 
         A bare pointer rather than a struct like the two above, because the output module's other
-        two values -- mute and polarity -- are domain state and will never live beside it here.
+        two values are domain state and are reached through handles instead.
     */
     std::atomic<float>* outputVolumeParam = nullptr;
 
-    // One block's output level as a linear gain, applied to the summed output in readSample().
-    // Unity before the first refreshOutputGain(), so a read before any block is silent-safe rather
-    // than silent.
+    /**
+        The mute and polarity entries' handles, resolved once by string in the constructor.
+
+        Handles rather than repeated lookups for the same reason every parameter here is a cached
+        pointer: no path reaching the audio thread may look a value up by name, and resolve() is a
+        hash lookup with string comparison. A handle stays valid for the registry's whole life, so
+        resolving once is enough.
+    */
+    DomainStateRegistry::Handle outputMuteHandle;
+    DomainStateRegistry::Handle outputPolarityHandle;
+
+    // One block's output settings, applied to the summed output in readSample(). The defaults are
+    // what a read before the first refreshOutputSettings() sees: audible, unmuted, upright.
     float outputVolumeGain = 1.0f;
+    bool  outputIsMuted = false;
+    bool  outputIsInverted = false;
 
     /**
         Every harmonic's volume and phase atomic, resolved once by name in the constructor.
@@ -387,6 +413,7 @@ private:
     int samplesSinceLastPeriodicRetune = 0;
 
     ParameterRegistry& registry;
+    DomainStateRegistry& domainState;
 
     std::vector<ActiveNote> activeNotes;
 

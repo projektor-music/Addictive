@@ -23,6 +23,16 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 **Gain is applied at two points, and which one a value uses follows from what the value is** (settled 2026-08-27). The anchor amplitude envelope applies **per voice**, because its *stage* is per voice — one named multiplication in `readSample()`'s voice loop. The **output level** applies to the **sum**, after the loop, because it is one per-oscillator scalar: `Σ(noteOut_i × env_i) × volume` equals `Σ(noteOut_i × env_i × volume)` exactly, so applying it to the sum is arithmetically identical and costs one multiply per sample instead of one per voice per sample.
 
+**Mute and polarity join the level on that same sum, and mute silences the OUTPUT rather than the voices.** Every envelope still advances and every finished voice still retires while muted, so unmuting resumes what is actually playing rather than a snapshot frozen at the moment mute engaged — and a note released during a mute does not come back when it ends. The early return sits after the voice loop for exactly that reason.
+
+**All three are read once per block, not per sample.** The two domain-state reads are allocation-free and safe from the audio thread, so per-sample would be *legal*; it would just be wasteful. Reading them beside the level's decibel conversion also means the three change on the same block boundary, so they cannot land at different samples within one block.
+
+**Both domain-state handles are resolved in the constructor**, alongside every parameter atomic, because no path reaching the audio thread may look a value up by name. `resolve()` is message-thread only and hashes and compares a string.
+
+**That last point corrected the registry's own contract rather than following it.** The engine's `processBlock()` was added to the allocation guard on the assumption that `resolve()` allocates — its contract said so. Measured, it allocates *nothing* when handed one of the `DomainStateConfigs` ID constants: `juce::String` is reference-counted so binding the parameter copies nothing, and the map lookup allocates nothing either. What allocates is *building* an id, the way a per-index parameter name has to be. The contract was corrected, and a unit test now holds the corrected version. Resolving per block is still wrong — for cost, not for malloc.
+
+**Booleans are read as `>= 0.5f`, not `!= 0`.** The entries are `Kind::Bool` over a 0..1 range and nothing stops a modulation source later landing one somewhere between, so "past half" is the reading that stays meaningful when it does. An invalid handle reads 0, which comes out as *off* — the benign answer, and the one that keeps a broken lookup audible rather than silent.
+
 **That equivalence has an expiry date, and it is written at the call site as well as here.** It holds only while the level is a static scalar. Once the modulation router exists and the anchor envelope can actually *target* the level, the modulated value becomes per-voice and the multiplication has to move back inside the loop.
 
 **The envelope's position was never wrong — only its description was** (reversed 2026-08-27). From 2026-08-23 until then this file and the header both said the multiplication was a *temporary VCA*: that the envelope was "meant to reach the signal through the modulation router, targeting mixer output, like every other modulator", that the router did not exist yet, and that shipping a silent-by-design envelope until it did was judged worse than a knowing stand-in. **The destination in that reasoning was reversed when the per-oscillator output module was designed** — the module *is* the oscillator's output stage, and per-voice gain is exactly where it belongs, so what had been described as a stand-in turned out to be the real thing in the right place.
@@ -183,6 +193,18 @@ instead of `-60.00`. See [`ParameterFormats.md`](docs/human-documentation/src/Co
 bit-identical (RMS diff 0.000000 on all cases) across this change — which is what makes it safe to say the new
 multiply is inert until someone turns the knob.
 
+### Mute and polarity arrive from domain state (2026-08-27)
+
+The next chapter of the same plan gave the engine a `DomainStateRegistry&`, two handles resolved in its
+constructor, and two more per-block reads. Both defaults are false, so the null tests stayed bit-identical
+across this change too — the same evidence, for the same reason.
+
+**It forced a declaration-order change in `PluginProcessor`.** `domainState` sat last among its members with a
+comment saying its position carried no meaning, because nothing held a reference to it at construction. The
+engine now resolves handles in its own constructor, so the registry has to be fully built first; `domainState`
+moved above `overtoneEngine` and the comment now says why, the same way `TempoSource` sits above the parameter
+registry.
+
 ## Open questions / friction with Plugin-vision
 
 - ~~**No envelope, and that is known.**~~ **Resolved 2026-08-23** — the anchor AHDSR is wired in, notes fade in and out, and `noteOff()` begins a release instead of stopping mid-cycle. See Design reasoning for the seam and the lifetime change. [`docs/plugin-vision.md`](docs/plugin-vision.md) §7's framing held up: "global" and "per-voice" are different axes, identity versus scope, and this envelope is global in identity and per-voice in scope.
@@ -207,18 +229,20 @@ multiply is inert until someone turns the knob.
 Every member of `OvertoneEngine`, one line each, grouped by role.
 
 **Public interface**
-- `OvertoneEngine(ParameterRegistry&)` — resolves and caches every atomic the engine reads: the five tuning parameters, the envelope's eight, the output level, and every harmonic's volume and phase.
+- `OvertoneEngine(ParameterRegistry&, DomainStateRegistry&)` — resolves and caches everything the engine reads by name: the five tuning parameters, the envelope's eight, the output level, every harmonic's volume and phase, and handles for mute and polarity.
 - `void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes)` — stores the sample rate and sizes the voice pool. `samplesPerBlock` is unused.
 - `void clear()` — resets every slot to a default `ActiveNote`.
 - `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)` — per sample: dispatch any MIDI at that position, run the retune strategy, call `readSample()`, and write the result to all channels.
 - `void noteOn(int noteNumber, float velocity)` — allocates a slot, resets it, stamps `noteOnSequence`, reads all harmonic volumes and phases unconditionally through the cached pointers, then calls `retuneHarmonics()`. **`velocity` is ignored.** Allocates nothing.
 - `void noteOff(int noteNumber)` — **begins the release** of exactly one slot: the lowest `noteOnSequence` among those that are **active, held**, and match that note number. Clears `isHeld` and calls `envelope.noteOff()`; does not clear `isActive`. A pitch with no *held* voice is a no-op, including one still ringing out on that number. Allocates nothing.
-- `double readSample()` — sums every active voice's active harmonics through the recurrence, advancing each harmonic's two-sample state, each voice's envelope, and each voice's `samplesSinceLastRetune`. Applies the envelope per voice, scales the finished sum by `outputVolumeGain`, and **retires** any voice whose envelope has reached Idle — the only place `isActive` is cleared. Uses the settings from the last `processBlock()`.
+- `double readSample()` — sums every active voice's active harmonics through the recurrence, advancing each harmonic's two-sample state, each voice's envelope, and each voice's `samplesSinceLastRetune`. Applies the envelope per voice, returns 0 if muted, otherwise scales the finished sum by `outputVolumeGain` and inverts it if polarity is engaged, and **retires** any voice whose envelope has reached Idle — the only place `isActive` is cleared. Uses the settings from the last `processBlock()`.
 
 **Voice allocation** *(private)*
 - `struct ActiveNote` — per-voice state: `midiNote`, `frequency`, `isActive`, `isHeld`, `envelope`, `activeHarmonicCount`, `noteOnSequence`, `samplesSinceLastRetune`, `frequencyOffsetAtLastRetune`, plus seven `Constants::harmonicAmount`-sized arrays (`volumes`, `phases`, `recurrenceCoefficients`, `lastSample`, `secondLastSample`, `harmonicIsAudible`, `phaseAccumulator`).
 - `void refreshEnvelopeSettings()` *(private)* — re-reads the eight envelope atomics into `envelopeSettings`, once per `processBlock()`. Sustain's dB-to-gain conversion happens here.
-- `void refreshOutputGain()` *(private)* — re-reads `outputVolumeParam` into `outputVolumeGain`, once per `processBlock()`. A sibling of the above rather than part of it, so that function's name keeps describing its eight parameters.
+- `void refreshOutputSettings()` *(private)* — re-reads the level, the mute and the polarity into their cached per-block form, once per `processBlock()`. A sibling of the above rather than part of it, so that function's name keeps describing its eight parameters.
+- `DomainStateRegistry::Handle outputMuteHandle` / `outputPolarityHandle` *(private)* — resolved once in the constructor. The audio path never looks a value up by name.
+- `bool outputIsMuted` / `outputIsInverted` *(private)* — one block's cached domain-state reads.
 - `std::atomic<float>* outputVolumeParam` *(private)* — the output level's atomic. A bare pointer rather than a struct, because the module's other two values (mute, polarity) are domain state and will never sit beside it.
 - `float outputVolumeGain` *(private)* — one block's output level as a linear gain, applied to the summed output. Unity before the first refresh.
 - `struct AmpEnvelopeParameterPointers` *(private)* / `ampEnvParams` — the envelope's eight atomics, resolved by name in the constructor like the tuning five.

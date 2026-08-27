@@ -15,6 +15,7 @@
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 #include "Core/Managers/GlobalScaleManager.h"
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 
@@ -80,6 +81,19 @@ namespace
         defaults still being in place would silently capture that instead -- and would keep passing
         against a baseline approved in the same wrong state.
     */
+    /**
+        Resets every domain-state entry to its default.
+
+        The domain-state counterpart of poseTuningDefaults(), and there for the same reason: the
+        engaged-toggle entry below leaves both entries set, so an entry rendering after it and
+        relying on the defaults would otherwise capture that state instead -- and would keep passing
+        against a baseline approved in the same wrong one.
+    */
+    void poseDomainStateDefaults(DomainStateRegistry& domainState)
+    {
+        domainState.resetAllToDefault();
+    }
+
     void poseTuningDefaults(juce::AudioProcessorValueTreeState& apvts)
     {
         poseParameter(apvts, ParameterConfigs::octaveID, (float) ParameterConfigs::octaveDefault);
@@ -228,6 +242,7 @@ ScreenshotTestRunner::ScreenshotTestRunner()
         juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
 
     processor = std::make_unique<AddictiveAudioProcessor>();
+    domainStateWatcher = std::make_unique<DomainStateWatcher>(processor->getDomainStateRegistry());
 
     registerEntries();
 }
@@ -246,6 +261,7 @@ void ScreenshotTestRunner::registerEntries()
     auto& registry = processor->getParameterRegistry();
     auto& apvts = registry.getAudioProcessorValueTreeState();
     auto& domainState = processor->getDomainStateRegistry();
+    auto& watcher = *domainStateWatcher;
 
     entries.push_back({ "BoxSliderHorizontalComponent", "ControlBoxSliderHorizontal", 150, 24,
         []() -> std::unique_ptr<juce::Component>
@@ -555,12 +571,13 @@ void ScreenshotTestRunner::registerEntries()
     // what shows whether the label, readout and toggle rows stay pinned where they belong.
     entries.push_back({ "OutputSectionComponent", "OutputSectionComponent",
         *factory.getPanelConfig(ConfigKeys::OutputSectionPanel).getFixedWidth(), 220,
-        [&registry, &domainState, &apvts]() -> std::unique_ptr<juce::Component>
+        [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
         {
             poseParameter(apvts, ParameterConfigs::oscVolumeID, ParameterConfigs::oscVolumeDefaultDb);
+            poseDomainStateDefaults(domainState);
 
             return std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
-                                                            registry, domainState);
+                                                            registry, domainState, watcher);
         } });
 
     // The floor, which prints "-inf dB" rather than a number. It is the only readout in the plugin
@@ -569,12 +586,31 @@ void ScreenshotTestRunner::registerEntries()
     // widest-value baseline as well.
     entries.push_back({ "OutputSectionComponent", "OutputSectionComponent_Silent",
         *factory.getPanelConfig(ConfigKeys::OutputSectionPanel).getFixedWidth(), 220,
-        [&registry, &domainState, &apvts]() -> std::unique_ptr<juce::Component>
+        [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
         {
             poseParameter(apvts, ParameterConfigs::oscVolumeID, ParameterConfigs::oscVolumeMinDb);
+            poseDomainStateDefaults(domainState);
 
             return std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
-                                                            registry, domainState);
+                                                            registry, domainState, watcher);
+        } });
+
+    // Both toggles engaged. Reachable only since the toggles became bound: the module vends no
+    // accessor, so the state has to be written into the registry BEFORE construction and picked up
+    // by the seed the constructor performs. It is also the only entry in the suite where a latched
+    // ButtonTextComponent is photographed at all.
+    entries.push_back({ "OutputSectionComponent", "OutputSectionComponent_Engaged",
+        *factory.getPanelConfig(ConfigKeys::OutputSectionPanel).getFixedWidth(), 220,
+        [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseParameter(apvts, ParameterConfigs::oscVolumeID, ParameterConfigs::oscVolumeDefaultDb);
+
+            poseDomainStateDefaults(domainState);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscMuteID), 0, 1.0f);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscPolarityID), 0, 1.0f);
+
+            return std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
+                                                            registry, domainState, watcher);
         } });
 
     // Automated coverage for the editor-wide downscale step. Rendered via

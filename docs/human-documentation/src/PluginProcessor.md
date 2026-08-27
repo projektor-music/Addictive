@@ -13,6 +13,9 @@ The plugin itself: owns the parameter registry, the domain-state registry and th
 
 ## Design reasoning
 
+**`domainState` is declared above `overtoneEngine`, and that stopped being arbitrary on 2026-08-27.** It sat last among the members, with a comment saying its position carried no meaning, for as long as nothing held a reference to it at construction. The engine now resolves two domain-state handles in its own constructor, so the registry has to be fully built before the engine is — and nothing but declaration order enforces that. It is the same rule `TempoSource` sits above `registry` for, and the comment now says so rather than saying the opposite.
+
+
 **It is a conductor, not a worker — and that was a deliberate 2025 decision, not a JUCE default.** The old
 repository's design notes worked the architecture out explicitly: `PluginProcessor` delegates to *engines*
 rather than doing DSP itself, and the **Editor talks only to the APVTS, never to engines**. Both halves are

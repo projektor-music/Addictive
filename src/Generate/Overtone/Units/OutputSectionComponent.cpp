@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include "OutputSectionComponent.h"
 
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
@@ -20,12 +21,14 @@
 // its own factory lookup rather than from `config` -- that reference does not exist yet at the
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
 OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionType key,
-                                               ParameterRegistry& registry,
-                                               DomainStateRegistry& domainState)
+                                               ParameterRegistry& registryReference,
+                                               DomainStateRegistry& domainStateReference,
+                                               DomainStateWatcher& watcherReference)
     : PanelComponent(ConfigFactory::getInstance().getOutputSectionConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getOutputSectionConfig(key)),
-      registry(registry),
-      domainState(domainState)
+      registry(registryReference),
+      domainState(domainStateReference),
+      watcher(watcherReference)
 {
     auto& apvts = registry.getAudioProcessorValueTreeState();
     auto* volume = apvts.getParameter(ParameterConfigs::oscVolumeID);
@@ -51,9 +54,44 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     addAndMakeVisible(levelValue.get());
     addAndMakeVisible(muteToggle.get());
     addAndMakeVisible(invertToggle.get());
+
+    muteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
+    polarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
+
+    jassert(muteHandle.isValid() && polarityHandle.isValid());
+
+    // set() is the only write path, here and everywhere: storage is private specifically so that
+    // stays true, because one choke point is what keeps undo a later one-function change.
+    muteToggle->onToggle = [this](bool on) { domainState.set(muteHandle, 0, on ? 1.0f : 0.0f); };
+    invertToggle->onToggle = [this](bool on) { domainState.set(polarityHandle, 0, on ? 1.0f : 0.0f); };
+
+    // Seeded before the watches are registered, because a watch never fires on registration -- it
+    // starts from the entry's current version and reports the NEXT change. Without this, a module
+    // rebuilt over already-muted state would open showing both toggles off.
+    refreshTogglesFromState();
+
+    // Divisor 4, so roughly 15 Hz rather than 60. A toggle is not a meter: the only latency this
+    // buys is between an outside write and the button lighting up, and a quarter of the version
+    // reads is what the divisor saves in exchange.
+    watcher.watch(this, muteHandle, 4, [this] { refreshTogglesFromState(); });
+    watcher.watch(this, polarityHandle, 4, [this] { refreshTogglesFromState(); });
 }
 
-OutputSectionComponent::~OutputSectionComponent() = default;
+OutputSectionComponent::~OutputSectionComponent()
+{
+    // Required rather than tidy: the watcher belongs to the editor and outlives this component, so
+    // a watch left registered would call into a destroyed object on the next tick.
+    watcher.unwatchAll(this);
+}
+
+void OutputSectionComponent::refreshTogglesFromState()
+{
+    // Both toggles are refreshed however few entries changed. Two reads cost nothing beside the
+    // repaint one of them may cause, and one function that always tells the whole truth is easier
+    // to reason about than two that each tell half of it.
+    muteToggle->setToggleState(domainState.get(muteHandle, 0) >= 0.5f, juce::dontSendNotification);
+    invertToggle->setToggleState(domainState.get(polarityHandle, 0) >= 0.5f, juce::dontSendNotification);
+}
 
 void OutputSectionComponent::resized()
 {

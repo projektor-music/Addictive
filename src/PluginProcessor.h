@@ -102,12 +102,15 @@ private:
     // nothing but this declaration order enforces that.
     TempoSource tempoSource;
     ParameterRegistry registry;
-    OvertoneEngine overtoneEngine;
 
-    // Unlike the three above, this one's position in the declaration order carries no meaning: it
-    // holds no reference to anything and nothing holds a reference to it at construction. It is
-    // last only because it was added last.
+    // Declared above the engine deliberately, and this was NOT always true: it sat last, with a
+    // comment saying its position carried no meaning, for as long as nothing held a reference to
+    // it. The engine now resolves two domain-state handles in its own constructor, so the registry
+    // has to be fully built before the engine is, and nothing but this declaration order enforces
+    // that -- the same rule TempoSource is above the parameter registry for.
     DomainStateRegistry domainState;
+
+    OvertoneEngine overtoneEngine;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessor)

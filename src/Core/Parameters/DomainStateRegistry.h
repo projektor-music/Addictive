@@ -39,9 +39,9 @@
     the host.
 
     Threading: every read is safe from any thread including audio, and allocates nothing. resolve() is
-    the one exception and is message-thread only -- it is a string lookup. Every write is message thread
-    only and is NOT real-time safe; that is not an oversight to be fixed later, since a modulation path
-    running at audio rate must not write base values at all.
+    the one exception and is message-thread only -- it is a hash lookup with string comparison. Every
+    write is message thread only and is NOT real-time safe; that is not an oversight to be fixed later,
+    since a modulation path running at audio rate must not write base values at all.
 
     Ownership & lifetime: the processor owns exactly one registry. Every Handle vended here is an index
     into it and is meaningful only for as long as this object lives, so a registry must outlive anything
@@ -113,8 +113,15 @@ public:
     /**
         The handle for `id`, or an invalid handle if it was never declared.
 
-        Message thread. Allocates -- a string lookup. Call it once and keep the result: this is the one
-        function on this class that must never reach the audio thread.
+        Message thread only, and the one function on this class that must never reach the audio path.
+        Call it once and keep the result.
+
+        It does NOT necessarily allocate, which is worth stating because the obvious assumption is
+        wrong: handed one of the DomainStateConfigs ID constants it performs no allocation at all --
+        juce::String is reference-counted, so binding the parameter copies nothing, and the map lookup
+        allocates nothing either. What allocates is BUILDING an id, the way a per-index parameter name
+        has to be. The reason to keep it off the audio path is therefore its cost -- hashing a string
+        and comparing it -- rather than a malloc, and that reason does not go away.
     */
     [[nodiscard]] Handle resolve(const juce::String& id) const;
 

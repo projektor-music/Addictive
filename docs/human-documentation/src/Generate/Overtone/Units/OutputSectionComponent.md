@@ -4,6 +4,7 @@
 - Parent module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
 - Its own config: [`docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md).
 - The row that owns it, and the placeholder it replaced: [`docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md).
+- The counters it polls, and the one write path it uses: [`docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md`](docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md), [`docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md).
 - The engine that applies what it controls: [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - The latched button it uses: [`docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md).
 - The shape it copies, down to the knob-column arrangement: [`docs/human-documentation/src/Modulation/Ahdsr/AhdsrComponent.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrComponent.md).
@@ -30,6 +31,20 @@ The per-oscillator output module: a level knob with its label and readout, and m
 
 **One config key styles both toggles.** Mute and invert differ only in their label text, which is per-instance content — so they are the rule-7 case of owners genuinely co-located by design, and share one `StateColorType` per role rather than carrying four keys between them. Their colour keys are still kept separate from the envelope card's equivalents even where the palette roles currently match, because a modulator card and an oscillator's output module are *not* co-located and merging them would make restyling one silently restyle the other.
 
+**The toggles write through `DomainStateRegistry::set()` and read back by POLLING, never by a listener.** Mute and polarity are booleans, and the tier rule puts a boolean in the modulatable-only tier because it needs threshold/gate semantics once something modulates it — so neither is an APVTS parameter and neither has a host-side notification. The write path is `set()` and nothing else, because storage is private specifically so that stays true: one choke point is what keeps undo a later one-function change. The read path is a watch at **divisor 4** (~15 Hz), because a mute button is not a meter and the only thing a lower rate costs is the delay between an outside write and the button lighting up.
+
+**Both handles are resolved once in the constructor.** `resolve()` is message-thread only and is the one function on the registry that hashes and compares a string; resolving per click or per poll would put that on a path running at interaction rate. Handles cannot be invalidated, since the registry's entry set is fixed at its own construction, so once is enough.
+
+**The toggles are seeded from the registry before the watches are registered, and that is load-bearing.** A watch never fires on registration — it takes the entry's current version as its starting point and reports the *next* change. Without the explicit seed, a module rebuilt over already-engaged state would open showing both toggles off, and every editor reopen is exactly that case.
+
+**Nothing loops, and the reason is on `ButtonTextComponent` rather than here.** A click flips the button, fires `onToggle`, and writes the registry; the write bumps a version; the watcher sees it and pushes the value back with `setToggleState(..., dontSendNotification)`. That would be an echo except that `setToggleState()` on a value it already holds does nothing at all — no repaint and no callback. The refresh can therefore run unconditionally without the module having to know whether it caused the change it is reacting to.
+
+**`refreshTogglesFromState()` refreshes both toggles however few entries moved.** Two reads cost nothing beside the repaint one of them may cause, and one function that always tells the whole truth is easier to reason about than two that each tell half of it.
+
+**`unwatchAll(this)` in the destructor is required, not tidy.** The watcher belongs to the editor and outlives every module, so a watch left registered would call into a destroyed object on the next tick — and nothing about that is visible until it crashes.
+
+**Values are read as `>= 0.5f` rather than `!= 0`.** The entries are `Kind::Bool` over a 0..1 range, and nothing stops a modulation source later landing one somewhere between; "past half" is the reading that stays meaningful when it does. It also means an invalid handle, which reads 0, comes out as *off* — the benign answer.
+
 **"INV" rather than "POLARITY" or a phase glyph.** The module is 150px wide and the label has to survive being halved. The word names what the toggle does rather than what the state is called.
 
 **No tempo is passed to the knob or the readout.** Both bind a decibel parameter, and a typed note value means nothing on a unit that is not a duration — the parser refuses one regardless of the tempo, so supplying one would be inert.
@@ -44,12 +59,13 @@ The per-oscillator output module: a level knob with its label and readout, and m
 
 **The numeric readout is a deviation from the plan's key table, added deliberately.** The plan listed only a static label, which would have meant the module showed no number at all — and the decibel floor's `-inf` rendering, settled the same day, would have been visible only in the right-click popup and the host's parameter list. The developer chose a `TextLabelDraggableComponent` readout, matching the envelope's five, so the level can be read and typed without opening anything. That cost one config key and its two supporting keys, recorded here rather than slipped in.
 
-**It carries a `DomainStateRegistry&` that nothing reads yet.** The two toggles are built, styled and laid out but are wired to nothing — binding them to `osc_mute` and `osc_polarity` is the next chapter. That split is deliberate: building the module and giving it state to drive are separately verifiable, and the screenshot baseline for the module exists before anything can change what it shows.
+**It carried a `DomainStateRegistry&` that nothing read for one commit.** The toggles were built, styled and laid out before being wired to anything, deliberately: building the module and giving it state to drive are separately verifiable, and the module's screenshot baselines existed before anything could change what they showed. **The binding landed 2026-08-27**, in the chapter that P1 had blocked and the whole domain-state layer was built ahead of.
 
 ## Open questions / friction with Plugin-vision
 
-- **The toggles do nothing.** They latch and repaint, and no value moves. Until they are bound, clicking one is a UI-only change that no preset saves and no engine reads.
-- **There is no screenshot baseline of a latched toggle**, because the module exposes no accessor to pose one and nothing else can set the state yet. The binding chapter is where that entry belongs.
+- **Neither toggle can be modulated yet**, which is the whole reason they are domain state rather than parameters. The layer reserves for a router; no router exists, so the threshold semantics the tier rule cites are hypothetical today.
+- **A modulated value between 0 and 1 would make the toggle's own display lie.** The engine and the refresh both read `>= 0.5f`, so a value of 0.4 shows the button unlatched and silences nothing — correct — but a continuously-modulated mute would make the button flicker at the poll rate rather than showing what it is. Nothing decides yet what a partially-muted oscillator should look like.
+- **The two watches are registered separately and both call the same refresh**, so two entries changing in one tick produce two identical refreshes. Harmless — the second finds nothing to change — but it is a coalescing the watcher deliberately does not do.
 - **A third toggle would not fit the bottom row.** The side-by-side arrangement was chosen knowing this; the reserved-slot controls the vision anticipates would need a second toggle row or a different arrangement.
 - **`registry` is held and never read after construction.** It exists only so the reference outlives the children built from it, which is the same shape [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) uses and has the same smell.
 - **The module is per-oscillator in name only.** There is one oscillator, one set of keys and one `oscVolume` parameter; §16's pre-allocation across eight slots needs section-namespaced IDs that do not exist yet, so a second generator lane would collide immediately.
@@ -57,15 +73,17 @@ The per-oscillator output module: a level knob with its label and readout, and m
 ## Reference
 
 **Construction**
-- `OutputSectionComponent(ConfigKeys::OutputSectionType key, ParameterRegistry&, DomainStateRegistry&)` — resolves the config, passes `getPanelKey()` up to `PanelComponent`, and builds the label, knob, readout and two toggles. Asserts if `oscVolume` is missing. Both registries are held by reference and must outlive the component.
-- `~OutputSectionComponent()` — defaulted; declared out of line because the members are `unique_ptr`s to types the header only forward-uses through complete includes.
+- `OutputSectionComponent(ConfigKeys::OutputSectionType key, ParameterRegistry&, DomainStateRegistry&, DomainStateWatcher&)` — resolves the config, passes `getPanelKey()` up to `PanelComponent`, builds the label, knob, readout and two toggles, resolves both domain-state handles, binds `onToggle` to `set()`, seeds the toggles from the registry, and registers both watches at divisor 4. Asserts if `oscVolume` or either entry is missing. All three references must outlive the component.
+- `~OutputSectionComponent()` — calls `watcher.unwatchAll(this)`. Required: the watcher outlives this component.
 
 **Layout**
 - `void resized() override` — toggles off the bottom, then the label/knob/readout group centred in the remainder, then `PanelComponent::resized()` last so the base's child-visibility pass reads final positions.
 
-**Private fields**
+**Private**
+- `void refreshTogglesFromState()` — pushes both toggles back to what the registry holds, with `dontSendNotification`. Called from the watch, and from the constructor as the seed.
 - `const OutputSectionConfig& config` — resolved style and layout data.
-- `ParameterRegistry& registry` / `DomainStateRegistry& domainState` — held so the references outlive the children; `domainState` is unread until the toggles are bound.
+- `ParameterRegistry& registry` / `DomainStateRegistry& domainState` / `DomainStateWatcher& watcher` — held so the references outlive the children. `registry` is unread after construction; `domainState` is the toggles' only write path and `watcher` their only read path.
+- `DomainStateRegistry::Handle muteHandle` / `polarityHandle` — resolved once in the constructor and kept for this component's life.
 - `std::unique_ptr<TextLabelStaticComponent> levelLabel` — the "VOLUME" descriptor.
 - `std::unique_ptr<KnobComponent> levelKnob` — bound to `oscVolume`.
 - `std::unique_ptr<TextLabelDraggableComponent> levelValue` — the readout, bound to the same parameter.
@@ -84,4 +102,6 @@ The per-oscillator output module: a level knob with its label and readout, and m
 - [`src/Graphics/Components/InteractiveSlider/KnobComponent.h`](src/Graphics/Components/InteractiveSlider/KnobComponent.h)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
+- [`src/Core/Parameters/DomainStateWatcher.h`](src/Core/Parameters/DomainStateWatcher.h)
+- [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
 - [`src/Tests/UnitTests/OutputSectionComponentTests.cpp`](src/Tests/UnitTests/OutputSectionComponentTests.cpp)

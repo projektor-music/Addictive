@@ -23,6 +23,8 @@ This is a change from the status quo rather than a preservation of it. Today eac
 
 **Storage is private, and that is the class's whole point.** Every mutation in the plugin goes through `set()`. The value of a single choke point is not tidiness — it is that undo becomes a later one-function change instead of a search across every call site, and that a change has exactly one place it can be observed from. A second writer added anywhere silently costs both properties, with nothing to detect it. Undo is deliberately not built today; the shape that permits it is.
 
+**`resolve()` does not allocate, and the contract said it did until 2026-08-27.** The original wording — *"Allocates -- a string lookup"* — was written from the obvious assumption and never measured. Handed one of the `DomainStateConfigs` ID constants it allocates nothing at all: `juce::String` is reference-counted so binding the parameter copies nothing, and the `unordered_map` lookup allocates nothing either. What allocates is *building* an id, which is what the harmonic parameter names do and is the actual shape of the 2026-08-19 bug this rule was inherited from. The rule itself survives unchanged — `resolve()` is message-thread only and must never reach the audio path — but for its **cost**, hashing and comparing a string, rather than for a malloc. Found by writing a unit test that asserted the wrong thing and watching it fail; the test now holds the corrected version, so the contract is measured rather than assumed.
+
 **A `Handle` is an index, not a pointer, and it can never be invalidated.** The entry set is fixed at construction, so an index is permanently meaningful. This needed deciding on its own merits rather than being inherited: [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) is fixed at construction because *a host's parameter list is fixed for the lifetime of a plugin instance*, and that reason does not transfer at all here, since domain state is invisible to the host. It was chosen anyway because pre-allocating everything is roughly 40 entries and 49 KB of harmonic storage across the vision's eight oscillator slots — nothing — and it buys the property the engine's contract already depends on: no path reaching the audio thread looks a value up by name.
 
 *Rejected:* **dynamic registration** — nothing allocated for effects nobody instantiated, and the entry list would always describe what actually exists, but it needs synchronisation against audio-thread readers at every registration plus handle invalidation. And **pre-allocated capacity claimed at runtime** — the router would enumerate only real targets, at the cost of a claimed/unclaimed state on every entry.
@@ -71,6 +73,8 @@ Its content comes from a design session held 2026-08-25 which established that n
 
 **Serialization arrived the next day, 2026-08-26**, along with the processor wiring that calls it. Its one correction to the original design: an earlier version of the plan had the processor attaching the domain-state node by mutating `apvts.state` in place, which would have been a data race — `getStateInformation` may be called from a thread that is neither the audio nor the message thread, which is why `copyState()` exists at all. The tree is copied first and augmented second.
 
+**Its first two real consumers arrived 2026-08-27**, both for the output module's mute and polarity: `OutputSectionComponent` writes through `set()` and polls the version counters through the watcher, and `OvertoneEngine` resolves the same two handles once and reads them per block. That is the first time the write choke point, the handle rule and the polling convention have all been exercised by shipping code rather than by tests.
+
 **The polling watcher that reads these version counters arrived 2026-08-27**, as [`DomainStateWatcher`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md) — the last source file of the layer. Nothing registers with it yet, since no UI control reads domain state.
 
 **Still deliberately absent, each for a stated reason:** undo (the shape permits it, nothing records a transaction), and any modulation write path (a router running at audio rate must not write base values at all, so `set()` is not intended to become real-time safe).
@@ -80,6 +84,7 @@ Its content comes from a design session held 2026-08-25 which established that n
 - **The eight-slot pre-allocation is not reflected here**, because it is not reflected in the layout this reads. Both files become slot-aware in one coordinated change or neither does.
 - **Nothing yet reads a `Kind`.** It is stored and returned faithfully, but the façade that would interpret it — turning a `Bool` into a toggle and an `Enum` into a choice list for the typed-input popup — does not exist, because the popup is still hard-typed to `juce::RangedAudioParameter*`. Until that refactor lands, right-clicking a domain-state control does nothing.
 - **`LoadResult` is returned and dropped.** `setStateInformation()` ignores it, because nothing yet decides what a partial load should *do* — warn, refuse, or load anyway. It is information that exists rather than information that is used.
+- **Nothing reads a `Kind` still**, mute and polarity included. Both are `Kind::Bool` and both consumers hard-code a `>= 0.5f` threshold of their own rather than asking the registry what the value means.
 - **`getActiveCount()` has no writer outside tests.** Variable-length entries are a curve editor's requirement and no curve entry is declared yet, so the mechanism ships proven-but-unused. That is intended, not overlooked: it is part of the same shape decision as the stride, and adding it later would have meant revisiting every entry.
 
 ## Reference
@@ -95,7 +100,7 @@ Its content comes from a design session held 2026-08-25 which established that n
 - `DomainStateRegistry(std::vector<EntryDeclaration>)` — builds a caller-supplied layout. The test seam.
 
 **Resolution:**
-- `resolve(const juce::String&)` — ID to handle, or an invalid handle. Message thread only; allocates.
+- `resolve(const juce::String&)` — ID to handle, or an invalid handle. Message thread only; does **not** allocate when handed a shared ID constant — it is kept off the audio path for its hash-and-compare cost.
 
 **Reads** (any thread including audio, allocation-free, benign on an invalid handle or out-of-range index):
 - `get(Handle, int element, int lane = 0)` — one value in plain units; `0.0f` when unaddressable.

@@ -59,7 +59,7 @@ public:
         beginTest("a note-off begins a release rather than stopping the voice");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
             prepare(engine);
 
             juce::AudioBuffer<float> block;
@@ -79,8 +79,8 @@ public:
         beginTest("one note-off releases one of two voices stacked on a pitch");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine stacked(processor.getParameterRegistry());
-            OvertoneEngine reference(processor.getParameterRegistry());
+            OvertoneEngine stacked(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry());
             prepare(stacked);
             prepare(reference);
 
@@ -122,8 +122,8 @@ public:
         beginTest("a note-off for a pitch that is only releasing is a no-op");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry());
-            OvertoneEngine reference(processor.getParameterRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry());
             prepare(engine);
             prepare(reference);
 
@@ -155,7 +155,7 @@ public:
         beginTest("ordinary non-overlapping play is unaffected");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
             prepare(engine);
 
             juce::AudioBuffer<float> block;
@@ -181,8 +181,8 @@ public:
             // through prepareToPlay() rather than by playing 32 notes, which would make the same
             // point with an unreadable amount of setup.
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry());
-            OvertoneEngine reference(processor.getParameterRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry());
             engine.prepareToPlay(sampleRate, blockSize, 2);
             reference.prepareToPlay(sampleRate, blockSize, 2);
 
@@ -215,8 +215,8 @@ public:
             AddictiveAudioProcessor processor;
             auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
-            OvertoneEngine reference(processor.getParameterRegistry());
-            OvertoneEngine engine(processor.getParameterRegistry());
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
             prepare(reference);
             prepare(engine);
 
@@ -248,7 +248,7 @@ public:
             AddictiveAudioProcessor processor;
             auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
-            OvertoneEngine engine(processor.getParameterRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
             prepare(engine);
 
             juce::AudioBuffer<float> block;
@@ -269,8 +269,8 @@ public:
             AddictiveAudioProcessor processor;
             auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
-            OvertoneEngine reference(processor.getParameterRegistry());
-            OvertoneEngine engine(processor.getParameterRegistry());
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
             prepare(reference);
             prepare(engine);
 

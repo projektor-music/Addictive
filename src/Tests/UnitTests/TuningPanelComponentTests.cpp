@@ -14,6 +14,7 @@
 #include "Core/Util/Constants.h"
 #include "PluginProcessor.h"
 #include "Generate/Overtone/TuningPanelComponent.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
 #include "Graphics/Components/BaseComponent.h"
@@ -123,8 +124,9 @@ public:
             // 910/1300 is exactly 0.7, a real ladder rung.
             GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
 
+            DomainStateWatcher watcher { processor.getDomainStateRegistry() };
             OvertoneComponent overtone(ConfigKeys::OvertoneComponent, processor.getParameterRegistry(),
-                                       processor.getDomainStateRegistry());
+                                       processor.getDomainStateRegistry(), watcher);
             overtone.setBounds(0, 0, 1200, 400);
 
             TuningPanelComponent* tuningPanel = nullptr;

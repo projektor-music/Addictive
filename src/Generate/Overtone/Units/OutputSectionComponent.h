@@ -21,6 +21,7 @@
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
 #include "OutputSectionConfig.h"
@@ -47,43 +48,72 @@
     pixels, so the module's slack is a known gap between the group and the toggles rather than
     something the knob silently absorbs.
 
-    `registry` and `domainState` are both held by reference and must outlive this component.
+    Mute and polarity are domain state, not parameters: they are booleans, and the tier rule puts a
+    boolean in the modulatable-only tier because it needs threshold/gate semantics once something
+    modulates it. So the toggles write through DomainStateRegistry::set() and learn about outside
+    changes -- a preset load, most obviously -- by POLLING a version counter through the watcher.
+    There is no listener, by design: domain state has no push notification, because marshalling one
+    to the message thread would allocate on whatever thread wrote it.
+
+    `registry`, `domainState` and `watcher` are all held by reference and must outlive this
+    component.
 */
 class OutputSectionComponent  : public PanelComponent
 {
 public:
     /**
-        Resolves `key`'s config, passes its panel key up to the base class, and builds all four
-        children.
+        Resolves `key`'s config, passes its panel key up to the base class, builds all five
+        children, and binds the two toggles to their domain-state entries.
 
         Takes one key, not two: the PanelConfig the base class needs is reached through
         OutputSectionConfig::getPanelKey() rather than being a second constructor argument, the same
         way OvertoneComponent does it.
 
-        Throws if `key` was never registered. Asserts if the output level parameter is missing,
-        which is a build-time mistake rather than a runtime condition.
+        Both domain-state handles are resolved here and kept, which is what the registry's contract
+        asks for: resolve() is message-thread only and is the one function on it that hashes and
+        compares a string, so resolving per click or per poll would put that on a path running at
+        interaction rate.
+
+        Throws if `key` was never registered. Asserts if the output level parameter or either
+        domain-state entry is missing, which is a build-time mistake rather than a runtime one.
     */
     OutputSectionComponent(ConfigKeys::OutputSectionType key,
-                           ParameterRegistry& registry,
-                           DomainStateRegistry& domainState);
+                           ParameterRegistry& registryReference,
+                           DomainStateRegistry& domainStateReference,
+                           DomainStateWatcher& watcherReference);
 
+    /** Unregisters both watches. Required: the watcher outlives this component. */
     ~OutputSectionComponent() override;
 
     void resized() override;
 
 private:
+    /**
+        Pushes both toggles' visual state back to what the registry currently holds.
+
+        Called from the watcher, and only when an entry's version has actually moved. Writes with
+        dontSendNotification and relies on setToggleState() ignoring a value it already holds, so
+        the module's own click -- which wrote the value that woke this -- produces no second event.
+    */
+    void refreshTogglesFromState();
+
     const OutputSectionConfig& config;
 
     /**
-        Held so the reference outlives the children built from it, and so the toggles have somewhere
-        to write once they are bound.
+        Held so the references outlive the children built from them, and so the toggles have
+        somewhere to write and something to be refreshed from.
 
-        Nothing reads `domainState` yet: the two toggles are built and laid out here but are not
-        wired to anything, which is the deliberate split between building the module and giving it
-        state to drive.
+        `registry` is unread after construction. `domainState` is the toggles' only write path and
+        `watcher` their only read path -- there is deliberately no third route to either value.
     */
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
+    DomainStateWatcher& watcher;
+
+    // Resolved once in the constructor and kept for this component's life. Handles cannot be
+    // invalidated: the registry's entry set is fixed at its construction.
+    DomainStateRegistry::Handle muteHandle;
+    DomainStateRegistry::Handle polarityHandle;
 
     std::unique_ptr<TextLabelStaticComponent>   levelLabel;
     std::unique_ptr<KnobComponent>              levelKnob;

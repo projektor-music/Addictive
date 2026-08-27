@@ -12,6 +12,8 @@
 #include "Core/Managers/FontManager.h"
 #include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Util/Constants.h"
+#include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Generate/Overtone/Units/OutputSectionComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
@@ -50,6 +52,16 @@ public:
             juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
 
         AddictiveAudioProcessor processor;
+
+        // One watcher for every case. Its timer never fires here -- a unit-test host runs no message
+        // loop -- so every poll below is driven by hand, which is the only way to assert a refresh
+        // happened exactly once.
+        DomainStateWatcher watcher { processor.getDomainStateRegistry() };
+
+        auto& domainState = processor.getDomainStateRegistry();
+        const auto muteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
+        const auto polarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
+
         auto& factory = ConfigFactory::getInstance();
         const auto& config = factory.getOutputSectionConfig(ConfigKeys::OutputSectionComponent);
 
@@ -59,7 +71,7 @@ public:
             // so retuning the width stays a config edit rather than breaking this case.
             OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
                                           processor.getParameterRegistry(),
-                                          processor.getDomainStateRegistry());
+                                          processor.getDomainStateRegistry(), watcher);
 
             const auto& panel = factory.getPanelConfig(ConfigKeys::OutputSectionPanel);
 
@@ -76,7 +88,7 @@ public:
         {
             OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
                                           processor.getParameterRegistry(),
-                                          processor.getDomainStateRegistry());
+                                          processor.getDomainStateRegistry(), watcher);
             module.setBounds(0, 0, 150, 220);
 
             const auto toggles = togglesOf(module);
@@ -104,7 +116,7 @@ public:
         {
             OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
                                           processor.getParameterRegistry(),
-                                          processor.getDomainStateRegistry());
+                                          processor.getDomainStateRegistry(), watcher);
 
             for (const int height : { 160, 220, 400 })
             {
@@ -131,7 +143,7 @@ public:
             // is authored, so the group's height is known and only its offset changes with height.
             OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
                                           processor.getParameterRegistry(),
-                                          processor.getDomainStateRegistry());
+                                          processor.getDomainStateRegistry(), watcher);
             module.setBounds(0, 0, 150, 400);
 
             auto* label = childOfType<TextLabelStaticComponent>(module);
@@ -170,7 +182,7 @@ public:
             GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
 
             OvertoneComponent overtone(ConfigKeys::OvertoneComponent, processor.getParameterRegistry(),
-                                       processor.getDomainStateRegistry());
+                                       processor.getDomainStateRegistry(), watcher);
             overtone.setBounds(0, 0, 1200, 400);
 
             auto* module = childOfType<OutputSectionComponent>(overtone);
@@ -186,6 +198,121 @@ public:
             // Flexing height means it fills the row's cross axis rather than being centred in it.
             expect(module->getHeight() > *panel.getFixedWidth(),
                    "the module did not stretch to the row's height");
+        }
+
+        beginTest("clicking a toggle writes its domain-state entry, and only its own");
+        {
+            domainState.resetAllToDefault();
+
+            OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                          processor.getParameterRegistry(),
+                                          processor.getDomainStateRegistry(), watcher);
+            module.setBounds(0, 0, 150, 220);
+
+            const auto toggles = togglesOf(module);
+            expectEquals((int) toggles.size(), 2);
+
+            if (toggles.size() != 2)
+                return;
+
+            expectEquals(domainState.get(muteHandle, 0), 0.0f, "a new patch must not open muted");
+
+            click(*toggles[0]);
+            expectEquals(domainState.get(muteHandle, 0), 1.0f, "the mute click did not reach the registry");
+            expectEquals(domainState.get(polarityHandle, 0), 0.0f, "the mute click wrote the wrong entry");
+
+            click(*toggles[1]);
+            expectEquals(domainState.get(polarityHandle, 0), 1.0f, "the invert click did not reach the registry");
+
+            // And back off again -- a latch that only ever engages would pass every case above.
+            click(*toggles[0]);
+            expectEquals(domainState.get(muteHandle, 0), 0.0f, "a second click did not clear the entry");
+        }
+
+        beginTest("an entry written from outside moves the toggle on the next poll");
+        {
+            // The preset-load path. Nothing pushes a domain-state change, by design, so the module
+            // only finds out by polling -- which is what makes this the case that would actually
+            // break if the watch were dropped or registered against the wrong handle.
+            domainState.resetAllToDefault();
+
+            OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                          processor.getParameterRegistry(),
+                                          processor.getDomainStateRegistry(), watcher);
+            module.setBounds(0, 0, 150, 220);
+
+            const auto toggles = togglesOf(module);
+
+            if (toggles.size() != 2)
+                return;
+
+            auto* mute = dynamic_cast<ButtonTextComponent*>(toggles[0]);
+            expect(mute != nullptr);
+
+            if (mute == nullptr)
+                return;
+
+            expect(! mute->getToggleState(), "the toggle did not start from the registry's value");
+
+            domainState.set(muteHandle, 0, 1.0f);
+            expect(! mute->getToggleState(), "the toggle moved before anything polled");
+
+            // Registered at divisor 4, so four ticks are needed before the gate opens.
+            for (int tick = 0; tick < 4; ++tick)
+                watcher.timerCallback();
+
+            expect(mute->getToggleState(), "the poll did not carry the outside write to the toggle");
+        }
+
+        beginTest("a module built over engaged state opens showing it");
+        {
+            // Seeded at construction rather than left to the first poll: a watch never fires on
+            // registration, so without the seed a module rebuilt over a muted patch -- which is
+            // every editor reopen -- would show both toggles off until something else changed.
+            domainState.resetAllToDefault();
+            domainState.set(muteHandle, 0, 1.0f);
+            domainState.set(polarityHandle, 0, 1.0f);
+
+            OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                          processor.getParameterRegistry(),
+                                          processor.getDomainStateRegistry(), watcher);
+            module.setBounds(0, 0, 150, 220);
+
+            const auto toggles = togglesOf(module);
+
+            if (toggles.size() != 2)
+                return;
+
+            for (auto* toggle : toggles)
+                if (auto* button = dynamic_cast<ButtonTextComponent*>(toggle))
+                    expect(button->getToggleState(), "a toggle opened out of step with its entry");
+
+            domainState.resetAllToDefault();
+        }
+
+        beginTest("a destroyed module leaves no watch behind");
+        {
+            // The watcher belongs to the editor and outlives every module, so a watch still
+            // registered after destruction would call into freed memory on the next tick. Nothing
+            // about that is visible until it crashes, which is why it is asserted rather than read.
+            domainState.resetAllToDefault();
+
+            {
+                OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                              processor.getParameterRegistry(),
+                                              processor.getDomainStateRegistry(), watcher);
+                module.setBounds(0, 0, 150, 220);
+            }
+
+            domainState.set(muteHandle, 0, 1.0f);
+
+            // Would fault rather than fail if unwatchAll() had been missed.
+            for (int tick = 0; tick < 8; ++tick)
+                watcher.timerCallback();
+
+            expect(true, "polling after the module was destroyed must not reach it");
+
+            domainState.resetAllToDefault();
         }
     }
 
@@ -214,6 +341,19 @@ private:
                   [](const juce::Component* a, const juce::Component* b) { return a->getX() < b->getX(); });
 
         return found;
+    }
+
+    /** A synthetic press and release over `component`'s centre, driving the real mouse handlers. */
+    static void click(juce::Component& component)
+    {
+        const auto centre = component.getLocalBounds().getCentre().toFloat();
+        const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),
+                                     centre, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                     &component, &component, juce::Time::getCurrentTime(),
+                                     centre, juce::Time::getCurrentTime(), 1, false);
+
+        component.mouseDown(event);
+        component.mouseUp(event);
     }
 
     /** The width the module's rows are laid out within -- its own bounds less its padding. */

@@ -53,12 +53,12 @@ public:
         Takes one key, not two: the PanelConfig the base class needs is reached through
         OvertoneConfig::getPanelKey() rather than being a second constructor argument.
 
-        `registry`, `domainState` and the config are all held by reference and must outlive this
-        component; the two registries are handed to the children that need them. Throws if `key`
-        was never registered.
+        `registry`, `domainState`, `watcher` and the config are all held by reference and must
+        outlive this component; the three are handed to the children that need them. Throws if
+        `key` was never registered.
     */
     OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry,
-                      DomainStateRegistry& domainState);
+                      DomainStateRegistry& domainState, DomainStateWatcher& watcher);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -71,6 +71,7 @@ private:
     */
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
+    DomainStateWatcher& watcher;
 
     const OvertoneConfig& config;
 

@@ -4,9 +4,52 @@
 > `docs/plans/2026-08-25_domain-state-layer.md`, is finished, so `DomainStateRegistry` and
 > `DomainStateWatcher` both exist and Chapters 3 and 4 can consume them. This is now **the active plan**.
 
-**Status: ACTIVE. Chapters 1, 2 and 3 done.**
+**Status: ACTIVE. Chapters 1, 2, 3 and 4 done.**
 
-- **Last completed:** Chapter 3 — `OutputSectionComponent`/`OutputSectionConfig`, seventeen new config
+- **Last completed:** Chapter 4 — the toggles bound to `osc_mute` and `osc_polarity` through
+  `DomainStateRegistry::set()`, refreshed by two watches at divisor 4, and read by `OvertoneEngine`
+  per block. Whole unit suite passes (4 new module cases, 2 new allocation cases), null tests
+  bit-identical, screenshots pass with one new baseline, **pluginval clean at strictness 5**.
+- **Next up:** Chapter 5, documentation only.
+
+- **The registry's `resolve()` contract was wrong, and this chapter found it** (2026-08-27). It said
+  *"Allocates -- a string lookup"*; the allocation guard was written to assert that and **failed**.
+  Handed one of the `DomainStateConfigs` ID constants it allocates nothing: `juce::String` is
+  reference-counted so binding the parameter copies nothing, and the map lookup allocates nothing
+  either. What allocates is *building* an id — which is the actual shape of the 2026-08-19 harmonic
+  bug the rule was inherited from. The contract is corrected in four places, and a unit test now
+  holds the corrected version. **The rule itself is unchanged**: `resolve()` stays message-thread
+  only and off the audio path, for its hash-and-compare cost rather than for a malloc.
+  **Chapter 5 should carry this into `docs/lessons.md`** — it is exactly the "re-learned the hard
+  way next session" kind of thing, and the wrong version was believed for two days.
+- **`domainState` had to move above `overtoneEngine` in `PluginProcessor`.** Its own comment said its
+  position in the declaration order carried no meaning, *because nothing held a reference to it at
+  construction* — which the engine resolving handles in its constructor made false. Moved, and the
+  comment now states the dependency the way `TempoSource`'s does.
+- **The no-loop property comes from Chapter 2, not from anything here.** A click writes the registry,
+  the write bumps a version, the watch fires and pushes the value back — which would be an echo
+  except that `setToggleState()` on an unchanged value does nothing at all. That is why the refresh
+  can run unconditionally without the module tracking whether it caused what it is reacting to, and
+  it is why `setClickTogglesState()` was never needed.
+- **The toggles are seeded from the registry before the watches are registered.** A watch never fires
+  on registration, so without the seed a module rebuilt over engaged state opens showing both
+  toggles off — and every editor reopen is that case. Asserted by its own test.
+- **Booleans are read as `>= 0.5f` rather than `!= 0`**, in both the module and the engine. The
+  entries are `Kind::Bool` over a 0..1 range and nothing stops a modulation source later landing one
+  between; an invalid handle reads 0, which comes out as *off*, the benign answer.
+- **Mute silences the output, not the voices.** The early return sits after the voice loop, so every
+  envelope still advances and every finished voice still retires while muted — unmuting resumes what
+  is actually playing rather than a frozen snapshot.
+- **A third screenshot entry was added**, `OutputSectionComponent_Engaged`, which closes the gap
+  Chapter 3 flagged: it is the first and only baseline anywhere showing a latched
+  `ButtonTextComponent`. Reachable only now, by writing the state before construction and letting the
+  seed pick it up. The runner gained its own `DomainStateWatcher` and a `poseDomainStateDefaults()`
+  helper, for the same reason `poseTuningDefaults()` exists — an entry that leaves state engaged
+  would otherwise silently pose the entries that render after it.
+- **Audio is unchanged and provably so.** Both entries default to false, so the null tests stay
+  bit-identical (RMS diff 0.000000 on all cases) across this change.
+
+- **Previously completed:** Chapter 3 — `OutputSectionComponent`/`OutputSectionConfig`, seventeen new config
   keys, the real palette for `OutputSectionPanel`, the placeholder swapped out of `OvertoneComponent`,
   two screenshot baselines and `OutputSectionComponentTests.cpp` (5 tests). Whole unit suite passes,
   screenshots pass, null tests bit-identical.
@@ -414,23 +457,23 @@ values exists anywhere.
 
 ### Steps
 
-- [ ] Resolve `osc_mute` and `osc_polarity` **once** in `OutputSectionComponent`'s constructor and keep the
+- [x] Resolve `osc_mute` and `osc_polarity` **once** in `OutputSectionComponent`'s constructor and keep the
       handles. Never resolve by string afterwards.
-- [ ] Wire each toggle's `onToggle` to `DomainStateRegistry::set()`. Do not write storage any other way —
+- [x] Wire each toggle's `onToggle` to `DomainStateRegistry::set()`. Do not write storage any other way —
       DS9's single-choke-point invariant is what keeps undo a later one-function change.
-- [ ] Register both handles with the `DomainStateWatcher` at divisor 4, refreshing the toggles' visual state.
+- [x] Register both handles with the `DomainStateWatcher` at divisor 4, refreshing the toggles' visual state.
       Call `unwatchAll(this)` in the destructor.
-- [ ] Resolve the same two handles once in `OvertoneEngine`'s constructor and read them in `readSample()`,
+- [x] Resolve the same two handles once in `OvertoneEngine`'s constructor and read them in `readSample()`,
       filling in the `outputMuteIsOn()` / `outputPolarityIsInverted()` placeholders from Chapter 1.
-- [ ] Extend `src/Tests/UnitTests/OvertoneEngineAllocationTests.cpp` to prove the domain-state reads
+- [x] Extend `src/Tests/UnitTests/OvertoneEngineAllocationTests.cpp` to prove the domain-state reads
       allocate nothing on the audio path.
-- [ ] Extend the module's tests: a toggle click writes the entry; an entry written externally moves the
+- [x] Extend the module's tests: a toggle click writes the entry; an entry written externally moves the
       toggle after a driven `timerCallback()`.
-- [ ] Run `python scripts/run_unit_tests.py`, `python scripts/run_null_tests.py --details` (mute changes
+- [x] Run `python scripts/run_unit_tests.py`, `python scripts/run_null_tests.py --details` (mute changes
       rendered audio) and `python scripts/run_screenshot_tests.py --details`.
-- [ ] Run `python scripts/run_pluginval.py` — this is the first plan to put non-APVTS state into the saved
+- [x] Run `python scripts/run_pluginval.py` — this is the first plan to put non-APVTS state into the saved
       preset, so a strictness-5 state round-trip check is worth the time here specifically.
-- [ ] Commit, scoped to this chapter.
+- [x] Commit, scoped to this chapter.
 
 ---
 

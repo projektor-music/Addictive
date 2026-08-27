@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
@@ -215,6 +216,12 @@ private:
     // Exists only to hand out real parameters to the entries that need one to construct. Nothing
     // audio-related happens to it, and its editor is never created.
     std::unique_ptr<AddictiveAudioProcessor> processor;
+
+    // Stands in for the one the editor owns, since no editor exists here. It never ticks -- the
+    // runner has no message loop -- which is exactly what a headless idle-state render wants: every
+    // component is photographed in whatever state it was posed into, with nothing repolling behind
+    // the camera. Declared after the processor: it is built from that registry.
+    std::unique_ptr<DomainStateWatcher> domainStateWatcher;
 
     std::vector<Entry> entries;
 

@@ -10,6 +10,8 @@
 
 #include "OvertoneEngine.h"
 
+#include "Core/Parameters/DomainStateConfigs.h"
+
 #include <algorithm>
 
 //==============================================================================
@@ -17,8 +19,8 @@
 /** Rounds a parameter's float value to the nearest int, for the integer tuning parameters. */
 static int roundToInt(float value) { return static_cast<int>(std::lround(value)); }
 
-OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
-    : registry(registry)
+OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainStateRegistry& domainStateReference)
+    : registry(registryReference), domainState(domainStateReference)
 {
     tuningParams.octave          = registry.getRawParameterPointer(ParameterConfigs::octaveID);
     tuningParams.semitone        = registry.getRawParameterPointer(ParameterConfigs::semitoneID);
@@ -37,7 +39,13 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registry)
 
     outputVolumeParam = registry.getRawParameterPointer(ParameterConfigs::oscVolumeID);
 
+    // The one place this engine touches a string on the domain-state side. resolve() hashes and
+    // compares one, which belongs at construction rather than on any path a block reaches.
+    outputMuteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
+    outputPolarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
+
     jassert(outputVolumeParam != nullptr);
+    jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
 
     jassert(ampEnvParams.attack != nullptr && ampEnvParams.hold != nullptr
             && ampEnvParams.decay != nullptr && ampEnvParams.sustain != nullptr
@@ -284,13 +292,20 @@ void OvertoneEngine::refreshEnvelopeSettings()
     envelopeSettings.releaseShape = ampEnvParams.releaseTension->load();
 }
 
-void OvertoneEngine::refreshOutputGain()
+void OvertoneEngine::refreshOutputSettings()
 {
     // The same decibels-to-gain conversion sustain gets, and here for the same reason: once per
     // block rather than once per sample. The floor is passed explicitly so the bottom of the range
     // is exactly 0 rather than a very small number -- silence has to be silent, not inaudible.
     outputVolumeGain = juce::Decibels::decibelsToGain(outputVolumeParam->load(),
                                                       ParameterConfigs::oscVolumeMinDb);
+
+    // Compared against a midpoint rather than to != 0: the entries are Kind::Bool over a 0..1 range
+    // and nothing stops a modulation source later landing one somewhere between, so "past half" is
+    // the reading that stays meaningful when it does. An invalid handle reads 0, which is off --
+    // the benign answer, and the one that keeps a broken lookup audible rather than silent.
+    outputIsMuted = domainState.get(outputMuteHandle, 0) >= 0.5f;
+    outputIsInverted = domainState.get(outputPolarityHandle, 0) >= 0.5f;
 }
 
 void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
@@ -298,7 +313,7 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
     // Once per block, before any sample is rendered. Per-sample would put nine atomic loads and
     // two decibel conversions on the hot path for values that cannot change within a block anyway.
     refreshEnvelopeSettings();
-    refreshOutputGain();
+    refreshOutputSettings();
 
     auto midiIterator = midiMessages.cbegin();
     const auto midiEnd = midiMessages.cend();
@@ -438,11 +453,17 @@ double OvertoneEngine::readSample()
         ++note.samplesSinceLastRetune;
     }
 
-    // Applied to the sum rather than per voice: the output level is a per-oscillator scalar, so
+    // Muted AFTER the voice loop, never instead of it. Every envelope above has already advanced
+    // and any finished voice has already retired, so unmuting resumes what is actually playing
+    // rather than a snapshot frozen at the moment mute engaged.
+    if (outputIsMuted)
+        return 0.0;
+
+    // Applied to the sum rather than per voice: all three are per-oscillator scalars, so
     // Sum(noteOut_i * env_i) * volume equals Sum(noteOut_i * env_i * volume) exactly, and this costs
     // one multiply per sample instead of one per voice per sample.
     //
     // That equivalence expires. Once the router lets the anchor envelope actually target this level,
     // the modulated volume becomes per-voice and this multiply has to move back inside the loop.
-    return output * (double) outputVolumeGain;
+    return output * (double) outputVolumeGain * (outputIsInverted ? -1.0 : 1.0);
 }
