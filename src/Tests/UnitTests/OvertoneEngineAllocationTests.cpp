@@ -165,11 +165,11 @@ public:
             int allocations = 0;
             {
                 AllocationCounting::ScopedCounter counter;
-                identifierLength = ParameterConfigs::harmonicVolumeID(0).length();
+                identifierLength = ParameterConfigs::harmonicPhaseID(0).length();
                 allocations = counter.getCount();
             }
 
-            expect(identifierLength > 0, "harmonicVolumeID() returned an empty string");
+            expect(identifierLength > 0, "harmonicPhaseID() returned an empty string");
             expect(allocations > 0,
                    "The counter saw no allocation while building a juce::String, so the global "
                    "operator new replacement is not in effect and every count above is meaningless");

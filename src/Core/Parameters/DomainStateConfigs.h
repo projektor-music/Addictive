@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Util/Constants.h"
+
 #include <functional>
 #include <vector>
 
@@ -168,6 +170,69 @@ namespace DomainStateConfigs
     inline juce::String oscPolarityID = "osc_polarity";
 
     /**
+        Every harmonic's volume, as one entry of Constants::harmonicAmount elements.
+
+        One id for the whole array, where the automatable tier needed 512 built by string
+        concatenation -- which is the allocation the 2026-08-19 note-on bug was about, deleted rather
+        than worked around.
+    */
+    inline juce::String harmonicVolumeID = "harmonic_volume";
+
+    /**
+        Harmonic `element`'s default volume, as a 0..1 gain. Element is 0-based.
+
+        The sawtooth the plugin must open on. 0.67 / (partial) is a musical choice rather than an
+        arbitrary rolloff: it is the "standard series" the harmonic editor's slope control blends
+        toward and that its 0.5 snap position snaps to, so changing it changes what "standard" means
+        in more than one place.
+
+        The snap is not cosmetic and is not this tier's idea. These values lived as APVTS parameters
+        until 2026-08-28, where a 0.0000001 step rounded every one of them onto a 1e-7 grid -- so
+        that is what the engine has always read, what the three null-test fixtures were recorded
+        with, and therefore what this has to keep producing for those baselines to stay valid.
+        Reproduced through juce::NormalisableRange rather than by hand because it must match JUCE's
+        own rounding rule exactly: the obvious std::round(v * 1e7f) / 1e7f form disagrees with it on
+        81 of the 512 elements, by up to a full step. Domain state itself has no step and clamps
+        only, so this function is the one place that grid still exists.
+
+        Not the entry's generator itself but what the generator calls, so the harmonic editor can ask
+        what a bar resets to without a second copy of the formula.
+
+        @param element The harmonic's 0-based index.
+    */
+    inline float harmonicVolumeDefault(const int element)
+    {
+        const juce::NormalisableRange<float> apvtsGrid(0.0f, 1.0f, 0.0000001f);
+
+        return apvtsGrid.snapToLegalValue(0.67f / (float) (element + 1));
+    }
+
+    /**
+        How many decimal places a harmonic volume prints to.
+
+        Stated rather than derived from a step, which is the same call the automatable tier made for
+        these values and for the same reason: the storage resolution is far finer than anything worth
+        reading, so how many places a harmonic prints is a display decision with nothing to derive it
+        from.
+    */
+    inline constexpr int harmonicVolumeDecimals = 3;
+
+    /**
+        What harmonic `element`'s volume is called on screen. Element is 0-based.
+
+        **Display names count partials from one where IDs count elements from zero**, which is the
+        rule the automatable tier established and which does not die with those parameters -- the
+        first harmonic is "Harmonic 1", stored at element 0. One function so the two never disagree,
+        and so a test can assert the offset without building a UI.
+
+        @param element The harmonic's 0-based index.
+    */
+    inline juce::String harmonicVolumeDisplayName(const int element)
+    {
+        return "Harmonic " + juce::String(element + 1) + " Volume";
+    }
+
+    /**
         The complete entry set, in the order the registry allocates it.
 
         This is the single place the layout exists. The registry calls it once from its constructor
@@ -183,9 +248,15 @@ namespace DomainStateConfigs
         // and repeating the lambda would let two of them drift apart for no reason.
         const DefaultGenerator alwaysFalse = [](int, int) { return 0.0f; };
 
+        // Forwards rather than restating the formula: the harmonic editor needs the same number for
+        // a bar's double-click reset, and two copies of a series described as "standard" would be
+        // exactly the pair that drifts.
+        const DefaultGenerator sawSeries = [](const int element, int) { return harmonicVolumeDefault(element); };
+
         return {
-            { oscMuteID,     Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
-            { oscPolarityID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse }
+            { oscMuteID,        Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
+            { oscPolarityID,    Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
+            { harmonicVolumeID, Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries }
         };
     }
 }

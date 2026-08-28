@@ -20,7 +20,17 @@ The editing surface for all 512 harmonics: a scrollable bank of paired volume an
 
 > **Codebase-wide note:** there are **no `Attachment` usages anywhere in `src/`** — every parameter-bound control wires by hand. That uniformity is **not a designed decision**; only this component's need was forced. It is maintained as a **provisional implementation rule with no design value**, and the developer is in favour of returning to JUCE attachments if a design can be found around them. What *is* design-valued is the rule it produced: **never ship half-wired bindings — both directions must be thought about from the start.**
 
-**The listener callback is deferred to the message thread.** `parameterChanged` can arrive on the audio thread, so both branches wrap their slider update in `MessageManager::callAsync`. The volume branch re-reads the Ctrl modifier live inside the lambda so a fine-drag is not re-snapped on the round trip.
+**The listener callback is deferred to the message thread.** `parameterChanged` can arrive on the audio thread, so its slider update is wrapped in `MessageManager::callAsync`. It handles phase only since 2026-08-28 — see below.
+
+**The two banks now hear about changes in two completely different ways, and will until phase moves too.** Volume is domain state: 512 `APVTS::Listener` registrations and their `callAsync` marshals were replaced by **one** [`DomainStateWatcher`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md) watch on the whole array, at divisor 4. One watch rather than 512, because an entry's version counter moves for any element — 512 watches would be 512 reads of the same number and 512 identical callbacks. The cost is that the bank cannot tell *which* bar changed and refreshes all of them, which was already the shape of the slope handler and is provably affordable: a full-bank refresh runs at drag rate today, so one at ≤15 Hz is cheaper than what already ships.
+
+**`refreshVolumeBarsFromState()` is the one place volume bars are written**, called from three sites that all mean the same thing — the watch, the slope slider, and once at construction. The seed is load-bearing rather than defensive: a watch never fires on registration, so without it an editor reopened over an edited patch would come up showing the saw it opened on. Extracting it merged two loops that had drifted into near-copies of each other.
+
+**A drag suspends the refresh, and it has to.** Without the guard a drag fights its own echo: the value the drag writes arrives back through the watch a tick later, de-sloped and re-snapped, and would be written over the position the mouse is still holding. `onDragStart`/`onDragEnd` were already wired for the viewport's scroll mode, so the hooks cost nothing new; the end hook catches up in one go, since every refresh the drag suppressed said the same thing.
+
+**One behaviour genuinely changed in the merge, and it is worth stating rather than discovering.** The old slope handler always passed `snapToHalf = true`; the old listener path read the Ctrl key live. The merged function reads Ctrl live for *both*, so **holding Ctrl while dragging the slope to exactly 1.0 no longer re-snaps bars onto the midpoint**. That is a strictly more consistent rule — Ctrl suspends the snap everywhere — and the difference is confined to slope exactly 1.0, where the snap is the only thing that fires. The double-click reset target still uses the unconditional form, exactly as the slope handler did.
+
+**Writes go through `DomainStateRegistry::set()` with no gesture brackets**, where the old path opened and closed a host change gesture around every write. There is no host to record one: that is precisely why these values left the APVTS.
 
 **Deferring creates a lifetime problem, which a `SafePointer` solves.** Both lambdas capture a `juce::Component::SafePointer<HarmonicEditor>` and bail if it has gone null. The destructor's `removeParameterListener()` calls prevent *new* callbacks but cannot recall one already sitting in the message queue, so a bare `this` was a use-after-free reachable by closing the plugin window while a harmonic parameter was moving. This is the same defect and the same fix as `TextLabelDraggableComponent::parameterValueChanged`; that sibling was fixed first, and this one was **knowingly left behind** at the time because the step in question only asked that the risk be *checked*, and widening it to a second component would have blown the step's scope. It was parked in that plan's Known-issues list and cleared from there on 2026-08-19.
 
@@ -183,11 +193,11 @@ edge on odd widths, which is the same class of quiet waste the halved-instead-of
 Every member of `HarmonicEditor`, one line each, grouped by role.
 
 **Lifecycle and JUCE overrides**
-- `HarmonicEditor(ConfigKeys::HarmonicEditorType, ParameterRegistry&)` — resolves its config, then builds the border panel, viewport and content panel and calls `createControls()`. Gained the key on 2026-07-26 (see History).
-- `~HarmonicEditor() override` — removes all 1024 parameter listeners.
+- `HarmonicEditor(ConfigKeys::HarmonicEditorType, ParameterRegistry&, DomainStateRegistry&, DomainStateWatcher&)` — resolves its config and the volume array's handle, then builds the border panel, viewport and content panel, calls `createControls()`, seeds the volume bank from storage and registers one watch on the array. Gained the key on 2026-07-26 and the two domain-state references on 2026-08-28 (see History).
+- `~HarmonicEditor() override` — `unwatchAll(this)`, then removes the 512 remaining phase parameter listeners.
 - `void paint(juce::Graphics&) override` — fills with `ColorManager::Background_2`.
 - `void resized() override` — slices the control bar and gap off the bottom, positions the viewport, lays out every harmonic's volume slider, phase slider and label against the viewport's actual visible height, then splits the control bar into zoom and slope zones.
-- `void parameterChanged(const juce::String&, float) override` — routes by ID suffix (`_volume`/`_phase`), recovers the harmonic index, and updates the slider on the message thread via `callAsync`. The volume path re-slopes using the live Ctrl state.
+- `void parameterChanged(const juce::String&, float) override` — handles `_phase` only, recovers the harmonic index, and updates the slider on the message thread via `callAsync`. Volume arrives through the watch instead.
 - *No `getFixedWidth()`/`getFixedHeight()` overrides* — `BaseComponent`'s `std::nullopt` default already makes it unconditionally flexible, which is what its row slot needs.
 
 **The slope transform** *(private, static)*
@@ -196,7 +206,8 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 - Both take `snapAmount` as an argument rather than reading it off the config, because both are `static` and so have no instance to read one from. Staying static is deliberate: it is what lets the `parameterChanged` lambda call them.
 
 **Other private helpers**
-- `void createControls()` — constructs all 1536 harmonic children, registers 1024 parameter listeners, wires drag-scroll suspension and the value-change lambdas, and builds the zoom/slope controls.
+- `void createControls()` — constructs all 1536 harmonic children, registers the 512 remaining phase listeners, wires drag-scroll suspension and the value-change lambdas, and builds the zoom/slope controls. It no longer seeds a volume bar's value or reset target: `refreshVolumeBarsFromState()` sets both from storage once the bank exists, and is the only thing that can also apply the slope.
+- `void refreshVolumeBarsFromState()` — rewrites every volume bar's displayed value and double-click target from domain state, applying the slope transform. Early-returns while `refreshSuspended`. Called by the watch, by the slope slider, and once at construction.
 - `void repositionViewport(juce::Rectangle<int>)` — preserves scroll position by centre-fraction across a zoom change, pinning to 0 when anchored left. Guards `jlimit`'s upper bound with `jmax(0, …)`.
 
 **Authored constants** *(private)*
@@ -205,9 +216,11 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 
 **Private fields**
 - `const HarmonicEditorConfig& config`
-- `ParameterRegistry& registry`
+- `ParameterRegistry& registry`, `DomainStateRegistry& domainState`, `DomainStateWatcher& watcher` — the phase bank still reads the first, the volume bank the second and third.
+- `DomainStateRegistry::Handle volumeHandle` — the volume array's entry, resolved once. One handle for all 512 bars.
+- `bool refreshSuspended` — true for the duration of a bar drag; the whole reason `refreshVolumeBarsFromState()` has a guard.
 - `harmonic_border_panel`, `harmonic_viewport`, `harmonic_content_panel` — the scrolling frame. **They are nested, not siblings**: the viewport is a child of the border panel (`createControls()`), and the content panel is the viewport's viewed component. The border panel spans the editor's **full** bounds including the control bar, so it and the viewport share a coordinate space; the control widgets are siblings of the border panel added after it, so they paint over its background.
-- `harmonic_volume_editables[]`, `harmonic_phase_editables[]` — two `Constants::harmonicAmount`-sized arrays of owned `ApvtsEditableParameter`s, one per bar, published to the bars for typed entry only. Declared before the bar arrays so they outlive them.
+- `harmonic_volume_editables[]`, `harmonic_phase_editables[]` — two `Constants::harmonicAmount`-sized arrays of owned editables, one per bar, published to the bars for typed entry only. Declared before the bar arrays so they outlive them. They hold **different types** since 2026-08-28 — [`DomainStateEditableParameter`](docs/human-documentation/src/Core/Parameters/DomainStateEditableParameter.md) for volume, [`ApvtsEditableParameter`](docs/human-documentation/src/Core/Parameters/ApvtsEditableParameter.md) for phase — which is the whole migration visible in two lines.
 - `harmonic_volumes[]`, `harmonic_phases[]`, `harmonic_labels[]` — three `Constants::harmonicAmount`-sized arrays of owned children.
 - `zoomLabel`, `zoomSlider`, `slopeLabel`, `slopeSlider` — the control bar.
 - `int harmonicSliderWidth` — current pixel width per harmonic column, driven by the zoom slider.

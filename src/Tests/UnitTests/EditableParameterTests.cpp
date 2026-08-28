@@ -11,18 +11,24 @@
 #include <functional>
 
 #include "Core/Parameters/ApvtsEditableParameter.h"
+#include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/DomainStateEditableParameter.h"
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Util/Constants.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
 
 /**
-    Covers the EditableParameter contract, and ApvtsEditableParameter as its first implementer.
+    Covers the EditableParameter contract and both of its implementers.
 
     Split deliberately into two halves. runValueContract() holds the assertions **every**
     implementation has to satisfy and knows nothing about what stores the value; the cases around it
-    are the ones that are only true of an adapter over a real host parameter -- that each read
-    forwards to the parameter verbatim, and that gestures reach it.
+    are the ones true of only one adapter -- that the APVTS one forwards each read verbatim and that
+    its gestures reach the parameter, that the domain-state one writes through the registry and that
+    its gestures deliberately do nothing.
 
     The shared half takes two callbacks rather than a parameter: one to move the value without going
     through the editable, and one to let a polled implementation catch up. That is what lets a second
@@ -99,6 +105,94 @@ public:
 
             // The round trip the popup actually performs -- plain units in, plain units back out.
             expectWithinAbsoluteError(decay.convertFrom0to1(decay.getValue()), 250.0f, 0.01f);
+        }
+
+        beginTest("the domain-state adapter satisfies the same shared contract");
+        {
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto volume = registry.resolve(DomainStateConfigs::harmonicVolumeID);
+            expect(volume.isValid(), "the harmonic volume entry did not resolve");
+
+            DomainStateEditableParameter editable(registry, watcher, volume, 6,
+                                                  DomainStateConfigs::harmonicVolumeDisplayName(6),
+                                                  ParameterFormats::Unit::Normalised,
+                                                  DomainStateConfigs::harmonicVolumeDecimals);
+
+            // The entry is declared 0..1, so a normalised position and a plain value are the same
+            // number here -- which is what lets the external write go straight through set().
+            runValueContract(editable,
+                             [&registry, volume](const float normalised) { registry.set(volume, 6, normalised); },
+                             [&watcher] { pollWatcher(watcher); });
+        }
+
+        beginTest("a write through the domain-state adapter reaches the registry");
+        {
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto volume = registry.resolve(DomainStateConfigs::harmonicVolumeID);
+
+            DomainStateEditableParameter editable(registry, watcher, volume, 3,
+                                                  DomainStateConfigs::harmonicVolumeDisplayName(3),
+                                                  ParameterFormats::Unit::Normalised,
+                                                  DomainStateConfigs::harmonicVolumeDecimals);
+
+            editable.setValueNotifyingHost(0.4f);
+
+            // Asserted against the registry rather than against the adapter, so a write that stopped
+            // inside the adapter could not pass by reading itself back.
+            expectWithinAbsoluteError(registry.get(volume, 3), 0.4f, 1.0e-6f);
+
+            // And only that element: an adapter addresses one, however many the entry holds.
+            expectWithinAbsoluteError(registry.get(volume, 4),
+                                      DomainStateConfigs::harmonicVolumeDefault(4), 1.0e-9f);
+        }
+
+        beginTest("the domain-state adapter's gesture calls deliberately do nothing");
+        {
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto volume = registry.resolve(DomainStateConfigs::harmonicVolumeID);
+
+            DomainStateEditableParameter editable(registry, watcher, volume, 0,
+                                                  DomainStateConfigs::harmonicVolumeDisplayName(0),
+                                                  ParameterFormats::Unit::Normalised,
+                                                  DomainStateConfigs::harmonicVolumeDecimals);
+
+            const auto versionBefore = registry.getVersion(volume);
+
+            editable.beginChangeGesture();
+            editable.endChangeGesture();
+
+            // The version is the observable: there is no host here to record a gesture, so the only
+            // way these could fail to be no-ops is by touching the entry.
+            expect(registry.getVersion(volume) == versionBefore, "a gesture call moved the entry");
+        }
+
+        beginTest("harmonic names count partials from one where their elements count from zero");
+        {
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto volume = registry.resolve(DomainStateConfigs::harmonicVolumeID);
+
+            // Relocated from ParameterRegistryTests on 2026-08-28, when these stopped being
+            // parameters. The rule outlived the parameters, so the assertion followed it.
+            expectEquals(nameOf(registry, watcher, volume, 0), juce::String("Harmonic 1 Volume"));
+            expectEquals(nameOf(registry, watcher, volume, 6), juce::String("Harmonic 7 Volume"));
+
+            const int last = Constants::harmonicAmount - 1;
+            expectEquals(nameOf(registry, watcher, volume, last),
+                         "Harmonic " + juce::String(last + 1) + " Volume");
+
+            // 0.67 / 7, because the element named "Harmonic 7" is the one at index 6. That the
+            // arithmetic uses the displayed number rather than the element's is the check worth
+            // having, and these are the two strings the parameter suite used to assert.
+            expectEquals(textOf(registry, watcher, volume, 6), juce::String("0.096"));
+            expectEquals(textOf(registry, watcher, volume, 0), juce::String("0.670"));
         }
     }
 
@@ -190,6 +284,45 @@ private:
         settle();
 
         expectEquals(listener.changes, heardWhileSubscribed, "a removed listener was still called");
+    }
+
+    /**
+        Drives enough watcher ticks that a watch at the divisor in use has had a gated one.
+
+        Four, because that is the divisor DomainStateEditableParameter registers at -- among any four
+        consecutive ticks exactly one passes the gate. Driven by hand rather than waited on: a unit
+        test host runs no message loop, so the real timer never fires.
+    */
+    static void pollWatcher(DomainStateWatcher& watcher)
+    {
+        for (int i = 0; i < 4; ++i)
+            watcher.timerCallback();
+    }
+
+    /** One element's adapter, built and thrown away -- these cases ask it a single question. */
+    static DomainStateEditableParameter adapterFor(DomainStateRegistry& registry, DomainStateWatcher& watcher,
+                                                   DomainStateRegistry::Handle handle, int element)
+    {
+        return { registry, watcher, handle, element,
+                 DomainStateConfigs::harmonicVolumeDisplayName(element),
+                 ParameterFormats::Unit::Normalised,
+                 DomainStateConfigs::harmonicVolumeDecimals };
+    }
+
+    /** What element `element` is called on screen. */
+    static juce::String nameOf(DomainStateRegistry& registry, DomainStateWatcher& watcher,
+                               DomainStateRegistry::Handle handle, int element)
+    {
+        return adapterFor(registry, watcher, handle, element).getName(256);
+    }
+
+    /** What element `element` currently prints as. */
+    static juce::String textOf(DomainStateRegistry& registry, DomainStateWatcher& watcher,
+                               DomainStateRegistry::Handle handle, int element)
+    {
+        auto editable = adapterFor(registry, watcher, handle, element);
+
+        return editable.getTextForValue(editable.getValue(), 0);
     }
 
     /** The parameter registered under `parameterID`, as a RangedAudioParameter. */

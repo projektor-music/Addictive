@@ -8,7 +8,7 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
 
 //==============================================================================
@@ -94,7 +94,7 @@ public:
             for (const int harmonic : { 0, 1, 6, 63 })
             {
                 const float displayed = HarmonicEditor::calculateSlopedSliderValue(
-                    ParameterConfigs::harmonicVolumeDefault(harmonic), harmonic, 1.0, snapAmount, false);
+                    DomainStateConfigs::harmonicVolumeDefault(harmonic), harmonic, 1.0, snapAmount, false);
 
                 expectWithinAbsoluteError(displayed, 0.5f, 1.0e-3f,
                                           "harmonic " + juce::String(harmonic) + " did not read as the midpoint");

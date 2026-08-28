@@ -85,16 +85,18 @@ public:
         {
             AddictiveAudioProcessor processor;
 
-            expectPresentation(processor, ParameterConfigs::harmonicVolumeID(0), "Harmonic 1 Volume", "", "0.670");
+            // Phase only. The volume half of this case moved to EditableParameterTests on
+            // 2026-08-28 with the array itself -- the rule outlived the parameters, so the
+            // assertion had to follow it rather than be deleted with them.
             expectPresentation(processor, ParameterConfigs::harmonicPhaseID(0), "Harmonic 1 Phase", "", "0.500");
 
-            // 0.67 / 7, because the parameter named "Harmonic 7" is the one at index 6. That the
-            // arithmetic uses the displayed number rather than the ID's is the check worth having.
-            expectPresentation(processor, ParameterConfigs::harmonicVolumeID(6), "Harmonic 7 Volume", "", "0.096");
+            // Index 6 is the partial named "Harmonic 7". That the name uses the displayed number
+            // rather than the ID's is the check worth having.
+            expectPresentation(processor, ParameterConfigs::harmonicPhaseID(6), "Harmonic 7 Phase", "", "0.500");
 
             const int last = Constants::harmonicAmount - 1;
-            expectPresentation(processor, ParameterConfigs::harmonicVolumeID(last),
-                               "Harmonic " + juce::String(last + 1) + " Volume", "", {});
+            expectPresentation(processor, ParameterConfigs::harmonicPhaseID(last),
+                               "Harmonic " + juce::String(last + 1) + " Phase", "", {});
         }
 
         beginTest("a note value typed into an envelope time resolves at the fallback tempo");

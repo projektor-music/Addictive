@@ -112,14 +112,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> parameters;
 
-    // Built once outside the loop rather than per harmonic: every volume shares one range and every
-    // phase shares another, so this is 2 range objects instead of 1024. They stay separate even though
-    // both are 0..1 today, matching the two independent sets of constants they read from.
-	juce::NormalisableRange<float> volumeRange(ParameterConfigs::harmonicVolumeMin, ParameterConfigs::harmonicVolumeMax, ParameterConfigs::harmonicVolumeStep);
+    // Built once outside the loop rather than per harmonic, so this is 1 range object instead of 512.
+    // Volume had a second one of its own until 2026-08-28, when it moved to domain state; the two
+    // were kept separate even while both were 0..1, because a gain and a fraction of a cycle are
+    // different quantities that happened to coincide.
 	juce::NormalisableRange<float> phaseRange(ParameterConfigs::harmonicPhaseMin, ParameterConfigs::harmonicPhaseMax, ParameterConfigs::harmonicPhaseStep);
 
-    // Stated rather than derived from the step, and the only pair here that is. Both harmonic steps
-    // are fine enough that snapping is unobservable, which is a deliberate choice that gives up the
+    // Stated rather than derived from the step, and the only one here that is. The harmonic step is
+    // fine enough that snapping is unobservable, which is a deliberate choice that gives up the
     // step-decides-the-display relationship every other parameter below relies on -- so how many
     // places a harmonic prints is a display decision with nothing to derive it from.
     constexpr int harmonicDecimals = 3;
@@ -129,12 +129,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
         // Display names count from one where the IDs count from zero. A user counting partials
         // starts at the fundamental as number 1, and this string is only ever read by a person --
         // so the inversion is the point, not an off-by-one to correct.
-        juce::String harmonicVolumeSliderName = ParameterConfigs::harmonicVolumeID(i);
-        juce::String harmonicVolumeDisplayName = "Harmonic " + juce::String(i + 1) + " Volume";
-		float volumeDefault = ParameterConfigs::harmonicVolumeDefault(i);
-        auto harmonicVolumeSelfRef = ParameterFormats::makeSelfRef();
-        parameters.push_back(makeParameter<juce::AudioParameterFloat>(harmonicVolumeSelfRef, juce::ParameterID(harmonicVolumeSliderName), harmonicVolumeDisplayName, volumeRange, volumeDefault,
-                                                                     ParameterFormats::normalised(harmonicVolumeSelfRef, harmonicDecimals)));
         juce::String harmonicPhaseSliderName = ParameterConfigs::harmonicPhaseID(i);
         juce::String harmonicPhaseDisplayName = "Harmonic " + juce::String(i + 1) + " Phase";
 		float phaseDefault = ParameterConfigs::harmonicPhaseDefault(i);

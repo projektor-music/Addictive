@@ -419,8 +419,8 @@ void ScreenshotTestRunner::registerEntries()
     // have caught them. This entry covers the composite: the border framing the control bar, and
     // the content panel no longer drawing an outline of its own.
     entries.push_back({ "HarmonicEditor", "HarmonicEditor", 400, 200,
-        [&registry]() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, registry); } });
+        [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, registry, domainState, watcher); } });
 
     // Open-state coverage. These are the only baselines that can see a list at all -- every other
     // menu entry captures a closed trigger. They rely on the afterSize hook, because a list positions

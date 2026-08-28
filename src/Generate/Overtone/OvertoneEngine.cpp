@@ -43,9 +43,11 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     // compares one, which belongs at construction rather than on any path a block reaches.
     outputMuteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
     outputPolarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
+    harmonicVolumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
 
     jassert(outputVolumeParam != nullptr);
     jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
+    jassert(harmonicVolumeHandle.isValid());
 
     jassert(ampEnvParams.attack != nullptr && ampEnvParams.hold != nullptr
             && ampEnvParams.decay != nullptr && ampEnvParams.sustain != nullptr
@@ -57,11 +59,9 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     // which it is possible, and one resolution site is one rule to remember instead of two.
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        harmonicVolumePointers[h] = registry.getRawParameterPointer(ParameterConfigs::harmonicVolumeID(h));
-        harmonicPhasePointers[h]  = registry.getRawParameterPointer(ParameterConfigs::harmonicPhaseID(h));
+        harmonicPhasePointers[h] = registry.getRawParameterPointer(ParameterConfigs::harmonicPhaseID(h));
 
-        jassert(harmonicVolumePointers[h] != nullptr);
-        jassert(harmonicPhasePointers[h]  != nullptr);
+        jassert(harmonicPhasePointers[h] != nullptr);
     }
 }
 
@@ -379,7 +379,9 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        note.volumes[h] = harmonicVolumePointers[h]->load();
+        // One handle, one element index -- the read is as free of names as the pointer load beside
+        // it, which is the property that matters on this path rather than which tier it comes from.
+        note.volumes[h] = domainState.get(harmonicVolumeHandle, h);
         note.phases[h]  = harmonicPhasePointers[h]->load();
     }
 

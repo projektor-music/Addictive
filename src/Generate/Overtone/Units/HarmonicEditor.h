@@ -15,6 +15,9 @@
 #include "Core/Managers/ColorManager.h"
 
 #include "Core/Parameters/ApvtsEditableParameter.h"
+#include "Core/Parameters/DomainStateEditableParameter.h"
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
@@ -62,12 +65,18 @@ class HarmonicEditor : public BaseComponent,
 public:
     /**
         Resolves `key`'s config, then builds the viewport, the full slider bank and the control
-        bar, and subscribes to every harmonic parameter.
+        bar, and subscribes to everything the bank displays.
 
-        `registry` and the config are both held by reference and must outlive this component --
-        the destructor unsubscribes through the registry. Throws if `key` was never registered.
+        `registry`, `domainState`, `watcher` and the config are all held by reference and must
+        outlive this component -- the destructor unsubscribes through the first and the third.
+        Throws if `key` was never registered.
+
+        The two banks subscribe differently, and will until the phase array moves too: volume is
+        domain state and is polled through one watch on the whole array, phase is still 512 APVTS
+        listeners.
     */
-    HarmonicEditor(ConfigKeys::HarmonicEditorType key, ParameterRegistry& registry);
+    HarmonicEditor(ConfigKeys::HarmonicEditorType key, ParameterRegistry& registry,
+                   DomainStateRegistry& domainState, DomainStateWatcher& watcher);
 
     ~HarmonicEditor() override;
 
@@ -75,11 +84,11 @@ public:
     void resized() override;
 
     /**
-        Pulls a parameter change back into the matching slider, re-applying the slope transform.
+        Pulls a parameter change back into the matching slider.
 
         May be called on the audio thread, so the slider update is posted to the message thread
-        rather than done inline. Only IDs ending in _volume or _phase are handled; anything else
-        is ignored.
+        rather than done inline. Only IDs ending in _phase are handled; anything else is ignored --
+        volume is domain state since 2026-08-28 and arrives through a watch instead.
     */
     void parameterChanged(const juce::String& paramID, float newValue) override;
 
@@ -170,6 +179,17 @@ private:
 
     const HarmonicEditorConfig& config;
     ParameterRegistry& registry;
+    DomainStateRegistry& domainState;
+    DomainStateWatcher& watcher;
+
+    // The volume array's entry, resolved once in the constructor. One handle for all 512 bars: an
+    // entry is addressed as (handle, element), so the bar index is the only thing that varies.
+    DomainStateRegistry::Handle volumeHandle;
+
+    // True for the duration of a bar drag, and the whole reason refreshVolumeBarsFromState() has a
+    // guard at all. Without it a drag fights its own echo: the value the drag writes comes back
+    // through the watch a tick later, de-sloped and re-snapped, while the mouse is still down.
+    bool refreshSuspended = false;
 
     std::unique_ptr<PanelComponent>     harmonic_border_panel;
     std::unique_ptr<ViewportHorizontalComponent> harmonic_viewport;
@@ -179,7 +199,9 @@ private:
     // open popup down with it, and that popup deregisters from the editable on its way out. The
     // bars borrow these; nothing else could own them, since a bar is deliberately unaware of what
     // its typed entry writes to.
-    std::unique_ptr<ApvtsEditableParameter> harmonic_volume_editables[Constants::harmonicAmount];
+    //
+    // The two banks hold different adapters, which is the whole migration visible in two lines.
+    std::unique_ptr<DomainStateEditableParameter> harmonic_volume_editables[Constants::harmonicAmount];
     std::unique_ptr<ApvtsEditableParameter> harmonic_phase_editables[Constants::harmonicAmount];
 
     // Typed as the concrete bar rather than as juce::Slider, which is what they had always been
@@ -203,6 +225,19 @@ private:
         second listener per parameter. It does not position anything; resized() does that.
     */
     void  createControls();
+
+    /**
+        Rewrites every volume bar's displayed value and double-click target from domain state.
+
+        The one place volume bars are refreshed: called by the watch, by the slope slider, and once
+        at construction to seed the bank -- a watch never fires on registration, so without the seed
+        an editor reopened over an edited patch would show the saw it opened on rather than the
+        patch.
+
+        Does nothing while `refreshSuspended` is set. Reads the Ctrl key live, so a fine drag is not
+        re-snapped on its way back from storage.
+    */
+    void refreshVolumeBarsFromState();
 
     /**
         Places the viewport in `viewportArea`, resizes the scrolled content to the current zoom,

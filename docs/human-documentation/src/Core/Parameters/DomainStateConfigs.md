@@ -79,6 +79,41 @@ Everything in `namespace DomainStateConfigs`, exhaustively.
 **Functions:**
 - `createEntryDeclarations()` — returns the complete entry set in allocation order. The single place the layout exists; called once from the registry's constructor. Allocates; message thread only.
 
+## The harmonic volume array (2026-08-28)
+
+**The first array entry, and the first entry whose default is a formula rather than a constant** --
+which is what `DefaultGenerator` was designed for and had, until now, no real user. 512 elements,
+stride 1, 0..1, defaulting to the sawtooth the plugin opens on.
+
+**Its default is snapped onto a 1e-7 grid, and that is not this tier's idea.** These values were APVTS
+parameters until this date, carrying a `harmonicVolumeStep` of `0.0000001f` -- so
+`juce::NormalisableRange::snapToLegalValue` rounded every stored value onto that grid. That is what the
+engine has always read and what the three null-test fixtures were recorded with. Domain state has no
+step and clamps only, so reproducing the grid here is what keeps those baselines valid across the move.
+
+**The developer chose that deliberately, over the cleaner alternative.** Measured across the 512
+elements: 494 of them differ between the raw formula and the snapped one, by at most 5.96e-08, which
+works out to roughly 4.5e-07 RMS in the rendered signal -- comfortably under the null tests' 1e-04 fail
+threshold, and it would have printed as `0.000000` either way. Storing the raw formula would have given
+domain state the precision the step was costing and left no trace of a host-parameter artifact here;
+the cost was that Chapters 2-4 of the migration would be "passing well under threshold" rather than
+"bit-identical", weakening the attribution the migration's verification strategy rests on. Bit-identity
+won.
+
+**The snap is expressed through `juce::NormalisableRange` rather than by hand, and that detail is
+load-bearing.** The obvious `std::round(v * 1e7f) / 1e7f` form disagrees with JUCE's own
+`start + interval * std::floor((v - start) / interval + 0.5)` on **81 of the 512 elements, by up to a
+full step**. Verified against all three fixtures, not reasoned about.
+
+**`harmonicVolumeDefault()` is a named function, not just the generator's body**, because the harmonic
+editor needs the same number for a bar's double-click reset target. Two copies of a series described as
+"standard" would be exactly the pair that drifts.
+
+**`harmonicVolumeDisplayName()` lives here too.** The rule that display names count partials from one
+while elements count from zero came from the retired parameters, and it outlived them -- so it moved
+here rather than being restated at the one place that builds an adapter. It is asserted in
+`EditableParameterTests`, which no longer needs a UI to check it.
+
 ## Source files
 
 **Documents this file:**

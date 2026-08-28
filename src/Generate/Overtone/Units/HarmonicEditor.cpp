@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "HarmonicEditor.h"
 
+#include "Core/Parameters/DomainStateConfigs.h"
+
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
@@ -18,23 +20,41 @@
 
 //==============================================================================
 
-HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key, ParameterRegistry& registry)
+HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key, ParameterRegistry& registry,
+                               DomainStateRegistry& domainState, DomainStateWatcher& watcher)
     : config(ConfigFactory::getInstance().getHarmonicEditorConfig(key)), registry(registry),
+      domainState(domainState), watcher(watcher),
       harmonicSliderWidth(config.getZoomDefault())
 {
+    volumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
+    jassert(volumeHandle.isValid());
+
     harmonic_border_panel  = std::make_unique<PanelComponent>(ConfigKeys::HarmonicBorderPanel);
     harmonic_viewport      = std::make_unique<ViewportHorizontalComponent>(ConfigKeys::HarmonicViewportHorizontal);
     harmonic_content_panel = std::make_unique<PanelComponent>(ConfigKeys::HarmonicContentPanel);
 
     createControls();
+
+    // Seeded before the watch is registered, because a watch never fires on registration -- it
+    // starts from the entry's current version and reports the NEXT change. Without this, an editor
+    // reopened over an edited patch would come up showing the saw it opened on.
+    refreshVolumeBarsFromState();
+
+    // One watch for the whole array rather than one per bar: the entry's version counter moves for
+    // any element, so 512 watches would be 512 reads of the same number and 512 identical callbacks.
+    // Divisor 4, the same rate the output module's toggles use -- what it costs is latency between
+    // an outside write and the bank redrawing, and a full-bank refresh already runs at drag rate.
+    watcher.watch(this, volumeHandle, 4, [this] { refreshVolumeBarsFromState(); });
 }
 
 HarmonicEditor::~HarmonicEditor()
 {
+    // Required rather than tidy: the watcher belongs to the editor and outlives this component, so a
+    // watch left registered would call into a destroyed object on the next tick.
+    watcher.unwatchAll(this);
+
     for (int i = 0; i < Constants::harmonicAmount; i++)
     {
-        registry.getAudioProcessorValueTreeState()
-            .removeParameterListener(ParameterConfigs::harmonicVolumeID(i), this);
         registry.getAudioProcessorValueTreeState()
             .removeParameterListener(ParameterConfigs::harmonicPhaseID(i), this);
     }
@@ -162,25 +182,7 @@ void HarmonicEditor::parameterChanged(const juce::String& paramID, float newValu
     // the message queue. Reachable by closing the editor while a harmonic parameter is moving.
     juce::Component::SafePointer<HarmonicEditor> safeThis(this);
 
-    if (paramID.endsWith("_volume"))
-    {
-        int i = ParameterConfigs::harmonicIndexFromVolumeID(paramID);
-        juce::MessageManager::callAsync([safeThis, i, newValue]
-        {
-            if (safeThis == nullptr)
-                return;
-
-            // Match the onValueChange snap state so a Ctrl fine-drag isn't re-snapped on the
-            // round-trip back from the parameter.
-            const bool snapToHalf = ! juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
-            float sloped = juce::jlimit(0.0f, 1.0f,
-                HarmonicEditor::calculateSlopedSliderValue(newValue, i,
-                                                           static_cast<float>(safeThis->slopeSlider->getValue()),
-                                                           safeThis->config.getSnapAmount(), snapToHalf));
-            safeThis->harmonic_volumes[i]->setValue(sloped, juce::dontSendNotification);
-        });
-    }
-    else if (paramID.endsWith("_phase"))
+    if (paramID.endsWith("_phase"))
     {
         int i = ParameterConfigs::harmonicIndexFromPhaseID(paramID);
         juce::MessageManager::callAsync([safeThis, i, newValue]
@@ -198,29 +200,40 @@ void HarmonicEditor::createControls()
     for (int i = 0; i < Constants::harmonicAmount; i++)
     {
         harmonic_volumes[i] = std::make_unique<BoxSliderVerticalComponent>(ConfigKeys::HarmonicBoxSliderVertical);
-        harmonic_volumes[i]->setValue(ParameterConfigs::harmonicVolumeDefault(i));
-        harmonic_volumes[i]->setDoubleClickReturnValue(true, ParameterConfigs::harmonicVolumeDefault(i));
+        // Neither the value nor the reset target is seeded here: refreshVolumeBarsFromState() sets
+        // both from storage once the bank exists, which is the only place that can also apply the
+        // slope. Seeding a raw default here would be a second, sloped-wrong answer for one frame.
         harmonic_volumes[i]->setScrollWheelEnabled(false);
         harmonic_volumes[i]->setVisible(true);
         harmonic_volumes[i]->getProperties().set("HarmonicIndex", i);
 
-        registry.getAudioProcessorValueTreeState()
-            .addParameterListener(ParameterConfigs::harmonicVolumeID(i), this);
+        // Published for typed entry only -- the popup reads and writes this value directly, while
+        // the drag path below keeps going through the slope conversion. That asymmetry is
+        // deliberate: the popup always works in STORAGE space, so a typed number means one thing no
+        // matter where the slope control sits. At slope 1 the bar's height and the popup's number
+        // therefore disagree, which is exactly when the popup is most useful.
+        //
+        // The display name is built by DomainStateConfigs rather than here, so the "partials count
+        // from one, elements count from zero" rule the retired parameters carried lives in one place
+        // and can be asserted without a UI.
+        harmonic_volume_editables[i] = std::make_unique<DomainStateEditableParameter>(
+            domainState, watcher, volumeHandle, i, DomainStateConfigs::harmonicVolumeDisplayName(i),
+            ParameterFormats::Unit::Normalised, DomainStateConfigs::harmonicVolumeDecimals);
+        harmonic_volumes[i]->setEditableParameter(harmonic_volume_editables[i].get());
 
-        // Published for typed entry only -- the popup reads and writes this parameter directly,
-        // while the drag path below keeps going through the slope conversion. That asymmetry is
-        // deliberate: the popup always works in PARAMETER space, so a typed number means one thing
-        // no matter where the slope control sits. At slope 1 the bar's height and the popup's
-        // number therefore disagree, which is exactly when the popup is most useful.
-        if (auto* volumeParameter = registry.getAudioProcessorValueTreeState()
-            .getParameter(ParameterConfigs::harmonicVolumeID(i)))
-        {
-            harmonic_volume_editables[i] = std::make_unique<ApvtsEditableParameter>(*volumeParameter);
-            harmonic_volumes[i]->setEditableParameter(harmonic_volume_editables[i].get());
-        }
+        harmonic_volumes[i]->onDragStart = [this]
+            {
+                harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never);
+                refreshSuspended = true;
+            };
+        harmonic_volumes[i]->onDragEnd   = [this]
+            {
+                harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);
+                refreshSuspended = false;
 
-        harmonic_volumes[i]->onDragStart = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never); };
-        harmonic_volumes[i]->onDragEnd   = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);   };
+                // Caught up in one go, since every refresh the drag suppressed said the same thing.
+                refreshVolumeBarsFromState();
+            };
 
         harmonic_volumes[i]->onValueChange = [this, i]()
             {
@@ -232,13 +245,10 @@ void HarmonicEditor::createControls()
                 const float deSloped = HarmonicEditor::calculateInverseSlopedSliderValue(raw, i, static_cast<float>(slopeSlider->getValue()),
                                                                                           config.getSnapAmount(), snapToHalf);
 
-                if (auto* param = registry.getAudioProcessorValueTreeState()
-                    .getParameter(ParameterConfigs::harmonicVolumeID(i)))
-                {
-                    param->beginChangeGesture();
-                    param->setValueNotifyingHost(deSloped);
-                    param->endChangeGesture();
-                }
+                // set() is the only write path, here and everywhere. No gesture brackets it: domain
+                // state has no host to record one, which is exactly why these values live here.
+                domainState.set(volumeHandle, i, deSloped);
+
                 // 0.5f is the snap target rather than a configured value: at slope 1.0 the display
                 // is relative to the standard series, so the midpoint is "no deviation from it".
                 const float snap = config.getSnapAmount();
@@ -328,30 +338,42 @@ void HarmonicEditor::createControls()
     // Resetting here is not the cheap operation it looks like: onValueChange below rewrites every
     // harmonic slider's display value and its own double-click target, exactly as a drag would.
     slopeSlider->setDoubleClickReturnValue(true, config.getSlopeDefault());
-    slopeSlider->onValueChange = [this]()
-        {
-            auto& tree = registry.getAudioProcessorValueTreeState();
-            const double slope = slopeSlider->getValue();
-            for (auto& slider : harmonic_volumes)
-            {
-                int i = slider->getProperties()["HarmonicIndex"];
-
-                // The double-click reset value is in slider (display) space, so it must track
-                // the slope — otherwise resetting under a non-zero slope jumps to the slope=0
-                // position instead of the standard series at the current slope.
-                slider->setDoubleClickReturnValue(true, juce::jlimit(0.0f, 1.0f,
-                    HarmonicEditor::calculateSlopedSliderValue(ParameterConfigs::harmonicVolumeDefault(i), i, slope, config.getSnapAmount())));
-
-                if (auto* param = tree.getParameter(ParameterConfigs::harmonicVolumeID(i)))
-                {
-                    double sloped = juce::jlimit(0.0f, 1.0f,
-                        HarmonicEditor::calculateSlopedSliderValue(param->getValue(), i, slope, config.getSnapAmount()));
-                    slider->setValue(sloped, juce::dontSendNotification);
-                    slider->repaint();
-                }
-            }
-        };
+    // The same operation the watch performs, and deliberately the same function: moving the slope
+    // and hearing that a value changed both mean "every bar's displayed value is now wrong", and two
+    // copies of that loop would be the pair that drifts.
+    slopeSlider->onValueChange = [this]() { refreshVolumeBarsFromState(); };
     addAndMakeVisible(slopeSlider.get());
+}
+
+void HarmonicEditor::refreshVolumeBarsFromState()
+{
+    // A drag owns the bar it is on. Refreshing mid-gesture would fight it: the value the drag just
+    // wrote arrives back through the watch a tick later, de-sloped and re-snapped, and would be
+    // written over the position the mouse is currently holding.
+    if (refreshSuspended)
+        return;
+
+    const double slope = slopeSlider->getValue();
+    const float snapAmount = config.getSnapAmount();
+
+    // Read once for the whole bank rather than per bar: 512 identical modifier queries would answer
+    // the same, and a key released partway through the loop would split the bank between two rules.
+    const bool snapToHalf = ! juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
+
+    for (int i = 0; i < Constants::harmonicAmount; ++i)
+    {
+        // The double-click reset value is in slider (display) space, so it must track the slope --
+        // otherwise resetting under a non-zero slope jumps to the slope=0 position instead of the
+        // standard series at the current slope.
+        harmonic_volumes[i]->setDoubleClickReturnValue(true, juce::jlimit(0.0f, 1.0f,
+            calculateSlopedSliderValue(DomainStateConfigs::harmonicVolumeDefault(i), i, slope, snapAmount)));
+
+        const double sloped = juce::jlimit(0.0f, 1.0f,
+            calculateSlopedSliderValue(domainState.get(volumeHandle, i), i, slope, snapAmount, snapToHalf));
+
+        harmonic_volumes[i]->setValue(sloped, juce::dontSendNotification);
+        harmonic_volumes[i]->repaint();
+    }
 }
 
 void HarmonicEditor::repositionViewport(const juce::Rectangle<int> viewportArea)

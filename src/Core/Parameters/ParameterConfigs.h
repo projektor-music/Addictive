@@ -63,51 +63,18 @@ namespace ParameterConfigs
     */
     inline constexpr int ampEnvParameterCount = 8;
 
-    /** Builds harmonic `index`'s volume parameter ID. Index is 0-based. */
-    inline juce::String harmonicVolumeID(int index)
-    {
-        return "harmonic_" + juce::String(index) + "_volume";
-    }
+    // The harmonic VOLUME array left this file on 2026-08-28 -- its id, range, step, default and
+    // index-recovery helper all went with it. It is domain state now, declared as one entry in
+    // DomainStateConfigs, so there is no per-harmonic id to build and nothing to recover one from.
+    // Phase follows; until it does, the two arrays are declared in two different tiers.
 
     /**
-        The range every harmonic volume shares: a 0..1 gain.
+        Recovers the harmonic index from a phase parameter ID.
 
-        Deliberately separate from the phase constants below even though both are 0..1 today. A gain
-        and a fraction of a cycle are different quantities that happen to coincide, so either can be
-        given a different range or step later without disturbing the other.
+        The inverse of harmonicPhaseID(), and it exists for the parameter-listener callback, which is
+        handed only a juce::String and has to work out which harmonic changed. An ID that is not a
+        harmonic phase ID yields 0 rather than an error.
     */
-    inline float harmonicVolumeMin = 0.0f;
-    inline float harmonicVolumeMax = 1.0f;
-    inline float harmonicVolumeStep = 0.0000001f;
-
-    /**
-        Harmonic `index`'s default volume, as a 0..1 gain.
-
-        The 0.67 / (index + 1) series is a sawtooth, and that is a musical choice rather than
-        an arbitrary rolloff: it is the "standard series" the harmonic editor's slope control
-        blends toward and that its 0.5 snap position snaps to. The same expression is therefore
-        load-bearing in more than one place -- changing it changes what "standard" means.
-    */
-    inline float harmonicVolumeDefault(int index)
-    {
-        return 0.67f / (index + 1);
-    }
-
-    /**
-        Recovers the harmonic index from a volume parameter ID.
-
-        This is the inverse of harmonicVolumeID() and exists for the parameter-listener
-        callback, which is handed only a juce::String and has to work out which harmonic
-        changed. An ID that is not a harmonic volume ID yields 0 rather than an error.
-    */
-    inline int harmonicIndexFromVolumeID(const juce::String& paramID)
-    {
-        return paramID.fromFirstOccurrenceOf("harmonic_", false, false)
-            .upToFirstOccurrenceOf("_volume", false, false)
-            .getIntValue();
-    }
-
-    /** As harmonicIndexFromVolumeID(), for phase IDs. A non-matching ID yields 0. */
     inline int harmonicIndexFromPhaseID(const juce::String& paramID)
     {
         return paramID.fromFirstOccurrenceOf("harmonic_", false, false)

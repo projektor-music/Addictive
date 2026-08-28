@@ -77,7 +77,7 @@ public:
 
             expectEquals(destination.get(destination.resolve(DomainStateConfigs::oscMuteID), 0), 1.0f);
             expect(result.ok());
-            expectEquals(result.entriesRestored, 2);
+            expectEquals(result.entriesRestored, declaredEntryCount());
             expectEquals(result.entriesDefaulted, 0);
         }
 
@@ -343,7 +343,7 @@ public:
             const auto result = registry.readFrom(empty);
 
             expect(result.ok(), "an absent node is a clean load of nothing, not a corrupt one");
-            expectEquals(result.entriesDefaulted, 2);
+            expectEquals(result.entriesDefaulted, declaredEntryCount());
             expectEquals(result.entriesRestored, 0);
             expectEquals(registry.get(mute, 0), 0.0f);
         }
@@ -363,7 +363,8 @@ public:
 
             expect(! result.ok());
             expectEquals(result.entriesMalformed, 1);
-            expectEquals(result.entriesRestored, 1, "the other entry must still load");
+            expectEquals(result.entriesRestored, declaredEntryCount() - 1,
+                         "every other entry must still load");
         }
 
         beginTest("the three counts always account for every declared entry");
@@ -378,7 +379,8 @@ public:
 
             const auto result = registry.readFrom(state);
 
-            expectEquals(result.entriesRestored + result.entriesDefaulted + result.entriesMalformed, 2);
+            expectEquals(result.entriesRestored + result.entriesDefaulted + result.entriesMalformed,
+                         declaredEntryCount());
         }
     }
 
@@ -389,6 +391,18 @@ private:
 
     static const inline juce::String arrayID = "test_array";
     static const inline juce::String curveID = "test_curve";
+
+    /**
+        How many entries the shipping layout declares.
+
+        Asked rather than restated, because these counts are about the load accounting for EVERY
+        entry, not about there being some particular number of them -- a literal here turned four
+        cases red the day the harmonic volume array was declared, none of which were about it.
+    */
+    static int declaredEntryCount()
+    {
+        return (int) DomainStateConfigs::createEntryDeclarations().size();
+    }
 
     /** The entry node carrying `id`, or an invalid tree. Mirrors the lookup a load performs. */
     static juce::ValueTree entryNodeFor(const juce::ValueTree& state, const juce::String& id)
