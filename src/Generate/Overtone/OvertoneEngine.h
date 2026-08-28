@@ -84,7 +84,7 @@ public:
     /**
         Caches every value this engine ever reads by name: from `registryReference`, the five
         tuning parameters, the anchor envelope's eight and the output level; from
-        `domainStateReference`, handles for the output module's mute and polarity and for both
+        `domainStateReference`, handles for the output module's mute and polarity and for all three
         harmonic arrays.
 
         Resolving all of them here is what keeps the audio path free of name lookups. It is valid
@@ -177,7 +177,7 @@ private:
         voice never allocates. Reusing a slot means assigning a default ActiveNote over it.
 
         Three groups of per-harmonic state, and the distinction between the last two matters:
-        - volumes/phases are the note-on snapshot of the UI values.
+        - volumes/phases/ratios are the note-on snapshot of the stored values.
         - recurrenceCoefficients/lastSample/secondLastSample are the live oscillator state,
           which readSample() steps.
         - phaseAccumulator is a parallel, trig-free record of where each harmonic's phase
@@ -239,6 +239,16 @@ private:
         std::array<float, Constants::harmonicAmount> volumes{};
         std::array<float, Constants::harmonicAmount> phases{};
 
+        /**
+            Each harmonic's frequency as a multiple of this voice's fundamental.
+
+            Snapshotted at note-on beside volumes and phases, and read by every frequency
+            computation in place of the harmonic number it replaced. Defaults to element + 1, so a
+            voice that has never been touched by an insert sounds exactly as it did before this
+            array existed.
+        */
+        std::array<float, Constants::harmonicAmount> ratios{};
+
         std::array<double, Constants::harmonicAmount> recurrenceCoefficients{};
 
         std::array<double, Constants::harmonicAmount> lastSample{};
@@ -276,16 +286,22 @@ private:
     /**
         How many harmonics of `frequency` stay below Nyquist, counted from the first.
 
-        Stops at the first harmonic that does not fit and returns the count, which is valid only
-        because harmonic frequency is monotonic in h -- a constant additive offset preserves
-        that. A future per-harmonic frequency array would break this early exit.
+        Stops at the first harmonic that does not fit and returns the count, **which is valid only
+        while the ratio array is non-decreasing in h.** A constant additive offset preserves that,
+        and the default ratios are the harmonic series, so it holds for every voice today. It stops
+        holding the moment anything can write a ratio out of order -- the remap insert is exactly
+        that thing, and this early exit has to be revisited before it lands. Nothing here enforces
+        or detects the assumption.
 
         An upper bound only. The test is `< sampleRate / 2`, which every negative frequency
         passes, so a counted harmonic is not guaranteed to have a positive frequency. What keeps
         |f| below Nyquist at the bottom end is ParameterConfigs::frequencyOffsetMin, not anything
         here -- retuneHarmonics() relies on that when it recovers a sine's sign.
+
+        @param note      the voice whose ratios decide where each harmonic sits.
+        @param frequency the fundamental those ratios multiply.
     */
-    int computeActiveHarmonicCount(double frequency) const;
+    int computeActiveHarmonicCount(const ActiveNote& note, double frequency) const;
 
     /**
         Repoints one voice at `newFrequency`, preserving each harmonic's audible continuity.
@@ -393,14 +409,15 @@ private:
     DomainStateRegistry::Handle outputPolarityHandle;
 
     /**
-        The two harmonic arrays' handles, resolved once by string in the constructor.
+        The three harmonic arrays' handles, resolved once by string in the constructor.
 
-        One handle each for all Constants::harmonicAmount values, where the 1,024 parameters they
-        replaced each needed their own cached pointer -- an entry is addressed as (handle, element),
-        so the element index is the only thing that varies per harmonic.
+        One handle each for all Constants::harmonicAmount values, where the 1,024 parameters the
+        first two replaced each needed their own cached pointer -- an entry is addressed as
+        (handle, element), so the element index is the only thing that varies per harmonic.
     */
     DomainStateRegistry::Handle harmonicVolumeHandle;
     DomainStateRegistry::Handle harmonicPhaseHandle;
+    DomainStateRegistry::Handle harmonicRatioHandle;
 
     // One block's output settings, applied to the summed output in readSample(). The defaults are
     // what a read before the first refreshOutputSettings() sees: audible, unmuted, upright.

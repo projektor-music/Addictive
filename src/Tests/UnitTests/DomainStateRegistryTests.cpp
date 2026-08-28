@@ -10,6 +10,7 @@
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Util/Constants.h"
 
 //==============================================================================
 
@@ -33,16 +34,53 @@ public:
 
     void runTest() override
     {
-        beginTest("the shipping layout resolves both of its entries, and nothing else");
+        beginTest("every ID the shipping layout declares resolves, and nothing else does");
         {
             DomainStateRegistry registry;
 
             expect(registry.resolve(DomainStateConfigs::oscMuteID).isValid());
             expect(registry.resolve(DomainStateConfigs::oscPolarityID).isValid());
+            expect(registry.resolve(DomainStateConfigs::harmonicVolumeID).isValid());
+            expect(registry.resolve(DomainStateConfigs::harmonicPhaseID).isValid());
+            expect(registry.resolve(DomainStateConfigs::harmonicRatioID).isValid());
+
+            // Asked of the declaration itself rather than restated, so an entry added without a
+            // line here fails this case instead of going unnoticed.
+            expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(), 5,
+                         "an entry was added or removed without this case being updated");
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");
             expect(! registry.resolve("").isValid());
             expect(! DomainStateRegistry::Handle().isValid(), "a default handle is invalid");
+        }
+
+        beginTest("the default ratio array is the harmonic series, exactly");
+        {
+            DomainStateRegistry registry;
+
+            const auto ratio = registry.resolve(DomainStateConfigs::harmonicRatioID);
+
+            // Exact equality, not a tolerance, and that is the point of the case: every integer up
+            // to 1024 is exactly representable as a float, so a voice reading these ratios must
+            // compute the same frequencies the engine computed from `h + 1` before the array
+            // existed. A tolerance here would pass on a series that is merely close, which would
+            // move every null-test baseline.
+            for (const int element : { 0, 1, 6, 63, 255, Constants::harmonicAmount - 1 })
+                expectEquals(registry.get(ratio, element), (float) (element + 1),
+                             "harmonic " + juce::String(element + 1) + " is not on its own number");
+
+            // The claim the above exists to support, stated directly: the multiply is unchanged.
+            const double fundamental = 261.6255653005986;
+
+            for (const int element : { 0, 6, Constants::harmonicAmount - 1 })
+                expect(fundamental * (double) registry.get(ratio, element)
+                           == fundamental * (double) (element + 1),
+                       "the ratio multiply is not bit-identical to the harmonic-number multiply");
+
+            // The top of the range carries an octave of headroom above the top partial, so a
+            // stretched series can place a partial above its own harmonic number.
+            expectEquals(registry.getRange(ratio).getEnd(),
+                         2.0f * (float) Constants::harmonicAmount);
         }
 
         beginTest("both shipping booleans default to false, so a new patch is audible");

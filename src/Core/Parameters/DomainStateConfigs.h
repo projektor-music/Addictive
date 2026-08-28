@@ -281,6 +281,51 @@ namespace DomainStateConfigs
     }
 
     /**
+        Every harmonic's frequency, as a RATIO of the fundamental rather than as a frequency.
+
+        The third of the three per-harmonic arrays the plugin was specified with at its inception,
+        and the last to exist. A ratio rather than a Hz value so a partial keeps its relationship to
+        the note when the note moves -- storing frequencies would mean rewriting all 512 on every
+        pitch change, and would make "the fifth partial" a thing that has to be recomputed rather
+        than a thing that is stored.
+
+        **Storage only for now, deliberately.** Nothing edits it: its real consumer is the remap
+        insert, and designing a third bar row against no user is what that decision declines to do.
+        The engine reads it, it serializes, and a modulator can reach it -- which is the whole of
+        what this array is for until the insert exists.
+    */
+    inline juce::String harmonicRatioID = "harmonic_ratio";
+
+    /**
+        Harmonic `element`'s default frequency ratio: the harmonic series itself. Element is 0-based.
+
+        Exactly `element + 1`, and exact is the operative word -- every integer up to 1024 is exactly
+        representable as a float, so `fundamental * (double) ratio` reproduces the `fundamental *
+        (h + 1)` the engine computed before this array existed, bit for bit. That is what lets the
+        array arrive without changing a single sample.
+
+        @param element The harmonic's 0-based index.
+    */
+    inline float harmonicRatioDefault(const int element)
+    {
+        return (float) (element + 1);
+    }
+
+    /**
+        The largest ratio an entry may hold: an octave of headroom above the top partial's default.
+
+        A stretched or inharmonic series needs to place a partial ABOVE its harmonic number, and
+        without headroom the top partial could only ever be flattened. The headroom is free -- the
+        engine already silences anything past Nyquist, so it polices nothing new.
+
+        **The range is what forces this to be wide, not taste.** The registry clamps generated
+        defaults to the entry's range, so anything narrower than the top harmonic number would
+        silently collapse every default onto the fundamental and destroy the saw the plugin must
+        open on.
+    */
+    inline constexpr float harmonicRatioMax = 2.0f * (float) Constants::harmonicAmount;
+
+    /**
         The complete entry set, in the order the registry allocates it.
 
         This is the single place the layout exists. The registry calls it once from its constructor
@@ -305,11 +350,15 @@ namespace DomainStateConfigs
         // bar's double-click reset target.
         const DefaultGenerator alternatingPhase = [](const int element, int) { return harmonicPhaseDefault(element); };
 
+        // Forwards for the same reason the two above do.
+        const DefaultGenerator harmonicSeries = [](const int element, int) { return harmonicRatioDefault(element); };
+
         return {
             { oscMuteID,        Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { oscPolarityID,    Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { harmonicVolumeID, Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries },
-            { harmonicPhaseID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, alternatingPhase }
+            { harmonicPhaseID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, alternatingPhase },
+            { harmonicRatioID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, harmonicRatioMax, harmonicSeries }
         };
     }
 }

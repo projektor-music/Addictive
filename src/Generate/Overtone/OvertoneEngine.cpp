@@ -45,10 +45,12 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     outputPolarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
     harmonicVolumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
     harmonicPhaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
+    harmonicRatioHandle = domainState.resolve(DomainStateConfigs::harmonicRatioID);
 
     jassert(outputVolumeParam != nullptr);
     jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
-    jassert(harmonicVolumeHandle.isValid() && harmonicPhaseHandle.isValid());
+    jassert(harmonicVolumeHandle.isValid() && harmonicPhaseHandle.isValid()
+            && harmonicRatioHandle.isValid());
 
     jassert(ampEnvParams.attack != nullptr && ampEnvParams.hold != nullptr
             && ampEnvParams.decay != nullptr && ampEnvParams.sustain != nullptr
@@ -92,21 +94,23 @@ double OvertoneEngine::computeTunedFrequency(int midiNote) const
     return baseFrequency * frequencyRatio;
 }
 
-int OvertoneEngine::computeActiveHarmonicCount(double fundamentalFrequency) const
+int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fundamentalFrequency) const
 {
     const int frequencyOffset = roundToInt(tuningParams.frequencyOffset->load());
 
     int count = 0;
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        const double harmonicFrequency = fundamentalFrequency * (h + 1) + frequencyOffset;
+        const double harmonicFrequency = fundamentalFrequency * note.ratios[h] + frequencyOffset;
 
         if (harmonicFrequency < sampleRate / 2.0)
+            // `h + 1` is a COUNT here, not a harmonic number standing in for a ratio. It stays an
+            // integer for the same reason the loop bound does.
             count = h + 1;
         else
-            // Safe to stop at the first miss rather than scanning the rest: harmonic frequency
-            // is monotonic in h, and adding a constant offset to every harmonic does not change
-            // that.
+            // Safe to stop at the first miss rather than scanning the rest only while the ratios
+            // are non-decreasing in h -- which the defaults are, and which nothing can yet break.
+            // See the declaration: the remap insert is what ends this assumption.
             break;
     }
     return count;
@@ -123,7 +127,7 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     {
         for (int h = 0; h < Constants::harmonicAmount; ++h)
         {
-            const double oldHarmonicFrequency = note.frequency * (h + 1) + note.frequencyOffsetAtLastRetune;
+            const double oldHarmonicFrequency = note.frequency * note.ratios[h] + note.frequencyOffsetAtLastRetune;
             const double oldAngularFrequency  = juce::MathConstants<double>::twoPi * oldHarmonicFrequency / sampleRate;
             note.phaseAccumulator[h] = std::fmod(note.phaseAccumulator[h] + oldAngularFrequency * elapsedSamples,
                                                   juce::MathConstants<double>::twoPi);
@@ -131,12 +135,12 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     }
 
     const int frequencyOffset        = roundToInt(tuningParams.frequencyOffset->load());
-    const int newActiveHarmonicCount = computeActiveHarmonicCount(newFundamentalFrequency);
+    const int newActiveHarmonicCount = computeActiveHarmonicCount(note, newFundamentalFrequency);
     const int previouslyActiveCount  = note.activeHarmonicCount;
 
     for (int h = 0; h < newActiveHarmonicCount; ++h)
     {
-        const double harmonicFrequency = newFundamentalFrequency * (h + 1) + frequencyOffset;
+        const double harmonicFrequency = newFundamentalFrequency * note.ratios[h] + frequencyOffset;
         const bool isAudibleNow = ParameterConfigs::frequencyOffsetAliasingEnabled || harmonicFrequency > 0.0;
 
         const double angularFrequency = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
@@ -172,7 +176,7 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
             // The outgoing angle's frequency, rebuilt from the two fields retuneHarmonics() has
             // not overwritten yet. This is the same expression that produced the coefficient
             // cosOld was just read back out of, so it names exactly that angle.
-            const double oldHarmonicFrequency = note.frequency * (h + 1)
+            const double oldHarmonicFrequency = note.frequency * note.ratios[h]
                                               + note.frequencyOffsetAtLastRetune;
 
             // sin of the outgoing angle, recovered from its cosine without a trig call. The root
@@ -370,11 +374,12 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        // Two handles and an element index. The property that matters on this path is that no name
-        // is looked up, not which tier the value comes from -- and since 2026-08-28 neither harmonic
+        // Three handles and an element index. The property that matters on this path is that no
+        // name is looked up, not which tier the value comes from -- and since 2026-08-28 no harmonic
         // array is a host parameter at all.
         note.volumes[h] = domainState.get(harmonicVolumeHandle, h);
         note.phases[h]  = domainState.get(harmonicPhaseHandle, h);
+        note.ratios[h]  = domainState.get(harmonicRatioHandle, h);
     }
 
     retuneHarmonics(note, computeTunedFrequency(noteNumber));

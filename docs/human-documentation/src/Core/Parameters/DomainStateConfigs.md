@@ -134,6 +134,37 @@ partials sitting at exact integer frequency ratios -- so anything that breaks th
 `frequencyOffset` in particular, moves the peak while leaving RMS flat. That has been reported as a
 volume bug before; it is this relationship coming apart, working as designed.
 
+### And the ratio array, which is new rather than moved (2026-08-28)
+
+**The third of the three per-harmonic arrays the plugin was specified with at its inception**
+(2025-10-26 — "3 arrays for `Volume[X]`, `Phase[X]` & `Frequency[X]`"), and the last to exist. Volume
+and phase *moved* here from the APVTS; this one had never existed anywhere. It was dropped
+provisionally for two reasons, both recorded in
+[`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md):
+to test pure saw setups, and because nothing in the algorithm had a use for it yet.
+
+**A ratio of the fundamental, not a frequency in Hz.** A ratio keeps a partial's relationship to the
+note when the note moves; storing frequencies would mean rewriting all 512 on every pitch change, and
+would make "the fifth partial" something recomputed rather than something stored.
+
+**The default is `element + 1` and the exactness is load-bearing.** Every integer up to 1024 is exactly
+representable as a float, so `fundamental * (double) ratio[h]` reproduces the `fundamental * (h + 1)`
+the engine computed before the array existed, **bit for bit** — which is what let a third array arrive
+without moving a single null-test baseline. There is a unit test asserting both halves of that: exact
+equality per element, and the multiply itself comparing equal in double.
+
+**The range is `0 .. 2 × harmonicAmount`, and the width is forced rather than chosen.** The registry
+**clamps generated defaults to the entry's range** — there is a test for exactly that — so any range
+narrower than the top harmonic number would silently collapse every default onto the fundamental and
+destroy the saw the plugin must open on. The octave of headroom above that is free: a stretched or
+inharmonic series needs to place a partial *above* its harmonic number, and the engine already
+silences anything past Nyquist, so the headroom polices nothing new.
+
+**Storage only, deliberately: nothing edits it.** Its real consumer is the remap insert, and designing
+a third bar row against no user is what that decision declines to do. It has no display-name or
+decimals helper for the same reason — those exist for the two arrays that have an editor. What it does
+have from day one is serialization, a modulation target, and an engine that reads it.
+
 ## Source files
 
 **Documents this file:**
