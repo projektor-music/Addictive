@@ -26,6 +26,7 @@
 
 #include "Units/HarmonicEditor.h"
 #include "Units/OutputSectionComponent.h"
+#include "Units/WaveformDisplayComponent.h"
 #include "TuningPanelComponent.h"
 #include "OvertoneConfig.h"
 
@@ -78,16 +79,10 @@ private:
     std::unique_ptr<HarmonicEditor> harmonicEditor;
     std::unique_ptr<TuningPanelComponent> tuningPanel;
 
-    /**
-        An outline-only placeholder with no content, standing in for the wavecycle display.
-
-        It is throwaway, but keep it until the real widget exists rather than shrinking the row to
-        three members: a four-member row with a mix of fixed and flexible children is what
-        exercises layoutRow()'s hard cases, and it has already caught two layout bugs that a
-        two-member row could not have surfaced. Its fixed-width counterpart became real on
-        2026-08-27; this one is the last of the pair.
-    */
-    std::unique_ptr<PanelComponent> waveformDisplayPanel;
+    // The row's second flexible member, and the last placeholder to become real (2026-08-28). It
+    // keeps the both-axes-flex shape the placeholder declared, so it still splits the row's
+    // remainder evenly with the harmonic editor and layoutRow()'s fixed/flexible mix is unchanged.
+    std::unique_ptr<WaveformDisplayComponent> waveformDisplay;
 
     // The row's fixed-width member. It declares that width through its own PanelConfig, exactly as
     // the placeholder before it did, so the row's shape did not change when it became real.

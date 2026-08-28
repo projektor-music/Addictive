@@ -40,6 +40,7 @@
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Generate/Overtone/Units/HarmonicEditorConfig.h"
 #include "Generate/Overtone/Units/OutputSectionConfig.h"
+#include "Generate/Overtone/Units/WaveformDisplayConfig.h"
 #include "Generate/Overtone/OvertoneConfig.h"
 
 //==============================================================================
@@ -121,6 +122,8 @@ public:
     [[nodiscard]] const PresetBrowserConfig&       getPresetBrowserConfig(ConfigKeys::PresetType key);
     /** The TuningConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const TuningConfig&              getTuningConfig(ConfigKeys::TuningType key);
+    /** The WaveformDisplayConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const WaveformDisplayConfig&     getWaveformDisplayConfig(ConfigKeys::WaveformDisplayType key);
     /** The StateColorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const StateColorConfig&          getStateColorConfig(ConfigKeys::StateColorType key);
 
@@ -171,6 +174,8 @@ public:
     void setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config);
     /** Registers or replaces `key`'s TuningConfig. Existing references to it see the new value. */
     void setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config);
+    /** Registers or replaces `key`'s WaveformDisplayConfig. Existing references to it see the new value. */
+    void setWaveformDisplayConfig(ConfigKeys::WaveformDisplayType key, const WaveformDisplayConfig& config);
     /** Registers or replaces `key`'s StateColorConfig. Existing references to it see the new value. */
     void setStateColorConfig(ConfigKeys::StateColorType key, const StateColorConfig& config);
 
@@ -207,5 +212,6 @@ private:
     std::map<ConfigKeys::ParameterPopupType,      ParameterPopupConfig>      parameterPopupConfigs;
     std::map<ConfigKeys::PresetType,              PresetBrowserConfig>       presetBrowserConfigs;
     std::map<ConfigKeys::TuningType,              TuningConfig>              tuningConfigs;
+    std::map<ConfigKeys::WaveformDisplayType,     WaveformDisplayConfig>     waveformDisplayConfigs;
     std::map<ConfigKeys::StateColorType,          StateColorConfig>          stateColorConfigs;
 };

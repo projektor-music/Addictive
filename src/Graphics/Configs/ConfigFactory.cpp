@@ -346,19 +346,26 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(TuningTextLabelStatic_Text,
         StateColorConfig(ColorManager::Text_main));
 
-    // Dummy placeholder for the future waveform viewer (added 2026-07-12): same
-    // outline-only treatment as OutputSectionPanel above, distinguished by outline colour so
-    // the two dummy panels read apart from each other while resizing.
+    // Was a Transparent, outline-only placeholder from 2026-07-12 until 2026-08-28, when the real
+    // block replaced it. It takes the same transition the output module took the day before: the
+    // oscillator panel's own fill, so the block reads as part of the generator's surface with its
+    // trace drawn on top, rather than as a tile floating on it.
     stateColorConfigs.emplace(WaveformDisplayPanel_Background,
-        StateColorConfig(ColorManager::Transparent));
+        StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(WaveformDisplayPanel_OutlineMain,
-        StateColorConfig(ColorManager::Color_1));
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(WaveformDisplayPanel_OutlineAccent,
         StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(WaveformDisplayPanel_Selected,
         StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(WaveformDisplayPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
+
+    // Color_1, the same accent the envelope curve is drawn in: both are the one line their widget
+    // exists to show, and a reader moving between the two blocks should not have to re-learn which
+    // colour means "the thing you are editing".
+    stateColorConfigs.emplace(WaveformDisplay_Trace,
+        StateColorConfig(ColorManager::Color_1));
 
     // 0.62 of the height to the graph and the rest to the knob row, with the two text rows inside
     // that row sized in pixels because they are type, not proportion -- a name label scaled by a
@@ -461,6 +468,11 @@ ConfigFactory::ConfigFactory()
     // buttons is twice this number rather than equal to it.
     edgeConfigs.emplace(OutputKnob_Margin, EdgeConfig(4));
     edgeConfigs.emplace(OutputSectionComponent_Padding, EdgeConfig(8));
+
+    // Vertical room for a peak to be drawn whole. In normalised mode the trace touches the top
+    // and bottom of the content box exactly, so with no padding a full-amplitude sample would be
+    // stroked half outside the border -- the same reason the envelope graph carries one.
+    edgeConfigs.emplace(WaveformDisplay_Padding, EdgeConfig(6));
     edgeConfigs.emplace(OutputTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputTextLabelStatic_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputToggleButton_Margin, EdgeConfig(3));
@@ -651,12 +663,15 @@ ConfigFactory::ConfigFactory()
                     TuningPanel_Background, TuningPanel_OutlineMain, TuningPanel_OutlineAccent,
                     TuningPanel_Selected, TuningPanel_BackgroundHover, 1.0f, 200, std::nullopt));
 
-    // Dummy placeholder, fully resizable: both axes flex, matching the real waveform viewer's
-    // eventual behavior (added 2026-07-12 -- see OvertoneComponent).
+    // Fully resizable: both axes flex, so the block splits the row's remainder with the harmonic
+    // editor. Inherited unchanged from the placeholder it replaced on 2026-08-28, which is what kept
+    // the row's fixed/flexible mix -- and layoutRow()'s hard cases with it -- exactly as it was. The
+    // padding is the one addition: the trace needs room to be stroked inside the border.
     panelConfigs.emplace(WaveformDisplayPanel,
         PanelConfig(std::nullopt,
                     WaveformDisplayPanel_Background, WaveformDisplayPanel_OutlineMain, WaveformDisplayPanel_OutlineAccent,
-                    WaveformDisplayPanel_Selected, WaveformDisplayPanel_BackgroundHover, 1.0f));
+                    WaveformDisplayPanel_Selected, WaveformDisplayPanel_BackgroundHover, 1.0f,
+                    std::nullopt, std::nullopt, WaveformDisplay_Padding));
 
     // Outlined in Selected rather than in the labels' Foreground_2: a field that is taking
     // keystrokes has to be findable at a glance, and it is the only widget on screen that ever is.
@@ -741,6 +756,13 @@ ConfigFactory::ConfigFactory()
         OutputSectionConfig(OutputSectionPanel, OutputKnob, OutputTextLabelDraggable,
                             OutputTextLabelStatic, OutputToggleButton,
                             16, 52, 20, 22, OutputSectionComponent_Padding));
+
+    // Holds WaveformDisplayPanel as a child key, so WaveformDisplayComponent takes one key rather
+    // than two. 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and
+    // can double back on itself within a pixel column, where a thicker stroke fills in as a solid
+    // band instead of reading as a waveform.
+    waveformDisplayConfigs.emplace(WaveformDisplayComponent,
+        WaveformDisplayConfig(WaveformDisplayPanel, WaveformDisplay_Trace, 1.5f));
 
     overtoneConfigs.emplace(OvertoneComponent,
         OvertoneConfig(OscillatorPanel, 3, 5));
@@ -892,6 +914,11 @@ const TuningConfig& ConfigFactory::getTuningConfig(ConfigKeys::TuningType key)
     return tuningConfigs.at(key);
 }
 
+const WaveformDisplayConfig& ConfigFactory::getWaveformDisplayConfig(ConfigKeys::WaveformDisplayType key)
+{
+    return waveformDisplayConfigs.at(key);
+}
+
 const StateColorConfig& ConfigFactory::getStateColorConfig(ConfigKeys::StateColorType key)
 {
     return stateColorConfigs.at(key);
@@ -1011,6 +1038,11 @@ void ConfigFactory::setPresetBrowserConfig(ConfigKeys::PresetType key, const Pre
 void ConfigFactory::setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config)
 {
     tuningConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setWaveformDisplayConfig(ConfigKeys::WaveformDisplayType key, const WaveformDisplayConfig& config)
+{
+    waveformDisplayConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setStateColorConfig(ConfigKeys::StateColorType key, const StateColorConfig& config)

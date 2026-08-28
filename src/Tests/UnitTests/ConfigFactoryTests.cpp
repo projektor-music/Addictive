@@ -28,8 +28,9 @@
 
     The flipped field is fixedWidth for most families: toggled between std::nullopt and a sentinel
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
-    already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig
-    and StateColorConfig carry no fixed size, so each flips a field it does have.
+    already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
+    WaveformDisplayConfig and StateColorConfig carry no fixed size, so each flips a field it does
+    have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -440,6 +441,22 @@ public:
                                               fixedWidth, original.getFixedHeight(), original.getPaddingKey());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
+        beginTest("WaveformDisplayConfig");
+        {
+            // Flips the trace thickness: this config carries no fixed size, since the block's shape
+            // is decided entirely by the PanelConfig its panel key resolves.
+            const auto key = ConfigKeys::WaveformDisplayComponent;
+            const auto original = factory.getWaveformDisplayConfig(key);
+            roundTrip([&] { return factory.getWaveformDisplayConfig(key); },
+                      [&](const WaveformDisplayConfig& config) { factory.setWaveformDisplayConfig(key, config); },
+                      [&](const float traceThickness)
+                      {
+                          return WaveformDisplayConfig(original.getPanelKey(), original.getTraceKey(),
+                                                       traceThickness);
+                      },
+                      original.getTraceThickness(), original.getTraceThickness() + 1.0f);
         }
 
         beginTest("StateColorConfig");

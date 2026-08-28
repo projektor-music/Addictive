@@ -133,6 +133,7 @@ namespace ConfigKeys
         TuningComponent_Padding,            // Inset between the tuning unit's own border and its two columns
         TuningTextLabelDraggable_Margin,    // Spacing around each of the tuning unit's draggable value fields
         TuningTextLabelStatic_Margin,       // Spacing around each of the tuning unit's descriptor labels
+        WaveformDisplay_Padding,            // Inset between the waveform display's border and its trace, so a peak is not clipped by the frame
     };
 
     enum HeaderType
@@ -174,7 +175,7 @@ namespace ConfigKeys
         OutputSectionPanel,             // Dummy placeholder for the future oscillator output section -- fixed-width, outline-only
         TabPanel,                       // The GENERATE/MIX/EFFECT/ASSIGN tab panels
         TuningPanel,                    // The headerless fixed-size panel wrapping TuningComponent + the future scale/key-lock slot
-        WaveformDisplayPanel,           // Dummy placeholder for the future waveform viewer -- fully resizable, outline-only
+        WaveformDisplayPanel,           // The generator row's waveform display -- fully resizable, both axes flex
     };
 
     //==============================================================================
@@ -316,11 +317,12 @@ namespace ConfigKeys
         TuningTextLabelDraggable_Outline,             // Shared field outline color for every tuning draggable text label
         TuningTextLabelDraggable_ValueDisplay,        // Shared value-text color for every tuning draggable text label
         TuningTextLabelStatic_Text,                    // Shared descriptor-label text color naming each tuning field
-        WaveformDisplayPanel_Background,                // Dummy waveform-display panel fill color (Transparent -- outline-only test placeholder)
-        WaveformDisplayPanel_OutlineMain,               // Dummy waveform-display panel border color
-        WaveformDisplayPanel_OutlineAccent,             // Dummy waveform-display panel accent color
-        WaveformDisplayPanel_Selected,                  // Selected-state color passed down to the dummy waveform-display panel's children
-        WaveformDisplayPanel_BackgroundHover,           // Hover background color passed down to the dummy waveform-display panel's children
+        WaveformDisplay_Trace,                          // The reconstructed cycle's line color
+        WaveformDisplayPanel_Background,                // Waveform-display panel fill color
+        WaveformDisplayPanel_OutlineMain,               // Waveform-display panel border color
+        WaveformDisplayPanel_OutlineAccent,             // Waveform-display panel accent color
+        WaveformDisplayPanel_Selected,                  // Selected-state color passed down to the waveform-display panel's children
+        WaveformDisplayPanel_BackgroundHover,           // Hover background color passed down to the waveform-display panel's children
     };
 
     enum TextEntryType
@@ -385,6 +387,12 @@ namespace ConfigKeys
     enum TuningType
     {
         TuningComponent,                // The default TuningComponent configuration
+    };
+
+    /** Which waveform display instance to style. */
+    enum WaveformDisplayType
+    {
+        WaveformDisplayComponent,       // The generator row's computed-waveform block
     };
 
 

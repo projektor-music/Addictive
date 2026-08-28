@@ -10,6 +10,7 @@
 
 #include "ScreenshotTestRunner.h"
 
+#include <array>
 #include <map>
 
 #include "Core/Managers/ColorManager.h"
@@ -47,6 +48,7 @@
 #include "Generate/Overtone/TuningPanelComponent.h"
 #include "Generate/Overtone/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
+#include "Generate/Overtone/Units/WaveformDisplayComponent.h"
 
 namespace
 {
@@ -648,6 +650,65 @@ void ScreenshotTestRunner::registerEntries()
         {
             poseTuningDefaults(apvts);
             return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry));
+        } });
+
+    // The default sawtooth, in a canvas roughly the share of the generator row the block actually
+    // gets. It flexes on both axes, so no FixedSizeHarness is needed -- the forced size is the size
+    // it would claim anyway.
+    //
+    // This is the plugin's first baseline of a picture COMPUTED from state rather than of controls
+    // showing it, which is what makes it worth having: a sign flip, a scaling error or an
+    // off-by-one in the reconstruction's bin mapping all still produce a plausible-looking
+    // waveform, and only a pixel comparison against an approved frame would notice.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent", 460, 220,
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+
+            return std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                              domainState, watcher);
+        } });
+
+    // A deliberately lumpy patch: five partials at unrelated levels and phases, with the other 507
+    // silenced. The default saw is a smooth ramp whose partials all fall off together, so it is
+    // exactly the shape a bin-mapping error is hardest to see in -- move every partial up one
+    // harmonic and it is still a ramp. Here the shape depends on WHICH partials are present, so the
+    // same error is unmissable.
+    //
+    // Written straight into the registry BEFORE construction, picked up by the seed the constructor
+    // performs. **This entry leaves non-default harmonic state behind**, so any entry added after it
+    // that reads those arrays has to pose its own defaults first.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_Posed", 460, 220,
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+
+            const auto volumes = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
+            const auto phases = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
+
+            for (int element = 0; element < Constants::harmonicAmount; ++element)
+                domainState.set(volumes, element, 0.0f);
+
+            // Element index, volume, phase. Harmonics 1, 2, 3, 5 and 9 -- non-adjacent on purpose,
+            // so a partial landing one bin off produces a different waveform rather than a
+            // slightly different one.
+            const std::array<std::array<float, 3>, 5> posed { {
+                { 0.0f, 1.00f, 0.00f },
+                { 1.0f, 0.50f, 0.25f },
+                { 2.0f, 0.33f, 0.50f },
+                { 4.0f, 0.25f, 0.00f },
+                { 8.0f, 0.20f, 0.75f },
+            } };
+
+            for (const auto& partial : posed)
+            {
+                const int element = (int) partial[0];
+                domainState.set(volumes, element, partial[1]);
+                domainState.set(phases, element, partial[2]);
+            }
+
+            return std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                              domainState, watcher);
         } });
 }
 

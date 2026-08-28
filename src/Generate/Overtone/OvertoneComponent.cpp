@@ -28,12 +28,13 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry);
-    waveformDisplayPanel = std::make_unique<PanelComponent>(ConfigKeys::WaveformDisplayPanel);
+    waveformDisplay = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                                 domainState, watcher);
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
                                                              registry, domainState, watcher);
     addAndMakeVisible(harmonicEditor.get());
     addAndMakeVisible(tuningPanel.get());
-    addAndMakeVisible(waveformDisplayPanel.get());
+    addAndMakeVisible(waveformDisplay.get());
     addAndMakeVisible(outputSection.get());
 }
 
@@ -57,10 +58,10 @@ void OvertoneComponent::resized()
 
     // No widths are computed here on purpose. The tuning panel and the output section each
     // declare a fixed width and a flexible height, so they keep their width and stretch to fill
-    // the row's cross axis; HarmonicEditor and waveformDisplayPanel declare no fixed axis and
-    // split whatever remains evenly, which is layoutRow()'s only distribution -- no per-child
-    // weighting mechanism exists yet.
-    layoutRow({ tuningPanel.get(), harmonicEditor.get(), waveformDisplayPanel.get(), outputSection.get() }, top);
+    // the row's cross axis; HarmonicEditor and waveformDisplay declare no fixed axis and split
+    // whatever remains evenly, which is layoutRow()'s only distribution -- no per-child weighting
+    // mechanism exists yet.
+    layoutRow({ tuningPanel.get(), harmonicEditor.get(), waveformDisplay.get(), outputSection.get() }, top);
 
     // Base layout (header bounds + child-visibility pass) must run AFTER our children
     // are positioned, otherwise updateChildVisibility() hides them (they'd be at y=0).
