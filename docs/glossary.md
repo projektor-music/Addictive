@@ -347,3 +347,30 @@ So the action is not a convenience: at an ordinary zoom, sub-millisecond stages 
 
 Its button is deliberately **not** the padlock icon — that glyph is reserved for state preservation, and one symbol may not carry two unrelated meanings on the same interface. It carries `frame-corners`, permanently: an action has one meaning, so there is no second glyph to swap to.
 
+### Computed view vs. measured view
+
+The waveform display's two kinds of content, and the distinction governs what each one can be trusted to
+say. A **computed** view is a pure function of the patch's own settings — it needs no note, no sample
+rate and no audio thread, it is correct before a note has ever been played, and it is the only kind that
+can carry a screenshot baseline. A **measured** view samples the generator's actual output, so it needs a
+lock-free audio→UI path that does not exist yet.
+
+**The gap between them is a real source of misreading, not a technicality.** The computed view ignores
+everything downstream of the harmonic arrays: the output module's level, mute and polarity, the amplitude
+envelope, and every modulator. **A patch drawn at full height can be silent**, and that is correct for a
+settings-derived preview. Three views are planned — computed waveform, measured waveform, measured
+spectrum — and only the first is built. There is deliberately **no computed spectrum**: an Hz axis needs
+a fundamental, and with no note sounding there is none. See `docs/plugin-vision.md` §22.8.
+
+### Normalised vs. absolute scale
+
+The waveform display's two vertical scales, and each is defined by what it refuses to tell you.
+**Normalised** divides the trace by the current cycle's own peak, so shape stays readable at any level —
+and two patches at different levels draw identically. **Absolute** divides by a fixed reference chosen so
+the **default sawtooth fills the view exactly**, so level becomes comparable between patches.
+
+The reference is **computed** from the harmonic arrays' declared defaults, never authored, so the claim is
+true by construction rather than by a constant that decays. Absolute deliberately **does not clamp**: a
+patch louder than the reference draws overflowing the box, because that overflow is the information the
+mode exists to give. Overflow is common rather than exceptional — the default patch's alternating phases
+keep its own peak down near 1.24, so a handful of near-aligned partials exceeds it easily.

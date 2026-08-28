@@ -3,20 +3,20 @@
 **Status: design settled, plans cut (2026-08-25). This file is a design record, not the active plan.**
 Three grilling sessions are recorded below — D1–D12 (the generator), W1–W5/O1–O2 (the two placeholder
 blocks), and DS1–DS13 (the domain-state layer P1 turned out to gate). The implementation plans cut from
-them live beside this file; as of 2026-08-28 plans 1-3 are finished and plan 4,
-`docs/plans/2026-08-28_computed-waveform-display.md`, is written but not started. Read this file for
-*why* a decision is what it is, and a plan for *what to build*.
+them live beside this file; as of 2026-08-29 plans 1-3 are finished and plan 4,
+`docs/plans/2026-08-28_computed-waveform-display.md`, has built the computed waveform view. Read this
+file for *why* a decision is what it is, and a plan for *what to build*.
 
 It settles the *design* of the full generator per `docs/plugin-vision.md` §22.8; the demo slice gets
 cut from the settled design at the end, which is the ordering the developer chose explicitly — scoping
 the demo first would mean scoping it against a shape that later changes.
 
-**Partly implemented as of 2026-08-28.** P1 (the domain-state layer), O1 (the output module), O2 (the
-anchor envelope's default target), **D5, D6, DS6 and DS13** have all landed and say so in place. What is
-still design only: **D1–D4 and D7–D12** (the live chain, the algorithm benchmark and the insert system),
-and **W1–W5** (the waveform display — W1's computed view has a written plan,
-`docs/plans/2026-08-28_computed-waveform-display.md`, and the two measured views remain blocked on P2).
-Several decisions invalidate existing code or existing vision text; each says so.
+**Partly implemented as of 2026-08-29.** P1 (the domain-state layer), O1 (the output module), O2 (the
+anchor envelope's default target), **D5, D6, DS6 and DS13** have all landed and say so in place. So have
+**W1's computed half, W2's chrome question, and W4** — the waveform display's computed view is built.
+What is still design only: **D1–D4 and D7–D12** (the live chain, the algorithm benchmark and the insert
+system), and the **measured** halves of W1, W3 and W5, all still blocked on P2. Several decisions
+invalidate existing code or existing vision text; each says so.
 
 ---
 
@@ -378,9 +378,12 @@ generator. `_module.md` already flags this as a decision the developer deferred 
 & V1 is being planned, we will make a better judgement here."* For the demo the **generator owns it**,
 which is where the placeholder already sits and matches the stated lean.
 
-### W1 — The display carries both computed and measured data
+### W1 — The display carries both computed and measured data — **COMPUTED HALF BUILT 2026-08-28**
 
 **Decided:** a settings-derived view and a real-time view both exist, as §22.8 stages them.
+
+**Built:** the computed half only, exactly as this entry predicted it could be — a pure function of the
+arrays, needing neither P1's outcome nor P2. The measured half is untouched and stays blocked on P2.
 
 **Why:** the computed half is a pure function of the three arrays — no audio-thread path, deterministic,
 screenshot-baselineable, and correct before a note has ever been played. But under D1 the whole generator
@@ -395,7 +398,19 @@ its kind. The measured views need a lock-free snapshot mechanism that does not e
 technique rejected for the **engine** (windowing across `processBlock()` boundaries, D2) is perfectly fine
 for a **display**, where there are no block boundaries to carry a window across.
 
-### W2 — Two independent toggles: domain × source
+**That irony became the implementation**, and it brought one cost this entry did not anticipate: an FFT
+bin is an **integer position**, so the reconstruction cannot honour D5's ratio array. Nothing can write a
+non-integer ratio today, so the picture is currently exact — but **D9's remap insert is precisely what
+will produce them**, and whatever plan builds it has to choose between a direct-summation path for the
+display, a much longer transform, or a stated limitation. Recorded here because the choice was made
+knowingly, with the alternative on the table.
+
+**One trap worth carrying forward:** a real-only inverse transform conjugates the bin at exactly half the
+transform size with itself, so that bin can hold no imaginary part. At 1024 points harmonic 512 lands
+there and **silently loses its phase** — no crash, no warning, one wrong partial. The implementation uses
+2048 and a `static_assert`, because nothing else would ever surface it.
+
+### W2 — Two independent toggles: domain × source — **DEFERRED BY CONSTRUCTION 2026-08-29**
 
 **Decided:** waveform-or-spectrum and computed-or-measured are **separate** switches, not one.
 
@@ -407,6 +422,19 @@ as two fixed combinations).
 **W4 subsequently removes one of the four cells**, so three combinations are reachable — which likely
 wants a **3-way view selector** rather than two independent switches. Recorded as a UI consequence to
 resolve when the block is laid out.
+
+**Laid out 2026-08-29, and the question was deliberately not answered.** The block ships a **menu host** —
+a caret icon button opening a `MenuListComponent` — rather than either a toggle pair or a selector. Its
+only content today is a `Scale` folder with two leaves, which is over-built for one binary option by
+construction and is the accepted cost. **The reason for building chrome now while declining to pick the
+selector shape is that the two questions are different:** a menu host is *view-agnostic*, so it commits
+to nothing about how many views there will be or what they are called, where a three-entry selector would
+have had to name two views that do not exist. The block's chrome is therefore settled once, and W2's
+actual question — toggles versus selector — is still open and now costs nothing to defer.
+
+*Rejected at layout time:* clicking the trace to toggle (no new chrome, but a hidden gesture with no room
+to grow) and a NORM/ABS button pair (visible, and matching the output module's toggles, but it does not
+scale past three or four options and spends horizontal space the view selector will want).
 
 ### W3 — The spectrum is a fixed 20 Hz – 22.5 kHz analyser over the summed output
 
@@ -430,10 +458,16 @@ same pitch).
 **Consequence for D3:** because the chain is per-voice, an index-based view would have needed a
 voice-selection rule. A summed Hz axis needs none — there is no voice to choose.
 
-### W4 — There is no computed spectrum
+### W4 — There is no computed spectrum — **HELD 2026-08-28**
 
 **Decided:** the spectrum view is **always measured**. The computed-spectrum cell of W2's matrix does not
 exist.
+
+**Held in the implementation, and stated as a constraint rather than left as an absence.** The
+reconstruction's header says outright that the axis is phase and not time, that there is therefore no
+sample rate, no fundamental and no Nyquist limit — and that the same absence is what rules the computed
+spectrum out. Written that way so a later session cannot reintroduce a reference pitch without first
+deleting a sentence that says not to.
 
 **Why:** the Hz axis needs a fundamental. The arrays only say "harmonic *h* sits at ratio × f0" (D5), so
 without an f0 there is no horizontal position to draw a partial at — and with no note sounding there is no
@@ -449,7 +483,11 @@ fundamental and be overlaid, at the cost of an axis position depending on play h
 last measured frame while silent** (no new concept and never blank, but it shows history rather than the
 current patch — exactly when a preview was wanted).
 
-### W5 — A real oscilloscope exists alongside the computed cycle
+### W5 — A real oscilloscope exists alongside the computed cycle — **HALF BUILT 2026-08-28**
+
+**Half built, and which half matters.** The **computed one-cycle reconstruction shipped**; the
+**triggered oscilloscope did not, and cannot until P2 exists**. Nothing about the measured half was
+designed further than this entry states — the triggering rule remains an open branch.
 
 **Decided:** the waveform view has **both** halves — a computed one-cycle reconstruction from the arrays on
 a phase axis, and a **measured, triggered oscilloscope** of the generator's output.
@@ -600,18 +638,29 @@ still on the APVTS (moving them is its own plan), and `ParameterEditable` is sti
 lands — DS13 put it with the plan that moves the arrays, where it has a real consumer. The modulation
 router still does not exist; the layer only reserves for one (DS10).
 
-### P2 — There is no audio→UI data path
+### P2 — There is no audio→UI data path — **STILL OPEN**
 
 No meters, no scopes, no FIFO; `TempoSource`'s single cached atomic is the only audio-thread-to-message-
 thread path in the plugin. **What this gates:** the measured waveform (W5) and the measured spectrum
 (W3) — two of the display's three views.
 
+**Unchanged as of 2026-08-29, and the computed view shipped without it** — which is what the
+buildable-today section below predicted. That is worth stating rather than leaving implicit: the block
+now on screen is complete, carries four screenshot baselines, and touches nothing on the audio thread.
+So P2 gates two of three views and nothing else about this block; it is not blocking a half-finished
+widget.
+
 ### What is actually buildable today, with no new infrastructure
 
-- The **output module's volume** — an ordinary APVTS parameter (O1).
+- The **output module's volume** — an ordinary APVTS parameter (O1). **Built 2026-08-27.**
 - The **computed waveform view** — a pure function of the existing arrays (W1), needing neither P1 nor P2.
+  **Built 2026-08-28/29.**
 
 That is a genuinely small, self-contained first plan. The rest of both blocks queues behind P1 and P2.
+
+**Both items are now built, and the prediction held exactly** — neither needed anything that did not
+already exist, and P2 is untouched. What remains of the two placeholder blocks is the two measured
+views, and nothing else.
 
 ---
 
@@ -625,8 +674,14 @@ That is a genuinely small, self-contained first plan. The rest of both blocks qu
   its wiring up into the two pitch components (§22.8).
 - Nested inserts — §22.8's second ⚠, a performance assessment.
 - **The lock-free audio→UI snapshot mechanism** (W1/P2) — the plugin's first, needed by both measured views.
-- The oscilloscope's triggering rule (W5), and its behaviour above one or two voices.
-- Whether W2's three reachable views are two toggles or a 3-way selector, decided at layout time.
+- The oscilloscope's triggering rule (W5), and its behaviour above one or two voices. **Untouched** —
+  the computed half shipping changed nothing here.
+- Whether W2's three reachable views are two toggles or a 3-way selector. **Still open, and now cheap to
+  leave open**: the block was laid out on 2026-08-29 with a view-agnostic *menu host* instead of either,
+  so whichever answer wins costs a menu group rather than a chrome redesign.
+- **Whether the harmonic ratio array can be honoured in the computed view at all** (W1/D5/D9). An FFT bin
+  is an integer position, so today it cannot be. D9's remap insert is what forces the question, and the
+  options are a direct-summation path, a much longer transform, or a stated limitation.
 - Where the anchor AHDSR's *bus* targeting lives once the router exists (O2).
 
 ---
@@ -645,7 +700,7 @@ That is a genuinely small, self-contained first plan. The rest of both blocks qu
   question gains its answer (D5), the note-on snapshot becomes a design decision that D1/D4 reverse, and the
   VCA seam's stated destination changes from mixer output to the oscillator's own output module (O2).
 - **`docs/plugin-vision.md` §22.8** — the waveform display's description gains the three-view model (W1–W5);
-  the spectrum is a fixed-axis analyser, not a harmonic view.
+  the spectrum is a fixed-axis analyser, not a harmonic view. **Applied 2026-08-29.**
 - **`docs/plugin-vision.md` §5** — its "Output / routing component" is a *lane* component; §22.8's output
   module is generator-owned for the demo. The conflict is deferred, not resolved — say so.
 
@@ -988,6 +1043,7 @@ timer — but a layer that cannot notify anyone until plan 2, and a watcher shap
 3. **`2026-08-27_harmonic-arrays-to-domain-state.md`** — the Frequency array (D5) and the arrays off
    APVTS (D6), carrying DS6's façade. *Finished 2026-08-28*, six chapters.
 4. **`2026-08-28_computed-waveform-display.md`** — the waveform display's computed view (W1).
+   **Finished 2026-08-29.**
    *Written 2026-08-28, not started.*
 
 Plans 3 and 4 were deliberately unwritten at the time: the 1–2 cap applied, and both depended on how 1

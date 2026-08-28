@@ -490,6 +490,39 @@ modulatable-only tier — anything held by `DomainStateRegistry` rather than by 
   shared interval being lowered. Do not add a second timer for this, and do not add a listener list to
   the registry. See `docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md`.
 
+### A view derived from state recomputes on the watch tick, never in `paint()` (settled 2026-08-29)
+
+**In force now**, established by `WaveformDisplayComponent` and written down because the next such view
+— a meter, a scope, a spectrum — will hit every part of it.
+
+- **The derivation belongs in the watch callback, and `paint()` only maps stored numbers into a box.**
+  A `paint()` runs for reasons that have nothing to do with the data: a resize, an overlapping window,
+  a neighbour repainting. Putting a 2048-point transform there would pay for all of them. Cache the
+  derived result *and* anything expensive computed from it — the waveform display stores both the cycle
+  and its peak, because the peak is a property of the data and the data only moves when the watcher says
+  so.
+- **One watch per entry the view depends on, not one for the view.** Two arrays are two version
+  counters, and either moving alone makes the picture wrong. Both callbacks call the same refresh; the
+  duplicate refresh when both move in one tick is harmless and cheaper than any coalescing.
+- **Seed before registering the watches.** A watch never fires on registration — it takes the entry's
+  current version as its start and reports the *next* change. Without an explicit seed, an editor
+  reopened over an edited patch draws whatever the defaults are. This has now been the same bug twice,
+  in the output module's toggles and here.
+- **Say in the class block that the component never writes**, because every other state-bound component
+  in the codebase does, and a reader will otherwise go looking for the write path. A control that only
+  changes *how* the data is displayed does not break this — say that too.
+- **Anything anchored to "what the defaults do" is computed from the declared defaults, never authored.**
+  The waveform display's absolute scale is anchored so the default sawtooth exactly fills the view; it
+  reconstructs `DomainStateConfigs`' declared defaults once at construction and takes that peak. An
+  authored constant would be a second copy of a fact the defaults already own and would stop being true
+  the day they change, with nothing to detect it. It is also **not a number worth trusting yourself to
+  estimate**: the authored guess for this one was wrong by a factor of two, because it reasoned from the
+  amplitude series and ignored the phases that exist to lower the crest factor.
+- **Expose a setter for any display mode, even one only a menu drives.** A menu cannot open in a headless
+  render — `MenuListComponent::showFor()` refuses an anchor with no parent — so a mode reachable only
+  through its own chrome cannot be photographed, and a screenshot baseline is the only coverage a drawn
+  view gets.
+
 ### A typed-input widget binds `EditableParameter`, never a JUCE parameter (settled 2026-08-28)
 
 **In force now.** Two rules, both learned by moving 1,024 values between storage tiers without breaking
