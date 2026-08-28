@@ -67,6 +67,7 @@ For most of its life there was **no [`HarmonicEditor`](docs/human-documentation/
 - [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md) — the DSP: voice pool, tuning, and the recurrence-relation oscillator bank.
 - [`docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md) — headerless wrapper giving the tuning component a fixed, opaque row slot.
 - [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) — the 512-harmonic volume/phase editor, with zoom and slope.
+- [`docs/human-documentation/src/Generate/Overtone/WaveformReconstruction.md`](docs/human-documentation/src/Generate/Overtone/WaveformReconstruction.md) — the headless array-to-cycle function behind the waveform display; one inverse FFT, no graphics.
 
 ## Source files
 

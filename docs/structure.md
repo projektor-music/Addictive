@@ -104,6 +104,7 @@ Addictive/
 │   │       ├── OvertoneComponent        # UI panel for the generator; extends PanelComponent
 │   │       ├── OvertoneConfig           # Layout data for OvertoneComponent; holds the PanelType key as a child key so the component takes one key, not two
 │   │       ├── TuningPanelComponent     # Headerless fixed-size panel: TuningComponent (top half) + reserved future scale/key-lock slot (bottom half); the first fixed-size layoutRow() row member
+│   │       ├── WaveformReconstruction   # Headless array-to-cycle function behind the waveform display: one 2048-point inverse FFT turns the harmonic volume and phase arrays into one cycle on a phase axis. Order 11 rather than 10 so harmonic 512 clears the self-conjugate bin, which would drop its phase. No graphics and no state, so the drawn trace and the heard sound cannot be produced by two different pieces of arithmetic -- the same rule EnvelopeCurve follows. The harmonic ratio array is deliberately not honoured: an FFT bin is an integer position
 │   │       └── Units/
 │   │           ├── HarmonicEditor       # Grid editor for setting per-harmonic volume and phase; extends BaseComponent, unconditionally resizable
 │   │           ├── HarmonicEditorConfig # Zoom/slope/snap data for HarmonicEditor; one of several configs outside Graphics/Configs/, kept next to the generator-specific Unit it configures
@@ -194,6 +195,7 @@ Addictive/
 │           ├── MenuListScrollTests     # Where an opening list is scrolled to: the selected row centred, the top when it holds no such row, and a submenu opening onto the selection inside it
 │           ├── OvertoneEngineAllocationTests # Holds OvertoneEngine::noteOn() to zero heap allocations, plus a self-check that the counter still sees an allocation it should catch
 │           ├── OvertoneEngineVoiceTests # Holds OvertoneEngine::noteOff() to releasing exactly one voice; observes voice count by rendering a lockstep reference engine, not via a test-only accessor
+│           ├── WaveformReconstructionTests # Pins the inverse-FFT reconstruction against an independent direct summation of sines, which is what stops the display quietly drawing a phase-inverted or half-amplitude cycle. Also the order-11 case: the topmost partial at two phases, which a 1024-point transform would render identically
 │           ├── ColorManagerTests        # set/get round-trip for one key
 │           ├── ConfigFactoryTests       # Round-trips all 14 ConfigFactory get/set pairs (flips the resizable flag, restores original)
 │           ├── EnvelopeCurveTests       # EnvelopeCurve's four chosen properties: exact endpoints, the linear shape, monotonicity, midpoint-height-is-the-shape, plus the dragged-point round trip and clamp totality
