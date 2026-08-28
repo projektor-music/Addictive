@@ -454,7 +454,8 @@ public:
                       [&](const float traceThickness)
                       {
                           return WaveformDisplayConfig(original.getPanelKey(), original.getTraceKey(),
-                                                       traceThickness);
+                                                       traceThickness, original.getOptionsButtonKey(),
+                                                       original.getMenuKey(), original.getOptionsButtonSize());
                       },
                       original.getTraceThickness(), original.getTraceThickness() + 1.0f);
         }

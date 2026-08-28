@@ -367,6 +367,31 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(WaveformDisplay_Trace,
         StateColorConfig(ColorManager::Color_1));
 
+    // The options button and the menu it opens. These resolve to the same palette roles the envelope
+    // graph's button and the preset browser's menu do, and they are still separate keys: rule 7
+    // shares a colour key only between owners co-located by design, which a waveform display and a
+    // preset browser are not. Restyling one must not silently restyle the other.
+    stateColorConfigs.emplace(WaveformDisplayButtonIcon_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(WaveformDisplayButtonIcon_Icon,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(WaveformDisplayButtonIcon_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+
+    stateColorConfigs.emplace(WaveformDisplayMenu_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(WaveformDisplayMenu_BackgroundDeepest,
+        StateColorConfig(ColorManager::Background_3, { {Hover, ColorManager::Background_2}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(WaveformDisplayMenu_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(WaveformDisplayMenu_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+
+    stateColorConfigs.emplace(WaveformDisplayMenuDropdown_ListBackground,
+        StateColorConfig(ColorManager::Background_popup));
+    stateColorConfigs.emplace(WaveformDisplayMenuDropdown_ListOutline,
+        StateColorConfig(ColorManager::Foreground_2));
+
     // 0.62 of the height to the graph and the rest to the knob row, with the two text rows inside
     // that row sized in pixels because they are type, not proportion -- a name label scaled by a
     // ratio would stop matching its font. Every number here is a first draft for the gate.
@@ -473,6 +498,8 @@ ConfigFactory::ConfigFactory()
     // and bottom of the content box exactly, so with no padding a full-amplitude sample would be
     // stroked half outside the border -- the same reason the envelope graph carries one.
     edgeConfigs.emplace(WaveformDisplay_Padding, EdgeConfig(6));
+    edgeConfigs.emplace(WaveformDisplayButtonIcon_Margin, EdgeConfig(3));
+    edgeConfigs.emplace(WaveformDisplayMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(OutputTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputTextLabelStatic_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputToggleButton_Margin, EdgeConfig(3));
@@ -536,6 +563,11 @@ ConfigFactory::ConfigFactory()
                          FontManager::Icon, 14, 2.0f, 4.0f,
                          std::nullopt, std::nullopt, PresetBrowserButtonIcon_Margin));
 
+    buttonIconConfigs.emplace(WaveformDisplayButtonIcon,
+        ButtonIconConfig(WaveformDisplayButtonIcon_Background, WaveformDisplayButtonIcon_Outline, WaveformDisplayButtonIcon_Icon,
+                         FontManager::Icon, 12, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, WaveformDisplayButtonIcon_Margin));
+
     buttonTextConfigs.emplace(CloseButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Small, 14, 2.0f, 4.0f));
@@ -582,6 +614,22 @@ ConfigFactory::ConfigFactory()
                             6,
                             std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin,
                             PresetBrowserMenuDropdown_Padding));
+
+    menuItemConfigs.emplace(WaveformDisplayMenuItem,
+        MenuItemConfig(WaveformDisplayMenu_Background, WaveformDisplayMenu_BackgroundDeepest,
+                       WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
+                       FontManager::Main, 13, 1.0f, 22,
+                       std::nullopt, std::nullopt, WaveformDisplayMenuItem_Padding));
+
+    // One column, where the preset browser allows six. This menu holds a handful of view and scale
+    // options rather than a library, so it has nothing to spend width on -- and it opens over the
+    // block's own trace, where a wide list would cover the thing being configured.
+    menuDropdownConfigs.emplace(WaveformDisplayMenuDropdown,
+        MenuDropdownConfig(WaveformDisplayMenuItem,
+                           WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
+                           1));
 
     panelConfigs.emplace(HarmonicBorderPanel,
         PanelConfig(std::nullopt,
@@ -761,8 +809,12 @@ ConfigFactory::ConfigFactory()
     // than two. 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and
     // can double back on itself within a pixel column, where a thicker stroke fills in as a solid
     // band instead of reading as a waveform.
+    // 18px of button, against the envelope graph's 27. That one is a fit action reached mid-drag and
+    // wants a comfortable target; this one is opened rarely and sits over a picture, so it is sized
+    // to stay out of the way rather than to invite a click.
     waveformDisplayConfigs.emplace(WaveformDisplayComponent,
-        WaveformDisplayConfig(WaveformDisplayPanel, WaveformDisplay_Trace, 1.5f));
+        WaveformDisplayConfig(WaveformDisplayPanel, WaveformDisplay_Trace, 1.5f,
+                              WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18));
 
     overtoneConfigs.emplace(OvertoneComponent,
         OvertoneConfig(OscillatorPanel, 3, 5));

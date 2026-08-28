@@ -96,6 +96,54 @@ namespace
         domainState.resetAllToDefault();
     }
 
+    /**
+        Resets domain state, then poses five harmonics at unrelated levels and phases with the other
+        507 silenced.
+
+        Shared by the two entries that photograph it, and that sharing is required rather than tidy:
+        they exist to be compared against each other -- one in each scale mode -- so posing the patch
+        twice would make the comparison depend on the two copies staying identical.
+
+        Harmonics 1, 2, 3, 5 and 9: non-adjacent on purpose, so a partial landing one bin off
+        produces a different waveform rather than a slightly different one.
+
+        **Five partials peak HIGHER than all 512 defaults do, which is not the intuition.** The
+        default sawtooth peaks at about 1.24 because its alternating phases exist specifically to
+        keep its crest factor low; these five are close enough to phase-aligned to reach about 2.18,
+        1.76 times as much. That is what makes this patch overflow in absolute mode, and it is why
+        the pair of entries using it is worth having: it exercises the deliberate lack of clamping
+        and the clip that contains it.
+
+        **Leaves non-default harmonic state behind**, so any entry added after the ones using it that
+        reads those arrays has to pose its own defaults first.
+    */
+    void poseSparseHarmonicPatch(DomainStateRegistry& domainState)
+    {
+        domainState.resetAllToDefault();
+
+        const auto volumes = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
+        const auto phases = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
+
+        for (int element = 0; element < Constants::harmonicAmount; ++element)
+            domainState.set(volumes, element, 0.0f);
+
+        // Element index, volume, phase.
+        const std::array<std::array<float, 3>, 5> posed { {
+            { 0.0f, 1.00f, 0.00f },
+            { 1.0f, 0.50f, 0.25f },
+            { 2.0f, 0.33f, 0.50f },
+            { 4.0f, 0.25f, 0.00f },
+            { 8.0f, 0.20f, 0.75f },
+        } };
+
+        for (const auto& partial : posed)
+        {
+            const int element = (int) partial[0];
+            domainState.set(volumes, element, partial[1]);
+            domainState.set(phases, element, partial[2]);
+        }
+    }
+
     void poseTuningDefaults(juce::AudioProcessorValueTreeState& apvts)
     {
         poseParameter(apvts, ParameterConfigs::octaveID, (float) ParameterConfigs::octaveDefault);
@@ -669,43 +717,60 @@ void ScreenshotTestRunner::registerEntries()
                                                               domainState, watcher);
         } });
 
-    // A deliberately lumpy patch: five partials at unrelated levels and phases, with the other 507
-    // silenced. The default saw is a smooth ramp whose partials all fall off together, so it is
-    // exactly the shape a bin-mapping error is hardest to see in -- move every partial up one
-    // harmonic and it is still a ramp. Here the shape depends on WHICH partials are present, so the
-    // same error is unmissable.
+    // Absolute scale on the default patch, which is the mode's own claim made checkable: the
+    // reference is the peak of the cycle the DECLARED defaults produce, so this frame must show the
+    // saw filling the box exactly -- and it does, pixel for pixel identical to the normalised entry
+    // above. That identity is the assertion.
     //
-    // Written straight into the registry BEFORE construction, picked up by the seed the constructor
-    // performs. **This entry leaves non-default harmonic state behind**, so any entry added after it
-    // that reads those arrays has to pose its own defaults first.
-    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_Posed", 460, 220,
+    // **On its own this frame cannot tell the two modes apart**, precisely because it is identical:
+    // a bug that made absolute silently fall back to normalised would pass it. The sparse-patch
+    // entry below is what closes that, and the pair is why both exist.
+    //
+    // Posed through setScaleMode() rather than through the menu, because a headless harness cannot
+    // open one: showFor() refuses an anchor with no parent, and it exists precisely so this frame
+    // is reachable without one.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_Absolute", 460, 220,
         [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
         {
             poseDomainStateDefaults(domainState);
 
-            const auto volumes = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
-            const auto phases = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
+            auto block = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                                    domainState, watcher);
+            block->setScaleMode(WaveformDisplayComponent::ScaleMode::Absolute);
+            return block;
+        } });
 
-            for (int element = 0; element < Constants::harmonicAmount; ++element)
-                domainState.set(volumes, element, 0.0f);
+    // The same five-partial patch as the entry below, in absolute mode -- the one frame where the
+    // two scale modes visibly disagree. This patch peaks 1.76x the default saw's own peak, so its
+    // trace runs off the top and bottom of the box where normalised fits it exactly.
+    //
+    // **The overflow is the feature, not a defect in the frame.** Absolute mode deliberately does
+    // not clamp: a patch louder than the reference is drawn louder, which is the whole information
+    // normalised cannot express. This baseline is therefore also the only coverage of the clip that
+    // keeps an overflowing trace off the block's neighbours.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_PosedAbsolute", 460, 220,
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            poseSparseHarmonicPatch(domainState);
 
-            // Element index, volume, phase. Harmonics 1, 2, 3, 5 and 9 -- non-adjacent on purpose,
-            // so a partial landing one bin off produces a different waveform rather than a
-            // slightly different one.
-            const std::array<std::array<float, 3>, 5> posed { {
-                { 0.0f, 1.00f, 0.00f },
-                { 1.0f, 0.50f, 0.25f },
-                { 2.0f, 0.33f, 0.50f },
-                { 4.0f, 0.25f, 0.00f },
-                { 8.0f, 0.20f, 0.75f },
-            } };
+            auto block = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                                    domainState, watcher);
+            block->setScaleMode(WaveformDisplayComponent::ScaleMode::Absolute);
+            return block;
+        } });
 
-            for (const auto& partial : posed)
-            {
-                const int element = (int) partial[0];
-                domainState.set(volumes, element, partial[1]);
-                domainState.set(phases, element, partial[2]);
-            }
+    // The same quiet patch in normalised mode. The default saw is a smooth ramp whose partials all
+    // fall off together, so it is exactly the shape a bin-mapping error is hardest to see in -- move
+    // every partial up one harmonic and it is still a ramp. Here the shape depends on WHICH partials
+    // are present, so the same error is unmissable.
+    //
+    // Written straight into the registry BEFORE construction, picked up by the seed the constructor
+    // performs -- the same route the output module's engaged-toggles entry uses, since neither block
+    // vends an accessor.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_Posed", 460, 220,
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            poseSparseHarmonicPatch(domainState);
 
             return std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
                                                               domainState, watcher);

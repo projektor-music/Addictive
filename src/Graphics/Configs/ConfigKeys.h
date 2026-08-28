@@ -87,6 +87,7 @@ namespace ConfigKeys
     {
         AhdsrGraphButtonIcon,           // The envelope graph's absolute/fit view-mode toggle
         PresetBrowserButtonIcon,        // Shared style for the preset browser's back/forward/menu icon buttons
+        WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
     };
 
     enum ButtonTextType
@@ -134,6 +135,8 @@ namespace ConfigKeys
         TuningTextLabelDraggable_Margin,    // Spacing around each of the tuning unit's draggable value fields
         TuningTextLabelStatic_Margin,       // Spacing around each of the tuning unit's descriptor labels
         WaveformDisplay_Padding,            // Inset between the waveform display's border and its trace, so a peak is not clipped by the frame
+        WaveformDisplayButtonIcon_Margin,   // Spacing around the waveform display's options button
+        WaveformDisplayMenuItem_Padding,    // Left inset of a waveform-display menu row's label text from its own edge
     };
 
     enum HeaderType
@@ -151,11 +154,13 @@ namespace ConfigKeys
     enum MenuDropdownType
     {
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
+        WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
     };
 
     enum MenuItemType
     {
         PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
+        WaveformDisplayMenuItem,        // Shared style for the waveform display options menu's rows
     };
 
     enum ScrollBarHorizontalType
@@ -318,6 +323,15 @@ namespace ConfigKeys
         TuningTextLabelDraggable_ValueDisplay,        // Shared value-text color for every tuning draggable text label
         TuningTextLabelStatic_Text,                    // Shared descriptor-label text color naming each tuning field
         WaveformDisplay_Trace,                          // The reconstructed cycle's line color
+        WaveformDisplayButtonIcon_Background,           // The waveform display's options button fill color
+        WaveformDisplayButtonIcon_Icon,                 // The waveform display's options button glyph color
+        WaveformDisplayButtonIcon_Outline,              // The waveform display's options button outline color
+        WaveformDisplayMenu_Background,                 // Row fill color in the waveform display's options menu
+        WaveformDisplayMenu_BackgroundDeepest,          // Row fill color in the deepest open submenu of that menu, so nesting depth reads at a glance
+        WaveformDisplayMenu_Outline,                    // Row outline color in the waveform display's options menu
+        WaveformDisplayMenu_Text,                       // Row text color in the waveform display's options menu
+        WaveformDisplayMenuDropdown_ListBackground,     // Fill behind the whole open options list
+        WaveformDisplayMenuDropdown_ListOutline,        // Outline around the whole open options list
         WaveformDisplayPanel_Background,                // Waveform-display panel fill color
         WaveformDisplayPanel_OutlineMain,               // Waveform-display panel border color
         WaveformDisplayPanel_OutlineAccent,             // Waveform-display panel accent color

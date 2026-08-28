@@ -15,8 +15,8 @@
 //==============================================================================
 
 /**
-    Style data for a WaveformDisplayComponent: the panel it is drawn as, and how its trace is
-    stroked.
+    Style data for a WaveformDisplayComponent: the panel it is drawn as, how its trace is stroked,
+    and the options button and menu it opens.
 
     Co-located with the component rather than living in Graphics/Configs/, and that placement is the
     rule rather than a convenience: Graphics/Configs/Components holds configs for REUSABLE widgets,
@@ -37,27 +37,44 @@
 
     No fixed-size fields, for the same reason: the block flexes on both axes, that comes from the
     PanelConfig panelKey resolves, and PanelComponent already forwards it.
+
+    The menu key is a MenuDropdownType even though this block has no dropdown. That config type is
+    where MenuListComponent reads its whole row style from, and a list is what this block opens --
+    so the key is borrowed for its list half and its trigger half goes unread. Naming the key after
+    the config type it resolves is what keeps ConfigFactory's one-map-per-type rule intact.
 */
 class WaveformDisplayConfig
 {
 public:
     /**
-        @param panelKey       Key for the PanelConfig this component is drawn as, passed up to
-                              PanelComponent. Its background, outline, padding and per-axis
-                              flexibility are all this block's, reached through here.
-        @param traceKey       Key for the reconstructed cycle's line colour.
-        @param traceThickness Trace stroke width in pixels.
+        @param panelKey          Key for the PanelConfig this component is drawn as, passed up to
+                                 PanelComponent. Its background, outline, padding and per-axis
+                                 flexibility are all this block's, reached through here.
+        @param traceKey          Key for the reconstructed cycle's line colour.
+        @param traceThickness    Trace stroke width in pixels.
+        @param optionsButtonKey  Key for the icon button that opens the options menu.
+        @param menuKey           Key for the options menu's row and list style. A MenuDropdownType
+                                 because that is the config MenuListComponent reads; only its list
+                                 half is used, since this block has no dropdown trigger.
+        @param optionsButtonSize Side length of the square options button, in pixels.
     */
     WaveformDisplayConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::StateColorType traceKey,
-                          float traceThickness)
-        : panelKey(panelKey), traceKey(traceKey), traceThickness(traceThickness)
+                          float traceThickness,
+                          ConfigKeys::ButtonIconType optionsButtonKey,
+                          ConfigKeys::MenuDropdownType menuKey,
+                          int optionsButtonSize)
+        : panelKey(panelKey), traceKey(traceKey), traceThickness(traceThickness),
+          optionsButtonKey(optionsButtonKey), menuKey(menuKey), optionsButtonSize(optionsButtonSize)
     {
     }
 
-    [[nodiscard]] ConfigKeys::PanelType      getPanelKey()       const { return panelKey; }
-    [[nodiscard]] ConfigKeys::StateColorType getTraceKey()       const { return traceKey; }
-    [[nodiscard]] float                      getTraceThickness() const { return traceThickness; }
+    [[nodiscard]] ConfigKeys::PanelType        getPanelKey()         const { return panelKey; }
+    [[nodiscard]] ConfigKeys::StateColorType   getTraceKey()         const { return traceKey; }
+    [[nodiscard]] float                        getTraceThickness()   const { return traceThickness; }
+    [[nodiscard]] ConfigKeys::ButtonIconType   getOptionsButtonKey() const { return optionsButtonKey; }
+    [[nodiscard]] ConfigKeys::MenuDropdownType getMenuKey()          const { return menuKey; }
+    [[nodiscard]] int getOptionsButtonSize() const { return optionsButtonSize; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -70,7 +87,10 @@ public:
     bool operator==(const WaveformDisplayConfig&) const = default;
 
 private:
-    ConfigKeys::PanelType      panelKey;
-    ConfigKeys::StateColorType traceKey;
+    ConfigKeys::PanelType        panelKey;
+    ConfigKeys::StateColorType   traceKey;
     float traceThickness;
+    ConfigKeys::ButtonIconType   optionsButtonKey;
+    ConfigKeys::MenuDropdownType menuKey;
+    int optionsButtonSize;
 };

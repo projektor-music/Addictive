@@ -15,6 +15,8 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/Interactive/ButtonIconComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
@@ -29,9 +31,9 @@
     describe, drawn on a phase axis.
 
     **It is the plugin's first purely read-only block, and that is worth stating explicitly**, since
-    every other component bound to state so far also edits it. There is no gesture here at all: no
-    click, no drag, no write path to the registry. It reads the harmonic volume and phase arrays,
-    reconstructs, and draws.
+    every other component bound to state so far also edits it. It reads the harmonic volume and
+    phase arrays, reconstructs, and draws. Its one control changes how the picture is SCALED and
+    writes nothing back: there is no path from this component to the registry at all.
 
     **The axis is phase, not time.** One trace is one period of the waveform however fast it is
     played, so nothing here knows a sample rate, a fundamental frequency or a note. That is what
@@ -46,9 +48,21 @@
     **The harmonic ratio array is not honoured** -- the reconstruction places each partial at an
     integer bin. Nothing can write a non-integer ratio today, so the picture is currently exact.
 
-    Vertical scale is normalised: the trace is divided by the current cycle's own peak, so shape is
-    readable at any level and a silent patch draws a flat centre line rather than dividing by zero.
-    Nothing yet shows that one patch is louder than another.
+    **Two vertical scale modes, and the difference is what each one refuses to tell you.**
+    Normalised divides by the current cycle's own peak, so shape is readable at any level but two
+    patches at different levels draw identically. Absolute divides by a fixed reference chosen so
+    the DEFAULT SAWTOOTH fills the view exactly, so level is comparable between patches -- halving
+    harmonic 1 makes the trace visibly smaller, because it is. Absolute deliberately does not clamp:
+    a patch louder than the reference is drawn overflowing, and clipping the trace to the content box
+    is what stops that reaching the neighbours. Normalised is the default.
+
+    **The reference is lower than the amplitudes alone suggest**, and a caller reasoning about what
+    will overflow needs to know why. The default saw's 512 partials sum to a peak of roughly 1.24,
+    not to the ~2.5 the 0.67/n series implies, because the alternating phase defaults exist
+    specifically to keep its crest factor low. A handful of near-aligned partials can therefore
+    exceed it easily -- overflow in absolute mode is a normal sight, not an edge case.
+
+    A silent patch draws a flat centre line in either mode rather than dividing by zero.
 
     Threading and refresh: message thread only. The arrays are domain state, which has no push
     notification, so this POLLS two version counters through DomainStateWatcher and reconstructs
@@ -73,6 +87,10 @@ public:
         resolve() is message-thread only and is the one function on it that hashes and compares a
         string, so resolving per poll would put that on a path running at interaction rate.
 
+        It also builds the options button and the menu it opens, and computes the absolute mode's
+        reference from the harmonic arrays' DECLARED DEFAULTS rather than from whatever they hold
+        right now -- so the reference is the same number in every instance and for every patch.
+
         Throws if `key` was never registered. Asserts if either domain-state entry is missing, which
         is a build-time mistake rather than a runtime one.
     */
@@ -83,7 +101,27 @@ public:
     /** Unregisters both watches. Required: the watcher outlives this component. */
     ~WaveformDisplayComponent() override;
 
+    /** How the trace's vertical extent is decided. */
+    enum class ScaleMode
+    {
+        Normalised,     // Divided by this cycle's own peak: shape at any level, no level comparison
+        Absolute        // Divided by the default sawtooth's peak: level comparable, and able to overflow
+    };
+
+    /** Which scale mode the trace is currently drawn in. */
+    [[nodiscard]] ScaleMode getScaleMode() const { return scaleMode; }
+
+    /**
+        Switches scale mode and repaints.
+
+        Public so a test can pose a mode without driving the menu, which a headless harness cannot
+        open -- a menu needs a parented anchor, and a component under construction has none. Silent
+        when the mode is already the one asked for.
+    */
+    void setScaleMode(ScaleMode mode);
+
     void paint(juce::Graphics&) override;
+    void resized() override;
 
 private:
     /**
@@ -95,6 +133,19 @@ private:
         fires on registration.
     */
     void refreshCycleFromState();
+
+    /** Opens the options menu over this block, or closes it if it is already open. */
+    void toggleOptionsMenu();
+
+    /**
+        The menu's content: a Scale folder holding one leaf per mode.
+
+        A folder rather than two loose leaves even though Scale is the only group today, because the
+        measured views this block is built to absorb arrive as their own group -- and a menu whose
+        first entries are ungrouped gains a level the day a second group appears, which moves every
+        existing row.
+    */
+    [[nodiscard]] std::vector<MenuNode> buildMenuNodes() const;
 
     const WaveformDisplayConfig& config;
 
@@ -117,6 +168,25 @@ private:
     // it is a property of the data, and the data only changes when the watcher says so.
     WaveformReconstruction::Cycle cycle{};
     float cyclePeak = 0.0f;
+
+    /**
+        The peak of the cycle the DECLARED harmonic defaults produce, computed once at construction.
+
+        Absolute mode's divisor, and the whole of what "the default sawtooth fills the view exactly"
+        means. Computed rather than authored: a magic number here would be a second copy of a fact
+        the defaults already own, and would stop being true the day the default saw changes without
+        anything detecting it.
+    */
+    float absoluteReference = 0.0f;
+
+    ScaleMode scaleMode = ScaleMode::Normalised;
+
+    std::unique_ptr<ButtonIconComponent> optionsButton;
+
+    // Owned for this component's whole life, but parented onto the top-level component while open --
+    // a list drawn as a child would be clipped by this block's own bounds, which is the entire thing
+    // a floating menu exists to escape.
+    std::unique_ptr<MenuListComponent> optionsMenu;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WaveformDisplayComponent)
 };
