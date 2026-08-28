@@ -94,14 +94,35 @@ double OvertoneEngine::computeTunedFrequency(int midiNote) const
     return baseFrequency * frequencyRatio;
 }
 
+namespace
+{
+    /**
+        `offsetHz` expressed as a multiple of `fundamentalFrequency`, so it can be added to a ratio
+        rather than to a frequency.
+
+        This is the per-voice half of the fold: the offset is a tuning control in Hz, and the arrays
+        store ratios, so exactly one division per voice per retune converts between them. Doing it
+        per harmonic instead would be 512 divisions for one number.
+
+        Answers 0 for a zero fundamental, which no MIDI note produces but a default-constructed
+        ActiveNote does. That is a new failure mode rather than a defensive habit: the additive form
+        this replaced never divided at all.
+    */
+    double offsetAsRatio(const double offsetHz, const double fundamentalFrequency)
+    {
+        return fundamentalFrequency != 0.0 ? offsetHz / fundamentalFrequency : 0.0;
+    }
+}
+
 int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fundamentalFrequency) const
 {
     const int frequencyOffset = roundToInt(tuningParams.frequencyOffset->load());
+    const double offsetRatio = offsetAsRatio(frequencyOffset, fundamentalFrequency);
 
     int count = 0;
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        const double harmonicFrequency = fundamentalFrequency * note.ratios[h] + frequencyOffset;
+        const double harmonicFrequency = fundamentalFrequency * (note.ratios[h] + offsetRatio);
 
         if (harmonicFrequency < sampleRate / 2.0)
             // `h + 1` is a COUNT here, not a harmonic number standing in for a ratio. It stays an
@@ -110,6 +131,7 @@ int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fu
         else
             // Safe to stop at the first miss rather than scanning the rest only while the ratios
             // are non-decreasing in h -- which the defaults are, and which nothing can yet break.
+            // The offset does not affect that either way: it is one constant added to every ratio.
             // See the declaration: the remap insert is what ends this assumption.
             break;
     }
@@ -122,12 +144,18 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     // retune, using the frequency that was ACTUALLY in effect during that interval (note.frequency
     // / note.frequencyOffsetAtLastRetune, not yet overwritten below) -- cheap arithmetic only, no
     // trig, so a currently-dormant harmonic's accumulator still tracks its true frequency path.
+    //
+    // Both of this function's reads of the OUTGOING frequency convert the outgoing offset against
+    // the outgoing fundamental, so the conversion is hoisted once for the whole function. Neither
+    // field is overwritten until the very end, which is what makes one hoist correct for both.
+    const double outgoingOffsetRatio = offsetAsRatio(note.frequencyOffsetAtLastRetune, note.frequency);
+
     const double elapsedSamples = (double) note.samplesSinceLastRetune;
     if (elapsedSamples > 0.0)
     {
         for (int h = 0; h < Constants::harmonicAmount; ++h)
         {
-            const double oldHarmonicFrequency = note.frequency * note.ratios[h] + note.frequencyOffsetAtLastRetune;
+            const double oldHarmonicFrequency = note.frequency * (note.ratios[h] + outgoingOffsetRatio);
             const double oldAngularFrequency  = juce::MathConstants<double>::twoPi * oldHarmonicFrequency / sampleRate;
             note.phaseAccumulator[h] = std::fmod(note.phaseAccumulator[h] + oldAngularFrequency * elapsedSamples,
                                                   juce::MathConstants<double>::twoPi);
@@ -138,9 +166,12 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     const int newActiveHarmonicCount = computeActiveHarmonicCount(note, newFundamentalFrequency);
     const int previouslyActiveCount  = note.activeHarmonicCount;
 
+    // The incoming pair's conversion, hoisted for the same reason as the outgoing one above.
+    const double newOffsetRatio = offsetAsRatio(frequencyOffset, newFundamentalFrequency);
+
     for (int h = 0; h < newActiveHarmonicCount; ++h)
     {
-        const double harmonicFrequency = newFundamentalFrequency * note.ratios[h] + frequencyOffset;
+        const double harmonicFrequency = newFundamentalFrequency * (note.ratios[h] + newOffsetRatio);
         const bool isAudibleNow = ParameterConfigs::frequencyOffsetAliasingEnabled || harmonicFrequency > 0.0;
 
         const double angularFrequency = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
@@ -176,8 +207,7 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
             // The outgoing angle's frequency, rebuilt from the two fields retuneHarmonics() has
             // not overwritten yet. This is the same expression that produced the coefficient
             // cosOld was just read back out of, so it names exactly that angle.
-            const double oldHarmonicFrequency = note.frequency * note.ratios[h]
-                                              + note.frequencyOffsetAtLastRetune;
+            const double oldHarmonicFrequency = note.frequency * (note.ratios[h] + outgoingOffsetRatio);
 
             // sin of the outgoing angle, recovered from its cosine without a trig call. The root
             // gives the magnitude; the sign is the outgoing frequency's, because for
