@@ -490,6 +490,29 @@ modulatable-only tier — anything held by `DomainStateRegistry` rather than by 
   shared interval being lowered. Do not add a second timer for this, and do not add a listener list to
   the registry. See `docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md`.
 
+### A typed-input widget binds `EditableParameter`, never a JUCE parameter (settled 2026-08-28)
+
+**In force now.** Two rules, both learned by moving 1,024 values between storage tiers without breaking
+the popup that edits them.
+
+- **A widget that can be typed into is written against `EditableParameter`, not against
+  `juce::RangedAudioParameter`.** The interface names the nine value operations and the subscription a
+  typed-entry surface actually uses; both storage tiers adapt to it, so **the widget branches on
+  nothing** and works unchanged whether its value is a host parameter or bulk domain state. This is not
+  a preference — the alternative was tried on paper and is dead: a faked
+  `juce::AudioProcessorParameter` for domain state asserts inside JUCE, because
+  `begin/endChangeGesture()` require the parameter to be attached to a processor. The gesture calls
+  survive into the interface and **no-op** on the domain-state side; that is settled, not a gap.
+- **A widget owns its adapter, and must take its popup down before that adapter goes.** Nothing else
+  can own it: the popup needs an `EditableParameter` and the widget is the only thing whose lifetime
+  matches the binding. The sharp edge is not obvious — the popup lives in the `ParameterEditable`
+  base, and **a base is destroyed *after* the derived class's members**, so an adapter held as a member
+  would already be gone when the popup deregisters from it. An owning widget therefore calls
+  `dismissParameterPopup()` at the top of its own destructor; an owner that hands *borrowed* adapters
+  to child widgets (the harmonic bank, one per bar) declares the adapter arrays **before** the widget
+  arrays, so reverse-declaration-order destruction takes the widgets and their popups down first. See
+  `docs/human-documentation/src/Core/Parameters/EditableParameter.md`.
+
 ---
 
 ## Documentation folder structure & naming (`docs/`, `docs_old/`)

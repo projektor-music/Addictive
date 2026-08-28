@@ -3,17 +3,20 @@
 **Status: design settled, plans cut (2026-08-25). This file is a design record, not the active plan.**
 Three grilling sessions are recorded below — D1–D12 (the generator), W1–W5/O1–O2 (the two placeholder
 blocks), and DS1–DS13 (the domain-state layer P1 turned out to gate). The implementation plans cut from
-them live beside this file; the active one is `docs/plans/2026-08-25_domain-state-layer.md`. Read this
-file for *why* a decision is what it is, and a plan for *what to build*.
+them live beside this file; as of 2026-08-28 plans 1-3 are finished and plan 4,
+`docs/plans/2026-08-28_computed-waveform-display.md`, is written but not started. Read this file for
+*why* a decision is what it is, and a plan for *what to build*.
 
 It settles the *design* of the full generator per `docs/plugin-vision.md` §22.8; the demo slice gets
 cut from the settled design at the end, which is the ordering the developer chose explicitly — scoping
 the demo first would mean scoping it against a shape that later changes.
 
-**Partly implemented as of 2026-08-27.** P1 (the domain-state layer), O1 (the output module) and O2 (the
-anchor envelope's default target) have all landed and say so in place. Everything else below — D1–D12,
-W1–W5 — is still design only. Several decisions invalidate existing code or existing vision text; each
-says so.
+**Partly implemented as of 2026-08-28.** P1 (the domain-state layer), O1 (the output module), O2 (the
+anchor envelope's default target), **D5, D6, DS6 and DS13** have all landed and say so in place. What is
+still design only: **D1–D4 and D7–D12** (the live chain, the algorithm benchmark and the insert system),
+and **W1–W5** (the waveform display — W1's computed view has a written plan,
+`docs/plans/2026-08-28_computed-waveform-display.md`, and the two measured views remain blocked on P2).
+Several decisions invalidate existing code or existing vision text; each says so.
 
 ---
 
@@ -143,10 +146,19 @@ which is what it means musically — but costs two rules and a visible inconsist
 chain is the motion** (a clean conceptual line, but it makes the chain the only route to animation and
 requires the snapshot machinery the live model does not need).
 
-### D5 — The Frequency array stores a ratio of the fundamental
+### D5 — The Frequency array stores a ratio of the fundamental — **BUILT 2026-08-28**
 
 **Decided:** `f_h = f0 × ratio_h`, defaulting to `h+1`. This is the canonical form — what the array
 holds, what the UI shows, what the preset stores.
+
+**Built 2026-08-28** as the `harmonic_ratio` domain-state entry, defaulting to exactly `element + 1`. The
+exactness was load-bearing: every integer up to 1024 is exactly representable as a float, so the engine's
+`fundamental * ratio` reproduced its old `fundamental * (h + 1)` **bit for bit**, and a third array
+arrived without moving a single null-test baseline. The offset then folded into the ratio in a separate
+commit, which is the one change in the whole migration that moved a rendered sample — 36 of 176,400, by
+one float ULP each. Its range carries an octave of headroom above the top partial so a stretched series
+can place a partial above its own harmonic number. **Nothing edits it yet**, per the demo-slice decision
+that its consumer is the remap insert.
 
 **Why:** presets settle it. A stored per-partial frequency must be **pitch-independent**, so absolute Hz
 can only ever be the evaluated result inside a voice, never the stored form. Between the two candidates,
@@ -169,10 +181,19 @@ message asked for "3 arrays for `Volume[X]`, `Phase[X]` & `Frequency[X]`". It wa
 provisional reasons (testing pure saw setups; nothing in the algorithm had a use for it yet), and the
 live requirement carried forward with it: **the plugin must still open by default on a saw wave**.
 
-### D6 — The per-harmonic arrays are modulatable-only domain state, not host parameters
+### D6 — The per-harmonic arrays are modulatable-only domain state, not host parameters — **BUILT 2026-08-28**
 
 **Decided:** the 512×3 values are serialized and modulation-targetable, but carry **no APVTS slot** and
 are invisible to the DAW's automation list.
+
+**Built 2026-08-28**, volume first and phase in the commit after, each proved by the three null-test
+fixtures rendering bit-identical across the move. `createParameterLayout()` fell from **1,038 registered
+parameters to 14** — 1,024 of them, 98.7% of everything the registry held. The fixtures fell from 1,033
+lines to 9, which is the readability the plain-text preset flavour exists for and which 2,048 lines of
+machine-written defaults had been quietly defeating. One thing the arithmetic below did not predict: the
+APVTS **step** had been snapping every stored volume onto a 1e-7 grid, so the "an absent entry loads at
+its default" tolerance rule did **not** reproduce the fixtures until the new default generator reproduced
+that grid too. The developer chose to reproduce it, keeping bit-identity, over storing the raw formula.
 
 **Why — the arithmetic.** §16 pre-allocates 8 oscillator slots × every parameter type each type can
 have, because any slot can become any type:
@@ -768,11 +789,21 @@ rather than two, zero latency — but the RT violation above) and **a registry-o
 message-thread delivery** (nicest API, listeners get a plain callback with no threading rules — but it
 is a lock-free queue plus a drain mechanism the plugin does not have).
 
-### DS6 — Extract an `EditableParameter` interface; APVTS and domain state both adapt to it
+### DS6 — Extract an `EditableParameter` interface; APVTS and domain state both adapt to it — **BUILT 2026-08-28**
 
 **Decided:** `ParameterEditable::getEditableParameter()` returns an abstract `EditableParameter*`
 carrying the nine operations the popup actually uses. `RangedAudioParameter` gets a thin adapter; a
 domain-state `(handle, index)` gets another.
+
+**Built 2026-08-28**, and deliberately in its own commit *before* any storage moved, so a popup
+regression could only be attributed to one of the two. Both adapters exist; the popup branches on
+nothing. Three things the design did not anticipate, all now in
+`docs/conventions.md` and the mirrored docs: the two adapters cannot share a self-write guard (the
+APVTS echo arrives *inside* the write, the polled one a tick later, so the latter remembers the version
+its write produced instead of raising a flag); a widget owning its adapter must dismiss its popup in its
+own destructor, because the `ParameterEditable` base outlives the derived class's members; and the
+APVTS adapter notifies synchronously when already on the message thread, because the test executable
+runs no dispatch loop and a `callAsync`-only path is unobservable from a unit test.
 
 **Why the obvious cheap alternative is dead, verified rather than argued.** Faking a
 `RangedAudioParameter` for domain state fails on JUCE's own assertions: `beginChangeGesture()` and
@@ -928,11 +959,16 @@ nothing central to build — but N timers, the tick rate decided N times, and no
 is watched) and **a poller owned by the processor** (independent of whether a window is open, useful if
 anything non-UI ever wants notification — but it ticks with nothing to refresh most of the time).
 
-### DS13 — The layer ships as pieces 1–4; the façade lands with the arrays
+### DS13 — The layer ships as pieces 1–4; the façade lands with the arrays — **DISCHARGED 2026-08-28**
 
 **Decided:** the infrastructure plan delivers `DomainStateRegistry`, `DomainStateConfigs.h`,
 serialization, and `DomainStateWatcher`. **DS6's `EditableParameter` refactor is not in it** — it moves
 to whichever plan moves the harmonic arrays off APVTS.
+
+**Discharged as decided.** The layer shipped 2026-08-27 without the façade; the façade shipped
+2026-08-28 as the first chapter of the plan that moved the arrays, where it had a real consumer to be
+shaped by. The staging held up: had the façade landed with the layer, it would have been designed
+against one adapter and no user.
 
 **Why:** piece 5 is different in kind. It has *no consumer* until the arrays move — mute and polarity are
 buttons, not typed-input widgets — and it refactors code that plans A–D shipped and that works today.
@@ -949,7 +985,13 @@ timer — but a layer that cannot notify anyone until plan 2, and a watcher shap
 
 1. **`2026-08-25_domain-state-layer.md`** — pieces 1–4. *Active.*
 2. **`2026-08-25_oscillator-output-module.md`** — O1 + O2, the first consumer. ⛔ blocked on 1.
-3. *(not yet written)* the Frequency array (D5) and the arrays off APVTS (D6), carrying DS6's façade.
-4. *(not yet written)* the waveform display's computed view (W1).
+3. **`2026-08-27_harmonic-arrays-to-domain-state.md`** — the Frequency array (D5) and the arrays off
+   APVTS (D6), carrying DS6's façade. *Finished 2026-08-28*, six chapters.
+4. **`2026-08-28_computed-waveform-display.md`** — the waveform display's computed view (W1).
+   *Written 2026-08-28, not started.*
 
-Plans 3 and 4 are deliberately unwritten: the 1–2 cap applies, and both depend on how 1 and 2 land.
+Plans 3 and 4 were deliberately unwritten at the time: the 1–2 cap applied, and both depended on how 1
+and 2 landed. Plan 3 was written on 2026-08-27 from a further grilling session that settled its ten
+migration decisions, and plan 4 on 2026-08-28 from a short question round that settled the three things
+W1–W5 had left open — the reconstruction technique, the vertical scale, and where the block's options
+live.
