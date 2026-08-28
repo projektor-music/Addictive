@@ -30,7 +30,7 @@ namespace
 }
 
 ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopupType key,
-                                                 juce::RangedAudioParameter& parameterToEdit,
+                                                 EditableParameter& parameterToEdit,
                                                  const TempoSource* tempoToUse)
     : config(ConfigFactory::getInstance().getParameterPopupConfig(key)),
       parameter(parameterToEdit),
@@ -44,9 +44,9 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
 
     // Both endpoints through the parameter's own formatter, which is nearly free once the parameter
     // owns its formatting and is exactly what someone about to type a number needs to know.
-    const auto& range = parameter.getNormalisableRange();
-    const auto minimum = parameter.getText(parameter.convertTo0to1(range.start), 0);
-    const auto maximum = parameter.getText(parameter.convertTo0to1(range.end), 0);
+    const auto range = parameter.getNormalisableRange();
+    const auto minimum = parameter.getTextForValue(parameter.convertTo0to1(range.start), 0);
+    const auto maximum = parameter.getTextForValue(parameter.convertTo0to1(range.end), 0);
     rangeLabel = std::make_unique<TextLabelStaticComponent>(config.getRangeKey(), minimum + " - " + maximum);
 
     addAndMakeVisible(nameLabel.get());
@@ -78,12 +78,12 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
             onDismiss();
     };
 
-    parameter.addListener(this);
+    parameter.addChangeListener(this);
 }
 
 ParameterPopupComponent::~ParameterPopupComponent()
 {
-    parameter.removeListener(this);
+    parameter.removeChangeListener(this);
 }
 
 void ParameterPopupComponent::paint(juce::Graphics& g)
@@ -139,23 +139,22 @@ bool ParameterPopupComponent::commit()
 
     // Clamping rather than refusing, because that is what dragging already does -- typing 20000 into
     // a 16-second time means the same as dragging to the top of its travel.
-    const auto& range = parameter.getNormalisableRange();
+    const auto range = parameter.getNormalisableRange();
     const auto clamped = juce::jlimit(range.start, range.end, (float) *parsed);
 
     // One complete host gesture, exactly as the double-click reset already is: a DAW writing
-    // automation sees one event rather than one per keystroke.
-    committing = true;
+    // automation sees one event rather than one per keystroke. The editable is what stops this
+    // write echoing back and reseeding the field mid-dismissal.
     parameter.beginChangeGesture();
     parameter.setValueNotifyingHost(parameter.convertTo0to1(clamped));
     parameter.endChangeGesture();
-    committing = false;
 
     return true;
 }
 
 void ParameterPopupComponent::refreshFromParameter()
 {
-    valueField->setText(parameter.getText(parameter.getValue(), 0), juce::dontSendNotification);
+    valueField->setText(parameter.getTextForValue(parameter.getValue(), 0), juce::dontSendNotification);
 }
 
 ParameterFormats::Unit ParameterPopupComponent::resolveUnit() const
@@ -176,21 +175,10 @@ ParameterFormats::Unit ParameterPopupComponent::resolveUnit() const
     return ParameterFormats::Unit::Normalised;
 }
 
-void ParameterPopupComponent::parameterValueChanged(int, float)
+void ParameterPopupComponent::editableValueChanged()
 {
-    // The popup's own commit is what triggered this, and the text it would reseed is the text the
-    // user is still looking at while the popup dismisses.
-    if (committing)
-        return;
-
-    juce::Component::SafePointer<ParameterPopupComponent> safeThis(this);
-    juce::MessageManager::callAsync([safeThis]
-    {
-        if (safeThis != nullptr)
-            safeThis->refreshFromParameter();
-    });
-}
-
-void ParameterPopupComponent::parameterGestureChanged(int, bool)
-{
+    // Straight through, with no hop and no SafePointer: the editable calls this on the message
+    // thread and stops calling as soon as the destructor deregisters, so neither guard has anything
+    // left to protect against.
+    refreshFromParameter();
 }

@@ -7,6 +7,7 @@
 - Its two implementers: [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/KnobComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/KnobComponent.md) and [`docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/TextLabelDraggableComponent.md).
 - [`docs/conventions.md`](docs/conventions.md) → "`ParameterEditable` is the second not-a-`juce::Component` contract" and "Right-click on a parameter control is taken by the parameter popup".
 - [`docs/glossary.md#parameter-popup`](docs/glossary.md#parameter-popup) — the surface this raises.
+- What its middle getter now returns: [`docs/human-documentation/src/Core/Parameters/EditableParameter.md`](docs/human-documentation/src/Core/Parameters/EditableParameter.md).
 
 ## Role
 The contract a widget implements to say "I edit a parameter, and it can be typed into" — and the one place the right-click raise gesture and the popup's lifetime live.
@@ -22,6 +23,8 @@ The contract a widget implements to say "I edit a parameter, and it can be typed
 **The raise helpers are concrete rather than pure virtual**, which is the same call `LayoutParticipant` made in being an abstract base rather than a pure interface: helpers built on the getters belong in one place, or each family reimplements them and they drift.
 
 **Three getters, not two.** The plan specified the component and the parameter; the tempo turned out to be needed as well, because a typed note value has to resolve against the host's BPM and this contract must not reach for a global to get it. It is nullable and defaulted, so only an owner whose parameter can take a note value supplies one.
+
+**`getEditableParameter()` returns an [`EditableParameter`](docs/human-documentation/src/Core/Parameters/EditableParameter.md), not a `juce::RangedAudioParameter`** (2026-08-28). A widget bound to bulk state now answers it exactly as one bound to a host parameter does, which is what lets the harmonic bars keep their popup while their values leave the APVTS. The change brought one lifetime rule with it, and it is not obvious: **the returned object must outlive this widget's popup.** The popup lives in this base, and a base is destroyed *after* the derived class's members — so an implementer that owns its editable as a member must dismiss the popup in its own destructor, before that member goes. `KnobComponent` and `TextLabelDraggableComponent` both do.
 
 **`isPopupMenu()` rather than a raw button test**, because it is the cross-platform answer — on macOS it is also true for Ctrl+click, which is the same gesture there.
 
@@ -51,7 +54,7 @@ The contract a widget implements to say "I edit a parameter, and it can be typed
 
 - `ParameterEditable()` / `virtual ~ParameterEditable()` — both defined out of line, for the incomplete-type reason above.
 - `virtual juce::Component* asEditableComponent() = 0` — this widget as a component. Every implementer returns `this`.
-- `virtual juce::RangedAudioParameter* getEditableParameter() = 0` — the parameter, or nullptr if the widget currently edits none.
+- `virtual EditableParameter* getEditableParameter() = 0` — the value this widget edits, or nullptr if it currently edits none. Must outlive this widget's popup.
 - `virtual const TempoSource* getEditableTempo() const = 0` — the tempo a note value resolves against, or nullptr for the fallback.
 - `bool raiseParameterPopup()` — builds the popup, positions it below-left of the anchor clamped to the top-level component, parents it and brings it to front. False when there is no parameter, or no top-level component distinct from the widget.
 - `void dismissParameterPopup()` — removes and destroys the open popup. Safe when there is none.
@@ -65,6 +68,7 @@ The contract a widget implements to say "I edit a parameter, and it can be typed
 - [`src/Graphics/Components/ParameterEditable.cpp`](src/Graphics/Components/ParameterEditable.cpp)
 
 **Related — source for files this doc refers to:**
+- [`src/Core/Parameters/EditableParameter.h`](src/Core/Parameters/EditableParameter.h)
 - [`src/Graphics/Components/LayoutParticipant.h`](src/Graphics/Components/LayoutParticipant.h)
 - [`src/Graphics/Units/ParameterPopupComponent.h`](src/Graphics/Units/ParameterPopupComponent.h)
 - [`src/Graphics/Units/ParameterPopupComponent.cpp`](src/Graphics/Units/ParameterPopupComponent.cpp)

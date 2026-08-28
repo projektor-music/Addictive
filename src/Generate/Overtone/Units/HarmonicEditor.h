@@ -14,6 +14,7 @@
 
 #include "Core/Managers/ColorManager.h"
 
+#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
@@ -173,6 +174,13 @@ private:
     std::unique_ptr<PanelComponent>     harmonic_border_panel;
     std::unique_ptr<ViewportHorizontalComponent> harmonic_viewport;
     std::unique_ptr<PanelComponent>     harmonic_content_panel;
+
+    // One editable per bar, declared BEFORE the bars so it is destroyed after them: a bar takes its
+    // open popup down with it, and that popup deregisters from the editable on its way out. The
+    // bars borrow these; nothing else could own them, since a bar is deliberately unaware of what
+    // its typed entry writes to.
+    std::unique_ptr<ApvtsEditableParameter> harmonic_volume_editables[Constants::harmonicAmount];
+    std::unique_ptr<ApvtsEditableParameter> harmonic_phase_editables[Constants::harmonicAmount];
 
     // Typed as the concrete bar rather than as juce::Slider, which is what they had always been
     // built as. The looser type predated there being anything to say beyond the juce::Slider API;

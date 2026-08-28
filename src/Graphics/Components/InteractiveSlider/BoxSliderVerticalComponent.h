@@ -17,6 +17,8 @@
 #include "Graphics/Configs/Components/BoxSliderVerticalConfig.h"
 
 #include "Graphics/Components/BaseInteractiveSliderComponent.h"
+#include "Core/Parameters/EditableParameter.h"
+
 #include "Graphics/Components/ParameterEditable.h"
 
 //==============================================================================
@@ -29,15 +31,15 @@
     The drag is driven by this class rather than by juce::Slider, so that the fine-adjust modifier
     is read live on every mouse event -- see mouseDrag().
 
-    **It holds a parameter pointer, and that pointer is for typed entry ONLY.** The distinction is
+    **It holds an editable pointer, and that pointer is for typed entry ONLY.** The distinction is
     the whole contract of setEditableParameter(): a right-click raises the parameter popup over this
-    bar, and the popup reads and writes the parameter directly. The **drag** path does not, and must
+    bar, and the popup reads and writes the editable directly. The **drag** path does not, and must
     not -- it belongs to whatever owns this slider, because an owner may transform between the value
-    on screen and the value in the parameter. HarmonicEditor does exactly that: its slope control is
-    a display transform, so a bar that wrote its own parameter would bypass the conversion and appear
-    to work right up until the slope moved.
+    on screen and the value underneath. HarmonicEditor does exactly that: its slope control is a
+    display transform, so a bar that wrote its own value would bypass the conversion and appear to
+    work right up until the slope moved.
 
-    Nothing here listens on that parameter either. The owner already subscribes, and a second
+    Nothing here listens on that editable either. The owner already subscribes, and a second
     subscription would fight the transform rather than duplicate it harmlessly.
 */
 class BoxSliderVerticalComponent  : public BaseInteractiveSliderComponent,
@@ -74,20 +76,24 @@ public:
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
 
     /**
-        Publishes the parameter this bar's typed entry edits. Null unsets it.
+        Publishes the value this bar's typed entry edits. Null unsets it.
 
-        **Entry only.** See the class block: this must never become a path that drives the
-        parameter, and this class deliberately offers nothing that reads or writes a value through
-        it. Safe to leave unset -- a bar with no parameter simply raises no popup, which is the
-        normal state for a BoxSliderVerticalComponent used anywhere but the harmonic bank.
+        **Entry only.** See the class block: this must never become a path that drives the value,
+        and this class deliberately offers nothing that reads or writes one through it. Safe to
+        leave unset -- a bar with no editable simply raises no popup, which is the normal state for
+        a BoxSliderVerticalComponent used anywhere but the harmonic bank.
 
-        @param parameterToEdit The parameter, or nullptr to unset.
+        **Borrowed, not owned.** The bank that wires a bar owns the editable, and must keep it alive
+        for at least as long as the bar -- the popup this bar raises is destroyed with the bar and
+        deregisters from the editable as it goes.
+
+        @param parameterToEdit The editable, or nullptr to unset.
     */
-    void setEditableParameter(juce::RangedAudioParameter* parameterToEdit) { editableParameter = parameterToEdit; }
+    void setEditableParameter(EditableParameter* parameterToEdit) { editableParameter = parameterToEdit; }
 
-    /** This bar and its parameter, so ParameterEditable can raise the popup over it. */
+    /** This bar and the value it edits, so ParameterEditable can raise the popup over it. */
     [[nodiscard]] juce::Component* asEditableComponent() override { return this; }
-    [[nodiscard]] juce::RangedAudioParameter* getEditableParameter() override { return editableParameter; }
+    [[nodiscard]] EditableParameter* getEditableParameter() override { return editableParameter; }
 
     /**
         No tempo: a harmonic volume or phase is a normalised amount, never a duration.
@@ -112,9 +118,10 @@ public:
 private:
     const BoxSliderVerticalConfig& config;
 
-    // Null unless an owner published one. Read only by ParameterEditable, never by the drag path --
-    // see the class block for why that separation is load-bearing rather than tidy.
-    juce::RangedAudioParameter* editableParameter = nullptr;
+    // Null unless an owner published one, and owned by that owner rather than here. Read only by
+    // ParameterEditable, never by the drag path -- see the class block for why that separation is
+    // load-bearing rather than tidy.
+    EditableParameter* editableParameter = nullptr;
 
     // Previous mouse position, so each drag event contributes only its own delta.
     juce::Point<float> lastDragPos;

@@ -222,6 +222,10 @@ Every member of `ScreenshotTestRunner`, one line each, grouped by role.
 - `void registerEntries()` — the hand-maintained list of every key, its representative size, and its build
   lambda.
 - `std::vector<Entry> entries`
+- `std::vector<std::unique_ptr<ApvtsEditableParameter>> popupEditables` *(2026-08-28)* — the editables
+  handed to entries that build a [`ParameterPopupComponent`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md).
+  Held by the runner rather than by the entry's lambda for a lifetime reason: the popup keeps a reference
+  to its editable, and the lambda has returned long before the render happens.
 - `std::unique_ptr<AddictiveAudioProcessor> processor` — backs every entry needing a real
   `RangedAudioParameter&`. Never used for audio; its editor is never created. **One processor is shared by
   every entry**, which is why an entry posing a parameter changes what later entries render — see below.

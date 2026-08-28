@@ -27,9 +27,9 @@ ParameterEditable::~ParameterEditable() = default;
 bool ParameterEditable::raiseParameterPopup()
 {
     auto* component = asEditableComponent();
-    auto* parameter = getEditableParameter();
+    auto* editable = getEditableParameter();
 
-    if (component == nullptr || parameter == nullptr)
+    if (component == nullptr || editable == nullptr)
         return false;
 
     auto* top = component->getTopLevelComponent();
@@ -44,7 +44,7 @@ bool ParameterEditable::raiseParameterPopup()
     // popup is four child components and lives for one interaction.
     dismissParameterPopup();
 
-    popup = std::make_unique<ParameterPopupComponent>(ConfigKeys::ParameterPopup, *parameter,
+    popup = std::make_unique<ParameterPopupComponent>(ConfigKeys::ParameterPopup, *editable,
                                                       getEditableTempo());
 
     // Positioned below-left of the anchor, converted into the top-level component's coordinates and

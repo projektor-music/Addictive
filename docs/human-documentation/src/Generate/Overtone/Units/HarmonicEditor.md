@@ -30,6 +30,8 @@ The editing surface for all 512 harmonics: a scrollable bank of paired volume an
 
 **The accepted cost is worth stating plainly: at slope 1 the popup's number will not match the bar's height.** That is precisely when the popup is most useful, since slope 1 is exactly when the true value is hardest to read off the screen — so the mismatch is the feature's value, not a defect in it.
 
+**Since 2026-08-28 the bars are handed an [`EditableParameter`](docs/human-documentation/src/Core/Parameters/EditableParameter.md) rather than a `juce::RangedAudioParameter`**, and this component owns one [`ApvtsEditableParameter`](docs/human-documentation/src/Core/Parameters/ApvtsEditableParameter.md) per bar to supply it — 1,024 of them, built in the same loop that builds the bars. Nothing else could own them: a bar is deliberately unaware of what its typed entry writes to. The adapter arrays are declared **before** the bar arrays so they are destroyed *after* them, because a bar takes its open popup down with it and that popup deregisters from the editable on the way out.
+
 **It costs nothing in code, which is the point.** The popup reads and writes the parameter directly, so the conversion is simply not involved. The rule is enforced by the popup **never touching the slider**, not by a conversion being applied correctly — which is why [`docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md`](docs/human-documentation/src/Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.md)'s parameter pointer is entry-only and registers no listener of its own. Phase bars need no special handling at all: they are untransformed, so the two spaces already coincide there.
 
 **The two conversions became public in the same change.** They express a domain relationship the rest of the system now depends on, and being static and pure is what lets `HarmonicEditorParameterSpaceTests` assert it without a UI event. The load-bearing assertion there is that at slope 1 the transform is **not** the identity — because the failure this guards is invisible at slope 0, where the two spaces coincide, so a future change routing typed entry through the slider would look correct by default and be wrong everywhere else.
@@ -205,6 +207,7 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 - `const HarmonicEditorConfig& config`
 - `ParameterRegistry& registry`
 - `harmonic_border_panel`, `harmonic_viewport`, `harmonic_content_panel` — the scrolling frame. **They are nested, not siblings**: the viewport is a child of the border panel (`createControls()`), and the content panel is the viewport's viewed component. The border panel spans the editor's **full** bounds including the control bar, so it and the viewport share a coordinate space; the control widgets are siblings of the border panel added after it, so they paint over its background.
+- `harmonic_volume_editables[]`, `harmonic_phase_editables[]` — two `Constants::harmonicAmount`-sized arrays of owned `ApvtsEditableParameter`s, one per bar, published to the bars for typed entry only. Declared before the bar arrays so they outlive them.
 - `harmonic_volumes[]`, `harmonic_phases[]`, `harmonic_labels[]` — three `Constants::harmonicAmount`-sized arrays of owned children.
 - `zoomLabel`, `zoomSlider`, `slopeLabel`, `slopeSlider` — the control bar.
 - `int harmonicSliderWidth` — current pixel width per harmonic column, driven by the zoom slider.
@@ -217,6 +220,8 @@ Every member of `HarmonicEditor`, one line each, grouped by role.
 - [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 
 **Related — source for files this doc refers to:**
+- [`src/Core/Parameters/EditableParameter.h`](src/Core/Parameters/EditableParameter.h)
+- [`src/Core/Parameters/ApvtsEditableParameter.h`](src/Core/Parameters/ApvtsEditableParameter.h)
 - [`src/Generate/Overtone/Units/HarmonicEditorConfig.h`](src/Generate/Overtone/Units/HarmonicEditorConfig.h)
 - [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
 - [`src/Graphics/Components/BaseComponent.cpp`](src/Graphics/Components/BaseComponent.cpp)

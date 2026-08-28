@@ -55,12 +55,12 @@ The alternative — deriving `BaseComponent` instead, like `TextLabelDraggableCo
 
 ## Reference
 
-- `KnobComponent(ConfigKeys::KnobType, juce::RangedAudioParameter&)` — resolves the config, configures the inherited Slider's cosmetic state, registers as a parameter listener.
-- `~KnobComponent()` — deregisters from the parameter; required, since the parameter outlives the component.
+- `KnobComponent(ConfigKeys::KnobType, juce::RangedAudioParameter&)` — resolves the config, configures the inherited Slider's cosmetic state, builds its `ApvtsEditableParameter` over the parameter, registers as a parameter listener.
+- `~KnobComponent()` — dismisses any open popup first, then deregisters from the parameter. The dismissal is not tidiness: the popup lives in the [`ParameterEditable`](docs/human-documentation/src/Graphics/Components/ParameterEditable.md) base, a base is destroyed after the derived class's members, and the popup holds a reference to `editable`.
 - `std::optional<int> getFixedWidth() / getFixedHeight() const override` — pure forwards of the config's per-axis optionals.
 - `std::optional<ConfigKeys::EdgeType> getMarginKey() / getPaddingKey() const override` — pure forwards.
 - `void mouseDown(const juce::MouseEvent&) override` — calls `handleParameterPopupClick(e)` first and returns early on a right-click; otherwise chains to the base for press tracking. Opens no gesture either way.
-- `juce::Component* asEditableComponent()` / `juce::RangedAudioParameter* getEditableParameter()` / `const TempoSource* getEditableTempo() const` — the three answers `ParameterEditable` needs to raise the popup over this knob.
+- `juce::Component* asEditableComponent()` / `EditableParameter* getEditableParameter()` / `const TempoSource* getEditableTempo() const` — the three answers `ParameterEditable` needs to raise the popup over this knob.
 - `void mouseUp(const juce::MouseEvent&) override` — chains to the base, then ends the gesture and re-binds the mouse, guarded on `dragging`.
 - `void mouseDrag(const juce::MouseEvent&) override` — opens the gesture and unbinds the mouse on its first call; applies mouse-down-relative `dy / sensitivity`, clamped `0..1`, via `setValueNotifyingHost`. Does not chain to `juce::Slider`.
 - `void mouseDoubleClick(const juce::MouseEvent&) override` — resets to the parameter default as one complete gesture.
@@ -70,6 +70,7 @@ The alternative — deriving `BaseComponent` instead, like `TextLabelDraggableCo
 - `float angleForProportion(float) const` *(private)* — maps a normalised value onto the track's start/end angles.
 - `const KnobConfig& config` *(private)* — held by reference, so a later style edit is tracked rather than snapshotted.
 - `juce::RangedAudioParameter& parameter` *(private)* — the single source of truth for this widget's value.
+- `ApvtsEditableParameter editable` *(private)* — owned, wrapping `parameter`, and the only thing this widget publishes for typed entry. Owned here because nothing else could own it: the popup needs an [`EditableParameter`](docs/human-documentation/src/Core/Parameters/EditableParameter.md), and this widget is the only thing whose lifetime matches the binding.
 - `float dragStartValue` *(private)* — the parameter's normalised value when the current drag began; meaningful only while `dragging`.
 - `bool dragging` *(private)* — whether a gesture is open; what keeps the begin/end calls matched.
 - `std::optional<juce::MouseInputSource> dragSource` *(private)* — kept so the mouse can be re-bound when the drag ends.
@@ -82,6 +83,7 @@ The alternative — deriving `BaseComponent` instead, like `TextLabelDraggableCo
 - [`src/Graphics/Components/InteractiveSlider/KnobComponent.cpp`](src/Graphics/Components/InteractiveSlider/KnobComponent.cpp)
 
 **Related — source for files this doc refers to:**
+- [`src/Core/Parameters/ApvtsEditableParameter.h`](src/Core/Parameters/ApvtsEditableParameter.h)
 - [`src/Graphics/Configs/Components/KnobConfig.h`](src/Graphics/Configs/Components/KnobConfig.h)
 - [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h)
 - [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp)

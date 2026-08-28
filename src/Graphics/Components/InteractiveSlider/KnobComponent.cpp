@@ -18,7 +18,8 @@
 
 KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter,
                              const TempoSource* tempo)
-    : config(ConfigFactory::getInstance().getKnobConfig(key)), parameter(parameter), tempo(tempo)
+    : config(ConfigFactory::getInstance().getKnobConfig(key)), parameter(parameter), editable(parameter),
+      tempo(tempo)
 {
     // Cosmetic only: the inherited juce::Slider is never asked for a value, so this suppresses the
     // parts of it that would otherwise draw themselves on top of paint().
@@ -40,6 +41,9 @@ KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParamete
 
 KnobComponent::~KnobComponent()
 {
+    // Before `editable` goes, since the popup holds a reference to it -- see the destructor's doc.
+    dismissParameterPopup();
+
     parameter.removeListener(this);
 }
 

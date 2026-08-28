@@ -8,6 +8,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Components/TextEditor/TextEntryComponent.h"
 #include "Graphics/Units/ParameterPopupComponent.h"
@@ -18,6 +19,10 @@
 /**
     Covers what happens between the user's keystrokes and the parameter: seeding, parsing, clamping,
     refusing, and dismissal.
+
+    The popup edits an EditableParameter, so every case here wraps a real host parameter in an
+    ApvtsEditableParameter and asserts against the parameter afterwards -- which is what proves the
+    write actually reaches the parameter rather than stopping in the adapter.
 
     Driven through the popup's own child components and its public callbacks rather than through a
     test-only seam. `onReturnKey` is a plain std::function on juce::TextEditor, so invoking it is
@@ -40,8 +45,9 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+            ApvtsEditableParameter editable(decay);
 
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, decay, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
 
             // The same text the parameter itself would print, rather than a second formatting of the
             // same number -- which is the whole point of the parameter owning its presentation.
@@ -52,8 +58,9 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+            ApvtsEditableParameter editable(decay);
 
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, decay, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
             expect(commitText(popup, "250"), "Enter did not dismiss on a valid number");
 
             expectWithinAbsoluteError(denormalised(decay), 250.0f, 0.01f);
@@ -63,12 +70,13 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+            ApvtsEditableParameter editable(decay);
 
             // The case this exists for: the fields print their unit now, so retyping what you just
             // read has to work.
             for (const auto& text : { "250", "250ms", "250 ms", "  250 ms  " })
             {
-                ParameterPopupComponent popup(ConfigKeys::ParameterPopup, decay, nullptr);
+                ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
                 expect(commitText(popup, text), juce::String("did not commit: ") + text);
 
                 expectWithinAbsoluteError(denormalised(decay), 250.0f, 0.01f);
@@ -80,8 +88,9 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+            ApvtsEditableParameter editable(decay);
 
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, decay, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
 
             // Clamping is what dragging already does, so typed and dragged input behave alike.
             expect(commitText(popup, "20000"), "an out-of-range value should still commit");
@@ -92,10 +101,11 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+            ApvtsEditableParameter editable(decay);
 
             for (const auto& text : { "abc", "", "1.2.3" })
             {
-                ParameterPopupComponent popup(ConfigKeys::ParameterPopup, decay, nullptr);
+                ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
                 const float before = denormalised(decay);
 
                 expect(! commitText(popup, text), juce::String("should not have dismissed: ") + text);
@@ -111,10 +121,11 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+            ApvtsEditableParameter editable(decay);
 
             // No tempo source, so 120 BPM is what a note value resolves against. The parameter stays
             // an ordinary free-running time afterwards -- nothing here makes it tempo-synced.
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, decay, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
             expect(commitText(popup, "1/8"));
 
             expectWithinAbsoluteError(denormalised(decay), 250.0f, 0.01f);
@@ -124,8 +135,9 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& sustain = parameterFor(processor, ParameterConfigs::ampEnvSustainID);
+            ApvtsEditableParameter editable(sustain);
 
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, sustain, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
             const float before = denormalised(sustain);
 
             // Refused rather than read as its numerator -- and a refusal must not answer with the
@@ -138,8 +150,9 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+            ApvtsEditableParameter editable(decay);
 
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, decay, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
             const float before = denormalised(decay);
 
             bool dismissed = false;
@@ -156,8 +169,9 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+            ApvtsEditableParameter editable(decay);
 
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, decay, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
 
             bool dismissed = false;
             popup.onDismiss = [&dismissed] { dismissed = true; };
@@ -173,8 +187,9 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& curve = parameterFor(processor, ParameterConfigs::ampEnvAttackTensionID);
+            ApvtsEditableParameter editable(curve);
 
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, curve, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
             expect(commitText(popup, "0.750"));
 
             expectWithinAbsoluteError(denormalised(curve), 0.75f, 0.001f);
@@ -184,8 +199,9 @@ public:
         {
             AddictiveAudioProcessor processor;
             auto& cent = parameterFor(processor, ParameterConfigs::centID);
+            ApvtsEditableParameter editable(cent);
 
-            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, cent, nullptr);
+            ParameterPopupComponent popup(ConfigKeys::ParameterPopup, editable, nullptr);
             expect(commitText(popup, "-37 ct"));
 
             expectWithinAbsoluteError(denormalised(cent), -37.0f, 0.01f);

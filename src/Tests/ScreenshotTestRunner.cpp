@@ -534,12 +534,17 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "ParameterPopupComponent", "ParameterPopup",
         *factory.getParameterPopupConfig(ConfigKeys::ParameterPopup).getFixedWidth(),
         *factory.getParameterPopupConfig(ConfigKeys::ParameterPopup).getFixedHeight(),
-        [&apvts]() -> std::unique_ptr<juce::Component>
+        [this, &apvts]() -> std::unique_ptr<juce::Component>
         {
             poseParameter(apvts, ParameterConfigs::ampEnvDecayID, 500.0f);
 
+            // Kept on the runner rather than here: the popup holds its editable by reference, and
+            // this lambda has returned long before the render happens.
+            popupEditables.push_back(std::make_unique<ApvtsEditableParameter>(
+                *apvts.getParameter(ParameterConfigs::ampEnvDecayID)));
+
             return std::make_unique<ParameterPopupComponent>(ConfigKeys::ParameterPopup,
-                                                             *apvts.getParameter(ParameterConfigs::ampEnvDecayID),
+                                                             *popupEditables.back(),
                                                              nullptr);
         } });
 

@@ -3,6 +3,7 @@
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Graphics/Units/_module.md`](docs/human-documentation/src/Graphics/Units/_module.md).
 - The contract that raises it: [`docs/human-documentation/src/Graphics/Components/ParameterEditable.md`](docs/human-documentation/src/Graphics/Components/ParameterEditable.md).
+- What it now edits, instead of a `juce::RangedAudioParameter`: [`docs/human-documentation/src/Core/Parameters/EditableParameter.md`](docs/human-documentation/src/Core/Parameters/EditableParameter.md), and the adapter every current caller hands it: [`docs/human-documentation/src/Core/Parameters/ApvtsEditableParameter.md`](docs/human-documentation/src/Core/Parameters/ApvtsEditableParameter.md).
 - The config it styles from: [`docs/human-documentation/src/Graphics/Configs/Units/ParameterPopupConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/ParameterPopupConfig.md).
 - Its editable child: [`docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md`](docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md).
 - The parser it commits through: [`docs/human-documentation/src/Core/Parameters/ParameterFormats.md`](docs/human-documentation/src/Core/Parameters/ParameterFormats.md), and the tempo a note value resolves against: [`docs/human-documentation/src/Core/Timing/TempoSource.md`](docs/human-documentation/src/Core/Timing/TempoSource.md).
@@ -35,7 +36,9 @@ The one *everything about this parameter* popup: its name, its value as editable
 
 **The unit is recovered from what the parameter prints.** The parameter owns its unit as a display *string*, not as a `ParameterFormats::Unit`, so the popup matches the string back to the enum. An unrecognised suffix falls back to `Normalised` — a plain number — which is the behaviour least likely to surprise for a parameter whose label came from somewhere other than `ParameterFormats`.
 
-**`committing` exists for one specific race.** Writing the parameter fires the popup's own listener callback, which would otherwise reseed the field with the clamped value while the user is still looking at what they typed and the popup is dismissing.
+**It edits an [`EditableParameter`](docs/human-documentation/src/Core/Parameters/EditableParameter.md), not a `juce::RangedAudioParameter`** (2026-08-28). The popup turned out to need nine value operations and a subscription and nothing else, so that set was named as an interface — which is what lets one popup serve both host parameters and bulk state. The harmonic arrays are moving into domain state precisely because they cannot be host parameters, and a popup hard-typed to one would have had to be duplicated or bypassed for them.
+
+**Two pieces of machinery left with that change, and both went to the adapter.** The `committing` flag existed for one specific race — writing the parameter fired the popup's own listener callback, which would otherwise reseed the field with the clamped value while the user was still looking at what they typed. It is now the editable's own rule that a write made through it does not call its own listeners back, so the popup needs no flag. The `callAsync` hop went with it: the editable promises the message thread, so `editableValueChanged()` reseeds directly, with no hop and no `SafePointer` to guard one.
 
 **It carries no ratios in its config.** How the popup divides itself is structure and stays as local constants, the same split `TuningComponent` settled. The range row takes *whatever remains* rather than a third computed height, because three rounded-down thirds strand a pixel and the row that should absorb it is the one nobody measures against.
 
@@ -54,8 +57,8 @@ The one *everything about this parameter* popup: its name, its value as editable
 
 ## Reference
 
-- `ParameterPopupComponent(ConfigKeys::ParameterPopupType key, juce::RangedAudioParameter& parameter, const TempoSource* tempo)` — resolves the config, builds the four children, seeds the field, wires the three commit callbacks and registers as a parameter listener. `tempo` may be null, in which case note values resolve against `TempoSource::fallbackBpm`.
-- `~ParameterPopupComponent() override` — deregisters from the parameter. Required: the parameter outlives the popup.
+- `ParameterPopupComponent(ConfigKeys::ParameterPopupType key, EditableParameter& parameter, const TempoSource* tempo)` — resolves the config, builds the four children, seeds the field, wires the three commit callbacks and subscribes to the editable. `tempo` may be null, in which case note values resolve against `TempoSource::fallbackBpm`.
+- `~ParameterPopupComponent() override` — deregisters from the editable. Required: the editable outlives the popup, which is why a widget owning its own editable dismisses the popup before that member is destroyed.
 - `std::function<void()> onDismiss` — fired when the popup is finished. **Do not destroy the popup synchronously from inside it**; it fires from the popup's own handlers.
 - `getFixedWidth() / getFixedHeight() / getMarginKey() / getPaddingKey()` — pure forwarding from the config.
 - `void paint(juce::Graphics&) override` — fills and outlines the border box. Not `fillAll()`, which would flood the margin band.
@@ -63,9 +66,7 @@ The one *everything about this parameter* popup: its name, its value as editable
 - `bool commit()` *(private)* — parses, clamps, and writes as one host gesture. Returns whether the text was accepted.
 - `void refreshFromParameter()` *(private)* — seeds the field with the parameter's own text.
 - `ParameterFormats::Unit resolveUnit() const` *(private)* — matches `getLabel()` back to the enum, falling back to `Normalised`.
-- `void parameterValueChanged(int, float) override` *(private)* — hops to the message thread and reseeds, unless the popup's own commit caused it.
-- `void parameterGestureChanged(int, bool) override` *(private)* — empty; the popup draws no gesture state.
-- `bool committing` *(private)* — suppresses the reseed a commit would otherwise trigger.
+- `void editableValueChanged() override` *(private)* — reseeds the field. Message thread, guaranteed by the editable; the popup's own commit never arrives here.
 
 ## Source files
 
@@ -74,6 +75,8 @@ The one *everything about this parameter* popup: its name, its value as editable
 - [`src/Graphics/Units/ParameterPopupComponent.cpp`](src/Graphics/Units/ParameterPopupComponent.cpp)
 
 **Related — source for files this doc refers to:**
+- [`src/Core/Parameters/EditableParameter.h`](src/Core/Parameters/EditableParameter.h)
+- [`src/Core/Parameters/ApvtsEditableParameter.h`](src/Core/Parameters/ApvtsEditableParameter.h)
 - [`src/Graphics/Components/ParameterEditable.h`](src/Graphics/Components/ParameterEditable.h)
 - [`src/Graphics/Configs/Units/ParameterPopupConfig.h`](src/Graphics/Configs/Units/ParameterPopupConfig.h)
 - [`src/Graphics/Components/TextEditor/TextEntryComponent.h`](src/Graphics/Components/TextEditor/TextEntryComponent.h)

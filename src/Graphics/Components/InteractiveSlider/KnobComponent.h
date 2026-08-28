@@ -13,6 +13,8 @@
 #include <JuceHeader.h>
 #include <optional>
 
+#include "Core/Parameters/ApvtsEditableParameter.h"
+
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Components/KnobConfig.h"
 
@@ -72,10 +74,17 @@ public:
         they would refuse anyway on a unit that is not a duration.
     */
     [[nodiscard]] juce::Component* asEditableComponent() override { return this; }
-    [[nodiscard]] juce::RangedAudioParameter* getEditableParameter() override { return &parameter; }
+    [[nodiscard]] EditableParameter* getEditableParameter() override { return &editable; }
     [[nodiscard]] const TempoSource* getEditableTempo() const override { return tempo; }
 
-    /** Deregisters from `parameter`; required, since the parameter outlives this component. */
+    /**
+        Takes down any open popup, then deregisters from `parameter`.
+
+        The popup lives in the ParameterEditable base, and a base is destroyed *after* the derived
+        class's members -- so leaving it standing would leave it holding an `editable` that has
+        already gone. Deregistering is required separately, since the parameter outlives this
+        component.
+    */
     ~KnobComponent() override;
 
     /**
@@ -147,6 +156,11 @@ private:
     const KnobConfig& config;
 
     juce::RangedAudioParameter& parameter;
+
+    // Owned rather than borrowed, because nothing else could own it: the popup this knob raises
+    // needs an EditableParameter, and this widget is the only thing whose lifetime matches the
+    // binding. Declared after `parameter`, which it wraps.
+    ApvtsEditableParameter editable;
 
     // Null for every knob whose parameter is not a duration. Only read when a note value is typed
     // into the popup this knob can raise.

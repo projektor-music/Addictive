@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include <memory>
 
+#include "Core/Parameters/EditableParameter.h"
 #include "Graphics/Configs/ConfigKeys.h"
 
 class ParameterPopupComponent;
@@ -63,12 +64,20 @@ public:
     [[nodiscard]] virtual juce::Component* asEditableComponent() = 0;
 
     /**
-        The parameter this widget edits, or nullptr if it currently edits none.
+        The value this widget edits, or nullptr if it currently edits none.
 
-        Nullable rather than a reference because a widget can be built before its parameter is
-        known -- the harmonic bars are wired from outside after construction.
+        Nullable rather than a reference because a widget can be built before its value is known --
+        the harmonic bars are wired from outside after construction.
+
+        An EditableParameter rather than a juce::RangedAudioParameter, so a widget bound to bulk
+        state answers this the same way one bound to a host parameter does.
+
+        **The returned object must outlive this widget's popup**, which in practice means outliving
+        the widget: a popup is destroyed with the ParameterEditable that raised it, so an implementer
+        that owns its editable as a member must take the popup down before that member goes -- see
+        the destructors of KnobComponent and TextLabelDraggableComponent, which do exactly that.
     */
-    [[nodiscard]] virtual juce::RangedAudioParameter* getEditableParameter() = 0;
+    [[nodiscard]] virtual EditableParameter* getEditableParameter() = 0;
 
     /**
         The tempo a typed note value resolves against.

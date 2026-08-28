@@ -17,7 +17,8 @@
 
 TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter,
                                                          const TempoSource* tempo)
-    : config(ConfigFactory::getInstance().getTextLabelDraggableConfig(key)), parameter(parameter), tempo(tempo)
+    : config(ConfigFactory::getInstance().getTextLabelDraggableConfig(key)), parameter(parameter),
+      editable(parameter), tempo(tempo)
 {
     // The base's four mouse handlers are final, so the right-click raise hangs off its own callback
     // rather than an override -- which is the escape hatch that base documents for exactly this.
@@ -54,6 +55,9 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
 
 TextLabelDraggableComponent::~TextLabelDraggableComponent()
 {
+    // Before `editable` goes, since the popup holds a reference to it -- see the destructor's doc.
+    dismissParameterPopup();
+
     parameter.removeListener(this);
 }
 

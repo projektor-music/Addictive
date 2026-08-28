@@ -98,11 +98,12 @@ component's own drags, which merely costs a redundant repaint.
 - `void parameterGestureChanged(int, bool) override` *(private)* — empty; this component draws no gesture state.
 - `void paint(juce::Graphics&) override` — draws background/value-text/outline; value text is `parameter.getText(parameter.getValue(), 0)` plus `parameter.getLabel()` separated by a space, the suffix and its space dropped when the label is empty. Font height from `config.getTextHeight()`, capped by `resolveTextHeight()`.
 - `void resized() override` — empty; no internal layout.
-- `juce::Component* asEditableComponent()` / `juce::RangedAudioParameter* getEditableParameter()` / `const TempoSource* getEditableTempo() const` — the three answers `ParameterEditable` needs to raise the popup over this field.
+- `juce::Component* asEditableComponent()` / `EditableParameter* getEditableParameter()` / `const TempoSource* getEditableTempo() const` — the three answers `ParameterEditable` needs to raise the popup over this field.
 - `void mouseDrag(const juce::MouseEvent& e) override` — returns immediately on a right-button drag, which belongs to the popup gesture. Otherwise, on the first drag event begins the change gesture, captures `dragStartValue` and unbinds the mouse; applies `getMouseDownPosition()`-relative `dy * sensitivity`, clamped 0..1, via `setValueNotifyingHost`, repaints. Sensitivity is `config.getSensitivity()`, divided by `Constants::ctrlFineDragRatio` while Ctrl is held — read live each event, so Ctrl takes effect mid-drag.
 - `void mouseDoubleClick(const juce::MouseEvent&) override` — resets the parameter to its default value inside a begin/end change gesture, repaints.
 - `const TextLabelDraggableConfig& config` *(private)* — resolved style data.
 - `juce::RangedAudioParameter& parameter` *(private)* — the live bound parameter.
+- `ApvtsEditableParameter editable` *(private)* — owned, wrapping `parameter`, and what this field publishes for typed entry. Its destructor consequence is that `~TextLabelDraggableComponent()` dismisses any open popup **before** deregistering: the popup lives in the [`ParameterEditable`](docs/human-documentation/src/Graphics/Components/ParameterEditable.md) base, which is destroyed after this member, and it holds a reference to it.
 - `float dragStartValue = 0.0f` *(private)* — parameter's normalised value at drag start. Only meaningful while `dragging`; the initialiser exists so it is never indeterminate, not because 0 means anything.
 - `bool dragging = false` *(private)* — whether a drag is in progress (so the change gesture is begun once, on the first `mouseDrag`).
 - `std::optional<juce::MouseInputSource> dragSource` *(private)* — captured for `enableUnboundedMouseMovement`, since the inherited `onClick` has no `MouseEvent` of its own to read `e.source` from.
@@ -114,6 +115,7 @@ component's own drags, which merely costs a redundant repaint.
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
 
 **Related — source for files this doc refers to:**
+- [`src/Core/Parameters/ApvtsEditableParameter.h`](src/Core/Parameters/ApvtsEditableParameter.h)
 - [`src/Graphics/Components/BaseInteractiveComponent.h`](src/Graphics/Components/BaseInteractiveComponent.h)
 - [`src/Graphics/Components/BaseInteractiveComponent.cpp`](src/Graphics/Components/BaseInteractiveComponent.cpp)
 - [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h)

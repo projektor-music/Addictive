@@ -212,8 +212,12 @@ void HarmonicEditor::createControls()
         // deliberate: the popup always works in PARAMETER space, so a typed number means one thing
         // no matter where the slope control sits. At slope 1 the bar's height and the popup's
         // number therefore disagree, which is exactly when the popup is most useful.
-        harmonic_volumes[i]->setEditableParameter(
-            registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::harmonicVolumeID(i)));
+        if (auto* volumeParameter = registry.getAudioProcessorValueTreeState()
+            .getParameter(ParameterConfigs::harmonicVolumeID(i)))
+        {
+            harmonic_volume_editables[i] = std::make_unique<ApvtsEditableParameter>(*volumeParameter);
+            harmonic_volumes[i]->setEditableParameter(harmonic_volume_editables[i].get());
+        }
 
         harmonic_volumes[i]->onDragStart = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never); };
         harmonic_volumes[i]->onDragEnd   = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);   };
@@ -254,8 +258,12 @@ void HarmonicEditor::createControls()
         // Phase needs no special handling: it is untransformed, so display space and parameter
         // space already coincide. Wired through the same call as volume so the two bars stay one
         // kind of thing rather than two.
-        harmonic_phases[i]->setEditableParameter(
-            registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::harmonicPhaseID(i)));
+        if (auto* phaseParameter = registry.getAudioProcessorValueTreeState()
+            .getParameter(ParameterConfigs::harmonicPhaseID(i)))
+        {
+            harmonic_phase_editables[i] = std::make_unique<ApvtsEditableParameter>(*phaseParameter);
+            harmonic_phases[i]->setEditableParameter(harmonic_phase_editables[i].get());
+        }
 
         harmonic_phases[i]->onDragStart = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never); };
         harmonic_phases[i]->onDragEnd   = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);   };

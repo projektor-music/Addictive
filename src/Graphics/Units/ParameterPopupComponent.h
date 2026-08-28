@@ -13,6 +13,7 @@
 #include <memory>
 #include <optional>
 
+#include "Core/Parameters/EditableParameter.h"
 #include "Core/Parameters/ParameterFormats.h"
 #include "Core/Timing/TempoSource.h"
 
@@ -35,19 +36,24 @@
     makes that true rather than a simplification: the envelope graph, whose DecayEnd handle drives
     two parameters at once, is deliberately not a raising surface.
 
-    Threading: message thread only, except parameterValueChanged(), which JUCE may call from the
-    audio thread and which therefore hops rather than touching the UI directly.
+    **It edits an EditableParameter, not a juce::RangedAudioParameter.** The popup only ever needed
+    nine value operations and a subscription, and naming that set as an interface is what lets one
+    popup serve both host parameters and bulk state -- the harmonic arrays have no automation lane
+    and cannot be host parameters at all.
+
+    Threading: message thread only. The editable promises its listeners the message thread, so the
+    hop off the audio thread that host automation arrives on lives in the adapter rather than here.
 
     Ownership & lifetime: created on demand and destroyed on dismissal, holding no state between
-    raises. `parameter` is held by reference and must outlive the popup -- which it does trivially,
-    since the popup lives for one interaction and parameters live for the plugin instance.
+    raises. `parameter` is held by reference and must outlive the popup -- which is why a widget that
+    owns its own editable dismisses the popup before that member is destroyed.
 
-    Constructible standalone from (key, parameter) and renderable without being parented. That is a
+    Constructible standalone from (key, editable) and renderable without being parented. That is a
     hard requirement rather than a convenience: the screenshot harness builds every component in
     isolation, so a popup that could only exist through the raise path would be untestable.
 */
 class ParameterPopupComponent  : public BaseComponent,
-                                 private juce::AudioProcessorParameter::Listener
+                                 private EditableParameter::Listener
 {
 public:
     /**
@@ -58,7 +64,7 @@ public:
         change made by the host or by the control underneath while the popup is open.
 
         @param key       Which popup style to resolve.
-        @param parameter The parameter this popup is about.
+        @param parameter The value this popup is about.
         @param tempo     Read at commit time, so a typed note value resolves against the host's
                          tempo. **May be null**, in which case note values resolve against
                          TempoSource::fallbackBpm -- which is what a raiser with no route to a tempo
@@ -66,7 +72,7 @@ public:
                          must outlive this popup.
     */
     ParameterPopupComponent(ConfigKeys::ParameterPopupType key,
-                            juce::RangedAudioParameter& parameter,
+                            EditableParameter& parameter,
                             const TempoSource* tempo);
 
     /** Deregisters from `parameter`; required, since the parameter outlives this popup. */
@@ -121,29 +127,22 @@ private:
     [[nodiscard]] ParameterFormats::Unit resolveUnit() const;
 
     /**
-        Repaints the field when the parameter changes underneath the popup.
+        Reseeds the field when the value changes underneath the popup.
 
-        Called by JUCE on **whatever thread changed the parameter**, including the audio thread, so
-        it hops to the message thread rather than touching the field directly.
+        Message thread, guaranteed by the editable. The popup's own commit does not arrive here: an
+        editable does not call its own listeners back for a write made through it, which is what
+        keeps the text the user typed from being replaced mid-dismissal.
     */
-    void parameterValueChanged(int parameterIndex, float newValue) override;
-
-    /** Required by the interface; this popup draws no gesture state, so there is nothing to do. */
-    void parameterGestureChanged(int parameterIndex, bool gestureIsStarting) override;
+    void editableValueChanged() override;
 
     const ParameterPopupConfig& config;
-    juce::RangedAudioParameter& parameter;
+    EditableParameter& parameter;
     const TempoSource* tempo;
 
     std::unique_ptr<TextLabelStaticComponent> nameLabel;
     std::unique_ptr<TextEntryComponent> valueField;
     std::unique_ptr<TextLabelStaticComponent> unitLabel;
     std::unique_ptr<TextLabelStaticComponent> rangeLabel;
-
-    // True while commit() is writing the parameter, so the listener callback it triggers does not
-    // overwrite the text the user is still looking at. Without it, committing a clamped value would
-    // reseed the field mid-dismissal.
-    bool committing = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParameterPopupComponent)
 };
