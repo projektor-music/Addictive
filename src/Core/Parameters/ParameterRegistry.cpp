@@ -112,30 +112,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> parameters;
 
-    // Built once outside the loop rather than per harmonic, so this is 1 range object instead of 512.
-    // Volume had a second one of its own until 2026-08-28, when it moved to domain state; the two
-    // were kept separate even while both were 0..1, because a gain and a fraction of a cycle are
-    // different quantities that happened to coincide.
-	juce::NormalisableRange<float> phaseRange(ParameterConfigs::harmonicPhaseMin, ParameterConfigs::harmonicPhaseMax, ParameterConfigs::harmonicPhaseStep);
-
-    // Stated rather than derived from the step, and the only one here that is. The harmonic step is
-    // fine enough that snapping is unobservable, which is a deliberate choice that gives up the
-    // step-decides-the-display relationship every other parameter below relies on -- so how many
-    // places a harmonic prints is a display decision with nothing to derive it from.
-    constexpr int harmonicDecimals = 3;
-
-    for (int i = 0; i < Constants::harmonicAmount; i++)
-    {
-        // Display names count from one where the IDs count from zero. A user counting partials
-        // starts at the fundamental as number 1, and this string is only ever read by a person --
-        // so the inversion is the point, not an off-by-one to correct.
-        juce::String harmonicPhaseSliderName = ParameterConfigs::harmonicPhaseID(i);
-        juce::String harmonicPhaseDisplayName = "Harmonic " + juce::String(i + 1) + " Phase";
-		float phaseDefault = ParameterConfigs::harmonicPhaseDefault(i);
-        auto harmonicPhaseSelfRef = ParameterFormats::makeSelfRef();
-        parameters.push_back(makeParameter<juce::AudioParameterFloat>(harmonicPhaseSelfRef, juce::ParameterID(harmonicPhaseSliderName), harmonicPhaseDisplayName, phaseRange, phaseDefault,
-                                                                     ParameterFormats::normalised(harmonicPhaseSelfRef, harmonicDecimals)));
-    }
+    // No harmonics here. Both arrays -- 512 volumes and 512 phases, 1,024 of the 1,038 parameters
+    // this function used to register -- became domain state on 2026-08-28, which is the entire
+    // reason that tier exists: they are modulatable-only, and no host was ever going to automate
+    // them. What is left is the fourteen a host genuinely wants.
 
     //parameter ordering reflects function call ordering.
     juce::String octaveName = ParameterConfigs::octaveID;

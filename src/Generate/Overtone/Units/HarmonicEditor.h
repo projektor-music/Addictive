@@ -14,12 +14,9 @@
 
 #include "Core/Managers/ColorManager.h"
 
-#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/DomainStateEditableParameter.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
-#include "Core/Parameters/ParameterRegistry.h"
-#include "Core/Parameters/ParameterConfigs.h"
 
 #include "Core/Util/Constants.h"
 
@@ -49,8 +46,10 @@
     out, and parameter-to-display through calculateSlopedSliderValue() on the way back. A
     half-wired binding will appear to work until the host or a preset moves the parameter.
 
-    Threading: parameterChanged() can arrive on the audio thread, so every slider touch it makes
-    is deferred to the message thread. Everything else here is message-thread only.
+    Threading: message thread only, in every direction. Both banks learn about outside writes by
+    polling domain state through a watcher, which calls back on the message thread -- so nothing here
+    marshals, and nothing here needs a SafePointer. That was not true until 2026-08-28, when the two
+    arrays were host parameters and their listeners could arrive on the audio thread.
 
     Flexes on both axes by design. Its config carries no fixed-size fields, so the base class's
     std::nullopt default already makes it unconditionally resizable -- do not add
@@ -59,38 +58,28 @@
     Not virtualized: every harmonic's slider and label object exists at all times, visible or
     not.
 */
-class HarmonicEditor : public BaseComponent,
-    public juce::AudioProcessorValueTreeState::Listener
+class HarmonicEditor : public BaseComponent
 {
 public:
     /**
         Resolves `key`'s config, then builds the viewport, the full slider bank and the control
-        bar, and subscribes to everything the bank displays.
+        bar, seeds both banks from storage and registers one watch per array.
 
-        `registry`, `domainState`, `watcher` and the config are all held by reference and must
-        outlive this component -- the destructor unsubscribes through the first and the third.
-        Throws if `key` was never registered.
+        `domainState`, `watcher` and the config are all held by reference and must outlive this
+        component -- the destructor unsubscribes through the watcher. Throws if `key` was never
+        registered.
 
-        The two banks subscribe differently, and will until the phase array moves too: volume is
-        domain state and is polled through one watch on the whole array, phase is still 512 APVTS
-        listeners.
+        **It takes no ParameterRegistry.** It did until 2026-08-28; with both harmonic arrays in
+        domain state there is no host parameter left anywhere in this component, which is the whole
+        point of the migration rather than an incidental tidy-up.
     */
-    HarmonicEditor(ConfigKeys::HarmonicEditorType key, ParameterRegistry& registry,
+    HarmonicEditor(ConfigKeys::HarmonicEditorType key,
                    DomainStateRegistry& domainState, DomainStateWatcher& watcher);
 
     ~HarmonicEditor() override;
 
     void paint(juce::Graphics&) override;
     void resized() override;
-
-    /**
-        Pulls a parameter change back into the matching slider.
-
-        May be called on the audio thread, so the slider update is posted to the message thread
-        rather than done inline. Only IDs ending in _phase are handled; anything else is ignored --
-        volume is domain state since 2026-08-28 and arrives through a watch instead.
-    */
-    void parameterChanged(const juce::String& paramID, float newValue) override;
 
     //==============================================================================
     /**
@@ -178,17 +167,21 @@ private:
     static inline constexpr Layout layout = { 12, 4, 2, 14, 12, 4, 4, 3 };
 
     const HarmonicEditorConfig& config;
-    ParameterRegistry& registry;
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
 
-    // The volume array's entry, resolved once in the constructor. One handle for all 512 bars: an
-    // entry is addressed as (handle, element), so the bar index is the only thing that varies.
+    // The two arrays' entries, resolved once in the constructor. One handle per bank for all 512
+    // bars: an entry is addressed as (handle, element), so the bar index is the only thing that
+    // varies. Two entries rather than one strided one, so a phase edit does not tell the volume
+    // bank to repaint -- a version counter belongs to an entry.
     DomainStateRegistry::Handle volumeHandle;
+    DomainStateRegistry::Handle phaseHandle;
 
-    // True for the duration of a bar drag, and the whole reason refreshVolumeBarsFromState() has a
-    // guard at all. Without it a drag fights its own echo: the value the drag writes comes back
-    // through the watch a tick later, de-sloped and re-snapped, while the mouse is still down.
+    // True for the duration of a bar drag on EITHER bank, and the whole reason the two refreshes
+    // have a guard at all. Without it a drag fights its own echo: the value the drag writes comes
+    // back through the watch a tick later, de-sloped and re-snapped, while the mouse is still down.
+    // One bool rather than one per bank, because only one bar can be dragged at a time and the end
+    // of that drag catches both banks up together.
     bool refreshSuspended = false;
 
     std::unique_ptr<PanelComponent>     harmonic_border_panel;
@@ -200,9 +193,8 @@ private:
     // bars borrow these; nothing else could own them, since a bar is deliberately unaware of what
     // its typed entry writes to.
     //
-    // The two banks hold different adapters, which is the whole migration visible in two lines.
     std::unique_ptr<DomainStateEditableParameter> harmonic_volume_editables[Constants::harmonicAmount];
-    std::unique_ptr<ApvtsEditableParameter> harmonic_phase_editables[Constants::harmonicAmount];
+    std::unique_ptr<DomainStateEditableParameter> harmonic_phase_editables[Constants::harmonicAmount];
 
     // Typed as the concrete bar rather than as juce::Slider, which is what they had always been
     // built as. The looser type predated there being anything to say beyond the juce::Slider API;
@@ -238,6 +230,23 @@ private:
         re-snapped on its way back from storage.
     */
     void refreshVolumeBarsFromState();
+
+    /**
+        Rewrites every phase bar's displayed value from domain state.
+
+        The volume refresh's counterpart, and deliberately a separate function called by a separate
+        watch: the two entries carry separate version counters, so a phase edit must not walk the
+        volume bank. Simpler than its counterpart because phase is untransformed -- display space and
+        storage space coincide, so there is no slope to apply and no reset target to recompute.
+
+        Does nothing while `refreshSuspended` is set.
+    */
+    void refreshPhaseBarsFromState();
+
+    /**
+        Both banks at once. What the end of a drag calls, since one drag suspends both.
+    */
+    void refreshBarsFromState();
 
     /**
         Places the viewport in `viewportArea`, resizes the scrolled content to the current zoom,

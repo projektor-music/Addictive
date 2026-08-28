@@ -194,6 +194,63 @@ public:
             expectEquals(textOf(registry, watcher, volume, 6), juce::String("0.096"));
             expectEquals(textOf(registry, watcher, volume, 0), juce::String("0.670"));
         }
+
+        beginTest("the phase array names and prints by the same rules as the volume array");
+        {
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto phase = registry.resolve(DomainStateConfigs::harmonicPhaseID);
+            expect(phase.isValid(), "the harmonic phase entry did not resolve");
+
+            // The other half of the relocated case. Named by the same one-based rule, and it has to
+            // be asserted separately rather than assumed from volume: the two names are built by two
+            // functions, which is exactly the pair that could drift.
+            DomainStateEditableParameter first(registry, watcher, phase, 0,
+                                               DomainStateConfigs::harmonicPhaseDisplayName(0),
+                                               ParameterFormats::Unit::Normalised,
+                                               DomainStateConfigs::harmonicPhaseDecimals);
+
+            DomainStateEditableParameter second(registry, watcher, phase, 1,
+                                                DomainStateConfigs::harmonicPhaseDisplayName(1),
+                                                ParameterFormats::Unit::Normalised,
+                                                DomainStateConfigs::harmonicPhaseDecimals);
+
+            expectEquals(first.getName(256), juce::String("Harmonic 1 Phase"));
+            expectEquals(second.getName(256), juce::String("Harmonic 2 Phase"));
+
+            // The alternating default, which is the low-crest-factor construction rather than an
+            // arbitrary pair of numbers -- so a change to it is a change to how the plugin sounds
+            // on open, and should have to update this line deliberately.
+            expectEquals(first.getTextForValue(first.getValue(), 0), juce::String("0.500"));
+            expectEquals(second.getTextForValue(second.getValue(), 0), juce::String("0.000"));
+        }
+
+        beginTest("the two harmonic entries are independent, not two lanes of one");
+        {
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto volume = registry.resolve(DomainStateConfigs::harmonicVolumeID);
+            const auto phase = registry.resolve(DomainStateConfigs::harmonicPhaseID);
+
+            const auto phaseVersionBefore = registry.getVersion(phase);
+
+            DomainStateEditableParameter volumeEditable(registry, watcher, volume, 9,
+                                                        DomainStateConfigs::harmonicVolumeDisplayName(9),
+                                                        ParameterFormats::Unit::Normalised,
+                                                        DomainStateConfigs::harmonicVolumeDecimals);
+
+            volumeEditable.setValueNotifyingHost(0.8f);
+
+            // The reason they are two entries rather than one strided one: a version counter belongs
+            // to an entry, so this is what keeps a volume edit from telling the phase bank to
+            // repaint all 512 of its bars.
+            expect(registry.getVersion(phase) == phaseVersionBefore,
+                   "a volume write moved the phase entry's version");
+            expectWithinAbsoluteError(registry.get(phase, 9),
+                                      DomainStateConfigs::harmonicPhaseDefault(9), 1.0e-9f);
+        }
     }
 
 private:

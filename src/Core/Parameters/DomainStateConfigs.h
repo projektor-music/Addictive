@@ -233,6 +233,54 @@ namespace DomainStateConfigs
     }
 
     /**
+        Every harmonic's phase, as one entry of Constants::harmonicAmount elements.
+
+        The volume array's counterpart, and declared separately from it rather than as two lanes of
+        one strided entry. Three reasons, and each would be enough on its own: the two have different
+        defaults, they could be given different ranges, and a separate entry carries a separate
+        version counter -- so editing a phase does not tell the volume bank to repaint.
+    */
+    inline juce::String harmonicPhaseID = "harmonic_phase";
+
+    /**
+        Harmonic `element`'s default phase, as a 0..1 fraction of a cycle -- not radians.
+
+        Alternating 0.5 on even elements and 0.0 on odd ones is what gives the default preset a
+        deliberately low peak-to-RMS crest factor. It depends on the harmonics sitting at exact
+        integer frequency ratios, so anything that breaks those ratios -- frequencyOffset in
+        particular -- moves the peak while leaving RMS flat. That looks like a volume bug and has been
+        reported as one; it is this phase relationship coming apart, working as designed.
+
+        **Unsnapped, where harmonicVolumeDefault() is snapped, and the difference is not an
+        inconsistency.** These values also lived as APVTS parameters carrying a 1e-7 step, but 0.5 and
+        0.0 are exactly representable and sit exactly on that grid, so snapping them would change
+        nothing -- verified against all 512 elements of all three null-test fixtures, not assumed.
+        Reproducing a grid that has no effect would only make it look load-bearing.
+
+        @param element The harmonic's 0-based index.
+    */
+    inline float harmonicPhaseDefault(const int element)
+    {
+        return (element % 2 == 0) ? 0.5f : 0.0f;
+    }
+
+    /** How many decimal places a harmonic phase prints to. @see harmonicVolumeDecimals */
+    inline constexpr int harmonicPhaseDecimals = 3;
+
+    /**
+        What harmonic `element`'s phase is called on screen. Element is 0-based.
+
+        Counts partials from one where the element index counts from zero, exactly as
+        harmonicVolumeDisplayName() does and for the same reason.
+
+        @param element The harmonic's 0-based index.
+    */
+    inline juce::String harmonicPhaseDisplayName(const int element)
+    {
+        return "Harmonic " + juce::String(element + 1) + " Phase";
+    }
+
+    /**
         The complete entry set, in the order the registry allocates it.
 
         This is the single place the layout exists. The registry calls it once from its constructor
@@ -253,10 +301,15 @@ namespace DomainStateConfigs
         // exactly the pair that drifts.
         const DefaultGenerator sawSeries = [](const int element, int) { return harmonicVolumeDefault(element); };
 
+        // Forwards for the same reason sawSeries does: the harmonic editor needs this number for a
+        // bar's double-click reset target.
+        const DefaultGenerator alternatingPhase = [](const int element, int) { return harmonicPhaseDefault(element); };
+
         return {
             { oscMuteID,        Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { oscPolarityID,    Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
-            { harmonicVolumeID, Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries }
+            { harmonicVolumeID, Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries },
+            { harmonicPhaseID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, alternatingPhase }
         };
     }
 }

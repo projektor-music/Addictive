@@ -44,25 +44,16 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     outputMuteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
     outputPolarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
     harmonicVolumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
+    harmonicPhaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
 
     jassert(outputVolumeParam != nullptr);
     jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
-    jassert(harmonicVolumeHandle.isValid());
+    jassert(harmonicVolumeHandle.isValid() && harmonicPhaseHandle.isValid());
 
     jassert(ampEnvParams.attack != nullptr && ampEnvParams.hold != nullptr
             && ampEnvParams.decay != nullptr && ampEnvParams.sustain != nullptr
             && ampEnvParams.release != nullptr && ampEnvParams.attackTension != nullptr
             && ampEnvParams.decayTension != nullptr && ampEnvParams.releaseTension != nullptr);
-
-    // Resolved here rather than in prepareToPlay() for the same reason the five above are: the
-    // registry cannot exist without its full parameter set, so this is the earliest point at
-    // which it is possible, and one resolution site is one rule to remember instead of two.
-    for (int h = 0; h < Constants::harmonicAmount; ++h)
-    {
-        harmonicPhasePointers[h] = registry.getRawParameterPointer(ParameterConfigs::harmonicPhaseID(h));
-
-        jassert(harmonicPhasePointers[h] != nullptr);
-    }
 }
 
 void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, int maxNotes)
@@ -379,10 +370,11 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        // One handle, one element index -- the read is as free of names as the pointer load beside
-        // it, which is the property that matters on this path rather than which tier it comes from.
+        // Two handles and an element index. The property that matters on this path is that no name
+        // is looked up, not which tier the value comes from -- and since 2026-08-28 neither harmonic
+        // array is a host parameter at all.
         note.volumes[h] = domainState.get(harmonicVolumeHandle, h);
-        note.phases[h]  = harmonicPhasePointers[h]->load();
+        note.phases[h]  = domainState.get(harmonicPhaseHandle, h);
     }
 
     retuneHarmonics(note, computeTunedFrequency(noteNumber));

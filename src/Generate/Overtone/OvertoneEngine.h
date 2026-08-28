@@ -83,9 +83,9 @@ class OvertoneEngine
 public:
     /**
         Caches every value this engine ever reads by name: from `registryReference`, the five
-        tuning parameters, the anchor envelope's eight, the output level, and every harmonic's
-        phase; from `domainStateReference`, handles for the output module's mute and polarity and
-        for the harmonic volume array.
+        tuning parameters, the anchor envelope's eight and the output level; from
+        `domainStateReference`, handles for the output module's mute and polarity and for both
+        harmonic arrays.
 
         Resolving all of them here is what keeps the audio path free of name lookups. It is valid
         because neither registry can exist without its whole set: each builds it in its own
@@ -393,32 +393,20 @@ private:
     DomainStateRegistry::Handle outputPolarityHandle;
 
     /**
-        The harmonic volume array's handle, resolved once by string in the constructor.
+        The two harmonic arrays' handles, resolved once by string in the constructor.
 
-        One handle for all Constants::harmonicAmount volumes, where the 512 parameters it replaced
-        each needed their own cached pointer -- an entry is addressed as (handle, element), so the
-        element index is the only thing that varies per harmonic.
+        One handle each for all Constants::harmonicAmount values, where the 1,024 parameters they
+        replaced each needed their own cached pointer -- an entry is addressed as (handle, element),
+        so the element index is the only thing that varies per harmonic.
     */
     DomainStateRegistry::Handle harmonicVolumeHandle;
+    DomainStateRegistry::Handle harmonicPhaseHandle;
 
     // One block's output settings, applied to the summed output in readSample(). The defaults are
     // what a read before the first refreshOutputSettings() sees: audible, unmuted, upright.
     float outputVolumeGain = 1.0f;
     bool  outputIsMuted = false;
     bool  outputIsInverted = false;
-
-    /**
-        Every harmonic's phase atomic, resolved once by name in the constructor.
-
-        Indexed by harmonic, so harmonicPhasePointers[h] addresses the parameter named by
-        ParameterConfigs::harmonicPhaseID(h). Engine-wide rather than per-voice: the values are
-        identical for every ActiveNote, and noteOn() runs on the audio thread, where the
-        string-keyed lookup these replace would allocate.
-
-        Volume has no counterpart here since 2026-08-28: it is domain state, read through
-        harmonicVolumeHandle instead.
-    */
-    std::array<std::atomic<float>*, Constants::harmonicAmount> harmonicPhasePointers {};
 
     std::array<float, ParameterConfigs::tuningParameterCount> lastSeenTuningValues {};
     int samplesSinceLastPeriodicRetune = 0;

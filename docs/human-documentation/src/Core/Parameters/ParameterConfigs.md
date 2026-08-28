@@ -106,17 +106,15 @@ which is still finishing the job he described here.
 
 All members are `inline` namespace-scope entities in `namespace ParameterConfigs`.
 
-**Harmonic helpers** (one line per function, each covering all `Constants::harmonicAmount` harmonics).
-**The volume half of this group left on 2026-08-28** — `harmonicVolumeID`, `harmonicIndexFromVolumeID`,
-`harmonicVolumeDefault` and `harmonicVolumeMin`/`Max`/`Step` all went with the array, which is domain
-state now and declared as a single entry in
-[`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md).
-There is no per-harmonic volume ID to build any more, and so nothing to recover an index from. Phase
-follows in the next chapter; until it does, the two arrays are declared in two different tiers.
-- `juce::String harmonicPhaseID(int)` — builds `harmonic_<i>_phase`.
-- `int harmonicIndexFromPhaseID(const juce::String&)` — recovers the index from an ID, for the parameter-listener callback.
-- `float harmonicPhaseDefault(int)` — `0.5f` on even indices, `0.0f` on odd; the low-crest-factor alternating construction.
-- `harmonicPhaseMin`/`Max`/`Step` — `0.0f`/`1.0f`/`0.0000001f`. Volume carried an identical, deliberately separate trio until it moved: a gain and a fraction of a cycle are different quantities that happened to coincide.
+**Harmonic helpers — this whole group is gone as of 2026-08-28.** Both arrays moved to domain state,
+taking their IDs, ranges, steps, defaults and index-recovery helpers with them: `harmonicVolumeID`,
+`harmonicPhaseID`, `harmonicIndexFromVolumeID`, `harmonicIndexFromPhaseID`, `harmonicVolumeDefault`,
+`harmonicPhaseDefault`, and both `Min`/`Max`/`Step` trios. They are declared as two entries in
+[`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md)
+now, so there is no per-harmonic ID to build and nothing to recover an index from. **Nothing in this
+file is per-harmonic any more**, which is why it no longer reads the harmonic count either — the two
+`Min`/`Max`/`Step` trios were kept deliberately separate right up until they left, on the grounds that
+a gain and a fraction of a cycle are different quantities that happened to coincide.
 
 **Tuning parameters** (one line per parameter; each contributes an ID plus min/max/default, and a step where one is authorable):
 - `octaveID` — int, −4..4 **octaves**, default 0. Step of 1, structural.

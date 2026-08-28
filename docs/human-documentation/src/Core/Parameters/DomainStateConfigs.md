@@ -79,7 +79,7 @@ Everything in `namespace DomainStateConfigs`, exhaustively.
 **Functions:**
 - `createEntryDeclarations()` — returns the complete entry set in allocation order. The single place the layout exists; called once from the registry's constructor. Allocates; message thread only.
 
-## The harmonic volume array (2026-08-28)
+## The two harmonic arrays (2026-08-28)
 
 **The first array entry, and the first entry whose default is a formula rather than a constant** --
 which is what `DefaultGenerator` was designed for and had, until now, no real user. 512 elements,
@@ -113,6 +113,26 @@ editor needs the same number for a bar's double-click reset target. Two copies o
 while elements count from zero came from the retired parameters, and it outlived them -- so it moved
 here rather than being restated at the one place that builds an adapter. It is asserted in
 `EditableParameterTests`, which no longer needs a UI to check it.
+
+### And the phase array beside it
+
+**Phase is declared as a second entry, not as a second lane of a strided one**, and three separate
+reasons each carry that on their own: the two have different defaults, they could be given different
+ranges, and **a version counter belongs to an entry** -- so two entries are what keep a phase edit from
+telling the volume bank to repaint all 512 of its bars. There is a unit test asserting exactly that
+independence.
+
+**Its default is *not* snapped, and that is the interesting half.** Phase came off the same 1e-7 APVTS
+step that forced volume's grid, but its defaults are 0.5 and 0.0 -- both exactly representable and both
+exactly on that grid, so snapping them would change nothing. Verified against all 512 elements of all
+three null-test fixtures rather than reasoned about. Reproducing a grid with no effect would only make
+it look load-bearing, so `harmonicPhaseDefault()` is the plain alternating formula and says why.
+
+**The alternating construction is a sound decision, not a formatting one.** 0.5 on even elements and
+0.0 on odd gives the default preset a deliberately low peak-to-RMS crest factor, and it depends on the
+partials sitting at exact integer frequency ratios -- so anything that breaks those ratios,
+`frequencyOffset` in particular, moves the peak while leaving RMS flat. That has been reported as a
+volume bug before; it is this relationship coming apart, working as designed.
 
 ## Source files
 

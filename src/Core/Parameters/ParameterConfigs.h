@@ -63,50 +63,11 @@ namespace ParameterConfigs
     */
     inline constexpr int ampEnvParameterCount = 8;
 
-    // The harmonic VOLUME array left this file on 2026-08-28 -- its id, range, step, default and
-    // index-recovery helper all went with it. It is domain state now, declared as one entry in
-    // DomainStateConfigs, so there is no per-harmonic id to build and nothing to recover one from.
-    // Phase follows; until it does, the two arrays are declared in two different tiers.
-
-    /**
-        Recovers the harmonic index from a phase parameter ID.
-
-        The inverse of harmonicPhaseID(), and it exists for the parameter-listener callback, which is
-        handed only a juce::String and has to work out which harmonic changed. An ID that is not a
-        harmonic phase ID yields 0 rather than an error.
-    */
-    inline int harmonicIndexFromPhaseID(const juce::String& paramID)
-    {
-        return paramID.fromFirstOccurrenceOf("harmonic_", false, false)
-            .upToFirstOccurrenceOf("_phase", false, false)
-            .getIntValue();
-    }
-
-    /** Builds harmonic `index`'s phase parameter ID. Index is 0-based. */
-    inline juce::String harmonicPhaseID(int index)
-    {
-        return "harmonic_" + juce::String(index) + "_phase";
-    }
-
-    /** The range every harmonic phase shares: a 0..1 fraction of a cycle -- not radians. */
-    inline float harmonicPhaseMin = 0.0f;
-    inline float harmonicPhaseMax = 1.0f;
-    inline float harmonicPhaseStep = 0.0000001f;
-
-    /**
-        Harmonic `index`'s default phase, as a 0..1 fraction of a cycle -- not radians.
-
-        Alternating 0.5 on even indices and 0.0 on odd ones is what gives the default preset a
-        deliberately low peak-to-RMS crest factor. It depends on the harmonics sitting at exact
-        integer frequency ratios, so anything that breaks those ratios -- frequencyOffset in
-        particular -- moves the peak while leaving RMS flat. That looks like a volume bug and
-        has been reported as one; it is this phase relationship coming apart, working as
-        designed.
-    */
-    inline float harmonicPhaseDefault(int index)
-    {
-        return (index % 2 == 0) ? 0.5f : 0.0f;
-    }
+    // Both harmonic arrays left this file on 2026-08-28 -- their ids, ranges, steps, defaults and
+    // index-recovery helpers all went with them. They are domain state now, declared as two entries
+    // in DomainStateConfigs, so there is no per-harmonic id to build and nothing to recover one
+    // from. Nothing in this file is per-harmonic any more, which is why the harmonic count itself
+    // is no longer read here either.
 
     // The four pitch parameters below are summed into a single semitone offset and applied as one
     // 2^(n/12) ratio, so they compose rather than being applied in stages. Each is an independent

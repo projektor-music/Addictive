@@ -20,14 +20,15 @@
 
 //==============================================================================
 
-HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key, ParameterRegistry& registry,
+HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key,
                                DomainStateRegistry& domainState, DomainStateWatcher& watcher)
-    : config(ConfigFactory::getInstance().getHarmonicEditorConfig(key)), registry(registry),
+    : config(ConfigFactory::getInstance().getHarmonicEditorConfig(key)),
       domainState(domainState), watcher(watcher),
       harmonicSliderWidth(config.getZoomDefault())
 {
     volumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
-    jassert(volumeHandle.isValid());
+    phaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
+    jassert(volumeHandle.isValid() && phaseHandle.isValid());
 
     harmonic_border_panel  = std::make_unique<PanelComponent>(ConfigKeys::HarmonicBorderPanel);
     harmonic_viewport      = std::make_unique<ViewportHorizontalComponent>(ConfigKeys::HarmonicViewportHorizontal);
@@ -35,29 +36,28 @@ HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key, Paramet
 
     createControls();
 
-    // Seeded before the watch is registered, because a watch never fires on registration -- it
+    // Seeded before the watches are registered, because a watch never fires on registration -- it
     // starts from the entry's current version and reports the NEXT change. Without this, an editor
     // reopened over an edited patch would come up showing the saw it opened on.
-    refreshVolumeBarsFromState();
+    refreshBarsFromState();
 
-    // One watch for the whole array rather than one per bar: the entry's version counter moves for
-    // any element, so 512 watches would be 512 reads of the same number and 512 identical callbacks.
+    // One watch per array rather than one per bar: an entry's version counter moves for any element,
+    // so 512 watches would be 512 reads of the same number and 512 identical callbacks. Two watches
+    // rather than one, because the two entries carry separate counters -- which is what keeps a
+    // phase edit from walking the volume bank.
+    //
     // Divisor 4, the same rate the output module's toggles use -- what it costs is latency between
     // an outside write and the bank redrawing, and a full-bank refresh already runs at drag rate.
     watcher.watch(this, volumeHandle, 4, [this] { refreshVolumeBarsFromState(); });
+    watcher.watch(this, phaseHandle, 4, [this] { refreshPhaseBarsFromState(); });
 }
 
 HarmonicEditor::~HarmonicEditor()
 {
     // Required rather than tidy: the watcher belongs to the editor and outlives this component, so a
-    // watch left registered would call into a destroyed object on the next tick.
+    // watch left registered would call into a destroyed object on the next tick. Both watches go in
+    // one call, which is what keying them by owner is for.
     watcher.unwatchAll(this);
-
-    for (int i = 0; i < Constants::harmonicAmount; i++)
-    {
-        registry.getAudioProcessorValueTreeState()
-            .removeParameterListener(ParameterConfigs::harmonicPhaseID(i), this);
-    }
 }
 
 void HarmonicEditor::paint(juce::Graphics& g)
@@ -175,26 +175,6 @@ void HarmonicEditor::resized()
     slopeSlider->setBounds(slopeZone);
 }
 
-void HarmonicEditor::parameterChanged(const juce::String& paramID, float newValue)
-{
-    // The SafePointer matters because a queued lambda can outlive this component: the destructor's
-    // removeParameterListener() calls stop any further arrivals, but cannot recall one already in
-    // the message queue. Reachable by closing the editor while a harmonic parameter is moving.
-    juce::Component::SafePointer<HarmonicEditor> safeThis(this);
-
-    if (paramID.endsWith("_phase"))
-    {
-        int i = ParameterConfigs::harmonicIndexFromPhaseID(paramID);
-        juce::MessageManager::callAsync([safeThis, i, newValue]
-        {
-            if (safeThis == nullptr)
-                return;
-
-            safeThis->harmonic_phases[i]->setValue(newValue, juce::dontSendNotification);
-        });
-    }
-}
-
 void HarmonicEditor::createControls()
 {
     for (int i = 0; i < Constants::harmonicAmount; i++)
@@ -231,8 +211,8 @@ void HarmonicEditor::createControls()
                 harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);
                 refreshSuspended = false;
 
-                // Caught up in one go, since every refresh the drag suppressed said the same thing.
-                refreshVolumeBarsFromState();
+                // Both banks, and in one go: every refresh the drag suppressed said the same thing.
+                refreshBarsFromState();
             };
 
         harmonic_volumes[i]->onValueChange = [this, i]()
@@ -257,37 +237,40 @@ void HarmonicEditor::createControls()
             };
 
         harmonic_phases[i] = std::make_unique<BoxSliderVerticalComponent>(ConfigKeys::HarmonicBoxSliderVertical);
-        harmonic_phases[i]->setValue(ParameterConfigs::harmonicPhaseDefault(i));
-        harmonic_phases[i]->setDoubleClickReturnValue(true, ParameterConfigs::harmonicPhaseDefault(i));
+        // The reset target is authored here rather than left to the refresh, unlike volume's: phase
+        // is untransformed, so its target does not move with the slope and there is nothing for a
+        // later pass to recompute. The displayed value still comes from storage.
+        harmonic_phases[i]->setDoubleClickReturnValue(true, DomainStateConfigs::harmonicPhaseDefault(i));
         harmonic_phases[i]->setScrollWheelEnabled(false);
         harmonic_phases[i]->setVisible(true);
 
-        registry.getAudioProcessorValueTreeState()
-            .addParameterListener(ParameterConfigs::harmonicPhaseID(i), this);
+        // Phase needs no special handling: it is untransformed, so display space and storage space
+        // already coincide. Wired through the same call as volume so the two bars stay one kind of
+        // thing rather than two.
+        harmonic_phase_editables[i] = std::make_unique<DomainStateEditableParameter>(
+            domainState, watcher, phaseHandle, i, DomainStateConfigs::harmonicPhaseDisplayName(i),
+            ParameterFormats::Unit::Normalised, DomainStateConfigs::harmonicPhaseDecimals);
+        harmonic_phases[i]->setEditableParameter(harmonic_phase_editables[i].get());
 
-        // Phase needs no special handling: it is untransformed, so display space and parameter
-        // space already coincide. Wired through the same call as volume so the two bars stay one
-        // kind of thing rather than two.
-        if (auto* phaseParameter = registry.getAudioProcessorValueTreeState()
-            .getParameter(ParameterConfigs::harmonicPhaseID(i)))
-        {
-            harmonic_phase_editables[i] = std::make_unique<ApvtsEditableParameter>(*phaseParameter);
-            harmonic_phases[i]->setEditableParameter(harmonic_phase_editables[i].get());
-        }
+        harmonic_phases[i]->onDragStart = [this]
+            {
+                harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never);
+                refreshSuspended = true;
+            };
+        harmonic_phases[i]->onDragEnd   = [this]
+            {
+                harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);
+                refreshSuspended = false;
 
-        harmonic_phases[i]->onDragStart = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never); };
-        harmonic_phases[i]->onDragEnd   = [this] { harmonic_viewport->setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::all);   };
+                // Both banks, since the guard suspended both.
+                refreshBarsFromState();
+            };
 
         harmonic_phases[i]->onValueChange = [this, i]()
             {
-                const auto raw = static_cast<float>(harmonic_phases[i]->getValue());
-                if (auto* param = registry.getAudioProcessorValueTreeState()
-                    .getParameter(ParameterConfigs::harmonicPhaseID(i)))
-                {
-                    param->beginChangeGesture();
-                    param->setValueNotifyingHost(raw);
-                    param->endChangeGesture();
-                }
+                // set() is the only write path, and no gesture brackets it: domain state has no host
+                // to record one. No conversion either -- the number on screen is the number stored.
+                domainState.set(phaseHandle, i, static_cast<float>(harmonic_phases[i]->getValue()));
             };
 
         harmonic_labels[i] = std::make_unique<juce::Label>();
@@ -374,6 +357,26 @@ void HarmonicEditor::refreshVolumeBarsFromState()
         harmonic_volumes[i]->setValue(sloped, juce::dontSendNotification);
         harmonic_volumes[i]->repaint();
     }
+}
+
+void HarmonicEditor::refreshPhaseBarsFromState()
+{
+    if (refreshSuspended)
+        return;
+
+    // No slope, no snap, no reset target to recompute: phase is stored exactly as it is displayed,
+    // which is why this is four lines where its volume counterpart is twenty.
+    for (int i = 0; i < Constants::harmonicAmount; ++i)
+    {
+        harmonic_phases[i]->setValue(domainState.get(phaseHandle, i), juce::dontSendNotification);
+        harmonic_phases[i]->repaint();
+    }
+}
+
+void HarmonicEditor::refreshBarsFromState()
+{
+    refreshVolumeBarsFromState();
+    refreshPhaseBarsFromState();
 }
 
 void HarmonicEditor::repositionViewport(const juce::Rectangle<int> viewportArea)

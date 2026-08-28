@@ -81,23 +81,11 @@ public:
             expectPresentation(processor, ParameterConfigs::coarsePitchID, "Coarse Pitch", "st", "0.00");
         }
 
-        beginTest("harmonic names count partials from one where their IDs count from zero");
-        {
-            AddictiveAudioProcessor processor;
-
-            // Phase only. The volume half of this case moved to EditableParameterTests on
-            // 2026-08-28 with the array itself -- the rule outlived the parameters, so the
-            // assertion had to follow it rather than be deleted with them.
-            expectPresentation(processor, ParameterConfigs::harmonicPhaseID(0), "Harmonic 1 Phase", "", "0.500");
-
-            // Index 6 is the partial named "Harmonic 7". That the name uses the displayed number
-            // rather than the ID's is the check worth having.
-            expectPresentation(processor, ParameterConfigs::harmonicPhaseID(6), "Harmonic 7 Phase", "", "0.500");
-
-            const int last = Constants::harmonicAmount - 1;
-            expectPresentation(processor, ParameterConfigs::harmonicPhaseID(last),
-                               "Harmonic " + juce::String(last + 1) + " Phase", "", {});
-        }
+        // The harmonic-naming case that used to sit here is gone from this suite entirely, in two
+        // steps: the volume half on 2026-08-28 with the volume array, the phase half in the same
+        // week with the phase array. Both now live in EditableParameterTests, asserted against the
+        // adapters that carry those names. The rule outlived the parameters, so the assertions
+        // followed it rather than being deleted with them.
 
         beginTest("a note value typed into an envelope time resolves at the fallback tempo");
         {

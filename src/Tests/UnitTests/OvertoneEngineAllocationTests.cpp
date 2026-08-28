@@ -161,15 +161,20 @@ public:
             // Deliberately the exact construction noteOn() used to perform: a parameter ID built
             // by concatenation. juce::String has no small-string optimisation, so this heap-
             // allocates however short the result is.
+            //
+            // Spelled out here rather than called, because the helper that used to build it is gone
+            // -- both harmonic arrays became domain state on 2026-08-28 and there is no per-harmonic
+            // ID left in the plugin to build. The literal is what the ID looked like, kept because
+            // what this case measures is the COUNTER, not that function.
             int identifierLength = 0;
             int allocations = 0;
             {
                 AllocationCounting::ScopedCounter counter;
-                identifierLength = ParameterConfigs::harmonicPhaseID(0).length();
+                identifierLength = (juce::String("harmonic_") + juce::String(0) + "_phase").length();
                 allocations = counter.getCount();
             }
 
-            expect(identifierLength > 0, "harmonicPhaseID() returned an empty string");
+            expect(identifierLength > 0, "the concatenated identifier came out empty");
             expect(allocations > 0,
                    "The counter saw no allocation while building a juce::String, so the global "
                    "operator new replacement is not in effect and every count above is meaningless");
