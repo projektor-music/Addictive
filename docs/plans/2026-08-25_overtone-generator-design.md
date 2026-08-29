@@ -638,7 +638,7 @@ still on the APVTS (moving them is its own plan), and `ParameterEditable` is sti
 lands — DS13 put it with the plan that moves the arrays, where it has a real consumer. The modulation
 router still does not exist; the layer only reserves for one (DS10).
 
-### P2 — There is no audio→UI data path — **STILL OPEN**
+### P2 — There is no audio→UI data path — **GRILLED 2026-08-29, PLANS CUT, NOT YET BUILT**
 
 No meters, no scopes, no FIFO; `TempoSource`'s single cached atomic is the only audio-thread-to-message-
 thread path in the plugin. **What this gates:** the measured waveform (W5) and the measured spectrum
@@ -649,6 +649,21 @@ buildable-today section below predicted. That is worth stating rather than leavi
 now on screen is complete, carries four screenshot baselines, and touches nothing on the audio thread.
 So P2 gates two of three views and nothing else about this block; it is not blocking a half-finished
 widget.
+
+**Grilled 2026-08-29, and a four-plan set was cut from it** — `2026-08-29_measured-a-view-host.md`,
+`-b-audio-ui-tap.md`, `-c-oscilloscope.md`, `-d-spectrum.md`, to run in that order. **Plan B holds the
+twelve decisions in full**, with their rejected alternatives; they are not repeated here. The shape, in
+one paragraph: a **general, reusable N-channel tap** in `Core/Analysis/` rather than a bespoke path,
+because more analyzers are coming and W3's own comparability argument already names the second consumer;
+**raw samples cross and every transform happens on the reader's thread**; a **non-draining circular
+history**, not a queue, because the two views are two independent readers and `juce::AbstractFifo` is
+single-reader-with-consume; **tearing is caught by the write position doubling as a sequence counter**;
+the **engine owns its tap behind a typed accessor**, no registry; each view is **its own component
+behind a host**; and the views **average channels to mono**.
+
+**Nothing here was blocked on missing systems** — P2 was open because it had never been grilled, not
+because anything was in its way. That is the difference between P2 and what remains of this file's
+chain work, which is blocked on D2's unrun benchmark.
 
 ### What is actually buildable today, with no new infrastructure
 
@@ -673,12 +688,23 @@ views, and nothing else.
 - What goes in the reserved 2/5 band beyond the insert row itself — the chain's right→left flow arrows and
   its wiring up into the two pitch components (§22.8).
 - Nested inserts — §22.8's second ⚠, a performance assessment.
-- **The lock-free audio→UI snapshot mechanism** (W1/P2) — the plugin's first, needed by both measured views.
-- The oscilloscope's triggering rule (W5), and its behaviour above one or two voices. **Untouched** —
-  the computed half shipping changed nothing here.
-- Whether W2's three reachable views are two toggles or a 3-way selector. **Still open, and now cheap to
-  leave open**: the block was laid out on 2026-08-29 with a view-agnostic *menu host* instead of either,
-  so whichever answer wins costs a menu group rather than a chrome redesign.
+- ~~**The lock-free audio→UI snapshot mechanism** (W1/P2)~~ — **CLOSED 2026-08-29.** Grilled; see P2
+  above and plan B for the design.
+- ~~The oscilloscope's triggering rule (W5)~~ — **CLOSED 2026-08-29** as a *signal-derived* rising
+  crossing with hysteresis relative to the window's own peak, rejecting a synth-derived trigger off the
+  voice's known fundamental. See plan C decision 6. **Its behaviour above one or two voices stays
+  exactly as W5 accepted it** — a polyphonic sum, unreadable, unmitigated by design.
+- ~~Whether W2's three reachable views are two toggles or a 3-way selector~~ — **CLOSED 2026-08-29 as
+  neither: they are a `View` folder in the menu the block already hosts**, with the current view's name
+  drawn in the block because a menu-only selector leaves nothing on screen saying which view is showing,
+  and the computed and measured waveforms look similar by design. A visible three-way selector was
+  rejected on horizontal space. See plan C decision 8.
+- **NEW, from the same session — the trace's time base is user-selected, not detected**, and the reason
+  generalises past this view: **the generator's output is not guaranteed to be harmonic**. D5's ratio
+  array exists precisely to allow a stretched series and D9's remap insert is what will write one, so
+  anything in this design that relies on detecting a period will work today and silently degrade exactly
+  when the remap insert lands. Recorded as a standing constraint rather than only as plan C's decision 7,
+  because it applies to any future feature tempted to infer a fundamental from this signal.
 - **Whether the harmonic ratio array can be honoured in the computed view at all** (W1/D5/D9). An FFT bin
   is an integer position, so today it cannot be. D9's remap insert is what forces the question, and the
   options are a direct-summation path, a much longer transform, or a stated limitation.
