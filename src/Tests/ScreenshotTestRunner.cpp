@@ -48,6 +48,7 @@
 #include "Generate/Overtone/TuningPanelComponent.h"
 #include "Generate/Overtone/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
+#include "Core/Analysis/AudioTap.h"
 #include "Generate/Overtone/Units/WaveformDisplayComponent.h"
 
 namespace
@@ -700,6 +701,12 @@ void ScreenshotTestRunner::registerEntries()
             return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry));
         } });
 
+    // One tap for every waveform entry, deliberately left UNPREPARED. A headless render has no audio
+    // thread and no host, so there is nothing to fill it -- and an unprepared tap reads as silence,
+    // which is exactly what the computed-view entries below want behind them. The measured view has
+    // no baseline yet; when it gets one it poses this tap explicitly rather than relying on silence.
+    static AudioTap screenshotTap;
+
     // The default sawtooth, in a canvas roughly the share of the generator row the block actually
     // gets. It flexes on both axes, so no FixedSizeHarness is needed -- the forced size is the size
     // it would claim anyway.
@@ -714,7 +721,7 @@ void ScreenshotTestRunner::registerEntries()
             poseDomainStateDefaults(domainState);
 
             return std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
-                                                              domainState, watcher);
+                                                              domainState, watcher, screenshotTap);
         } });
 
     // Absolute scale on the default patch, which is the mode's own claim made checkable: the
@@ -735,7 +742,7 @@ void ScreenshotTestRunner::registerEntries()
             poseDomainStateDefaults(domainState);
 
             auto block = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
-                                                                    domainState, watcher);
+                                                                    domainState, watcher, screenshotTap);
             block->setScaleMode(WaveformDisplayComponent::ScaleMode::Absolute);
             return block;
         } });
@@ -754,7 +761,7 @@ void ScreenshotTestRunner::registerEntries()
             poseSparseHarmonicPatch(domainState);
 
             auto block = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
-                                                                    domainState, watcher);
+                                                                    domainState, watcher, screenshotTap);
             block->setScaleMode(WaveformDisplayComponent::ScaleMode::Absolute);
             return block;
         } });
@@ -773,7 +780,7 @@ void ScreenshotTestRunner::registerEntries()
             poseSparseHarmonicPatch(domainState);
 
             return std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
-                                                              domainState, watcher);
+                                                              domainState, watcher, screenshotTap);
         } });
 }
 

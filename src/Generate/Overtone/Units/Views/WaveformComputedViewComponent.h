@@ -52,6 +52,13 @@
     a patch louder than the reference is drawn overflowing, and clipping the trace to this view's
     own bounds is what stops that reaching the block's neighbours. Normalised is the default.
 
+    **Absolute means something different here than it does in the measured view, and a reader
+    comparing the two on screen has to know that.** This view's reference is the default sawtooth's
+    peak because what it draws has passed through nothing -- no envelope, no output module, no
+    modulator -- so full scale would be an arbitrary yardstick for it. WaveformMeasuredViewComponent
+    draws audio that HAS passed through all of those, so its reference is full scale, where clipping
+    becomes visible. Same name, same enum, two references, and neither is wrong for the other's job.
+
     **The reference is lower than the amplitudes alone suggest**, and a caller reasoning about what
     will overflow needs to know why. The default saw's 512 partials sum to a peak of roughly 1.24,
     not to the ~2.5 the 0.67/n series implies, because the alternating phase defaults exist
@@ -103,13 +110,6 @@ public:
 
     /** Unregisters both watches. Required: the watcher outlives this component. */
     ~WaveformComputedViewComponent() override;
-
-    /** How the trace's vertical extent is decided. */
-    enum class ScaleMode
-    {
-        Normalised,     // Divided by this cycle's own peak: shape at any level, no level comparison
-        Absolute        // Divided by the default sawtooth's peak: level comparable, and able to overflow
-    };
 
     /** Which scale mode the trace is currently drawn in. */
     [[nodiscard]] ScaleMode getScaleMode() const { return scaleMode; }

@@ -176,6 +176,11 @@ ParameterRegistry& AddictiveAudioProcessor::getParameterRegistry()
     return registry;
 }
 
+const AudioTap& AddictiveAudioProcessor::getGeneratorOutputTap() const noexcept
+{
+    return overtoneEngine.getOutputTap();
+}
+
 DomainStateRegistry& AddictiveAudioProcessor::getDomainStateRegistry()
 {
     return domainState;

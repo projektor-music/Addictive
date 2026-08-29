@@ -19,17 +19,19 @@
 // its own factory lookup rather than from `config` -- that reference does not exist yet at the
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
 OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, ParameterRegistry& registry,
-                                     DomainStateRegistry& domainState, DomainStateWatcher& watcher)
+                                     DomainStateRegistry& domainState, DomainStateWatcher& watcher,
+                                     const AudioTap& outputTap)
     : PanelComponent(ConfigFactory::getInstance().getOvertoneConfig(key).getPanelKey()),
       registry(registry),
       domainState(domainState),
       watcher(watcher),
+      outputTap(outputTap),
       config(ConfigFactory::getInstance().getOvertoneConfig(key))
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry);
     waveformDisplay = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
-                                                                 domainState, watcher);
+                                                                 domainState, watcher, outputTap);
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
                                                              registry, domainState, watcher);
     addAndMakeVisible(harmonicEditor.get());

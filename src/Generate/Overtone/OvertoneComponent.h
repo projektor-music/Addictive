@@ -19,6 +19,7 @@
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 
 #include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Analysis/AudioTap.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
 #include "Core/Managers/ColorManager.h"
@@ -54,12 +55,16 @@ public:
         Takes one key, not two: the PanelConfig the base class needs is reached through
         OvertoneConfig::getPanelKey() rather than being a second constructor argument.
 
-        `registry`, `domainState`, `watcher` and the config are all held by reference and must
-        outlive this component; the three are handed to the children that need them. Throws if
-        `key` was never registered.
+        `registry`, `domainState`, `watcher`, `outputTap` and the config are all held by reference
+        and must outlive this component; the four are handed to the children that need them. Throws
+        if `key` was never registered.
+
+        The tap is passed straight through to the waveform display and is not read here. This class
+        positions blocks; it does not measure anything.
     */
     OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry,
-                      DomainStateRegistry& domainState, DomainStateWatcher& watcher);
+                      DomainStateRegistry& domainState, DomainStateWatcher& watcher,
+                      const AudioTap& outputTap);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -73,6 +78,7 @@ private:
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
+    const AudioTap& outputTap;
 
     const OvertoneConfig& config;
 

@@ -95,6 +95,18 @@ public:
     */
     DomainStateRegistry& getDomainStateRegistry();
 
+    /**
+        The generator's output, published for display.
+
+        A narrow accessor rather than one exposing the engine, which is decision 5's typed path made
+        concrete: a tap sits at a fixed, architecturally significant point, so a consumer reaches it
+        by name rather than through a registry it could typo an id into. Const, because a caller that
+        could push would break the tap's single-producer invariant.
+
+        Valid for as long as this processor is. Holds silence until prepareToPlay() has run.
+    */
+    [[nodiscard]] const AudioTap& getGeneratorOutputTap() const noexcept;
+
 private:
     // Cached from processBlock() and read from the message thread, where a typed note value is
     // resolved against it. Declared above the registry deliberately: the registry's envelope-time

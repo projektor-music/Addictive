@@ -367,6 +367,13 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(WaveformComputedView_Trace,
         StateColorConfig(ColorManager::Color_1));
 
+    // The same accent as the computed trace, and a separate key rather than a shared one: rule 7
+    // shares a colour key only between owners co-located by design, and two views the user switches
+    // between are not that. They resolve alike today because the two traces are the same KIND of
+    // line; restyling one must not silently restyle the other.
+    stateColorConfigs.emplace(WaveformMeasuredView_Trace,
+        StateColorConfig(ColorManager::Color_1));
+
     // The options button and the menu it opens. These resolve to the same palette roles the envelope
     // graph's button and the preset browser's menu do, and they are still separate keys: rule 7
     // shares a colour key only between owners co-located by design, which a waveform display and a
@@ -811,6 +818,16 @@ ConfigFactory::ConfigFactory()
     waveformComputedViewConfigs.emplace(WaveformComputedViewComponent,
         WaveformComputedViewConfig(WaveformComputedView_Trace, 1.5f));
 
+    // 30 Hz of refresh rather than 60: this is a picture of audio rather than a control being
+    // dragged, and half the redraws is half the tap reads and half the trigger searches for a
+    // difference the eye does not resolve on a trace this size.
+    // 0.5 of hysteresis, measured rather than guessed -- it is what stops a half-amplitude 15th
+    // harmonic re-arming the trigger around the fundamental's own zero crossing, which is the
+    // failure that makes an unbanded search land half a cycle out.
+    // 20 ms of window, which is one cycle of a 50 Hz bass note and a few dozen of anything treble.
+    waveformMeasuredViewConfigs.emplace(WaveformMeasuredViewComponent,
+        WaveformMeasuredViewConfig(WaveformMeasuredView_Trace, 1.5f, 30, 0.5f, 20.0));
+
     // Holds WaveformDisplayPanel as a child key, so WaveformDisplayComponent takes one key rather
     // than two. It names no trace: the block hosts a view and the view owns its own line.
     // 18px of button, against the envelope graph's 27. That one is a fit action reached mid-drag and
@@ -975,6 +992,11 @@ const WaveformComputedViewConfig& ConfigFactory::getWaveformComputedViewConfig(C
     return waveformComputedViewConfigs.at(key);
 }
 
+const WaveformMeasuredViewConfig& ConfigFactory::getWaveformMeasuredViewConfig(ConfigKeys::WaveformMeasuredViewType key)
+{
+    return waveformMeasuredViewConfigs.at(key);
+}
+
 const WaveformDisplayConfig& ConfigFactory::getWaveformDisplayConfig(ConfigKeys::WaveformDisplayType key)
 {
     return waveformDisplayConfigs.at(key);
@@ -1104,6 +1126,11 @@ void ConfigFactory::setTuningConfig(ConfigKeys::TuningType key, const TuningConf
 void ConfigFactory::setWaveformComputedViewConfig(ConfigKeys::WaveformComputedViewType key, const WaveformComputedViewConfig& config)
 {
     waveformComputedViewConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setWaveformMeasuredViewConfig(ConfigKeys::WaveformMeasuredViewType key, const WaveformMeasuredViewConfig& config)
+{
+    waveformMeasuredViewConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setWaveformDisplayConfig(ConfigKeys::WaveformDisplayType key, const WaveformDisplayConfig& config)

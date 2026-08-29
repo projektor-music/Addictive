@@ -46,7 +46,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent,
                                                        p.getParameterRegistry(), p.getDomainStateRegistry(),
-                                                       domainStateWatcher);
+                                                       domainStateWatcher, p.getGeneratorOutputTap());
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry());
 

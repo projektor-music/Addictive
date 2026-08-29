@@ -34,11 +34,13 @@ namespace
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
 WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDisplayType key,
                                                    DomainStateRegistry& domainStateReference,
-                                                   DomainStateWatcher& watcherReference)
+                                                   DomainStateWatcher& watcherReference,
+                                                   const AudioTap& tapReference)
     : PanelComponent(ConfigFactory::getInstance().getWaveformDisplayConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getWaveformDisplayConfig(key)),
       domainState(domainStateReference),
-      watcher(watcherReference)
+      watcher(watcherReference),
+      tap(tapReference)
 {
     // Added first, so everything below paints over it. The button in particular sits in the padding
     // band, which overlaps the content box this view fills, and JUCE paints children in the order

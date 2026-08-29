@@ -29,8 +29,8 @@
     The flipped field is fixedWidth for most families: toggled between std::nullopt and a sentinel
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
     already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
-    WaveformComputedViewConfig, WaveformDisplayConfig and StateColorConfig carry no fixed size, so
-    each flips a field it does have.
+    WaveformComputedViewConfig, WaveformMeasuredViewConfig, WaveformDisplayConfig and
+    StateColorConfig carry no fixed size, so each flips a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -456,6 +456,24 @@ public:
                           return WaveformComputedViewConfig(original.getTraceKey(), traceThickness);
                       },
                       original.getTraceThickness(), original.getTraceThickness() + 1.0f);
+        }
+
+        beginTest("WaveformMeasuredViewConfig");
+        {
+            // Flips the refresh rate: this config carries no fixed size either, and the rate is the
+            // one field whose meaning is unambiguous to perturb -- flipping the window length or the
+            // hysteresis would read as a claim about what those values should be.
+            const auto key = ConfigKeys::WaveformMeasuredViewComponent;
+            const auto original = factory.getWaveformMeasuredViewConfig(key);
+            roundTrip([&] { return factory.getWaveformMeasuredViewConfig(key); },
+                      [&](const WaveformMeasuredViewConfig& config) { factory.setWaveformMeasuredViewConfig(key, config); },
+                      [&](const int refreshHz)
+                      {
+                          return WaveformMeasuredViewConfig(original.getTraceKey(), original.getTraceThickness(),
+                                                            refreshHz, original.getHysteresisFraction(),
+                                                            original.getDefaultWindowMilliseconds());
+                      },
+                      original.getRefreshHz(), original.getRefreshHz() + 1);
         }
 
         beginTest("WaveformDisplayConfig");

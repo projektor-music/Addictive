@@ -18,11 +18,13 @@
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
 
+#include "Core/Analysis/AudioTap.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 
 #include "Views/WaveformViewComponent.h"
 #include "Views/WaveformComputedViewComponent.h"
+#include "Views/WaveformMeasuredViewComponent.h"
 
 #include "WaveformDisplayConfig.h"
 
@@ -68,7 +70,8 @@ public:
         same way OutputSectionComponent does it. The view's own key is reached the same way, through
         getComputedViewKey().
 
-        The two domain-state references are forwarded to the view unchanged and are not read here.
+        The two domain-state references are forwarded to the view unchanged and are not read here,
+        and the tap is held for the measured view that will be built when one is selected.
 
         The view is added before the button, so the button paints over it. That order is
         load-bearing rather than incidental: the button sits in the padding band, which overlaps the
@@ -81,19 +84,23 @@ public:
                                      outlive this component.
         @param watcherReference      The watcher the hosted view registers its polls on. Must
                                      outlive this component.
+        @param tapReference          The generator's output tap, for the measured view. Must outlive
+                                     this component.
     */
     WaveformDisplayComponent(ConfigKeys::WaveformDisplayType key,
                              DomainStateRegistry& domainStateReference,
-                             DomainStateWatcher& watcherReference);
+                             DomainStateWatcher& watcherReference,
+                             const AudioTap& tapReference);
 
     /**
-        How the hosted computed view's trace is scaled vertically.
+        How the hosted view's trace is scaled vertically.
 
         An alias rather than an enum of its own, so there is one definition of the two modes and a
-        caller may name it through either class. The block does not decide what the modes mean; it
-        only relays the choice.
+        caller may name it through this class or through any view. The block does not decide what
+        the modes MEAN -- the two waveform views agree on Normalised and deliberately differ on
+        Absolute -- it only relays the choice.
     */
-    using ScaleMode = WaveformComputedViewComponent::ScaleMode;
+    using ScaleMode = WaveformViewComponent::ScaleMode;
 
     /**
         The scale mode the hosted computed view is currently drawing in.
@@ -135,14 +142,15 @@ private:
     const WaveformDisplayConfig& config;
 
     /**
-        The block's two connections to the rest of the plugin, both held only to hand on.
+        The block's three connections to the rest of the plugin, all held only to hand on.
 
-        They are passed to the view at construction and never read here. Kept as members rather than
-        dropped after the constructor because the view a selector builds later has to be given the
-        same pair, and it will be built after that constructor has returned.
+        They are passed to whichever view needs them and never read here. Kept as members rather than
+        dropped after the constructor because a view a selector builds later has to be given the same
+        references, and it will be built after that constructor has returned.
     */
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
+    const AudioTap& tap;
 
     /**
         The one view currently being shown, owned for as long as it is current.

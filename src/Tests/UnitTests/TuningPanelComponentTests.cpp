@@ -126,7 +126,8 @@ public:
 
             DomainStateWatcher watcher { processor.getDomainStateRegistry() };
             OvertoneComponent overtone(ConfigKeys::OvertoneComponent, processor.getParameterRegistry(),
-                                       processor.getDomainStateRegistry(), watcher);
+                                       processor.getDomainStateRegistry(), watcher,
+                                       processor.getGeneratorOutputTap());
             overtone.setBounds(0, 0, 1200, 400);
 
             TuningPanelComponent* tuningPanel = nullptr;

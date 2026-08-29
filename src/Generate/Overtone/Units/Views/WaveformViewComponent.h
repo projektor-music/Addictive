@@ -40,6 +40,31 @@
 class WaveformViewComponent  : public BaseComponent
 {
 public:
+    /**
+        How a view decides the vertical extent of what it draws.
+
+        Declared here so the two waveform views name one definition rather than two identical
+        enums, and so the host can relay a choice without knowing which view is current.
+
+        **It is shared vocabulary, not a contract.** Nothing here requires a view to have a scale
+        mode, and no virtual setter is declared: a view that has one exposes its own
+        getScaleMode()/setScaleMode(), and a spectrum view with a dB axis is free to have neither.
+        Declaring a virtual setter would be the same mistake the missing tick avoids -- a promise
+        two of the three views could not honour.
+
+        **What each mode MEANS is the view's own, and the two waveform views genuinely differ.**
+        Normalised is the same in both: divide by the frame's own peak. Absolute is not -- the
+        computed view measures against the default sawtooth's peak, because it draws settings that
+        have not passed through anything; the measured view measures against full scale, because it
+        draws audio that has, and full scale is where clipping becomes visible. Two names, two
+        references, and the difference is stated in both views' headers.
+    */
+    enum class ScaleMode
+    {
+        Normalised,     // Divided by this frame's own peak: shape at any level, no level comparison
+        Absolute        // Divided by a fixed reference the view chooses: level comparable, and able to overflow
+    };
+
     /** Virtual, so the host may destroy any view through a pointer to this base. */
     ~WaveformViewComponent() override = default;
 
