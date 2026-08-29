@@ -322,7 +322,7 @@ namespace ConfigKeys
         TuningTextLabelDraggable_Outline,             // Shared field outline color for every tuning draggable text label
         TuningTextLabelDraggable_ValueDisplay,        // Shared value-text color for every tuning draggable text label
         TuningTextLabelStatic_Text,                    // Shared descriptor-label text color naming each tuning field
-        WaveformDisplay_Trace,                          // The reconstructed cycle's line color
+        WaveformComputedView_Trace,                     // The computed view's reconstructed-cycle line color
         WaveformDisplayButtonIcon_Background,           // The waveform display's options button fill color
         WaveformDisplayButtonIcon_Icon,                 // The waveform display's options button glyph color
         WaveformDisplayButtonIcon_Outline,              // The waveform display's options button outline color
@@ -401,6 +401,12 @@ namespace ConfigKeys
     enum TuningType
     {
         TuningComponent,                // The default TuningComponent configuration
+    };
+
+    /** Which computed-waveform view instance to style. */
+    enum WaveformComputedViewType
+    {
+        WaveformComputedViewComponent,  // The waveform display's computed-cycle view
     };
 
     /** Which waveform display instance to style. */

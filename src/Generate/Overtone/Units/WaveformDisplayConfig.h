@@ -15,8 +15,8 @@
 //==============================================================================
 
 /**
-    Style data for a WaveformDisplayComponent: the panel it is drawn as, how its trace is stroked,
-    and the options button and menu it opens.
+    Style data for a WaveformDisplayComponent: the panel it is drawn as, which view it hosts, and
+    the options button and menu it opens.
 
     Co-located with the component rather than living in Graphics/Configs/, and that placement is the
     rule rather than a convenience: Graphics/Configs/Components holds configs for REUSABLE widgets,
@@ -32,8 +32,12 @@
     restated here, and the omission is deliberate.** PanelComponent already resolves all three from
     the PanelConfig and paints the first two itself, so a second copy on this config would be a
     second place the same appearance could be decided from -- and the one that lost would lose
-    silently, since nothing would read it. Only the trace, which PanelComponent knows nothing about,
-    is described here.
+    silently, since nothing would read it.
+
+    **Nothing about the trace is described here either**, for the same reason one level down: the
+    block hosts a view and the view owns the picture, so its line colour and thickness live on
+    WaveformComputedViewConfig. What this config names is which view to build, as a child key --
+    the same shape as the panel key above it.
 
     No fixed-size fields, for the same reason: the block flexes on both axes, that comes from the
     PanelConfig panelKey resolves, and PanelComponent already forwards it.
@@ -50,8 +54,8 @@ public:
         @param panelKey          Key for the PanelConfig this component is drawn as, passed up to
                                  PanelComponent. Its background, outline, padding and per-axis
                                  flexibility are all this block's, reached through here.
-        @param traceKey          Key for the reconstructed cycle's line colour.
-        @param traceThickness    Trace stroke width in pixels.
+        @param computedViewKey   Key for the computed-cycle view this block hosts. Its trace colour
+                                 and thickness are reached through here, not restated on this config.
         @param optionsButtonKey  Key for the icon button that opens the options menu.
         @param menuKey           Key for the options menu's row and list style. A MenuDropdownType
                                  because that is the config MenuListComponent reads; only its list
@@ -59,19 +63,17 @@ public:
         @param optionsButtonSize Side length of the square options button, in pixels.
     */
     WaveformDisplayConfig(ConfigKeys::PanelType panelKey,
-                          ConfigKeys::StateColorType traceKey,
-                          float traceThickness,
+                          ConfigKeys::WaveformComputedViewType computedViewKey,
                           ConfigKeys::ButtonIconType optionsButtonKey,
                           ConfigKeys::MenuDropdownType menuKey,
                           int optionsButtonSize)
-        : panelKey(panelKey), traceKey(traceKey), traceThickness(traceThickness),
+        : panelKey(panelKey), computedViewKey(computedViewKey),
           optionsButtonKey(optionsButtonKey), menuKey(menuKey), optionsButtonSize(optionsButtonSize)
     {
     }
 
     [[nodiscard]] ConfigKeys::PanelType        getPanelKey()         const { return panelKey; }
-    [[nodiscard]] ConfigKeys::StateColorType   getTraceKey()         const { return traceKey; }
-    [[nodiscard]] float                        getTraceThickness()   const { return traceThickness; }
+    [[nodiscard]] ConfigKeys::WaveformComputedViewType getComputedViewKey() const { return computedViewKey; }
     [[nodiscard]] ConfigKeys::ButtonIconType   getOptionsButtonKey() const { return optionsButtonKey; }
     [[nodiscard]] ConfigKeys::MenuDropdownType getMenuKey()          const { return menuKey; }
     [[nodiscard]] int getOptionsButtonSize() const { return optionsButtonSize; }
@@ -88,8 +90,7 @@ public:
 
 private:
     ConfigKeys::PanelType        panelKey;
-    ConfigKeys::StateColorType   traceKey;
-    float traceThickness;
+    ConfigKeys::WaveformComputedViewType computedViewKey;
     ConfigKeys::ButtonIconType   optionsButtonKey;
     ConfigKeys::MenuDropdownType menuKey;
     int optionsButtonSize;

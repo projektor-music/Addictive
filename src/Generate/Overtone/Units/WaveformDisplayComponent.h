@@ -21,54 +21,38 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 
-#include "Generate/Overtone/WaveformReconstruction.h"
+#include "Views/WaveformViewComponent.h"
+#include "Views/WaveformComputedViewComponent.h"
 
 #include "WaveformDisplayConfig.h"
 
 //==============================================================================
 /**
-    The generator row's third block: one cycle of the waveform the harmonic arrays currently
-    describe, drawn on a phase axis.
+    The generator row's third block: a framed panel that hosts one waveform view at a time.
 
-    **It is the plugin's first purely read-only block, and that is worth stating explicitly**, since
-    every other component bound to state so far also edits it. It reads the harmonic volume and
-    phase arrays, reconstructs, and draws. Its one control changes how the picture is SCALED and
-    writes nothing back: there is no path from this component to the registry at all.
+    **It is a host, not a picture.** It owns the panel, the padding band, the options button and
+    the menu that button opens, and it owns exactly one child view which fills the content box the
+    padding leaves over. Everything about what is actually drawn -- the reconstruction, the scale
+    modes, the trace colour and the domain-state watches that keep it current -- belongs to that
+    view, and this class reads none of it.
 
-    **The axis is phase, not time.** One trace is one period of the waveform however fast it is
-    played, so nothing here knows a sample rate, a fundamental frequency or a note. That is what
-    makes it correct before a note has ever been played, and it is why this view -- alone of the
-    three the display will eventually offer -- needs nothing from the audio thread.
+    That split is the whole reason this class exists in this shape. The block is due to gain a
+    measured waveform view and a measured spectrum view, each arriving with a trigger search, a
+    time base, an FFT, a window function, per-bin smoothing and its own axes. Folded in here they
+    would be three unrelated jobs in one class, and each would need a parented, painted,
+    timer-driven instance to exercise. Held as separate views they are separately testable, and
+    this class stays the short, boring thing that frames them -- the same argument
+    OvertoneComponent's own header makes one level up about extracting the row's blocks.
 
-    **What it draws is computed from the settings, not measured from the sound.** It is a preview of
-    what the arrays describe, so it ignores anything applied downstream of them: the output module's
-    level, mute and polarity, the amplitude envelope, and every modulator. A patch drawn at full
-    height can be silent, and that is correct rather than a bug.
+    **It holds the domain-state handles it is given and passes them straight down**, using neither
+    itself. There is no path from this component to the registry at all, in either direction.
 
-    **The harmonic ratio array is not honoured** -- the reconstruction places each partial at an
-    integer bin. Nothing can write a non-integer ratio today, so the picture is currently exact.
+    **Only the computed view exists today, and no selector is built.** The view is constructed once
+    and never replaced; the options menu offers scale modes and nothing else. Building a switch
+    against a single option is the mistake the design record already declined to make about the
+    view selector, so the switching mechanism arrives with the second view, not before it.
 
-    **Two vertical scale modes, and the difference is what each one refuses to tell you.**
-    Normalised divides by the current cycle's own peak, so shape is readable at any level but two
-    patches at different levels draw identically. Absolute divides by a fixed reference chosen so
-    the DEFAULT SAWTOOTH fills the view exactly, so level is comparable between patches -- halving
-    harmonic 1 makes the trace visibly smaller, because it is. Absolute deliberately does not clamp:
-    a patch louder than the reference is drawn overflowing, and clipping the trace to the content box
-    is what stops that reaching the neighbours. Normalised is the default.
-
-    **The reference is lower than the amplitudes alone suggest**, and a caller reasoning about what
-    will overflow needs to know why. The default saw's 512 partials sum to a peak of roughly 1.24,
-    not to the ~2.5 the 0.67/n series implies, because the alternating phase defaults exist
-    specifically to keep its crest factor low. A handful of near-aligned partials can therefore
-    exceed it easily -- overflow in absolute mode is a normal sight, not an edge case.
-
-    A silent patch draws a flat centre line in either mode rather than dividing by zero.
-
-    Threading and refresh: message thread only. The arrays are domain state, which has no push
-    notification, so this POLLS two version counters through DomainStateWatcher and reconstructs
-    when either has moved. **Reconstruction happens on the watch tick, never in paint()** -- a
-    resize must not pay for a transform, and paint() can be called for reasons that have nothing to
-    do with the data.
+    Threading: message thread only.
 
     `domainState` and `watcher` are both held by reference and must outlive this component.
 */
@@ -76,64 +60,65 @@ class WaveformDisplayComponent  : public PanelComponent
 {
 public:
     /**
-        Resolves `key`'s config, passes its panel key up to the base class, resolves both
-        domain-state handles, seeds the first cycle and registers the two watches.
+        Resolves `key`'s config, passes its panel key up to the base class, builds the view it
+        hosts, and builds the options button and the menu it opens.
 
         Takes one key, not two: the PanelConfig the base class needs is reached through
         WaveformDisplayConfig::getPanelKey() rather than being a second constructor argument, the
-        same way OutputSectionComponent does it.
+        same way OutputSectionComponent does it. The view's own key is reached the same way, through
+        getComputedViewKey().
 
-        Both handles are resolved here and kept, which is what the registry's contract asks for:
-        resolve() is message-thread only and is the one function on it that hashes and compares a
-        string, so resolving per poll would put that on a path running at interaction rate.
+        The two domain-state references are forwarded to the view unchanged and are not read here.
 
-        It also builds the options button and the menu it opens, and computes the absolute mode's
-        reference from the harmonic arrays' DECLARED DEFAULTS rather than from whatever they hold
-        right now -- so the reference is the same number in every instance and for every patch.
+        The view is added before the button, so the button paints over it. That order is
+        load-bearing rather than incidental: the button sits in the padding band, which overlaps the
+        content box the view fills, and JUCE paints children in the order they were added.
 
-        Throws if `key` was never registered. Asserts if either domain-state entry is missing, which
-        is a build-time mistake rather than a runtime one.
+        Throws if `key`, or the view key it names, was never registered.
+
+        @param key                   Key for this block's own style config.
+        @param domainStateReference  The registry the hosted view reads its arrays from. Must
+                                     outlive this component.
+        @param watcherReference      The watcher the hosted view registers its polls on. Must
+                                     outlive this component.
     */
     WaveformDisplayComponent(ConfigKeys::WaveformDisplayType key,
                              DomainStateRegistry& domainStateReference,
                              DomainStateWatcher& watcherReference);
 
-    /** Unregisters both watches. Required: the watcher outlives this component. */
-    ~WaveformDisplayComponent() override;
+    /**
+        How the hosted computed view's trace is scaled vertically.
 
-    /** How the trace's vertical extent is decided. */
-    enum class ScaleMode
-    {
-        Normalised,     // Divided by this cycle's own peak: shape at any level, no level comparison
-        Absolute        // Divided by the default sawtooth's peak: level comparable, and able to overflow
-    };
-
-    /** Which scale mode the trace is currently drawn in. */
-    [[nodiscard]] ScaleMode getScaleMode() const { return scaleMode; }
+        An alias rather than an enum of its own, so there is one definition of the two modes and a
+        caller may name it through either class. The block does not decide what the modes mean; it
+        only relays the choice.
+    */
+    using ScaleMode = WaveformComputedViewComponent::ScaleMode;
 
     /**
-        Switches scale mode and repaints.
+        The scale mode the hosted computed view is currently drawing in.
+
+        Answers ScaleMode::Normalised while the current view is not the computed one -- which cannot
+        happen today, since the computed view is the only one that exists and is never replaced. The
+        day a second view arrives, what the menu should show while a measured view is up is a real
+        question, and this fallback is a placeholder for the answer rather than the answer.
+    */
+    [[nodiscard]] ScaleMode getScaleMode() const;
+
+    /**
+        Switches the hosted computed view's scale mode, and does nothing if that view is not the
+        current one.
 
         Public so a test can pose a mode without driving the menu, which a headless harness cannot
-        open -- a menu needs a parented anchor, and a component under construction has none. Silent
-        when the mode is already the one asked for.
+        open -- a menu needs a parented anchor, and a component under construction has none.
+
+        @param mode The scale mode to draw the trace in from now on.
     */
     void setScaleMode(ScaleMode mode);
 
-    void paint(juce::Graphics&) override;
     void resized() override;
 
 private:
-    /**
-        Reads both arrays out of the registry, reconstructs the cycle into `cycle`, and repaints.
-
-        The whole cost of a refresh lives here rather than in paint(), which is what keeps a resize
-        or an overlapping-window repaint from running a transform. Called from the watcher, and only
-        when an entry's version has actually moved -- plus once at construction, since a watch never
-        fires on registration.
-    */
-    void refreshCycleFromState();
-
     /** Opens the options menu over this block, or closes it if it is already open. */
     void toggleOptionsMenu();
 
@@ -150,36 +135,24 @@ private:
     const WaveformDisplayConfig& config;
 
     /**
-        The block's only two connections to the rest of the plugin, and both are reads.
+        The block's two connections to the rest of the plugin, both held only to hand on.
 
-        `domainState` is where the arrays come from and `watcher` is how this learns they moved.
-        Neither is ever written through: this component has no write path by design.
+        They are passed to the view at construction and never read here. Kept as members rather than
+        dropped after the constructor because the view a selector builds later has to be given the
+        same pair, and it will be built after that constructor has returned.
     */
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
 
-    // Resolved once in the constructor and kept for this component's life. Handles cannot be
-    // invalidated: the registry's entry set is fixed at its construction.
-    DomainStateRegistry::Handle volumeHandle;
-    DomainStateRegistry::Handle phaseHandle;
-
-    // The reconstructed cycle and its own peak, both recomputed only on a watch tick. The peak is
-    // stored beside the cycle rather than recomputed per paint for the same reason the cycle is:
-    // it is a property of the data, and the data only changes when the watcher says so.
-    WaveformReconstruction::Cycle cycle{};
-    float cyclePeak = 0.0f;
-
     /**
-        The peak of the cycle the DECLARED harmonic defaults produce, computed once at construction.
+        The one view currently being shown, owned for as long as it is current.
 
-        Absolute mode's divisor, and the whole of what "the default sawtooth fills the view exactly"
-        means. Computed rather than authored: a magic number here would be a second copy of a fact
-        the defaults already own, and would stop being true the day the default saw changes without
-        anything detecting it.
+        Held behind the abstract base even though exactly one concrete view exists, so that adding a
+        second is a re-assignment rather than a type change. The scale-mode forwarders recover the
+        concrete type by cast rather than by a second typed pointer kept in step with this one --
+        there is then no invariant for a future selector to break.
     */
-    float absoluteReference = 0.0f;
-
-    ScaleMode scaleMode = ScaleMode::Normalised;
+    std::unique_ptr<WaveformViewComponent> currentView;
 
     std::unique_ptr<ButtonIconComponent> optionsButton;
 

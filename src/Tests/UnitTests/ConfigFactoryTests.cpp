@@ -29,8 +29,8 @@
     The flipped field is fixedWidth for most families: toggled between std::nullopt and a sentinel
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
     already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
-    WaveformDisplayConfig and StateColorConfig carry no fixed size, so each flips a field it does
-    have.
+    WaveformComputedViewConfig, WaveformDisplayConfig and StateColorConfig carry no fixed size, so
+    each flips a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -443,21 +443,37 @@ public:
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
+        beginTest("WaveformComputedViewConfig");
+        {
+            // Flips the trace thickness: this config carries no fixed size, since the view is laid
+            // out into whatever content box its host hands it.
+            const auto key = ConfigKeys::WaveformComputedViewComponent;
+            const auto original = factory.getWaveformComputedViewConfig(key);
+            roundTrip([&] { return factory.getWaveformComputedViewConfig(key); },
+                      [&](const WaveformComputedViewConfig& config) { factory.setWaveformComputedViewConfig(key, config); },
+                      [&](const float traceThickness)
+                      {
+                          return WaveformComputedViewConfig(original.getTraceKey(), traceThickness);
+                      },
+                      original.getTraceThickness(), original.getTraceThickness() + 1.0f);
+        }
+
         beginTest("WaveformDisplayConfig");
         {
-            // Flips the trace thickness: this config carries no fixed size, since the block's shape
-            // is decided entirely by the PanelConfig its panel key resolves.
+            // Flips the options button's size: this config carries no fixed size, since the block's
+            // shape is decided entirely by the PanelConfig its panel key resolves -- and it no
+            // longer carries a trace thickness either, that having moved to the view it hosts.
             const auto key = ConfigKeys::WaveformDisplayComponent;
             const auto original = factory.getWaveformDisplayConfig(key);
             roundTrip([&] { return factory.getWaveformDisplayConfig(key); },
                       [&](const WaveformDisplayConfig& config) { factory.setWaveformDisplayConfig(key, config); },
-                      [&](const float traceThickness)
+                      [&](const int optionsButtonSize)
                       {
-                          return WaveformDisplayConfig(original.getPanelKey(), original.getTraceKey(),
-                                                       traceThickness, original.getOptionsButtonKey(),
-                                                       original.getMenuKey(), original.getOptionsButtonSize());
+                          return WaveformDisplayConfig(original.getPanelKey(), original.getComputedViewKey(),
+                                                       original.getOptionsButtonKey(), original.getMenuKey(),
+                                                       optionsButtonSize);
                       },
-                      original.getTraceThickness(), original.getTraceThickness() + 1.0f);
+                      original.getOptionsButtonSize(), original.getOptionsButtonSize() + 1);
         }
 
         beginTest("StateColorConfig");

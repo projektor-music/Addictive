@@ -364,7 +364,7 @@ ConfigFactory::ConfigFactory()
     // Color_1, the same accent the envelope curve is drawn in: both are the one line their widget
     // exists to show, and a reader moving between the two blocks should not have to re-learn which
     // colour means "the thing you are editing".
-    stateColorConfigs.emplace(WaveformDisplay_Trace,
+    stateColorConfigs.emplace(WaveformComputedView_Trace,
         StateColorConfig(ColorManager::Color_1));
 
     // The options button and the menu it opens. These resolve to the same palette roles the envelope
@@ -805,15 +805,19 @@ ConfigFactory::ConfigFactory()
                             OutputTextLabelStatic, OutputToggleButton,
                             16, 52, 20, 22, OutputSectionComponent_Padding));
 
+    // 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and can
+    // double back on itself within a pixel column, where a thicker stroke fills in as a solid band
+    // instead of reading as a waveform.
+    waveformComputedViewConfigs.emplace(WaveformComputedViewComponent,
+        WaveformComputedViewConfig(WaveformComputedView_Trace, 1.5f));
+
     // Holds WaveformDisplayPanel as a child key, so WaveformDisplayComponent takes one key rather
-    // than two. 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and
-    // can double back on itself within a pixel column, where a thicker stroke fills in as a solid
-    // band instead of reading as a waveform.
+    // than two. It names no trace: the block hosts a view and the view owns its own line.
     // 18px of button, against the envelope graph's 27. That one is a fit action reached mid-drag and
     // wants a comfortable target; this one is opened rarely and sits over a picture, so it is sized
     // to stay out of the way rather than to invite a click.
     waveformDisplayConfigs.emplace(WaveformDisplayComponent,
-        WaveformDisplayConfig(WaveformDisplayPanel, WaveformDisplay_Trace, 1.5f,
+        WaveformDisplayConfig(WaveformDisplayPanel, WaveformComputedViewComponent,
                               WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18));
 
     overtoneConfigs.emplace(OvertoneComponent,
@@ -966,6 +970,11 @@ const TuningConfig& ConfigFactory::getTuningConfig(ConfigKeys::TuningType key)
     return tuningConfigs.at(key);
 }
 
+const WaveformComputedViewConfig& ConfigFactory::getWaveformComputedViewConfig(ConfigKeys::WaveformComputedViewType key)
+{
+    return waveformComputedViewConfigs.at(key);
+}
+
 const WaveformDisplayConfig& ConfigFactory::getWaveformDisplayConfig(ConfigKeys::WaveformDisplayType key)
 {
     return waveformDisplayConfigs.at(key);
@@ -1090,6 +1099,11 @@ void ConfigFactory::setPresetBrowserConfig(ConfigKeys::PresetType key, const Pre
 void ConfigFactory::setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config)
 {
     tuningConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setWaveformComputedViewConfig(ConfigKeys::WaveformComputedViewType key, const WaveformComputedViewConfig& config)
+{
+    waveformComputedViewConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setWaveformDisplayConfig(ConfigKeys::WaveformDisplayType key, const WaveformDisplayConfig& config)
