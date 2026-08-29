@@ -5,9 +5,10 @@
 - [`docs/conventions.md`](docs/conventions.md) → the "global downscale step" entry, which `componentScaleSteps` backs.
 - Its main consumers: [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - Sibling constants file with the same origin date and the same open centralization question: [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
+- What the analysis ceiling sizes: [`docs/human-documentation/src/Core/Analysis/AudioTap.md`](docs/human-documentation/src/Core/Analysis/AudioTap.md).
 
 ## Role
-A header-only namespace of project-wide `constexpr` values: the reference editor size and its bounds, the harmonic count, one drag-sensitivity value, and the downscale ladder.
+A header-only namespace of project-wide `constexpr` values: the reference editor size and its bounds, the harmonic count, one drag-sensitivity value, the downscale ladder, and the analysis tap's capacity ceiling.
 
 ## Design reasoning
 
@@ -24,6 +25,17 @@ A header-only namespace of project-wide `constexpr` values: the reference editor
 **`headerHeight` carries an invariant the constant itself enforces.** It is both the tab row's height and the Y at which all four tab panels start. Those were two separate literals before, free to drift into an overlap or a gap; one constant makes that impossible.
 
 **`maxVoices` is a CPU bound, not a parameter-budget one.** `plugin-vision.md` §7 is explicit that parameters are per-slot rather than per-voice, so raising the voice ceiling does not consume the host's parameter budget the way `harmonicAmount` does. That is why it is freely tunable while `harmonicAmount` is a locked decision.
+
+**The analysis constants are a *ceiling shared between systems*, which is why they are here rather than on a view's config.** `analysisMaxWindowMilliseconds`, `analysisTriggerHeadroomMilliseconds` and `analysisMaxSampleRate` size the ring [`AudioTap`](docs/human-documentation/src/Core/Analysis/AudioTap.md) allocates, and that ring is allocated **once and never resized** — so the number cannot be derived per session, and it has to be agreed on by the producer that allocates it and by every view that later asks for a window.
+
+That is exactly the admission criterion above: a fact that is the same everywhere. **The millisecond options a view actually offers are still that view's own config** — this file holds only the ceiling those options must stay at or under. Raising an option past it silently shortens the trigger's backwards search rather than failing, which is the kind of coupling that has to be written down rather than remembered.
+
+**The three numbers were reasoned about in this order**, and the reasoning is the point of them being three rather than one:
+- **50 ms of window** — one cycle of a 20 Hz fundamental, so "a full cycle of the lowest note anyone can hear". Past that a longer window stops showing a waveform and starts showing a block of colour.
+- **50 ms of trigger headroom** — a triggered trace searches *backwards* from the newest sample that could start a full window, so it needs history older than what it draws. Worst case that search covers one whole period of the lowest frequency, which is the same 50 ms.
+- **192 kHz** — the highest rate in common use. A host running faster still works: the ring holds proportionally less time, degrading the longest window rather than breaking.
+
+**`analysisTapCapacitySamples` is derived, and a `static_assert` holds it to that.** It is the same arrangement `minHeight` uses — declared after the values it is made of — but with a guard the layout constants do not have, because the failure is quieter: a capacity that no longer covered its durations would not crash, it would draw a shorter trace than the menu promised. The assertion fails the build if the `int` cast ever truncates the duration away, or if someone replaces the expression with a literal that then goes stale. It is strict on purpose: a fractional total duration fails rather than rounding down, which is the "round up generously" instruction made mechanical.
 
 **`semitonesPerOctave`/`centsPerSemitone` exist for a system that is not built yet.** Two values used in one expression would not normally earn constants, and the pitch math would read fine with `12` in it. They are named because §8 locks a **12-TET Global Scale** as a cross-cutting system, so the assumption is going to be read from more places than the one it has today — and a named constant is where that assumption becomes findable.
 
@@ -48,6 +60,8 @@ The alternative — leaving `minHeight` authored and remembering to raise it whe
 **`modulatorDividerPercentage` was deleted 2026-08-23, a second instance of the dead-constant pattern below.** Once the dock's height was fixed, the percentage had no reader — and the code that had been reading it was *wrong*: it computed one number as a height (`bounds.getHeight() × 0.6`) and then used it as the modulator panel's absolute Y without adding `headerHeight`, overlapping the two panels by 26 px and leaving a 30 px dead strip at the bottom of the editor. Deleting it rather than leaving it unread follows the same rule the sensitivity constant established.
 
 **And it was deleted 2026-07-26, having become dead without anyone noticing.** The bug above is exactly what killed it: the fix was per-field sensitivity, which meant a config field (`TextLabelDraggableConfig::getSensitivity()`), which left the constant with **zero readers** while every other entry in the file had 2–24. Nothing surfaces a dead `constexpr` — it compiles, it reads as intentional, and its own doc entry above argued it was *misplaced* rather than *unused*. It was found by counting readers per constant during the Chapter 4 audit, not by reading the file. **General lesson: when a value migrates into the config system, the migration is not finished until the original is deleted** — and a centralization pass should count readers, because "is this value in the right place" and "is anything still reading it" are different questions and only the first one is obvious.
+
+**The analysis ceiling arrived 2026-08-29** with the audio→UI tap, and it is the first entry here owned by a system with no user-facing surface yet — both measured views that will read it are unbuilt. It is in this file rather than deferred to them because the producer that allocates the ring needs the number *before* any view exists to ask for a window.
 
 ## Open questions / friction with Plugin-vision
 
@@ -80,6 +94,10 @@ All members are `constexpr` in `namespace Constants`.
 - `int harmonicAmount = 512` — partials per voice; also the multiplier on the registered parameter count.
 - `int maxVoices = 32` — polyphony ceiling and the engine's fixed pool size.
 - `double semitonesPerOctave = 12.0` / `double centsPerSemitone = 100.0` — the 12-TET conversion facts.
+- `double analysisMaxWindowMilliseconds = 50.0` — the longest window a measured view may draw. A **shared ceiling, not a menu**: a view's own options live on its config and must stay at or under this.
+- `double analysisTriggerHeadroomMilliseconds = 50.0` — history kept *older* than the drawn window, for a trigger to search backwards through.
+- `double analysisMaxSampleRate = 192000.0` — the rate the ring is sized for. A faster host degrades the longest window rather than breaking.
+- `int analysisTapCapacitySamples` — derived from the three above; the per-channel ring length `AudioTap` allocates. Guarded by a `static_assert` that it still covers the durations it is named after.
 - `std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f }` — the downscale-only ladder; **not** the place for a future global-zoom feature.
 
 ## Source files

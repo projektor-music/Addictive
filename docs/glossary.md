@@ -99,6 +99,23 @@ A composite widget under `src/Graphics/Units/` (e.g. `PresetBrowserComponent`, `
 
 *(Effects Patcher, not yet built)* — A **parameter-driven** diagram of an effect's inner workings, shown on the effect's compact face in the patcher — updated live from the effect's own settings, with **no audio input** (an EQ's response curve, a compressor's transfer diagram, a distortion's ±remap graph). Always present: where an effect has no legible parameter-diagram, the window shows a **static image** instead, never nothing. Contrast with **Analyzer** below (audio-driven). Planned as a standardized on-face *surface* (config-driven frame) with bespoke per-effect `paint()` content, on the `BaseComponent` foundation. See `docs/plugin-vision.md` §4.3.
 
+### Tap
+
+A fixed point in the signal path that **publishes recent audio for display**. A tap is a non-draining
+circular history: reading it does not consume, so several analyzers can read the same one
+independently and none destroys another's data. **Contrast with a FIFO** — `juce::AbstractFifo` is
+single-reader/single-writer with consume semantics, so a shared tap built on one would have the first
+view to poll take the samples the second needed. A tap is written by exactly one producer (the audio
+thread) and read by any number of consumers on any thread, with tearing caught rather than locked out:
+a read that the writer overtook returns false, meaning *"keep your previous frame"*, not *"error"*.
+
+Taps carry **raw samples**, never transformed data — every FFT, window and average happens on the
+reader's thread, which is what lets one tap serve consumers that want different transforms. A tap is
+owned by its producer and reached by a typed accessor; there is deliberately no tap registry, because
+taps sit at a few fixed, architecturally significant points rather than being dynamic in count. See
+[`AudioTap`](docs/human-documentation/src/Core/Analysis/AudioTap.md) and **Analyzer** below, which is
+what consumes one.
+
 ### Analyzer
 
 *(Effects Patcher, not yet built)* — A dedicated **audio-consuming** effect placed on the patcher canvas whose whole job is to display a live signal measurement (spectrum, oscilloscope, goniometer, LUFS meter). Distinct from a **Visualizer** (above), which is parameter-driven and lives on an ordinary effect's face. Likely **slot-free** (a utility-class effect — taps/passes signal through without altering it) and post-v1. See `docs/plugin-vision.md` §4.3.

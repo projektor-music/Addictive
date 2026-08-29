@@ -1,11 +1,63 @@
 # Measured views, plan B — the audio→UI tap
 
-⛔ **Do not start this plan yet.** It is plan **B of four**, written in one session on 2026-08-29 and
-meant to run in order: **A → B → C → D**. Plan A —
-`docs/plans/2026-08-29_measured-a-view-host.md` — must finish first. All four carry the same date, so
-"the most recently touched plan is active" would otherwise pick the wrong file after a context reset.
+**Status: FINISHED 2026-08-29.** All five chapters done and committed. This is plan **B of four**,
+written in one session on 2026-08-29 and meant to run in order: **A → B → C → D**. Plans A and B are
+finished; **C is now the active plan** — remove its ⛔ banner before starting it. All four carry the
+same date, so "the most recently touched plan is active" would otherwise pick the wrong file after a
+context reset.
 
-**Status: not started. Blocked on A.**
+**What landed.** `src/Core/Analysis/AudioTap.h`/`.cpp` — an N-channel non-draining ring with a
+lock-free single-producer `push()` and a validity-checked `readLatestMono()`. `OvertoneEngine` owns
+one and publishes it through a `const` accessor. `Constants.h` holds the capacity ceiling and its
+arithmetic. **P2 is resolved**, and its entry in the design record says what it unblocks and what it
+deliberately did not do.
+
+**Verification.** Seventeen unit-test cases across two files, all passing, plus the full suite. All
+three null fixtures bit-identical at RMS 0.000000 — the tap only reads. The existing `processBlock()`
+allocation guard still passes, so the push adds no heap traffic to the audio path.
+`check_doc_links.py` and `check_comments.py` both at 0.
+
+**Three deviations from this document, all recorded in the chapters below.**
+1. **`prepare()` allocates once and never resizes** — a decision this plan did not contain, settled
+   with the developer during Chapter 1. Its tearing protocol covers `push()` against a read and says
+   nothing about `prepare()` against one, which is a real hole. The consequence is that capacity is a
+   **ceiling** rather than a per-session count, which then rewrote two of Chapter 4's three steps.
+2. **`AudioTap::isReadStillValid()` was added** so decision 4 could be tested at all. Chapter 2 asked
+   for the interleaving to be "driven by hand"; that is not reachable, since the check happens inside
+   one call.
+3. **Chapter 4's capacity constant landed in Chapter 3's commit**, because allocate-once means
+   `prepare()` cannot be called without the final number.
+
+**Also updated beyond this plan's file list:** `docs/human-documentation/src/Core/Util/Constants.md`,
+which the new constant family made stale, and `docs/human-documentation/src/Core/_module.md`'s
+Reference list.
+**Drift against the codebase:** none found. `OvertoneEngine::processBlock()` and `readSample()` are
+where this plan says they are, `Constants.h` is unchanged, and `AllocationCounter` exists for
+Chapter 2's allocation test.
+
+**One design question this plan did not settle, answered by the developer on 2026-08-29.**
+`prepare()` allocates, and a view's timer can be inside `readLatestMono()` while the host calls
+`prepareToPlay` off the message thread — a resizing `std::vector` would free the memory being read.
+The plan's torn-read protocol covers `push()` versus read and says nothing about this. **Chosen:
+allocate once and never reallocate.** A later `prepare()` republishes the sample rate and returns;
+capacity and channel count are honoured on the first call only, and asserted unchanged afterwards.
+*Rejected:* reallocating and documenting that a reader must not overlap `prepare()` (unenforceable —
+the view's timer cannot honour it), and a grow-only ring that publishes a new buffer through an
+atomic pointer while keeping retired ones alive (safe and rate-scaling, but real machinery that
+deliberately never frees).
+
+**Consequence for Chapter 4, which must be reconciled there:** capacity is now fixed in samples once
+set, so the caller must size it for the **highest sample rate worth supporting** rather than for the
+incoming one. Chapter 4's checkbox "add a test asserting capacity scales with sample rate rather
+than being fixed in samples" no longer describes what the class does. The *intent* behind it still
+holds — the window must be at least the authored duration at every rate — and that is what the test
+should assert instead.
+
+**Deviation from Chapter 1's stated interface:** `prepare()` keeps `capacityPerChannel` as an
+explicit parameter in samples rather than converting milliseconds itself. The milliseconds policy is
+Chapter 4's constant, and keeping it out of the primitive is what lets the tap be reused by an
+analyzer that wants a different window. `getNumChannels()` was added alongside the two getters the
+plan names.
 
 **Where this came from.** `docs/plans/2026-08-25_overtone-generator-design.md`'s prerequisite **P2** —
 *"There is no audio→UI data path"*, open since 2026-08-25 and never grilled — plus the 2026-08-29
@@ -177,13 +229,23 @@ observes a position has necessarily observed the samples before it.
 
 ### Steps
 
-- [ ] Create `src/Core/Analysis/` with `AudioTap.h` / `.cpp`.
-- [ ] Implement `prepare()`, `push()`, `readLatestMono()` and the two getters.
-- [ ] Write the contract into the header per the comment convention — threading on every method,
+- [x] Create `src/Core/Analysis/` with `AudioTap.h` / `.cpp`.
+- [x] Implement `prepare()`, `push()`, `readLatestMono()` and the two getters — plus
+      `getNumChannels()`, and with the allocate-once behaviour recorded in Status.
+- [x] Write the contract into the header per the comment convention — threading on every method,
       the single-producer invariant, the false-is-normal return, the mono-average phase caveat from
       decision 10, and the deliberately-not-handled list (no resampling, no channel selection, no
       timestamps, no "how much is new since last read").
-- [ ] Commit, scoped to the primitive.
+- [x] Commit, scoped to the primitive.
+
+**Two implementation notes worth carrying into Chapter 2, because they are what its tests must pin:**
+- A block longer than the ring keeps only its most recent `capacity` samples, while the write
+  position still advances by the full length. Otherwise the wrap arithmetic would write past the
+  ring's end.
+- A window longer than what has been pushed so far returns silence at the **start** of the
+  destination, since that is where the requested window's oldest end sits. This is handled
+  explicitly rather than by letting the 64-bit counter underflow, which lands on ring slots holding
+  unrelated samples — a real bug that was written and caught before it shipped.
 
 ---
 
@@ -192,20 +254,40 @@ observes a position has necessarily observed the samples before it.
 This chapter is why the plan exists separately. Everything here runs headless with no audio device, no
 editor and no timer, driving `push()` from the test thread as a stand-in for the audio thread.
 
-- [ ] **Round trip.** Push a known ramp, read it back, assert the last N samples match.
-- [ ] **Wraparound.** Push more than capacity in several calls; assert the read still returns the most
+- [x] **Round trip.** Push a known ramp, read it back, assert the last N samples match.
+- [x] **Wraparound.** Push more than capacity in several calls; assert the read still returns the most
       recent N in the right order, including a read that straddles the wrap point.
-- [ ] **Short reads and full-capacity reads** both behave; a read longer than capacity is rejected.
-- [ ] **Channel averaging.** Prepare 2 channels, push different content to each, assert the read is
+- [x] **Short reads and full-capacity reads** both behave; a read longer than capacity is rejected.
+      Also: a zero-length read, a null destination, and a read before `prepare()` are all refused —
+      and a refused read must leave the destination untouched, since a caller keeping its previous
+      frame would otherwise have that frame silently wiped.
+- [x] **Channel averaging.** Prepare 2 channels, push different content to each, assert the read is
       their mean — and assert that pushing the *same* content to both returns it unchanged, which is
       the property that makes today's mono producer indistinguishable from a summing one.
-- [ ] **Validity rejection.** Drive the interleaving by hand — read a position, push enough to lap it,
-      then complete the read — and assert `readLatestMono()` returns false. This is the one test that
-      pins decision 4, and without it the retry path is never exercised.
-- [ ] **Allocation.** Use the existing `AllocationCounter` to assert `push()` allocates nothing, the
-      way `OvertoneEngineAllocationTests` already does for the engine.
-- [ ] `python scripts/run_unit_tests.py --filter AudioTap` passes.
-- [ ] Commit.
+      Plus: a one-channel push into a two-channel ring is duplicated rather than diluted.
+- [x] **Validity rejection.** **Done differently from what this step describes, and it could not be
+      done as written.** The interleaving cannot be driven by hand: the check happens inside a single
+      `readLatestMono()` call, so no single-threaded test can put a push in the middle of a read, and
+      a threaded one could only hit the exact boundary by luck. Decision 4 is pinned instead through
+      a new **`AudioTap::isReadStillValid(before, after, capacity, numSamples)`**, a static the read
+      path now ends on — the boundary and one past it, at both partial and full capacity. A threaded
+      case then covers the path that rule sits in, asserting the property a broken protocol violates:
+      **every frame reported as coherent IS coherent**, checked by pushing a ramp and requiring
+      accepted windows to be consecutive. It does exercise the reject branch in practice — 10
+      rejections in 2000 attempts on this machine — but nothing asserts a ratio, because that is
+      timing this test does not control.
+- [x] **Allocation.** Use the existing `AllocationCounter` to assert `push()` allocates nothing, the
+      way `OvertoneEngineAllocationTests` already does for the engine. `readLatestMono()` is held to
+      zero too, and the counting harness gets a **local** self-check: `--filter AudioTap` runs this
+      suite alone, and a global `operator new` replacement that had stopped taking effect would
+      otherwise turn both counts into a silent pass.
+- [x] `python scripts/run_unit_tests.py --filter AudioTap` passes. The full suite passes too.
+- [x] Commit.
+
+**What these tests deliberately do not cover**, so Chapter 3 does not assume they do: nothing here
+pushes from a real audio thread, nothing exercises `prepare()` racing a reader (the allocate-once
+decision removes that race by construction rather than by a test), and nothing checks the capacity
+policy — that is the engine's, and it lands in Chapter 4.
 
 ---
 
@@ -230,15 +312,31 @@ specifies — the generator's summed output — with no extra summing needed.
 
 ### Steps
 
-- [ ] Add an `AudioTap` member to `OvertoneEngine`, and a `const AudioTap& getOutputTap() const`.
-- [ ] Call `tap.prepare()` from `OvertoneEngine::prepareToPlay()`, sized from the constant added in
-      Chapter 4 and the incoming sample rate.
-- [ ] Push once at the end of `processBlock()`.
-- [ ] Assert in a unit test that a rendered block reaches the tap — the first end-to-end proof, still
-      with no UI involved.
-- [ ] `python scripts/run_null_tests.py` — **the three fixtures must be bit-identical.** The tap only
+- [x] Add an `AudioTap` member to `OvertoneEngine`, and a `const AudioTap& getOutputTap() const`.
+- [x] Call `tap.prepare()` from `OvertoneEngine::prepareToPlay()`, sized from the constant added in
+      Chapter 4 and the incoming sample rate. **The capacity is NOT derived from the incoming rate** —
+      allocate-once makes it a ceiling at the highest supported rate, so a session that later switches
+      rate is already covered. **One channel**, not the buffer's count: the engine is mono by
+      construction and duplicates one value across every channel.
+- [x] Push once at the end of `processBlock()`, from the buffer this engine just filled.
+- [x] Assert in a unit test that a rendered block reaches the tap — the first end-to-end proof, still
+      with no UI involved. Landed as its own file, `src/Tests/UnitTests/OvertoneEngineTapTests.cpp`,
+      rather than inside `AudioTapTests` (which is a `Core` suite that should not need
+      `PluginProcessor`) or `OvertoneEngineVoiceTests` (narrowly about voice lifetime). Five cases:
+      the tap's published shape and rate, silence before any block, a block arriving unchanged,
+      **one push per block** (a double push draws the same audio at twice the speed — a failure a
+      picture cannot report), and the allocate-once rule under a second `prepareToPlay()`.
+- [x] `python scripts/run_null_tests.py` — **the three fixtures must be bit-identical.** The tap only
       reads; if a baseline moves, something in the push path is writing to the buffer.
-- [ ] Commit.
+      **All three at RMS 0.000000.** The existing `processBlock()` allocation guard also still
+      passes, so the push adds no heap traffic to the audio path.
+- [x] Commit.
+
+**Why the test file compares against the rendered buffer rather than an expected waveform:** what the
+engine should sound like is the null tests' question. Comparing sample-for-sample against what the
+buffer actually received keeps this file about the wire, and immune to any legitimate change in the
+sound. It renders **non-silent** on purpose — every assertion in it would otherwise pass over a tap
+that is never pushed to at all.
 
 ---
 
@@ -254,30 +352,66 @@ plus enough extra for the trigger to find a crossing before the window starts, a
 rate worth supporting. Round up generously — the ring is `channels × capacity × 4` bytes, which is
 kilobytes, not megabytes, and being tight here buys nothing.
 
+> **This chapter was partly overtaken by the allocate-once decision recorded in Status, and two of
+> its three steps no longer describe the design.** Capacity is a fixed ceiling rather than a
+> per-session count, so `prepare()` converts nothing and capacity does not scale with the rate. The
+> *intent* behind the original wording survives and is what the remaining test asserts: the ring must
+> hold at least the authored duration **at every rate a host may use**, which a sample count authored
+> by hand would silently stop doing.
+
 ### Steps
 
-- [ ] Add the capacity constant to `Constants.h` with its arithmetic in the comment.
-- [ ] Make `prepare()` convert milliseconds to samples at the actual rate.
-- [ ] Add a test asserting capacity scales with sample rate rather than being fixed in samples.
-- [ ] Commit.
+- [x] Add the capacity constant to `Constants.h` with its arithmetic in the comment. **Done in
+      Chapter 3**, which could not call `prepare()` without it. Three authored numbers and one
+      derived: a 50 ms longest window (one cycle of a 20 Hz fundamental, past which a trace stops
+      reading as a waveform), 50 ms of trigger headroom (the search walks backwards for a crossing,
+      worst case one whole period), at a 192 kHz ceiling. A host running faster still works — the
+      ring simply holds proportionally less time, degrading the longest window rather than breaking.
+- [ ] ~~Make `prepare()` convert milliseconds to samples at the actual rate.~~ **Superseded.** The
+      milliseconds policy stays out of the primitive, which is what lets a later analyzer ask for a
+      different window against the same tap.
+- [x] ~~Add a test asserting capacity scales with sample rate rather than being fixed in samples.~~
+      **Replaced by three guards**, one compile-time and two runtime:
+      - A **`static_assert` in `Constants.h`** — the primary one, because the value is compile-time.
+        It fails the build if the capacity ever stops covering its own window plus trigger headroom,
+        whether the int cast truncated a fractional sample away or someone replaced the derived
+        expression with a literal. A stale ceiling should not reach a running plugin at all: its only
+        symptom there is a longest window that quietly draws short, which reads as a design choice.
+        Note it is strict — a fractional total duration will fail the build rather than round down,
+        which is the "round up generously" instruction made mechanical.
+      - **The held duration at 44.1k / 48k / 88.2k / 96k / 192k**, driven by re-preparing ONE engine
+        across all five rather than one engine per rate. That is the shape the guarantee actually has
+        to survive: a session that starts at 44.1 kHz and later switches to 192 kHz relies on the
+        first allocation having been sized for the ceiling rather than for 44.1.
+      - **The ceiling is accurate, not merely sufficient** — within one sample of the authored
+        duration, so the three numbers still describe the ring a future reader will trust.
+- [x] Commit.
+
+**A coupling plan C must honour, stated here because this is where the number lives:**
+`analysisMaxWindowMilliseconds` is a **shared ceiling, not a menu**. The millisecond options plan C
+offers belong on that view's own config and must stay at or under it. Raising an option past it
+silently shortens the trigger's search rather than failing.
 
 ---
 
 ## Chapter 5 — Documentation
 
-- [ ] `docs/structure.md` — `Core/Analysis/`.
-- [ ] `docs/glossary.md` — **tap**: a fixed point in the signal path that publishes recent audio for
+- [x] `docs/structure.md` — `Core/Analysis/`, plus the two new test files.
+- [x] `docs/glossary.md` — **tap**: a fixed point in the signal path that publishes recent audio for
       display, non-draining and readable by several analyzers at once. Distinguish it from a FIFO.
-- [ ] `docs/lessons.md` via `scripts/manage_lessons.py` — the `AbstractFifo` trap is a strong
-      candidate: the obvious JUCE answer is single-reader with consume semantics, which is wrong for
-      any tap with more than one view reading it, and nothing about the name says so.
-- [ ] `AudioTap.md` and `Core/Analysis/_module.md`, carrying decisions 1–5 and 10 with their rejected
+- [x] `docs/lessons.md` via `scripts/manage_lessons.py` — **two entries**. The `AbstractFifo` trap as
+      planned, and the one this plan actually discovered: **a lock-free ring's `prepare()` is a second
+      race the obvious protocol misses**, because every reference implementation shows the write-position
+      sequence counter and none of them mentions that the allocation itself races a reader.
+- [x] `AudioTap.md` and `Core/Analysis/_module.md`, carrying decisions 1–5 and 10 with their rejected
       alternatives.
-- [ ] `OvertoneEngine.md` — the engine now publishes its output.
-- [ ] `docs/plans/2026-08-25_overtone-generator-design.md` — **P2 is resolved.** Update its entry the
+- [x] `OvertoneEngine.md` — the engine now publishes its output.
+- [x] **Not in this list, but required by the mirroring rule:** `Core/Util/Constants.md`, which the new
+      constant family made stale, and `Core/_module.md`'s Reference list, which had no `Analysis/` entry.
+- [x] `docs/plans/2026-08-25_overtone-generator-design.md` — **P2 is resolved.** Update its entry the
       way P1's was: what landed, what it unblocks, and what it deliberately did not do.
-- [ ] `python scripts/check_doc_links.py` and `python scripts/check_comments.py --details`.
-- [ ] Commit.
+- [x] `python scripts/check_doc_links.py` and `python scripts/check_comments.py --details`. Both 0.
+- [x] Commit.
 
 ---
 
@@ -292,3 +426,15 @@ kilobytes, not megabytes, and being tight here buys nothing.
   ring with no assertion and no test catching it. An `AllocationCounter`-style debug guard is possible;
   it was not built because there is exactly one producer and inventing a guard for a hypothesis is how
   the API grows past what it does.
+- **`analysisMaxWindowMilliseconds` is a coupling plan C must honour.** It is a shared ceiling, not a
+  menu: C's millisecond options belong on that view's own config and must stay at or under 50 ms.
+  Raising one past it silently shortens the trigger's backwards search rather than failing. Plan C's
+  own Chapter 3 already says the two numbers must agree; this is which number it has to agree with.
+- **The tap is mono, and plan C should not assume otherwise.** The engine prepares one channel because
+  it is mono by construction. `readLatestMono()`'s averaging is exercised by tests but has no real
+  multi-channel producer, so the first stereo tap is where that path is genuinely proven.
+- **`readLatestMono()` is the only read.** A view wanting a single channel, or wanting to know how much
+  is new since last time, needs a new method — both deliberately deferred to a real consumer.
+- **Nothing has read the tap on a timer yet.** Plan C is the first thing to poll it from the message
+  thread while audio runs, so it is also the first real test of the retry path in a running plugin
+  rather than in a unit test.

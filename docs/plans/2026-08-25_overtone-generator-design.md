@@ -638,7 +638,7 @@ still on the APVTS (moving them is its own plan), and `ParameterEditable` is sti
 lands — DS13 put it with the plan that moves the arrays, where it has a real consumer. The modulation
 router still does not exist; the layer only reserves for one (DS10).
 
-### P2 — There is no audio→UI data path — **GRILLED 2026-08-29, PLANS CUT, NOT YET BUILT**
+### P2 — There is no audio→UI data path — **RESOLVED 2026-08-29**
 
 No meters, no scopes, no FIFO; `TempoSource`'s single cached atomic is the only audio-thread-to-message-
 thread path in the plugin. **What this gates:** the measured waveform (W5) and the measured spectrum
@@ -664,6 +664,31 @@ behind a host**; and the views **average channels to mono**.
 **Nothing here was blocked on missing systems** — P2 was open because it had never been grilled, not
 because anything was in its way. That is the difference between P2 and what remains of this file's
 chain work, which is blocked on D2's unrun benchmark.
+
+**Fully discharged 2026-08-29 by `docs/plans/2026-08-29_measured-b-audio-ui-tap.md`.** The path now
+exists as `src/Core/Analysis/AudioTap.h`/`.cpp` — an N-channel non-draining ring with a lock-free
+single-producer `push()` and a validity-checked `readLatestMono()` — plus the capacity policy in
+`Constants.h` and the wiring in `OvertoneEngine`, which owns a tap and publishes it through a `const`
+accessor. Seventeen unit-test cases across two files cover it, and all three null-test fixtures are
+bit-identical, since the tap only reads.
+
+**What it unblocks:** the measured waveform (W5) and the measured spectrum (W3) — plans C and D of the
+set, which now have their data source. Nothing else in the plugin was waiting on it.
+
+**What it deliberately did not do.** It ships **no UI at all**, which was the point rather than a
+shortfall: the tap is the only genuinely hard correctness in the set, and its failures produce
+*plausible pictures* rather than crashes, so proving it in isolation means a failure is unambiguous.
+It also does not enforce its own single-producer invariant (a second `push()` caller would corrupt
+the ring silently), does not decide what a trigger fires on or what a spectrum analyses (neither has a
+consumer, so both would be guesses), and does not settle where a tap belongs once the mixer matrix
+makes "the generator's output" and "the plugin's output" different things.
+
+**One decision was added during implementation that the plan did not contain**: `prepare()` allocates
+once and never resizes. The plan's tearing protocol covers `push()` against a read and says nothing
+about `prepare()` against one — but the host may call `prepareToPlay` off the message thread while a
+view's timer is already inside a read, and a resizing `std::vector` would free the memory it is
+reading. The consequence is that capacity is a **ceiling** sized for the highest supported rate rather
+than a per-session count.
 
 ### What is actually buildable today, with no new infrastructure
 

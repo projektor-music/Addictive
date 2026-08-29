@@ -95,6 +95,32 @@ What survives from the original reasoning, and still holds: keeping the envelope
 
 **Mono by construction.** `processBlock()` computes one sample and writes it to every channel; its `/** */` block says so at the declaration, where a caller sees it. (It was a `//` above the definition in the `.cpp` until 2026-07-26 — it survives any rewrite, so it is contract, not implementation.) This matches [`docs/plugin-vision.md`](docs/plugin-vision.md) §5's current lean that oscillators stay mono until the mixer output stage.
 
+**It publishes its own output, and where the push sits is the whole of that decision.** Since
+2026-08-29 the engine owns an [`AudioTap`](docs/human-documentation/src/Core/Analysis/AudioTap.md) and
+writes one block into it at the end of `processBlock()`, handing out a `const` reference so no
+consumer can push — a second producer would break the tap's single-producer invariant silently.
+
+**The push reads the buffer this engine just filled, not the processor's buffer at a later stage.**
+Today those are the same samples, because the generator *is* the plugin's output. They stop being the
+same the moment the mixer matrix exists, and a tap fed from downstream would then silently start
+measuring something else. Pushing from inside `processBlock()`, from the region this call filled,
+keeps "this is the generator's output" true by construction rather than by coincidence.
+
+**The tap point is after the output module**, which needs no extra work: `readSample()` already
+applies mute, output volume and polarity before returning, so the tap sees the generator's summed
+output exactly as the measured views specify.
+
+**Block-granular, after the sample loop.** One copy per block instead of an atomic store per sample,
+and the block's content is finished by then because the loop above wrote every sample of every
+channel. **One channel**, not the buffer's count: the engine is mono by construction and duplicates
+one value across every channel, so a second row would store the same numbers twice.
+
+**A second `prepareToPlay()` does not re-prepare the tap's storage.** The voice pool is reallocated
+as it always was, but the tap keeps the ring built by the first call and only learns the new rate —
+because a view's timer can be inside a read while the host reconfigures the transport on another
+thread. Its capacity is therefore a ceiling sized for the highest supported rate, taken from
+`Constants::analysisTapCapacitySamples`, rather than a count derived from the incoming rate.
+
 ## History & evolution
 
 **Created 2025-11-01, first committed 2025-11-02** (`0b13e01`, "Added Tab system & started additive generator") in the old repository — but as an **empty stub**: the `.h` and `.cpp` were 11 lines each, a header comment and a `#pragma once`, landing in the same commit as [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) (see [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md)). **The first actual implementation arrives seven weeks later at `8c99041`** (2025-12-21), alongside `Cordic`. That version is barely recognizable: `std::array<float, 256>` phases and volumes, a hardcoded `baseFrequency = 440.0f`, `Cordic::sin()` evaluated per harmonic per sample, **no note or voice concept at all**, output written to channel 0 only, and a phase-wrap bug where both branches subtracted `twoPi`.
@@ -236,9 +262,10 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 
 **Public interface**
 - `OvertoneEngine(ParameterRegistry&, DomainStateRegistry&)` — resolves and caches everything the engine reads by name: the five tuning parameters, the envelope's eight, the output level, and handles for mute, polarity and both harmonic arrays.
-- `void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes)` — stores the sample rate and sizes the voice pool. `samplesPerBlock` is unused.
+- `void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes)` — stores the sample rate, sizes the voice pool, and prepares the output tap. `samplesPerBlock` is unused. Re-calling it reallocates the pool but **not** the tap's ring, which only learns the new rate.
 - `void clear()` — resets every slot to a default `ActiveNote`.
-- `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)` — per sample: dispatch any MIDI at that position, run the retune strategy, call `readSample()`, and write the result to all channels.
+- `void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)` — per sample: dispatch any MIDI at that position, run the retune strategy, call `readSample()`, and write the result to all channels. Then once, after the loop: push channel 0 of the filled buffer into the output tap.
+- `const AudioTap& getOutputTap() const noexcept` — the generator's summed output, after mute, level and polarity, published for display. Const because a caller that could push would break the tap's single-producer invariant. Safe to read from any thread; silence until a block has been rendered.
 - `void noteOn(int noteNumber, float velocity)` — allocates a slot, resets it, stamps `noteOnSequence`, reads all harmonic volumes, phases and ratios unconditionally through their three domain-state handles, then calls `retuneHarmonics()`. **`velocity` is ignored.** Allocates nothing.
 - `void noteOff(int noteNumber)` — **begins the release** of exactly one slot: the lowest `noteOnSequence` among those that are **active, held**, and match that note number. Clears `isHeld` and calls `envelope.noteOff()`; does not clear `isActive`. A pitch with no *held* voice is a no-op, including one still ringing out on that number. Allocates nothing.
 - `double readSample()` — sums every active voice's active harmonics through the recurrence, advancing each harmonic's two-sample state, each voice's envelope, and each voice's `samplesSinceLastRetune`. Applies the envelope per voice, returns 0 if muted, otherwise scales the finished sum by `outputVolumeGain` and inverts it if polarity is engaged, and **retires** any voice whose envelope has reached Idle — the only place `isActive` is cleared. Uses the settings from the last `processBlock()`.
