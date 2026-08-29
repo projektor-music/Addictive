@@ -144,8 +144,5 @@ bool AudioTap::readLatestMono(float* destination, const int numSamples) const no
 
     const std::uint64_t after = writePosition.load(std::memory_order_acquire);
 
-    // The writer may advance during the copy without invalidating it -- only far enough to have
-    // reached back into what was taken does. That is exactly `capacity - numSamples` samples of
-    // slack, which is zero when the whole ring was requested: then any write at all tears it.
-    return (after - before) <= (std::uint64_t) (ringCapacity - numSamples);
+    return isReadStillValid(before, after, ringCapacity, numSamples);
 }

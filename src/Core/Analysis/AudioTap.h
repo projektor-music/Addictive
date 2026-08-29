@@ -144,6 +144,32 @@ public:
     */
     [[nodiscard]] bool readLatestMono(float* destination, int numSamples) const noexcept;
 
+    /**
+        Whether a copy of `numSamples` begun at write position `before` is still coherent now that
+        the write position has reached `after`.
+
+        The rule `readLatestMono()` ends on, exposed because it is the whole of the tearing
+        protocol and a test cannot otherwise reach it: the check happens inside one call, so no
+        single-threaded test can interleave a push into the middle of a read, and a threaded one
+        could only ever hit the boundary by luck. Pinning the rule directly is what keeps the
+        boundary from drifting by one sample unnoticed.
+
+        The writer may advance during a copy without invalidating it -- only far enough to have
+        reached back into what was taken does. That slack is `capacity - numSamples`, which is zero
+        when the whole ring is requested: then any write at all tears the copy.
+
+        @param before             The write position observed before the copy.
+        @param after              The write position observed after it.
+        @param capacityPerChannel The ring's length per channel, in samples.
+        @param numSamples         How many samples the copy took.
+        @returns                  True if the copied window was never overwritten during the copy.
+    */
+    [[nodiscard]] static bool isReadStillValid(std::uint64_t before, std::uint64_t after,
+                                               int capacityPerChannel, int numSamples) noexcept
+    {
+        return (after - before) <= (std::uint64_t) (capacityPerChannel - numSamples);
+    }
+
     /** The rate the samples in the ring were captured at, or 0 before the first prepare(). */
     [[nodiscard]] double getSampleRate() const noexcept { return sampleRate.load(std::memory_order_acquire); }
 
