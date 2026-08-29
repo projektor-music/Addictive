@@ -49,10 +49,17 @@
     **It holds the domain-state handles it is given and passes them straight down**, using neither
     itself. There is no path from this component to the registry at all, in either direction.
 
-    **Only the computed view exists today, and no selector is built.** The view is constructed once
-    and never replaced; the options menu offers scale modes and nothing else. Building a switch
-    against a single option is the mistake the design record already declined to make about the
-    view selector, so the switching mechanism arrives with the second view, not before it.
+    **It switches between views from its menu, and it asks each view what to offer rather than
+    knowing.** The menu's Scale and Time folders appear only when the current view answers
+    supportsScaleModes() and supportsTimeBase(), so adding a view -- the spectrum, next -- does not
+    touch this class: it arrives answering for itself. That is also why there is no "what should the
+    menu show for a view with no scale?" fallback here any more. A folder that does not apply is not
+    offered.
+
+    **It draws the current view's name, and the label is load-bearing rather than decorative.** A
+    computed and a measured waveform look alike by design -- that resemblance is the whole point of
+    showing both -- so without the label nothing on screen answers "am I looking at what I drew, or
+    at what I am hearing?". That ambiguity is a bug nothing would ever report.
 
     Threading: message thread only.
 
@@ -113,8 +120,7 @@ public:
     [[nodiscard]] ScaleMode getScaleMode() const;
 
     /**
-        Switches the hosted computed view's scale mode, and does nothing if that view is not the
-        current one.
+        Switches the current view's scale mode, and does nothing if that view has none.
 
         Public so a test can pose a mode without driving the menu, which a headless harness cannot
         open -- a menu needs a parented anchor, and a component under construction has none.
@@ -123,21 +129,71 @@ public:
     */
     void setScaleMode(ScaleMode mode);
 
+    /** Which view this block can show. The order is the order the View menu lists them in. */
+    enum class ViewType
+    {
+        Computed,       // One cycle reconstructed from the harmonic arrays, on a phase axis
+        Measured        // A triggered oscilloscope over the generator's output, on a time axis
+    };
+
+    /** Which view is currently built and showing. */
+    [[nodiscard]] ViewType getViewType() const { return viewType; }
+
+    /**
+        Destroys the current view and builds the named one in its place.
+
+        Public for the same reason setScaleMode() is: a headless harness cannot open the menu, so
+        this is the only way to pose the measured view for a screenshot. Silent when the view asked
+        for is already showing, so it is safe to call from a menu that re-reports a selection.
+
+        The new view is added BEHIND the options button and the label, and laid out immediately --
+        a view built without a resized() would sit at zero size until the next one arrived.
+
+        @param type The view to show from now on.
+    */
+    void switchToView(ViewType type);
+
+    /**
+        The measured view if it is the current one, or nullptr.
+
+        Exists so a screenshot entry can pose a deterministic frame through refreshNow(), which is
+        the only route to one in a harness that never runs a timer.
+    */
+    [[nodiscard]] WaveformMeasuredViewComponent* getMeasuredView();
+
+    /**
+        Draws the current view's name over the trace.
+
+        paintOverChildren() rather than paint(), and that is required rather than stylistic: JUCE
+        runs a parent's paint() BEFORE its children, so a label drawn there would be painted over by
+        the view that fills the content box. This hook runs after every child, which is the same
+        place in the order the options button occupies by being a child added last.
+    */
+    void paintOverChildren(juce::Graphics&) override;
+
     void resized() override;
 
 private:
+    /** Rebuilds the menu's nodes for the current view and pushes them into the list. */
+    void refreshMenuNodes();
     /** Opens the options menu over this block, or closes it if it is already open. */
     void toggleOptionsMenu();
 
     /**
-        The menu's content: a Scale folder holding one leaf per mode.
+        The menu's content for whatever view is current: a View folder, then Scale and Time if the
+        current view answers that it has them.
 
-        A folder rather than two loose leaves even though Scale is the only group today, because the
-        measured views this block is built to absorb arrive as their own group -- and a menu whose
-        first entries are ungrouped gains a level the day a second group appears, which moves every
-        existing row.
+        Folders rather than loose leaves, which was already true when Scale was the only group:
+        a menu whose first entries are ungrouped gains a level the day a second group appears, and
+        that moves every existing row.
+
+        **The spectrum leaf is absent rather than disabled** until the view exists. A menu entry that
+        does nothing is worse than one that is missing -- it invites a click and answers with silence.
     */
     [[nodiscard]] std::vector<MenuNode> buildMenuNodes() const;
+
+    /** The id for one Time leaf, derived from its own value so the list can be reordered freely. */
+    [[nodiscard]] static juce::String timeLeafId(double milliseconds);
 
     const WaveformDisplayConfig& config;
 
@@ -161,6 +217,12 @@ private:
         there is then no invariant for a future selector to break.
     */
     std::unique_ptr<WaveformViewComponent> currentView;
+
+    // Which view is built. Not a second source of truth about the view itself -- switchToView() is
+    // the only writer, and it and `currentView` are assigned together -- but the menu needs to tick
+    // the row for the view that is showing, and asking the view its own type would mean either a
+    // cast chain or a virtual that exists solely to answer the menu.
+    ViewType viewType = ViewType::Computed;
 
     std::unique_ptr<ButtonIconComponent> optionsButton;
 

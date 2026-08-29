@@ -111,8 +111,11 @@ public:
     /** Unregisters both watches. Required: the watcher outlives this component. */
     ~WaveformComputedViewComponent() override;
 
+    /** True: this view offers Normalised and Absolute. It has no time base -- its axis is phase. */
+    [[nodiscard]] bool supportsScaleModes() const override { return true; }
+
     /** Which scale mode the trace is currently drawn in. */
-    [[nodiscard]] ScaleMode getScaleMode() const { return scaleMode; }
+    [[nodiscard]] ScaleMode getScaleMode() const override { return scaleMode; }
 
     /**
         Switches scale mode and repaints.
@@ -123,7 +126,10 @@ public:
 
         @param mode The scale mode to draw the trace in from now on.
     */
-    void setScaleMode(ScaleMode mode);
+    void setScaleMode(ScaleMode mode) override;
+
+    /** "Computed" -- what the harmonic arrays describe, as opposed to what is heard. */
+    [[nodiscard]] juce::String getDisplayName() const override { return "Computed"; }
 
     void paint(juce::Graphics&) override;
 

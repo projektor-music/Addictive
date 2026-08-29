@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "WaveformDisplayComponent.h"
 
+#include "Core/Managers/ColorManager.h"
+#include "Core/Managers/FontManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -25,6 +27,11 @@ namespace
     // means nothing once a second group is added above this one and every row moves.
     const juce::String scaleNormalisedId = "scale.normalised";
     const juce::String scaleAbsoluteId   = "scale.absolute";
+    const juce::String viewComputedId    = "view.computed";
+    const juce::String viewMeasuredId    = "view.measured";
+
+    // Prefix for the Time leaves, whose ids are built from their own values -- see timeLeafId().
+    const juce::String timeIdPrefix = "time.";
 }
 
 //==============================================================================
@@ -57,15 +64,26 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
     optionsMenu = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuKey()));
 
+    refreshMenuNodes();
+}
+
+void WaveformDisplayComponent::refreshMenuNodes()
+{
     optionsMenu->setNodes(buildMenuNodes(), [this](const juce::String& id, bool)
     {
-        // Ids rather than row positions, so adding a group above Scale cannot silently reassign
-        // what a row does. An unrecognised id is ignored rather than defaulted to a mode: a menu
-        // gaining an entry nobody wired up should do nothing, not change the picture.
-        if (id == scaleNormalisedId)
+        // Ids rather than row positions, so adding a group above another cannot silently reassign
+        // what a row does. An unrecognised id is ignored rather than defaulted: a menu gaining an
+        // entry nobody wired up should do nothing, not change the picture.
+        if (id == viewComputedId)
+            switchToView(ViewType::Computed);
+        else if (id == viewMeasuredId)
+            switchToView(ViewType::Measured);
+        else if (id == scaleNormalisedId)
             setScaleMode(ScaleMode::Normalised);
         else if (id == scaleAbsoluteId)
             setScaleMode(ScaleMode::Absolute);
+        else if (id.startsWith(timeIdPrefix))
+            currentView->setWindowMilliseconds(id.substring(timeIdPrefix.length()).getDoubleValue());
 
         optionsMenu->hide();
     });
@@ -73,31 +91,100 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
 
 WaveformDisplayComponent::ScaleMode WaveformDisplayComponent::getScaleMode() const
 {
-    if (const auto* computed = dynamic_cast<const WaveformComputedViewComponent*>(currentView.get()))
-        return computed->getScaleMode();
-
-    return ScaleMode::Normalised;
+    // No cast and no fallback: a view that has no scale mode answers Normalised from the base's own
+    // default, and the menu never offers it a Scale folder to contradict.
+    return currentView->getScaleMode();
 }
 
 void WaveformDisplayComponent::setScaleMode(const ScaleMode mode)
 {
-    // Cast rather than a typed member kept alongside `currentView`: a selector added later then has
-    // no second pointer to keep in step, and a scale mode arriving while a measured view is up is
-    // dropped instead of being applied to a view that has no such mode.
-    if (auto* computed = dynamic_cast<WaveformComputedViewComponent*>(currentView.get()))
-        computed->setScaleMode(mode);
+    currentView->setScaleMode(mode);
+}
+
+WaveformMeasuredViewComponent* WaveformDisplayComponent::getMeasuredView()
+{
+    return dynamic_cast<WaveformMeasuredViewComponent*>(currentView.get());
+}
+
+void WaveformDisplayComponent::switchToView(const ViewType type)
+{
+    if (viewType == type && currentView != nullptr)
+        return;
+
+    viewType = type;
+
+    // Destroyed before the replacement is built rather than after, so two views never hold the same
+    // resources at once -- the computed view's watches in particular are keyed on `this`, and a
+    // second registration would tick twice before the first was torn down.
+    currentView.reset();
+
+    if (type == ViewType::Measured)
+        currentView = std::make_unique<WaveformMeasuredViewComponent>(config.getMeasuredViewKey(), tap);
+    else
+        currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
+                                                                      domainState, watcher);
+
+    // Index 0 puts it behind every existing child, which is what keeps the options button and the
+    // label painted over the picture. addAndMakeVisible() alone would put it in front of both.
+    addAndMakeVisible(*currentView, 0);
+
+    // Laid out immediately: a view built between resizes would otherwise sit at zero size until the
+    // next one, which for a block nobody is resizing means until the window moves.
+    resized();
+
+    // The new view may answer the capability queries differently, so the menu is rebuilt rather than
+    // patched -- and the label has changed, so the block repaints.
+    refreshMenuNodes();
+    repaint();
+}
+
+juce::String WaveformDisplayComponent::timeLeafId(const double milliseconds)
+{
+    // Derived from the value rather than from the row's position, so the option list can be
+    // reordered or extended without any id meaning something different afterwards.
+    return timeIdPrefix + juce::String(milliseconds);
 }
 
 std::vector<MenuNode> WaveformDisplayComponent::buildMenuNodes() const
 {
-    MenuNode scale;
-    scale.label = "Scale";
-    scale.children = {
-        { "Normalised", scaleNormalisedId },
-        { "Absolute",   scaleAbsoluteId   }
+    std::vector<MenuNode> nodes;
+
+    MenuNode view;
+    view.label = "View";
+    view.children = {
+        { "Computed", viewComputedId },
+        { "Measured", viewMeasuredId }
     };
 
-    return { scale };
+    // The spectrum leaf is deliberately absent rather than present-and-inert until that view exists.
+    nodes.push_back(view);
+
+    // Asked of the view rather than switched on its type, which is what lets a view be added without
+    // this method learning anything about it.
+    if (currentView->supportsScaleModes())
+    {
+        MenuNode scale;
+        scale.label = "Scale";
+        scale.children = {
+            { "Normalised", scaleNormalisedId },
+            { "Absolute",   scaleAbsoluteId   }
+        };
+
+        nodes.push_back(scale);
+    }
+
+    if (currentView->supportsTimeBase())
+    {
+        MenuNode time;
+        time.label = "Time";
+
+        for (const double milliseconds : config.getTimeOptionsMilliseconds())
+            time.children.push_back({ juce::String(milliseconds, 0) + " ms", timeLeafId(milliseconds) });
+
+        nodes.push_back(time);
+    }
+
+    return nodes;
 }
 
 void WaveformDisplayComponent::toggleOptionsMenu()
@@ -109,9 +196,16 @@ void WaveformDisplayComponent::toggleOptionsMenu()
     }
 
     // Pushed on every open rather than kept in sync from every writer: this is the one moment the
-    // list needs it, so no path can change the mode without the next opening showing the tick
+    // list needs it, so no path can change the state without the next opening showing the tick
     // against the right row.
-    optionsMenu->setSelectedId(getScaleMode() == ScaleMode::Absolute ? scaleAbsoluteId : scaleNormalisedId);
+    //
+    // One id for the whole list, because MenuListComponent tracks a single selection -- so the tick
+    // goes on the row the user is most likely to be checking, which is the view's own time base when
+    // it has one and the view itself otherwise.
+    if (currentView->supportsTimeBase())
+        optionsMenu->setSelectedId(timeLeafId(currentView->getWindowMilliseconds()));
+    else if (currentView->supportsScaleModes())
+        optionsMenu->setSelectedId(getScaleMode() == ScaleMode::Absolute ? scaleAbsoluteId : scaleNormalisedId);
 
     // Anchored on the BUTTON rather than on this block, so the list opens beneath the thing that was
     // clicked. showFor() handles reparenting onto the top-level component, positioning and
@@ -141,4 +235,30 @@ void WaveformDisplayComponent::resized()
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
     // method has just set, and running it first would hide children still sitting at y = 0.
     PanelComponent::resized();
+}
+
+void WaveformDisplayComponent::paintOverChildren(juce::Graphics& g)
+{
+    // Drawn by the block rather than as a child label component: the view fills the whole content
+    // box, so a sibling label would either have to be kept in front of it by add order or steal a
+    // strip of the picture. Painting here costs no layout and no child.
+    //
+    // **paintOverChildren() and not paint()** -- JUCE runs a parent's paint() before its children,
+    // so a label drawn there would be covered by the trace. This hook is the parent's equivalent of
+    // the position the options button holds by being the last child added.
+    const auto border = getBorderBounds();
+
+    // Top-left against the border box, mirroring the options button at top-right, so the two pieces
+    // of chrome sit in the same padding band on opposite sides.
+    const auto labelArea = juce::Rectangle<int>(border.getX(), border.getY(),
+                                                border.getWidth() - config.getOptionsButtonSize(),
+                                                config.getLabelHeight());
+
+    g.setFont(FontManager::getInstance().get(config.getLabelFont())
+                  .withHeight(resolveTextHeight((float) config.getLabelHeight())));
+
+    const auto& labelRole = ConfigFactory::getInstance().getStateColorConfig(config.getLabelKey());
+    g.setColour(ColorManager::getInstance().get(labelRole.getBase()));
+
+    g.drawText(currentView->getDisplayName(), labelArea, juce::Justification::centredLeft, false);
 }

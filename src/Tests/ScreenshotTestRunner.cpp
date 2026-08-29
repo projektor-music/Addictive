@@ -48,6 +48,8 @@
 #include "Generate/Overtone/TuningPanelComponent.h"
 #include "Generate/Overtone/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
+#include <cmath>
+
 #include "Core/Analysis/AudioTap.h"
 #include "Generate/Overtone/Units/WaveformDisplayComponent.h"
 
@@ -701,11 +703,48 @@ void ScreenshotTestRunner::registerEntries()
             return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry));
         } });
 
-    // One tap for every waveform entry, deliberately left UNPREPARED. A headless render has no audio
-    // thread and no host, so there is nothing to fill it -- and an unprepared tap reads as silence,
-    // which is exactly what the computed-view entries below want behind them. The measured view has
-    // no baseline yet; when it gets one it poses this tap explicitly rather than relying on silence.
+    // One tap for every waveform entry. The computed-view entries never read it; the measured-view
+    // entries pose it explicitly, which is the whole reason a headless render can photograph a view
+    // that normally shows live audio.
     static AudioTap screenshotTap;
+
+    // 48 kHz so the window length in samples is a round number, and one channel because the engine
+    // that fills this tap in the real plugin is mono by construction.
+    constexpr double posedTapRate = 48000.0;
+    constexpr int posedTapBlock = 8192;
+
+    // Enough to fill the whole history the trigger searches, so no frame contains the leading
+    // silence a short history produces -- that is a different case, and it has a unit test.
+    const auto poseSilentTap = [&]
+    {
+        screenshotTap.prepare(1, Constants::analysisTapCapacitySamples, posedTapRate);
+
+        std::vector<float> block((size_t) posedTapBlock, 0.0f);
+        const float* channels[] = { block.data() };
+
+        for (int push = 0; push < 8; ++push)
+            screenshotTap.push(channels, 1, posedTapBlock);
+    };
+
+    // A 200 Hz sine, which at the default 20 ms window is exactly four cycles. Chosen so the frame
+    // is a whole number of periods: a triggered trace of a steady tone should start and end at the
+    // same phase, so a broken trigger shows up as a partial cycle at one edge rather than as
+    // something a reader has to measure.
+    const auto posePitchedTap = [&]
+    {
+        screenshotTap.prepare(1, Constants::analysisTapCapacitySamples, posedTapRate);
+
+        std::vector<float> block((size_t) posedTapBlock, 0.0f);
+
+        for (int sample = 0; sample < posedTapBlock; ++sample)
+            block[(size_t) sample] = 0.5f * std::sin(2.0f * juce::MathConstants<float>::pi
+                                                     * 200.0f * (float) sample / (float) posedTapRate);
+
+        const float* channels[] = { block.data() };
+
+        for (int push = 0; push < 8; ++push)
+            screenshotTap.push(channels, 1, posedTapBlock);
+    };
 
     // The default sawtooth, in a canvas roughly the share of the generator row the block actually
     // gets. It flexes on both axes, so no FixedSizeHarness is needed -- the forced size is the size
@@ -781,6 +820,57 @@ void ScreenshotTestRunner::registerEntries()
 
             return std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
                                                               domainState, watcher, screenshotTap);
+        } });
+
+    // The measured view over a silent tap: a flat centre line, and the point of it is everything
+    // AROUND that line. It pins the view label reading "Measured" rather than "Computed", the
+    // chrome, and the fact that the view draws at all rather than leaving the panel empty.
+    //
+    // Silence is posed into the tap rather than left unprepared on purpose. An unprepared tap makes
+    // captureFrame() return early, so the frame would never be captured and the picture would be
+    // identical whether or not the read path worked. Posing silence makes the whole path run --
+    // read, trigger, copy, draw -- and only the DATA is trivial.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_Measured", 460, 220,
+        [&domainState, &watcher, &poseSilentTap]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            poseSilentTap();
+
+            auto block = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                                    domainState, watcher, screenshotTap);
+            block->switchToView(WaveformDisplayComponent::ViewType::Measured);
+
+            // Posed through switchToView() and refreshNow() rather than through the menu and the
+            // timer, because a headless harness has neither: showFor() refuses an unparented anchor,
+            // and nothing pumps a message loop. Both exist precisely so this frame is reachable.
+            if (auto* measured = block->getMeasuredView())
+                measured->refreshNow();
+
+            return block;
+        } });
+
+    // The same view over a 200 Hz sine, and this is the frame that actually tests something. The
+    // silent entry above cannot tell a working trigger from a broken one, a correct window length
+    // from a wrong one, or a right scaling from a doubled one -- every one of those still draws a
+    // flat line on silence. Here they are all visible at once: four whole cycles filling the box.
+    //
+    // **A partial cycle at either edge means the trigger moved**, which is the failure mode
+    // WaveformTriggerTests pins numerically and this pins by eye. The two are worth having together
+    // because the unit test cannot see the drawing and this cannot report a phase.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_MeasuredSine", 460, 220,
+        [&domainState, &watcher, &posePitchedTap]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            posePitchedTap();
+
+            auto block = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                                    domainState, watcher, screenshotTap);
+            block->switchToView(WaveformDisplayComponent::ViewType::Measured);
+
+            if (auto* measured = block->getMeasuredView())
+                measured->refreshNow();
+
+            return block;
         } });
 }
 

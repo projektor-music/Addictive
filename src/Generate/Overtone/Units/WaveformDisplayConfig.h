@@ -12,11 +12,16 @@
 
 #include "Graphics/Configs/ConfigKeys.h"
 
+#include "Core/Managers/FontManager.h"
+
+#include <vector>
+
 //==============================================================================
 
 /**
-    Style data for a WaveformDisplayComponent: the panel it is drawn as, which view it hosts, and
-    the options button and menu it opens.
+    Style data for a WaveformDisplayComponent: the panel it is drawn as, which views it hosts, the
+    options button and menu it opens, the label naming the current view, and the time-base options
+    the menu offers.
 
     Co-located with the component rather than living in Graphics/Configs/, and that placement is the
     rule rather than a convenience: Graphics/Configs/Components holds configs for REUSABLE widgets,
@@ -36,8 +41,19 @@
 
     **Nothing about the trace is described here either**, for the same reason one level down: the
     block hosts a view and the view owns the picture, so its line colour and thickness live on
-    WaveformComputedViewConfig. What this config names is which view to build, as a child key --
-    the same shape as the panel key above it.
+    WaveformComputedViewConfig and WaveformMeasuredViewConfig. What this config names is *which views
+    to build*, as child keys -- the same shape as the panel key beside it, and one per view the
+    block can show.
+
+    **The time options are the block's rather than the measured view's, and the split is deliberate.**
+    The view knows how to draw a window of any length; WHICH lengths a user may pick between is a
+    menu decision, and the menu belongs to the block. **Every option must stay at or under
+    Constants::analysisMaxWindowMilliseconds**, which is the ceiling the audio tap's ring was sized
+    for -- a longer one does not fail, it silently eats the history the trigger searches back
+    through. The view clamps as a backstop, but the list here is where the rule is actually kept.
+
+    **The label's style is here for the same reason the button's is**: the label names the current
+    view, and which view is current is the block's business, not any view's.
 
     No fixed-size fields, for the same reason: the block flexes on both axes, that comes from the
     PanelConfig panelKey resolves, and PanelComponent already forwards it.
@@ -61,14 +77,27 @@ public:
                                  because that is the config MenuListComponent reads; only its list
                                  half is used, since this block has no dropdown trigger.
         @param optionsButtonSize Side length of the square options button, in pixels.
+        @param measuredViewKey   Key for the measured-waveform view this block hosts.
+        @param labelKey          Key for the view label's text colour.
+        @param labelFont         Font alias the view label is drawn in.
+        @param labelHeight       View label text height, in pixels.
+        @param timeOptionsMilliseconds The window lengths the Time menu offers, shortest first. Each
+                                 must be at or under Constants::analysisMaxWindowMilliseconds.
     */
     WaveformDisplayConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::WaveformComputedViewType computedViewKey,
                           ConfigKeys::ButtonIconType optionsButtonKey,
                           ConfigKeys::MenuDropdownType menuKey,
-                          int optionsButtonSize)
+                          int optionsButtonSize,
+                          ConfigKeys::WaveformMeasuredViewType measuredViewKey,
+                          ConfigKeys::StateColorType labelKey,
+                          FontManager::Type labelFont,
+                          int labelHeight,
+                          std::vector<double> timeOptionsMilliseconds)
         : panelKey(panelKey), computedViewKey(computedViewKey),
-          optionsButtonKey(optionsButtonKey), menuKey(menuKey), optionsButtonSize(optionsButtonSize)
+          optionsButtonKey(optionsButtonKey), menuKey(menuKey), optionsButtonSize(optionsButtonSize),
+          measuredViewKey(measuredViewKey), labelKey(labelKey), labelFont(labelFont),
+          labelHeight(labelHeight), timeOptionsMilliseconds(std::move(timeOptionsMilliseconds))
     {
     }
 
@@ -77,6 +106,11 @@ public:
     [[nodiscard]] ConfigKeys::ButtonIconType   getOptionsButtonKey() const { return optionsButtonKey; }
     [[nodiscard]] ConfigKeys::MenuDropdownType getMenuKey()          const { return menuKey; }
     [[nodiscard]] int getOptionsButtonSize() const { return optionsButtonSize; }
+    [[nodiscard]] ConfigKeys::WaveformMeasuredViewType getMeasuredViewKey() const { return measuredViewKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getLabelKey()    const { return labelKey; }
+    [[nodiscard]] FontManager::Type          getLabelFont()   const { return labelFont; }
+    [[nodiscard]] int                        getLabelHeight() const { return labelHeight; }
+    [[nodiscard]] const std::vector<double>& getTimeOptionsMilliseconds() const { return timeOptionsMilliseconds; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -94,4 +128,9 @@ private:
     ConfigKeys::ButtonIconType   optionsButtonKey;
     ConfigKeys::MenuDropdownType menuKey;
     int optionsButtonSize;
+    ConfigKeys::WaveformMeasuredViewType measuredViewKey;
+    ConfigKeys::StateColorType labelKey;
+    FontManager::Type labelFont;
+    int labelHeight;
+    std::vector<double> timeOptionsMilliseconds;
 };

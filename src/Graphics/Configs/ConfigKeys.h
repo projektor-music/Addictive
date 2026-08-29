@@ -324,6 +324,7 @@ namespace ConfigKeys
         TuningTextLabelStatic_Text,                    // Shared descriptor-label text color naming each tuning field
         WaveformComputedView_Trace,                     // The computed view's reconstructed-cycle line color
         WaveformMeasuredView_Trace,                     // The measured view's oscilloscope line color
+        WaveformDisplay_Label,                          // The waveform display's current-view label text color
         WaveformDisplayButtonIcon_Background,           // The waveform display's options button fill color
         WaveformDisplayButtonIcon_Icon,                 // The waveform display's options button glyph color
         WaveformDisplayButtonIcon_Outline,              // The waveform display's options button outline color

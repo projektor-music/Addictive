@@ -489,7 +489,10 @@ public:
                       {
                           return WaveformDisplayConfig(original.getPanelKey(), original.getComputedViewKey(),
                                                        original.getOptionsButtonKey(), original.getMenuKey(),
-                                                       optionsButtonSize);
+                                                       optionsButtonSize, original.getMeasuredViewKey(),
+                                                       original.getLabelKey(), original.getLabelFont(),
+                                                       original.getLabelHeight(),
+                                                       original.getTimeOptionsMilliseconds());
                       },
                       original.getOptionsButtonSize(), original.getOptionsButtonSize() + 1);
         }

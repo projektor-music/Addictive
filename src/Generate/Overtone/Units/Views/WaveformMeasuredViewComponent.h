@@ -91,8 +91,14 @@ public:
     /** Stops the timer. Required: juce::Timer must not outlive the object it calls back into. */
     ~WaveformMeasuredViewComponent() override;
 
+    /** True: this view offers Normalised and Absolute, and Absolute means full scale here. */
+    [[nodiscard]] bool supportsScaleModes() const override { return true; }
+
+    /** True: its axis is time, so how much of it to show is the user's choice. */
+    [[nodiscard]] bool supportsTimeBase() const override { return true; }
+
     /** Which scale mode the trace is currently drawn in. */
-    [[nodiscard]] ScaleMode getScaleMode() const { return scaleMode; }
+    [[nodiscard]] ScaleMode getScaleMode() const override { return scaleMode; }
 
     /**
         Switches scale mode and repaints.
@@ -102,10 +108,10 @@ public:
 
         @param mode The scale mode to draw the trace in from now on.
     */
-    void setScaleMode(ScaleMode mode);
+    void setScaleMode(ScaleMode mode) override;
 
     /** How long a window the trace currently draws, in milliseconds. */
-    [[nodiscard]] double getWindowMilliseconds() const { return windowMilliseconds; }
+    [[nodiscard]] double getWindowMilliseconds() const override { return windowMilliseconds; }
 
     /**
         Sets the window the trace draws, in milliseconds.
@@ -116,7 +122,10 @@ public:
 
         @param milliseconds The window length to draw from now on.
     */
-    void setWindowMilliseconds(double milliseconds);
+    void setWindowMilliseconds(double milliseconds) override;
+
+    /** "Measured" -- what the generator is actually putting out, as opposed to what it describes. */
+    [[nodiscard]] juce::String getDisplayName() const override { return "Measured"; }
 
     /**
         Polls the tap once and redraws, outside the timer.

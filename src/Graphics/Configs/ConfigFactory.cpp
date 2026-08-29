@@ -378,6 +378,11 @@ ConfigFactory::ConfigFactory()
     // graph's button and the preset browser's menu do, and they are still separate keys: rule 7
     // shares a colour key only between owners co-located by design, which a waveform display and a
     // preset browser are not. Restyling one must not silently restyle the other.
+    // Text_alt rather than Text_main: the label sits over the trace and names the view rather than
+    // being content, so it reads as chrome instead of competing with the line it labels.
+    stateColorConfigs.emplace(WaveformDisplay_Label,
+        StateColorConfig(ColorManager::Text_alt));
+
     stateColorConfigs.emplace(WaveformDisplayButtonIcon_Background,
         StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(WaveformDisplayButtonIcon_Icon,
@@ -833,9 +838,19 @@ ConfigFactory::ConfigFactory()
     // 18px of button, against the envelope graph's 27. That one is a fit action reached mid-drag and
     // wants a comfortable target; this one is opened rarely and sits over a picture, so it is sized
     // to stay out of the way rather than to invite a click.
+    // The four time options span one cycle of a 20 Hz fundamental down to a few cycles of anything
+    // treble: 50 ms is the ceiling Constants::analysisTapCapacitySamples was sized for, and 5 ms is
+    // about 220 samples at 44.1 kHz, below which the trace becomes a handful of line segments.
+    // Every value must stay at or under Constants::analysisMaxWindowMilliseconds; the view clamps as
+    // a backstop, but this list is where the rule is actually kept.
+    // The label is Small and 11px: it names the view rather than labelling a control, so it is sized
+    // to be readable and ignorable at once.
     waveformDisplayConfigs.emplace(WaveformDisplayComponent,
         WaveformDisplayConfig(WaveformDisplayPanel, WaveformComputedViewComponent,
-                              WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18));
+                              WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18,
+                              WaveformMeasuredViewComponent, WaveformDisplay_Label,
+                              FontManager::Small, 11,
+                              { 5.0, 10.0, 20.0, 50.0 }));
 
     overtoneConfigs.emplace(OvertoneComponent,
         OvertoneConfig(OscillatorPanel, 3, 5));

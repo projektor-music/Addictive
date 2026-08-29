@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <JuceHeader.h>
+
 #include "Graphics/Components/BaseComponent.h"
 
 //==============================================================================
@@ -46,11 +48,11 @@ public:
         Declared here so the two waveform views name one definition rather than two identical
         enums, and so the host can relay a choice without knowing which view is current.
 
-        **It is shared vocabulary, not a contract.** Nothing here requires a view to have a scale
-        mode, and no virtual setter is declared: a view that has one exposes its own
-        getScaleMode()/setScaleMode(), and a spectrum view with a dB axis is free to have neither.
-        Declaring a virtual setter would be the same mistake the missing tick avoids -- a promise
-        two of the three views could not honour.
+        **A view that has no scale mode is not required to pretend otherwise**: the accessors
+        below are virtual with defaults, gated by supportsScaleModes(), so a spectrum view with a
+        dB axis simply answers "no" and inherits them. That is why this is not the mistake the
+        missing tick avoids -- a tick would be a promise every view had to keep, where a capability
+        query is a question every view can answer.
 
         **What each mode MEANS is the view's own, and the two waveform views genuinely differ.**
         Normalised is the same in both: divide by the frame's own peak. Absolute is not -- the
@@ -67,6 +69,60 @@ public:
 
     /** Virtual, so the host may destroy any view through a pointer to this base. */
     ~WaveformViewComponent() override = default;
+
+    /**
+        Whether this view draws at a chosen vertical scale, and so whether the host should offer a
+        Scale menu for it.
+
+        **The host builds its menu from the answers to these queries rather than from the view's
+        type**, which is what keeps adding a view from touching the host at all. It also removes the
+        need for a "what does the menu show for a view that has no scale?" fallback: a folder that
+        does not apply is not offered, rather than being offered and quietly meaning nothing.
+
+        Defaults to false, so a view opts in by overriding rather than opting out by remembering to.
+        A view answering false may leave the two accessors below alone.
+    */
+    [[nodiscard]] virtual bool supportsScaleModes() const { return false; }
+
+    /** The current scale mode. Meaningless, and Normalised, unless supportsScaleModes() is true. */
+    [[nodiscard]] virtual ScaleMode getScaleMode() const { return ScaleMode::Normalised; }
+
+    /**
+        Switches scale mode. A no-op unless supportsScaleModes() is true.
+
+        @param mode The scale mode to draw in from now on.
+    */
+    virtual void setScaleMode(ScaleMode mode) { juce::ignoreUnused(mode); }
+
+    /**
+        Whether this view draws a window of a chosen duration, and so whether the host should offer
+        a Time menu for it.
+
+        Separate from supportsScaleModes() rather than folded into one "capabilities" answer,
+        because the two are genuinely independent: the computed view has a scale but no time base,
+        since its axis is one period of the waveform however fast it is played.
+    */
+    [[nodiscard]] virtual bool supportsTimeBase() const { return false; }
+
+    /** The window currently drawn, in milliseconds. Meaningless unless supportsTimeBase() is true. */
+    [[nodiscard]] virtual double getWindowMilliseconds() const { return 0.0; }
+
+    /**
+        Sets the window drawn, in milliseconds. A no-op unless supportsTimeBase() is true.
+
+        @param milliseconds The window length to draw from now on. An implementation is expected to
+                            clamp it to what its data source can actually supply.
+    */
+    virtual void setWindowMilliseconds(double milliseconds) { juce::ignoreUnused(milliseconds); }
+
+    /**
+        The name this view is known by in the menu and in the block's label.
+
+        Here rather than on the host, so a view added later cannot be added without a name -- the
+        label exists precisely because a computed and a measured waveform look alike, and a view
+        the host had to name on its behalf could be added with that name forgotten.
+    */
+    [[nodiscard]] virtual juce::String getDisplayName() const = 0;
 
 protected:
     /**
