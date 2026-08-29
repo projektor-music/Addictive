@@ -378,12 +378,14 @@ generator. `_module.md` already flags this as a decision the developer deferred 
 & V1 is being planned, we will make a better judgement here."* For the demo the **generator owns it**,
 which is where the placeholder already sits and matches the stated lean.
 
-### W1 — The display carries both computed and measured data — **COMPUTED HALF BUILT 2026-08-28**
+### W1 — The display carries both computed and measured data — **FULLY BUILT 2026-08-29**
 
 **Decided:** a settings-derived view and a real-time view both exist, as §22.8 stages them.
 
-**Built:** the computed half only, exactly as this entry predicted it could be — a pure function of the
-arrays, needing neither P1's outcome nor P2. The measured half is untouched and stays blocked on P2.
+**Built in two steps, exactly as this entry predicted.** The computed half shipped first on 2026-08-28
+— a pure function of the arrays, needing neither P1's outcome nor P2. The measured half followed on
+2026-08-29 once P2's tap existed, as **two** views rather than one: the triggered oscilloscope (W5) and
+the spectrum analyser (W3). **All three views the display was designed to carry now exist.**
 
 **Why:** the computed half is a pure function of the three arrays — no audio-thread path, deterministic,
 screenshot-baselineable, and correct before a note has ever been played. But under D1 the whole generator
@@ -436,10 +438,25 @@ actual question — toggles versus selector — is still open and now costs noth
 to grow) and a NORM/ABS button pair (visible, and matching the output module's toggles, but it does not
 scale past three or four options and spends horizontal space the view selector will want).
 
-### W3 — The spectrum is a fixed 20 Hz – 22.5 kHz analyser over the summed output
+### W3 — The spectrum is a fixed 20 Hz – 22.5 kHz analyser over the summed output — **BUILT 2026-08-29**
 
 **Decided:** the spectrum view's X-axis is a **fixed 20 Hz – 22.5 kHz** frequency axis (limits changeable
 later if a reason appears), measuring the generator's **summed output** across all voices.
+
+**Built 2026-08-29** as `SpectrumMeasuredViewComponent`, on `SpectrumAnalyser` — a 4096-point Hann-windowed
+FFT with **asymmetric per-bin smoothing**, fast attack and slow decay, because a raw frame redrawn at
+30 Hz jitters several dB even on a steady tone and symmetric smoothing must choose between smearing
+transients and staying twitchy. Both time constants are on the view's config from the start, in
+milliseconds, so promoting them to menu options later is a config change rather than a refactor.
+
+**The axis bounds shipped fixed, including where the sample rate cannot reach them.** At 44.1 kHz
+everything above 22.05 kHz is unreachable and reads empty — stated in the header, because an axis that
+narrowed with the host's rate would defeat the comparability argument that is this entry's whole
+justification.
+
+**Deliberately not shipped:** a **peak-hold trace**, which is the single most useful addition to an
+analyser and was held back because it is a second trace, a second colour role, a reset rule and a hold
+time, none of which is needed to answer whether the tap works.
 
 **Why — the developer's own reasoning, which beat the alternative on its merits.** A standard full-range
 axis "allows the user to actually put it into context — it would for example allow them to compare it to a
@@ -523,6 +540,7 @@ pairing, *waveform = the patch, spectrum = the output*, and by W3's own comparab
 oscilloscope arguably belongs at the output stage where it can be compared against other scopes).
 
 **So the three reachable views are:** computed waveform, measured waveform, measured spectrum.
+**All three are built as of 2026-08-29.**
 
 ~~**Only the computed waveform is screenshot-testable.**~~ **This was believed and is false — corrected
 2026-08-29.** The reasoning was that the measured views depend on live audio; the escape hatch was

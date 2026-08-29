@@ -6,7 +6,9 @@
 - [`docs/conventions.md`](docs/conventions.md) → "Host and view" — the rule this folder is the first instance of.
 
 ## Role
-**The interchangeable pictures the waveform display block can show.** One class per view, plus the abstract base the host holds whichever is current as and asks what each one can do.
+**The interchangeable pictures the waveform display block can show** — computed waveform, measured waveform, measured spectrum. One class per view, plus the abstract base the host holds whichever is current as and asks what each one can do.
+
+**All three exist as of 2026-08-29**, which is what the folder was created for.
 
 ## Design reasoning
 
@@ -44,9 +46,11 @@
 
 **The second view and the switch both arrived the same day.** `WaveformMeasuredViewComponent` landed built-but-unreachable, so the four computed baselines stayed pixel-identical through the chapter that added it — and the `View` menu, the label and the capability queries followed in the next chapter, where the baselines were expected to move and did, by exactly one label.
 
+**The third arrived the day after the folder was created, and cost the host almost nothing.** `SpectrumMeasuredViewComponent` needed a child key, a `ViewType` entry and a menu leaf; the menu's shape, the label and the scale forwarding all came for free from the capability queries. That is the return the split was made for, collected in full.
+
 ## Open questions / friction with Plugin-vision
 
-- **The spectrum view does not exist yet.** It is the last of the three, and the capability queries were shaped so it can answer *false* to both without the host being edited.
+- **All three views exist, so the folder's central claim is now testable rather than aspirational.** The capability queries did what they were shaped for: the spectrum answers *false* to both and the host was not edited to teach it that. What the folder has never been asked to do is hold a view added by someone who did not design the base.
 - **Nothing forces a view to be registered.** The host still names the views it can build in its own config and its own `ViewType`, so adding one means editing the host once — the queries removed the *menu* coupling, not the construction one.
 - **A third capability would be a smell.** Scale and time base are genuinely independent; if the spectrum wants a third boolean, that is the point to ask for a general mechanism instead of a growing list.
 
@@ -57,11 +61,16 @@
 - [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md) — that view's trace colour and thickness, and nothing else.
 - [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md) — a triggered oscilloscope over the generator's output, on a time axis.
 - [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.md) — that view's trace, refresh rate, trigger hysteresis and opening window.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.md) — a fixed 20 Hz – 22.5 kHz analyser over that same output, on a log axis.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.md) — its trace, grid, axis bounds and both smoothing constants.
 
 ## Source files
 
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Units/Views/WaveformViewComponent.h`](src/Generate/Overtone/Units/Views/WaveformViewComponent.h)
+- [`src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.h`](src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.h)
+- [`src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.cpp`](src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.cpp)
+- [`src/Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h`](src/Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h)
 - [`src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.h`](src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.h)
 - [`src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.cpp`](src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.cpp)
 - [`src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h`](src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h)

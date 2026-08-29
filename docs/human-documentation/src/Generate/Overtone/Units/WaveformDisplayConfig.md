@@ -10,7 +10,7 @@
 - [`docs/conventions.md`](docs/conventions.md) — the config/key/factory triple and the key-naming rules.
 
 ## Role
-Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which views it hosts, the options button and menu it opens, the label naming the current view, and the time-base options the menu offers. Ten fields.
+Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which three views it hosts, the options button and menu it opens, the label naming the current view, and the time-base options the menu offers. Eleven fields.
 
 ## Design reasoning
 
@@ -57,7 +57,7 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which vie
 ## Open questions / friction with Plugin-vision
 
 - **The second scale mode added no field here, as expected.** Absolute mode's reference is computed from the declared harmonic defaults rather than authored, so there was nothing for this config to carry.
-- **The prediction that the view selector would need no new key held, and the other half of it did not.** The menu itself needed none — a view is another group of leaves. But each view the block can build does need a child key here, so the spectrum will add an eleventh field.
+- **The prediction that the view selector would need no new key held, and the other half of it did not.** The menu itself needed none — a view is another group of leaves. But each view the block can build needs a child key here, and the spectrum duly added the eleventh field. **A fourth view would add a twelfth**, which is the one axis on which this config grows without bound.
 - **The time-option list's ceiling is enforced in two places and owned by neither.** `Constants` holds the number, this list must respect it, and the view clamps as a backstop. Nothing fails if the list is wrong; it just draws a shorter trace than it says.
 - **`WaveformDisplayPanel_OutlineAccent`, `_Selected` and `_BackgroundHover` are inherited from the placeholder and are unused by anything this block draws.** They are part of the `PanelConfig` contract every panel fills in, not decisions this block made.
 
@@ -70,11 +70,12 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which vie
 - `getMenuKey()` — the options menu's row and list style. Only the config's list half is read.
 - `getOptionsButtonSize()` — side length of the square options button, in pixels.
 - `getMeasuredViewKey()` — the measured-waveform view this block hosts.
+- `getSpectrumViewKey()` — the measured-spectrum view this block hosts.
 - `getLabelKey()` / `getLabelFont()` / `getLabelHeight()` — the view label's colour, font alias and text height.
 - `getTimeOptionsMilliseconds()` — the window lengths the `Time` menu offers, shortest first. Each at or under the analysis ceiling.
 - `operator==` — defaulted, field by field.
 
-**Registered as:** `WaveformDisplayConfig(WaveformDisplayPanel, WaveformComputedViewComponent, WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18, WaveformMeasuredViewComponent, WaveformDisplay_Label, FontManager::Small, 11, { 5.0, 10.0, 20.0, 50.0 })` under `ConfigKeys::WaveformDisplayComponent`.
+**Registered as:** `WaveformDisplayConfig(WaveformDisplayPanel, WaveformComputedViewComponent, WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18, WaveformMeasuredViewComponent, WaveformDisplay_Label, FontManager::Small, 11, { 5.0, 10.0, 20.0, 50.0 }, SpectrumMeasuredViewComponent)` under `ConfigKeys::WaveformDisplayComponent`.
 
 ## Source files
 
@@ -85,6 +86,7 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which vie
 - [`src/Generate/Overtone/Units/WaveformDisplayComponent.h`](src/Generate/Overtone/Units/WaveformDisplayComponent.h)
 - [`src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.h`](src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.h)
 - [`src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h`](src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h)
+- [`src/Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h`](src/Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h)
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
 - [`src/Generate/Overtone/Units/OutputSectionConfig.h`](src/Generate/Overtone/Units/OutputSectionConfig.h)
 - [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)

@@ -2,7 +2,7 @@
 
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
-- The files here: [`docs/human-documentation/src/Core/Analysis/AudioTap.md`](docs/human-documentation/src/Core/Analysis/AudioTap.md) and [`docs/human-documentation/src/Core/Analysis/WaveformTrigger.md`](docs/human-documentation/src/Core/Analysis/WaveformTrigger.md).
+- The files here: [`docs/human-documentation/src/Core/Analysis/AudioTap.md`](docs/human-documentation/src/Core/Analysis/AudioTap.md), [`docs/human-documentation/src/Core/Analysis/WaveformTrigger.md`](docs/human-documentation/src/Core/Analysis/WaveformTrigger.md) and [`docs/human-documentation/src/Core/Analysis/SpectrumAnalyser.md`](docs/human-documentation/src/Core/Analysis/SpectrumAnalyser.md).
 - Its only producer today: [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - The other audio-thread-to-message-thread path in the plugin: [`docs/human-documentation/src/Core/Timing/TempoSource.md`](docs/human-documentation/src/Core/Timing/TempoSource.md).
 - [`docs/glossary.md`](docs/glossary.md) — **tap**, **analyzer**, **visualizer**.
@@ -19,7 +19,7 @@
 
 *Rejected:* a bespoke class shaped exactly for the two views the display wants — the smallest possible thing, with no speculative API. *Also rejected, and explicitly:* building it bespoke but filing it in `Core/` under a general name, which produces a class whose name promises more than it delivers — the same drift the design record already complains about in `PresetSerializer`'s doc.
 
-**A tap carries samples; the arithmetic that interprets them lives here too, as free functions.** [`WaveformTrigger`](docs/human-documentation/src/Core/Analysis/WaveformTrigger.md) is the first, and it is here rather than beside its one caller for the same reason the reconstruction is a free function beside the computed view: the design record says a measured view is not screenshot-testable, so its correctness has to come from unit tests, and a free function over a buffer is testable where the same logic inside a timer-driven component is not. **Tuning values do not follow the arithmetic here** — the trigger's hysteresis fraction lives on the calling view's config, because how much hysteresis a signal wants is a judgement about content and the algorithm is a fact.
+**A tap carries samples; the arithmetic that interprets them lives here too.** [`WaveformTrigger`](docs/human-documentation/src/Core/Analysis/WaveformTrigger.md) and [`SpectrumAnalyser`](docs/human-documentation/src/Core/Analysis/SpectrumAnalyser.md) are both here, and it is here rather than beside its one caller for the same reason the reconstruction is a free function beside the computed view: the design record says a measured view is not screenshot-testable, so its correctness has to come from unit tests, and a free function over a buffer is testable where the same logic inside a timer-driven component is not. **Tuning values do not follow the arithmetic here** — the trigger's hysteresis fraction lives on the calling view's config, because how much hysteresis a signal wants is a judgement about content and the algorithm is a fact.
 
 **Raw samples cross the boundary; every transform happens on the reader's thread.** This is the rule the folder is organised around, and it is what keeps one primitive from becoming several. A tap carrying FFT bins serves only consumers wanting that exact size, window and averaging, so the second analyzer wanting anything different forces a second tap. It also keeps an O(n log n) burst off `processBlock()`, which at 512 partials across up to 32 voices is already the hot loop. It is the idiom the vendored JUCE uses in its own analyser examples.
 
@@ -44,7 +44,7 @@
 ## Open questions / friction with Plugin-vision
 
 - **There is one tap and one producer.** Everything about the folder being *general* is currently a claim about the API rather than an observed fact, and the first thing that will test it is the second producer.
-- **The trigger has one caller**, and the same caveat applies: it is written to be general over a buffer, but nothing has yet asked it for anything the oscilloscope does not.
+- **The trigger and the analyser have one caller each**, and the same caveat applies: both are written to be general over a buffer, but nothing has yet asked either for anything its one view does not want.
 - **Nothing enforces the single-producer invariant.** A second caller of `push()` would corrupt the ring with no assertion and no test catching it. A debug guard is possible; it was not built because inventing a guard for a hypothesis is how an API grows past what it does.
 - **Where a tap belongs once the mixer matrix exists is undecided.** Today the generator's output and the plugin's output are the same samples. They stop being the same the moment the matrix lands, and whether the existing tap stays where it is or moves is a question for whoever builds it.
 - **Channel semantics are storage-only.** The ring stores N channels and readers average them to mono; what a trigger should fire on, or what a spectrum should analyse, is deliberately undecided because neither has a consumer yet.
@@ -53,11 +53,14 @@
 
 - [`docs/human-documentation/src/Core/Analysis/AudioTap.md`](docs/human-documentation/src/Core/Analysis/AudioTap.md) — the primitive: an N-channel non-draining ring with a lock-free single-producer write and a validity-checked read.
 - [`docs/human-documentation/src/Core/Analysis/WaveformTrigger.md`](docs/human-documentation/src/Core/Analysis/WaveformTrigger.md) — where a trace should start, so a steady signal is drawn at the same phase every frame.
+- [`docs/human-documentation/src/Core/Analysis/SpectrumAnalyser.md`](docs/human-documentation/src/Core/Analysis/SpectrumAnalyser.md) — a windowed FFT into dB, with the asymmetric per-bin smoothing that gives the spectrum view its character.
 
 ## Source files
 
 **Related — source for files this doc refers to:**
 - [`src/Core/Analysis/AudioTap.h`](src/Core/Analysis/AudioTap.h)
+- [`src/Core/Analysis/SpectrumAnalyser.h`](src/Core/Analysis/SpectrumAnalyser.h)
+- [`src/Core/Analysis/SpectrumAnalyser.cpp`](src/Core/Analysis/SpectrumAnalyser.cpp)
 - [`src/Core/Analysis/WaveformTrigger.h`](src/Core/Analysis/WaveformTrigger.h)
 - [`src/Core/Analysis/WaveformTrigger.cpp`](src/Core/Analysis/WaveformTrigger.cpp)
 - [`src/Core/Analysis/AudioTap.cpp`](src/Core/Analysis/AudioTap.cpp)

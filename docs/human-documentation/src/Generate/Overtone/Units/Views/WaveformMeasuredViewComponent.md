@@ -39,7 +39,7 @@ A triggered oscilloscope over the generator's actual output: what the plugin is 
 
 **Channels are averaged to mono**, which its mono producer makes a distinction without a difference today. It matters as a contract: the first stereo tap will show a null where out-of-phase content cancels, and that null is not audible as one.
 
-**`refreshNow()` exists for the headless harness**, which never runs a timer. It is the only route to a deterministic frame, and it does exactly what a tick does — including keeping the previous frame on a failed read.
+**`refreshNow()` exists for the headless harness**, which never runs a timer. It is the only route to a deterministic frame, and it does exactly what a tick does — including keeping the previous frame on a failed read. It **became an override on the base** when the spectrum view arrived and needed the same hook, replacing a `getMeasuredView()` accessor on the host that would otherwise have grown one per view.
 
 ## Testing
 

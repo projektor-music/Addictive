@@ -116,6 +116,28 @@ taps sit at a few fixed, architecturally significant points rather than being dy
 [`AudioTap`](docs/human-documentation/src/Core/Analysis/AudioTap.md) and **Analyzer** below, which is
 what consumes one.
 
+### Scope
+
+*(Measured views)* — An **oscilloscope**: a picture of a signal against **time**, showing waveform shape.
+Addictive's is the measured waveform view, triggered so a steady signal draws at the same phase every
+frame. Contrast with **analyser** below, which is the same audio against **frequency**. The pair is the
+distinction the waveform display's `View` menu offers, and the two answer different questions: a scope
+says what the wave *looks* like, an analyser says what it is *made of*.
+
+### Analyser (measured spectrum)
+
+*(Measured views)* — A **spectrum analyser**: the same audio against **frequency**, on a log axis with a
+dB vertical. Addictive's is fixed at 20 Hz – 22.5 kHz **regardless of sample rate**, and that fixity is
+the whole point: the view exists to be read against another scope later in the signal chain, so a user
+can deduce what the effects and the mixer in between are doing. **An axis that changed width with the
+host's rate could not be compared with anything.** That makes it a *measurement instrument* rather than
+a picture of the generator's own data — which is why a harmonic-index axis was rejected despite sharing
+the harmonic editor's X.
+
+Distinct from the patcher's planned **Analyzer** effect below, which is the same idea as a placeable
+device rather than a view inside a block. See
+[`SpectrumMeasuredViewComponent`](docs/human-documentation/src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.md).
+
 ### Trigger
 
 *(Measured waveform view)* — The rule deciding **where in a buffer of recent audio a trace starts**, so

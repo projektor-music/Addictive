@@ -2,7 +2,7 @@
 
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
-- The views it hosts: [`docs/human-documentation/src/Generate/Overtone/Units/Views/_module.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/_module.md), [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.md) and [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md).
+- The views it hosts: [`docs/human-documentation/src/Generate/Overtone/Units/Views/_module.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/_module.md), [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.md), [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md) and [`docs/human-documentation/src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/SpectrumMeasuredViewComponent.md).
 - Where the measured view's samples come from: [`docs/human-documentation/src/Core/Analysis/AudioTap.md`](docs/human-documentation/src/Core/Analysis/AudioTap.md).
 - The type it holds the current view as: [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md).
 - Its own config: [`docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md).
@@ -12,7 +12,7 @@
 - [`docs/conventions.md`](docs/conventions.md) — the box model the padding comes from, the config/key/factory triple, and the "Host and view" rule this block is the first instance of.
 
 ## Role
-The generator row's third block: a framed panel that hosts one waveform view at a time, and owns the chrome around it. The row's second flexible member.
+The generator row's third block: a framed panel that hosts one of three views at a time — computed waveform, measured waveform, measured spectrum — and owns the chrome around them. The row's second flexible member.
 
 ## Design reasoning
 
@@ -28,13 +28,15 @@ The alternatives and why they lost are on the [views module doc](docs/human-docu
 
 **The view is stored behind the abstract base, and adding the second was the re-assignment that shape was chosen for** — the whole return on splitting early, collected one day later.
 
-**It switches views from its menu, and it asks each view what to offer rather than knowing.** `Scale` and `Time` appear only when the current view answers `supportsScaleModes()` and `supportsTimeBase()`, so the spectrum arrives answering for itself and does not touch this class. That also retired the placeholder this doc used to carry: there is no "what does the menu show for a view with no scale?" fallback, because **a folder that does not apply is not offered**.
+**It switches between all three views from its menu, and it asks each what to offer rather than knowing.** `Scale` and `Time` appear only when the current view answers `supportsScaleModes()` and `supportsTimeBase()`. **The spectrum proved that out**: it answers *false* to both, gets neither folder, and the whole of what this class gained for it was a child key, a `ViewType` entry and a menu leaf — no menu logic, no forwarding, no fallback. That also retired the placeholder this doc used to carry: there is no "what does the menu show for a view with no scale?" fallback, because **a folder that does not apply is not offered**.
 
-**The `View` folder lists only views that exist.** The spectrum leaf is **absent rather than present-and-disabled** — a menu entry that does nothing invites a click and answers with silence.
+**The `View` folder lists only views that exist**, which is now all three. While the spectrum was unbuilt its leaf was **absent rather than present-and-disabled**, because a menu entry that does nothing invites a click and answers with silence.
 
 **It draws the current view's name, and the label is load-bearing rather than decorative.** A computed and a measured waveform look alike by design; that resemblance is the entire point of showing both. Without the label nothing on screen answers *"am I looking at what I drew, or at what I am hearing?"*, and **that ambiguity is a bug nothing would ever report**. The label is the consequence of rejecting a visible three-way selector in the block's header, which would have doubled as the name — that lost on horizontal space in a block sharing a row with three others.
 
 **The label is painted in `paintOverChildren()`, not `paint()`, and that is required rather than stylistic.** JUCE runs a parent's `paint()` before its children, so a label drawn there is painted over by the view filling the content box. This hook is the parent's equivalent of the position the options button holds by being the last child added. Nothing would have reported the mistake: a hidden label and a drawn one both move a baseline by about the same amount.
+
+**`refreshCurrentView()` forwards through the base rather than casting to a concrete view.** It replaced a `getMeasuredView()` accessor that would have grown one per view for the headless harness to reach them through — the harness runs no timer, so an explicit "capture now" is its only route to a deterministic frame. A view with nothing to capture inherits a no-op.
 
 **`switchToView()` destroys before it builds.** Two views never hold the same resources at once — the computed view's watches in particular are keyed on `this`, and a second registration would tick twice before the first was torn down. The new view is added at index 0 so the button and the label stay on top, and it is laid out immediately, because a view built between resizes would otherwise sit at zero size until the next one.
 
@@ -84,7 +86,7 @@ The alternatives and why they lost are on the [views module doc](docs/human-docu
 
 ## Testing
 
-Six screenshot baselines. Four of the computed view — two patches by two scale modes, every pairing earning its place — and two of the measured view. They construct **this block** and photograph what its child draws: the composition, including the frame, the padding, the label and the button over the picture, is what a pixel diff is worth running against.
+Eight screenshot baselines. Four of the computed view — two patches by two scale modes, every pairing earning its place — two of the measured waveform, and two of the spectrum. They construct **this block** and photograph what its child draws: the composition, including the frame, the padding, the label and the button over the picture, is what a pixel diff is worth running against.
 
 - **The default sawtooth, normalised** — what the plugin opens on. A smooth ramp whose partials all fall off together, complete with the visible Gibbs overshoot 512 partials produce at the discontinuity.
 - **A sparse patch, normalised** — five partials at unrelated levels and phases, with the other 507 silenced. The saw is exactly the shape a bin-mapping error is hardest to see in: move every partial up one harmonic and it is still a ramp. Here the shape depends on *which* partials are present, so the same error is unmissable.
@@ -103,6 +105,11 @@ This is also the plugin's first baseline of a picture **computed from state** ra
 - **`WaveformDisplayComponent_MeasuredSine`** — a **posed 200 Hz sine**, exactly four cycles at the default 20 ms window. This is the frame that tests something: a broken trigger, a wrong window length and a doubled scaling all still draw a flat line on silence, and all three are visible here at once. **A partial cycle at either edge means the trigger moved.**
 
 **Both exist because the design record's claim that the measured views cannot be baselined was wrong.** Its own wording left the hatch open — "cannot be baselined *without a fixed synthetic state*" — and a posed tap is exactly that state. The correction is recorded against W5.
+
+**The spectrum pair follows the same shape as the measured pair, and for the same reason:**
+
+- **`WaveformDisplayComponent_Spectrum`** — posed silence. The curve sits flat along the floor, so what it pins is the frame around it: the log axis, its 1/2/5 gridlines, the decade labels, the dB lines and the label.
+- **`WaveformDisplayComponent_SpectrumSine`** — the posed 200 Hz sine, and the frame that makes the *axis* checkable. **The peak must sit exactly on the 200 Hz gridline, one line right of the "100" label.** A log axis inverted, offset or built on the wrong base still draws a believable curve with the peak somewhere else. It is run to steady state rather than captured on one frame, or it would pin the smoothing's transient instead of the axis.
 
 **The four computed baselines were re-approved when the label arrived**, moving 0.18% each, identically. They were inspected rather than approved blind: one label top-left mirroring the caret, with the sawtooth and its Gibbs overshoot untouched.
 
@@ -124,7 +131,7 @@ The two sparse-patch entries share one `poseSparseHarmonicPatch()` helper, and t
 
 ## Open questions / friction with Plugin-vision
 
-- **The measured spectrum is the one view still missing.** The capability queries were shaped so it can answer *false* to both and get neither folder without this class being edited — but it still has to be named in this block's config and its `ViewType`.
+- **All three views exist, so the block is feature-complete against the design record.** What it has never been is *used* — see below.
 - **Nothing about the block has been looked at under real audio.** Every measured frame it has drawn was posed. The label's contrast where the trace passes behind it, the refresh rate, and the trigger's stability on a 512-partial patch all need the running plugin.
 - **Neither the view nor the window persists.** Both are session-local, matching the scale mode's own decision; reopening the editor comes back to the computed view at 20 ms. Nothing said it should be otherwise.
 - **The menu now carries three folders and will carry three views**, which is the affordance the chrome was over-built for. If it starts feeling like a lot for one small block, this is the piece to revisit.
@@ -142,10 +149,10 @@ The two sparse-patch entries share one `poseSparseHarmonicPatch()` helper, and t
 - `ScaleMode getScaleMode() const` / `void setScaleMode(ScaleMode)` — plain calls through the base; a view without scale modes inherits a no-op setter and never gets a `Scale` folder. Public so a headless test can pose a mode without opening a menu.
 
 **Views**
-- `enum class ViewType { Computed, Measured }` — the order the `View` menu lists them in.
+- `enum class ViewType { Computed, Measured, Spectrum }` — the order the `View` menu lists them in.
 - `ViewType getViewType() const` — which view is built and showing.
 - `void switchToView(ViewType)` — destroys the current view and builds the named one behind the chrome, lays it out, rebuilds the menu and repaints. Silent when it is already showing. Public so a headless harness can pose the measured view.
-- `WaveformMeasuredViewComponent* getMeasuredView()` — the measured view if current, else nullptr; the route to `refreshNow()` for a posed screenshot.
+- `void refreshCurrentView()` — captures one frame in whichever view is current, for a posed screenshot. Forwarded through the base, so it does not grow per view.
 
 **Layout and drawing**
 - `void resized() override` — places the options button top-right against the border box, gives the view the content box clamped to `getContentTop()`, then chains `PanelComponent::resized()` last, as that class requires.
