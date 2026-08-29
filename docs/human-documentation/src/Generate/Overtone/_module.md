@@ -18,6 +18,8 @@
 
 **A container positions blocks; each block positions its own children.** This is the folder's organizing layout principle and it has a concrete origin (see History): [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) decides *where the blocks go* and nothing more, while each block — the tuning panel, the harmonic editor — lays out its own interior. It is why [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md) exists as a wrapper at all, and it predates and motivated `BaseComponent::layoutRow()`, which is the generalized form of the same idea.
 
+**A block that can show more than one thing splits into a host and a folder of views (2026-08-29).** [`WaveformDisplayComponent`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md) keeps the panel, the padding and the menu; [`Units/Views/`](docs/human-documentation/src/Generate/Overtone/Units/Views/_module.md) holds one class per picture, behind one abstract base the host owns the current one as. It is the block/child contract above applied one level further down — a host positions its view and nothing more — and it was done **before** the second view existed, so the two measured views arrive as drop-ins rather than as another refactor.
+
 **A Unit lives with its owner when only its owner can use it.** [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) is a composite built from Graphics components, exactly like [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) and [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md) — but those live in `src/Graphics/Units/` and this one does not. The rule the developer confirmed: **`Graphics/` holds what is reusable across the plugin; a feature folder holds its own `Units/` for composites only that feature can use.** A harmonic editor is meaningless outside an additive generator, so it stays here.
 
 **The engine talks to parameters, never to the interface.** [`OvertoneEngine`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md) reads through [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md); [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) writes through it. Neither knows the other exists. This is the 2025 modular-design rule — the Editor talks only to the APVTS — and it is what lets the engine be tested headlessly and the editor be re-skinned independently.
@@ -72,8 +74,12 @@ For most of its life there was **no [`HarmonicEditor`](docs/human-documentation/
 - [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md) — the bank's zoom, slope and snap data.
 - [`docs/human-documentation/src/Generate/Overtone/Units/OutputSectionComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionComponent.md) — the per-oscillator output module: level knob, readout, mute and invert.
 - [`docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md) — its child keys and four authored row heights.
-- [`docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md) — the computed-waveform block; the folder's only read-only component.
-- [`docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md) — its panel child key and trace style.
+- [`docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md) — the waveform display block: a framed panel hosting one view at a time, plus the options menu.
+- [`docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md) — its panel and view child keys, and the options button's size.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/_module.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/_module.md) — the interchangeable pictures that block can show, and the host/view rule behind them.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md) — the abstract base a view derives; deliberately declares no tick.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.md) — one cycle reconstructed from the harmonic arrays; the folder's only read-only component.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md) — that view's trace colour and thickness, and nothing else.
 
 ## Source files
 
@@ -96,5 +102,8 @@ For most of its life there was **no [`HarmonicEditor`](docs/human-documentation/
 - [`src/Generate/Overtone/Units/OutputSectionComponent.cpp`](src/Generate/Overtone/Units/OutputSectionComponent.cpp)
 - [`src/Generate/Overtone/Units/WaveformDisplayComponent.h`](src/Generate/Overtone/Units/WaveformDisplayComponent.h)
 - [`src/Generate/Overtone/Units/WaveformDisplayComponent.cpp`](src/Generate/Overtone/Units/WaveformDisplayComponent.cpp)
+- [`src/Generate/Overtone/Units/Views/WaveformViewComponent.h`](src/Generate/Overtone/Units/Views/WaveformViewComponent.h)
+- [`src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.h`](src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.h)
+- [`src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.cpp`](src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.cpp)
 - [`src/Generate/Overtone/WaveformReconstruction.h`](src/Generate/Overtone/WaveformReconstruction.h)
 - [`src/Generate/Overtone/WaveformReconstruction.cpp`](src/Generate/Overtone/WaveformReconstruction.cpp)

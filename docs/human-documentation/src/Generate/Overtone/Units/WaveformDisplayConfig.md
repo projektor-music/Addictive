@@ -4,16 +4,19 @@
 - Parent module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
 - The component it configures: [`docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md).
 - The sibling config it follows, including the one mistake it deliberately does not copy: [`docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md).
+- The config its view key resolves, and where the trace style went: [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md).
 - Where the panel key resolves, and what it carries: [`docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md).
 - The registry it is stored in: [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md).
 - [`docs/conventions.md`](docs/conventions.md) — the config/key/factory triple and the key-naming rules.
 
 ## Role
-Style data for a `WaveformDisplayComponent`: the panel it is drawn as, how its trace is stroked, and the options button and menu it opens. Six fields.
+Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which view it hosts, and the options button and menu it opens. Five fields, all but one of them a child key.
 
 ## Design reasoning
 
-**It describes only what `PanelComponent` does not, and that is the design rather than an accident of the block being simple.** The block is drawn as a panel, so its background, outline, padding and per-axis flexibility all live on the `PanelConfig` its panel key resolves. Restating any of them here would create a second place the same appearance could be decided from — and the copy that lost would lose **silently**, because nothing would read it. What is here is the trace, and the button and menu that the panel knows nothing about either.
+**It describes only what `PanelComponent` does not, and that is the design rather than an accident of the block being simple.** The block is drawn as a panel, so its background, outline, padding and per-axis flexibility all live on the `PanelConfig` its panel key resolves. Restating any of them here would create a second place the same appearance could be decided from — and the copy that lost would lose **silently**, because nothing would read it. What is here is the chrome the panel knows nothing about: the button, the menu, and which view to build.
+
+**Nothing about the trace is here either, and that is the same rule applied one level down.** The block hosts a view and the view owns the picture, so its line colour and thickness live on [`WaveformComputedViewConfig`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md). What this config names is *which view to build*, as a child key — the same shape as the panel key beside it.
 
 **That is not hypothetical: the sibling config next door has exactly that defect.** [`OutputSectionConfig`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md) carries an `OutputSectionComponent_Padding` key, but `PanelComponent::getPaddingKey()` forwards the *PanelConfig's* key, which is `std::nullopt` for that panel — so the output module's authored 8px inset has never been applied and nothing surfaced it. This block's padding is registered on `WaveformDisplayPanel` instead, where the base class actually looks for it.
 
@@ -22,8 +25,6 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, how its t
 **No fixed-size fields**, for the same reason. The block flexes on both axes, that comes from the `PanelConfig`, and `PanelComponent` already forwards it — so there is deliberately nothing here for a `getFixedWidth()`/`getFixedHeight()` override to read.
 
 **Co-located with its component rather than living in `Graphics/Configs/`.** That placement is the rule and not a convenience: `Graphics/Configs/Components` holds configs for *reusable* widgets, and this one configures a section-specific Unit that only the overtone generator builds. `OutputSectionConfig`, `HarmonicEditorConfig` and `OvertoneConfig` sit beside their own components for the same reason.
-
-**The trace is 1.5px rather than the envelope curve's 2.** The line is 2048 points wide and can double back on itself within a single pixel column, where a thicker stroke fills in as a solid band instead of reading as a waveform. The envelope curve has no such crowding — it is monotone within each stage — so the two numbers differ for a reason rather than by drift.
 
 **The menu key is a `MenuDropdownType` even though this block has no dropdown.** That is the config type `MenuListComponent` reads its whole row style from, so the key is borrowed for its list half and its trigger half — the trigger box's own background, outline, text and rounding — goes unread. Naming the key after the config type it resolves is what keeps `ConfigFactory`'s one-map-per-type rule intact; inventing a `MenuListType` would have meant a sixteenth map holding a subset of an existing one.
 
@@ -39,28 +40,29 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, how its t
 
 **Created 2026-08-28**, alongside the component, as part of the chapter that turned the generator row's last placeholder into a real block. It is the fifteenth entry in `ConfigFactory`'s get/set set.
 
-**Its round-trip test flips the trace thickness**, joining `AhdsrGraphConfig`, `EdgeConfig`, `HarmonicEditorConfig`, `OvertoneConfig` and `StateColorConfig` as a family that carries no fixed size and therefore cannot flip the `fixedWidth` sentinel every other family uses.
+**Gained three fields on 2026-08-29**, when the scale menu was built: the options button's key, the menu's key, and the button's size. The class doc's "only what the panel does not describe" reasoning survived that unchanged — all three are things `PanelComponent` knows nothing about, which is the same test the trace had passed.
 
-**Gained three fields on 2026-08-29**, when the scale menu was built: the options button's key, the menu's key, and the button's size. The class doc's "only the trace is described here" reasoning survived that unchanged — the three additions are all things `PanelComponent` knows nothing about, which is the same test the trace passed.
+**Lost the trace and gained a view key later the same day**, when the block was split into a host and a view. `traceKey` and `traceThickness` moved to [`WaveformComputedViewConfig`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md) unchanged, including the 1.5px reasoning; `computedViewKey` replaced them. That is a net loss of one field, and the config's shape is now four child keys and one authored number.
+
+**Its round-trip test flips the options button's size.** It flipped the trace thickness until the split took that field away; it still joins `AhdsrGraphConfig`, `EdgeConfig`, `HarmonicEditorConfig`, `OvertoneConfig`, `WaveformComputedViewConfig` and `StateColorConfig` as a family that carries no fixed size and therefore cannot flip the `fixedWidth` sentinel every other family uses.
 
 ## Open questions / friction with Plugin-vision
 
 - **The second scale mode added no field here, as expected.** Absolute mode's reference is computed from the declared harmonic defaults rather than authored, so there was nothing for this config to carry.
-- **The view selector the menu is built to absorb is not represented.** It should need no new key either — a view is another group of leaves in the same menu — but that is a prediction, not a verified fact.
+- **The view selector the menu is built to absorb is not represented.** The menu itself should need no new key — a view is another group of leaves in the same menu — but each view the block can build needs a child key here beside `computedViewKey`, so this config does grow by one per view.
 - **`WaveformDisplayPanel_OutlineAccent`, `_Selected` and `_BackgroundHover` are inherited from the placeholder and are unused by anything this block draws.** They are part of the `PanelConfig` contract every panel fills in, not decisions this block made.
 
 ## Reference
 
-- `WaveformDisplayConfig(ConfigKeys::PanelType panelKey, ConfigKeys::StateColorType traceKey, float traceThickness, ConfigKeys::ButtonIconType optionsButtonKey, ConfigKeys::MenuDropdownType menuKey, int optionsButtonSize)`
+- `WaveformDisplayConfig(ConfigKeys::PanelType panelKey, ConfigKeys::WaveformComputedViewType computedViewKey, ConfigKeys::ButtonIconType optionsButtonKey, ConfigKeys::MenuDropdownType menuKey, int optionsButtonSize)`
 - `getPanelKey()` — the `PanelConfig` this block is drawn as. Its background, outline, padding and per-axis flexibility are all this block's, reached through here.
-- `getTraceKey()` — the reconstructed cycle's line colour.
-- `getTraceThickness()` — trace stroke width in pixels.
+- `getComputedViewKey()` — the computed-cycle view this block hosts. Its trace colour and thickness are reached through here.
 - `getOptionsButtonKey()` — the icon button that opens the options menu.
 - `getMenuKey()` — the options menu's row and list style. Only the config's list half is read.
 - `getOptionsButtonSize()` — side length of the square options button, in pixels.
 - `operator==` — defaulted, field by field.
 
-**Registered as:** `WaveformDisplayConfig(WaveformDisplayPanel, WaveformDisplay_Trace, 1.5f, WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18)` under `ConfigKeys::WaveformDisplayComponent`.
+**Registered as:** `WaveformDisplayConfig(WaveformDisplayPanel, WaveformComputedViewComponent, WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18)` under `ConfigKeys::WaveformDisplayComponent`.
 
 ## Source files
 
@@ -69,6 +71,7 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, how its t
 
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Units/WaveformDisplayComponent.h`](src/Generate/Overtone/Units/WaveformDisplayComponent.h)
+- [`src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.h`](src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.h)
 - [`src/Generate/Overtone/Units/OutputSectionConfig.h`](src/Generate/Overtone/Units/OutputSectionConfig.h)
 - [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)

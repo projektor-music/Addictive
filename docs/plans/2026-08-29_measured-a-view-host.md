@@ -1,8 +1,29 @@
 # Measured views, plan A — the view host
 
-**Status: ACTIVE. Nothing started.** This is plan **A of four**, written in one session on 2026-08-29
-and meant to run in order: **A → B → C → D**. The other three carry a ⛔ banner saying so. When A is
-finished, B becomes active.
+**Status: FINISHED 2026-08-29.** All three chapters done and committed. This is plan **A of four**,
+written in one session on 2026-08-29 and meant to run in order: **A → B → C → D**. The other three
+carry a ⛔ banner saying so. **B is now the active plan** — remove its banner before starting it.
+
+**What landed.** The block is a host: it owns the panel, the padding, the options button and the menu,
+plus one owned child view. `WaveformComputedViewComponent` owns the reconstruction, the absolute-mode
+reference, both scale modes, the two domain-state watches and the trace drawing. `WaveformViewComponent`
+is the abstract base the host holds the current view as, and declares no tick.
+
+**Verification held exactly as designed.** All four waveform screenshot baselines came back at **0.00%
+differing** with `ScreenshotTestRunner` untouched, which is the whole safety property this plan rests on.
+Unit tests pass, `check_comments.py` and `check_doc_links.py` are both at 0 findings, and the overtone
+null suite passes at RMS 0.000000.
+
+**Two deviations from this document, both recorded below and in the docs.**
+1. `WaveformViewComponent.h` was created as its own file. The Files table named only the computed view's
+   three files, but the prose says "a small abstract base declared in its own header" — and inside the
+   computed view's header, plans C and D would have had to include the *computed* view to reach their
+   own base class.
+2. `WaveformDisplayConfig` gained a `computedViewKey` child key as the trace fields left. The host has to
+   name the view it builds, and a child key is the shape the panel key beside it already uses.
+
+**One Known issue below was already stale when written**: the three `Overtone/_module.md` Reference gaps
+it names had been closed by the preceding commit. Nothing to do.
 
 - **A (this file)** — split the display block into a host and one view class. No new behaviour.
 - **B** — `docs/plans/2026-08-29_measured-b-audio-ui-tap.md`, the lock-free audio→UI tap.
@@ -110,13 +131,15 @@ The constructor takes the same two references the block takes today, `DomainStat
 
 ### Steps
 
-- [ ] Create `Views/` under `Units/`, with `WaveformComputedViewComponent.h`/`.cpp` and
-      `WaveformComputedViewConfig.h`.
-- [ ] Move into it, unchanged: the reconstruction call, the absolute-mode reference computed from
+- [x] Create `Views/` under `Units/`, with `WaveformComputedViewComponent.h`/`.cpp` and
+      `WaveformComputedViewConfig.h`. **Plus `WaveformViewComponent.h`** — see Status.
+- [x] Move into it, unchanged: the reconstruction call, the absolute-mode reference computed from
       declared defaults, both scale modes, the two watches, and `paint()`'s trace drawing and clipping.
-- [ ] Move `WaveformDisplay_Trace` to the view's own config, leaving the chrome keys on the host's.
-- [ ] Register the config in `ConfigFactory`; add its round-trip case to `ConfigFactoryTests.cpp`.
-- [ ] Verify `python scripts/run_unit_tests.py` passes.
+- [x] Move `WaveformDisplay_Trace` to the view's own config, leaving the chrome keys on the host's.
+      Renamed `WaveformComputedView_Trace`, since a measured view will want its own.
+- [x] Register the config in `ConfigFactory`; add its round-trip case to `ConfigFactoryTests.cpp`.
+      The host's own round-trip case now flips the options button's size, its trace thickness having left.
+- [x] Verify `python scripts/run_unit_tests.py` passes.
 
 ---
 
@@ -137,31 +160,43 @@ absolute-mode entries call it and this plan must not edit them.
 
 ### Steps
 
-- [ ] Strip the reconstruction, the scale modes and the watches out of `WaveformDisplayComponent`.
-- [ ] Add the owned child, constructed in the constructor and laid out in `resized()` to the content
-      area the padding already defines.
-- [ ] Forward `setScaleMode()` and `getScaleMode()` to the child.
-- [ ] Keep the options menu wired to the same action it drives today, now via the forwarder.
-- [ ] Run `python scripts/run_screenshot_tests.py --details`. **All four waveform baselines must pass
+- [x] Strip the reconstruction, the scale modes and the watches out of `WaveformDisplayComponent`.
+      It lost its destructor with them, and its `paint()` override too — `PanelComponent::paint()`
+      draws the frame and the child draws the picture, leaving an override with nothing to add.
+- [x] Add the owned child, constructed in the constructor and laid out in `resized()` to the content
+      area the padding already defines. **Added before the options button**, which is load-bearing:
+      JUCE paints children in the order they were added, and the button overlaps the content box.
+- [x] Forward `setScaleMode()` and `getScaleMode()` to the child, by `dynamic_cast` rather than by a
+      typed pointer kept beside the owning one — a future selector then has no invariant to keep.
+      `ScaleMode` is a `using` alias of the view's enum, so `ScreenshotTestRunner` needed no edit.
+- [x] Keep the options menu wired to the same action it drives today, now via the forwarder.
+- [x] Run `python scripts/run_screenshot_tests.py --details`. **All four waveform baselines must pass
       unapproved.** A single differing pixel means behaviour moved and the chapter is not done.
-- [ ] Run `python scripts/run_unit_tests.py` and `python scripts/run_null_tests.py`.
-- [ ] Commit, scoped to this plan.
+      **All four at 0.00% differing.**
+- [x] Run `python scripts/run_unit_tests.py` and `python scripts/run_null_tests.py`.
+      Unit tests pass; `overtone_tests.json` passes at RMS 0.000000. `overtone_aliasing_tests.json`
+      fails as it did before this plan — its own case name records that it needs a hand-flipped
+      `frequencyOffsetAliasingEnabled`, and this plan touches no audio code.
+- [x] Commit, scoped to this plan.
 
 ---
 
 ## Chapter 3 — Documentation
 
-- [ ] `docs/structure.md` — the new `Views/` folder and its three files.
-- [ ] `docs/conventions.md` — record the host/view rule from decision 1: *each component does one
+- [x] `docs/structure.md` — the new `Views/` folder and its four files.
+- [x] `docs/conventions.md` — record the host/view rule from decision 1: *each component does one
       thing; a host switches between them*. Include why the abstract base declares no tick.
-- [ ] Split `WaveformDisplayComponent.md` — the chrome and hosting reasoning stays; the reconstruction,
+      Added as "Host and view", under Component and config architecture.
+- [x] Split `WaveformDisplayComponent.md` — the chrome and hosting reasoning stays; the reconstruction,
       scale-mode and absolute-reference reasoning moves to the view's new doc. **Nothing may be deleted
-      without landing somewhere**, per the relocation rule.
-- [ ] Create `Views/_module.md`, and add the new files to `Overtone/_module.md`'s Reference list —
-      **while also closing the three pre-existing gaps that list already had** (`OvertoneConfig.md`,
-      `OutputSectionComponent.md`, `OutputSectionConfig.md`), which the last plan flagged and left.
-- [ ] `python scripts/check_doc_links.py` and `python scripts/check_comments.py --details`.
-- [ ] Commit.
+      without landing somewhere**, per the relocation rule. Every moved paragraph was checked across.
+- [x] Create `Views/_module.md`, and add the new files to `Overtone/_module.md`'s Reference list.
+      **The three "pre-existing gaps" this step names were already closed** by commit `90990a1` —
+      all three entries were present. Stale instruction, nothing to do.
+- [x] Also written: `Views/WaveformViewComponent.md`, `Views/WaveformComputedViewComponent.md`,
+      `Views/WaveformComputedViewConfig.md`; `WaveformDisplayConfig.md` updated for the field change.
+- [x] `python scripts/check_doc_links.py` and `python scripts/check_comments.py --details`. Both 0.
+- [x] Commit.
 
 ---
 
@@ -173,4 +208,20 @@ absolute-mode entries call it and this plan must not edit them.
   splits its key block, and plans C and D each add their own. The last plan already found the key
   count ran to fourteen against an estimate of two; nothing here prevents that recurring, and rule 7
   (share a colour key only between owners co-located by design) means the three views will not share
-  theirs despite resolving to the same palette roles.
+  theirs despite resolving to the same palette roles. **A now took exactly one key across** —
+  `WaveformDisplay_Trace` → `WaveformComputedView_Trace` — so the fan-out is entirely ahead, in C and D.
+- **`getScaleMode()` returns `Normalised` whenever the current view is not the computed one, and that
+  is a placeholder rather than an answer.** It cannot be reached today. **Plan C must decide what the
+  Scale folder shows while a measured view is up** — hide it, grey it, or leave it showing the mode the
+  computed view would come back in — and this fallback is the thing that decision replaces.
+- **`WaveformDisplayConfig` grows by one child key per view.** C and D each need one beside
+  `computedViewKey`. The menu itself should need no new key; that remains a prediction.
+- **Nothing tests the split's own seam.** The four baselines prove the picture did not move, but no test
+  asserts that the host holds a view, that it is laid out to the content box, or that the button paints
+  over it. That is acceptable while there is one view; it stops being acceptable once C can switch.
+- **The `Units/` folder still has no `_module.md`**, while its new `Views/` subfolder now does. Not
+  worth creating one for its own sake, but noted so the asymmetry is a known state rather than a gap
+  someone re-discovers.
+- **`overtone_aliasing_tests.json` case 0 fails on a clean tree** and has nothing to do with this plan —
+  its name says it needs a hand-flipped `frequencyOffsetAliasingEnabled`. Worth deciding whether a test
+  that cannot pass as committed should be skipped rather than reported as a failure.

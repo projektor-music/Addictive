@@ -317,6 +317,47 @@ follow (see that doc's own note). Expect ambiguous cases at the boundary between
   - **There is deliberately no *local* (per-row/per-panel allotted-space) starvation check anymore.** An earlier version of this mechanism (`BaseComponent::selectScaleStep()`, settled 2026-07-10 as resizes plan §4.3, with a 2026-07-12 follow-up fix for multiple fixed siblings sharing one row) computed a step per component from its own immediate allotted rectangle, then composed it with the global step via `effectiveScaleStep()` (whichever was smaller won). Removed entirely, same day, once it surfaced a real bug: `TuningPanelComponent` propagated its own *local* step outward through `getFixedWidth()` so its row siblings could reclaim freed space — but `OvertoneComponent`'s own `layoutRow()` call then treated that *already-shrunk* value as an ordinary authored fixed size and applied *its own* step on top, compounding two multiplicative factors (e.g. two ~0.7 steps compounding to ~0.5, or worse once the local multi-sibling-accounting layer was also in the mix) into a far smaller final scale than any single constraint alone justified. The global-only model removes the whole class of bug by construction: there is exactly one transform application point per component (whatever `layoutRow()` call it's a direct child of), so nothing can ever compound. `TuningPanelComponent` no longer overrides `getFixedWidth()`/`getFixedHeight()` at all (falls back to `PanelComponent`'s plain `config.getFixedWidth()`/`getFixedHeight()` passthrough), and its `resized()` is a plain, unconditional `bounds.removeFromTop(*tuningComponent->getFixedHeight())` with no step logic of its own — whatever global step its own parent's `layoutRow()` call applies to the whole panel cascades down to `TuningComponent` automatically, since a JUCE component's transform affects everything painted inside it. If a genuinely *local* starvation need resurfaces later (a component whose own row is tight independent of the editor's overall size), it should be redesigned from scratch against this lesson, not resurrected verbatim — the git history for `src/Graphics/Components/BaseComponent.cpp`/`.h` around 2026-07-12 has the removed implementation and its tests if a reference is ever needed.
 - **Folder structure mirrors inheritance structure, within `Components/` only.** Base classes live directly in `src/Graphics/Components/`; each base class's concrete descendants live in a matching subfolder named after the family: `Components/General/` (plain `BaseComponent` descendants — `PanelComponent`, `HeaderComponent`, `TextLabelStaticComponent`), `Components/Interactive/`, `Components/InteractiveSlider/`, `Components/Viewport/` (`BaseViewportComponent` descendants — currently just `ViewportHorizontalComponent`; a family of one still gets its own folder, same as any other branch). **Exception: `Units/` stays a separate, parallel top-level folder**, not folded into this scheme — composite-vs-leaf-widget is a different kind of grouping than "which class do I inherit." `Units/` classes derive `BaseComponent` directly and keep the `Component` suffix; there is deliberately **no** `BaseUnit` intermediate class (settled during the resizes-implementation grilling, 2026-07-06 — it would add nothing beyond what `BaseComponent` already provides).
 
+### Host and view — a block that can show more than one thing splits in two (settled 2026-08-29)
+
+**Each component does one thing; a host switches between them.** When a block is going to render more
+than one kind of picture, the block becomes a **host** — panel, padding, chrome, and one owned child —
+and each picture becomes its own component in a `Views/` folder beside it. The developer's own framing,
+settled while planning the waveform display's two measured views.
+
+First and so far only instance: `src/Generate/Overtone/Units/WaveformDisplayComponent` plus
+`src/Generate/Overtone/Units/Views/`. It is the block/child layout contract applied one level further
+down — a container positions blocks, a block positions its view, and a view fills what it is handed.
+
+- **A view derives a small abstract base, and that base gets its own header.** The host owns whichever
+  view is current behind one `std::unique_ptr<Base>`, so adding the second view is a re-assignment
+  rather than a type change. The base lives in its own file so a sibling view does not have to include
+  an unrelated view just to reach its own base class.
+- **The base declares no `update()`, `refresh()` or `tick()`.** This is the part worth stating, because
+  it is the obvious thing to add. Views do not share a refresh mechanism: one may be driven by
+  domain-state watches it registers itself, another by its own timer. A base-class tick would be a
+  contract some views could not honour, and a host calling it would be driving something that already
+  drives itself. **The host switches views; it does not run them.** Anything a view needs to be *told*
+  is declared on the concrete view and reached through the concrete type.
+- **A view is never a `PanelComponent`.** The host already paints the panel; a second panel inside it
+  resolves and paints a second background and outline over the first, and the copy that loses loses
+  silently. A view derives plain `BaseComponent`.
+- **The host owns the padding; the view owns no inset.** The host hands the view the content box its
+  own padding carved out, so a view applying an inset of its own would take it twice.
+- **Reach the concrete view by cast, not by a typed pointer kept beside the owning one.** A second
+  pointer is one line and free, but it is an invariant a future selector has to remember — and
+  forgetting it dangles rather than failing to compile. A `dynamic_cast` has nothing to maintain and
+  degrades correctly: a message meant for one view is dropped when a different one is current.
+- **Each view owns its own colour keys** rather than sharing with its siblings, even where all of them
+  resolve to the same palette role. Rule 7 shares a key only between owners co-located by design, and
+  independently swappable views are not that.
+- **Do not build the selector until there are two views.** A switch against one option is scaffolding
+  that has to be redesigned the moment it is first used for real. Split the classes early — that is
+  free and verifiable — and add the switching when there is something to switch to.
+
+**Do the split as its own change, verified by an unchanged screenshot baseline.** A pure structural
+move must come back pixel-identical; folded into the change that motivated it, a shifted baseline could
+be either, and telling them apart means bisecting.
+
 ### Section folders — flat per-tab `src/` layout (SEP8, implemented 2026-08-08)
 
 **`src/` gains one flat folder per tab: `Generate/`, `Mix/`, `Effects/`, `Modulation/`** — siblings of the
