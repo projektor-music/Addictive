@@ -16,6 +16,7 @@
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
+#include "Core/Analysis/AudioTap.h"
 #include "Core/Util/Constants.h"
 
 #include "Modulation/Ahdsr/AhdsrEnvelope.h"
@@ -98,14 +99,17 @@ public:
     OvertoneEngine(ParameterRegistry& registryReference, DomainStateRegistry& domainStateReference);
 
     /**
-        Stores the sample rate and allocates a fixed pool of `maxNotes` voices.
+        Stores the sample rate, allocates a fixed pool of `maxNotes` voices, and prepares the
+        output tap.
 
         Allocates, so it must not run on the audio thread. `maxNotes` is both the polyphony
         ceiling and the allocation size: the pool is never resized afterwards, which is what
         keeps the audio path allocation-free. `samplesPerBlock` is accepted for signature
         symmetry with JUCE and is unused.
 
-        Calling it again re-allocates and silences everything currently sounding.
+        Calling it again re-allocates the voice pool and silences everything currently sounding.
+        **The tap is not re-allocated** -- it keeps the ring built by the first call and only
+        learns the new rate, which is what lets a view read it without being stopped first.
     */
     void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes);
 
@@ -113,13 +117,31 @@ public:
     void clear();
 
     /**
-        Renders `buffer` and consumes `midiMessages`, sample by sample.
+        The generator's output, published for display.
+
+        Read-only to callers: only processBlock() writes it, and a consumer that could push would
+        break the tap's single-producer invariant. The reference is valid for this engine's
+        lifetime, and reading it is safe from any thread.
+
+        **What it holds is the generator's summed output after the output module** -- mute, level
+        and polarity are already applied, since readSample() applies them before returning. It is
+        NOT the plugin's output: those are the same thing only until the mixer matrix exists.
+
+        Holds silence until prepareToPlay() has run and a block has been rendered.
+    */
+    [[nodiscard]] const AudioTap& getOutputTap() const noexcept { return outputTap; }
+
+    /**
+        Renders `buffer`, consumes `midiMessages`, and publishes the rendered block to the
+        output tap.
 
         Per sample: dispatches any MIDI events at that position, applies the pitch-update
         strategy, then writes one value to every channel -- the engine is mono by construction,
         and the same sample is duplicated rather than a stereo image being generated.
 
-        Overwrites `buffer` rather than adding to it. `midiMessages` is read, not modified.
+        Overwrites `buffer` rather than adding to it. `midiMessages` is read, not modified. The
+        tap is written once at the end, from the region this call just filled, so it carries the
+        generator's own output rather than whatever the buffer happens to hold.
     */
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages);
 
@@ -432,6 +454,15 @@ private:
     DomainStateRegistry& domainState;
 
     std::vector<ActiveNote> activeNotes;
+
+    /**
+        Publishes the rendered block for analyzers to read.
+
+        Owned by the engine rather than reached through a registry because a tap sits at a fixed,
+        architecturally significant point that a consumer already has a typed path to -- there is
+        no lookup problem here for an id-keyed registry to solve.
+    */
+    AudioTap outputTap;
 
     std::uint64_t nextNoteOnSequence = 0;
 

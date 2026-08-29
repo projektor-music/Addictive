@@ -68,6 +68,13 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
     // wrong by exactly the ratio between them, which is subtle enough to pass for a design choice.
     for (auto& note : activeNotes)
         note.envelope.prepare(sampleRate);
+
+    // One channel, because the engine is mono by construction -- readSample() produces one value
+    // that processBlock() duplicates across the buffer, so storing more would be storing the same
+    // numbers twice. Capacity is the shared ceiling at the highest supported rate rather than a
+    // count derived from THIS rate: the ring is allocated by the first call and never resized, so
+    // it has to be big enough for any rate the session may later switch to.
+    outputTap.prepare(1, Constants::analysisTapCapacitySamples, sampleRate);
 }
 
 void OvertoneEngine::clear()
@@ -382,6 +389,20 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
 
         for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
             buffer.setSample(channel, sample, output);
+    }
+
+    // Block-granular, after the loop: one copy instead of an atomic store per sample. The block's
+    // content is finished by this point, since the loop above wrote every sample of every channel.
+    //
+    // Pushed from channel 0 of the buffer THIS engine just filled, rather than from the processor's
+    // buffer at a later stage. Today those are the same samples, because the generator is the
+    // plugin's output -- they stop being the same the moment the mixer matrix exists, and a tap fed
+    // from further downstream would silently start measuring something else. Reading it here keeps
+    // "this is the generator's output" true by construction rather than by coincidence.
+    if (buffer.getNumChannels() > 0 && buffer.getNumSamples() > 0)
+    {
+        const float* const* channels = buffer.getArrayOfReadPointers();
+        outputTap.push(channels, 1, buffer.getNumSamples());
     }
 }
 

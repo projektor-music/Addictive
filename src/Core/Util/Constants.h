@@ -147,6 +147,43 @@ namespace Constants
     constexpr double centsPerSemitone = 100.0;
 
     /**
+        How much recent audio an analyzer tap keeps, and the arithmetic that decides it.
+
+        AudioTap allocates once and never resizes, so this is a ceiling rather than a target: the
+        ring is sized here for the highest rate worth supporting, and a session at a lower rate
+        simply holds more time than it needs. Being generous is close to free -- the whole ring is
+        `channels * capacity * 4` bytes, so stereo at this size is under 160 kB.
+
+        The three numbers, in the order they were reasoned about:
+        - **analysisMaxWindowMilliseconds = 50.** The longest window a measured view may draw. One
+          cycle of a 20 Hz fundamental is 50 ms, so this is "a full cycle of the lowest note anyone
+          can hear" -- the point past which a longer window stops showing a waveform and starts
+          showing a block of colour.
+        - **analysisTriggerHeadroomMilliseconds = 50.** A triggered trace searches BACKWARDS from
+          the newest sample that could start a full window, looking for a crossing, so it needs
+          history older than the window it draws. Worst case that search covers one whole period of
+          the lowest frequency, which is the same 50 ms.
+        - **analysisMaxSampleRate = 192000.** The highest rate in common use. A host running faster
+          still works -- the ring simply holds proportionally less time, degrading the longest
+          window rather than breaking.
+
+        This is a **shared ceiling, not a menu**: the millisecond options a view actually offers are
+        that view's own config, and they must stay at or under analysisMaxWindowMilliseconds. Raising
+        an option past it silently shortens the trigger's search rather than failing, so the two
+        numbers have to be changed together.
+    */
+    constexpr double analysisMaxWindowMilliseconds = 50.0;
+    constexpr double analysisTriggerHeadroomMilliseconds = 50.0;
+    constexpr double analysisMaxSampleRate = 192000.0;
+
+    // Derived rather than authored, and declared after the three values it is made of -- the same
+    // arrangement minHeight uses above, and for the same reason: an authored sample count would
+    // silently stop matching the durations the moment any of them changed.
+    constexpr int analysisTapCapacitySamples =
+        (int) ((analysisMaxWindowMilliseconds + analysisTriggerHeadroomMilliseconds)
+               * analysisMaxSampleRate / 1000.0);
+
+    /**
         Downscale-only ladder for the single, editor-wide component scale. GlobalScaleManager
         takes min(editorWidth / width, editorHeight / height) and snaps it DOWN to the largest
         rung here that is <= that ratio (falling back to the floor rung if even that doesn't
