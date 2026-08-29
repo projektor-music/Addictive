@@ -29,8 +29,9 @@
     The flipped field is fixedWidth for most families: toggled between std::nullopt and a sentinel
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
     already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
-    WaveformComputedViewConfig, WaveformMeasuredViewConfig, WaveformDisplayConfig and
-    StateColorConfig carry no fixed size, so each flips a field it does have.
+    WaveformComputedViewConfig, WaveformMeasuredViewConfig, SpectrumMeasuredViewConfig,
+    WaveformDisplayConfig and StateColorConfig carry no fixed size, so each flips a field it does
+    have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -458,6 +459,31 @@ public:
                       original.getTraceThickness(), original.getTraceThickness() + 1.0f);
         }
 
+        beginTest("SpectrumMeasuredViewConfig");
+        {
+            // Flips the refresh rate, the same field its sibling flips and for the same reason: it
+            // is the one value whose meaning is unambiguous to perturb, where flipping a smoothing
+            // constant or an axis bound would read as a claim about what it should be.
+            const auto key = ConfigKeys::SpectrumMeasuredViewComponent;
+            const auto original = factory.getSpectrumMeasuredViewConfig(key);
+            roundTrip([&] { return factory.getSpectrumMeasuredViewConfig(key); },
+                      [&](const SpectrumMeasuredViewConfig& config) { factory.setSpectrumMeasuredViewConfig(key, config); },
+                      [&](const int refreshHz)
+                      {
+                          return SpectrumMeasuredViewConfig(original.getTraceKey(), original.getTraceThickness(),
+                                                            original.getGridKey(), original.getGridThickness(),
+                                                            original.getAxisTextKey(), original.getAxisFont(),
+                                                            original.getAxisTextHeight(), refreshHz,
+                                                            original.getAttackMilliseconds(),
+                                                            original.getDecayMilliseconds(),
+                                                            original.getFloorDb(),
+                                                            original.getMinFrequencyHz(),
+                                                            original.getMaxFrequencyHz(),
+                                                            original.getDecibelGridInterval());
+                      },
+                      original.getRefreshHz(), original.getRefreshHz() + 1);
+        }
+
         beginTest("WaveformMeasuredViewConfig");
         {
             // Flips the refresh rate: this config carries no fixed size either, and the rate is the
@@ -492,7 +518,8 @@ public:
                                                        optionsButtonSize, original.getMeasuredViewKey(),
                                                        original.getLabelKey(), original.getLabelFont(),
                                                        original.getLabelHeight(),
-                                                       original.getTimeOptionsMilliseconds());
+                                                       original.getTimeOptionsMilliseconds(),
+                                                       original.getSpectrumViewKey());
                       },
                       original.getOptionsButtonSize(), original.getOptionsButtonSize() + 1);
         }

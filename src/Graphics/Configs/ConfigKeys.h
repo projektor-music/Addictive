@@ -322,6 +322,9 @@ namespace ConfigKeys
         TuningTextLabelDraggable_Outline,             // Shared field outline color for every tuning draggable text label
         TuningTextLabelDraggable_ValueDisplay,        // Shared value-text color for every tuning draggable text label
         TuningTextLabelStatic_Text,                    // Shared descriptor-label text color naming each tuning field
+        SpectrumMeasuredView_AxisText,                  // The spectrum view's decade frequency labels
+        SpectrumMeasuredView_Grid,                      // The spectrum view's frequency and decibel gridlines
+        SpectrumMeasuredView_Trace,                     // The spectrum view's magnitude curve
         WaveformComputedView_Trace,                     // The computed view's reconstructed-cycle line color
         WaveformMeasuredView_Trace,                     // The measured view's oscilloscope line color
         WaveformDisplay_Label,                          // The waveform display's current-view label text color
@@ -409,6 +412,12 @@ namespace ConfigKeys
     enum WaveformComputedViewType
     {
         WaveformComputedViewComponent,  // The waveform display's computed-cycle view
+    };
+
+    /** Which measured-spectrum view instance to style. */
+    enum SpectrumMeasuredViewType
+    {
+        SpectrumMeasuredViewComponent,  // The waveform display's spectrum analyser view
     };
 
     /** Which measured-waveform view instance to style. */

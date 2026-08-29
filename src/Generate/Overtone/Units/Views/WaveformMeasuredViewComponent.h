@@ -134,7 +134,7 @@ public:
         put a deterministic frame on screen. Safe to call at any time; it does the same work a tick
         does, including keeping the previous frame on a failed read.
     */
-    void refreshNow();
+    void refreshNow() override;
 
     void paint(juce::Graphics&) override;
 

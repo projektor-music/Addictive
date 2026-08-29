@@ -25,6 +25,7 @@
 #include "Views/WaveformViewComponent.h"
 #include "Views/WaveformComputedViewComponent.h"
 #include "Views/WaveformMeasuredViewComponent.h"
+#include "Views/SpectrumMeasuredViewComponent.h"
 
 #include "WaveformDisplayConfig.h"
 
@@ -133,7 +134,8 @@ public:
     enum class ViewType
     {
         Computed,       // One cycle reconstructed from the harmonic arrays, on a phase axis
-        Measured        // A triggered oscilloscope over the generator's output, on a time axis
+        Measured,       // A triggered oscilloscope over the generator's output, on a time axis
+        Spectrum        // A fixed 20 Hz - 22.5 kHz analyser over that same output, on a log axis
     };
 
     /** Which view is currently built and showing. */
@@ -154,12 +156,14 @@ public:
     void switchToView(ViewType type);
 
     /**
-        The measured view if it is the current one, or nullptr.
+        Captures one frame in the current view, outside whatever normally drives it.
 
-        Exists so a screenshot entry can pose a deterministic frame through refreshNow(), which is
-        the only route to one in a harness that never runs a timer.
+        The route to a deterministic frame in the headless harness, which runs no timer. Forwarded
+        through the base rather than reached by casting to each concrete view, so adding a view does
+        not add an accessor here for a test to find it through -- a view that has nothing to capture
+        inherits a no-op.
     */
-    [[nodiscard]] WaveformMeasuredViewComponent* getMeasuredView();
+    void refreshCurrentView();
 
     /**
         Draws the current view's name over the trace.

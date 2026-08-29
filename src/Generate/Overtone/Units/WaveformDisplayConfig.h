@@ -83,6 +83,7 @@ public:
         @param labelHeight       View label text height, in pixels.
         @param timeOptionsMilliseconds The window lengths the Time menu offers, shortest first. Each
                                  must be at or under Constants::analysisMaxWindowMilliseconds.
+        @param spectrumViewKey   Key for the measured-spectrum view this block hosts.
     */
     WaveformDisplayConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::WaveformComputedViewType computedViewKey,
@@ -93,11 +94,13 @@ public:
                           ConfigKeys::StateColorType labelKey,
                           FontManager::Type labelFont,
                           int labelHeight,
-                          std::vector<double> timeOptionsMilliseconds)
+                          std::vector<double> timeOptionsMilliseconds,
+                          ConfigKeys::SpectrumMeasuredViewType spectrumViewKey)
         : panelKey(panelKey), computedViewKey(computedViewKey),
           optionsButtonKey(optionsButtonKey), menuKey(menuKey), optionsButtonSize(optionsButtonSize),
           measuredViewKey(measuredViewKey), labelKey(labelKey), labelFont(labelFont),
-          labelHeight(labelHeight), timeOptionsMilliseconds(std::move(timeOptionsMilliseconds))
+          labelHeight(labelHeight), timeOptionsMilliseconds(std::move(timeOptionsMilliseconds)),
+          spectrumViewKey(spectrumViewKey)
     {
     }
 
@@ -111,6 +114,7 @@ public:
     [[nodiscard]] FontManager::Type          getLabelFont()   const { return labelFont; }
     [[nodiscard]] int                        getLabelHeight() const { return labelHeight; }
     [[nodiscard]] const std::vector<double>& getTimeOptionsMilliseconds() const { return timeOptionsMilliseconds; }
+    [[nodiscard]] ConfigKeys::SpectrumMeasuredViewType getSpectrumViewKey() const { return spectrumViewKey; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -133,4 +137,5 @@ private:
     FontManager::Type labelFont;
     int labelHeight;
     std::vector<double> timeOptionsMilliseconds;
+    ConfigKeys::SpectrumMeasuredViewType spectrumViewKey;
 };

@@ -29,6 +29,7 @@ namespace
     const juce::String scaleAbsoluteId   = "scale.absolute";
     const juce::String viewComputedId    = "view.computed";
     const juce::String viewMeasuredId    = "view.measured";
+    const juce::String viewSpectrumId    = "view.spectrum";
 
     // Prefix for the Time leaves, whose ids are built from their own values -- see timeLeafId().
     const juce::String timeIdPrefix = "time.";
@@ -78,6 +79,8 @@ void WaveformDisplayComponent::refreshMenuNodes()
             switchToView(ViewType::Computed);
         else if (id == viewMeasuredId)
             switchToView(ViewType::Measured);
+        else if (id == viewSpectrumId)
+            switchToView(ViewType::Spectrum);
         else if (id == scaleNormalisedId)
             setScaleMode(ScaleMode::Normalised);
         else if (id == scaleAbsoluteId)
@@ -101,9 +104,9 @@ void WaveformDisplayComponent::setScaleMode(const ScaleMode mode)
     currentView->setScaleMode(mode);
 }
 
-WaveformMeasuredViewComponent* WaveformDisplayComponent::getMeasuredView()
+void WaveformDisplayComponent::refreshCurrentView()
 {
-    return dynamic_cast<WaveformMeasuredViewComponent*>(currentView.get());
+    currentView->refreshNow();
 }
 
 void WaveformDisplayComponent::switchToView(const ViewType type)
@@ -120,6 +123,8 @@ void WaveformDisplayComponent::switchToView(const ViewType type)
 
     if (type == ViewType::Measured)
         currentView = std::make_unique<WaveformMeasuredViewComponent>(config.getMeasuredViewKey(), tap);
+    else if (type == ViewType::Spectrum)
+        currentView = std::make_unique<SpectrumMeasuredViewComponent>(config.getSpectrumViewKey(), tap);
     else
         currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
                                                                       domainState, watcher);
@@ -153,10 +158,10 @@ std::vector<MenuNode> WaveformDisplayComponent::buildMenuNodes() const
     view.label = "View";
     view.children = {
         { "Computed", viewComputedId },
-        { "Measured", viewMeasuredId }
+        { "Measured", viewMeasuredId },
+        { "Spectrum", viewSpectrumId }
     };
 
-    // The spectrum leaf is deliberately absent rather than present-and-inert until that view exists.
     nodes.push_back(view);
 
     // Asked of the view rather than switched on its type, which is what lets a view be added without

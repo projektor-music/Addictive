@@ -374,6 +374,17 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(WaveformMeasuredView_Trace,
         StateColorConfig(ColorManager::Color_1));
 
+    // The spectrum's own three. The curve takes the same accent both waveform traces do -- it is
+    // still "the line this view exists to show" -- while the grid and its labels take the panel's
+    // own foreground and alt-text roles, so they read as the ruled paper the curve is drawn on
+    // rather than as content competing with it.
+    stateColorConfigs.emplace(SpectrumMeasuredView_Trace,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(SpectrumMeasuredView_Grid,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(SpectrumMeasuredView_AxisText,
+        StateColorConfig(ColorManager::Text_alt));
+
     // The options button and the menu it opens. These resolve to the same palette roles the envelope
     // graph's button and the preset browser's menu do, and they are still separate keys: rule 7
     // shares a colour key only between owners co-located by design, which a waveform display and a
@@ -833,6 +844,21 @@ ConfigFactory::ConfigFactory()
     waveformMeasuredViewConfigs.emplace(WaveformMeasuredViewComponent,
         WaveformMeasuredViewConfig(WaveformMeasuredView_Trace, 1.5f, 30, 0.5f, 20.0));
 
+    // 20 ms of attack against 400 ms of decay, which is the asymmetry decision 9 exists for: fast
+    // enough that a kick's spectrum is legible as it happens, slow enough that a steady tone stops
+    // flickering. Both in milliseconds so a refresh-rate change cannot silently alter the feel, and
+    // both on the config rather than in Core/ so promoting them to menu options later is a config
+    // change rather than a refactor.
+    // 20 Hz to 22.5 kHz, FIXED regardless of sample rate -- an axis that moved with the host's rate
+    // could not be compared against a scope elsewhere in the chain, which is the whole argument for
+    // this view. Below a 45 kHz rate the top of the axis is simply unreachable and reads empty.
+    // -100 dB of range with a line every 20, and a 1px grid against the trace's 1.5.
+    spectrumMeasuredViewConfigs.emplace(SpectrumMeasuredViewComponent,
+        SpectrumMeasuredViewConfig(SpectrumMeasuredView_Trace, 1.5f,
+                                   SpectrumMeasuredView_Grid, 1.0f,
+                                   SpectrumMeasuredView_AxisText, FontManager::Small, 10,
+                                   30, 20.0, 400.0, -100.0f, 20.0, 22500.0, 20.0f));
+
     // Holds WaveformDisplayPanel as a child key, so WaveformDisplayComponent takes one key rather
     // than two. It names no trace: the block hosts a view and the view owns its own line.
     // 18px of button, against the envelope graph's 27. That one is a fit action reached mid-drag and
@@ -850,7 +876,8 @@ ConfigFactory::ConfigFactory()
                               WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18,
                               WaveformMeasuredViewComponent, WaveformDisplay_Label,
                               FontManager::Small, 11,
-                              { 5.0, 10.0, 20.0, 50.0 }));
+                              { 5.0, 10.0, 20.0, 50.0 },
+                              SpectrumMeasuredViewComponent));
 
     overtoneConfigs.emplace(OvertoneComponent,
         OvertoneConfig(OscillatorPanel, 3, 5));
@@ -1007,6 +1034,11 @@ const WaveformComputedViewConfig& ConfigFactory::getWaveformComputedViewConfig(C
     return waveformComputedViewConfigs.at(key);
 }
 
+const SpectrumMeasuredViewConfig& ConfigFactory::getSpectrumMeasuredViewConfig(ConfigKeys::SpectrumMeasuredViewType key)
+{
+    return spectrumMeasuredViewConfigs.at(key);
+}
+
 const WaveformMeasuredViewConfig& ConfigFactory::getWaveformMeasuredViewConfig(ConfigKeys::WaveformMeasuredViewType key)
 {
     return waveformMeasuredViewConfigs.at(key);
@@ -1141,6 +1173,11 @@ void ConfigFactory::setTuningConfig(ConfigKeys::TuningType key, const TuningConf
 void ConfigFactory::setWaveformComputedViewConfig(ConfigKeys::WaveformComputedViewType key, const WaveformComputedViewConfig& config)
 {
     waveformComputedViewConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setSpectrumMeasuredViewConfig(ConfigKeys::SpectrumMeasuredViewType key, const SpectrumMeasuredViewConfig& config)
+{
+    spectrumMeasuredViewConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setWaveformMeasuredViewConfig(ConfigKeys::WaveformMeasuredViewType key, const WaveformMeasuredViewConfig& config)

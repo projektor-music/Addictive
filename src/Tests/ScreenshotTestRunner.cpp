@@ -843,8 +843,7 @@ void ScreenshotTestRunner::registerEntries()
             // Posed through switchToView() and refreshNow() rather than through the menu and the
             // timer, because a headless harness has neither: showFor() refuses an unparented anchor,
             // and nothing pumps a message loop. Both exist precisely so this frame is reachable.
-            if (auto* measured = block->getMeasuredView())
-                measured->refreshNow();
+            block->refreshCurrentView();
 
             return block;
         } });
@@ -867,8 +866,51 @@ void ScreenshotTestRunner::registerEntries()
                                                                     domainState, watcher, screenshotTap);
             block->switchToView(WaveformDisplayComponent::ViewType::Measured);
 
-            if (auto* measured = block->getMeasuredView())
-                measured->refreshNow();
+            block->refreshCurrentView();
+
+            return block;
+        } });
+
+    // The spectrum over a silent tap: the curve sits flat along the floor, and everything worth
+    // pinning here is the frame around it -- the log frequency axis, its 1/2/5 gridlines, the decade
+    // labels, the decibel lines and the "Spectrum" label. None of those depends on the signal, which
+    // is what makes silence the right fixture for them.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_Spectrum", 460, 220,
+        [&domainState, &watcher, &poseSilentTap]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            poseSilentTap();
+
+            auto block = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                                    domainState, watcher, screenshotTap);
+            block->switchToView(WaveformDisplayComponent::ViewType::Spectrum);
+
+            block->refreshCurrentView();
+
+            return block;
+        } });
+
+    // The same view over the 200 Hz sine the measured waveform uses, which is what makes the axis
+    // checkable rather than merely present: a single peak, and it must sit between the 100 and 1k
+    // gridlines nearer the 100 end. A log axis inverted, offset, or built on the wrong base still
+    // draws a believable curve with the peak in the wrong place, and nothing but a picture reports
+    // that.
+    //
+    // Run to steady state rather than captured on one frame, because the attack constant means a
+    // single frame catches the curve partway up -- deterministic, but it would pin the smoothing's
+    // transient rather than the axis.
+    entries.push_back({ "WaveformDisplayComponent", "WaveformDisplayComponent_SpectrumSine", 460, 220,
+        [&domainState, &watcher, &posePitchedTap]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            posePitchedTap();
+
+            auto block = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
+                                                                    domainState, watcher, screenshotTap);
+            block->switchToView(WaveformDisplayComponent::ViewType::Spectrum);
+
+            for (int frame = 0; frame < 30; ++frame)
+                block->refreshCurrentView();
 
             return block;
         } });

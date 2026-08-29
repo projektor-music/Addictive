@@ -116,6 +116,24 @@ public:
     virtual void setWindowMilliseconds(double milliseconds) { juce::ignoreUnused(milliseconds); }
 
     /**
+        Captures one frame now, outside whatever normally drives this view.
+
+        **It exists for the headless screenshot harness**, which runs no timer and pumps no message
+        loop, so a view that refreshes on a tick would otherwise have nothing to photograph. Both
+        measured views override it; the computed view does not need to, since it seeds itself at
+        construction and is driven by domain-state watches rather than by time.
+
+        **This is not the tick this class declines to declare.** Nothing calls it on a schedule --
+        it is an explicit "do it now" from a test, and a view that has nothing to do inherits the
+        no-op. A tick would be a promise every view must keep on someone else's clock; this is a
+        request any view may ignore.
+
+        Declared here rather than reached by casting to each concrete view, so the host does not
+        grow an accessor per view for the harness to find them through.
+    */
+    virtual void refreshNow() {}
+
+    /**
         The name this view is known by in the menu and in the block's label.
 
         Here rather than on the host, so a view added later cannot be added without a name -- the

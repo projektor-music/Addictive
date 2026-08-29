@@ -40,6 +40,7 @@
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Generate/Overtone/Units/HarmonicEditorConfig.h"
 #include "Generate/Overtone/Units/OutputSectionConfig.h"
+#include "Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h"
 #include "Generate/Overtone/Units/Views/WaveformComputedViewConfig.h"
 #include "Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h"
 #include "Generate/Overtone/Units/WaveformDisplayConfig.h"
@@ -126,6 +127,8 @@ public:
     [[nodiscard]] const TuningConfig&              getTuningConfig(ConfigKeys::TuningType key);
     /** The WaveformComputedViewConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const WaveformComputedViewConfig& getWaveformComputedViewConfig(ConfigKeys::WaveformComputedViewType key);
+    /** The SpectrumMeasuredViewConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const SpectrumMeasuredViewConfig& getSpectrumMeasuredViewConfig(ConfigKeys::SpectrumMeasuredViewType key);
     /** The WaveformMeasuredViewConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const WaveformMeasuredViewConfig& getWaveformMeasuredViewConfig(ConfigKeys::WaveformMeasuredViewType key);
     /** The WaveformDisplayConfig registered for `key`. Throws if that key was never populated. */
@@ -182,6 +185,8 @@ public:
     void setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config);
     /** Registers or replaces `key`'s WaveformComputedViewConfig. Existing references to it see the new value. */
     void setWaveformComputedViewConfig(ConfigKeys::WaveformComputedViewType key, const WaveformComputedViewConfig& config);
+    /** Registers or replaces `key`'s SpectrumMeasuredViewConfig. Existing references to it see the new value. */
+    void setSpectrumMeasuredViewConfig(ConfigKeys::SpectrumMeasuredViewType key, const SpectrumMeasuredViewConfig& config);
     /** Registers or replaces `key`'s WaveformMeasuredViewConfig. Existing references to it see the new value. */
     void setWaveformMeasuredViewConfig(ConfigKeys::WaveformMeasuredViewType key, const WaveformMeasuredViewConfig& config);
     /** Registers or replaces `key`'s WaveformDisplayConfig. Existing references to it see the new value. */
@@ -224,6 +229,7 @@ private:
     std::map<ConfigKeys::TuningType,              TuningConfig>              tuningConfigs;
     std::map<ConfigKeys::WaveformComputedViewType, WaveformComputedViewConfig> waveformComputedViewConfigs;
     std::map<ConfigKeys::WaveformMeasuredViewType, WaveformMeasuredViewConfig> waveformMeasuredViewConfigs;
+    std::map<ConfigKeys::SpectrumMeasuredViewType, SpectrumMeasuredViewConfig> spectrumMeasuredViewConfigs;
     std::map<ConfigKeys::WaveformDisplayType,     WaveformDisplayConfig>     waveformDisplayConfigs;
     std::map<ConfigKeys::StateColorType,          StateColorConfig>          stateColorConfigs;
 };
