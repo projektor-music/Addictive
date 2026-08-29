@@ -483,11 +483,31 @@ fundamental and be overlaid, at the cost of an axis position depending on play h
 last measured frame while silent** (no new concept and never blank, but it shows history rather than the
 current patch — exactly when a preview was wanted).
 
-### W5 — A real oscilloscope exists alongside the computed cycle — **HALF BUILT 2026-08-28**
+### W5 — A real oscilloscope exists alongside the computed cycle — **BUILT 2026-08-29**
 
-**Half built, and which half matters.** The **computed one-cycle reconstruction shipped**; the
-**triggered oscilloscope did not, and cannot until P2 exists**. Nothing about the measured half was
-designed further than this entry states — the triggering rule remains an open branch.
+**Fully built 2026-08-29**, by `docs/plans/2026-08-29_measured-c-oscilloscope.md`, once P2's tap
+existed to feed it. The computed one-cycle reconstruction had shipped on 2026-08-28; the triggered
+oscilloscope is now beside it, selectable from a `View` menu folder, with the block drawing the current
+view's name.
+
+**The open branch this entry named — the triggering rule — is closed.** It is **signal-derived with
+hysteresis**: a rising zero crossing that the signal has first fallen below a negative band to reach,
+where the band is a fraction of the searched history's peak rather than an authored absolute.
+`src/Core/Analysis/WaveformTrigger.h`/`.cpp`, with seven unit-test cases.
+
+**The hysteresis turned out to be load-bearing rather than a refinement, and the measurement is worth
+keeping.** A naive rising-edge search does not merely jitter on additive content — it lands **half a
+cycle out**. On a 220 Hz sine plus a half-amplitude 15th harmonic, across four buffer offsets: with the
+band, fundamental phase 0.94208 / 0.94208 / 0.94208 / 0.94333; without it, 0.061 / 0.542 / 0.542 /
+0.539. The trace alternates between drawing a peak and drawing a trough.
+
+*Rejected for the triggering rule:* a **synth-derived trigger**, where the engine publishes the newest
+voice's period. It is genuinely the better scope *for this block* — exact, jitter-free, and nearly free
+since `computeTunedFrequency()` already produces the number. It lost on two counts: the logic would not
+travel with a general tap (a post-effects scope has no fundamental to ask for, so the plugin would hold
+two implementations disagreeing about what "stable" means), and the tap sits after the output module
+and the per-voice envelopes, so it is exact for one voice and quietly wrong for two. **It remains
+available later as an additive "sync to note" option.**
 
 **Decided:** the waveform view has **both** halves — a computed one-cycle reconstruction from the arrays on
 a phase axis, and a **measured, triggered oscilloscope** of the generator's output.
@@ -504,9 +524,21 @@ oscilloscope arguably belongs at the output stage where it can be compared again
 
 **So the three reachable views are:** computed waveform, measured waveform, measured spectrum.
 
-**Only the computed waveform is screenshot-testable.** The two measured views depend on live audio and
-cannot be baselined without a fixed synthetic state — §22.8's phrase "with modulations zeroed" exists
-precisely to make the computed view deterministic.
+~~**Only the computed waveform is screenshot-testable.**~~ **This was believed and is false — corrected
+2026-08-29.** The reasoning was that the measured views depend on live audio; the escape hatch was
+already in this entry's own wording — *"cannot be baselined without a fixed synthetic state"* — and **a
+posed tap is exactly that state.** `AudioTap` can be prepared and pushed to from a test thread, and
+`WaveformMeasuredViewComponent::refreshNow()` captures a frame without a timer, so a headless render
+produces a deterministic picture.
+
+Two measured baselines now exist: one over **posed silence**, which pins the chrome and the label, and
+one over a **posed 200 Hz sine**, which is the one that tests something — four whole cycles at the
+default 20 ms window, where a partial cycle at either edge means the trigger moved. **Silence is posed
+INTO the tap rather than the tap left unprepared**, which matters: an unprepared tap makes the view
+return early, so the picture would be identical whether or not the read path worked at all.
+
+The lesson generalises past this block: *"depends on live audio"* is not the same as *"cannot be
+baselined"*, and the difference is whether the data source can be posed.
 
 ### O1 — The output module is volume + mute + polarity — **BUILT 2026-08-27**
 
@@ -715,7 +747,7 @@ views, and nothing else.
 - Nested inserts — §22.8's second ⚠, a performance assessment.
 - ~~**The lock-free audio→UI snapshot mechanism** (W1/P2)~~ — **CLOSED 2026-08-29.** Grilled; see P2
   above and plan B for the design.
-- ~~The oscilloscope's triggering rule (W5)~~ — **CLOSED 2026-08-29** as a *signal-derived* rising
+- ~~The oscilloscope's triggering rule (W5)~~ — **CLOSED 2026-08-29, and BUILT the same day** as a *signal-derived* rising
   crossing with hysteresis relative to the window's own peak, rejecting a synth-derived trigger off the
   voice's known fundamental. See plan C decision 6. **Its behaviour above one or two voices stays
   exactly as W5 accepted it** — a polyphonic sum, unreadable, unmitigated by design.

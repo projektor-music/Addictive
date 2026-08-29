@@ -353,6 +353,27 @@ down — a container positions blocks, a block positions its view, and a view fi
 - **Do not build the selector until there are two views.** A switch against one option is scaffolding
   that has to be redesigned the moment it is first used for real. Split the classes early — that is
   free and verifiable — and add the switching when there is something to switch to.
+- **The host asks a view what it can do; it does not know (settled 2026-08-29).** Once there is more
+  than one view, the base gains **capability queries** — defaulted virtuals like
+  `supportsScaleModes()` / `supportsTimeBase()` — and the host builds its chrome from the answers.
+  A control that does not apply to the current view is **not offered**, rather than offered and
+  quietly meaning nothing. This is what removes the "what should the menu show for a view that has no
+  X?" fallback, which is otherwise a placeholder masquerading as a decision.
+  - **This is not the same thing as the base-class tick above, and the distinction is the rule.**
+    *A tick is a promise every view must keep; a query is a question every view can answer.* Add a
+    query freely; add a tick only if every view can honour it.
+  - **Default to the honest "no", so a view opts IN by overriding.** A view added without thinking
+    about a capability then answers correctly instead of being pushed toward a wrong override.
+  - **Anything the host cannot invent on a view's behalf is pure, not defaulted.** A display name is
+    the example: a view the host had to name could be added with that name forgotten, and nothing
+    would report it.
+  - *Rejected:* `dynamic_cast` at each call site (answers "does this support X" by enumerating types,
+    and grows with every view) and a `ViewType` enum on the host switched on for behaviour (no base
+    change, but it makes parallel state load-bearing).
+- **A parent drawing over a child-filled area uses `paintOverChildren()`, not `paint()`.** JUCE runs a
+  parent's `paint()` before its children, so chrome drawn there is covered by any child occupying the
+  same space. **A screenshot baseline will not usefully report this** — a hidden label and a drawn one
+  move the diff by about the same amount — so it has to be got right by reasoning about paint order.
 
 **Do the split as its own change, verified by an unchanged screenshot baseline.** A pure structural
 move must come back pixel-identical; folded into the change that motivated it, a shifted baseline could

@@ -6,7 +6,7 @@
 - [`docs/conventions.md`](docs/conventions.md) → "Host and view" — the rule this folder is the first instance of.
 
 ## Role
-**The interchangeable pictures the waveform display block can show.** One class per view, plus the abstract base the host holds whichever is current as.
+**The interchangeable pictures the waveform display block can show.** One class per view, plus the abstract base the host holds whichever is current as and asks what each one can do.
 
 ## Design reasoning
 
@@ -20,38 +20,51 @@
 
 **A view fills the bounds it is handed, edge to edge, and owns no inset.** The padding band that keeps a full-amplitude peak off the frame belongs to the host, which hands the view the content box that padding leaves over. A view applying its own inset would take it twice.
 
-**The base declares no tick, and that omission is the design.** The views do not share a refresh mechanism: the computed view is driven by domain-state watches it registers itself, and the measured ones will run their own timers off the audio→UI tap. A base-class `update()` would be a contract two of the three could not honour, and a host calling it would be driving something that already drives itself. **The host switches views; it does not run them.** Anything a view needs to be *told* is declared on the concrete view and reached through the concrete type.
+**The base declares no tick, and that omission is the design.** The views do not share a refresh mechanism: the computed view is driven by domain-state watches it registers itself, and the measured one runs its own timer off the audio→UI tap. A base-class `update()` would be a contract two of the three could not honour, and a host calling it would be driving something that already drives itself. **The host switches views; it does not run them.**
+
+**What the base DOES declare is a set of capability queries, added 2026-08-29 once a second view existed.** `supportsScaleModes()` and `supportsTimeBase()` are what the host builds its menu from, so a view arrives answering for itself and a folder that does not apply is not offered. That is deliberately not the same thing as a tick: **a tick is a promise every view must keep, a query is a question every view can answer.** `getDisplayName()` is pure, so a view cannot be added without a name.
+
+*Rejected:* `dynamic_cast` chains at each call site — the idiom the host already used, but it answers "does this support X" by enumerating types. *Also rejected:* a `ViewType` enum on the host, which reintroduces the parallel-state invariant the host had already avoided. Put to the developer as a fork; they chose the queries.
 
 **Each view owns its own trace colour key rather than sharing one.** All three resolve to the same accent role today, and sharing would be one key instead of three. Rule 7 shares a colour key only between owners **co-located by design**, and three independently swappable views are not that — restyling the computed trace must not silently restyle a measured one.
 
 ## Testing
 
-**No view carries a screenshot baseline of its own.** The four waveform baselines construct the *host* and photograph what its child draws, which is deliberate: it is the composition — the padding, the frame, the button over the picture — that a pixel diff is worth running against. See [`WaveformDisplayComponent`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md) → Testing.
+**No view carries a screenshot baseline of its own.** The six waveform baselines construct the *host* and photograph what its child draws, which is deliberate: it is the composition — the padding, the frame, the label and the button over the picture — that a pixel diff is worth running against. See [`WaveformDisplayComponent`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md) → Testing.
 
-**Only the computed view can be photographed at all.** It is a pure function of two arrays and is correct before a note has ever been played. A measured view has nothing to render until audio has run, so its correctness has to come from unit tests over its own arithmetic instead — which is the whole reason those views are separate classes rather than branches inside one.
+**"Only the computed view can be photographed" was believed and is false.** The design record says the measured views cannot be baselined without live audio — but its own wording left the hatch open ("without a fixed synthetic state"), and **a posed tap is exactly that state**. Two measured baselines now exist, one over posed silence and one over a posed 200 Hz sine. The correction is recorded against W5 in the design record.
+
+**A measured view's arithmetic is still tested headlessly**, in `WaveformTriggerTests`, which is why the trigger was extracted before its consumer existed. The baseline and the unit test cover different things: the unit test cannot see the drawing, and the baseline cannot report a phase.
 
 ## History & evolution
 
 **Created 2026-08-29**, by splitting `WaveformDisplayComponent` in two. Nothing new was written: the reconstruction, the absolute-mode reference, both scale modes, the two watches and the trace drawing moved across unchanged, and all four screenshot baselines came back **pixel-identical** (0.00% differing) with `ScreenshotTestRunner` untouched. That identity was the point of doing the split as its own step — folded into the first measured view, a shifted baseline could have been either the refactor or the new view, and separating them would have meant bisecting.
 
-**The folder was created holding one view and no way to switch.** Building a selector against a single option is the bet the design record already declined to make; the switching mechanism arrives with the second view.
+**The folder was created holding one view and no way to switch.** Building a selector against a single option is the bet the design record already declined to make.
+
+**The second view and the switch both arrived the same day.** `WaveformMeasuredViewComponent` landed built-but-unreachable, so the four computed baselines stayed pixel-identical through the chapter that added it — and the `View` menu, the label and the capability queries followed in the next chapter, where the baselines were expected to move and did, by exactly one label.
 
 ## Open questions / friction with Plugin-vision
 
-- **Two of the three views do not exist yet**, and both are blocked on the lock-free audio→UI tap that has not been built.
-- **How the host picks a view is undesigned.** The options menu's `Scale` folder was shaped to sit beside a future view group without moving, but nothing about that group is settled.
-- **What the scale-mode menu should show while a measured view is up is unanswered.** The host currently reports `Normalised` whenever the current view is not the computed one — a placeholder for that answer, not the answer.
+- **The spectrum view does not exist yet.** It is the last of the three, and the capability queries were shaped so it can answer *false* to both without the host being edited.
+- **Nothing forces a view to be registered.** The host still names the views it can build in its own config and its own `ViewType`, so adding one means editing the host once — the queries removed the *menu* coupling, not the construction one.
+- **A third capability would be a smell.** Scale and time base are genuinely independent; if the spectrum wants a third boolean, that is the point to ask for a general mechanism instead of a growing list.
 
 ## Reference
 
-- [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md) — the abstract base; a virtual destructor and deliberately nothing else.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md) — the abstract base: a virtual destructor, the shared `ScaleMode`, and the capability queries the host builds its menu from.
 - [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.md) — one cycle reconstructed from the harmonic arrays, at one of two vertical scales.
 - [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md) — that view's trace colour and thickness, and nothing else.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md) — a triggered oscilloscope over the generator's output, on a time axis.
+- [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.md) — that view's trace, refresh rate, trigger hysteresis and opening window.
 
 ## Source files
 
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Units/Views/WaveformViewComponent.h`](src/Generate/Overtone/Units/Views/WaveformViewComponent.h)
+- [`src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.h`](src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.h)
+- [`src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.cpp`](src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.cpp)
+- [`src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h`](src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h)
 - [`src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.h`](src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.h)
 - [`src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.cpp`](src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.cpp)
 - [`src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.h`](src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.h)

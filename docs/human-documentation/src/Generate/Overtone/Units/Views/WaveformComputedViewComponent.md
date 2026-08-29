@@ -39,6 +39,8 @@ One cycle of the waveform the harmonic arrays currently describe, drawn on a pha
 
 *Rejected:* **a single fixed ±1 axis**, because the default patch overflows it and the plugin would open showing a squared-off trace clipped against both edges. *Rejected:* **normalise-only**, because it cannot show that one patch is louder than another, which is a thing a synth's waveform view is expected to say.
 
+**Absolute means something different in the measured view, and a reader comparing the two on screen has to know that.** This view's reference is the default sawtooth's peak because what it draws has passed through *nothing* — no envelope, no output module, no modulator — so full scale would be an arbitrary yardstick. [`WaveformMeasuredViewComponent`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.md) draws audio that has passed through all of those, so its reference **is** full scale, where clipping becomes visible. Same name, same enum, two references, and neither is wrong for the other's job. The fixed ±1 axis rejected above for this view is exactly what the measured view chose, for the reason that makes it wrong here.
+
 **Absolute mode's reference is computed, never authored**, and this is the part most worth preserving. "The default sawtooth fills the view exactly" is made true by construction: the constructor reconstructs the *declared* defaults — `DomainStateConfigs::harmonicVolumeDefault()` and `harmonicPhaseDefault()` over all 512 elements — and takes that cycle's peak. An authored magic number would be a second copy of a fact the defaults already own, and would silently stop being true the day the default saw changes. It costs one extra transform, once, at construction.
 
 **And the authored number would have been wrong on the first attempt.** The plan estimated the default saw's peak at "around 2.47", reasoning from the `0.67/n` amplitude series. Measured, it is **1.2387** — because `harmonicPhaseDefault` alternates 0.5 and 0.0 across elements *specifically* to keep the default patch's crest factor low, which its own doc comment says and which the estimate did not carry through. The conclusion held (1.24 still overflows a ±1 axis) but the reason was off by half. The general point: the default patch's peak is a **phase** property, not an amplitude one.
@@ -94,8 +96,11 @@ One cycle of the waveform the harmonic arrays currently describe, drawn on a pha
 - `WaveformComputedViewComponent(ConfigKeys::WaveformComputedViewType key, DomainStateRegistry&, DomainStateWatcher&)` — resolves the config, resolves the volume and phase handles, computes `absoluteReference` from the declared defaults, seeds the first cycle, and registers both watches at divisor 4. Asserts if either entry is missing. Both references must outlive the component.
 - `~WaveformComputedViewComponent()` — calls `watcher.unwatchAll(this)`. Required: the watcher outlives this component.
 
+**Capabilities** (see [the base class](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md))
+- `supportsScaleModes()` → true. `supportsTimeBase()` → **false** — its axis is one period of the waveform however fast it is played, so there is no duration to choose. `getDisplayName()` → `"Computed"`.
+
 **Scale**
-- `enum class ScaleMode { Normalised, Absolute }` — how the trace's vertical extent is decided. The host aliases this type rather than declaring its own.
+- `ScaleMode` is declared on the base, so the two views and the host all name one definition.
 - `ScaleMode getScaleMode() const` / `void setScaleMode(ScaleMode)` — public so a test can pose a mode without driving the menu, which a headless harness cannot open. The setter repaints and reconstructs nothing: only the divisor changed. Silent when the mode is already the one asked for.
 
 **Drawing**

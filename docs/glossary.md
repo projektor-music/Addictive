@@ -116,6 +116,32 @@ taps sit at a few fixed, architecturally significant points rather than being dy
 [`AudioTap`](docs/human-documentation/src/Core/Analysis/AudioTap.md) and **Analyzer** below, which is
 what consumes one.
 
+### Trigger
+
+*(Measured waveform view)* — The rule deciding **where in a buffer of recent audio a trace starts**, so
+successive frames of the same steady signal are drawn at the same phase instead of sliding. Addictive's
+is **signal-derived with hysteresis**: it searches for a rising zero crossing that the signal has first
+fallen below a negative band to reach, where the band is a fraction of the buffer's own peak rather than
+an authored absolute.
+
+**The hysteresis is not an optimisation.** An additive patch crosses zero many times per cycle, so a
+naive rising-edge search latches onto whichever high harmonic crossed last — and the failure is not
+jitter but a **half-cycle flip**, the trace alternating between drawing a peak and drawing a trough.
+A buffer with no qualifying crossing (silence, DC) is drawn **untriggered** rather than not drawn, and
+nothing distinguishes the two for the caller. See
+[`WaveformTrigger`](docs/human-documentation/src/Core/Analysis/WaveformTrigger.md).
+
+### Time base
+
+*(Measured waveform view)* — **How much time one trace covers**, in milliseconds, chosen by the user from
+a menu rather than derived from the signal. Deliberately not "N detected cycles": the harmonic ratio
+array exists to allow an **inharmonic** series, so a stretched patch has no period to detect — cycle
+detection would work today and silently degrade the day the remap insert lands. A time base is what
+makes the measured view's axis **time** where the computed view's is **phase**: the same patch played
+an octave higher shows twice as many cycles here and looks identical there. Every offered value must
+stay at or under `Constants::analysisMaxWindowMilliseconds`, the ceiling the **tap**'s ring was sized
+for. Contrast with **trigger** above, which decides *where* a window starts rather than *how long* it is.
+
 ### Analyzer
 
 *(Effects Patcher, not yet built)* — A dedicated **audio-consuming** effect placed on the patcher canvas whose whole job is to display a live signal measurement (spectrum, oscilloscope, goniometer, LUFS meter). Distinct from a **Visualizer** (above), which is parameter-driven and lives on an ordinary effect's face. Likely **slot-free** (a utility-class effect — taps/passes signal through without altering it) and post-v1. See `docs/plugin-vision.md` §4.3.
