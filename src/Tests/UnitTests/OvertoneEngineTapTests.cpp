@@ -148,6 +148,59 @@ public:
             expectWithinAbsoluteError(engine.getOutputTap().getSampleRate(), 96000.0, 1.0e-9);
             expectEquals(engine.getOutputTap().getCapacityPerChannel(), capacityBefore);
         }
+
+        beginTest("the tap holds its authored duration at every supported rate");
+        {
+            // The property the capacity constant exists to guarantee, and the one a hand-authored
+            // sample count would silently lose: whatever rate the host runs at, the ring must still
+            // hold the longest window a view may draw PLUS the history a trigger searches back
+            // through. A ring that came up one window short would not fail -- it would draw a
+            // shorter trace than the menu said, which reads as a design choice.
+            //
+            // Driven through one engine re-prepared at each rate rather than one engine per rate,
+            // because that is also the shape the guarantee has to survive: the ring is allocated
+            // once, so a session that STARTS at 44.1 kHz and later switches to 192 kHz is relying
+            // on the first allocation having been sized for the ceiling rather than for 44.1.
+            AddictiveAudioProcessor processor;
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+
+            const double required = Constants::analysisMaxWindowMilliseconds
+                                    + Constants::analysisTriggerHeadroomMilliseconds;
+
+            engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+
+            for (const double rate : { 44100.0, 48000.0, 88200.0, 96000.0, Constants::analysisMaxSampleRate })
+            {
+                engine.prepareToPlay(rate, blockSize, Constants::maxVoices);
+
+                const AudioTap& tap = engine.getOutputTap();
+                const double heldMilliseconds = tap.getCapacityPerChannel() * 1000.0 / tap.getSampleRate();
+
+                expect(heldMilliseconds >= required,
+                       "at " + juce::String(rate) + " Hz the tap holds only "
+                           + juce::String(heldMilliseconds) + " ms of the " + juce::String(required)
+                           + " ms it must");
+            }
+        }
+
+        beginTest("the capacity ceiling is exactly the rate it is authored for");
+        {
+            // The other half: generous is free, but a ceiling that had drifted far above its own
+            // arithmetic would mean the three durations no longer describe the ring, and the next
+            // reader would trust them anyway. At the top rate the held duration should be the
+            // authored one, not merely at least it.
+            const double heldAtCeiling = Constants::analysisTapCapacitySamples * 1000.0
+                                         / Constants::analysisMaxSampleRate;
+
+            const double required = Constants::analysisMaxWindowMilliseconds
+                                    + Constants::analysisTriggerHeadroomMilliseconds;
+
+            // Within one sample: the constant is an int, so a duration that is not a whole number of
+            // samples at the ceiling rate legitimately rounds.
+            const double oneSample = 1000.0 / Constants::analysisMaxSampleRate;
+            expect(heldAtCeiling - required < oneSample,
+                   "the capacity is more than a sample above the duration it claims to be");
+        }
     }
 
 private:

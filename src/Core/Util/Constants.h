@@ -183,6 +183,15 @@ namespace Constants
         (int) ((analysisMaxWindowMilliseconds + analysisTriggerHeadroomMilliseconds)
                * analysisMaxSampleRate / 1000.0);
 
+    // Fails the build if the capacity above ever stops covering the durations it is named after --
+    // whether because the cast truncated a fractional sample away, or because someone replaced the
+    // expression with a literal that then went stale. It is a compile-time check rather than a test
+    // because the value is compile-time: a stale ceiling should not reach a running plugin at all,
+    // where its only symptom is a longest window that quietly draws short.
+    static_assert(analysisTapCapacitySamples * 1000.0 / analysisMaxSampleRate
+                      >= analysisMaxWindowMilliseconds + analysisTriggerHeadroomMilliseconds,
+                  "The analysis tap's capacity no longer covers its own window plus trigger headroom");
+
     /**
         Downscale-only ladder for the single, editor-wide component scale. GlobalScaleManager
         takes min(editorWidth / width, editorHeight / height) and snaps it DOWN to the largest
