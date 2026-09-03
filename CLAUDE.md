@@ -146,7 +146,31 @@ When asked to continue an existing plan — including right after a context rese
 - **Overviews are managed less strictly** — I move a stale one to `docs_old/overviews/` manually, myself, the same hands-off way I now handle finished plans too — don't do either automatically.
 - **Plans and overviews are only created when I ask for one** — don't spawn either proactively, even if a task seems plan-shaped. (This is different from `lessons.md`/`conventions.md`/`glossary.md`/`structure.md`, which you keep current automatically per "Documentation maintenance" above.)
 
-Once the automated testing system exists (see `docs/plans/2026-07-04_testing-system.md`), a plan's checkboxes should fold testing in too — e.g. a step touching runtime behavior isn't checked off until its relevant test suite (unit tests, a null-testing case, a screenshot baseline) actually passes, not just when the code is written.
+#### Tests come first (2026-09-03)
+
+**Whenever it is possible at all, a feature's or fix's tests are written *before* its implementation.**
+The automated testing system now exists and all four wrappers run clean, so this is a live rule rather
+than an aspiration:
+
+- **Write the test first, watch it fail, then implement.** A test written after the code has already
+  been seen to work only proves the code does what it does. A test written first has to state what the
+  code *should* do, which is a different and more useful claim.
+- **A plan's checkboxes fold testing in.** A step touching runtime behavior is not checked off until
+  its relevant suite (a `juce::UnitTest` case, a null-testing case, a screenshot baseline) actually
+  passes — not when the code is written. Where a step is testable, its checkbox should name the test
+  as its own sub-step, ordered *above* the implementation sub-step.
+- **"Not possible" is a real category, but a narrow one.** Some things genuinely resist a headless
+  test — how a colour reads to the eye, whether a drag *feels* right. Say so explicitly in the plan
+  rather than skipping quietly, and cover whatever mechanical half is reachable (a colour is not
+  testable; *which* colour a state resolves to is).
+- **Test the shape the bug actually has, not the shape the implementation already has.** This is the
+  failure mode that motivated the rule, and it is verified rather than hypothetical: two bugs found in
+  the 2026-09-03 testing round had passing tests over the same code the whole time. The options menu
+  rendered every row as "..." because `MenuListComponent` sizes its columns from its anchor and the
+  anchor is a ~14px icon button — while every one of its unit tests passes an anchor 180px wide.
+  Selecting a leaf whose handler rebuilt the menu crashed the plugin — while no test ever drove a leaf
+  selection at all. Both suites were written against the implementation, after it, and so inherited
+  its blind spots exactly.
 
 
 ### Implementation help
