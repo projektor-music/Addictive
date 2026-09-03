@@ -29,16 +29,31 @@ void BaseInteractiveComponent::mouseDown(const juce::MouseEvent& e)
 
 void BaseInteractiveComponent::mouseUp(const juce::MouseEvent&)
 {
+    // Guards everything the handler runs before. A click handler is allowed to destroy the
+    // component it was invoked from -- a menu row whose handler rebuilds its own menu does exactly
+    // that -- and the trailing repaint() would otherwise touch freed memory.
+    const juce::Component::SafePointer<BaseInteractiveComponent> self(this);
+
     pressed = false;
 
     // Before onClick, so an owner's handler reads whatever state the click just produced rather
     // than the state it is about to leave.
     clicked();
 
-    if (onClick)
-        onClick();
+    if (self == nullptr)
+        return;
 
-    repaint();
+    if (onClick)
+    {
+        // Copied before the call rather than called through the member. Destroying a std::function
+        // while its own body is executing is undefined behaviour, and a handler that destroys this
+        // component destroys this member with it -- the copy on the stack outlives the object.
+        auto callback = onClick;
+        callback();
+    }
+
+    if (self != nullptr)
+        repaint();
 }
 
 void BaseInteractiveComponent::clicked()

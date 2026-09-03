@@ -60,6 +60,13 @@ public:
         Optional -- an empty std::function is the normal state for a non-clickable descendant, and
         is checked before invoking. Owned by whoever assigns it; the lambda must not outlive what
         it captures.
+
+        **A handler may destroy the component it was invoked from**, and may reassign or clear this
+        very callback while it runs. Both are supported rather than merely survivable: a menu row
+        whose handler rebuilds its own menu does both at once. mouseUp() copies the callback to the
+        stack and holds a SafePointer across it, so nothing after the handler touches a dead object.
+        The handler still must not destroy the component's *parent* chain out from under the event
+        dispatch, which is JUCE's business rather than this class's.
     */
     std::function<void()> onClick;
 

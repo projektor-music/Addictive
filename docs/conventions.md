@@ -317,6 +317,35 @@ follow (see that doc's own note). Expect ambiguous cases at the boundary between
   - **There is deliberately no *local* (per-row/per-panel allotted-space) starvation check anymore.** An earlier version of this mechanism (`BaseComponent::selectScaleStep()`, settled 2026-07-10 as resizes plan §4.3, with a 2026-07-12 follow-up fix for multiple fixed siblings sharing one row) computed a step per component from its own immediate allotted rectangle, then composed it with the global step via `effectiveScaleStep()` (whichever was smaller won). Removed entirely, same day, once it surfaced a real bug: `TuningPanelComponent` propagated its own *local* step outward through `getFixedWidth()` so its row siblings could reclaim freed space — but `OvertoneComponent`'s own `layoutRow()` call then treated that *already-shrunk* value as an ordinary authored fixed size and applied *its own* step on top, compounding two multiplicative factors (e.g. two ~0.7 steps compounding to ~0.5, or worse once the local multi-sibling-accounting layer was also in the mix) into a far smaller final scale than any single constraint alone justified. The global-only model removes the whole class of bug by construction: there is exactly one transform application point per component (whatever `layoutRow()` call it's a direct child of), so nothing can ever compound. `TuningPanelComponent` no longer overrides `getFixedWidth()`/`getFixedHeight()` at all (falls back to `PanelComponent`'s plain `config.getFixedWidth()`/`getFixedHeight()` passthrough), and its `resized()` is a plain, unconditional `bounds.removeFromTop(*tuningComponent->getFixedHeight())` with no step logic of its own — whatever global step its own parent's `layoutRow()` call applies to the whole panel cascades down to `TuningComponent` automatically, since a JUCE component's transform affects everything painted inside it. If a genuinely *local* starvation need resurfaces later (a component whose own row is tight independent of the editor's overall size), it should be redesigned from scratch against this lesson, not resurrected verbatim — the git history for `src/Graphics/Components/BaseComponent.cpp`/`.h` around 2026-07-12 has the removed implementation and its tests if a reference is ever needed.
 - **Folder structure mirrors inheritance structure, within `Components/` only.** Base classes live directly in `src/Graphics/Components/`; each base class's concrete descendants live in a matching subfolder named after the family: `Components/General/` (plain `BaseComponent` descendants — `PanelComponent`, `HeaderComponent`, `TextLabelStaticComponent`), `Components/Interactive/`, `Components/InteractiveSlider/`, `Components/Viewport/` (`BaseViewportComponent` descendants — currently just `ViewportHorizontalComponent`; a family of one still gets its own folder, same as any other branch). **Exception: `Units/` stays a separate, parallel top-level folder**, not folded into this scheme — composite-vs-leaf-widget is a different kind of grouping than "which class do I inherit." `Units/` classes derive `BaseComponent` directly and keep the `Component` suffix; there is deliberately **no** `BaseUnit` intermediate class (settled during the resizes-implementation grilling, 2026-07-06 — it would add nothing beyond what `BaseComponent` already provides).
 
+### A callback may destroy the object that invoked it (settled 2026-09-03)
+
+**Any `std::function` member invoked as a callback is called through a stack copy, never through the
+member.** A handler is allowed to destroy the component it was invoked from, and to reassign or clear
+the very callback it is running — "switch the view, then re-ask the view what options it has" does
+both at once. Destroying a `std::function` while its own body executes is undefined behaviour, so the
+copy is what makes the pattern legal rather than merely lucky.
+
+Three rules follow, and all three are live in `BaseInteractiveComponent::mouseUp` and
+`MenuListComponent::dispatchLeaf`:
+
+- **Copy the callback to the stack before calling it.** `auto callback = onClick; callback();`
+- **Take anything the destroyed object owned by value**, not by reference — an id string owned by the
+  row being destroyed is gone the moment the handler runs.
+- **Guard anything the invoker touches *after* the handler** with a
+  `juce::Component::SafePointer`, and skip it when the pointer went null. A trailing `repaint()` is
+  the usual offender.
+
+**This is a contract, not a workaround: the fix belongs in the shared invoker, not in the caller.**
+Fixing only the handler that happened to crash leaves the same landmine for the next one, and the
+handler that triggered it was a perfectly reasonable thing to write.
+
+**Testing it needs an oracle other than the crash.** A use-after-free is unreliable evidence — the
+first regression case for this drove the real mouse path against the broken code and passed, because
+the freed object was immediately handed back out by the rebuild. Assert instead *which copy of the
+callback is executing*: have the test's handler record its own address on entry and flag a destruction
+of that address before it returns. Counting destructions proves nothing, since the stored copies are
+supposed to die.
+
 ### Host and view — a block that can show more than one thing splits in two (settled 2026-08-29)
 
 **Each component does one thing; a host switches between them.** When a block is going to render more

@@ -58,6 +58,10 @@ public:
         and into every child list, so it must stay valid for as long as the rows do.
 
         Calling this invalidates any pointer to a previous row, and closes any open submenu.
+
+        **A leaf handler may call this, or hide(), from inside its own callback**, which is what
+        "switch the view, then re-ask the view what options it has" amounts to. Doing so destroys the
+        row that is still executing; see dispatchLeaf() for what makes that survivable.
     */
     void setNodes(const std::vector<MenuNode>& nodes, std::function<void(const juce::String&, bool)> onLeafChosen);
 
@@ -187,6 +191,24 @@ private:
 
         JUCE_DECLARE_NON_COPYABLE (OutsideClickWatcher)
     };
+
+    /**
+        The root of this list's chain -- itself, for a root list.
+
+        Leaf dispatch goes through the root rather than through whichever list holds the clicked row,
+        because a handler is free to rebuild the menu, and rebuilding destroys every list below the
+        root.
+    */
+    [[nodiscard]] MenuListComponent& rootList() noexcept;
+
+    /**
+        Invokes the leaf callback for `id`, safely against a handler that rebuilds or hides this menu.
+
+        @param id       The chosen leaf's id, taken BY VALUE: the row that owned the original is
+                        destroyed by any handler that rebuilds the menu.
+        @param keepOpen The leaf's own keep-open flag, passed through untouched.
+    */
+    void dispatchLeaf(juce::String id, bool keepOpen);
 
     /**
         Opens `node`'s children in a child list beside `folderRow`, replacing any submenu already open.

@@ -165,6 +165,42 @@ that it was the wrong fix turns out to have been right for a reason it never sta
 measured the cost of *opening* a menu. **What this does not explain is the lag reported from real
 use**, which stands unaccounted for; see the open question below.
 
+**Leaf dispatch goes through the root list, not through the list holding the row (2026-09-03).** A
+leaf's `onClick` calls `rootList().dispatchLeaf(id, keepOpen)` rather than invoking its own list's
+`onLeafChosen` directly. The reason is a use-after-free the developer hit as the plugin's only crash
+bug: choosing *View → Measured* ran a handler that called `setNodes()` on the root, whose first act is
+`closeSubmenu()` — destroying the submenu, its rows, and the very `std::function` objects whose bodies
+were still on the stack. *Computed* survived only because switching to the view already showing
+early-returns before rebuilding anything, which is exactly the asymmetry the developer observed:
+option 1 fine, options 2 and 3 fatal.
+
+Three copies make it safe, and each covers a different link in that chain:
+
+- `dispatchLeaf` takes **`id` by value** — the row that owned the original string is destroyed by the
+  rebuild.
+- `dispatchLeaf` **copies `onLeafChosen` to the stack** before calling it — `setNodes()` reassigns that
+  member, and destroying a `std::function` mid-body is undefined behaviour.
+- [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md)`::mouseUp`
+  copies `onClick` the same way and guards the trailing `repaint()` with a `SafePointer`.
+
+**`rootList()` is resolved at click time rather than captured** into the row's lambda, because a list's
+`parentList` is set after construction — a captured root would be stale for any list built before it
+was parented, which is every submenu.
+
+**The result is a widened contract, not a patch:** a leaf handler may call `setNodes()`, may call
+`hide()`, and may destroy the component that owns the list, from inside its own callback. That is
+deliberate. "Switch the view, then re-ask the view what options it has" is a reasonable handler to
+write, so the menu has to survive it rather than every caller having to know not to — fixing only
+`WaveformDisplayComponent` would have left the same landmine for client 2.
+
+**A note on how this was tested, because the obvious test does not work.** A use-after-free is not a
+reliable oracle: the first version of the regression case drove the real `mouseUp` path against the
+broken code and passed, because the freed row happened to be handed straight back out to the rebuilt
+list. What fails deterministically is asking *which callback copy is executing* — the test's handler
+records its own address on entry and flags any destruction of that same address before it returns.
+Counting destructions would prove nothing, since a rebuild legitimately destroys the stored copies in
+every list of the chain; only the one running its own body must survive.
+
 ## History & evolution
 
 **Extracted 2026-08-08 from `MenuDropdownComponent`, as step 2 of the shared menu-system wave (Chapter 7).** A pure refactor with a hard success criterion: the screenshot baselines had to be bit-identical afterwards, and were.
@@ -207,7 +243,9 @@ rather than built on a second unmeasured assumption — which is what the plan w
 
 - `explicit MenuListComponent(const MenuDropdownConfig&)` — resolves the row style once. Config held by reference and must outlive this object; throws if the item key was never registered.
 - `~MenuListComponent() override` — hides first, so no global mouse listener and no parent pointer outlives the object.
-- `void setNodes(const std::vector<MenuNode>&, std::function<void(const juce::String&, bool)>)` — destroys existing rows, builds one per node (leaf → `MenuItemComponent`, folder → `MenuFolderComponent`), lays them out, and closes any open submenu. The callback fires with a **leaf's id only** — folders navigate, never select — plus that leaf's keep-open flag. Invalidates any pointer to a previous row.
+- `void setNodes(const std::vector<MenuNode>&, std::function<void(const juce::String&, bool)>)` — destroys existing rows, builds one per node (leaf → `MenuItemComponent`, folder → `MenuFolderComponent`), lays them out, and closes any open submenu. **A leaf handler may call this, or `hide()`, from inside its own callback.** The callback fires with a **leaf's id only** — folders navigate, never select — plus that leaf's keep-open flag. Invalidates any pointer to a previous row.
+- `MenuListComponent& rootList() noexcept` *(private)* — the root of this list's chain, or itself for a root list. Walked rather than stored, since `parentList` is set after construction.
+- `void dispatchLeaf(juce::String id, bool keepOpen)` *(private)* — invokes the leaf callback safely against a handler that rebuilds or hides the menu. `id` by value and the callback copied to the stack; both copies are load-bearing.
 - `void openSubmenu(const MenuNode&, const MenuFolderComponent&)` *(private)* — opens a child list beside the row, replacing any submenu already open; re-clicking the open folder closes it instead.
 - `void closeSubmenu()` *(private)* — closes the open submenu and everything below it.
 - `bool chainContains(juce::Point<int>) const` *(private)* — whether a screen point is inside this list or any submenu below it. Walks the chain, because only the root watches for outside clicks.

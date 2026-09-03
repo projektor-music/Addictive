@@ -126,7 +126,11 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
                                                           node.keepOpenOnSelect);
             const auto id = node.id;
             const auto keepOpen = node.keepOpenOnSelect;
-            row->onClick = [this, id, keepOpen]() { if (onLeafChosen) onLeafChosen(id, keepOpen); };
+            // Dispatched through the root rather than through this list's own callback: a handler
+            // may rebuild the menu, which destroys this list and the callback with it. rootList()
+            // is resolved at click time rather than captured, because a list's parent is set after
+            // construction and a captured root would be stale for any list built before parenting.
+            row->onClick = [this, id, keepOpen]() { rootList().dispatchLeaf(id, keepOpen); };
             rowHolder.addAndMakeVisible(row.get());
             rows.push_back(std::move(row));
         }
@@ -134,6 +138,23 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
 
     applyDepthToRows();
     resized();
+}
+
+MenuListComponent& MenuListComponent::rootList() noexcept
+{
+    return parentList != nullptr ? parentList->rootList() : *this;
+}
+
+void MenuListComponent::dispatchLeaf(juce::String id, const bool keepOpen)
+{
+    // Both copies are load-bearing rather than defensive style. `id` arrives by value because the
+    // row that owned the original is destroyed by any handler that rebuilds the menu; `callback` is
+    // a copy because setNodes() reassigns the member this would otherwise be called through, and
+    // destroying a std::function while its own body runs is undefined behaviour.
+    auto callback = onLeafChosen;
+
+    if (callback)
+        callback(id, keepOpen);
 }
 
 void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderComponent& folderRow)

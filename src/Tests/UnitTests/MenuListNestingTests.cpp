@@ -154,6 +154,62 @@ public:
             expect(sticky != nullptr && sticky->shouldKeepOpenOnSelect());
         }
 
+        beginTest("a leaf handler may rebuild the menu it was invoked from");
+        {
+            // The plugin's only crash bug, reduced. Switching the waveform display's view rebuilds
+            // the menu the view was chosen from, which destroys the submenu, its rows, and the
+            // callback objects of the row whose click is still on the stack.
+            //
+            // The destruction is asserted through LeafHandlerWatch rather than by expecting a
+            // crash. A use-after-free is not a reliable test oracle -- this same case ran green
+            // against the broken code, because the freed row happened to be handed straight back
+            // out to the rebuilt list. Watching which callback instance is executing turns the
+            // defect into a boolean.
+            //
+            // Driven through mouseUp() rather than through onClick directly, so the base class's
+            // own post-handler bookkeeping runs too -- that trailing repaint() on a freed row is
+            // what the developer saw crash.
+            LeafHandlerWatch watch;
+            Fixture f(dropdownConfig, 800, 600);
+
+            f.open({ folder("Folder", { leaf("Nested") }) },
+                   watch.handler([&f]() { f.list.setNodes({ leaf("Rebuilt") },
+                                                          [](const juce::String&, bool) {}); }));
+
+            auto* submenu = f.clickRowAndFindSubmenu(0);
+            expect(submenu != nullptr);
+            clickLeafWithMouse(*submenu, 0);
+
+            expectEquals(watch.runs, 1);
+            expect(! watch.destroyedMidCall);
+            expect(f.findSubmenu() == nullptr);
+
+            // The rebuilt nodes are the live ones, so the rebuild ran to completion rather than
+            // leaving the list half-replaced.
+            expect(dynamic_cast<MenuItemComponent*>(f.list.rowAt(0)) != nullptr);
+            expect(f.list.rowAt(1) == nullptr);
+        }
+
+        beginTest("a leaf handler may hide the menu it was invoked from");
+        {
+            // The path every existing caller takes. It is here so the survival fix cannot regress
+            // the ordinary case while making the rebuild case work.
+            LeafHandlerWatch watch;
+            Fixture f(dropdownConfig, 800, 600);
+
+            f.open({ folder("Folder", { leaf("Nested") }) },
+                   watch.handler([&f]() { f.list.hide(); }));
+
+            auto* submenu = f.clickRowAndFindSubmenu(0);
+            expect(submenu != nullptr);
+            clickLeafWithMouse(*submenu, 0);
+
+            expectEquals(watch.runs, 1);
+            expect(! watch.destroyedMidCall);
+            expect(! f.list.isShowing());
+            expect(f.findSubmenu() == nullptr);
+        }
+
         beginTest("hovering a folder row opens its submenu");
         {
             Fixture f(dropdownConfig, 800, 600);
@@ -253,6 +309,28 @@ private:
                 row->onClick();
     }
 
+    /**
+        Presses and releases leaf row `index` with synthetic mouse events.
+
+        Goes further than clickLeaf(): the base class's own mouseUp bookkeeping runs too, which is
+        where a handler that destroys its row does its damage. The row may not exist by the time
+        this returns, so nothing here touches it afterwards.
+    */
+    static void clickLeafWithMouse(const MenuListComponent& list, int index)
+    {
+        auto* row = dynamic_cast<MenuItemComponent*>(list.rowAt(index));
+        if (row == nullptr) return;
+
+        const auto centre = row->getLocalBounds().getCentre().toFloat();
+        const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),
+                                     centre, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                     row, row, juce::Time::getCurrentTime(),
+                                     centre, juce::Time::getCurrentTime(), 1, false);
+
+        row->mouseDown(event);
+        row->mouseUp(event);
+    }
+
     /** Fires a row's hover-enter callback, the same surface the base class fires on mouseEnter. */
     static void hoverRow(const MenuListComponent& list, int index)
     {
@@ -271,6 +349,64 @@ private:
         return false;
     }
 
+    /**
+        Reports whether the leaf callback instance that was *executing* got destroyed mid-call.
+
+        That is the defect stated exactly. Rebuilding a menu legitimately destroys the stored copies
+        of its leaf callback -- every list in the chain holds one -- so counting destructions proves
+        nothing. Only the copy currently running its own body must survive to return, and comparing
+        `this` against the recorded executing instance is what separates the two.
+
+        Held by the test, so it must outlive the Fixture whose lists hold copies of the handler:
+        declare it first, and reverse destruction order does the rest.
+    */
+    struct LeafHandlerWatch
+    {
+        /** A leaf callback that runs `body` and watches its own copy for destruction. */
+        std::function<void(const juce::String&, bool)> handler(std::function<void()> body)
+        {
+            return Handler { std::move(body), this };
+        }
+
+        int runs = 0;
+        bool destroyedMidCall = false;
+
+    private:
+        /**
+            One copy of the watched callback. Every list in the chain holds its own, which is the
+            whole point -- each knows its own address, so the one inside operator() is identifiable.
+        */
+        struct Handler
+        {
+            /** Records itself as the executing copy for the duration of `body`. */
+            void operator()(const juce::String&, bool)
+            {
+                // Recorded before the body, cleared after it: anything destroyed in between that
+                // matches is the instance whose own frame is still live.
+                watch->executing = this;
+                ++watch->runs;
+                body();
+                watch->executing = nullptr;
+            }
+
+            /** Reports a destruction that lands while this same copy is mid-call. */
+            ~Handler() { if (watch->executing == this) watch->destroyedMidCall = true; }
+
+            /** Holds `w` by pointer, so the watch must outlive every copy of this. */
+            Handler(std::function<void()> b, LeafHandlerWatch* w) : body(std::move(b)), watch(w) {}
+
+            /** Copyable because std::function requires it, and because the copies are the subject. */
+            Handler(const Handler&) = default;
+
+            std::function<void()> body;
+            LeafHandlerWatch* watch;
+        };
+
+        // The copy of Handler currently inside operator(), or null between calls. A raw pointer used
+        // only for identity -- it is never dereferenced.
+        const void* executing = nullptr;
+    };
+
     /** A real hierarchy: a top-level component, an anchor inside it, and a list floating over it. */
     struct Fixture
     {
@@ -284,7 +420,13 @@ private:
 
         void open(const std::vector<MenuNode>& nodes)
         {
-            list.setNodes(nodes, [](const juce::String&, bool) {});
+            open(nodes, [](const juce::String&, bool) {});
+        }
+
+        /** The same, with a leaf handler of the caller's own -- for tests that watch what it does. */
+        void open(const std::vector<MenuNode>& nodes, std::function<void(const juce::String&, bool)> onLeaf)
+        {
+            list.setNodes(nodes, std::move(onLeaf));
             list.showFor(anchor, { 0, 28, 180, list.getPreferredHeight() });
         }
 

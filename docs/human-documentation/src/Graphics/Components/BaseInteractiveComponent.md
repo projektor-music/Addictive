@@ -42,6 +42,28 @@ matched the slider sibling (whose `mouseDown`/`mouseUp` are not final, with a do
 requirement) — but it introduces that same forgot-to-chain hazard to a family with more descendants,
 where a callback has none.
 
+**A click handler may destroy the component it was invoked from (2026-09-03).** This was not true
+before, and the plugin's only crash bug is what proved it: selecting *View → Measured* in the waveform
+display's menu ran a handler that rebuilt that same menu, which destroyed the row whose `mouseUp` was
+still on the stack — and `mouseUp` then called `repaint()` on it. Two lines make it survivable: a
+`juce::Component::SafePointer` held across the handler, and a **stack copy of `onClick`** made before
+calling it, because a handler that destroys the component destroys that `std::function` member while
+its own body is executing.
+
+The fix went here rather than in the one caller on purpose. "Switch the view, then re-ask the view what
+options it has" is a reasonable thing for a handler to do, so the base has to survive it rather than
+every caller having to know not to write it — fixing only the caller leaves the same landmine for the
+next one. **Rejected: deferring the callback with `juce::MessageManager::callAsync`.** It would also
+work and is the more common reflex, but it cannot be unit-tested without pumping a message loop inside
+a `juce::UnitTest`, which would make the regression test for the plugin's only crash bug the most
+fragile test in the suite — and it makes visible ordering depend on message-loop timing for no gain,
+since the synchronous version is already safe.
+
+**The `SafePointer` is the cheaper half; the copied callback is the load-bearing one.** The crash the
+developer saw came from the trailing `repaint()`, which the `SafePointer` alone would stop — but
+calling through the member `onClick` is undefined behaviour the moment the handler frees it, and no
+guard after the fact can help with that.
+
 ## History & evolution
 
 **Born from the 2026-07-04 cached-color fix, formalized in the 2026-07-05 consolidation.** The four interactive widgets first cached resolved colors on mouse events (`current*` members, `paint()` only reading the cache). That was abandoned (`9e5666e`, 2026-07-04): a future live skin edit + `repaint()` would redraw *stale* colors whenever the mouse wasn't over the widget, because `paint()` never did the lookup. The successor — `pressed`/`hovering` flags + a `resolveColor()` helper called fresh from `paint()` — was chosen because [`TextLabelStaticComponent`](docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md) (written later, once the config system matured) *already* resolved fresh in `paint()`; the fix brought the four older widgets up to that existing standard rather than inventing a pattern. That fix left one question open — whether `resolveColor()` belongs on `StateColorConfig` itself — which `StateColorConfig::getColor()` (`5d5141a`) then answered, and this shared base is where the now-common flags + helper were lifted to.
@@ -60,9 +82,9 @@ where a callback has none.
 Every member of `BaseInteractiveComponent`, one line each:
 
 - `BaseInteractiveComponent() = default` / `~BaseInteractiveComponent() override` — trivial ctor; empty dtor. **Deliberately kept while the 17 leaf classes lost theirs (2026-08-08):** an out-of-line destructor definition anchors the vtable to one translation unit instead of emitting it in every one, which is a property only a polymorphic base has. See `docs/conventions.md` → "Empty destructors".
-- `std::function<void()> onClick` *(public)* — fired from `mouseUp` if set.
+- `std::function<void()> onClick` *(public)* — fired from `mouseUp` if set, through a stack copy. A handler may destroy the component, and may reassign or clear this callback while it runs.
 - `void mouseDown(const juce::MouseEvent&) final` — sets `pressed = true`, repaints.
-- `void mouseUp(const juce::MouseEvent&) final` — clears `pressed`, calls `clicked()`, fires `onClick`, repaints, in that order.
+- `void mouseUp(const juce::MouseEvent&) final` — clears `pressed`, calls `clicked()`, fires `onClick`, repaints, in that order. Holds a `SafePointer` across all of it and copies `onClick` to the stack, so a handler that destroys this component is safe; the repaint is then skipped.
 - `void mouseEnter(const juce::MouseEvent&) final` / `mouseExit(...) final` — set/clear `hovering`, repaint.
 - `virtual void clicked()` *(protected)* — a no-op here. Called from `mouseUp` **before** `onClick`, so a self-modifying descendant updates its own state before the owner's handler reads it.
 - `virtual std::optional<StateColorConfig::State> currentState() const` *(protected)* — pressed→`Select`, hovering→`Hover`, else `std::nullopt`. An overrider must consult this implementation first and substitute only for its `std::nullopt`.
