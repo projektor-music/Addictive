@@ -114,6 +114,27 @@ namespace Constants
     constexpr int ctrlFineDragRatio = 4;
 
     /**
+        How far a ButtonTextComponent darkens while the pointer is over it, as juce::Colour::darker's
+        0..1 amount.
+
+        This button dims on hover instead of resolving a Hover colour, because it is the only
+        component in the family carrying a latch a hover colour can contradict -- swapping to Hover
+        hid whether the button was on for as long as the pointer was on it. A dim reads on top of the
+        on/off state rather than in place of it, so both stay legible at once.
+
+        Deliberately a constant rather than a config field, and deliberately read by this one
+        component rather than by the interactive base: the developer scoped it to
+        ButtonTextComponent, so knobs, sliders, menu rows and icon buttons keep the skin's own Hover
+        colours. Two hover conventions coexisting is the accepted consequence.
+
+        0.12 was chosen against the default skin rather than by feel alone -- darker() scales each
+        channel by 1/(1+amount), so it moves the resting background 262C32 by about 5 per channel,
+        comparable to the Background_3 step the skin's own Hover used, and the latched Selected blue
+        3EA8D8 by up to 24, which is plainly visible. Tune by eye; the number is here to be moved.
+    */
+    constexpr float buttonHoverDim = 0.12f;
+
+    /**
         Inset of the anchor envelope card from the modulator panel's left edge, in pixels.
 
         Authored against the 1300x700 reference like every other layout constant here, and a

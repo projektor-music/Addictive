@@ -31,11 +31,14 @@
     Select resolves to base on any colour role that does not define it, which is every existing
     button's config. So this is an addition to the widget, not a new mode of it.
 
-    The state ordering is pressed, then hover, then latched. So hovering a latched button paints
-    Hover and the latch indication disappears for as long as the pointer is on it. That is the
-    accepted cost of hover feedback behaving the same on every button in the plugin -- a caller
-    that needs the latch visible under the pointer needs a fourth colour role, not a different
-    button.
+    **This component never resolves State::Hover**, alone in the interactive family. Its Hover entry
+    in the skin is dead and skin work should not add one. Hover is instead a dim applied over
+    whatever colour the button's own state resolved to, so pointing at a latched button darkens it
+    while it goes on reading as latched. Swapping to a Hover colour used to replace the latch's
+    colour outright, which meant a button stopped showing that it was on for exactly as long as the
+    pointer was on it.
+
+    The state ordering that remains is pressed, then latched, then rest.
 */
 class ButtonTextComponent  : public BaseInteractiveComponent
 {
@@ -85,10 +88,26 @@ protected:
     /** Flips the latched state and fires onToggle. Every click latches; there is no opt-in. */
     void clicked() override;
 
-    /** The base's answer, or Select at rest when latched -- so pressed and hover both still win. */
+    /**
+        Select while pressed or latched, and rest otherwise. **Never Hover** -- see the class note.
+
+        The one documented departure from the base's "consult this implementation first" rule, which
+        the base's own currentState() names.
+    */
     [[nodiscard]] std::optional<StateColorConfig::State> currentState() const override;
 
 private:
+    /**
+        The colour `key` resolves to, dimmed while the pointer is over this button.
+
+        What this button uses in place of a hover colour, so hover reads on top of the on/off state
+        rather than replacing it. Applied to background, outline and text alike, so the whole button
+        darkens as one object rather than one part of it changing.
+
+        @param key The colour role to resolve, exactly as resolveColor() would.
+    */
+    [[nodiscard]] juce::Colour hoverAdjusted(ConfigKeys::StateColorType key) const;
+
     const ButtonTextConfig& config;
     std::string label;
 

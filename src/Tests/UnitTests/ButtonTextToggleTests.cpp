@@ -23,7 +23,8 @@
     republishes the protected currentState(), because what the latch actually changes is which colour
     ROLE resolves -- asserting that directly says what the feature is. The pixel ones render the
     component and compare, because a state answer nobody paints would pass every state assertion and
-    still ship a button that never looks latched.
+    still ship a button that never looks latched. The hover dim added 2026-09-03 needs both for the
+    same reason from the other side: it is deliberately NOT a state, so only pixels can see it.
 
     Mouse events are synthesised rather than driven by a real pointer: the four handlers are public
     on juce::Component, so a constructed MouseEvent reaches exactly the code a real click does. That
@@ -145,10 +146,12 @@ public:
             expectEquals((int) reported.size(), 2);
         }
 
-        beginTest("hover beats the latch, and a press beats both");
+        beginTest("a toggled-on button still resolves Select while hovered");
         {
-            // The settled ordering. Hover winning means a latched button stops looking latched while
-            // the pointer is on it -- accepted so hover feedback stays uniform across every button.
+            // The finding, stated as a state assertion. Hovering used to replace Select with Hover,
+            // so the button stopped showing it was on for exactly as long as the pointer was on it.
+            // This component no longer reports Hover at all -- the dim in paint() carries it
+            // instead, on top of the state rather than in place of it.
             ProbeButton button;
             button.setBounds(0, 0, 80, 24);
 
@@ -156,11 +159,11 @@ public:
             expect(button.currentState() == StateColorConfig::State::Select, "latched at rest");
 
             button.mouseEnter(eventFor(button));
-            expect(button.currentState() == StateColorConfig::State::Hover,
-                   "hovering a latched button must paint Hover");
+            expect(button.currentState() == StateColorConfig::State::Select,
+                   "hovering a latched button hid that it was latched");
 
             button.mouseDown(eventFor(button));
-            expect(button.currentState() == StateColorConfig::State::Select, "a press must win");
+            expect(button.currentState() == StateColorConfig::State::Select, "a press still resolves Select");
 
             button.mouseUp(eventFor(button));
             button.mouseExit(eventFor(button));
@@ -168,6 +171,55 @@ public:
             // The click above also unlatched it, so rest is now genuinely rest.
             expect(! button.getToggleState());
             expect(! button.currentState().has_value());
+        }
+
+        beginTest("a toggled-off button resolves rest while hovered");
+        {
+            // The other half: hover is not a state on this component in either direction. The
+            // button still looks different under the pointer -- that is the dim, tested in pixels
+            // below -- but the skin's Hover entry is dead here, which is what the contract says.
+            ProbeButton button;
+            button.setBounds(0, 0, 80, 24);
+
+            button.mouseEnter(eventFor(button));
+            expect(! button.currentState().has_value(),
+                   "an unlatched hovered button reported a state");
+
+            button.mouseDown(eventFor(button));
+            expect(button.currentState() == StateColorConfig::State::Select,
+                   "a press must still resolve Select");
+
+            button.mouseExit(eventFor(button));
+        }
+
+        beginTest("the hover dim reaches the pixels, and the latch stays readable underneath it");
+        {
+            // The half no state assertion can reach. hoverAdjusted() wired to nothing would pass
+            // every case above and ship a button with no hover feedback at all.
+            //
+            // The last assertion is the developer's finding in pixels: a hovered latched button and
+            // a hovered unlatched one have to remain different pictures. They were identical before
+            // this change, because both resolved Hover.
+            ProbeButton off;
+            ProbeButton on;
+            on.setToggleState(true, juce::dontSendNotification);
+
+            const auto offResting = render(off);
+            const auto onResting = render(on);
+
+            off.mouseEnter(eventFor(off));
+            on.mouseEnter(eventFor(on));
+
+            const auto offHovered = render(off);
+            const auto onHovered = render(on);
+
+            expect(! imagesMatch(offResting, offHovered), "hovering an unlatched button changed nothing");
+            expect(! imagesMatch(onResting, onHovered), "hovering a latched button changed nothing");
+            expect(! imagesMatch(offHovered, onHovered),
+                   "a hovered latched button looks identical to a hovered unlatched one");
+
+            off.mouseExit(eventFor(off));
+            on.mouseExit(eventFor(on));
         }
 
         beginTest("the latch reaches the pixels, and leaves none behind when cleared");

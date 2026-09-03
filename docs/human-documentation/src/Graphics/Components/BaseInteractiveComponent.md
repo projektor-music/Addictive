@@ -27,6 +27,8 @@ The `final` on the mouse handlers is untouched by that, and deliberately so. A d
 
 **An overrider of `currentState()` is contractually required to consult this implementation first** and substitute only for the `std::nullopt` it returns. That is what stops a descendant quietly changing what hover or press look like on it alone, which is exactly the divergence this class was extracted to end.
 
+**[`ButtonTextComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md) is the one documented exception, from 2026-09-03**, and the header says so rather than leaving the contract quietly false. A hover colour *replaces* a latched button's `Select` colour, so hovering hid whether the button was on for as long as the pointer was over it. That component reports press and latch only, and applies hover as a dim over whatever colour it resolved. The bar for a second exception is the same shape of reason -- a resting state a hover colour would contradict -- not a preference, and `isHovering()`/`isPressed()` exist so that such a descendant can read the flags without the members being widened.
+
 **A third callback, `onMouseDown`, was added 2026-08-25, and it is the first one carrying the event.**
 The four handlers being final has always meant "wire a callback rather than reaching for an override",
 and the right-click that raises [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md)
@@ -89,6 +91,7 @@ Every member of `BaseInteractiveComponent`, one line each:
 - `virtual void clicked()` *(protected)* — a no-op here. Called from `mouseUp` **before** `onClick`, so a self-modifying descendant updates its own state before the owner's handler reads it.
 - `virtual std::optional<StateColorConfig::State> currentState() const` *(protected)* — pressed→`Select`, hovering→`Hover`, else `std::nullopt`. An overrider must consult this implementation first and substitute only for its `std::nullopt`.
 - `juce::Colour resolveColor(ConfigKeys::StateColorType key) const` *(protected)* — `ConfigFactory::getStateColorConfig(key).getColor(currentState())`.
+- `bool isHovering() const noexcept` / `bool isPressed() const noexcept` *(protected)* — the raw flags, for a descendant rendering hover as something other than a colour state. Added 2026-09-03 for `ButtonTextComponent`'s dim; accessors rather than widening the members, so the state stays read-only to descendants.
 - `bool hovering = false` / `bool pressed = false` *(private)* — interaction state.
 - *(private)* `JUCE_DECLARE_NON_COPYABLE(BaseInteractiveComponent)`.
 

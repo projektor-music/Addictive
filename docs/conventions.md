@@ -317,6 +317,32 @@ follow (see that doc's own note). Expect ambiguous cases at the boundary between
   - **There is deliberately no *local* (per-row/per-panel allotted-space) starvation check anymore.** An earlier version of this mechanism (`BaseComponent::selectScaleStep()`, settled 2026-07-10 as resizes plan §4.3, with a 2026-07-12 follow-up fix for multiple fixed siblings sharing one row) computed a step per component from its own immediate allotted rectangle, then composed it with the global step via `effectiveScaleStep()` (whichever was smaller won). Removed entirely, same day, once it surfaced a real bug: `TuningPanelComponent` propagated its own *local* step outward through `getFixedWidth()` so its row siblings could reclaim freed space — but `OvertoneComponent`'s own `layoutRow()` call then treated that *already-shrunk* value as an ordinary authored fixed size and applied *its own* step on top, compounding two multiplicative factors (e.g. two ~0.7 steps compounding to ~0.5, or worse once the local multi-sibling-accounting layer was also in the mix) into a far smaller final scale than any single constraint alone justified. The global-only model removes the whole class of bug by construction: there is exactly one transform application point per component (whatever `layoutRow()` call it's a direct child of), so nothing can ever compound. `TuningPanelComponent` no longer overrides `getFixedWidth()`/`getFixedHeight()` at all (falls back to `PanelComponent`'s plain `config.getFixedWidth()`/`getFixedHeight()` passthrough), and its `resized()` is a plain, unconditional `bounds.removeFromTop(*tuningComponent->getFixedHeight())` with no step logic of its own — whatever global step its own parent's `layoutRow()` call applies to the whole panel cascades down to `TuningComponent` automatically, since a JUCE component's transform affects everything painted inside it. If a genuinely *local* starvation need resurfaces later (a component whose own row is tight independent of the editor's overall size), it should be redesigned from scratch against this lesson, not resurrected verbatim — the git history for `src/Graphics/Components/BaseComponent.cpp`/`.h` around 2026-07-12 has the removed implementation and its tests if a reference is ever needed.
 - **Folder structure mirrors inheritance structure, within `Components/` only.** Base classes live directly in `src/Graphics/Components/`; each base class's concrete descendants live in a matching subfolder named after the family: `Components/General/` (plain `BaseComponent` descendants — `PanelComponent`, `HeaderComponent`, `TextLabelStaticComponent`), `Components/Interactive/`, `Components/InteractiveSlider/`, `Components/Viewport/` (`BaseViewportComponent` descendants — currently just `ViewportHorizontalComponent`; a family of one still gets its own folder, same as any other branch). **Exception: `Units/` stays a separate, parallel top-level folder**, not folded into this scheme — composite-vs-leaf-widget is a different kind of grouping than "which class do I inherit." `Units/` classes derive `BaseComponent` directly and keep the `Component` suffix; there is deliberately **no** `BaseUnit` intermediate class (settled during the resizes-implementation grilling, 2026-07-06 — it would add nothing beyond what `BaseComponent` already provides).
 
+### Hover must not replace a state indication (settled 2026-09-03)
+
+**A control that carries a resting state of its own renders hover as a modifier over that state's
+colour, not as a colour that replaces it.** Ranking two colours into one slot means one of them is
+always missing, and the missing one is the state indication -- so a hovered latched button reads as
+unlatched for exactly as long as the pointer is on it, which is what the developer hit on the mute
+and invert toggles.
+
+Concretely, for such a control: `currentState()` reports its own state and **never `Hover`**, and
+`paint()` dims what that resolves to. `ButtonTextComponent::hoverAdjusted()` is the implementation,
+`Constants::buttonHoverDim` the amount.
+
+**This is scoped to controls that actually have the conflict, and today that is
+`ButtonTextComponent` alone.** Knobs, sliders, menu rows and icon buttons keep the skin's `Hover`
+colours, because none of them carries a latch for hover to contradict. Two hover conventions coexist
+in the plugin as a result; that is accepted, and widening the dim to the interactive base was
+explicitly rejected. **Do not widen it without asking.**
+
+Two consequences worth stating:
+
+- **A skin's `Hover` entry for such a control is dead data.** Existing ones are left in place rather
+  than stripped, but new skin work should not add one.
+- **The base's "an overrider consults this implementation first" rule now has a named exception**, and
+  `BaseInteractiveComponent::currentState()`'s own doc comment names it. A contract with an
+  undocumented exception is worse than one with a documented one.
+
 ### A floating element sizes itself from its content, never from its anchor (settled 2026-09-03)
 
 **A menu, popup or tooltip that opens against something takes its size from what it contains, and

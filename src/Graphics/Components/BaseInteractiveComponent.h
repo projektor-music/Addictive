@@ -122,6 +122,13 @@ protected:
         at rest. An overrider is expected to consult this implementation FIRST and only substitute
         for the std::nullopt it returns, so that hover and press keep behaving identically on every
         component in the family.
+
+        **ButtonTextComponent is the one documented exception (2026-09-03)**, and it is an exception
+        rather than a loophole: a hover colour REPLACES a latched button's Select colour, hiding
+        whether the button is on for as long as the pointer is over it. That component reports press
+        and latch only, and applies hover as a dim over whatever colour it resolved. A descendant
+        that wants to do the same needs a reason of that kind -- a resting state a hover colour would
+        contradict -- not merely a preference.
     */
     [[nodiscard]] virtual std::optional<StateColorConfig::State> currentState() const;
 
@@ -133,6 +140,18 @@ protected:
         if `key` was never registered.
     */
     [[nodiscard]] juce::Colour resolveColor(ConfigKeys::StateColorType key) const;
+
+    /**
+        Whether the pointer is currently inside this component.
+
+        For a descendant that renders hover as something other than a colour state -- a dim over the
+        resolved colour, say. Reading this and NOT reporting Hover from currentState() is the
+        supported way to do that; see currentState()'s own note.
+    */
+    [[nodiscard]] bool isHovering() const noexcept { return hovering; }
+
+    /** Whether a mouse button is currently held down on this component. */
+    [[nodiscard]] bool isPressed() const noexcept { return pressed; }
 
 private:
     bool hovering = false;

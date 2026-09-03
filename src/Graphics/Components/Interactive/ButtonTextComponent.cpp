@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include "ButtonTextComponent.h"
 
+#include "Core/Util/Constants.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -46,15 +47,24 @@ void ButtonTextComponent::clicked()
 
 std::optional<StateColorConfig::State> ButtonTextComponent::currentState() const
 {
-    // The base first, never instead of: pressed and hover keep meaning exactly what they mean on
-    // every other component in the family, and the latch only fills in what would have been rest.
-    if (const auto interaction = BaseInteractiveComponent::currentState())
-        return interaction;
+    // Written out rather than delegating to the base, because what this needs is the base's answer
+    // MINUS its hover branch, and there is no way to ask for that. Both arms return the same state,
+    // and they stay separate because they mean different things: one is a transient press, the other
+    // is what the button is.
+    if (isPressed())
+        return StateColorConfig::State::Select;
 
     if (toggledOn)
         return StateColorConfig::State::Select;
 
     return std::nullopt;
+}
+
+juce::Colour ButtonTextComponent::hoverAdjusted(ConfigKeys::StateColorType key) const
+{
+    const auto colour = resolveColor(key);
+
+    return isHovering() ? colour.darker(Constants::buttonHoverDim) : colour;
 }
 
 void ButtonTextComponent::paint (juce::Graphics& g)
@@ -65,13 +75,13 @@ void ButtonTextComponent::paint (juce::Graphics& g)
     // -- the point is that authoring one later cannot quietly break the paint.
     const auto border = getBorderBounds();
 
-    g.setColour (resolveColor(config.getBackgroundKey()));
+    g.setColour (hoverAdjusted(config.getBackgroundKey()));
     g.fillRect (border);
 
-    g.setColour (resolveColor(config.getOutlineKey()));
+    g.setColour (hoverAdjusted(config.getOutlineKey()));
     g.drawRoundedRectangle(border.toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
 
-    g.setColour (resolveColor(config.getTextKey()));
+    g.setColour (hoverAdjusted(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
     g.drawText (label, getContentBounds(), juce::Justification::centred, true);
 }
