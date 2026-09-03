@@ -44,10 +44,11 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     levelKnob = std::make_unique<KnobComponent>(config.getKnobKey(), *volume);
     levelValue = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *volume);
 
-    // "INV" rather than "POLARITY" or a phase glyph: the module is 150px wide and the label has to
-    // survive being halved. The word is what the toggle does, not what the state is called.
+    // "INVERT" rather than "POLARITY" or a phase glyph: the word is what the toggle does, not what
+    // the state is called. It was abbreviated to "INV" while the two toggles shared a row and each
+    // had half the module's 150px; stacking gave them the full width back.
     muteToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "MUTE");
-    invertToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "INV");
+    invertToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "INVERT");
 
     addAndMakeVisible(levelLabel.get());
     addAndMakeVisible(levelKnob.get());
@@ -103,8 +104,14 @@ void OutputSectionComponent::resized()
     content.setTop(juce::jmax(content.getY(), getContentTop()));
 
     // The toggles come off the BOTTOM first, so they stay pinned to the module's lower edge however
-    // tall the row it is given turns out to be.
-    auto toggleArea = content.removeFromBottom(config.getToggleHeight());
+    // tall the row it is given turns out to be. Two bands rather than one halved horizontally:
+    // stacked, each gets the module's full 150px width instead of 75.
+    //
+    // Invert is taken first, so MUTE ends up the upper of the two -- removeFromBottom() works upward,
+    // so the first band taken is the lowest. That order matches the one they are constructed and
+    // bound in, which is the only thing making a positional lookup for them mean anything.
+    const auto invertArea = content.removeFromBottom(config.getToggleHeight());
+    const auto muteArea = content.removeFromBottom(config.getToggleHeight());
 
     // The three level rows are one group, centred in what is left. Every one of them is authored in
     // pixels, so the slack is known rather than absorbed: giving the knob the leftover instead left
@@ -116,11 +123,6 @@ void OutputSectionComponent::resized()
     const auto labelArea = content.removeFromTop(config.getLabelHeight());
     const auto knobArea = content.removeFromTop(config.getKnobHeight());
     const auto valueArea = content.removeFromTop(config.getValueHeight());
-
-    // Halved by integer division, with the remainder deliberately left to the second toggle: an odd
-    // width otherwise loses a pixel between them and the pair stops sitting symmetrically in a row
-    // whose padding is equal on both sides.
-    const auto muteArea = toggleArea.removeFromLeft(toggleArea.getWidth() / 2);
 
     std::vector<LayoutParticipant*> labelRow { levelLabel.get() };
     std::vector<LayoutParticipant*> knobRow { levelKnob.get() };
@@ -138,7 +140,7 @@ void OutputSectionComponent::resized()
 
     layoutRow(valueRow, valueArea);
     layoutRow(muteRow, muteArea);
-    layoutRow(invertRow, toggleArea);
+    layoutRow(invertRow, invertArea);
 
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
     // method has just set, and running it first would hide everything still sitting at y = 0.

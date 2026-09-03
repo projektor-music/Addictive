@@ -11,7 +11,7 @@
 - [`docs/conventions.md`](docs/conventions.md) — the box model every gap here comes from.
 
 ## Role
-The per-oscillator output module: a level knob with its label and readout, and mute and invert toggles beneath them. The generator row's fixed-width member.
+The per-oscillator output module: a level knob with its label and readout, and stacked mute and invert toggles beneath them. The generator row's fixed-width member.
 
 ## Design reasoning
 
@@ -25,7 +25,9 @@ The per-oscillator output module: a level knob with its label and readout, and m
 
 **The toggles come off the bottom first, before anything else is measured.** They stay pinned to the module's lower edge however tall the row turns out to be, which is what makes the arrangement stable across the range of heights the generator row can produce.
 
-**The toggle row is halved by integer division with the remainder left to the second toggle.** An odd content width otherwise loses a pixel between them, and the pair stops sitting symmetrically inside padding that is equal on both sides. The two toggles are adjacent with no authored gap: every visible separation between them is their two margins meeting, which is the box model's rule rather than a number this class sets.
+**~~The toggle row is halved by integer division with the remainder left to the second toggle.~~ The toggles are STACKED, one full-width band each (2026-09-03).** Two `removeFromBottom()` bands rather than one halved horizontally, so each toggle gets the module's full 150px instead of 75. The two are adjacent with no authored gap: every visible separation between them is their two margins meeting, which is the box model's rule rather than a number this class sets.
+
+**MUTE is the upper of the two, which means `invertArea` is taken first.** `removeFromBottom()` works upward, so the first band taken is the lowest one. The order matters beyond looks: it matches the order the toggles are constructed and bound in, and that is the only thing making a positional lookup for them mean anything — neither `ButtonTextComponent` nor this module vends a label or a toggle accessor, so the tests can only name them by where they sit. The plan for this change had mute at the bottom; it was flipped for that consistency, with no visual argument either way.
 
 **The knob is laid out as a `column`, not a row, purely to centre it horizontally.** `layoutRow()` aligns a fixed child on the cross axis only, so a row would centre the 44px knob vertically and leave it pinned to the module's left edge. In a column the cross axis is the horizontal one. This is the same trick [`AhdsrComponent`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrComponent.md) uses for its five knob columns, and for the same reason.
 
@@ -45,7 +47,7 @@ The per-oscillator output module: a level knob with its label and readout, and m
 
 **Values are read as `>= 0.5f` rather than `!= 0`.** The entries are `Kind::Bool` over a 0..1 range, and nothing stops a modulation source later landing one somewhere between; "past half" is the reading that stays meaningful when it does. It also means an invalid handle, which reads 0, comes out as *off* — the benign answer.
 
-**"INV" rather than "POLARITY" or a phase glyph.** The module is 150px wide and the label has to survive being halved. The word names what the toggle does rather than what the state is called.
+**"INVERT" rather than "POLARITY" or a phase glyph.** The word names what the toggle does rather than what the state is called. It read "INV" from 2026-08-27 to 2026-09-03, for one reason only: while the two toggles shared a row, each label had 75px to survive in. Stacking gave the full width back and the abbreviation went with it — the constraint that justified it no longer exists.
 
 **No tempo is passed to the knob or the readout.** Both bind a decibel parameter, and a typed note value means nothing on a unit that is not a duration — the parser refuses one regardless of the tempo, so supplying one would be inert.
 
@@ -55,7 +57,9 @@ The per-oscillator output module: a level knob with its label and readout, and m
 
 **Created 2026-08-27**, replacing the outline-only `PanelComponent` placeholder that had stood in the generator row since 2026-07-12. It is the third chapter of the per-oscillator output module's plan; the level parameter and its engine wiring landed first, and the latched button it needs landed second.
 
-**Its layout was decided in conversation rather than by the plan**, which specified the key set but not the arrangement. The developer chose the two toggles **side by side** under the knob over stacking them full-width (more vertical room for the knob, at the cost of a third toggle not fitting the row later) and over putting the toggles above the knob (which inverts the reading order every other block uses).
+**Its layout was decided in conversation rather than by the plan**, which specified the key set but not the arrangement. The developer originally chose the two toggles **side by side** under the knob over stacking them full-width (more vertical room for the knob, at the cost of a third toggle not fitting the row later) and over putting the toggles above the knob (which inverts the reading order every other block uses).
+
+**That choice was reversed on 2026-09-03, by the same developer, after seeing it running.** *"invert and mute button should be stacked"* — the vertical room the side-by-side arrangement bought turned out not to be worth having, since the module reads empty either way. Stacking costs one `toggleHeight` of the level group's slack; the group is centred in what is left, so it simply sits higher. The rejected alternative from the original decision (toggles above the knob) is still rejected and was not revisited.
 
 **The numeric readout is a deviation from the plan's key table, added deliberately.** The plan listed only a static label, which would have meant the module showed no number at all — and the decibel floor's `-inf` rendering, settled the same day, would have been visible only in the right-click popup and the host's parameter list. The developer chose a `TextLabelDraggableComponent` readout, matching the envelope's five, so the level can be read and typed without opening anything. That cost one config key and its two supporting keys, recorded here rather than slipped in.
 
@@ -66,7 +70,8 @@ The per-oscillator output module: a level knob with its label and readout, and m
 - **Neither toggle can be modulated yet**, which is the whole reason they are domain state rather than parameters. The layer reserves for a router; no router exists, so the threshold semantics the tier rule cites are hypothetical today.
 - **A modulated value between 0 and 1 would make the toggle's own display lie.** The engine and the refresh both read `>= 0.5f`, so a value of 0.4 shows the button unlatched and silences nothing — correct — but a continuously-modulated mute would make the button flicker at the poll rate rather than showing what it is. Nothing decides yet what a partially-muted oscillator should look like.
 - **The two watches are registered separately and both call the same refresh**, so two entries changing in one tick produce two identical refreshes. Harmless — the second finds nothing to change — but it is a coalescing the watcher deliberately does not do.
-- **A third toggle would not fit the bottom row.** The side-by-side arrangement was chosen knowing this; the reserved-slot controls the vision anticipates would need a second toggle row or a different arrangement.
+- **The module reads empty, and filling it is deliberately deferred.** The developer's own words on 2026-09-03: *"overall output module looks fairly empty now, if we can find some extra stuff to fill it later"* — later, explicitly. Nothing should be invented to fill it; **keep in mind the module is shared between all oscillators**, so whatever lands here has to be meaningful for every oscillator type rather than for the overtone generator alone.
+- ~~**A third toggle would not fit the bottom row.**~~ **Moot since stacking (2026-09-03)** — a third toggle is now another band off the bottom, at one `toggleHeight` of the level group's slack. What it costs is vertical room, not a rearrangement.
 - **`registry` is held and never read after construction.** It exists only so the reference outlives the children built from it, which is the same shape [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) uses and has the same smell.
 - **The module is per-oscillator in name only.** There is one oscillator, one set of keys and one `oscVolume` parameter; §16's pre-allocation across eight slots needs section-namespaced IDs that do not exist yet, so a second generator lane would collide immediately.
 
@@ -77,7 +82,7 @@ The per-oscillator output module: a level knob with its label and readout, and m
 - `~OutputSectionComponent()` — calls `watcher.unwatchAll(this)`. Required: the watcher outlives this component.
 
 **Layout**
-- `void resized() override` — toggles off the bottom, then the label/knob/readout group centred in the remainder, then `PanelComponent::resized()` last so the base's child-visibility pass reads final positions.
+- `void resized() override` — the two toggle bands off the bottom (invert first, so mute ends up above it), then the label/knob/readout group centred in the remainder, then `PanelComponent::resized()` last so the base's child-visibility pass reads final positions.
 
 **Private**
 - `void refreshTogglesFromState()` — pushes both toggles back to what the registry holds, with `dontSendNotification`. Called from the watch, and from the constructor as the seed.

@@ -84,7 +84,7 @@ public:
             expectEquals(*module.getFixedWidth(), *panel.getFixedWidth());
         }
 
-        beginTest("the toggles sit side by side on the bottom row, tiling it exactly");
+        beginTest("the toggles are stacked, not side by side");
         {
             OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
                                           processor.getParameterRegistry(),
@@ -97,19 +97,43 @@ public:
             if (toggles.size() != 2)
                 return;
 
-            const auto left = toggles[0]->getBounds();
-            const auto right = toggles[1]->getBounds();
+            const auto upper = toggles[0]->getBounds();
+            const auto lower = toggles[1]->getBounds();
 
-            expectEquals(left.getY(), right.getY(), "the two toggles are not on one row");
-            expectEquals(left.getHeight(), right.getHeight());
+            expectEquals(upper.getX(), lower.getX(), "the two toggles are not on one column");
+            expectEquals(upper.getWidth(), lower.getWidth());
+            expectEquals(upper.getHeight(), lower.getHeight());
+
+            // Entirely one above the other, not merely offset -- the finding was that they shared a
+            // row, so overlapping by a pixel would still be the thing being fixed.
+            expect(upper.getBottom() <= lower.getY(), "the toggles overlap vertically");
 
             // Adjacent with no gap of their own: every visible separation between them is their two
             // margins meeting, which is the box model's rule rather than a number this class sets.
-            expectEquals(left.getRight(), right.getX(), "the toggles left a gap the layout did not author");
+            expectEquals(upper.getBottom(), lower.getY(), "the toggles left a gap the layout did not author");
+        }
 
-            // The row is tiled exactly, remainder included -- an odd width must not lose a pixel.
-            expectEquals(right.getRight() - left.getX(), contentWidthOf(module),
-                         "the pair did not span the content width");
+        beginTest("both toggles span the module's content width");
+        {
+            // Guards against a future change halving them again. It is also what lets the lower one
+            // read "INVERT" rather than "INV": the abbreviation existed only to survive the halving.
+            OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                          processor.getParameterRegistry(),
+                                          processor.getDomainStateRegistry(), watcher);
+            module.setBounds(0, 0, 150, 220);
+
+            const auto toggles = togglesOf(module);
+
+            if (toggles.size() != 2)
+                return;
+
+            for (const auto* toggle : toggles)
+            {
+                expectEquals(toggle->getBounds().getX(), module.getContentBounds().getX(),
+                             "a toggle does not start at the content's left edge");
+                expectEquals(toggle->getBounds().getWidth(), contentWidthOf(module),
+                             "a toggle does not span the content width");
+            }
         }
 
         beginTest("the toggles stay pinned to the bottom as the module grows taller");
@@ -129,10 +153,14 @@ public:
 
                 const auto content = module.getContentBounds();
 
-                expectEquals(toggles[0]->getBounds().getBottom(), content.getBottom(),
-                             "the toggle row drifted off the bottom edge at height " + juce::String(height));
+                // The LOWER of the two, since they are stacked -- that is the one touching the edge.
+                expectEquals(toggles[1]->getBounds().getBottom(), content.getBottom(),
+                             "the toggle column drifted off the bottom edge at height " + juce::String(height));
                 expectEquals(toggles[0]->getBounds().getHeight(), config.getToggleHeight(),
-                             "the toggle row is not its authored height at " + juce::String(height));
+                             "a toggle is not its authored height at " + juce::String(height));
+                expectEquals(content.getBottom() - toggles[0]->getBounds().getY(),
+                             config.getToggleHeight() * 2,
+                             "the stacked pair is not two authored rows tall at " + juce::String(height));
             }
         }
 
@@ -165,7 +193,7 @@ public:
 
             const auto content = module.getContentBounds();
             const int above = label->getBounds().getY() - content.getY();
-            const int below = content.getBottom() - config.getToggleHeight() - value->getBounds().getBottom();
+            const int below = content.getBottom() - config.getToggleHeight() * 2 - value->getBounds().getBottom();
 
             // Centred within one pixel: the halving is integer division, so an odd remainder lands
             // below the group rather than being split.
@@ -329,7 +357,14 @@ private:
         return nullptr;
     }
 
-    /** Both toggles, ordered left to right, so a case can name them by position rather than by label. */
+    /**
+        Both toggles, ordered top to bottom, so a case can name them by position rather than by label.
+
+        Position is the only handle there is -- ButtonTextComponent vends no label accessor and the
+        module vends no accessor for either button. So [0] is MUTE and [1] is INVERT, which holds
+        because the module authors them in that order; the stacked-layout case above is what pins it
+        down. Ordered by X until 2026-09-03, when the toggles stopped sharing a row.
+    */
     static std::vector<juce::Component*> togglesOf(const juce::Component& module)
     {
         std::vector<juce::Component*> found;
@@ -339,7 +374,7 @@ private:
                 found.push_back(child);
 
         std::sort(found.begin(), found.end(),
-                  [](const juce::Component* a, const juce::Component* b) { return a->getX() < b->getX(); });
+                  [](const juce::Component* a, const juce::Component* b) { return a->getY() < b->getY(); });
 
         return found;
     }
