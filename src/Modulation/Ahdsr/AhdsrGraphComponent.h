@@ -120,6 +120,27 @@ public:
     [[nodiscard]] static SegmentWidths absoluteWidths(const StageTimes& times, float msPerPixel, float plateauPx);
 
     /**
+        Bends a tension drag's linear 0..1 progression so the middle of the range is finer than its
+        ends.
+
+        Symmetric about 0.5 and monotonic, mapping onto the full 0..1 range: the extremes stay
+        reachable, they just compress into less of the stage's height. Input is clamped, since a drag
+        is free to leave the stage it started in.
+
+        Pure and static, for the same reason as absoluteWidths().
+    */
+    [[nodiscard]] static float shapeDragResponse(float progression);
+
+    /**
+        The inverse of shapeDragResponse(), clamped the same way.
+
+        Exists so a drag can start from the handle's current value rather than snapping it to the
+        cursor: the stored shape gives a response, and this recovers the progression that would
+        produce it.
+    */
+    [[nodiscard]] static float shapeDragProgression(float response);
+
+    /**
         The scale a visible span implies across a given time-axis width, in milliseconds per pixel.
 
         `timeWidthPx` is the plotting area's width **minus the plateau**, since the plateau carries
@@ -347,6 +368,19 @@ private:
     float viewStartMs = 0.0f;
 
     Handle grabbed = Handle::None;
+
+    // Where the current tension drag is measured from: the cursor's progression at the anchor, and
+    // the handle's own progression there. A pair rather than a single offset because the two live in
+    // different spaces once the response is bent -- the cursor's is linear, the handle's is not.
+    //
+    // Re-captured whenever the Ctrl state changes, not only at mouseDown, so engaging or releasing
+    // the fine drag mid-gesture moves nothing. `tensionDragAnchored` false means the next drag frame
+    // captures both; it is cleared on every mouseDown rather than set, since the anchor needs stage
+    // levels that only the drag itself resolves.
+    bool tensionDragAnchored = false;
+    bool tensionDragFine = false;
+    float tensionAnchorCursor = 0.0f;
+    float tensionAnchorValue = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AhdsrGraphComponent)
 };

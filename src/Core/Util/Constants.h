@@ -135,6 +135,22 @@ namespace Constants
     constexpr float buttonHoverDim = 0.12f;
 
     /**
+        How hard a tension drag's response is bent toward the middle of its range, as the exponent
+        AhdsrGraphComponent::shapeDragResponse() raises the drag's own progression to.
+
+        Above 1 the middle of the range gets finer and the extremes get coarser; at exactly 1 the
+        mapping is the identity, which is the linear behaviour this replaced -- the whole 0..1 shape
+        range spent across one stage's pixel height, so extremes were easy to hit and the useful
+        middle was not dialable. A plugin-wide interaction feel rather than a per-widget style, which
+        is why it sits here beside ctrlFineDragRatio rather than on AhdsrGraphConfig.
+
+        1.6 is a starting point tuned by hand, not a derived value. It is expected to move; the tests
+        over the response curve are written to hold for any exponent above 1 rather than against this
+        number, so retuning it breaks nothing.
+    */
+    constexpr float tensionDragExponent = 1.6f;
+
+    /**
         Inset of the anchor envelope card from the modulator panel's left edge, in pixels.
 
         Authored against the 1300x700 reference like every other layout constant here, and a

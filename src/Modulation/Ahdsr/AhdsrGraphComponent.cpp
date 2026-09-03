@@ -399,6 +399,11 @@ void AhdsrGraphComponent::mouseDown(const juce::MouseEvent& e)
 {
     grabbed = handleAt(e.position);
 
+    // Cleared rather than set: the anchor needs the stage's own start and end levels to mean
+    // anything, and the switch that resolves those lives in dragVertically(). So the first drag
+    // frame captures it, and this only says that the last gesture's anchor is stale.
+    tensionDragAnchored = false;
+
     if (grabbed == Handle::None)
         return;
 
@@ -441,6 +446,29 @@ void AhdsrGraphComponent::setRangedParameter(int index, float value)
     auto* parameter = parameters[(size_t) index];
     const auto& range = parameter->getNormalisableRange();
     parameter->setValueNotifyingHost(range.convertTo0to1(juce::jlimit(range.start, range.end, value)));
+}
+
+float AhdsrGraphComponent::shapeDragResponse(const float progression)
+{
+    // Measured from the middle outward, so the bend is symmetric by construction rather than by two
+    // branches that have to be kept in agreement. Doubling puts the half-range on 0..1, where an
+    // exponent above 1 pulls a value toward zero -- which is toward 0.5 once it is halved back.
+    const float offset = juce::jlimit(0.0f, 1.0f, progression) - 0.5f;
+    const float bent = std::pow(std::abs(offset) * 2.0f, Constants::tensionDragExponent) * 0.5f;
+
+    // copysign rather than a sign multiply: it carries the sign of a zero offset through unchanged,
+    // so an exactly-central drag returns exactly 0.5 rather than something a hair off it.
+    return 0.5f + std::copysign(bent, offset);
+}
+
+float AhdsrGraphComponent::shapeDragProgression(const float response)
+{
+    // The exact inverse of the above, reciprocal exponent and all. std::pow is on the drag path
+    // only -- once per mouse-move rather than per sample -- so its cost is irrelevant here.
+    const float offset = juce::jlimit(0.0f, 1.0f, response) - 0.5f;
+    const float straightened = std::pow(std::abs(offset) * 2.0f, 1.0f / Constants::tensionDragExponent) * 0.5f;
+
+    return 0.5f + std::copysign(straightened, offset);
 }
 
 void AhdsrGraphComponent::dragBoundaryHorizontally(const juce::MouseEvent& e, juce::Rectangle<float> plot,
@@ -506,8 +534,35 @@ void AhdsrGraphComponent::dragVertically(const juce::MouseEvent& e, juce::Rectan
     // Undoing the stage's own mapping recovers the curve's 0..1 progression, which is what a shape
     // is defined against. This is the falling-stage normalisation the curve model requires of every
     // caller -- without it, dragging a decay's bend upward would bend it the wrong way.
-    const float progression = juce::jlimit(0.0f, 1.0f, (level - startLevel) / span);
-    setRangedParameter(index, EnvelopeCurve::shapeForMidpointHeight(progression));
+    const float cursor = juce::jlimit(0.0f, 1.0f, (level - startLevel) / span);
+
+    // Read live rather than from e.mods, matching the wheel handler and every other draggable
+    // control in the plugin, so Ctrl engages and disengages mid-drag.
+    const bool fine = juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
+
+    // Re-anchored on the Ctrl transition as well as at the start of the gesture. Without the
+    // transition case the handle would jump the instant the modifier moved, in both directions --
+    // which is worse than either mode's feel, and is what makes this a pair of anchors rather than
+    // one captured in mouseDown.
+    if (! tensionDragAnchored || fine != tensionDragFine)
+    {
+        tensionAnchorCursor = cursor;
+        tensionAnchorValue = shapeDragProgression(1.0f - parameterValue(index));
+        tensionDragAnchored = true;
+        tensionDragFine = fine;
+    }
+
+    // RELATIVE, where every other handle on this graph is positional, and that is a consequence
+    // rather than a preference: reshaping the response means the handle cannot sit under the cursor
+    // by definition -- a bent map is only the identity at 0, 0.5 and 1 -- so the positional promise
+    // is already gone the moment the middle is made finer. Measuring from an anchor instead buys
+    // back what that costs: no snap when a handle is grabbed slightly off-centre, and no jump when
+    // Ctrl is pressed or released mid-drag.
+    const float ratio = fine ? (float) Constants::ctrlFineDragRatio : 1.0f;
+    const float progression = juce::jlimit(0.0f, 1.0f,
+                                           tensionAnchorValue + (cursor - tensionAnchorCursor) / ratio);
+
+    setRangedParameter(index, EnvelopeCurve::shapeForMidpointHeight(shapeDragResponse(progression)));
 }
 
 void AhdsrGraphComponent::mouseDrag(const juce::MouseEvent& e)
