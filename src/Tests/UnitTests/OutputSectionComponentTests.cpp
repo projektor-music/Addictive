@@ -15,7 +15,7 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/OvertoneComponent.h"
-#include "Generate/Overtone/Units/OutputSectionComponent.h"
+#include "Graphics/Units/OutputSectionComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "PluginProcessor.h"
 

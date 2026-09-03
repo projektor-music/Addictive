@@ -24,7 +24,7 @@
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
-#include "OutputSectionConfig.h"
+#include "Graphics/Configs/Units/OutputSectionConfig.h"
 
 //==============================================================================
 /**

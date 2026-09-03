@@ -3,7 +3,7 @@
 ## Related docs
 - [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md) — why `Units/` is a top-level sibling at all: composition (built from other Components/Units) vs. `Components/`'s primitives.
 - [`docs/human-documentation/src/Graphics/Components/_module.md`](docs/human-documentation/src/Graphics/Components/_module.md) — the "no settled pattern for drag-to-edit widgets" and Panel-inheritance-vs-composition tensions that Units sit downstream of.
-- [`docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md), [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md), [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md) — the three per-file docs for this subsystem.
+- [`docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md), [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md), [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md), [`docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md`](docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md) — the four per-file docs for this subsystem.
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 "Preset System" → "Randomization (OPEN)" — the undesigned future feature that [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md)'s since-removed `registry` field was groundwork for.
 - [`docs/glossary.md`](docs/glossary.md) — **Config**, **Key** terms.
 
@@ -17,6 +17,10 @@
 **A Unit need not be laid out by a parent — one is positioned instead (2026-08-25).** [`docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`](docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md) is the first Unit that is not placed by an owner's `resized()`: it is created on demand, parented to the top-level component and given bounds directly, so it escapes the clipping of whatever panel the control it was raised from sits in. That does not make it a different kind of thing — it still composes children and binds them to a named parameter, which is the definition above — but it does mean its config's fixed size is read by the *raiser* rather than by a layout pass, and both axes are expected to be set where most components leave them flexible.
 
 **Internal layout-proportion math stays a component-internal implementation detail, not part of the config-driven "style surface" — a deliberately drawn boundary, not an oversight.** `TuningComponent::resized()` hardcodes its own arrangement math (ratios, gaps) as local constants rather than [`TuningConfig`](docs/human-documentation/src/Graphics/Configs/Units/TuningConfig.md) fields, even though Plugin-vision §9 describes skins exposing the "full config surface." The developer confirmed this as a genuine scope boundary (2026-07-04): colours, fonts, named sizes and outline geometry belong in config because a skin should be able to restyle them, but the internal proportional math of how a Unit lays out its own children is not part of that surface — promoting it was explicitly not wanted, as it adds positional-editing-via-config complexity with no clear need. **Distinguish this from the font-height gaps** in `Components/_module.md`, which are real omissions from the style surface; this one is a boundary decision about what the surface includes at all.
+
+**A Unit is shared across oscillator types, which is what pulled the output module in here (2026-09-03).** [`OutputSectionComponent`](docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md) was built inside `Generate/Overtone/Units/` because the overtone generator was the only thing that had one. It was never overtone-specific: it is level, mute and polarity, which every oscillator type has. The developer's own framing — *"keep in mind this module is shared between all oscilators, and actually should be moved to graphics/units for this reason"* — is the criterion, and it is the same one this doc's Role already states from the other direction: a Unit binds generic widgets to **named domain concepts**, and "this oscillator's output level" is a concept no oscillator type owns alone.
+
+Its config moved to `Graphics/Configs/Units/` rather than travelling beside it, which reverses the rule it was originally placed under. `conventions.md` keeps configs for generator-specific Units next to their components specifically to keep plugin-specific data out of the reusable library; a component that has just been declared part of that library no longer qualifies for the exception. [`HarmonicEditorConfig`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditorConfig.md) and [`WaveformDisplayConfig`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md) stay co-located, for the original reason, unchanged.
 
 ## History & evolution
 
@@ -32,7 +36,7 @@
 
 ## Reference
 
-- **`src/Graphics/Units/`**: `PresetBrowserComponent` (purely compositional, draws nothing itself), `TuningComponent` (composes children *and* draws its own outline), `ParameterPopupComponent` (composes four children, draws its own fill and outline, and is positioned rather than laid out).
+- **`src/Graphics/Units/`**: `PresetBrowserComponent` (purely compositional, draws nothing itself), `TuningComponent` (composes children *and* draws its own outline), `ParameterPopupComponent` (composes four children, draws its own fill and outline, and is positioned rather than laid out), `OutputSectionComponent` (derives `PanelComponent` rather than `BaseComponent`, and is the first Unit here bound to **domain state** rather than to APVTS parameters alone).
 
 ## Source files
 
@@ -48,3 +52,6 @@
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
 - [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)
+- [`src/Graphics/Units/OutputSectionComponent.h`](src/Graphics/Units/OutputSectionComponent.h)
+- [`src/Graphics/Units/OutputSectionComponent.cpp`](src/Graphics/Units/OutputSectionComponent.cpp)
+- [`src/Graphics/Configs/Units/OutputSectionConfig.h`](src/Graphics/Configs/Units/OutputSectionConfig.h)

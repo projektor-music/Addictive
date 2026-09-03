@@ -7,7 +7,7 @@
 - The type it holds the current view as: [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformViewComponent.md).
 - Its own config: [`docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayConfig.md).
 - The row that owns it, and the placeholder it replaced: [`docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md).
-- The block beside it whose shape it copies: [`docs/human-documentation/src/Generate/Overtone/Units/OutputSectionComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionComponent.md).
+- The block beside it whose shape it copies: [`docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md`](docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md).
 - The list it opens: [`docs/human-documentation/src/Graphics/Components/Interactive/MenuListComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuListComponent.md).
 - [`docs/conventions.md`](docs/conventions.md) — the box model the padding comes from, the config/key/factory triple, and the "Host and view" rule this block is the first instance of.
 
@@ -74,7 +74,7 @@ The alternatives and why they lost are on the [views module doc](docs/human-docu
 
 ### The panel
 
-**It is a `PanelComponent` holding its panel key as a child key, not a `BaseComponent` with its own background.** This is the shape [`OutputSectionComponent`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionComponent.md) established the day before, and choosing it over the `AhdsrGraphComponent` shape — a `BaseComponent` that resolves and paints its own background, outline and padding — has one concrete consequence: **the background, outline, padding and per-axis flexibility live in exactly one place**, the `PanelConfig` the panel key resolves. The rejected alternative would have restated all four on this block's own config, where a second copy could disagree with the panel's and the loser would lose silently, because nothing would read it.
+**It is a `PanelComponent` holding its panel key as a child key, not a `BaseComponent` with its own background.** This is the shape [`OutputSectionComponent`](docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md) established the day before, and choosing it over the `AhdsrGraphComponent` shape — a `BaseComponent` that resolves and paints its own background, outline and padding — has one concrete consequence: **the background, outline, padding and per-axis flexibility live in exactly one place**, the `PanelConfig` the panel key resolves. The rejected alternative would have restated all four on this block's own config, where a second copy could disagree with the panel's and the loser would lose silently, because nothing would read it.
 
 **It still does not override `paint()`.** `PanelComponent::paint()` draws the frame and the child draws the picture. The label needed a hook *after* the children rather than before them, so it went to `paintOverChildren()` — which is why adding a label did not resurrect the `paint()` override the split had removed.
 
@@ -178,7 +178,7 @@ The two sparse-patch entries share one `poseSparseHarmonicPatch()` helper, and t
 - [`src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.h`](src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.h)
 - [`src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.cpp`](src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.cpp)
 - [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
-- [`src/Generate/Overtone/Units/OutputSectionComponent.cpp`](src/Generate/Overtone/Units/OutputSectionComponent.cpp)
+- [`src/Graphics/Units/OutputSectionComponent.cpp`](src/Graphics/Units/OutputSectionComponent.cpp)
 - [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)

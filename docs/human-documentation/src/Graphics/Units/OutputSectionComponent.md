@@ -2,7 +2,7 @@
 
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
-- Its own config: [`docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md).
+- Its own config: [`docs/human-documentation/src/Graphics/Configs/Units/OutputSectionConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/OutputSectionConfig.md).
 - The row that owns it, and the placeholder it replaced: [`docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md).
 - The counters it polls, and the one write path it uses: [`docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md`](docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md), [`docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md).
 - The engine that applies what it controls: [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
@@ -53,6 +53,12 @@ The per-oscillator output module: a level knob with its label and readout, and s
 
 **`resized()` clamps to `getContentTop()` even though this panel is headerless.** The clamp is a no-op today. It is there so that giving the module a header later cannot quietly swallow the label: anything placed above that Y is treated by the base as sitting inside the header and hidden, silently and with no error.
 
+**It lives in `Graphics/Units/` from 2026-09-03, having been built in `Generate/Overtone/Units/`.** The developer's reason, stated as part of the finding that also stacked the toggles: *"keep in mind this module is shared between all oscilators, and actually should be moved to graphics/units for this reason"*. Nothing about level, mute and polarity is overtone-specific — the module was simply built where its first consumer was.
+
+Its config moved to `Graphics/Configs/Units/` rather than travelling beside it. That reverses the rule it was originally placed under, and deliberately: `conventions.md` keeps a generator-specific Unit's config next to its component so that plugin-specific data stays out of the reusable library, and a component that has just been declared part of that library no longer qualifies for the exception. `Graphics/Units/` holds no config headers, and this one is not the first. The plan for the move said to carry the config along to `Graphics/Units/`; that would have made it the only config in a components folder, so it was overruled against the destination's own convention.
+
+The move also removed the exception marker in `ConfigFactory.h`: the include moved from the "configs that live outside Graphics/" block into the ordinary `Graphics/Configs/Units/` group.
+
 ## History & evolution
 
 **Created 2026-08-27**, replacing the outline-only `PanelComponent` placeholder that had stood in the generator row since 2026-07-12. It is the third chapter of the per-oscillator output module's plan; the level parameter and its engine wiring landed first, and the latched button it needs landed second.
@@ -97,11 +103,11 @@ The per-oscillator output module: a level knob with its label and readout, and s
 ## Source files
 
 **Documents this file:**
-- [`src/Generate/Overtone/Units/OutputSectionComponent.h`](src/Generate/Overtone/Units/OutputSectionComponent.h)
-- [`src/Generate/Overtone/Units/OutputSectionComponent.cpp`](src/Generate/Overtone/Units/OutputSectionComponent.cpp)
+- [`src/Graphics/Units/OutputSectionComponent.h`](src/Graphics/Units/OutputSectionComponent.h)
+- [`src/Graphics/Units/OutputSectionComponent.cpp`](src/Graphics/Units/OutputSectionComponent.cpp)
 
 **Related — source for files this doc refers to:**
-- [`src/Generate/Overtone/Units/OutputSectionConfig.h`](src/Generate/Overtone/Units/OutputSectionConfig.h)
+- [`src/Graphics/Configs/Units/OutputSectionConfig.h`](src/Graphics/Configs/Units/OutputSectionConfig.h)
 - [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
 - [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
 - [`src/Graphics/Components/InteractiveSlider/KnobComponent.h`](src/Graphics/Components/InteractiveSlider/KnobComponent.h)

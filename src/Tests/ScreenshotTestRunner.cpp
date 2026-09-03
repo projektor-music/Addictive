@@ -46,7 +46,7 @@
 #include "Graphics/Units/TuningComponent.h"
 
 #include "Generate/Overtone/TuningPanelComponent.h"
-#include "Generate/Overtone/Units/OutputSectionComponent.h"
+#include "Graphics/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
 #include <cmath>
 

@@ -384,7 +384,7 @@ namespace ConfigKeys
     /** Which overtone generator instance to configure. */
     enum OutputSectionType
     {
-        OutputSectionComponent,         // The per-oscillator output module in the generator row
+        OutputSectionComponent,         // The per-oscillator output module, shared by every oscillator type
     };
 
     enum OvertoneType

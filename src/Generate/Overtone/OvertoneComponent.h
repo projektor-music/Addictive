@@ -26,7 +26,7 @@
 #include "Core/Util/Constants.h"
 
 #include "Units/HarmonicEditor.h"
-#include "Units/OutputSectionComponent.h"
+#include "Graphics/Units/OutputSectionComponent.h"
 #include "Units/WaveformDisplayComponent.h"
 #include "TuningPanelComponent.h"
 #include "OvertoneConfig.h"

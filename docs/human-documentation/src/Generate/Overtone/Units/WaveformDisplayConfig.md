@@ -3,7 +3,7 @@
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
 - The component it configures: [`docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md).
-- The sibling config it follows, including the one mistake it deliberately does not copy: [`docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md).
+- The sibling config it follows, including the one mistake it deliberately does not copy: [`docs/human-documentation/src/Graphics/Configs/Units/OutputSectionConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/OutputSectionConfig.md).
 - The config its view key resolves, and where the trace style went: [`docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/Views/WaveformComputedViewConfig.md).
 - Where the panel key resolves, and what it carries: [`docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md`](docs/human-documentation/src/Graphics/Configs/Components/PanelConfig.md).
 - The registry it is stored in: [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md).
@@ -24,7 +24,7 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which thr
 
 **The label's style is here for the same reason the button's is**: the label names the *current view*, and which view is current is the block's business, not any view's. `Small` at 11 px, because it names the picture rather than labelling a control — sized to be readable and ignorable at once.
 
-**That is not hypothetical: the sibling config next door has exactly that defect.** [`OutputSectionConfig`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionConfig.md) carries an `OutputSectionComponent_Padding` key, but `PanelComponent::getPaddingKey()` forwards the *PanelConfig's* key, which is `std::nullopt` for that panel — so the output module's authored 8px inset has never been applied and nothing surfaced it. This block's padding is registered on `WaveformDisplayPanel` instead, where the base class actually looks for it.
+**That is not hypothetical: the sibling config next door has exactly that defect.** [`OutputSectionConfig`](docs/human-documentation/src/Graphics/Configs/Units/OutputSectionConfig.md) carries an `OutputSectionComponent_Padding` key, but `PanelComponent::getPaddingKey()` forwards the *PanelConfig's* key, which is `std::nullopt` for that panel — so the output module's authored 8px inset has never been applied and nothing surfaced it. This block's padding is registered on `WaveformDisplayPanel` instead, where the base class actually looks for it.
 
 **The panel key is held as a CHILD KEY**, the way `OutputSectionConfig` and `OvertoneConfig` do it, so the component takes one key rather than two: `WaveformDisplayComponent` derives `PanelComponent` and passes `getPanelKey()` straight up to its base. That indirection is also what keeps block-specific numbers out of `PanelConfig`, which every panel in the plugin shares.
 
@@ -38,7 +38,7 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which thr
 
 **The options button is 18px, against the envelope graph's fit button at 27.** That one is a fit action reached mid-drag and wants a comfortable target, and it sits in a corner an AHDSR curve has already fallen away from. This one is opened rarely and sits over a picture that reaches every corner, so it is sized to stay out of the way rather than to invite a click.
 
-**Its colour keys duplicate roles the envelope graph's button and the preset browser's menu already resolve to, and they are still separate keys.** Rule 7 shares a colour key only between owners co-located by design, which a waveform display and a preset browser are not. Restyling one must not silently restyle the other — the same call [`OutputSectionComponent`](docs/human-documentation/src/Generate/Overtone/Units/OutputSectionComponent.md) made against the envelope card's equivalents.
+**Its colour keys duplicate roles the envelope graph's button and the preset browser's menu already resolve to, and they are still separate keys.** Rule 7 shares a colour key only between owners co-located by design, which a waveform display and a preset browser are not. Restyling one must not silently restyle the other — the same call [`OutputSectionComponent`](docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md) made against the envelope card's equivalents.
 
 **`operator==` is defaulted, field by field**, so a whole config can be compared in one expression. It exists for the round-trip test: comparing getter by getter meant naming every field, and a field added later than the assertion was written went unchecked.
 
@@ -88,7 +88,7 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which thr
 - [`src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h`](src/Generate/Overtone/Units/Views/WaveformMeasuredViewConfig.h)
 - [`src/Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h`](src/Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h)
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
-- [`src/Generate/Overtone/Units/OutputSectionConfig.h`](src/Generate/Overtone/Units/OutputSectionConfig.h)
+- [`src/Graphics/Configs/Units/OutputSectionConfig.h`](src/Graphics/Configs/Units/OutputSectionConfig.h)
 - [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)

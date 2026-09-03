@@ -20,11 +20,13 @@
     Layout data for an OutputSectionComponent: the panel it is drawn as, the keys of the four
     widgets it builds, and the pixel heights of the rows they sit in.
 
-    Co-located with the component rather than living in Graphics/Configs/, and that placement is the
-    rule rather than a convenience: Graphics/Configs/Components holds configs for REUSABLE widgets,
-    and this one configures a section-specific Unit that only the overtone generator builds. It
-    follows HarmonicEditorConfig and OvertoneConfig, which sit beside their own components for the
-    same reason.
+    Lives in Graphics/Configs/Units/ because its component lives in Graphics/Units/: the module is
+    shared by every oscillator type rather than owned by one, so it is part of the reusable library
+    and its config follows the library's own rule. It sat beside the component in
+    Generate/Overtone/Units/ until 2026-09-03, under the opposite rule -- a config for a
+    generator-specific Unit stays out of Graphics/ -- which stopped applying the moment the component
+    stopped being generator-specific. HarmonicEditorConfig and WaveformDisplayConfig are still
+    co-located for the original reason.
 
     Holds the panel key as a CHILD KEY, the way OvertoneConfig does, so the component takes one key
     rather than two: OutputSectionComponent derives PanelComponent and passes getPanelKey() straight
