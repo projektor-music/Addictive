@@ -75,6 +75,19 @@ public:
     void changeProgramName(int index, const juce::String& newName) override;
 
     //==============================================================================
+    /**
+        Returns both halves of the plugin's state to their declared defaults -- the init preset.
+
+        Message thread only. Domain state first, parameters second, for the same reason
+        setStateInformation() uses that order: a parameter write is sent onward immediately, so
+        anything listening would otherwise see new parameters against old domain state.
+
+        Not a JUCE override and not part of any host protocol. Nothing about session persistence
+        changes: the standalone build's own state restore is JUCE's StandalonePluginHolder writing
+        to a settings file, and is deliberately left in place.
+    */
+    void resetToDefaultState();
+
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 

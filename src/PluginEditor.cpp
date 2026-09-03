@@ -57,6 +57,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain);
 
+    // The browser reports the choice; the processor owns what resetting means. Safe to capture the
+    // processor by reference: it outlives its editor by construction.
+    presetBrowser->onInitPreset = [this]() { audioProcessor.resetToDefaultState(); };
+
     generateTabButton->onClick = [this]()
         {
             generatePanel.get()->setVisible(true);

@@ -87,6 +87,12 @@ ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor, const Temp
 {
 }
 
+void ParameterRegistry::resetAllToDefault()
+{
+    for (auto* parameter : apvts.processor.getParameters())
+        parameter->setValueNotifyingHost(parameter->getDefaultValue());
+}
+
 const TempoSource& ParameterRegistry::getTempoSource() const
 {
     return tempoSource;

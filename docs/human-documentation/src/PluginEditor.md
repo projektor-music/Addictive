@@ -62,6 +62,8 @@ because it is constructed from the registry that reference reaches.
 into `OvertoneComponent`, and from there into the output module, which registers one watch per
 toggle. Constructor injection all the way down means there is still exactly one route to it.
 
+**It wires the preset browser's Init preset row to the processor (2026-09-03).** One line, and the only place the two halves of that feature meet: [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md) knows a row was chosen and nothing about what resetting means, while [`AddictiveAudioProcessor`](docs/human-documentation/src/PluginProcessor.md) knows what a default is and nothing about menus. Capturing the processor by reference is safe by construction — it outlives its editor.
+
 ## History & evolution
 
 **Its layout has been rewritten repeatedly as the config system matured.** The tab panels once took long

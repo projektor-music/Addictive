@@ -439,3 +439,17 @@ true by construction rather than by a constant that decays. Absolute deliberatel
 patch louder than the reference draws overflowing the box, because that overflow is the information the
 mode exists to give. Overflow is common rather than exceptional — the default patch's alternating phases
 keep its own peak down near 1.24, so a handful of near-aligned partials exceeds it easily.
+
+### Init preset
+
+The plugin returned to its declared defaults: **both** halves of its state, since parameters and
+domain state are stored in entirely separate places and a reset that walks one of them leaves a
+plugin whose UI reads default and whose sound does not. Reached from the preset browser's hamburger
+menu; implemented as `AddictiveAudioProcessor::resetToDefaultState()`, which is the only class that
+knows there are two halves and which order they go back in.
+
+**It is not a persistence change, and the distinction matters because the finding that produced it
+read like one.** Session state surviving a reboot in the standalone build is JUCE's own
+`StandalonePluginHolder` writing to a settings file, not project code — and the developer chose
+deliberately to **keep** it for its debugging value (2026-09-03). Disabling it was the rejected
+option, not a deferred one.

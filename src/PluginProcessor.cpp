@@ -144,6 +144,15 @@ juce::AudioProcessorEditor* AddictiveAudioProcessor::createEditor()
     return new AddictiveAudioProcessorEditor(*this);
 }
 
+void AddictiveAudioProcessor::resetToDefaultState()
+{
+    // Same ordering as setStateInformation(), and for the same reason -- see its comment. Both
+    // registries already know how to restore their own declared defaults; what only this class
+    // knows is that the plugin has two halves and which order they go back in.
+    domainState.resetAllToDefault();
+    registry.resetAllToDefault();
+}
+
 void AddictiveAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     // copyState() first, then augment. A host may call this from a thread that is neither the audio

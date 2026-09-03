@@ -33,6 +33,11 @@ namespace
         return leaves;
     }
 
+    // The one entry the hamburger menu holds today. An id rather than a bare label match, for the
+    // same reason the waveform display uses ids: adding an entry above this one must not silently
+    // reassign what it does.
+    const juce::String initPresetId = "init-preset";
+
     /**
         Placeholder menu content, replacing an earlier hardcoded flat list of three names.
 
@@ -82,7 +87,31 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
 
     menuButton = std::make_unique<ButtonIconComponent>(config.getButtonIconKey(), juce::String::charToString(iconList));
     addAndMakeVisible(menuButton.get());
-    menuButton->onClick = [this]() { if (onMenu) onMenu(); };
+    menuButton->onClick = [this]()
+    {
+        toggleMenu();
+
+        // After the menu, so an owner listening on this sees the state the click produced.
+        if (onMenu)
+            onMenu();
+    };
+
+    // Styled from the same config as the preset dropdown's own list. That is rule 7's co-location
+    // case rather than laziness: the two lists are permanently part of one strip, and a skin edit
+    // that restyled one and not the other would look like a bug.
+    menu = std::make_unique<MenuListComponent>(
+        ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuDropdownKey()));
+
+    menu->setNodes({ { "Init preset", initPresetId, {} } },
+                   [this](const juce::String& id, bool)
+    {
+        // Closed before the callback rather than after: the handler resets the whole plugin, and a
+        // menu left open over a UI that has just been rebuilt underneath it reads as a hang.
+        menu->hide();
+
+        if (id == initPresetId && onInitPreset)
+            onInitPreset();
+    });
 
     presetDropdown = std::make_unique<MenuDropdownComponent>(config.getMenuDropdownKey(),
         makeStubPresetMenu(), "default");
@@ -90,6 +119,21 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
     presetDropdown->onSelect = [this](const juce::String& id) { if (onPresetSelected) onPresetSelected(id); };
 
     applyFixedSizeFromConfig();
+}
+
+void PresetBrowserComponent::toggleMenu()
+{
+    if (menu->isShowing())
+    {
+        menu->hide();
+        return;
+    }
+
+    // Anchored on the BUTTON rather than on the strip, so the list opens beneath the thing that was
+    // clicked. showFor() handles reparenting, positioning and outside-click dismissal, and refuses
+    // outright when the anchor has no parent -- the state during construction and in the headless
+    // screenshot harness, where nothing clicks this anyway.
+    menu->showFor(*menuButton, menuButton->getLocalBounds());
 }
 
 void PresetBrowserComponent::paint (juce::Graphics& g)

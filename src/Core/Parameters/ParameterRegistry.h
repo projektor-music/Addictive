@@ -94,6 +94,19 @@ public:
     juce::AudioProcessorValueTreeState& getAudioProcessorValueTreeState();
 
     /**
+        Returns every registered parameter to the default it was declared with.
+
+        Message thread only, and written through setValueNotifyingHost() rather than into the tree,
+        so a host sees the reset as ordinary automation writes and any attached UI updates through
+        the path it already listens on.
+
+        Walks the processor's own parameter list rather than a list of IDs, so a parameter added
+        later is included without this function being touched -- an init preset that silently misses
+        a new parameter is exactly the failure that would go unnoticed.
+    */
+    void resetAllToDefault();
+
+    /**
         The tempo source the envelope times were built against.
 
         Vended so a UI component that has to resolve a typed note value can reach one without

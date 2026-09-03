@@ -75,6 +75,18 @@ mixer output stage.
 plugin's preset system is its own ([`docs/plugin-vision.md`](docs/plugin-vision.md) §11), not the host's
 program list. The stubs exist because `juce::AudioProcessor` requires them.
 
+**`resetToDefaultState()` is the init preset, and it lives here because this is the only class that knows the plugin has two halves (2026-09-03).** Both registries already restore their own declared defaults; what neither can know is that a reset means *both*, nor which order they go back in. It is domain state first, parameters second — the same order `setStateInformation()` uses and for the same reason, since a parameter write is sent onward immediately and anything listening would otherwise see new parameters against old domain state.
+
+**It changes nothing about persistence, and that is the point.** The developer's finding read as a persistence complaint: *"whatever you are using to maintain state is too agressive, even after restarting my PC it reopens the same state as the plugin last closed with."* Nothing in this project's code does that. `getStateInformation`/`setStateInformation` do only what a host asks, which is why the DAW behaviour was already correct; the standalone restore is **JUCE's own `StandalonePluginHolder`**, which writes the plugin's state into an `ApplicationProperties` settings file and reloads it on launch — a file on disk, which is why it survives a reboot.
+
+**The developer chose to keep that restore, for its debugging value (answered fork, 2026-09-03).** So this is a *reset*, not a change to what is saved. **Do not "fix" the standalone auto-restore** on the strength of the `TODO.txt` finding: disabling it was the rejected option, not the deferred one.
+
+**`resetToDefaultState()` is the init preset, and it lives here because this is the only class that knows the plugin has two halves (2026-09-03).** Both registries already restore their own declared defaults; what neither can know is that a reset means *both*, nor which order they go back in. It is domain state first, parameters second — the same order `setStateInformation()` uses and for the same reason, since a parameter write is sent onward immediately and anything listening would otherwise see new parameters against old domain state.
+
+**It changes nothing about persistence, and that is the point.** The developer's finding read as a persistence complaint: *"whatever you are using to maintain state is too agressive, even after restarting my PC it reopens the same state as the plugin last closed with."* Nothing in this project's code does that. `getStateInformation`/`setStateInformation` do only what a host asks, which is why the DAW behaviour was already correct; the standalone restore is **JUCE's own `StandalonePluginHolder`**, which writes the plugin's state into an `ApplicationProperties` settings file and reloads it on launch — a file on disk, which is why it survives a reboot.
+
+**The developer chose to keep that restore, for its debugging value (answered fork, 2026-09-03).** So this is a *reset*, not a change to what is saved. **Do not "fix" the standalone auto-restore** on the strength of the `TODO.txt` finding: disabling it was the rejected option, not the deferred one.
+
 ## History & evolution
 
 **It has existed since the project began**, and its shape is largely the JUCE plugin template's — which is
@@ -152,6 +164,8 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 - `ParameterRegistry& getParameterRegistry()` — the editor's only route to parameters.
 
 **State persistence**
+- `void resetToDefaultState()` — the init preset: every domain-state entry and every parameter back to its declared default, domain state first. Message thread only. Not a JUCE override and not part of any host protocol; nothing about session persistence changes.
+- `void resetToDefaultState()` — the init preset: every domain-state entry and every parameter back to its declared default, domain state first. Message thread only. Not a JUCE override and not part of any host protocol; nothing about session persistence changes.
 - `void getStateInformation(juce::MemoryBlock&) override` — copies the APVTS state, has `domainState`
   write its node into the copy, and packs the result. The copy is what keeps it safe on a non-message thread.
 - `void setStateInformation(const void*, int) override` — parses the tree, returns immediately if it is
