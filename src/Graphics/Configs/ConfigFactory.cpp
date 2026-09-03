@@ -635,6 +635,12 @@ ConfigFactory::ConfigFactory()
                             // the editor is far wider than it is tall, so spending width to keep options
                             // visible beats spending a scrollbar to hide them.
                             6,
+                            // A column sizes itself to the widest preset name, between these bounds.
+                            // The floor is generous because six of them tile side by side and a ragged
+                            // narrow grid reads worse than a roomy one; the ceiling is what stops a
+                            // single long name multiplying by six across the window. The trigger's own
+                            // width is a floor underneath both, so the list still lines up with it.
+                            120, 320,
                             std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin,
                             PresetBrowserMenuDropdown_Padding));
 
@@ -652,7 +658,12 @@ ConfigFactory::ConfigFactory()
                            WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
                            FontManager::Main, 13, 1.0f, 3.0f,
                            WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
-                           1));
+                           1,
+                           // This menu hangs off an 18px icon button, so its width comes entirely from
+                           // these two and its own labels. The floor clears the longest current entry
+                           // ("Normalised") with room to spare; the ceiling keeps a future long view
+                           // name from covering the trace the menu is configuring.
+                           90, 200));
 
     panelConfigs.emplace(HarmonicBorderPanel,
         PanelConfig(std::nullopt,

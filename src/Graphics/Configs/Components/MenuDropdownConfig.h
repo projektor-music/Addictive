@@ -50,6 +50,12 @@ public:
         @param outlineRounding   Corner radius of the trigger's rounded outline in pixels (the list panel is square).
         @param listBackgroundKey Key for the fill colour behind the opened row list panel.
         @param listOutlineKey    Key for the border colour around the opened row list panel.
+        @param minColumnWidth    Pixel floor for one column of the opened list, whatever its labels
+                                 measure. Keeps a menu of very short labels from rendering as a sliver.
+        @param maxColumnWidth    Pixel ceiling for the same. A label longer than this still ellipsizes
+                                 -- the ceiling is what stops one long entry dragging the whole list
+                                 across the window. Required rather than defaulted, so adding a menu
+                                 forces a decision about its width instead of inheriting one silently.
         @param fixedWidth        Pixel width the trigger keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight       Pixel height, same rule as fixedWidth.
         @param marginKey         Key for the trigger's margin -- the band outside its border, which its
@@ -64,7 +70,7 @@ public:
                        ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
                        float outlineWidth, float outlineRounding,
                        ConfigKeys::StateColorType listBackgroundKey, ConfigKeys::StateColorType listOutlineKey,
-                       int maxColumns,
+                       int maxColumns, int minColumnWidth, int maxColumnWidth,
                        std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
@@ -72,6 +78,7 @@ public:
           backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding),
           listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey), maxColumns(maxColumns),
+          minColumnWidth(minColumnWidth), maxColumnWidth(maxColumnWidth),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey), paddingKey(paddingKey)
     {
     }
@@ -95,6 +102,17 @@ public:
         Scrolling is what happens after this many columns are full, not before.
     */
     [[nodiscard]] int getMaxColumns()                           const { return maxColumns; }
+
+    /**
+        The pixel range one column of the opened list may size itself to.
+
+        The list measures its own widest label and clamps into this range; it never takes its width
+        from the anchor it opens against, which is what made a menu hung off an 18px icon button
+        render every row as an ellipsis. The anchor's width still acts as a floor underneath both, so
+        a dropdown's list keeps lining up with its trigger.
+    */
+    [[nodiscard]] int getMinColumnWidth()                       const { return minColumnWidth; }
+    [[nodiscard]] int getMaxColumnWidth()                       const { return maxColumnWidth; }
     [[nodiscard]] std::optional<int> getFixedWidth()            const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()           const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
@@ -122,6 +140,8 @@ private:
     ConfigKeys::StateColorType listBackgroundKey;
     ConfigKeys::StateColorType listOutlineKey;
     int maxColumns;
+    int minColumnWidth;
+    int maxColumnWidth;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;

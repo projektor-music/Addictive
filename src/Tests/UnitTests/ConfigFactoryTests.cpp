@@ -241,6 +241,7 @@ public:
                                                     original.getOutlineWidth(), original.getOutlineRounding(),
                                                     original.getListBackgroundKey(), original.getListOutlineKey(),
                                                     original.getMaxColumns(),
+                                                    original.getMinColumnWidth(), original.getMaxColumnWidth(),
                                                     fixedWidth, original.getFixedHeight(),
                                                     original.getMarginKey(), original.getPaddingKey());
                       },

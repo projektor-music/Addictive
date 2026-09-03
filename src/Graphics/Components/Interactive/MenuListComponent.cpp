@@ -12,6 +12,8 @@
 #include "MenuListComponent.h"
 
 #include "Core/Managers/ColorManager.h"
+#include "Core/Managers/FontManager.h"
+#include "Graphics/Components/LayoutParticipant.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -136,8 +138,48 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
         }
     }
 
+    // After the rows exist, since the measurement asks one of them for its padding, and once per
+    // build rather than once per open -- see measureColumnWidth().
+    measuredColumn = measureColumnWidth();
+
     applyDepthToRows();
     resized();
+}
+
+int MenuListComponent::rowPaddingWidth() const
+{
+    // Every row shares one MenuItemConfig, so the first one answers for all of them.
+    if (const auto* participant = dynamic_cast<const LayoutParticipant*>(rowAt(0)))
+        return participant->getTotalPaddingWidth();
+
+    return 0;
+}
+
+int MenuListComponent::measureColumnWidth() const
+{
+    const auto font = FontManager::getInstance().get(itemConfig.getFont())
+                          .withHeight((float) itemConfig.getTextHeight());
+
+    const int padding = rowPaddingWidth();
+    int widest = 0;
+
+    for (const auto& node : nodes)
+    {
+        // getStringWidthInt rather than Font::getStringWidth, which JUCE 8's own header documents as
+        // the less accurate of the two -- and it is the call the rest of the codebase measures with.
+        int width = juce::GlyphArrangement::getStringWidthInt(font, node.label);
+
+        // A folder reserves a square of the text height at its right edge for its caret, so its
+        // label has that much less room than a leaf's at the same column width.
+        if (node.isFolder())
+            width += itemConfig.getTextHeight();
+
+        widest = juce::jmax(widest, width);
+    }
+
+    return juce::jlimit(dropdownConfig.getMinColumnWidth(),
+                        juce::jmax(dropdownConfig.getMinColumnWidth(), dropdownConfig.getMaxColumnWidth()),
+                        widest + padding);
 }
 
 MenuListComponent& MenuListComponent::rootList() noexcept
@@ -181,9 +223,13 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
     if (top == this) return;
 
     // Beside the row, not below it: the submenu's top aligns with its folder row so the connection
-    // between the two is visible, and it takes this list's width so the chain stays a constant
-    // width regardless of label lengths.
-    submenu->columnWidth = columnWidth;
+    // between the two is visible.
+    //
+    // The inherited width is a floor rather than the answer, for the same reason the anchor's is in
+    // showFor(): the chain never narrows going right, but a submenu whose own labels are longer than
+    // its parent's -- which is the normal case, since a folder's name is usually shorter than what it
+    // holds -- would otherwise just move the ellipsis one level down.
+    submenu->columnWidth = juce::jmax(columnWidth, submenu->measuredColumn);
 
     const int width = getWidth();
     const int height = submenu->getPreferredHeight();
@@ -394,7 +440,13 @@ bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> an
     anchorComponent = &anchor;
 
     auto area = top->getLocalArea(&anchor, anchorLocalArea);
-    columnWidth = juce::jmax(1, area.getWidth() - outlineInset() * 2);
+
+    // The anchor is a FLOOR, not the answer. Taking the width from it is what made this menu render
+    // every row as an ellipsis when the anchor was an 18px icon button; ignoring it entirely would
+    // let a dropdown's list come out narrower than the trigger it hangs from, which reads as broken.
+    // The floor sits outside the config clamp deliberately, so a trigger wider than maxColumnWidth
+    // still gets a list that lines up with it.
+    columnWidth = juce::jmax(1, area.getWidth() - outlineInset() * 2, measuredColumn);
 
     layOutColumns(area, *top, top->getWidth());
     fitInside(area, *top);

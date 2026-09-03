@@ -317,6 +317,29 @@ follow (see that doc's own note). Expect ambiguous cases at the boundary between
   - **There is deliberately no *local* (per-row/per-panel allotted-space) starvation check anymore.** An earlier version of this mechanism (`BaseComponent::selectScaleStep()`, settled 2026-07-10 as resizes plan §4.3, with a 2026-07-12 follow-up fix for multiple fixed siblings sharing one row) computed a step per component from its own immediate allotted rectangle, then composed it with the global step via `effectiveScaleStep()` (whichever was smaller won). Removed entirely, same day, once it surfaced a real bug: `TuningPanelComponent` propagated its own *local* step outward through `getFixedWidth()` so its row siblings could reclaim freed space — but `OvertoneComponent`'s own `layoutRow()` call then treated that *already-shrunk* value as an ordinary authored fixed size and applied *its own* step on top, compounding two multiplicative factors (e.g. two ~0.7 steps compounding to ~0.5, or worse once the local multi-sibling-accounting layer was also in the mix) into a far smaller final scale than any single constraint alone justified. The global-only model removes the whole class of bug by construction: there is exactly one transform application point per component (whatever `layoutRow()` call it's a direct child of), so nothing can ever compound. `TuningPanelComponent` no longer overrides `getFixedWidth()`/`getFixedHeight()` at all (falls back to `PanelComponent`'s plain `config.getFixedWidth()`/`getFixedHeight()` passthrough), and its `resized()` is a plain, unconditional `bounds.removeFromTop(*tuningComponent->getFixedHeight())` with no step logic of its own — whatever global step its own parent's `layoutRow()` call applies to the whole panel cascades down to `TuningComponent` automatically, since a JUCE component's transform affects everything painted inside it. If a genuinely *local* starvation need resurfaces later (a component whose own row is tight independent of the editor's overall size), it should be redesigned from scratch against this lesson, not resurrected verbatim — the git history for `src/Graphics/Components/BaseComponent.cpp`/`.h` around 2026-07-12 has the removed implementation and its tests if a reference is ever needed.
 - **Folder structure mirrors inheritance structure, within `Components/` only.** Base classes live directly in `src/Graphics/Components/`; each base class's concrete descendants live in a matching subfolder named after the family: `Components/General/` (plain `BaseComponent` descendants — `PanelComponent`, `HeaderComponent`, `TextLabelStaticComponent`), `Components/Interactive/`, `Components/InteractiveSlider/`, `Components/Viewport/` (`BaseViewportComponent` descendants — currently just `ViewportHorizontalComponent`; a family of one still gets its own folder, same as any other branch). **Exception: `Units/` stays a separate, parallel top-level folder**, not folded into this scheme — composite-vs-leaf-widget is a different kind of grouping than "which class do I inherit." `Units/` classes derive `BaseComponent` directly and keep the `Component` suffix; there is deliberately **no** `BaseUnit` intermediate class (settled during the resizes-implementation grilling, 2026-07-06 — it would add nothing beyond what `BaseComponent` already provides).
 
+### A floating element sizes itself from its content, never from its anchor (settled 2026-09-03)
+
+**A menu, popup or tooltip that opens against something takes its size from what it contains, and
+treats the anchor's size only as a floor.** An anchor is whatever the caller happened to open
+against — it can be a full-width dropdown trigger or an 18px icon button, and only the caller knows
+which. Sizing from it means every caller can get it wrong the same way, and the failure is silent:
+`drawText(..., true)` ellipsizes rather than overflowing, so a menu sized to 16px renders as neat
+columns of "..." with nothing failing anywhere.
+
+The floor is what makes it work for both callers at once. A dropdown's list must line up with the
+visible trigger, and its trigger flexes, so no config constant can stand in for that width — but a
+list must never come out *narrower* than the thing it hangs from either. Content sizing that can only
+ever widen the anchor's own width satisfies both.
+
+Three things this implies in practice:
+
+- **Bound content sizing with authored min/max in the config, and make them required arguments.**
+  Defaulted bounds get inherited without anyone deciding, which is the same failure one level up.
+- **Measure everything the row reserves, not just the text** — a folder row's caret square is part of
+  what its label competes with for width.
+- **Measure once, when the content is set, not on every open.** Laying out glyphs allocates, and an
+  open/close cycle is held to zero allocations by `RepeatedCycleTests`.
+
 ### A callback may destroy the object that invoked it (settled 2026-09-03)
 
 **Any `std::function` member invoked as a callback is called through a stack copy, never through the

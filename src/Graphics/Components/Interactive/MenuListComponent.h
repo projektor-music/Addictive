@@ -126,6 +126,10 @@ public:
         itself, and attaching the list to it would put the list back inside the very clipping this
         exists to escape. **A parentless anchor therefore cannot open a menu at all** -- which is
         the state a component is in during construction, and also in a headless snapshot harness.
+
+        `anchorLocalArea`'s width is a **floor** on the column width, never the width itself: the list
+        sizes its columns from its own labels, and only widens past that to keep a dropdown's list
+        lined up with the trigger it hangs from. Anchoring a menu on a small icon button is supported.
     */
     bool showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea);
 
@@ -191,6 +195,31 @@ private:
 
         JUCE_DECLARE_NON_COPYABLE (OutsideClickWatcher)
     };
+
+    /**
+        Measures the width one column needs for this list's own nodes, clamped by the config's min/max.
+
+        Measured from the labels rather than taken from the anchor. An anchor is whatever the caller
+        happened to open against -- an 18px icon button, in the case this exists for -- and sizing a
+        menu from it made every row render as an ellipsis.
+
+        Measured against the config's AUTHORED text height, not resolveTextHeight(): rows have no
+        bounds yet when this is called, so the resolved height would be zero. The two agree whenever
+        the row is tall enough for its own text, which every current menu is.
+
+        **Allocates**, so it is called once per setNodes() rather than on every open -- laying out
+        glyphs is not free, and an open/close cycle is contractually allocation-free. Call it only
+        with the rows already built; it asks one for its padding.
+    */
+    [[nodiscard]] int measureColumnWidth() const;
+
+    /**
+        The horizontal padding one row insets its label by, or 0 for an empty list.
+
+        Asked of a row rather than resolved from the config here, because edge sizes are scaled by the
+        global step and the row is the thing that knows whether it carries a transform.
+    */
+    [[nodiscard]] int rowPaddingWidth() const;
 
     /**
         The root of this list's chain -- itself, for a root list.
@@ -300,9 +329,15 @@ private:
     juce::Viewport viewport;
     juce::Component rowHolder;
 
-    // One column's width, taken from what the caller asked for. Held because resized() has to lay
-    // rows into columns of that width, and by then the requested width is gone.
+    // One column's width, as settled by showFor() or by the parent that opened this submenu. Held
+    // because resized() has to lay rows into columns of that width, and by then it is gone.
     int columnWidth = 0;
+
+    // What this list's own labels measure, from the last setNodes(). Cached rather than measured on
+    // demand because measuring lays out glyphs, and an open/close cycle allocating nothing is a
+    // contract RepeatedCycleTests holds this to. Stale only if the global scale step changes while
+    // a menu is built but closed, which costs a few pixels of padding and nothing else.
+    int measuredColumn = 0;
 
     // How many columns the grid settled on. Decided while sizing, where the window's width is known,
     // and reused when laying out -- deriving it twice risks the two disagreeing by a pixel.

@@ -201,6 +201,46 @@ records its own address on entry and flags any destruction of that same address 
 Counting destructions would prove nothing, since a rebuild legitimately destroys the stored copies in
 every list of the chain; only the one running its own body must survive.
 
+**A list's width comes from its own labels, never from the anchor it opens against (2026-09-03).**
+`showFor()` used to set `columnWidth` to the anchor's width minus the outline inset. That is fine for
+[`MenuDropdownComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md),
+which passes its own full width, and catastrophic for
+[`WaveformDisplayComponent`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md),
+which anchors on an 18px options button: every row got a ~16px column, and both row types draw with
+`useEllipsesIfTooBig`, so the whole menu rendered as columns of "...". Nothing caught it because all
+three existing menu suites anchor at 180px.
+
+`measureColumnWidth()` now measures the widest label and clamps it into the config's
+`minColumnWidth`/`maxColumnWidth`. **The anchor width survives as a floor**, outside that clamp:
+a dropdown's list must never come out narrower than the trigger it hangs from, its trigger flexes so
+no config constant can stand in for it, and a trigger wider than the ceiling still deserves a matching
+list. So the rule is *never narrower than what it opens against; otherwise sized by its own labels
+within config bounds*.
+
+**A folder's measurement adds a square of the text height**, because `MenuFolderComponent` reserves
+that much at its right edge for the caret before drawing its label. Measuring the label alone would
+size every folder column one caret too narrow and put the ellipsis straight back.
+
+**Measured against the AUTHORED text height, not `resolveTextHeight()`.** The resolved height caps
+against the row's content box, and at measure time the rows have no bounds at all — `setNodes()` runs
+before the `setBounds()` that lays them out — so the resolved answer would be zero. The two agree
+whenever a row is tall enough for its own text, which every current menu is.
+
+**The measurement is cached at `setNodes()` time rather than taken on every open, and that is a
+contract rather than an optimisation.** Laying out glyphs allocates, and `RepeatedCycleTests` holds an
+open/close cycle to *zero* allocations — measuring in `showFor()` cost 469 per cycle and failed it
+immediately. Caching also fixes the one thing measurement could not do on its own: it must run with
+the rows already built, since it asks a row for its own resolved padding rather than re-resolving the
+edge config (the row is what knows whether it carries a global-scale transform). The cache is stale
+only if the global scale step changes while a menu is built but closed, which costs a few pixels of
+padding.
+
+**A submenu inherits its parent's width as a floor, not as the answer.** It used to take it outright,
+so the chain stayed a constant width; but a folder's own name is usually *shorter* than the entries it
+holds — "View" against "Spectrum" is the exact case — so inheriting as a ceiling just moved the
+ellipsis one level down. `jmax` of the two keeps the original property (the chain never narrows going
+right) while letting a wide submenu be wide.
+
 ## History & evolution
 
 **Extracted 2026-08-08 from `MenuDropdownComponent`, as step 2 of the shared menu-system wave (Chapter 7).** A pure refactor with a hard success criterion: the screenshot baselines had to be bit-identical afterwards, and were.
@@ -237,6 +277,7 @@ rather than built on a second unmeasured assumption — which is what the plan w
   it, and opens at the top when it holds no such row. Keyboard navigation is still absent; when it
   arrives it wants the same `setScrollOffset()` the centring uses.
 - **Nothing opens it from a button or a right-click point yet.** Clients 2 and 3 stay hypothetical until Randomization or the effects menu lands, so the separation is designed against one real consumer and two documented ones. Same risk the vision names for deferring the `Section` interface until a second section exists.
+- **A submenu's width is settled once, when it opens.** Nothing re-measures a chain whose parent later widens, because nothing widens a list while it is open. If live-filtering or a rename-in-place menu ever lands, that assumption is the first thing it breaks.
 - **It still takes `MenuDropdownConfig`**, which is the config of its *first client* rather than of itself. Harmless while the dropdown is the only opener, but a menu button opening one would be passing a dropdown's config to style a list it does not own. Likely wants its own config, or a shared list-style key, when client 2 arrives.
 
 ## Reference
@@ -244,13 +285,15 @@ rather than built on a second unmeasured assumption — which is what the plan w
 - `explicit MenuListComponent(const MenuDropdownConfig&)` — resolves the row style once. Config held by reference and must outlive this object; throws if the item key was never registered.
 - `~MenuListComponent() override` — hides first, so no global mouse listener and no parent pointer outlives the object.
 - `void setNodes(const std::vector<MenuNode>&, std::function<void(const juce::String&, bool)>)` — destroys existing rows, builds one per node (leaf → `MenuItemComponent`, folder → `MenuFolderComponent`), lays them out, and closes any open submenu. **A leaf handler may call this, or `hide()`, from inside its own callback.** The callback fires with a **leaf's id only** — folders navigate, never select — plus that leaf's keep-open flag. Invalidates any pointer to a previous row.
+- `int measureColumnWidth() const` *(private)* — the width one column needs for this list's own labels, clamped into the config's min/max. Adds a caret square for a folder row; measures at the authored text height. **Allocates**, so it is called once per `setNodes()` and cached in `measuredColumn`.
+- `int rowPaddingWidth() const` *(private)* — the horizontal padding a row insets its label by, asked of the first row rather than resolved from the config, so the global scale step is included. 0 for an empty list.
 - `MenuListComponent& rootList() noexcept` *(private)* — the root of this list's chain, or itself for a root list. Walked rather than stored, since `parentList` is set after construction.
 - `void dispatchLeaf(juce::String id, bool keepOpen)` *(private)* — invokes the leaf callback safely against a handler that rebuilds or hides the menu. `id` by value and the callback copied to the stack; both copies are load-bearing.
 - `void openSubmenu(const MenuNode&, const MenuFolderComponent&)` *(private)* — opens a child list beside the row, replacing any submenu already open; re-clicking the open folder closes it instead.
 - `void closeSubmenu()` *(private)* — closes the open submenu and everything below it.
 - `bool chainContains(juce::Point<int>) const` *(private)* — whether a screen point is inside this list or any submenu below it. Walks the chain, because only the root watches for outside clicks.
 - `int getPreferredHeight() const` — height needed for every row at its configured height; reflects the last `setNodes()`, not current bounds.
-- `bool showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)` — floats over `anchor`'s top-level, covering an area given in `anchor`'s own coordinates. Excludes `anchor` from dismissal. **Returns false and does nothing when `anchor` has no parent.**
+- `bool showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)` — floats over `anchor`'s top-level, covering an area given in `anchor`'s own coordinates. Excludes `anchor` from dismissal. **Returns false and does nothing when `anchor` has no parent.** The area's width is a **floor** on the column width, not the width itself.
 - `void hide()` — detaches and stops listening. Idempotent.
 - `bool isShowing() const` — whether it is currently floating.
 - `int getColumnCount() const` — how many columns the rows are currently laid across. Asked for rather than derived: the list's width also carries its outline and, when it scrolls, a scrollbar, so back-computing it from pixels reports one column too few.

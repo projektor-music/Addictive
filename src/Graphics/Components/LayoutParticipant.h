@@ -130,6 +130,16 @@ public:
     [[nodiscard]] int getTotalMarginHeight() const;
 
     /**
+        The left plus right padding this participant insets its content by, in resolved pixels.
+
+        The padding counterpart of getTotalMarginWidth(), and public for the same reason: a caller
+        sizing something to fit this participant's content needs the number, and resolving it from
+        the config itself would miss the global scale step that resolveEdges() applies. Zero when no
+        padding key is set.
+    */
+    [[nodiscard]] int getTotalPaddingWidth() const;
+
+    /**
         The font height this widget should actually render at, given the maximum its config
         authored.
 

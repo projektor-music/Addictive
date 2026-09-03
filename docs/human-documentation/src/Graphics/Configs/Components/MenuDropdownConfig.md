@@ -15,6 +15,24 @@ Visual style data for [`MenuDropdownComponent`](docs/human-documentation/src/Gra
 
 **`outlineWidth`/`outlineRounding` are deliberately reused for two different visual shapes.** The same two fields size both the trigger's rounded-rect border and the opened list panel's square border (list panel is drawn without rounding "to keep it visually simple," per this config's own doc comment) — one pair of fields serving two related-but-distinct render paths, rather than four separate fields.
 
+**`minColumnWidth`/`maxColumnWidth` are required constructor arguments, not defaulted (2026-09-03).**
+They bound the width one column of the opened list may size itself to. Making them required is the
+point: the bug they exist for was a menu that inherited its width from somewhere else without anyone
+deciding, so adding a menu now has to state its own bounds rather than picking one up silently. The
+developer's answered fork chose content measurement clamped by config over two alternatives — a bare
+floor (a label longer than the floor still ellipsizes, so the bug returns the first time a view gets a
+long name) and a caller-supplied width (the anchor width *was* a caller-supplied width, and that is
+exactly what broke).
+
+**The anchor's width survives as a floor underneath the clamp, which the plan did not call for.** The
+two callers want opposite things: [`MenuDropdownComponent`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md)
+passes its own full width and its list is expected to line up with the visible trigger, while
+[`WaveformDisplayComponent`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md)
+passes an 18px icon button. Ignoring the anchor outright would have fixed the second and broken the
+first, since a dropdown's trigger flexes and no config constant can stand in for its width. The floor
+sits *outside* the min/max clamp on purpose — a trigger wider than `maxColumnWidth` still gets a list
+that matches it.
+
 ## History & evolution
 
 **`textOffset` became `PresetBrowserMenuDropdown_Padding` on 2026-08-07**, completing this config's box-model conversion. It already had a `marginKey` from the preset-browser proof; the trigger's text inset was still a plain `int` of 6 applied as `border.withTrimmedLeft(textOffset)`. `paint()` now draws into `getContentBounds()`, so the trigger reads **both** bands through the standard accessors — margin outside the border, padding inside it — and is the first component in the codebase to do so.
@@ -32,7 +50,7 @@ Visual style data for [`MenuDropdownComponent`](docs/human-documentation/src/Gra
 Every member of `MenuDropdownConfig`, one line each, grouped by role.
 
 **Constructor**
-- `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, listBackgroundKey, listOutlineKey, fixedWidth = std::nullopt, fixedHeight = std::nullopt, marginKey = std::nullopt, paddingKey = std::nullopt)` — constructs the value object.
+- `MenuDropdownConfig(itemKey, backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, listBackgroundKey, listOutlineKey, maxColumns, minColumnWidth, maxColumnWidth, fixedWidth = std::nullopt, fixedHeight = std::nullopt, marginKey = std::nullopt, paddingKey = std::nullopt)` — constructs the value object. The three column fields are required rather than defaulted, so a new menu has to decide its own grid and width.
 
 **Getters**
 - `getItemKey() const` — returns `itemKey`, the `MenuItemType` every row is built from.
@@ -44,11 +62,14 @@ Every member of `MenuDropdownConfig`, one line each, grouped by role.
 - `getOutlineWidth() const` — returns `outlineWidth`; reused for both the trigger's rounded border and the list panel's square border.
 - `getOutlineRounding() const` — returns `outlineRounding`; only the trigger uses rounding.
 - `getPaddingKey() const` — returns `paddingKey` (`std::optional<ConfigKeys::EdgeType>`); `PresetBrowserMenuDropdown_Padding`, whose left edge insets the selected text. Replaced a `textOffset` int on 2026-08-07 — see History.
+- `getMaxColumns() const` — returns `maxColumns`, how many columns an open list wraps into before it scrolls instead. Six for the preset browser, one for the waveform display.
+- `getMinColumnWidth() const` — returns `minColumnWidth`, the pixel floor for one column whatever its labels measure. Keeps a menu of very short labels from rendering as a sliver.
+- `getMaxColumnWidth() const` — returns `maxColumnWidth`, the ceiling. A label longer than this still ellipsizes; the ceiling stops one long entry dragging the whole list across the window.
 - `getListBackgroundKey() const` — returns `listBackgroundKey`; no `MenuItemConfig` equivalent, this config's own key.
 - `getListOutlineKey() const` — returns `listOutlineKey`; no `MenuItemConfig` equivalent, this config's own key.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
-- `getMarginKey() const` — returns `marginKey`, the [`EdgeConfig`](docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md) key for the band outside this element's border, or `std::nullopt`. Added 2026-07-30 with the preset browser's box-model conversion; the component forwards it via `BaseComponent::getMarginKey()` and paints inside `getBorderBounds()`. There is deliberately no `paddingKey` — nothing reads one here yet, and a field with no reader is what the box-model design set out to avoid.
+- `getMarginKey() const` — returns `marginKey`, the [`EdgeConfig`](docs/human-documentation/src/Graphics/Configs/Shared/EdgeConfig.md) key for the band outside this element's border, or `std::nullopt`. Added 2026-07-30 with the preset browser's box-model conversion; the component forwards it via `BaseComponent::getMarginKey()` and paints inside `getBorderBounds()`. (This line used to end "there is deliberately no `paddingKey`"; one arrived a week later — see the `getPaddingKey()` entry above and History.)
 
 **Private members**
 - `itemKey` — the `MenuItemType` key for rows.
@@ -57,6 +78,7 @@ Every member of `MenuDropdownConfig`, one line each, grouped by role.
 - `textHeight` — the trigger text's rendered pixel height.
 - `outlineWidth`, `outlineRounding` — border geometry floats.
 - `paddingKey` — `std::optional<ConfigKeys::EdgeType>`; the trigger's padding band, left edge only today.
+- `maxColumns`, `minColumnWidth`, `maxColumnWidth` — the opened list's grid and width bounds.
 - `listBackgroundKey`, `listOutlineKey` — the opened list panel's own colour keys.
 - `fixedWidth`, `fixedHeight` — the shared per-axis fixed-size fields (resizes plan §4.2).
 

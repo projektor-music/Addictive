@@ -64,6 +64,11 @@ int LayoutParticipant::getTotalMarginHeight() const
     return resolveEdges(getMarginKey()).getTopAndBottom();
 }
 
+int LayoutParticipant::getTotalPaddingWidth() const
+{
+    return resolveEdges(getPaddingKey()).getLeftAndRight();
+}
+
 juce::BorderSize<int> LayoutParticipant::resolveEdges(std::optional<ConfigKeys::EdgeType> key) const
 {
     if (!key.has_value())
