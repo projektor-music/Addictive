@@ -1,32 +1,46 @@
-# Testing-round fixes — the six findings from the 2026-09-03 session
+# Testing-round fixes — the 2026-09-03 findings, and the three the fixes produced
 
 ## Status
 
-**FINISHED.** All six chapters implemented and committed. The plan file stays in `docs/plans/` for
-the developer's own review and manual archiving; the four `2026-08-29_measured-*` plans and
-`2026-08-25_overtone-generator-design.md` were archived during this run.
+**FINISHED (again).** All nine chapters are implemented and committed. Chapters 1-6 landed 2026-09-03;
+the developer's manual pass over them produced three more items -- two regressions in what this plan
+itself shipped, plus one sizing request against Chapter 4's module -- which were appended as Chapters
+7-9 on 2026-09-04 rather than opened as a new plan, and all three are now done.
 
-- **Last completed:** Chapter 6 — the init preset. `AddictiveAudioProcessor::resetToDefaultState()`,
-  `ParameterRegistry::resetAllToDefault()`, a `MenuListComponent` on the preset browser's hamburger
-  with an `onInitPreset` callback, the editor wiring, a new `InitPresetTests` suite, four mirrored
-  docs, a `glossary.md` entry, `structure.md` and a `lessons.md` entry.
-- **Awaiting the developer — five manual checks no headless suite can give**, since the harness
-  cannot open a menu at all (`showFor()` refuses a parentless anchor) and cannot judge feel:
-    1. Chapter 1 — *View → Measured* and *View → Spectrum* switch without a crash.
-    2. Chapter 2 — the waveform display's menu reads properly at every level.
-    3. Chapter 3 — hover an active and an inactive MUTE; `Constants::buttonHoverDim` (0.12) is there
+- **Last completed:** Chapter 9 -- the output module's control widths. A new `controlWidth` and
+  `toggleSpacing` on `OutputSectionConfig`, a private `controlBand()` narrowing the readout and both
+  toggle rows to one centred band, the level knob from 44 to 60 with its row from 52 to 68, four
+  reworked and two new `OutputSectionComponentTests` cases, three deliberately re-approved screenshot
+  baselines, and both mirrored docs.
+- **Chapter 7** (menu placement) -- commit `8fc223a`. A root list aligns to an anchor *edge* and a
+  flipped chain stays flipped; `fitInside()` fits both axes at last.
+- **Chapter 8** (tension reachability) -- commit `8d573ff`. `tensionDragProgression()` scales each side
+  of the drag anchor by its own travel-over-room ratio. The bend is untouched.
+- **Next work comes from "Known issues" below**, which is the input to whatever plan follows. It gained
+  one entry during this run: `OutputSectionConfig::paddingKey` is authored and read by nobody.
+- **Still owed by the developer -- seven manual checks**, none of which any headless suite can give,
+  since the harness cannot open a menu at all (`showFor()` refuses a parentless anchor) and cannot
+  judge feel:
+    1. Chapter 1 -- *View -> Measured* and *View -> Spectrum* switch without a crash.
+    2. Chapter 2 -- the waveform display's menu reads properly at every level.
+    3. Chapter 3 -- hover an active and an inactive MUTE; `Constants::buttonHoverDim` (0.12) is there
        to be retuned.
-    4. Chapter 5 — the tension drag; `Constants::tensionDragExponent` (1.6) is likewise a feel value,
-       and every test over it holds for any exponent above 1.
-    5. Chapter 6 — Init preset returns the whole UI *and* the sound to defaults, **including the
-       waveform display redrawing**, which is the watcher path the unit test asserts but cannot show.
-- **Drift/blockers:** none. Every suite is green: unit, screenshot, default null, doc links, comments.
-- **Next work comes from "Known issues" below**, which is the input to whatever plan follows. Every line, signature and line number cited below was read against the
-  working tree on 2026-09-03. The four test wrappers were run the same day and all pass —
-  `run_unit_tests.py`, `run_screenshot_tests.py`, `run_null_tests.py tests/audio/overtone_tests.json`,
-  plus `check_doc_links.py` (0) and `check_comments.py` (0). The single failing case,
-  `overtone_aliasing_tests.json` #0, is the documented compile-time-flag case and is expected to fail
-  in a normal build — see "Verifying the testing setup" below.
+    4. Chapter 5 -- the mid-range tension feel; `Constants::tensionDragExponent` (1.6) is likewise a
+       feel value, and every test over it holds for any exponent above 1.
+    5. Chapter 6 -- Init preset returns the whole UI *and* the sound to defaults, **including the
+       waveform display redrawing**.
+    6. Chapter 7 -- open the main menu and see the whole list inside the window, its right edge under
+       the button's.
+    7. Chapters 8 and 9 -- from a curve already bent hard one way, drag to the far edge and confirm the
+       opposite extreme is now reachable; and the output module in the real generator row, where
+       60/68/60/4 are all feel values meant to be retuned.
+- **Drift/blockers:** none outstanding. One drift was found and is recorded rather than fixed -- the
+  module's padding field reaches nobody, so its content band is 150 wide and not the 134 Chapter 9's
+  cause section assumed. Every suite is green at the final commit: unit, screenshot (the three
+  `OutputSectionComponent` keys deliberately re-approved, nothing else moved), the default null tests,
+  doc links and comments. The single failing null case, `overtone_aliasing_tests.json` #0, is the
+  documented compile-time-flag case and is expected to fail in a normal build -- see "Verifying the
+  testing setup" below.
 
 ---
 
@@ -35,6 +49,13 @@ the developer's own review and manual archiving; the four `2026-08-29_measured-*
 The developer ran a manual testing session and wrote six findings at the bottom of `TODO.txt`. They
 are unrelated to each other beyond having been found in one sitting, so this plan is six independent
 chapters rather than one implementation. Each chapter is sized to be one commit.
+
+**Chapters 7-9 were added on 2026-09-04**, from the developer's manual pass over what Chapters 1-6
+shipped. Two of the three are bugs in this plan's own work (Chapter 2's placement, Chapter 5's
+reachable range) and one is a sizing request against Chapter 4's module. They were appended here
+rather than opened as a new plan because they are the same round of testing continuing, and because
+each chapter's cause section has to argue against the chapter that caused it -- which is much cheaper
+with both in one file.
 
 Four design forks were put to the developer on 2026-09-03 and answered; each chapter records its
 answer and the alternative that lost, so a later session cannot silently re-open a settled decision.
@@ -79,6 +100,24 @@ nothing.
   → `src/Graphics/Units/` (Ch 4)
 - `docs/human-documentation/src/Generate/Overtone/Units/OutputSectionComponent.md`
   → `docs/human-documentation/src/Graphics/Units/` (Ch 4)
+
+**Added 2026-09-04, for Chapters 7-9**
+
+*Modified*
+- `src/Graphics/Components/Interactive/MenuListComponent.h` / `.cpp` — horizontal placement, chain direction (Ch 7)
+- `src/Modulation/Ahdsr/AhdsrGraphComponent.h` / `.cpp` — the two-sided drag rescale (Ch 8)
+- `src/Graphics/Configs/Units/OutputSectionConfig.h` — `controlWidth`, `toggleSpacing` (Ch 9)
+- `src/Graphics/Configs/ConfigFactory.cpp` — the `OutputKnob` size and the `OutputSectionConfig` entry (Ch 9)
+- `src/Graphics/Units/OutputSectionComponent.h` / `.cpp` — the centred control band and the toggle gap (Ch 9)
+- `src/Tests/UnitTests/AhdsrTensionDragTests.cpp` — reachability cases (Ch 8)
+- `src/Tests/UnitTests/OutputSectionComponentTests.cpp` — band and spacing cases (Ch 9)
+- `src/Tests/UnitTests/ConfigFactoryTests.cpp` — the `OutputSectionConfig` round trip's new arguments (Ch 9)
+- `tests/screenshots/OutputSectionComponent*.png` — three baselines, deliberately re-approved (Ch 9)
+- `docs/human-documentation/src/...` — the mirrored doc of every file above
+- `docs/structure.md`, `docs/conventions.md`, `docs/lessons.md`
+
+*Created*
+- `src/Tests/UnitTests/MenuListPlacementTests.cpp` (Ch 7)
 
 ---
 
@@ -1089,9 +1128,782 @@ domain-state entry to its declared default. Standalone session restore is unchan
 
 ---
 
+## Chapter 7 — A menu anchored at the window's right edge opens off-window
+
+Chapter 2 fixed how *wide* a menu makes itself. It did not touch *where* the list is put, and the two
+turn out to be one problem: a list that now sizes itself from its content is wider than the icon
+button it hangs from, and `showFor()` places it by putting its left edge on the anchor's left edge and
+nothing else. The main menu's anchor is the last thing on the header strip, so the list runs straight
+off the right-hand side of the plugin. This chapter is the placement half of the same rule, and it
+lives in `MenuListComponent` rather than in either caller — every menu in the plugin goes through it,
+so a caller-side nudge would fix one menu and leave the next one to rediscover this.
+
+### The finding
+
+> the main menu dropdown renders in such a way that most is cut off from the plugin edge, it should be
+> aligned so that it doesn't happen, given it is fully to the right, the right side of the menu
+> dropdown (and any submenus we may add in the future) should only ever go left from there.
+
+### The cause — read, not guessed
+
+`MenuListComponent::showFor()` (`MenuListComponent.cpp:435`) never decides an X at all. It starts from
+the anchor's own rectangle in the top-level component's space, resizes it in place, and sets it:
+
+```cpp
+auto area = top->getLocalArea(&anchor, anchorLocalArea);
+columnWidth = juce::jmax(1, area.getWidth() - outlineInset() * 2, measuredColumn);
+layOutColumns(area, *top, top->getWidth());
+fitInside(area, *top);
+setBounds(area);
+```
+
+`layOutColumns()` calls `area.setSize(...)`, which grows the rectangle **rightward from the anchor's
+left edge**. `fitInside()` is the only thing that could pull it back, and it is vertical only — it
+clamps Y and trims height, and says nothing about X:
+
+```cpp
+area.setY(juce::jlimit(0, juce::jmax(0, top.getHeight() - area.getHeight()), area.getY()));
+if (area.getBottom() > top.getHeight())
+    area.setHeight(juce::jmax(0, top.getHeight() - area.getY()));
+```
+
+So the overflow is unbounded on the right. `PresetBrowserComponent::resized()` puts `menuButton` at
+the strip's right end with `removeFromRight()`, the strip sits at the right end of the header, and the
+list is `minColumnWidth`-or-wider against a ~18px button — so almost all of it lands outside the
+window. Nothing clips it and nothing fails; the list is simply parented to the top-level component and
+the part past its width is never drawn.
+
+`updateBoundsFor()` (`MenuListComponent.cpp:482`) repeats the same three lines and has the same hole,
+which is the path `MenuDropdownComponent` re-runs when its trigger moves.
+
+Submenus are a **different and partially-handled** case. `openSubmenu()` already flips to the left of
+its parent when there is no room on the right, and already clamps X with an explicit `jlimit`. What it
+does not do is remember that it flipped: direction is re-decided per level from the room beside *that*
+level, so a submenu that flipped left has a large `roomRight` again — the whole window to the right of
+it — and its own child opens back rightward, across the list that opened it. That is the "and any
+submenus we may add in the future" half of the finding.
+
+### The design
+
+**Decided while writing this plan (2026-09-04), not put to the developer** — the finding already
+states the wanted behaviour, so the only open question was where the rule belongs.
+
+Three parts:
+
+**1. `fitInside()` becomes both-axes**, keeping its existing "move before shrinking" stance. It is
+already documented as the function that makes a rectangle fit inside the top-level component; that it
+only ever did half the job is the defect, not the contract.
+
+```cpp
+// Move first on both axes: a list that has been slid is still whole, where one that has been
+// shortened has lost rows behind a scrollbar. Only what still overflows after the slide is trimmed.
+area.setX(juce::jlimit(0, juce::jmax(0, top.getWidth()  - area.getWidth()),  area.getX()));
+area.setY(juce::jlimit(0, juce::jmax(0, top.getHeight() - area.getHeight()), area.getY()));
+
+if (area.getRight() > top.getWidth())
+    area.setWidth(juce::jmax(0, top.getWidth() - area.getX()));
+
+if (area.getBottom() > top.getHeight())
+    area.setHeight(juce::jmax(0, top.getHeight() - area.getY()));
+```
+
+This alone would stop the clipping, and it is deliberately **not** the whole fix: a clamped list is
+merely on-screen, and one whose left edge has been dragged back to `x = 0` no longer lines up with
+anything. The alignment the finding asks for is part 2. The clamp stays as the backstop for the case
+where neither alignment fits, which is exactly the role it already plays for submenus.
+
+**2. A root list picks an edge to align to.** Left-aligned with the anchor by default — that is what
+keeps a dropdown's list lined up with the trigger it hangs from, and it is the current behaviour for
+every menu not near the right edge. Right-aligned when left-alignment would overflow: the list's
+**right** edge goes on the anchor's right edge and the list grows leftward from there.
+
+```cpp
+/**
+    Places `area` horizontally against `anchorArea`, both in `top`'s coordinate space.
+
+    Left-aligned with the anchor by default, which is what keeps a dropdown's list lined up with the
+    trigger it hangs from. Right-aligned -- the list's right edge on the anchor's right edge, growing
+    leftward -- when left-alignment would run past `top`'s right edge.
+
+    An EDGE is chosen rather than a free position, so the list still reads as belonging to the thing
+    that opened it. Either edge does that; a list slid to an arbitrary X does not.
+
+    Returns true when it aligned rightward, which is the direction the whole chain below it then
+    inherits. Does not clamp: fitInside() is what guarantees the result is on screen, for the case
+    where neither alignment fits.
+
+    @param area        Sized already -- its width is read, and only its X is written.
+    @param anchorArea  The anchor's rectangle in `top`'s space, not in the anchor's own.
+*/
+static bool placeAgainstAnchor(juce::Rectangle<int>& area, juce::Rectangle<int> anchorArea,
+                               const juce::Component& top);
+```
+
+```cpp
+bool MenuListComponent::placeAgainstAnchor(juce::Rectangle<int>& area,
+                                           const juce::Rectangle<int> anchorArea,
+                                           const juce::Component& top)
+{
+    const bool leftward = anchorArea.getX() + area.getWidth() > top.getWidth();
+
+    if (leftward)
+        area.setX(anchorArea.getRight() - area.getWidth());
+    else
+        area.setX(anchorArea.getX());
+
+    return leftward;
+}
+```
+
+Called from `showFor()` and `updateBoundsFor()` **after** `layOutColumns()` — the decision needs the
+width the columns actually settled on, not the single-column guess — and before `fitInside()`. Both
+functions therefore have to keep the anchor's rectangle separately from the one they resize, which
+neither currently does:
+
+```cpp
+const auto anchorArea = top->getLocalArea(&anchor, anchorLocalArea);
+auto area = anchorArea;
+// ... columnWidth, layOutColumns ...
+openedLeftward = placeAgainstAnchor(area, anchorArea, *top);
+fitInside(area, *top);
+setBounds(area);
+```
+
+**3. Direction is sticky down the chain.** One new member:
+
+```cpp
+// Which way this list opened, and therefore which way every list below it opens. Inherited rather
+// than re-decided per level: a submenu that flipped left has the whole window to ITS right, so
+// deciding from room alone sends the next level back across the list that opened it.
+bool openedLeftward = false;
+```
+
+`openSubmenu()`'s two flip blocks and its `jlimit` collapse into one decision plus the extended
+`fitInside()`:
+
+```cpp
+const int roomRight = top->getWidth() - getBounds().getRight();
+const int roomLeft  = getBounds().getX();
+
+juce::Rectangle<int> area(getBounds().getRight(), rowTopInTop.getY(), getWidth(),
+                          submenu->getPreferredHeight());
+
+// Sized against the roomier side rather than the chosen one: narrowing a submenu to fit a side it
+// might not even open on would spend a scrollbar for nothing.
+submenu->layOutColumns(area, *top, juce::jmax(roomRight, roomLeft));
+
+// Inherited first, re-decided second. A chain that has turned leftward stays leftward however much
+// room reappears; one that has not turns only when its own width does not fit on the right.
+const bool leftward = openedLeftward || area.getWidth() > roomRight;
+area.setX(leftward ? getBounds().getX() - area.getWidth() : getBounds().getRight());
+
+fitInside(area, *top);
+submenu->openedLeftward = leftward;
+submenu->setBounds(area);
+```
+
+`openedLeftward` is written on the submenu at the moment it is positioned, next to where `selectedId`
+is already copied into it — both travel down the chain, and for the same reason.
+
+**Rejected: clamping only, no alignment.** Part 1 on its own is four lines and stops the clipping. It
+was rejected because a clamped list sits at `x = 0` or `right = width` with no relationship to its
+anchor, which for a menu opened on a right-edge button means the list appears at the far side of the
+window from the thing that was clicked. The finding asks for the right edges to meet, and it is right
+to: an edge-aligned list still reads as belonging to its button.
+
+**Rejected: fixing it in `PresetBrowserComponent`.** The browser knows its menu button is at its own
+right end, so it could pass a pre-shifted `anchorLocalArea`. Rejected for the same reason Chapter 2
+moved sizing out of the anchor: the caller happens to know its own position today, every caller would
+have to know it, and the next one to get it wrong fails silently again. The list is the only object
+that knows both its own final width and the window's, so it is the only one that can decide this.
+
+### Steps
+
+- [x] **Test first.** Create `src/Tests/UnitTests/MenuListPlacementTests.cpp`. Its fixture is
+      `MenuListWidthTests`' one plus an anchor X — a real top-level component, a real anchor inside it,
+      a real `showFor()`:
+    - [x] *"a list anchored with room to its right opens left-aligned with its anchor"* — `getX()`
+          equals the anchor's X. Passes today; it is the case the fix must not break, and it is what
+          `MenuDropdownComponent` relies on.
+    - [x] *"a list anchored at the right edge opens leftward from the anchor's right edge"* — a tiny
+          anchor at `top.getWidth() - anchorWidth`; assert `list.getRight() == anchorRight`.
+          **This is the finding as a test and it fails against the current code**, where `getRight()`
+          comes out at `anchorX + width`, well past the window.
+    - [x] *"no list is ever placed past either window edge"* — sweep the anchor's X across the whole
+          window in steps; assert `getX() >= 0` and `getRight() <= top.getWidth()` at every one. A
+          sweep rather than two endpoints, because the two alignments hand over somewhere in the
+          middle and that hand-over is where an off-by-one would hide.
+    - [x] *"a submenu of a leftward chain opens leftward too"* — anchor at the right edge, click a
+          folder, assert the submenu's right edge is at its parent's left edge; then click a folder
+          inside *that* and assert the same one level deeper. **Fails today at the second level.**
+    - [x] *"a rightward chain still opens submenus to the right"* — the existing behaviour, restated
+          here so the stickiness cannot be implemented as "always leftward".
+    - [x] *"updateBoundsFor places a list the way showFor would"* — open against a left-hand anchor,
+          move the anchor to the right edge, call `updateBoundsFor()`, assert right-alignment. This is
+          the path a resize takes and the one the fix is easiest to forget.
+- [x] Extend `fitInside()` to both axes; update its doc comment, which currently promises only what it
+      actually does.
+- [x] Add `placeAgainstAnchor()` and the `openedLeftward` member; call the former from `showFor()` and
+      `updateBoundsFor()`.
+- [x] Rewrite `openSubmenu()`'s placement to inherit-then-decide, and delete the `jlimit` line
+      `fitInside()` now covers.
+- [x] `python scripts/run_unit_tests.py` — `MenuListNestingTests`, `MenuListScaleTests`,
+      `MenuListScrollTests` and `MenuListWidthTests` must all still pass untouched. Three cases pin
+      geometry this chapter moves near: the nesting suite's flip case
+      (`submenu->getRight() == f.list.getX()`, anchored at `800 - 180` in an 800px window — the root
+      does **not** flip there, since its right edge lands exactly on the window's), the nesting
+      suite's both-sides-clamped case in a 200px window, and `MenuListScaleTests`' own
+      `list.getRight() <= top.getWidth()`. All three were read on 2026-09-04 and the design above
+      keeps them true.
+- [x] `python scripts/run_screenshot_tests.py` — **nothing may move.** No baseline contains an open
+      menu, so any diff here means something other than placement was touched.
+- [ ] Manual check, and the only thing that can confirm the finding is closed: open the main menu and
+      see the whole list inside the window, its right edge under the button's. **Left for the
+      developer.**
+- [x] Update `docs/human-documentation/src/Graphics/Components/Interactive/MenuListComponent.md`: the
+      placement rule, why it is an edge rather than a clamp, why direction is inherited, and both
+      rejected alternatives above.
+- [x] Extend `docs/conventions.md` → "A floating element sizes itself from its content, never from its
+      anchor" with the placement half — a floating element aligns to an anchor *edge*, flips edges
+      rather than overflowing, moves before it shrinks, and a chain that has flipped stays flipped.
+      The same heading rather than a new one: it is the same rule's other axis.
+- [x] Add a `lessons.md` entry: a helper named "fit inside" that only fits one axis is worse than no
+      helper at all, because every caller reads the name and stops checking.
+- [x] Commit.
+
+### What the implementation changed about the plan
+
+**The design landed exactly as written** — `fitInside()` on both axes, `placeAgainstAnchor()`,
+`openedLeftward` inherited down the chain, and `openSubmenu()`'s two flip blocks and its `jlimit`
+collapsed into one decision. No signature and no reasoning changed. Two things about the *testing*
+did.
+
+**The test-first order was broken, and breaking it is what exposed the next problem.** The
+implementation went in before the suite was ever run, so the cases were never watched to fail. They
+were run against a deliberately reverted build afterwards to make up for it — which is the only reason
+the following was caught at all.
+
+**A placement test whose anchor sits flush against the window edge cannot tell alignment from
+clamping.** The first version of every right-edge case anchored at `top.getWidth() - anchorWidth`,
+straight from this chapter's own step list. With the anchor's right edge *on* the window's right edge,
+aligning the list's right edge to the anchor and merely clamping the list inside the window give the
+**identical** answer — so all six cases passed against a build with `placeAgainstAnchor()` forced to
+always left-align. The suite was measuring `fitInside()`'s new X clamp and nothing else.
+
+The fix is a `rightEdgeMargin` of 30px: the right-edge cases now anchor clear of the window edge, so
+alignment puts the list's right edge at 770 where clamping puts it at 800. Re-run against the same
+reverted build, two cases fail with exactly that difference. A third assertion was added to both —
+`getRight() < top.getWidth()` — which states the distinction directly rather than leaving it implicit
+in the arithmetic.
+
+**Stickiness was verified separately, against its own reverted build.** Removing only the
+`openedLeftward ||` term fails the leftward-chain case at the second level (`586` expected, `770`
+actual), which is the submenu opening back across the list that opened it. The two halves of the
+design are therefore independently covered rather than jointly.
+
+**Everything the chapter said must not move, did not.** All four existing menu suites pass untouched,
+including the three cases this chapter's steps flagged as pinning nearby geometry. No screenshot
+baseline moved. `check_comments.py` and `check_doc_links.py` are both at 0.
+
+### Contract after this chapter
+
+Every menu in the plugin — dropdown trigger, icon button or nested submenu — opens fully inside the
+top-level component. A root list's left edge sits on its anchor's left edge, or its right edge on the
+anchor's right edge when the first would overflow. A submenu opens beside its parent, on the same side
+as its parent chose, and inherits that direction for as long as the chain runs. Where neither side
+fits, the list is clamped inside the window and overlaps rather than disappearing. Sizing is
+unchanged: this chapter writes only X, and only after the width is settled.
+
+### Conventions that apply
+
+- `docs/conventions.md` → "A floating element sizes itself from its content, never from its anchor"
+  (extended by this chapter).
+- `docs/conventions.md` → "Testing (`src/Tests/`)" — a new suite per behaviour rather than cases
+  appended to whichever menu suite is nearest, which is why this is its own file.
+- `docs/conventions.md` → "Code comments" — `placeAgainstAnchor()` is a caller contract and takes a
+  `/** */`; the inherit-then-decide reasoning inside `openSubmenu()` is implementation and stays a
+  `//` in the body.
+
+---
+
+## Chapter 8 — One side of a tension curve reaches its extreme and the other does not
+
+Chapter 5 bent the tension drag so the middle of the range is finer than its ends, and made the
+gesture relative rather than positional. The bend is what the developer wanted and stays. What went
+with it, unnoticed, is the *reachability* of the two extremes: the anchor mixes two different
+coordinate spaces, so from most starting points a drag to one edge of the stage hits the parameter's
+limit and a drag to the other edge stops well short. This chapter is Chapter 5's own bug, and its fix
+does not touch the bend at all — `tensionDragExponent` keeps the value 1.6 and
+`shapeDragResponse()` keeps its shape.
+
+### The finding
+
+> the tension on the ADSR is wrong, I like how you made it more concentrated around 0.5 but it seems
+> the min and max are not the same anymore, in that on one side of the curve I can make it more
+> extreme than the other.
+
+### The cause — read, and then measured
+
+`dragVertically()` (`AhdsrGraphComponent.cpp:562`) maps the cursor onto the drag's progression with a
+single offset:
+
+```cpp
+const float ratio = fine ? (float) Constants::ctrlFineDragRatio : 1.0f;
+const float progression = juce::jlimit(0.0f, 1.0f,
+                                       tensionAnchorValue + (cursor - tensionAnchorCursor) / ratio);
+```
+
+The two anchors are captured together on the drag's first frame, and **they are not in the same
+space**:
+
+```cpp
+tensionAnchorCursor = cursor;                                        // the stage's own 0..1 height
+tensionAnchorValue  = shapeDragProgression(1.0f - parameterValue(index));   // the PRE-bend progression
+```
+
+`cursor` is where the pointer is, as a fraction of the stage's height, and the tension handle is drawn
+at exactly that fraction — `handlePositions()` places it at `EnvelopeCurve::apply(0.5f, shape)`, which
+is `1 - shape`. So `tensionAnchorCursor` is the handle's *rendered* height. `tensionAnchorValue` is
+that height run back through `shapeDragProgression()`, which is the bend's inverse, and the two are
+equal only at 0, 0.5 and 1 — everywhere else the inverse pushes *away* from the middle.
+
+The consequence is arithmetic, not taste. The cursor has `anchorCursor` of room below it and
+`1 - anchorCursor` above; the parameter needs `anchorValue` of travel to reach 0 and `1 - anchorValue`
+to reach 1. Whenever those disagree, one side runs out of pointer before it runs out of range and the
+`jlimit` never fires on that side at all.
+
+Measured against the shipped code (exponent 1.6, `minShape`/`maxShape` 0.001/0.999), grabbing the
+handle where it is drawn and dragging to each edge of the stage:
+
+| handle at | shape now | shape at the stage's top | shape at its bottom |
+|---|---|---|---|
+| 0.05 | 0.950 | **0.029** | 0.999 |
+| 0.25 | 0.750 | **0.113** | 0.999 |
+| 0.40 | 0.600 | **0.126** | 0.999 |
+| 0.50 | 0.500 | 0.001 | 0.999 |
+| 0.60 | 0.400 | 0.001 | **0.874** |
+| 0.75 | 0.250 | 0.001 | **0.887** |
+| 0.95 | 0.050 | 0.001 | **0.971** |
+
+Only from the exact centre are both ends reachable. From a handle already bent one way, that direction
+goes all the way and the other stalls — which is the finding, stated in numbers.
+
+Two things this rules out. It is **not** the bend: `shapeDragResponse()` is symmetric about 0.5 by
+construction and `AhdsrTensionDragTests` already pins that, and it is not the clamp either —
+`EnvelopeCurve`'s `minShape`/`maxShape` are symmetric and `setRangedParameter()` clamps to a symmetric
+0..1 range. Both were checked before the anchor was.
+
+### The design
+
+**Decided while writing this plan (2026-09-04).** The bend is untouched; only the anchor's arithmetic
+changes.
+
+**Each side of the anchor gets its own gain**, so that whichever way the pointer goes, the parameter's
+remaining travel on that side is spread across the pointer's remaining room on that side. Both
+extremes then land exactly on the stage's own top and bottom edges, from any grab point:
+
+```cpp
+/**
+    Maps a stage's cursor height onto the drag's progression, measured from an anchored pair.
+
+    The two sides of the anchor are scaled independently, so a drag to the stage's top always reaches
+    progression 1 and one to its bottom always reaches 0 -- from wherever the handle was grabbed.
+    A single shared gain cannot do that: the cursor sits at the handle's rendered height while the
+    progression sits at that height's pre-bend value, and the two agree only at 0, 0.5 and 1.
+
+    Continuous at the anchor, monotonic across it, and clamped to [0, 1]. An anchor already on an edge
+    has no room on that side, and nothing there is reachable however the gain is chosen.
+
+    @param cursor       The pointer's height within the stage, 0..1.
+    @param anchorCursor The cursor's height when the anchor was taken.
+    @param anchorValue  The drag progression when the anchor was taken.
+*/
+[[nodiscard]] static float tensionDragProgression(float cursor, float anchorCursor, float anchorValue);
+```
+
+```cpp
+float AhdsrGraphComponent::tensionDragProgression(const float cursor, const float anchorCursor,
+                                                  const float anchorValue)
+{
+    const float delta = cursor - anchorCursor;
+    const bool  upward = delta >= 0.0f;
+
+    const float room   = upward ? 1.0f - anchorCursor : anchorCursor;
+    const float travel = upward ? 1.0f - anchorValue  : anchorValue;
+
+    // No room means the anchor is already against that edge, so nothing on this side is reachable
+    // and the gain stands for nothing. 1 keeps the arithmetic finite rather than expressing a
+    // behaviour -- the jlimit below is what actually holds the result.
+    const float gain = room > noDragRoomEpsilon ? travel / room : 1.0f;
+
+    return juce::jlimit(0.0f, 1.0f, anchorValue + delta * gain);
+}
+```
+
+with `noDragRoomEpsilon` a file-local `constexpr float` beside the existing `flatStageEpsilon`, and
+`dragVertically()`'s coarse branch calling it in place of the shared-offset line. The **fine branch is
+deliberately left alone** — `anchorValue + delta / ctrlFineDragRatio`, uniform, no rescale. A fine drag
+exists to move the handle *less* than the pointer, so it cannot reach the ends by design and rescaling
+it would be a contradiction. The two maps agree exactly at `cursor == anchorCursor`, which is what
+keeps the Ctrl transition jump-free — and the transition re-anchors anyway.
+
+Three properties worth stating because they are what make this safe:
+
+- **At the centre it is a no-op.** With `anchorCursor == anchorValue == 0.5`, both gains are exactly 1
+  and the map is the shipped one. The feel the developer said they liked is preserved literally, not
+  approximately.
+- **The gains stay tame.** Measured across the range they run 0.64–1.14, so no part of the drag
+  becomes noticeably faster or slower than it is now.
+- **It mirrors.** A handle at height `h` and one at `1 - h` get the same pair of gains, swapped — so
+  the two directions stay each other's reflection, which is what "min and max are the same" means.
+
+**Rejected: making the coarse drag absolute again** — treat the cursor's stage height *as* the
+progression, with no anchor at all. It is the simplest possible fix and perfectly symmetric, and it
+was rejected because it reintroduces exactly what Chapter 5 removed: the handle jumps to
+`shapeDragResponse(cursor)` the moment it is grabbed (about 8% of the stage's height at a quarter-bend)
+and jumps again when Ctrl is released. Chapter 5's own write-up records why that was worth avoiding.
+
+**Rejected: lowering `tensionDragExponent` toward 1.** The asymmetry shrinks as the bend does, and
+vanishes at 1.0 — where the bend is gone and so is the thing the developer asked for. Treating a feel
+constant as the fix for an arithmetic bug would have traded the wanted behaviour for the unwanted one.
+
+**Rejected: re-anchoring every frame** (`anchorCursor = cursor`, `anchorValue = current progression`,
+each mouse-move). It makes the map locally correct and globally path-dependent: the same pointer
+position would give a different shape depending on how it got there, and dragging out and back would
+not return the curve to where it started.
+
+### Steps
+
+- [x] **Test first.** Extend `src/Tests/UnitTests/AhdsrTensionDragTests.cpp` — the function is a public
+      static, testable without a component or a mouse, the same way `shapeDragResponse()` already is:
+    - [x] *"both extremes are reachable from any grab point"* — sweep the handle's rendered height
+          across the range; at each one derive the anchor pair the component would take
+          (`anchorCursor = h`, `anchorValue = shapeDragProgression(h)`) and assert that mapping
+          `cursor = 1` gives exactly 1 and `cursor = 0` gives exactly 0. **This is the finding as a
+          test and it fails against the current code** — at `h = 0.4` the upward end comes out near
+          0.87 rather than 1, and at `h = 0.6` the downward end near 0.13 rather than 0.
+    - [x] *"the map is continuous at the anchor"* — `cursor == anchorCursor` returns `anchorValue`
+          exactly, which is what makes grabbing a handle move nothing.
+    - [x] *"it is monotonic across the anchor"* — sweep and assert it never decreases, including
+          across the seam where the gain changes.
+    - [x] *"a centred handle is mapped exactly as before"* — with the anchor at 0.5/0.5, the result
+          equals `0.5 + (cursor - 0.5)` across the range. Pins the promise that the feel at the
+          default is untouched.
+    - [x] *"an anchor on an edge stays finite"* — `anchorCursor` 0 and 1; no NaN, no infinity, result
+          still in range.
+    - [x] *"the two sides mirror"* — the pair of gains at height `h` equals the pair at `1 - h`
+          swapped, which is the symmetry claim the finding is about.
+- [x] Add `noDragRoomEpsilon` beside `flatStageEpsilon`, and `tensionDragProgression()` as a public
+      static member — **not** in an anonymous namespace, for the reason Chapter 5 already recorded:
+      internal linkage puts it out of reach of the test TU.
+- [x] Replace the shared-offset line in `dragVertically()`'s coarse path with the call. Leave the fine
+      path, the anchor capture, the Ctrl re-anchor and `shapeDragResponse()` untouched.
+- [x] `python scripts/run_unit_tests.py` — every existing case in `AhdsrTensionDragTests`,
+      `AhdsrEnvelopeTests`, `EnvelopeCurveTests` and `AhdsrGraphLayoutTests` must still pass.
+      `EnvelopeCurveTests` in particular: this chapter, like Chapter 5, may change only which drag
+      produces a shape, never what a stored shape renders or sounds like.
+- [x] `python scripts/run_screenshot_tests.py` — the `AhdsrGraphComponent` baselines must **not** move.
+- [x] `python scripts/run_null_tests.py tests/audio/overtone_tests.json` — must stay clean, same reason.
+- [ ] Manual check: from a curve already bent hard one way, drag the handle to the far edge of its
+      stage and confirm it now reaches the opposite extreme. Then confirm the mid-range feel is
+      unchanged. **Left for the developer** — the first half is mechanical and the tests cover it, the
+      second half is not.
+- [x] Update `docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphComponent.md`: the two-sided
+      rescale, why the anchor's two halves were in different spaces to begin with, why the fine drag
+      is exempt, and the three rejected alternatives above.
+- [x] Add a `lessons.md` entry: a relative drag whose anchor pair is captured in two different
+      coordinate spaces is symmetric only at its fixed points — and the failure shows up as a range
+      that is unreachable on one side, not as a wrong value, so nothing that checks values will see it.
+- [x] Commit.
+
+### What the implementation changed about the plan
+
+**The design landed verbatim** — `tensionDragProgression()` as written, `noDragRoomEpsilon` beside
+`flatStageEpsilon`, the fine branch untouched, the anchor capture and `shapeDragResponse()` untouched.
+Every measured claim in the cause section held: the failures reproduce at exactly the predicted
+magnitudes, and the centre is exactly a no-op.
+
+**Test-first was done properly this time, by shipping the bug into the new function on purpose.** The
+plan's first case says it "fails against the current code", but the current code had no function to
+call — the shared offset was an inline expression. So `tensionDragProgression()` went in first
+implementing the *shipped* behaviour (`anchorValue + delta`, one shared gain), the suite was run
+against that, and 98 of 198 assertions failed across the reachability sweep. The upward end came out
+at 0.914–0.996 instead of 1 and the downward end at 0.003–0.086 instead of 0, worst at the quarter
+points and vanishing at the centre — which is the finding's shape exactly. Only then was the two-sided
+rescale written.
+
+**One of the six cases does not discriminate, and the plan implied it would.** *"The two sides
+mirror"* passed against the shared-gain build, because a shared gain of 1 is trivially symmetric —
+`gainAbove` and `gainBelow` are both 1 everywhere. It is still worth keeping: it catches the plausible
+way to get the *fix* wrong (taking the wrong `travel` on one side), which no other case would see. But
+it is a guard on the new arithmetic, not a statement of the finding. The finding is caught by the
+reachability sweep alone.
+
+**Reachability is asserted within 1e-5 rather than exactly.** The gain is `travel / room` and the
+delta at an extreme *is* `room`, so the two cancel to within a rounding step rather than to the bit.
+Continuity at the anchor is exact, because there the delta is zero and the gain is multiplied away.
+
+**Everything the chapter said must not move, did not.** The full unit suite passes — every pre-existing
+`AhdsrTensionDragTests` case, `AhdsrEnvelopeTests`, `EnvelopeCurveTests` and `AhdsrGraphLayoutTests`
+included. No `AhdsrGraphComponent` screenshot baseline moved, all three `overtone_tests.json` null
+cases are at RMS 0.000000, and `check_comments.py`/`check_doc_links.py` are both at 0.
+
+### Contract after this chapter
+
+A tension handle dragged to the top of its stage always reaches `EnvelopeCurve::minShape`, and one
+dragged to the bottom always reaches `maxShape`, from any starting bend. The mid-range bias, the
+`ctrlFineDragRatio` fine drag, the jump-free Ctrl transitions and the relative (non-positional)
+gesture are all exactly as Chapter 5 left them. Stored shape values, their rendering and their audio
+are unchanged. The boundary handles and the sustain corner are untouched and stay positional.
+
+### Conventions that apply
+
+- `docs/conventions.md` → "Testing (`src/Tests/`)" — the drag arithmetic stays a pure static so it is
+  testable without a component, which is the pattern `absoluteWidths()` and `shapeDragResponse()`
+  already set in this file.
+- `docs/conventions.md` → "Code comments" — `tensionDragProgression()`'s guarantees are a caller
+  contract and go in the `/** */`; why one gain cannot work is implementation and stays in the body.
+- `docs/conventions.md` → "Usability & design practices" — a control's full range must be reachable
+  from wherever it currently sits, not only from its default.
+
+---
+
+## Chapter 9 — The output module's controls span its full width and its knob is too small
+
+Chapter 4 stacked the two toggles so each got the module's full 150px width instead of 75, which was
+the right fix for the abbreviation problem it had (the lower toggle could finally read "INVERT" rather
+than "INV"). Seen in place, it over-corrected: three controls each running the module's whole content
+width, with a 44px knob floating above them, reads as a stack of bars rather than as a level control
+and its two switches. This chapter narrows the three wide controls to a single centred band, widens
+the knob into that band, and puts a gap between the toggles. It is a sizing request, not a defect —
+nothing here is broken, it just does not look right.
+
+### The finding
+
+> Next I would like to give a bit of padding to the 2 buttons for mute and invert as well as the drag
+> label for the output volume. Those 3 controls should roughly line up with the width of the volume
+> knob itself, which could be roughly 25 to 50% bigger, then a bit of vertical spacing between the
+> buttons would be cool too.
+
+### Where the current numbers come from
+
+Read on 2026-09-04:
+
+- `ConfigFactory.cpp:729` — `OutputSectionPanel` has `fixedWidth` 150 and no fixed height.
+- `ConfigFactory.cpp:518` — `OutputSectionComponent_Padding` is `EdgeConfig(8)`, so the content band is
+  134 wide.
+- `ConfigFactory.cpp:837` — the module's row heights are `16, 52, 20, 22` (label, knob row, readout,
+  one toggle).
+- `ConfigFactory.cpp:473` — `OutputKnob` is `fixedWidth`/`fixedHeight` **44**, centred inside its 52px
+  row.
+- `OutputSectionComponent::resized()` hands each of the readout row and the two toggle rows to
+  `layoutRow()` at the full content width, and none of those three children carries a fixed width — so
+  each stretches to 134 minus its own margin (3px for a toggle, 2px for the readout).
+- The two toggles are taken with back-to-back `removeFromBottom()` calls, so their only separation is
+  their two 3px margins meeting.
+
+Nothing here is a bug; it is four authored numbers that were chosen before the module was seen in
+place.
+
+### The design
+
+**Decided while writing this plan (2026-09-04)** — the finding gives a range rather than values, so
+the numbers below are picks inside it and are feel values, flagged as such.
+
+**One authored control width, applied as a centred band.** `OutputSectionConfig` gains `controlWidth`,
+and the readout and both toggles are laid out inside `area.withSizeKeepingCentre(controlWidth, ...)`
+rather than into the full content width:
+
+```cpp
+/**
+    `area` narrowed to the module's authored control width, centred horizontally.
+
+    The band the readout and both toggles are laid out in, and the horizontal counterpart of the row
+    heights: those decide how much height a control gets, this decides how much width. Never widens
+    `area` -- a band wider than the content would push a control under the module's own border -- so
+    a narrow module degrades by keeping its controls inside itself.
+
+    @param area  The full-width row to narrow. Its height is passed through untouched.
+*/
+[[nodiscard]] juce::Rectangle<int> controlBand(juce::Rectangle<int> area) const;
+```
+
+```cpp
+juce::Rectangle<int> OutputSectionComponent::controlBand(const juce::Rectangle<int> area) const
+{
+    return area.withSizeKeepingCentre(juce::jmin(area.getWidth(), config.getControlWidth()),
+                                      area.getHeight());
+}
+```
+
+**Why an authored number rather than reading the knob's own `fixedWidth`.** The module already
+authors `knobHeight` (52) separately from the knob's own `fixedHeight` (44), and its config documents
+why: the module decides the band, the knob is centred inside it, and the stacked rows are therefore
+decided in one place. The horizontal case is the same shape of decision, so it gets the same
+treatment — the module authors the band, and the knob's own size stays the knob's business. The two
+numbers being *equal* is what makes the three controls line up with the knob; them being *separate* is
+what lets the band grow later without resizing the knob, or the knob shrink without stranding the
+toggles. The invariant that actually matters is `controlWidth >= the knob's fixedWidth` — a band
+narrower than the knob would leave the knob sticking out of the column — and that is what the new test
+asserts, rather than equality, which would forbid the divergence the separation exists for.
+
+**Rejected: deriving the band from `levelKnob->getFixedWidth()`.** One number instead of two, and the
+three controls would line up with the knob by construction. Rejected because it inverts the
+module/child relationship the rest of this class is built on: every other row here is a band the
+module authors and a child centred inside it, and a band derived from a child means the module's
+layout changes whenever a shared component config is retuned for some other reason.
+
+**Rejected: horizontal padding on each child instead.** `EdgeConfig` margins already exist and could
+be widened to ~37px per side to the same visual effect. Rejected because a margin that large is not
+spacing any more, it is layout — it would have to be duplicated across three different component
+configs, none of which knows what the other two are set to, and a "roughly line up with the knob"
+requirement expressed as three independent margins cannot be held to it.
+
+**The numbers**, all flagged as feel values:
+
+| what | from | to | why |
+|---|---|---|---|
+| `OutputKnob` `fixedWidth`/`fixedHeight` | 44 | **60** | +36%, inside the "roughly 25 to 50%" the finding asks for |
+| `knobHeight` (the row) | 52 | **68** | keeps the same 8px band above and below the knob |
+| `controlWidth` (new) | — | **60** | equal to the knob, which is what "line up with" means here |
+| `toggleSpacing` (new) | — | **4** | on top of the two 3px margins already meeting, so ~10px of visible gap |
+
+The `AhdsrKnob` config keeps 44. It is a separate key holding the same numbers on purpose — the
+existing comment on `OutputKnob` says the duplication is so the two owners can diverge, and this is
+that divergence happening.
+
+**A consequence to state rather than discover:** the module's minimum comfortable height rises from
+148px to **168px** (padding 16 + label 16 + knob row 68 + readout 20 + toggle 22 + gap 4 + toggle 22).
+Below that the level group has no slack and the readout's row is the one that gets squeezed, since it
+is taken last; the toggles stay at their authored height because they are taken first, off the bottom.
+That is the right failure order and it is worth a test rather than a comment. The real generator row
+gives the module 3/5 of the oscillator panel's height, which is comfortably past 168 at the plugin's
+700px — but the module is `Graphics/Units/` now and a future host might not be, so the degradation
+order is part of the contract.
+
+### Steps
+
+- [x] **Baseline first**, before touching anything: `python scripts/run_screenshot_tests.py --details`,
+      to confirm the three `OutputSectionComponent` keys are current. This chapter deliberately moves
+      all three, and a stale "before" makes the diff unreadable.
+- [x] **Test first.** Extend `src/Tests/UnitTests/OutputSectionComponentTests.cpp`:
+    - [x] Rewrite *"both toggles span the module's content width"* into *"the readout and both toggles
+          share one centred band"* — each of the three has width `config.getControlWidth()`, each is
+          centred on the content's centre within a pixel, and the band is narrower than the content.
+          **This is the finding as a test and it fails against the current code**, where all three come
+          out at the full content width.
+    - [x] *"the band is wide enough for the knob"* — `controlWidth >= the OutputKnob config's
+          fixedWidth`, and the knob's laid-out width equals that `fixedWidth`. The invariant, not the
+          equality; see the design above.
+    - [x] Update *"the toggles are stacked, not side by side"* — its last assertion currently reads
+          `expectEquals(upper.getBottom(), lower.getY())` with a comment saying the layout authors no
+          gap. It now does: assert `lower.getY() - upper.getBottom() == config.getToggleSpacing()`, and
+          rewrite the comment, which would otherwise be a false claim that passes.
+    - [x] Update *"the toggles stay pinned to the bottom as the module grows taller"* — the pair's
+          height is now `toggleHeight * 2 + toggleSpacing`.
+    - [x] Update *"the level rows stay one group, centred in what the toggles leave"* — the space below
+          the group is measured past `toggleHeight * 2 + toggleSpacing`.
+    - [x] *"at the module's minimum height the readout is squeezed, not the toggles"* — compute the
+          minimum from the config rather than hardcoding 168, set the module a few pixels under it, and
+          assert both toggles still have their authored height and no two rows overlap.
+- [x] Add `controlWidth` and `toggleSpacing` to `OutputSectionConfig`, **before** `paddingKey` in the
+      constructor so the defaulted argument stays last, with `@param` lines for both and the minimum
+      height recorded in the class comment.
+- [x] Update the two call sites the new arguments break: `ConfigFactory.cpp:837` and the
+      `OutputSectionConfig` round trip in `ConfigFactoryTests.cpp:368`.
+- [x] Change `OutputKnob` to 60×60 and `knobHeight` to 68 in `ConfigFactory.cpp`.
+- [x] Add `controlBand()` and use it for the readout and both toggle rows; insert the
+      `removeFromBottom(config.getToggleSpacing())` between the two toggle bands. Update `resized()`'s
+      existing comment about the toggles getting "the module's full 150px width", which this chapter
+      makes false.
+- [x] `python scripts/run_unit_tests.py` — the whole suite, `ConfigFactoryTests` included; the config's
+      `operator==` round trip covers the two new fields automatically, which is what it exists for.
+- [x] `python scripts/run_screenshot_tests.py --details` — the three `OutputSectionComponent` keys are
+      **expected** to differ. Look at each `.new.png` before approving, then
+      `--approve OutputSectionComponent`, `--approve OutputSectionComponent_Silent`,
+      `--approve OutputSectionComponent_Engaged`. Nothing else may move — a diff on any other key means
+      the knob change leaked through a shared config.
+- [ ] Manual check: the module in the real generator row, at the plugin's own size. Whether 60/60/4
+      reads right is the half no suite can answer, and all three numbers are meant to be retuned.
+      **Left for the developer.**
+- [x] Update `docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md` and
+      `.../Graphics/Configs/Units/OutputSectionConfig.md`: the centred band, why it is authored rather
+      than derived from the knob, the toggle gap, the new minimum height and its degradation order, and
+      both rejected alternatives.
+- [x] Commit.
+
+### What the implementation changed about the plan
+
+**The design landed as written** — `controlBand()`, the two new config fields before `paddingKey`,
+`removeFromBottom(toggleSpacing)` between the toggle bands, and 60/68/60/4. All three screenshot
+baselines moved and nothing else did; the rendered result is the finding answered.
+
+**One number in the cause section was wrong: the content band is 150 wide, not 134.**
+`OutputSectionComponent_Padding` (`EdgeConfig(8)`) is passed into `OutputSectionConfig`, stored, and
+**read by nobody**. `PanelComponent::getPaddingKey()` returns the *PanelConfig*'s padding key, and
+`OutputSectionPanel`'s `PanelConfig` authors none — so the module's rows are laid out across its full
+150px. This was found by the new band case failing with "Expected 134, Actual 150" rather than by
+reading, which is worth noting: the plan asserted the arithmetic without checking who consumed the
+field, and the pre-existing case that would have caught it asserted *"a toggle spans the content
+width"* against `getContentBounds()` itself, so it was true either way.
+
+Nothing in this chapter depends on that number — the band is authored against the knob, not derived
+from the content — so it was left alone rather than fixed here, and recorded under "Known issues"
+below. Fixing it would inset every row by 8px, including the label and knob rows the finding says
+nothing about, and move three baselines a second time for a change nobody asked for.
+
+**The minimum-height case computes the minimum rather than asserting 168.** The plan's 168 assumed
+16px of vertical padding, which for the same reason does not exist — the real figure is 152. Deriving
+it from the config in the test means the case survives both retuning a row height and wiring the
+padding up later.
+
+**The band case was watched failing against the pre-band layout**, with the two config fields added
+but `controlBand()` not yet called: three assertions failed, one per banded control, each reporting the
+control at the full 150 where the config said otherwise. It carries a second assertion beyond the
+width and centring checks — that the band is *narrower* than the content — because on its own the case
+would still pass with `controlWidth` authored equal to the content width, which is exactly the state
+being fixed. That guard was reasoned about rather than watched failing.
+
+**Everything the chapter said must not move, did not.** The full unit suite passes,
+`ConfigFactoryTests`' `OutputSectionConfig` round trip included — its field-by-field `operator==`
+picked up both new fields with no change beyond the two constructor arguments, which is what it is for.
+`check_comments.py` and `check_doc_links.py` are both at 0.
+
+### Contract after this chapter
+
+The output module lays its readout and both toggles out in one centred band of `controlWidth` pixels,
+with `toggleSpacing` between the two toggles, and its knob is 60×60 inside a 68px row. The three
+narrow controls line up with the knob because the band and the knob are set to the same number, and
+the module's own layout holds `controlWidth >= the knob's width` rather than assuming equality. The
+toggles stay pinned to the bottom edge and keep their authored height at any module height; below the
+module's minimum, the readout's row is what gives way. The module's fixed width (150) and flexing
+height are unchanged, as is everything about how the toggles read or write domain state.
+
+### Conventions that apply
+
+- `docs/conventions.md` → "Component and config architecture" — every layout number is authored in a
+  config and read through a getter; a component never hardcodes a pixel.
+- `docs/conventions.md` → "Usability & design practices" — controls that belong to one another line up
+  and are grouped by spacing rather than by outline.
+- `docs/conventions.md` → "Testing (`src/Tests/`)" — a config gaining a field must not silently escape
+  the round-trip test, which is why `operator==` is field-by-field.
+
+---
+
 ## Known issues
 
 Recorded here as found; these are inputs to whatever plan comes next, not scope for this one.
+
+- **`OutputSectionConfig::paddingKey` is authored and read by nobody.** `OutputSectionComponent_Padding`
+  is `EdgeConfig(8)` and reaches the config, but `PanelComponent::getPaddingKey()` returns the
+  *PanelConfig*'s key and `OutputSectionPanel` authors none — so the module's rows are laid out across
+  its full 150px width and full height, with no inset from its own border. Found 2026-09-04 while
+  implementing Chapter 9 (see that chapter's implementation notes). Two things to decide together
+  rather than separately: whether the module should have padding at all, and whether the dead field
+  should be wired up or deleted. Note `PanelConfig`'s own padding doc says only the top edge is read
+  today, so wiring it through the panel would not give a left/right inset either. Not fixed here — it
+  would move three baselines for a change nobody asked for, and it touches the label and knob rows the
+  finding says nothing about.
 
 - **The output module still looks empty.** Chapter 4 stacks the toggles but deliberately does not fill
   the module — the developer said finding extra controls for it is for later. It is now also a shared
@@ -1117,5 +1929,17 @@ Recorded here as found; these are inputs to whatever plan comes next, not scope 
 - **`onMenu` on `PresetBrowserComponent` is now a notification nobody assigns.** Kept rather than
   removed in Chapter 6, since deleting a public callback was wider than that chapter needed. If a real
   preset system lands and still does not want it, that is the moment to drop it.
+- **Chapter 9 makes the output module look emptier, not fuller.** Narrowing three controls to a 60px
+  band inside a 150px module widens the surrounding void the first bullet above already records. That
+  is the developer's explicit request and the right call for how the controls read; it just means
+  whatever eventually fills the module has a little more room to fill and one more alignment to
+  respect.
+- **Two of this plan's own chapters produced the next two.** Chapter 2 fixed a menu's width and left
+  its placement wrong (Chapter 7); Chapter 5 fixed a drag's sensitivity and broke its reachable range
+  (Chapter 8). Both new bugs are in code the fixing chapter touched, and both were invisible to the
+  suites that chapter added — the width suite never placed a list near an edge, the drag suite never
+  drove the map from an off-centre anchor. Same shape of gap as the one recorded three bullets above,
+  found the same way. Worth asking of the next fix: what does its new test suite hold *constant* that
+  the real caller varies?
 - **`DEPLOY.md` is untracked at the repo root** and belongs to the Eclipse Sound Syndicate side
   project, not to the plugin. It needs a home or a commit of its own; it is not this plan's work.
