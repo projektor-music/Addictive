@@ -70,7 +70,23 @@ juce::AudioBuffer<float> NullTestRunner::render(const TestCase& testCase)
     AddictiveAudioProcessor processor;
     auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
-    PresetSerializer::loadXmlFile(apvts, testCase.preset);
+    // Both halves of the preset, not just the parameters. loadXmlFile() applies only the APVTS
+    // state, which silently discarded whatever a fixture said about domain state -- so a fixture
+    // could set a scale, a harmonic array or the output mute and be rendered as though it had not.
+    // Domain state first and parameters second, mirroring the processor's own load order:
+    // replaceState() sends the parameter changes onward immediately, so anything listening would
+    // otherwise see the new parameters against the old domain state for the length of that call.
+    //
+    // A preset with no domain-state node resets every entry to its default, which is exactly what
+    // the fixtures written before this carried implicitly.
+    const auto state = PresetSerializer::parseXmlFile(testCase.preset);
+
+    if (state.isValid())
+    {
+        processor.getDomainStateRegistry().readFrom(state);
+        apvts.replaceState(state);
+    }
+
     UserSettingsManager::getInstance().load(testCase.settings);
 
     processor.prepareToPlay(testCase.sampleRate, renderBlockSize);

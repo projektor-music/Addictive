@@ -29,6 +29,16 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/C4_tuned_2sec.wav"
+    },
+    {
+      "name": "C#4 through C Diatonic Major, coarse pitch folded into the snap",
+      "preset": "tests/presets/scaled_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 61,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/Csharp4_scaled_2sec.wav"
     }
   ]
 }

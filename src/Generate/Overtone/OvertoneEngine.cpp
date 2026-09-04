@@ -46,9 +46,15 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     harmonicVolumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
     harmonicPhaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
     harmonicRatioHandle = domainState.resolve(DomainStateConfigs::harmonicRatioID);
+    scaleKeyHandle = domainState.resolve(DomainStateConfigs::oscScaleKeyID);
+    scaleTypeHandle = domainState.resolve(DomainStateConfigs::oscScaleTypeID);
+    scaleModeHandle = domainState.resolve(DomainStateConfigs::oscScaleModeID);
+    scaleCoarseHandle = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
 
     jassert(outputVolumeParam != nullptr);
     jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
+    jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
+                && scaleModeHandle.isValid() && scaleCoarseHandle.isValid());
     jassert(harmonicVolumeHandle.isValid() && harmonicPhaseHandle.isValid()
             && harmonicRatioHandle.isValid());
 
@@ -86,6 +92,51 @@ void OvertoneEngine::clear()
     }
 }
 
+double OvertoneEngine::tunedSemitoneOffset(const int midiNote, const int octave, const int semitone,
+                                          const int cent, const float coarsePitch,
+                                          const MusicalScale::Choice scaleChoice,
+                                          const bool snapConsumesCoarsePitch)
+{
+    // The sum exactly as it was written before the scale existed, in the same order and with the
+    // same promotions. It is left untouched rather than folded into the arithmetic below because the
+    // correction added at the end is exactly 0.0 whenever no collection is selected -- so the
+    // inactive path stays bit-identical to the recorded null-test baselines rather than merely close.
+    const double tuned = (octave * Constants::semitonesPerOctave) + semitone
+                             + (cent / Constants::centsPerSemitone) + coarsePitch;
+
+    // ABSOLUTE, not an offset from the played note: the key is a pitch class, so the answer depends
+    // on where the input sits within its octave, which an offset cannot say.
+    double stepped = (double) midiNote + (octave * Constants::semitonesPerOctave) + semitone;
+
+    if (snapConsumesCoarsePitch)
+        stepped += coarsePitch;
+
+    // Taken as a DELTA rather than as the snapped pitch itself, and that is what makes both halves
+    // of the contract hold at once. Returning `snapped - midiNote + cent/100` instead would be the
+    // same value mathematically and NOT the same double: adding a note number in the 60s to a
+    // hundredth of a semitone and subtracting it again rounds the small term away. A delta of
+    // exactly zero, added to the untouched sum above, cannot.
+    //
+    // It also lands cent on the corrected pitch and leaves coarse pitch wherever the toggle put it,
+    // in one expression, because whichever of the two the snap consumed is already inside `tuned`.
+    return tuned + (MusicalScale::snap(stepped, scaleChoice) - stepped);
+}
+
+MusicalScale::Choice OvertoneEngine::currentScaleChoice() const
+{
+    // Rounded rather than cast: the entries are Enum-kind and hold whole numbers, but they are
+    // stored as floats like every other domain-state value, and a truncating cast would turn a
+    // value a hair below an integer into the index beneath it.
+    return { roundToInt(domainState.get(scaleKeyHandle, 0)),
+             (MusicalScale::Scale) roundToInt(domainState.get(scaleTypeHandle, 0)),
+             roundToInt(domainState.get(scaleModeHandle, 0)) };
+}
+
+bool OvertoneEngine::snapConsumesCoarsePitch() const
+{
+    return domainState.get(scaleCoarseHandle, 0) >= 0.5f;
+}
+
 double OvertoneEngine::computeTunedFrequency(int midiNote) const
 {
     const double baseFrequency = juce::MidiMessage::getMidiNoteInHertz(midiNote);
@@ -95,7 +146,8 @@ double OvertoneEngine::computeTunedFrequency(int midiNote) const
     const int   cent        = roundToInt(tuningParams.cent->load());
     const float coarsePitch = tuningParams.coarsePitch->load();
 
-    const double totalSemitones = (octave * Constants::semitonesPerOctave) + semitone + (cent / Constants::centsPerSemitone) + coarsePitch;
+    const double totalSemitones = tunedSemitoneOffset(midiNote, octave, semitone, cent, coarsePitch,
+                                                      currentScaleChoice(), snapConsumesCoarsePitch());
     const double frequencyRatio = std::pow(2.0, totalSemitones / Constants::semitonesPerOctave);
 
     return baseFrequency * frequencyRatio;

@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
@@ -130,6 +131,47 @@ public:
         Holds silence until prepareToPlay() has run and a block has been rendered.
     */
     [[nodiscard]] const AudioTap& getOutputTap() const noexcept { return outputTap; }
+
+    /**
+        The semitone offset from `midiNote` that a given set of tuning values and scale settings
+        produces. Pure: it reads nothing and is safe to call from any thread.
+
+        **The order is the whole contract.** The snap consumes the STEPPED transposition -- the
+        octave and semitone controls, plus coarse pitch when `snapConsumesCoarsePitch` says so --
+        and cent detune is applied afterwards, on top of the corrected pitch. Snapping the raw MIDI
+        note before transposition is the conventional order and defeats the feature: the transpose
+        would then happen after the correction and walk straight back out of the scale. Snapping the
+        whole tuned total including cents is the other wrong answer -- it silently zeroes the fine
+        controls whenever a scale is active, so they keep moving in the UI and change nothing.
+
+        With `snapConsumesCoarsePitch` true (the shipping default) sliding coarse pitch walks the
+        scale in steps; with it false, coarse pitch glides freely over the snapped note. Cent is
+        never folded in either way, because a detune control's entire purpose is being off-pitch.
+
+        With `scaleChoice.scale` set to Off the result is **bit-identical** to the plain sum of the
+        four tuning contributions, not merely close to it: the snap is applied as a delta that is
+        exactly 0.0 when nothing is selected. That is what keeps recorded null-test baselines valid.
+
+        Units: `midiNote` and the result are semitones; `octave` is octaves, `semitone` and
+        `coarsePitch` semitones, `cent` hundredths of a semitone. The result is an OFFSET from
+        `midiNote`, not an absolute pitch.
+
+        Static and free of the engine's state so the pitch rule can be tested as arithmetic rather
+        than inferred from rendered audio -- the same split `WaveformTrigger` and
+        `WaveformReconstruction` already make.
+
+        @param midiNote                the played note; the snap needs it because a key is a pitch
+                                       class, so where the note sits within its octave matters.
+        @param octave                  the octave transposition control.
+        @param semitone                the stepped semitone transposition control.
+        @param cent                    the fine detune control, in hundredths of a semitone.
+        @param coarsePitch             the continuous pitch control, in semitones.
+        @param scaleChoice             the key, collection and rotation to correct into.
+        @param snapConsumesCoarsePitch whether coarse pitch enters the snap or is added after it.
+    */
+    [[nodiscard]] static double tunedSemitoneOffset(int midiNote, int octave, int semitone, int cent,
+                                                    float coarsePitch, MusicalScale::Choice scaleChoice,
+                                                    bool snapConsumesCoarsePitch);
 
     /**
         Renders `buffer`, consumes `midiMessages`, and publishes the rendered block to the
@@ -296,14 +338,27 @@ private:
     ActiveNote& allocateNote(int noteNumber);
 
     /**
-        The sounding frequency in Hz for `midiNote`, with all four pitch parameters applied.
+        The sounding frequency in Hz for `midiNote`, with all four pitch parameters and the
+        oscillator's scale correction applied.
 
-        Octave, semitone, cent and coarsePitch are summed into a single semitone offset and
-        applied as one 2^(n/12) ratio, so they compose rather than being applied in stages.
-        frequencyOffset is deliberately absent here -- it is additive per harmonic, not a
-        fundamental shift.
+        Reads the four tuning parameters and the four scale entries, then defers the whole rule to
+        tunedSemitoneOffset() and applies the result as one 2^(n/12) ratio -- so the contributions
+        compose rather than being applied in stages, and the ordering between them is stated in one
+        place rather than here.
+
+        frequencyOffset is deliberately absent. It is applied per harmonic as an additive Hz shift
+        rather than to the fundamental -- an inharmonicity control, not a transposition -- so it sits
+        downstream of the correction and has nothing to do with which semitone is being played.
+
+        Allocates nothing; called on the audio thread from note-on and from every retune.
     */
     double computeTunedFrequency(int midiNote) const;
+
+    /** The key, collection and rotation the three scale handles currently hold. Allocation-free. */
+    [[nodiscard]] MusicalScale::Choice currentScaleChoice() const;
+
+    /** Whether the coarse-pitch toggle is on, read the way every boolean domain-state entry is. */
+    [[nodiscard]] bool snapConsumesCoarsePitch() const;
 
     /**
         How many harmonics of `frequency` stay below Nyquist, counted from the first.
@@ -429,6 +484,18 @@ private:
     */
     DomainStateRegistry::Handle outputMuteHandle;
     DomainStateRegistry::Handle outputPolarityHandle;
+
+    /**
+        The four scale entries' handles, resolved once by string in the constructor.
+
+        Read per note rather than snapshotted per block, because computeTunedFrequency() already runs
+        on note-on and on retune and nothing else needs them -- a per-block snapshot would add state
+        to keep in step for no gain.
+    */
+    DomainStateRegistry::Handle scaleKeyHandle;
+    DomainStateRegistry::Handle scaleTypeHandle;
+    DomainStateRegistry::Handle scaleModeHandle;
+    DomainStateRegistry::Handle scaleCoarseHandle;
 
     /**
         The three harmonic arrays' handles, resolved once by string in the constructor.
