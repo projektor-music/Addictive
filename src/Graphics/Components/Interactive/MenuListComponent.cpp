@@ -241,26 +241,23 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
 
     juce::Rectangle<int> area(getBounds().getRight(), rowTopInTop.getY(), width, height);
 
-    // Flip to the left when there is no room on the right. When neither side fits, the flip still
-    // happens and the result is clamped inside the top-level component -- a submenu overlapping its
-    // parent is worse than one hanging off-window, but both are worse than one that is invisible.
-    if (area.getRight() > top->getWidth())
-        area.setX(getBounds().getX() - width);
-
-    // Sized against the room beside this list, not the whole window: whichever side has more space
-    // is what the submenu may use, so a wide multi-column submenu narrows rather than growing until
-    // it has to be clamped back over the list that opened it.
+    // Sized against the roomier side rather than the chosen one: narrowing a submenu to fit a side
+    // it might not even open on would spend a scrollbar for nothing.
     const int roomRight = top->getWidth() - getBounds().getRight();
     const int roomLeft  = getBounds().getX();
     submenu->layOutColumns(area, *top, juce::jmax(roomRight, roomLeft));
 
-    // Re-flip against the width the columns actually produced, not the single-column guess above.
-    if (area.getRight() > top->getWidth())
-        area.setX(getBounds().getX() - area.getWidth());
+    // Inherited first, re-decided second. A chain that has turned leftward stays leftward however
+    // much room reappears -- a submenu that flipped has the whole window to its right again, so
+    // deciding from room alone would send this level back across the list that opened it. When
+    // neither side fits, fitInside() clamps the result: a submenu overlapping its parent is worse
+    // than one hanging off-window, but both are worse than one that is invisible.
+    const bool leftward = openedLeftward || area.getWidth() > roomRight;
+    area.setX(leftward ? getBounds().getX() - area.getWidth() : getBounds().getRight());
 
-    area.setX(juce::jlimit(0, juce::jmax(0, top->getWidth() - area.getWidth()), area.getX()));
     fitInside(area, *top);
 
+    submenu->openedLeftward = leftward;
     submenu->setBounds(area);
 
     // After setBounds, never before: the scroll is measured against the viewport, and the viewport
@@ -424,12 +421,31 @@ void MenuListComponent::layOutColumns(juce::Rectangle<int>& area, const juce::Co
 
 void MenuListComponent::fitInside(juce::Rectangle<int>& area, const juce::Component& top)
 {
-    // Move first: a list that has been slid up is still whole, where one that has been shortened has
-    // lost rows behind a scrollbar. Only what still overflows after the slide gets trimmed.
+    // Move first on both axes: a list that has been slid is still whole, where one that has been
+    // shortened has lost rows behind a scrollbar. Only what still overflows after the slide gets
+    // trimmed.
+    area.setX(juce::jlimit(0, juce::jmax(0, top.getWidth()  - area.getWidth()),  area.getX()));
     area.setY(juce::jlimit(0, juce::jmax(0, top.getHeight() - area.getHeight()), area.getY()));
+
+    if (area.getRight() > top.getWidth())
+        area.setWidth(juce::jmax(0, top.getWidth() - area.getX()));
 
     if (area.getBottom() > top.getHeight())
         area.setHeight(juce::jmax(0, top.getHeight() - area.getY()));
+}
+
+bool MenuListComponent::placeAgainstAnchor(juce::Rectangle<int>& area,
+                                           const juce::Rectangle<int> anchorArea,
+                                           const juce::Component& top)
+{
+    const bool leftward = anchorArea.getX() + area.getWidth() > top.getWidth();
+
+    if (leftward)
+        area.setX(anchorArea.getRight() - area.getWidth());
+    else
+        area.setX(anchorArea.getX());
+
+    return leftward;
 }
 
 bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)
@@ -439,7 +455,10 @@ bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> an
 
     anchorComponent = &anchor;
 
-    auto area = top->getLocalArea(&anchor, anchorLocalArea);
+    // Kept apart from the rectangle being sized: placement needs the anchor's own edges back once
+    // the columns have settled, and `area` has stopped being the anchor's rectangle by then.
+    const auto anchorArea = top->getLocalArea(&anchor, anchorLocalArea);
+    auto area = anchorArea;
 
     // The anchor is a FLOOR, not the answer. Taking the width from it is what made this menu render
     // every row as an ellipsis when the anchor was an 18px icon button; ignoring it entirely would
@@ -449,6 +468,11 @@ bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> an
     columnWidth = juce::jmax(1, area.getWidth() - outlineInset() * 2, measuredColumn);
 
     layOutColumns(area, *top, top->getWidth());
+
+    // After the columns, never before: the decision needs the width they actually settled on, not
+    // the single-column guess the anchor gave.
+    openedLeftward = placeAgainstAnchor(area, anchorArea, *top);
+
     fitInside(area, *top);
     setBounds(area);
 
@@ -486,8 +510,11 @@ void MenuListComponent::updateBoundsFor(juce::Component& anchor, juce::Rectangle
     auto* top = anchor.getTopLevelComponent();
     if (top == &anchor) return;
 
-    auto area = top->getLocalArea(&anchor, anchorLocalArea);
+    const auto anchorArea = top->getLocalArea(&anchor, anchorLocalArea);
+    auto area = anchorArea;
+
     layOutColumns(area, *top, top->getWidth());
+    openedLeftward = placeAgainstAnchor(area, anchorArea, *top);
     fitInside(area, *top);
     setBounds(area);
 }

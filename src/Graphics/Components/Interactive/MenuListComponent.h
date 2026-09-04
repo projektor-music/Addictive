@@ -313,12 +313,36 @@ private:
     void layOutColumns(juce::Rectangle<int>& area, const juce::Component& top, int availableWidth);
 
     /**
-        Shrinks and shifts `area` so it fits inside `top`, preferring to move rather than to shrink.
+        Shrinks and shifts `area` so it fits inside `top` on **both** axes, moving before shrinking.
 
         A menu that has been moved is still whole; one that has been shrunk has lost rows to a
-        scrollbar. So this slides the rectangle up first and only trims what still overflows.
+        scrollbar. So this slides the rectangle inward first and only trims what still overflows.
+
+        The last line of defence, not the placement rule: placeAgainstAnchor() is what decides where a
+        list belongs, and this only guarantees the result is on screen for the case where neither
+        alignment fits. A list it has had to move no longer lines up with anything.
     */
     static void fitInside(juce::Rectangle<int>& area, const juce::Component& top);
+
+    /**
+        Places `area` horizontally against `anchorArea`, both in `top`'s coordinate space.
+
+        Left-aligned with the anchor by default, which is what keeps a dropdown's list lined up with
+        the trigger it hangs from. Right-aligned -- the list's right edge on the anchor's right edge,
+        growing leftward -- when left-alignment would run past `top`'s right edge.
+
+        An EDGE is chosen rather than a free position, so the list still reads as belonging to the
+        thing that opened it. Either edge does that; a list slid to an arbitrary X does not.
+
+        Returns true when it aligned rightward, which is the direction the whole chain below it then
+        inherits. Does not clamp: fitInside() is what guarantees the result is on screen.
+
+        @param area       Sized already -- its width is read, and only its X is written.
+        @param anchorArea The anchor's rectangle in `top`'s space, not in the anchor's own.
+        @param top        The component the list floats over, whose width is the room available.
+    */
+    static bool placeAgainstAnchor(juce::Rectangle<int>& area, juce::Rectangle<int> anchorArea,
+                                   const juce::Component& top);
 
     const MenuDropdownConfig& dropdownConfig;
     const MenuItemConfig& itemConfig;
@@ -364,6 +388,11 @@ private:
     // Set on a submenu, null on a root list. Only a root watches for outside clicks -- a submenu
     // would otherwise dismiss the menu the moment the user moved onto its parent.
     MenuListComponent* parentList = nullptr;
+
+    // Which way this list opened, and therefore which way every list below it opens. Inherited
+    // rather than re-decided per level: a submenu that flipped left has the whole window to ITS
+    // right, so deciding from room alone sends the next level back across the list that opened it.
+    bool openedLeftward = false;
 
     // The component that opened this list, kept only so an outside click can exclude it. Cleared on
     // hide() so a stale pointer can never be dereferenced while the list is closed.

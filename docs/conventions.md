@@ -366,6 +366,23 @@ Three things this implies in practice:
 - **Measure once, when the content is set, not on every open.** Laying out glyphs allocates, and an
   open/close cycle is held to zero allocations by `RepeatedCycleTests`.
 
+**The placement half of the same rule (added 2026-09-04).** Content sizing makes a floating element
+wider than its anchor, which turns "where does it go" into the same silent failure: the main menu's
+list opened rightward from an 18px button at the window's right edge, and most of it was simply never
+drawn. Four rules, and the element itself owns all four — never the caller:
+
+- **Align to an anchor *edge*, and flip edges rather than overflowing.** Left edge on the anchor's left
+  by default; right edge on the anchor's right when the first would run past the window. An edge-aligned
+  element still reads as belonging to the thing that opened it.
+- **Move before you shrink, on *both* axes.** An element that has been slid is still whole; one that has
+  been shortened has lost content behind a scrollbar.
+- **Clamping is the backstop, not the rule.** A clamped element sits hard against a window edge with no
+  relationship to its anchor — correct only when neither alignment fits.
+- **A chain that has flipped stays flipped.** An element that opened leftward has the whole window to
+  *its* right again, so re-deciding per level sends the next one back across what opened it.
+
+Decide placement **after** the element's final size is known, never from the size the anchor implied.
+
 ### A callback may destroy the object that invoked it (settled 2026-09-03)
 
 **Any `std::function` member invoked as a callback is called through a stack copy, never through the

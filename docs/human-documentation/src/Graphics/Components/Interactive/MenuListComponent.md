@@ -39,6 +39,8 @@ right, flip to the left when the submenu's right edge would leave the top-level 
 inside the window regardless**. When *neither* side fits — a window narrower than two lists — the clamp is
 what still applies, so the submenu overlaps its parent rather than hanging off-screen. **The ranking is
 deliberate: overlapping is worse than not overlapping, and both are far better than invisible.**
+*Amended 2026-09-04* — the flip is no longer decided independently at each level, and it now applies to
+root lists too. See "Placement is an edge, not a clamp" below.
 
 **Only a root list watches for outside clicks.** A submenu that also watched would fire on every click
 inside its own parent. Instead the root's watcher asks `chainContains()`, which walks the open chain — a
@@ -240,6 +242,48 @@ so the chain stayed a constant width; but a folder's own name is usually *shorte
 holds — "View" against "Spectrum" is the exact case — so inheriting as a ceiling just moved the
 ellipsis one level down. `jmax` of the two keeps the original property (the chain never narrows going
 right) while letting a wide submenu be wide.
+
+### Placement is an edge, not a clamp (2026-09-04)
+
+**Sizing and placement turned out to be one problem, and fixing only the first exposed the second.**
+Once a list sized itself from its content it became far wider than the icon button it hangs from, and
+`showFor()` never decided an X at all — it started from the anchor's rectangle and grew rightward from
+the anchor's left edge. The main menu's button is the last thing on the header strip, so almost the
+whole list landed outside the window. Nothing clipped it and nothing failed: the list is parented to
+the top-level component, and the part past its width is simply never drawn.
+
+**`fitInside()` was the second half of the cause, and its name was the trap.** It is documented as the
+function that makes a rectangle fit inside the top-level component, and it only ever clamped Y. Every
+caller read the name, assumed both axes, and stopped checking.
+
+**A root list now aligns to an anchor *edge*: left by default, right when left would overflow.**
+Left-alignment is what keeps a dropdown's list lined up with the trigger it hangs from, and it is the
+existing behaviour for every menu away from the right edge. Right-alignment puts the list's right edge
+on the anchor's right edge and grows leftward from there.
+
+**Rejected: clamping only, no alignment.** Extending `fitInside()` to both axes is four lines and stops
+the clipping on its own. It was rejected because a clamped list sits at `x = 0` or hard against the
+window's right edge with *no* relationship to its anchor — for a menu opened on a right-edge button
+that means the list appears at the far side of the window from the thing that was clicked. An
+edge-aligned list still reads as belonging to its button; a slid one does not. The clamp stays, as the
+backstop for the case where neither alignment fits.
+
+**Rejected: fixing it in [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md).**
+The browser knows its menu button sits at its own right end, so it could pass a pre-shifted
+`anchorLocalArea`. Rejected for the same reason sizing moved out of the anchor: the caller happens to
+know its own position *today*, every caller would have to know it, and the next one to get it wrong
+fails silently again. The list is the only object that knows both its own final width and the window's,
+so it is the only one that can decide this.
+
+**Direction is inherited down the chain rather than re-decided per level.** A submenu that flipped left
+has the whole window to *its* right again, so deciding from room alone sends the next level back
+rightward — straight across the list that opened it. `openedLeftward` is written onto a submenu at the
+moment it is positioned, next to where `selectedId` is already copied into it; both travel down the
+chain for the same reason.
+
+**Placement runs after `layOutColumns()`, never before.** The decision needs the width the columns
+actually settled on, not the single-column guess the anchor gave — which is also why `showFor()` now
+keeps the anchor's rectangle separately from the one it resizes.
 
 ## History & evolution
 
