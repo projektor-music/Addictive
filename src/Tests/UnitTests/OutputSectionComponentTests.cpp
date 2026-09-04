@@ -155,6 +155,47 @@ public:
                    "the control band is not narrower than the content");
         }
 
+        beginTest("the module insets its rows from its own border");
+        {
+            // The developer's finding, 2026-09-04: the invert button sat flush against the module's
+            // bottom edge, with only its own 3px margin between the label and the border.
+            //
+            // The module authored a padding key from the day it was written and NOTHING READ IT --
+            // PanelComponent::getPaddingKey() answers from the PanelConfig, and this module's panel
+            // authors none. So this case is as much about the field being live as about the gap: it
+            // asserts the inset against the authored EdgeConfig rather than against a number, so
+            // retuning the edge moves the expectation with it.
+            OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                          processor.getParameterRegistry(),
+                                          processor.getDomainStateRegistry(), watcher);
+            module.setBounds(0, 0, 150, 220);
+
+            const auto paddingKey = config.getPaddingKey();
+            expect(paddingKey.has_value(), "the module authors no padding to inset by");
+
+            if (! paddingKey.has_value())
+                return;
+
+            const auto& padding = factory.getEdgeConfig(*paddingKey);
+            const auto content = module.getContentBounds();
+            const auto bounds = module.getLocalBounds();
+
+            expectEquals(content.getY() - bounds.getY(), padding.getTop());
+            expectEquals(bounds.getBottom() - content.getBottom(), padding.getBottom());
+            expectEquals(content.getX() - bounds.getX(), padding.getLeft());
+            expectEquals(bounds.getRight() - content.getRight(), padding.getRight());
+
+            // The complaint itself, said in the terms it was made in: the lower toggle clears the
+            // module's own bottom edge rather than running into it.
+            const auto toggles = togglesOf(module);
+
+            if (toggles.size() != 2)
+                return;
+
+            expect(toggles[1]->getBounds().getBottom() < bounds.getBottom(),
+                   "the invert toggle still runs into the module's bottom edge");
+        }
+
         beginTest("the band is wide enough for the knob");
         {
             // The invariant the layout actually holds. The band and the knob are authored as two

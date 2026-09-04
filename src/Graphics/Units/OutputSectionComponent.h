@@ -87,6 +87,22 @@ public:
 
     void resized() override;
 
+    /**
+        The module's own padding, overriding the PanelConfig's.
+
+        PanelComponent answers this from the panel config it shares with every other panel, which is
+        where a *panel's* padding belongs -- the gap below a header strip. This module's padding is
+        its own layout number and lives in OutputSectionConfig beside its row heights, so the
+        override is what makes getContentBounds() the band its rows are actually laid out in.
+
+        It was authored from the day this class was written and read by nobody until 2026-09-04,
+        which is why the module's controls sat flush against its border.
+    */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override
+    {
+        return config.getPaddingKey();
+    }
+
 private:
     /**
         Pushes both toggles' visual state back to what the registry currently holds.
