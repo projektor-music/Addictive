@@ -740,16 +740,23 @@ void ScreenshotTestRunner::registerEntries()
 
     // Rendered inside a 400x240 canvas via FixedSizeHarness (see above). Automated coverage for
     // the per-axis fixed-size rework: the panel's width stays fixed at 200 -- left-aligned on the
-    // row's main axis -- while its height now flexes and stretches to fill the full 240 cross-axis
+    // row's main axis -- while its height flexes and stretches to fill the full 240 cross-axis
     // extent, rather than staying frozen at 120 and centering as it did when a component could
-    // only be fixed on both axes or neither. TuningComponent anchors to its own fixed 60px height
-    // at the panel's top; the remaining (now much taller) reserved scale/key-lock slot stays empty
-    // below it.
+    // only be fixed on both axes or neither.
+    //
+    // As of 2026-09-05 it also photographs the pair the panel now holds: the scale unit anchored at
+    // the panel's top and the tuning unit directly beneath it, both at their own authored 60px, with
+    // the remaining height left empty below them. That empty band is the layout choice nobody
+    // explicitly picked, so this baseline is where a decision to centre the pair instead would show.
     entries.push_back({ "TuningPanelComponent", "TuningPanelComponent", 400, 240,
-        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
         {
             poseTuningDefaults(apvts);
-            return std::make_unique<FixedSizeHarness>(std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry));
+            poseDomainStateDefaults(domainState);
+
+            return std::make_unique<FixedSizeHarness>(
+                std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry,
+                                                       domainState, watcher));
         } });
 
     // One tap for every waveform entry. The computed-view entries never read it; the measured-view

@@ -29,7 +29,8 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
       config(ConfigFactory::getInstance().getOvertoneConfig(key))
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher);
-    tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry);
+    tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry,
+                                                         domainState, watcher);
     waveformDisplay = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
                                                                  domainState, watcher, outputTap);
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,

@@ -15,19 +15,33 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Units/MusicalScaleComponent.h"
 #include "Graphics/Units/TuningComponent.h"
 
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
 //==============================================================================
 /**
-    A headerless, fixed-size panel wrapping TuningComponent in its top half, with the bottom
-    half held empty for the future scale/key-lock component.
+    A headerless, fixed-size panel holding the oscillator's two pitch units, stacked and
+    top-anchored: the musical scale unit above, the tuning unit below it, and whatever height is
+    left over kept empty.
 
-    It is a seam rather than a widget, and it exists so that a hand-written 50/50 split survives
-    a layoutRow() call. Without the wrapper the two halves would be direct row members of the
-    parent, and the row's own cross-axis rules -- not this class -- would decide their
-    proportions. With it, the row sees one opaque, non-resizable member.
+    It is a seam rather than a widget, and it exists so that a hand-written stack survives a
+    layoutRow() call. Without the wrapper the two units would be direct row members of the parent,
+    and the row's own cross-axis rules -- not this class -- would decide their proportions. With it,
+    the row sees one opaque, non-resizable member.
+
+    **Scale sits ABOVE tuning, which inverts what this panel held until 2026-09-05.** The lower half
+    was reserved empty for exactly this unit; filling it moved the tuning unit down into the reserved
+    slot rather than putting the new one there. The developer asked for that order, and the stack
+    reads bottom-up as the pitch pipeline: the tuning unit's offsets are applied to a played note
+    BEFORE the scale unit's correction snaps it.
+
+    Both units keep their own authored sizes at every panel height -- neither stretches to fill --
+    so the panel's leftover height is a known empty band beneath the pair rather than something one
+    of them silently absorbs.
 
     It is invisible by palette, not by special-casing: its colour roles all point at the
     palette's transparent role, which means "do not draw". No painting code knows this panel is
@@ -46,17 +60,27 @@ class TuningPanelComponent  : public PanelComponent
 {
 public:
     /**
-        Builds the wrapped TuningComponent and adopts the panel's authored fixed size.
+        Builds both units and adopts the panel's authored fixed size.
 
-        `registry` is forwarded to the child and must outlive this component. The fixed size is
-        applied at construction, so the panel already claims its row width before any layout
-        pass runs.
+        All three references are forwarded to the children and must outlive this component. The
+        fixed size is applied at construction, so the panel already claims its row width before any
+        layout pass runs.
+
+        @param key             Which PanelConfig this panel is drawn and sized from.
+        @param registry        Forwarded to the tuning unit, whose five fields are host parameters.
+        @param domainState     Forwarded to the scale unit, whose four values are domain state.
+        @param watcher         Forwarded to the scale unit, which polls rather than listening.
     */
-    TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry);
+    TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry,
+                         DomainStateRegistry& domainState, DomainStateWatcher& watcher);
 
     void resized() override;
 
 private:
+    // Built in stacking order, which is also the order resized() places them in. A test reaching
+    // them goes by type rather than by index, so this order is a readability choice rather than a
+    // contract anything depends on.
+    std::unique_ptr<MusicalScaleComponent> musicalScaleComponent;
     std::unique_ptr<TuningComponent> tuningComponent;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TuningPanelComponent)

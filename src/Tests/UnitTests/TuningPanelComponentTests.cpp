@@ -13,7 +13,9 @@
 #include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Util/Constants.h"
 #include "PluginProcessor.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/TuningPanelComponent.h"
+#include "Graphics/Units/MusicalScaleComponent.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
@@ -50,9 +52,15 @@ public:
 
         AddictiveAudioProcessor processor;
 
+        // One watcher for every case. Its timer never fires here -- a unit-test host runs no message
+        // loop -- and nothing in this file asserts a poll; it exists because the scale unit inside
+        // the panel needs somewhere to register, and it must outlive every panel built below.
+        DomainStateWatcher watcher { processor.getDomainStateRegistry() };
+
         beginTest("getFixedWidth() is a plain passthrough of the config's authored constant, regardless of this panel's own size");
         {
-            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry(),
+                                       processor.getDomainStateRegistry(), watcher);
 
             panel.setSize(200, 240);
             expectEquals(*panel.getFixedWidth(), 200, "unaffected by a comfortable size");
@@ -74,16 +82,25 @@ public:
             // mirrors whatever width this panel *currently* has, which is only ever its authored
             // 200 in the real production path, i.e. once actually sized by a real layoutRow()
             // call -- see the next test.)
-            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry(),
+                                       processor.getDomainStateRegistry(), watcher);
 
             for (auto size : { juce::Point<int>(200, 240), juce::Point<int>(50, 10), juce::Point<int>(500, 500) })
             {
                 panel.setSize(size.x, size.y);
 
-                auto* tuning = dynamic_cast<TuningComponent*>(panel.getChildren()[0]);
-                expect(tuning != nullptr, "TuningComponent not found as panel's first child");
+                // Found by type rather than by index: the panel holds two units as of 2026-09-05,
+                // and an index would silently start meaning the other one.
+                auto* tuning = childOfType<TuningComponent>(panel);
+                auto* scale = childOfType<MusicalScaleComponent>(panel);
+
+                expect(tuning != nullptr && scale != nullptr, "the panel did not build both units");
+
                 if (tuning != nullptr)
                     expect(tuning->getTransform().isIdentity(), "TuningComponent must never carry its own transform");
+
+                if (scale != nullptr)
+                    expect(scale->getTransform().isIdentity(), "MusicalScaleComponent must never carry its own transform");
             }
         }
 
@@ -98,15 +115,17 @@ public:
             // 910/1300 is exactly 0.7, a real ladder rung.
             GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
 
-            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry());
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry(),
+                                       processor.getDomainStateRegistry(), watcher);
             const std::vector<LayoutParticipant*> children { &panel };
             panel.layoutRow(children, { 0, 0, 1000, 1000 });
 
             expectWithinAbsoluteError(std::sqrt(std::abs(panel.getTransform().getDeterminant())), 0.7f, 0.0001f,
                                        "the panel itself must carry exactly one 0.7 transform");
 
-            auto* tuning = dynamic_cast<TuningComponent*>(panel.getChildren()[0]);
-            expect(tuning != nullptr, "TuningComponent not found as panel's first child");
+            // By type rather than by index, for the same reason as above: the panel holds two units.
+            auto* tuning = childOfType<TuningComponent>(panel);
+            expect(tuning != nullptr, "TuningComponent not found among the panel's children");
             if (tuning != nullptr)
             {
                 expect(tuning->getTransform().isIdentity(),
@@ -117,6 +136,54 @@ public:
             }
 
             GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+        }
+
+        beginTest("the scale unit sits above the tuning unit, both top-anchored");
+        {
+            // The order is the developer's, and it inverts what this panel held until 2026-09-05:
+            // tuning was at the top with the lower half reserved, and the reserved slot was filled
+            // by moving tuning DOWN into it. The stack reads bottom-up as the pitch pipeline --
+            // tuning's offsets are applied to the pitch before the scale snaps it.
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry(),
+                                       processor.getDomainStateRegistry(), watcher);
+            panel.setSize(200, 300);
+
+            auto* scale = childOfType<MusicalScaleComponent>(panel);
+            auto* tuning = childOfType<TuningComponent>(panel);
+
+            expect(scale != nullptr && tuning != nullptr, "the panel did not build both units");
+
+            if (scale == nullptr || tuning == nullptr)
+                return;
+
+            expectEquals(scale->getY(), 0, "the scale unit is not anchored to the panel's own top");
+            expectEquals(tuning->getY(), scale->getBottom(), "the two units do not stack without a gap");
+            expect(tuning->getBottom() < panel.getHeight(), "the pair fills the panel rather than leaving slack");
+        }
+
+        beginTest("both units keep their own authored sizes whatever the panel's height");
+        {
+            // The developer's explicit constraint, and the thing a future "make it fill the panel"
+            // change would quietly break. Read from the components rather than restated, so
+            // retuning either config moves this case with it rather than breaking it.
+            TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry(),
+                                       processor.getDomainStateRegistry(), watcher);
+
+            for (const int height : { 130, 300, 700 })
+            {
+                panel.setSize(200, height);
+
+                auto* scale = childOfType<MusicalScaleComponent>(panel);
+                auto* tuning = childOfType<TuningComponent>(panel);
+
+                if (scale == nullptr || tuning == nullptr)
+                    return;
+
+                expectEquals(scale->getHeight(), *scale->getFixedHeight(), "the scale unit stretched");
+                expectEquals(tuning->getHeight(), *tuning->getFixedHeight(), "the tuning unit stretched");
+                expectEquals(scale->getBounds().getHeight(), tuning->getBounds().getHeight(),
+                             "the pair's heights disagree, so the stack is no longer symmetrical");
+            }
         }
 
         beginTest("OvertoneComponent: harmonicEditor absorbs exactly the width tuningPanel's global-step shrink freed");
@@ -155,6 +222,18 @@ public:
 
             GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
         }
+    }
+
+private:
+    /** The first child of type T, or nullptr. Neither the panel nor its units vend accessors. */
+    template <typename T>
+    static T* childOfType(const juce::Component& parent)
+    {
+        for (auto* child : parent.getChildren())
+            if (auto* found = dynamic_cast<T*>(child))
+                return found;
+
+        return nullptr;
     }
 };
 
