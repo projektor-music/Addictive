@@ -8,7 +8,7 @@
 - [`docs/lessons.md`](docs/lessons.md) — the 2026-07-16 pitch-modulation entries, which are where the strategy fields came from.
 
 ## Role
-A header-only namespace holding every parameter's ID, range, step and default, plus the harmonic ID-construction/parsing helpers and the engine's pitch-update strategy switches.
+A header-only class -- a named scope with a deleted constructor, never instantiated -- holding every parameter's ID, range, step and default, plus the harmonic ID-construction/parsing helpers and the engine's pitch-update strategy switches.
 
 ## Design reasoning
 
@@ -67,6 +67,8 @@ It changed no audio and no preset behaviour — the skew affects only how a cont
 
 ## History & evolution
 
+**Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.
+
 **A gap-period file.** Its header dates it **2026-05-03**, but it first enters git at `d01275f` (2026-06-26) — created after the old repository's last commit and only tracked once the CMake repo began. In the old repo, parameter IDs were **raw string literals built at the call site**: `OvertoneEngine::noteOn()` read `registry.getParameterValue("Harmonic " + juce::String(harmonicIndex) + " volume")`. So this file's real contribution was replacing an ad-hoc string convention duplicated across engine and editor with one authoritative construction point — and the ID format changed in the process (`"Harmonic 3 volume"` → `harmonic_3_volume`).
 
 **The idea predates the file by five months, and it was asked for explicitly — 2025-12-25.** Recovered
@@ -104,7 +106,7 @@ which is still finishing the job he described here.
 
 ## Reference
 
-All members are `inline` namespace-scope entities in `namespace ParameterConfigs`.
+All members are `static inline` / `static constexpr` data members of `class ParameterConfigs`, whose constructor is deleted.
 
 **Harmonic helpers — this whole group is gone as of 2026-08-28.** Both arrays moved to domain state,
 taking their IDs, ranges, steps, defaults and index-recovery helpers with them: `harmonicVolumeID`,
@@ -152,7 +154,7 @@ a gain and a fraction of a cycle are different quantities that happened to coinc
 ## Source files
 
 **Documents this file:**
-- [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h) *(header-only namespace; no `.cpp`)*
+- [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h) *(header-only class; no `.cpp`)*
 
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)

@@ -8,7 +8,7 @@
 - What the analysis ceiling sizes: [`docs/human-documentation/src/Core/Analysis/AudioTap.md`](docs/human-documentation/src/Core/Analysis/AudioTap.md).
 
 ## Role
-A header-only namespace of project-wide `constexpr` values: the reference editor size and its bounds, the harmonic count, one drag-sensitivity value, the downscale ladder, and the analysis tap's capacity ceiling.
+A header-only class -- a named scope with a deleted constructor, never instantiated -- of project-wide `constexpr` values: the reference editor size and its bounds, the harmonic count, one drag-sensitivity value, the downscale ladder, and the analysis tap's capacity ceiling.
 
 ## Design reasoning
 
@@ -40,6 +40,8 @@ That is exactly the admission criterion above: a fact that is the same everywher
 **`semitonesPerOctave`/`centsPerSemitone` exist for a system that is not built yet.** Two values used in one expression would not normally earn constants, and the pitch math would read fine with `12` in it. They are named because §8 locks a **12-TET Global Scale** as a cross-cutting system, so the assumption is going to be read from more places than the one it has today — and a named constant is where that assumption becomes findable.
 
 ## History & evolution
+
+**Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.
 
 **A gap-period file.** Its header dates it **2026-05-03**, but it first enters git at `d01275f` (2026-06-26) — created after the old repository's last commit and only tracked once the CMake repo began, the same story as [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 
@@ -80,7 +82,7 @@ The alternative — leaving `minHeight` authored and remembering to raise it whe
 
 ## Reference
 
-All members are `constexpr` in `namespace Constants`.
+All members are `static constexpr` data members of `class Constants`, whose constructor is deleted.
 
 - `int width = 1300` / `int height = 700` — the reference editor size.
 - `int minWidth = width / 2` — lower resize bound on the horizontal axis, derived from the reference.
@@ -103,7 +105,7 @@ All members are `constexpr` in `namespace Constants`.
 ## Source files
 
 **Documents this file:**
-- [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h) *(header-only namespace; no `.cpp`)*
+- [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h) *(header-only class; no `.cpp`)*
 
 **Related — source for files this doc refers to:**
 - [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)

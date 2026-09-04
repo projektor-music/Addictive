@@ -9,7 +9,7 @@
 - [`docs/conventions.md`](docs/conventions.md) — the write-choke-point and polling rules that govern the layer this file declares.
 
 ## Role
-A header-only namespace holding every domain-state entry's ID, kind, shape, range and default generator, plus the `ValueTree` node and property names that state is serialized under — and, because the declarations need them to state themselves, the `Kind` enum and the `DefaultGenerator` alias.
+A header-only class -- a named scope with a deleted constructor, never instantiated -- holding every domain-state entry's ID, kind, shape, range and default generator, plus the `ValueTree` node and property names that state is serialized under — and, because the declarations need them to state themselves, the `Kind` enum and the `DefaultGenerator` alias.
 
 ## Design reasoning
 
@@ -39,6 +39,8 @@ A header-only namespace holding every domain-state entry's ID, kind, shape, rang
 
 ## History & evolution
 
+**Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.
+
 **Created 2026-08-26**, as the first file of the domain-state layer. It has no history before that.
 
 Its content comes from a design session held 2026-08-25 that settled the OvertoneGenerator's architecture and hit a wall it recorded plainly: there was no domain-state infrastructure at all — nothing in `src/` held, serialized or modulated non-APVTS state. That single gap blocked four separate parts of the settled design, and the developer's decision was to build the layer immediately rather than ship the output module volume-only: *"we are going to need it and it will only get more expensive to implement later."*
@@ -54,7 +56,7 @@ Its content comes from a design session held 2026-08-25 that settled the Overton
 
 ## Reference
 
-Everything in `namespace DomainStateConfigs`, exhaustively.
+Everything in `class DomainStateConfigs`, exhaustively. Members are `static inline` / `static constexpr` data and `static` functions; nested `Kind`, `EntryDeclaration` and `DefaultGenerator` are member types, so every call site still spells them `DomainStateConfigs::Kind` and so on.
 
 **Types:**
 - `Kind` — enum class, four values: `Bool`, `Int`, `Float`, `Enum`. What a value means, not how it is stored.

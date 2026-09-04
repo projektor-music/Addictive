@@ -12,7 +12,7 @@ Decides where in a buffer of recent audio a trace should start, so successive fr
 
 ## Design reasoning
 
-**Headless, and extracted before its consumer existed.** The design record says only the computed waveform view is screenshot-testable, so a measured view's correctness has to come from unit tests or from nowhere. A free function over a buffer is testable; the same logic inside a timer-driven component is not. This is the shape [`WaveformReconstruction`](docs/human-documentation/src/Generate/Overtone/WaveformReconstruction.md) already set for the computed half, for the identical reason.
+**Headless, and extracted before its consumer existed.** The design record says only the computed waveform view is screenshot-testable, so a measured view's correctness has to come from unit tests or from nowhere. A pure function over a buffer is testable; the same logic inside a timer-driven component is not. This is the shape [`WaveformReconstruction`](docs/human-documentation/src/Generate/Overtone/WaveformReconstruction.md) already set for the computed half, for the identical reason.
 
 **The hysteresis is the whole design, not a refinement of it.** A rising-zero-crossing search is the textbook answer and is useless on this content: an additive patch with 512 partials crosses zero many times per cycle, so a naive search latches onto whichever high harmonic crossed last. Requiring the signal to have fallen below a negative band before a crossing counts is what makes a high harmonic's wiggle fail to re-trigger.
 
@@ -48,6 +48,8 @@ Also pinned: silence, positive DC and negative DC all fall back (negative DC tak
 
 ## History & evolution
 
+**Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.
+
 **Created 2026-08-29**, as the first chapter of the measured-waveform plan, before the view that uses it existed.
 
 **Two deviations from the plan it was built from**, both because the plan's sketch could not be implemented as written: `findStart()` takes the hysteresis fraction as a parameter, since the sketched signature had no way to receive a value the same chapter said was config-authored; and the scan runs forwards rather than backwards.
@@ -59,6 +61,8 @@ Also pinned: silence, positive DC and negative DC all fall back (negative DC tak
 - **Nothing triggers on anything but a rising edge.** A falling-edge or level trigger is what a real scope offers and neither has a consumer here.
 
 ## Reference
+
+`findStart()` is the sole `static` member of `class WaveformTrigger`, whose constructor is deleted. The `.cpp` defines it qualified (`int WaveformTrigger::findStart(...)`) rather than reopening a scope, since a class cannot be reopened.
 
 - `int findStart(const float* samples, int numSamples, int windowLength, float hysteresisFraction) noexcept` — the newest qualifying rising crossing that leaves a full window ahead of it; the newest valid start when none qualifies; `-1` when the request cannot be served. `hysteresisFraction` is clamped to 0..1, and 0 reduces this to the naive crossing search.
 

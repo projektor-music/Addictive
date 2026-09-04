@@ -17,7 +17,7 @@
 
     Headless by design, and for the same reason `WaveformReconstruction` is: the design record says
     only the computed waveform view is screenshot-testable, so a measured view's correctness has to
-    come from unit tests or from nowhere. A free function over a buffer is testable; the same logic
+    come from unit tests or from nowhere. A pure function over a buffer is testable; the same logic
     inside a timer-driven component is not.
 
     **The hysteresis is the whole design, not a refinement of it.** A naive rising-zero-crossing
@@ -47,8 +47,12 @@
     on sample boundaries, so it would buy sub-pixel stability nobody can see), falling-edge or
     level triggering, and any notion of "no trigger found" reaching the caller -- see the fallback.
 */
-namespace WaveformTrigger
+class WaveformTrigger
 {
+public:
+    /** Nothing to construct: this type is a named scope for shared analysis, not an object. */
+    WaveformTrigger() = delete;
+
     /**
         The index in `samples` a trace of `windowLength` should start at.
 
@@ -78,6 +82,6 @@ namespace WaveformTrigger
                                   useful for demonstrating why the band exists and for nothing else.
         @returns                  A start index, or -1 if the request cannot be served.
     */
-    [[nodiscard]] int findStart(const float* samples, int numSamples, int windowLength,
-                                float hysteresisFraction) noexcept;
-}
+    [[nodiscard]] static int findStart(const float* samples, int numSamples, int windowLength,
+                                       float hysteresisFraction) noexcept;
+};

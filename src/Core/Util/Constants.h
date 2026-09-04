@@ -29,14 +29,18 @@
     they can differ per instance and become live-editable. This file is for facts that are the
     same everywhere.
 */
-namespace Constants
+class Constants
 {
-    constexpr int width = 1300;
-    constexpr int height = 700;
+public:
+    /** Nothing to construct: this type is a named scope for shared facts, not an object. */
+    Constants() = delete;
 
-    constexpr int minWidth = width / 2;
-    constexpr int maxWidth = width * 2;
-    constexpr int maxHeight = height * 2;
+    static constexpr int width = 1300;
+    static constexpr int height = 700;
+
+    static constexpr int minWidth = width / 2;
+    static constexpr int maxWidth = width * 2;
+    static constexpr int maxHeight = height * 2;
 
     /**
         Tab row along the top of the editor: its height, one button's width, and the gap between
@@ -45,9 +49,9 @@ namespace Constants
         headerHeight is also the Y at which every tab's panel starts, so the two cannot drift --
         a panel positioned below a differently-sized header would overlap it or leave a gap.
     */
-    constexpr int headerHeight = 28;
-    constexpr int tabButtonWidth = 80;
-    constexpr int tabButtonGap = 2;
+    static constexpr int headerHeight = 28;
+    static constexpr int tabButtonWidth = 80;
+    static constexpr int tabButtonGap = 2;
 
     /**
         The modulator dock along the bottom of the editor, and the strip reserved at its top.
@@ -61,8 +65,8 @@ namespace Constants
         modulation add-bar. It is laid out but left empty; expect to revisit the number once the bar
         is real.
     */
-    constexpr int modulatorPanelHeight = 300;
-    constexpr int modulatorAssignBarHeight = 28;
+    static constexpr int modulatorPanelHeight = 300;
+    static constexpr int modulatorAssignBarHeight = 28;
 
     /**
         The shortest the tab area is allowed to become, which is what sets minHeight.
@@ -72,12 +76,12 @@ namespace Constants
         showing. 200 px is a little more than the tab area got at the old minimum, so no size that
         used to be usable stops being so.
     */
-    constexpr int minTabAreaHeight = 200;
+    static constexpr int minTabAreaHeight = 200;
 
     // Derived rather than authored, and declared here rather than beside minWidth because it must
     // follow the three values it is made of. An authored minimum would silently stop holding the
     // moment the dock's height changed -- the exact drift this whole family is arranged to prevent.
-    constexpr int minHeight = headerHeight + modulatorPanelHeight + minTabAreaHeight;
+    static constexpr int minHeight = headerHeight + modulatorPanelHeight + minTabAreaHeight;
 
     /**
         Where the generator sits inside its tab panel: an offset from the panel's top-left, and how
@@ -92,12 +96,12 @@ namespace Constants
         larger share. That asymmetry is the existing layout, preserved verbatim here; naming it does
         not endorse it, and it is the kind of thing the interface pass is expected to revisit.
     */
-    constexpr int generatorOffsetX = 5;
-    constexpr int generatorOffsetY = 25;
-    constexpr int generatorWidthReduction = 100;
-    constexpr int generatorHeightReduction = 150;
+    static constexpr int generatorOffsetX = 5;
+    static constexpr int generatorOffsetY = 25;
+    static constexpr int generatorWidthReduction = 100;
+    static constexpr int generatorHeightReduction = 150;
 
-    constexpr int harmonicAmount = 512;
+    static constexpr int harmonicAmount = 512;
 
     /**
         How much finer a drag becomes while Ctrl is held, across every draggable control.
@@ -111,7 +115,7 @@ namespace Constants
         pixels per full range (so multiplying slows the drag), while TextLabelDraggableComponent's
         sensitivity is value per pixel (so dividing does). Both mean "four times finer".
     */
-    constexpr int ctrlFineDragRatio = 4;
+    static constexpr int ctrlFineDragRatio = 4;
 
     /**
         How far a ButtonTextComponent darkens while the pointer is over it, as juce::Colour::darker's
@@ -132,7 +136,7 @@ namespace Constants
         comparable to the Background_3 step the skin's own Hover used, and the latched Selected blue
         3EA8D8 by up to 24, which is plainly visible. Tune by eye; the number is here to be moved.
     */
-    constexpr float buttonHoverDim = 0.12f;
+    static constexpr float buttonHoverDim = 0.12f;
 
     /**
         How hard a tension drag's response is bent toward the middle of its range, as the exponent
@@ -148,7 +152,7 @@ namespace Constants
         over the response curve are written to hold for any exponent above 1 rather than against this
         number, so retuning it breaks nothing.
     */
-    constexpr float tensionDragExponent = 1.6f;
+    static constexpr float tensionDragExponent = 1.6f;
 
     /**
         Inset of the anchor envelope card from the modulator panel's left edge, in pixels.
@@ -157,10 +161,10 @@ namespace Constants
         placeholder in the sense that the two-tier modulator strip will eventually own where cards
         sit -- at which point this stops being a position and becomes the strip's own padding.
     */
-    constexpr int ahdsrCardOffsetX = 12;
+    static constexpr int ahdsrCardOffsetX = 12;
 
     /** Gap between the modulator panel's header strip and the top of the anchor envelope card. */
-    constexpr int ahdsrCardOffsetY = 8;
+    static constexpr int ahdsrCardOffsetY = 8;
 
     /**
         Polyphony ceiling: the fixed size of the engine's voice pool, allocated once in
@@ -171,7 +175,7 @@ namespace Constants
         planned to become user-selectable within 1..this, which is why the ceiling lives here
         instead of at its single point of use.
     */
-    constexpr int maxVoices = 32;
+    static constexpr int maxVoices = 32;
 
     /**
         The tuning system's two conversion facts, in one place because the pitch math applies both
@@ -180,8 +184,8 @@ namespace Constants
         Twelve-tone equal temperament is assumed throughout: pitch is summed into semitones and
         applied as one 2^(n/12) ratio.
     */
-    constexpr double semitonesPerOctave = 12.0;
-    constexpr double centsPerSemitone = 100.0;
+    static constexpr double semitonesPerOctave = 12.0;
+    static constexpr double centsPerSemitone = 100.0;
 
     /**
         How much recent audio an analyzer tap keeps, and the arithmetic that decides it.
@@ -209,14 +213,14 @@ namespace Constants
         an option past it silently shortens the trigger's search rather than failing, so the two
         numbers have to be changed together.
     */
-    constexpr double analysisMaxWindowMilliseconds = 50.0;
-    constexpr double analysisTriggerHeadroomMilliseconds = 50.0;
-    constexpr double analysisMaxSampleRate = 192000.0;
+    static constexpr double analysisMaxWindowMilliseconds = 50.0;
+    static constexpr double analysisTriggerHeadroomMilliseconds = 50.0;
+    static constexpr double analysisMaxSampleRate = 192000.0;
 
     // Derived rather than authored, and declared after the three values it is made of -- the same
     // arrangement minHeight uses above, and for the same reason: an authored sample count would
     // silently stop matching the durations the moment any of them changed.
-    constexpr int analysisTapCapacitySamples =
+    static constexpr int analysisTapCapacitySamples =
         (int) ((analysisMaxWindowMilliseconds + analysisTriggerHeadroomMilliseconds)
                * analysisMaxSampleRate / 1000.0);
 
@@ -247,5 +251,5 @@ namespace Constants
         growing a fixed component starves its flexible siblings, which changes the very
         measurement the decision came from.
     */
-    constexpr std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f };
-}
+    static constexpr std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f };
+};

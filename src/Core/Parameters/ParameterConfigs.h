@@ -35,15 +35,19 @@
     IDs are flat and carry no section prefix, so they are unique only as long as there is one
     generator.
 */
-namespace ParameterConfigs
+class ParameterConfigs
 {
+public:
+    /** Nothing to construct: this type is a named scope for shared declarations, not an object. */
+    ParameterConfigs() = delete;
+
     /**
         Type name of the AudioProcessorValueTreeState's root node.
 
         Part of the saved state, not just an in-memory label: a preset written under one name will
         not load under another, so this is not free to rename once presets exist in the wild.
     */
-    inline juce::String parameterTreeID = "PARAMETERS";
+    static inline juce::String parameterTreeID = "PARAMETERS";
 
     /**
         How many parameters make up the tuning group -- octave, semitone, cent, coarsePitch and
@@ -52,7 +56,7 @@ namespace ParameterConfigs
         The engine snapshots exactly this many values per dirty-check, so adding a tuning parameter
         means changing this and the snapshot that reads it together.
     */
-    inline constexpr int tuningParameterCount = 5;
+    static constexpr int tuningParameterCount = 5;
 
     /**
         How many parameters make up the anchor amplitude envelope -- its five stage values plus the
@@ -61,7 +65,7 @@ namespace ParameterConfigs
         Sits beside tuningParameterCount for the same reason: anything that snapshots the group as
         a fixed-size array reads the count from here rather than restating an 8 of its own.
     */
-    inline constexpr int ampEnvParameterCount = 8;
+    static constexpr int ampEnvParameterCount = 8;
 
     // Both harmonic arrays left this file on 2026-08-28 -- their ids, ranges, steps, defaults and
     // index-recovery helpers all went with them. They are domain state now, declared as two entries
@@ -75,22 +79,22 @@ namespace ParameterConfigs
     // together mean "no transposition".
 
     /** Octaves. */
-    inline juce::String octaveID = "octave";
-    inline int octaveMin = -4;
-    inline int octaveMax = 4;
-    inline int octaveDefault = 0;
+    static inline juce::String octaveID = "octave";
+    static inline int octaveMin = -4;
+    static inline int octaveMax = 4;
+    static inline int octaveDefault = 0;
 
     /** Semitones, in integer steps. */
-    inline juce::String semitoneID = "semitone";
-    inline int semitoneMin = -48;
-    inline int semitoneMax = 48;
-    inline int semitoneDefault = 0;
+    static inline juce::String semitoneID = "semitone";
+    static inline int semitoneMin = -48;
+    static inline int semitoneMax = 48;
+    static inline int semitoneDefault = 0;
 
     /** Cents -- hundredths of a semitone. */
-    inline juce::String centID = "cent";
-    inline int centMin = -100;
-    inline int centMax = 100;
-    inline int centDefault = 0;
+    static inline juce::String centID = "cent";
+    static inline int centMin = -100;
+    static inline int centMax = 100;
+    static inline int centDefault = 0;
 
     /**
         Semitones, continuous.
@@ -109,11 +113,11 @@ namespace ParameterConfigs
         formats to a config-driven decimal count that knows nothing about this constant, so changing
         either one alone makes the displayed value stop matching the stored one.
     */
-    inline juce::String coarsePitchID = "coarsePitch";
-    inline float coarsePitchMin = -48.0f;
-    inline float coarsePitchMax = 48.0f;
-    inline float coarsePitchStep = 0.01f;
-    inline float coarsePitchDefault = 0.0f;
+    static inline juce::String coarsePitchID = "coarsePitch";
+    static inline float coarsePitchMin = -48.0f;
+    static inline float coarsePitchMax = 48.0f;
+    static inline float coarsePitchStep = 0.01f;
+    static inline float coarsePitchDefault = 0.0f;
 
     /**
         Hz, applied per harmonic as an additive shift -- not to the fundamental before the
@@ -121,10 +125,10 @@ namespace ParameterConfigs
         control. The additive form is what makes negative frequencies reachable, hence the
         frequencyOffsetAliasingEnabled switch below.
     */
-    inline juce::String frequencyOffsetID = "frequencyOffset";
-    inline int frequencyOffsetMin = -10000;
-    inline int frequencyOffsetMax = 10000;
-    inline int frequencyOffsetDefault = 0;
+    static inline juce::String frequencyOffsetID = "frequencyOffset";
+    static inline int frequencyOffsetMin = -10000;
+    static inline int frequencyOffsetMax = 10000;
+    static inline int frequencyOffsetDefault = 0;
 
     // The eight parameters below are the anchor amplitude envelope: the always-present, per-voice
     // AHDSR that every note passes through. The ampEnv prefix marks it as the *anchor* envelope,
@@ -144,7 +148,7 @@ namespace ParameterConfigs
         different minima and defaults. A maximum that differed between attack and release would be
         a bug rather than a feature, so there is only one of it.
     */
-    inline float ampEnvTimeMaxMs = 16000.0f;
+    static inline float ampEnvTimeMaxMs = 16000.0f;
 
     /**
         The interval every envelope time shares, in milliseconds.
@@ -154,7 +158,7 @@ namespace ParameterConfigs
         a value that snaps finer than it displays makes the shown number stop matching the stored
         one.
     */
-    inline float ampEnvTimeStepMs = 0.01f;
+    static inline float ampEnvTimeStepMs = 0.01f;
 
     /**
         The value an envelope time's control lands on at half travel, in milliseconds.
@@ -164,12 +168,12 @@ namespace ParameterConfigs
         puts every musically ordinary time inside the first few percent of a control's travel;
         skewing so its midpoint is 400 ms spends the control where the music is.
     */
-    inline float ampEnvTimeCentreMs = 400.0f;
+    static inline float ampEnvTimeCentreMs = 400.0f;
 
     /** Attack: silence to full level, in milliseconds. */
-    inline juce::String ampEnvAttackID = "ampEnvAttack";
-    inline float ampEnvAttackMinMs = 0.1f;
-    inline float ampEnvAttackDefaultMs = 2.0f;
+    static inline juce::String ampEnvAttackID = "ampEnvAttack";
+    static inline float ampEnvAttackMinMs = 0.1f;
+    static inline float ampEnvAttackDefaultMs = 2.0f;
 
     /**
         Hold: how long full level is held before the decay starts, in milliseconds.
@@ -178,14 +182,14 @@ namespace ParameterConfigs
         five-stage envelope has to be able to behave as a four-stage one, because no hold at all is
         the common case -- so "off" has to be reachable rather than merely approachable.
     */
-    inline juce::String ampEnvHoldID = "ampEnvHold";
-    inline float ampEnvHoldMinMs = 0.0f;
-    inline float ampEnvHoldDefaultMs = 0.0f;
+    static inline juce::String ampEnvHoldID = "ampEnvHold";
+    static inline float ampEnvHoldMinMs = 0.0f;
+    static inline float ampEnvHoldDefaultMs = 0.0f;
 
     /** Decay: full level down to the sustain level, in milliseconds. */
-    inline juce::String ampEnvDecayID = "ampEnvDecay";
-    inline float ampEnvDecayMinMs = 0.1f;
-    inline float ampEnvDecayDefaultMs = 500.0f;
+    static inline juce::String ampEnvDecayID = "ampEnvDecay";
+    static inline float ampEnvDecayMinMs = 0.1f;
+    static inline float ampEnvDecayDefaultMs = 500.0f;
 
     /**
         Sustain: the level held while a note is down, in decibels -- not as a linear gain.
@@ -197,11 +201,11 @@ namespace ParameterConfigs
         -60.0f) returns exactly 0 when db is -60, so a sustain of zero falls out of the ordinary
         conversion. Conversion to a linear gain belongs once per block, never per sample.
     */
-    inline juce::String ampEnvSustainID = "ampEnvSustain";
-    inline float ampEnvSustainMinDb = -60.0f;
-    inline float ampEnvSustainMaxDb = 0.0f;
-    inline float ampEnvSustainStepDb = 0.01f;
-    inline float ampEnvSustainDefaultDb = 0.0f;
+    static inline juce::String ampEnvSustainID = "ampEnvSustain";
+    static inline float ampEnvSustainMinDb = -60.0f;
+    static inline float ampEnvSustainMaxDb = 0.0f;
+    static inline float ampEnvSustainStepDb = 0.01f;
+    static inline float ampEnvSustainDefaultDb = 0.0f;
 
     /**
         The value sustain's control lands on at half travel, in decibels.
@@ -218,12 +222,12 @@ namespace ParameterConfigs
         travel compresses hard, and the last 20 dB occupies a fraction of a percent of the control.
         That is the trade being made on purpose -- precision is spent where notes actually sit.
     */
-    inline float ampEnvSustainCentreDb = -6.0f;
+    static inline float ampEnvSustainCentreDb = -6.0f;
 
     /** Release: the sustain level down to silence after the note lifts, in milliseconds. */
-    inline juce::String ampEnvReleaseID = "ampEnvRelease";
-    inline float ampEnvReleaseMinMs = 0.1f;
-    inline float ampEnvReleaseDefaultMs = 50.0f;
+    static inline juce::String ampEnvReleaseID = "ampEnvRelease";
+    static inline float ampEnvReleaseMinMs = 0.1f;
+    static inline float ampEnvReleaseDefaultMs = 50.0f;
 
     /**
         The range every stage tension shares: 0..1, where 0.5 is a straight line.
@@ -236,19 +240,19 @@ namespace ParameterConfigs
         Three of these exist and not five, because hold and sustain are flat by definition: there is
         no curve between two equal levels to bend, so there is no parameter for one.
     */
-    inline float ampEnvTensionMin = 0.0f;
-    inline float ampEnvTensionMax = 1.0f;
-    inline float ampEnvTensionStep = 0.001f;
-    inline float ampEnvTensionDefault = 0.5f;
+    static inline float ampEnvTensionMin = 0.0f;
+    static inline float ampEnvTensionMax = 1.0f;
+    static inline float ampEnvTensionStep = 0.001f;
+    static inline float ampEnvTensionDefault = 0.5f;
 
     /** The bend applied to the attack stage. Shares the tension range above. */
-    inline juce::String ampEnvAttackTensionID = "ampEnvAttackTension";
+    static inline juce::String ampEnvAttackTensionID = "ampEnvAttackTension";
 
     /** The bend applied to the decay stage. Shares the tension range above. */
-    inline juce::String ampEnvDecayTensionID = "ampEnvDecayTension";
+    static inline juce::String ampEnvDecayTensionID = "ampEnvDecayTension";
 
     /** The bend applied to the release stage. Shares the tension range above. */
-    inline juce::String ampEnvReleaseTensionID = "ampEnvReleaseTension";
+    static inline juce::String ampEnvReleaseTensionID = "ampEnvReleaseTension";
 
     /**
         The oscillator's output level, in decibels.
@@ -268,11 +272,11 @@ namespace ParameterConfigs
         limitation -- but that is speculative until the matrix is built, and raising a ceiling later
         breaks no preset.
     */
-    inline juce::String oscVolumeID = "oscVolume";
-    inline float oscVolumeMinDb = -60.0f;
-    inline float oscVolumeMaxDb = 0.0f;
-    inline float oscVolumeStepDb = 0.01f;
-    inline float oscVolumeDefaultDb = 0.0f;
+    static inline juce::String oscVolumeID = "oscVolume";
+    static inline float oscVolumeMinDb = -60.0f;
+    static inline float oscVolumeMaxDb = 0.0f;
+    static inline float oscVolumeStepDb = 0.01f;
+    static inline float oscVolumeDefaultDb = 0.0f;
 
     /**
         The value the output level's control lands on at half travel, in decibels.
@@ -283,7 +287,7 @@ namespace ParameterConfigs
         half the control lands on half the volume, at the accepted cost of the quiet end compressing
         hard below roughly -25 dB.
     */
-    inline float oscVolumeCentreDb = -6.0f;
+    static inline float oscVolumeCentreDb = -6.0f;
 
     /**
         How a pitch change reaches the running voices.
@@ -306,7 +310,7 @@ namespace ParameterConfigs
         sound. All three are read on the audio thread and are non-const, so writing one at
         runtime would be a data race; nothing writes them today.
     */
-    inline PitchUpdateStrategy pitchUpdateStrategy = PitchUpdateStrategy::SampleAccurate;
+    static inline PitchUpdateStrategy pitchUpdateStrategy = PitchUpdateStrategy::SampleAccurate;
 
     /**
         Samples between retunes under Periodic; ignored under SampleAccurate.
@@ -314,7 +318,7 @@ namespace ParameterConfigs
         Deliberately a fixed sample count rather than a fraction of the host block, so retune
         behaviour does not change when the user changes their audio device's buffer size.
     */
-    inline int pitchRetunePeriodSamples = 64;
+    static inline int pitchRetunePeriodSamples = 64;
 
     /**
         What happens when frequencyOffset drives a harmonic to zero or negative frequency:
@@ -323,5 +327,5 @@ namespace ParameterConfigs
         Silence is the default because the fold-back is an aliasing artifact. The switch exists
         so the artifact can be turned on deliberately rather than happening unnoticed.
     */
-    inline bool frequencyOffsetAliasingEnabled = false;
-}
+    static inline bool frequencyOffsetAliasingEnabled = false;
+};

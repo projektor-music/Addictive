@@ -8,7 +8,7 @@
 - [`docs/conventions.md`](docs/conventions.md) — "Code comments" (the three-surface split this file's contracts follow).
 
 ## Role
-A free-function namespace that turns the harmonic volume and phase arrays into one cycle of the waveform they describe, by inverse FFT. No graphics, no state, no registry, no component.
+A class of static functions -- a named scope with a deleted constructor, never instantiated -- that turns the harmonic volume and phase arrays into one cycle of the waveform they describe, by inverse FFT. No graphics, no state, no registry, no component.
 
 ## Design reasoning
 
@@ -51,6 +51,8 @@ Two cases are there for specific traps rather than for coverage:
 
 ## History & evolution
 
+**Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.
+
 **Created 2026-08-28**, as the first chapter of the computed waveform display — the headless numerical half, written and tested before any component existed, specifically so the transform's conventions were pinned by a test rather than trusted while a picture was also being debugged.
 
 It is the fourth piece of the OvertoneGenerator design set. The three before it moved the harmonic volume, phase and ratio arrays out of the automatable parameter tier and into domain state, which is what made a display possible to write against a stable, cheap-to-read source in the first place.
@@ -65,7 +67,7 @@ The **computed view is the only one of the display's three views that was builda
 
 ## Reference
 
-All members are in `namespace WaveformReconstruction`.
+All members are `static` members of `class WaveformReconstruction`, whose constructor is deleted. The `.cpp` defines them qualified (`void WaveformReconstruction::reconstruct(...)`) rather than reopening a scope, since a class cannot be reopened.
 
 - `constexpr int fftOrder = 11` / `constexpr int cycleSamples = 1 << fftOrder` — the transform size and the cycle length, which are the same number. Order 11 rather than 10 for the self-conjugate-bin reason above.
 - `using Cycle = std::array<float, cycleSamples>` — one complete cycle on a phase axis.

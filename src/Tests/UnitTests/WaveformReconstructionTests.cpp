@@ -37,12 +37,10 @@ public:
 
     void runTest() override
     {
-        using namespace WaveformReconstruction;
-
         beginTest("one partial matches direct summation");
         {
-            HarmonicArray volumes{};
-            HarmonicArray phases{};
+            WaveformReconstruction::HarmonicArray volumes{};
+            WaveformReconstruction::HarmonicArray phases{};
             volumes[0] = 1.0f;
 
             expectMatchesDirectSum(volumes, phases, 1, 1.0e-5f);
@@ -52,8 +50,8 @@ public:
         {
             // Harmonic 7 rather than harmonic 1, so an off-by-one in the bin mapping produces a
             // visibly different frequency instead of the DC bin's silence.
-            HarmonicArray volumes{};
-            HarmonicArray phases{};
+            WaveformReconstruction::HarmonicArray volumes{};
+            WaveformReconstruction::HarmonicArray phases{};
             volumes[6] = 0.75f;
             phases[6]  = 0.125f;
 
@@ -62,8 +60,8 @@ public:
 
         beginTest("two partials in quadrature match direct summation");
         {
-            HarmonicArray volumes{};
-            HarmonicArray phases{};
+            WaveformReconstruction::HarmonicArray volumes{};
+            WaveformReconstruction::HarmonicArray phases{};
             volumes[0] = 1.0f;
             phases[0]  = 0.0f;
             volumes[1] = 0.5f;
@@ -74,8 +72,8 @@ public:
 
         beginTest("the default saw matches direct summation, all 512 partials");
         {
-            HarmonicArray volumes{};
-            HarmonicArray phases{};
+            WaveformReconstruction::HarmonicArray volumes{};
+            WaveformReconstruction::HarmonicArray phases{};
 
             for (int element = 0; element < Constants::harmonicAmount; ++element)
             {
@@ -90,56 +88,56 @@ public:
 
         beginTest("an active count of zero is silence");
         {
-            HarmonicArray volumes{};
-            HarmonicArray phases{};
+            WaveformReconstruction::HarmonicArray volumes{};
+            WaveformReconstruction::HarmonicArray phases{};
             volumes.fill(1.0f);
 
             // Pre-filled with a value no reconstruction could produce, so a function that wrote only
             // part of the cycle would fail here rather than passing on whatever was already there.
-            Cycle cycle{};
+            WaveformReconstruction::Cycle cycle{};
             cycle.fill(99.0f);
-            reconstruct(volumes, phases, 0, cycle);
+            WaveformReconstruction::reconstruct(volumes, phases, 0, cycle);
 
-            expectEquals(peakOf(cycle), 0.0f, "a silent cycle is exactly zero everywhere");
+            expectEquals(WaveformReconstruction::peakOf(cycle), 0.0f, "a silent cycle is exactly zero everywhere");
         }
 
         beginTest("the count bounds which harmonics are heard");
         {
             // Every element past the count is loud here, so a reconstruction that ignored the count
             // would look nothing like the single-partial reference it is compared against.
-            HarmonicArray volumes{};
-            HarmonicArray phases{};
+            WaveformReconstruction::HarmonicArray volumes{};
+            WaveformReconstruction::HarmonicArray phases{};
             volumes.fill(1.0f);
 
-            Cycle bounded{};
-            reconstruct(volumes, phases, 1, bounded);
+            WaveformReconstruction::Cycle bounded{};
+            WaveformReconstruction::reconstruct(volumes, phases, 1, bounded);
 
-            HarmonicArray onlyFirst{};
+            WaveformReconstruction::HarmonicArray onlyFirst{};
             onlyFirst[0] = 1.0f;
 
-            Cycle reference{};
-            reconstruct(onlyFirst, phases, Constants::harmonicAmount, reference);
+            WaveformReconstruction::Cycle reference{};
+            WaveformReconstruction::reconstruct(onlyFirst, phases, Constants::harmonicAmount, reference);
 
             expectWithinAbsoluteError(largestDifference(bounded, reference), 0.0f, 1.0e-6f);
         }
 
         beginTest("phase zero is a sine, phase a quarter is a cosine");
         {
-            HarmonicArray volumes{};
-            HarmonicArray phases{};
+            WaveformReconstruction::HarmonicArray volumes{};
+            WaveformReconstruction::HarmonicArray phases{};
             volumes[0] = 1.0f;
 
-            Cycle sine{};
-            reconstruct(volumes, phases, 1, sine);
+            WaveformReconstruction::Cycle sine{};
+            WaveformReconstruction::reconstruct(volumes, phases, 1, sine);
 
             expectWithinAbsoluteError(sine[0], 0.0f, 1.0e-5f, "a sine starts at zero");
             expect(sine[1] > 0.0f, "and rises");
-            expectWithinAbsoluteError(peakOf(sine), 1.0f, 1.0e-5f, "at the amplitude asked for");
+            expectWithinAbsoluteError(WaveformReconstruction::peakOf(sine), 1.0f, 1.0e-5f, "at the amplitude asked for");
 
             phases[0] = 0.25f;
 
-            Cycle cosine{};
-            reconstruct(volumes, phases, 1, cosine);
+            WaveformReconstruction::Cycle cosine{};
+            WaveformReconstruction::reconstruct(volumes, phases, 1, cosine);
 
             expectWithinAbsoluteError(cosine[0], 1.0f, 1.0e-5f, "a quarter turn starts at its peak");
         }
@@ -151,17 +149,17 @@ public:
             // have produced the identical cycle.
             const int topElement = Constants::harmonicAmount - 1;
 
-            HarmonicArray volumes{};
-            HarmonicArray phases{};
+            WaveformReconstruction::HarmonicArray volumes{};
+            WaveformReconstruction::HarmonicArray phases{};
             volumes[(size_t) topElement] = 1.0f;
 
-            Cycle atZero{};
-            reconstruct(volumes, phases, Constants::harmonicAmount, atZero);
+            WaveformReconstruction::Cycle atZero{};
+            WaveformReconstruction::reconstruct(volumes, phases, Constants::harmonicAmount, atZero);
 
             phases[(size_t) topElement] = 0.25f;
 
-            Cycle atQuarter{};
-            reconstruct(volumes, phases, Constants::harmonicAmount, atQuarter);
+            WaveformReconstruction::Cycle atQuarter{};
+            WaveformReconstruction::reconstruct(volumes, phases, Constants::harmonicAmount, atQuarter);
 
             // Half an amplitude, not a whole one. Harmonic 512 gets exactly four samples per cycle
             // at this transform size, so the sine hits 0, 1, 0, -1 and the cosine hits 1, 0, -1, 0

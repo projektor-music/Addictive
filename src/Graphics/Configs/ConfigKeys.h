@@ -60,6 +60,20 @@
 
     These enums live here (not in ConfigFactory) so configs can hold child keys without a
     circular include against ConfigFactory.
+
+    THIS IS THE ONE SCOPE IN THE PLUGIN THAT STAYS A NAMESPACE. The project's rule is that a
+    scope holding shared functions or shared constants is a class with a deleted constructor;
+    seven such scopes were converted on 2026-09-05 and this one deliberately was not.
+
+    The reason is ConfigFactory.cpp's `using namespace ConfigKeys;`, which a class cannot
+    support. That file names 218 of the enumerators below unqualified across 456 occurrences,
+    and it is the single file whose readability matters most for authoring a new component --
+    forcing a `ConfigKeys::` prefix onto every one of them would make the config table
+    permanently noisier to read and to write. The seven converted scopes are namespaces used
+    *as classes* (grouped functions, grouped state); this is a namespace used as a namespace.
+
+    If ConfigFactory.cpp is ever split into smaller files, the `using namespace` may stop
+    being load-bearing and this exemption is worth revisiting.
 */
 namespace ConfigKeys
 {

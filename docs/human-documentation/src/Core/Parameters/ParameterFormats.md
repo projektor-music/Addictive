@@ -46,6 +46,8 @@ Decides how a parameter turns into text and how text turns back into a parameter
 
 ## History & evolution
 
+**Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.
+
 **Created 2026-08-24**, in two steps within the same day's work. `SelfRef` and `makeSelfRef()` landed first and alone, with `ParameterRegistry`'s every construction site routed through a `makeParameter()` helper so the publish step could not be forgotten. The cells were inert for exactly one commit. That split was deliberate: doing the mechanical "touch all fifteen construction sites" change separately kept the behavioural commit that followed readable, rather than burying it under a diff that renamed nothing and changed nothing.
 
 **The grammar, the factories and the tests arrived next**, still 2026-08-24, and were attached to the parameters in the commit after that. Nothing about the file's shape changed between writing it and wiring it — the attribute factories were designed against the registry's needs before either existed.
@@ -60,8 +62,10 @@ Decides how a parameter turns into text and how text turns back into a parameter
 
 ## Reference
 
+The public members below are `static` members of `class ParameterFormats`, whose constructor is deleted; `SelfRef` and `Unit` are member types, so a caller still spells them `ParameterFormats::Unit`. The `.cpp` already defined every function qualified, so it needed no change.
+
 - `using SelfRef = std::shared_ptr<std::atomic<juce::RangedAudioParameter*>>` — a cell holding a parameter's own address, published after construction so its parser can read its current value.
-- `[[nodiscard]] inline SelfRef makeSelfRef()` — a fresh, empty cell. One per parameter.
+- `[[nodiscard]] static SelfRef makeSelfRef()` — a fresh, empty cell. One per parameter.
 - `enum class Unit { Milliseconds, Decibels, Semitones, Cents, Octaves, Hertz, Normalised }` — the kinds of quantity a parameter can measure; what formatting and parsing dispatch on.
 - `[[nodiscard]] std::optional<double> parse(Unit unit, const juce::String& text, double bpm)` — the UI's validation entry point. Trims, drops a trailing unit, refuses anything that is not a plain number, and accepts note values only for `Milliseconds`. On `Decibels` only, also accepts `-inf` / `-infinity` / `-`U+221E as −60. Does **not** clamp. `bpm` is used only for note values.
 - `[[nodiscard]] juce::String format(Unit unit, double value, int decimals)` — renders a denormalised value to `decimals` places, without the unit suffix. `decimals` of 0 means "as few as the value needs". On `Decibels`, −60 or below renders as `-inf` and `decimals` does not apply.

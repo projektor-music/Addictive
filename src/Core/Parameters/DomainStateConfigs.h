@@ -43,8 +43,12 @@
     IDs are flat and carry no section prefix, so they are unique only as long as there is one
     generator -- the same precedent, and the same eventual cost, as the automatable tier.
 */
-namespace DomainStateConfigs
+class DomainStateConfigs
 {
+public:
+    /** Nothing to construct: this type is a named scope for shared declarations, not an object. */
+    DomainStateConfigs() = delete;
+
     /**
         What a value MEANS, not how it is stored -- every entry stores float regardless.
 
@@ -108,13 +112,13 @@ namespace DomainStateConfigs
         Part of the saved state, not just an in-memory label: a preset written under one name will not
         load under another, so this is not free to rename once presets exist in the wild.
     */
-    inline juce::String domainStateTreeID = "DOMAINSTATE";
+    static inline juce::String domainStateTreeID = "DOMAINSTATE";
 
     /** Type name of one entry's node inside the domain-state node. Part of the saved state. */
-    inline juce::String entryNodeID = "ENTRY";
+    static inline juce::String entryNodeID = "ENTRY";
 
     /** Property holding an entry's ID, which is what a load matches against the declared layout. */
-    inline juce::String entryIdProperty = "id";
+    static inline juce::String entryIdProperty = "id";
 
     /**
         Property holding the whole value of a single-float entry, written as readable text.
@@ -122,7 +126,7 @@ namespace DomainStateConfigs
         Written only when elementCount * stride == 1. A scalar in a preset is worth being able to read
         and hand-edit; a 512-element array is not, and gets the packed blob below instead.
     */
-    inline juce::String entryValueProperty = "value";
+    static inline juce::String entryValueProperty = "value";
 
     /**
         Property holding a multi-element entry's values as one packed little-endian float blob.
@@ -131,13 +135,13 @@ namespace DomainStateConfigs
         through base64 on its way into XML, so this round-trips through the existing preset path with
         no encoder of our own.
     */
-    inline juce::String entryDataProperty = "data";
+    static inline juce::String entryDataProperty = "data";
 
     /** How many elements the blob was written with, so a load can detect a changed shape. */
-    inline juce::String entryCountProperty = "count";
+    static inline juce::String entryCountProperty = "count";
 
     /** How many of those elements were meaningful at save time. */
-    inline juce::String entryActiveProperty = "active";
+    static inline juce::String entryActiveProperty = "active";
 
     /**
         Property holding the layout version stamped on every save.
@@ -148,17 +152,17 @@ namespace DomainStateConfigs
         reinterpreted, a unit changed, an enum's values reordered -- not when an entry is added, since
         an absent entry already loads at its default.
     */
-    inline juce::String versionProperty = "version";
+    static inline juce::String versionProperty = "version";
 
     /** The current layout version. See versionProperty for when this is bumped. */
-    inline constexpr int layoutVersion = 1;
+    static constexpr int layoutVersion = 1;
 
     /**
         The oscillator's output mute.
 
         Boolean, false by default, so a new patch is audible rather than silent.
     */
-    inline juce::String oscMuteID = "osc_mute";
+    static inline juce::String oscMuteID = "osc_mute";
 
     /**
         The oscillator's output polarity invert.
@@ -167,7 +171,7 @@ namespace DomainStateConfigs
         boolean: the moment a modulator reaches it, a continuous automation range would have to invent
         threshold semantics for a value that only ever has two states.
     */
-    inline juce::String oscPolarityID = "osc_polarity";
+    static inline juce::String oscPolarityID = "osc_polarity";
 
     /**
         Every harmonic's volume, as one entry of Constants::harmonicAmount elements.
@@ -176,7 +180,7 @@ namespace DomainStateConfigs
         concatenation -- which is the allocation the 2026-08-19 note-on bug was about, deleted rather
         than worked around.
     */
-    inline juce::String harmonicVolumeID = "harmonic_volume";
+    static inline juce::String harmonicVolumeID = "harmonic_volume";
 
     /**
         Harmonic `element`'s default volume, as a 0..1 gain. Element is 0-based.
@@ -200,7 +204,7 @@ namespace DomainStateConfigs
 
         @param element The harmonic's 0-based index.
     */
-    inline float harmonicVolumeDefault(const int element)
+    static float harmonicVolumeDefault(const int element)
     {
         const juce::NormalisableRange<float> apvtsGrid(0.0f, 1.0f, 0.0000001f);
 
@@ -215,7 +219,7 @@ namespace DomainStateConfigs
         reading, so how many places a harmonic prints is a display decision with nothing to derive it
         from.
     */
-    inline constexpr int harmonicVolumeDecimals = 3;
+    static constexpr int harmonicVolumeDecimals = 3;
 
     /**
         What harmonic `element`'s volume is called on screen. Element is 0-based.
@@ -227,7 +231,7 @@ namespace DomainStateConfigs
 
         @param element The harmonic's 0-based index.
     */
-    inline juce::String harmonicVolumeDisplayName(const int element)
+    static juce::String harmonicVolumeDisplayName(const int element)
     {
         return "Harmonic " + juce::String(element + 1) + " Volume";
     }
@@ -240,7 +244,7 @@ namespace DomainStateConfigs
         defaults, they could be given different ranges, and a separate entry carries a separate
         version counter -- so editing a phase does not tell the volume bank to repaint.
     */
-    inline juce::String harmonicPhaseID = "harmonic_phase";
+    static inline juce::String harmonicPhaseID = "harmonic_phase";
 
     /**
         Harmonic `element`'s default phase, as a 0..1 fraction of a cycle -- not radians.
@@ -259,13 +263,13 @@ namespace DomainStateConfigs
 
         @param element The harmonic's 0-based index.
     */
-    inline float harmonicPhaseDefault(const int element)
+    static float harmonicPhaseDefault(const int element)
     {
         return (element % 2 == 0) ? 0.5f : 0.0f;
     }
 
     /** How many decimal places a harmonic phase prints to. @see harmonicVolumeDecimals */
-    inline constexpr int harmonicPhaseDecimals = 3;
+    static constexpr int harmonicPhaseDecimals = 3;
 
     /**
         What harmonic `element`'s phase is called on screen. Element is 0-based.
@@ -275,7 +279,7 @@ namespace DomainStateConfigs
 
         @param element The harmonic's 0-based index.
     */
-    inline juce::String harmonicPhaseDisplayName(const int element)
+    static juce::String harmonicPhaseDisplayName(const int element)
     {
         return "Harmonic " + juce::String(element + 1) + " Phase";
     }
@@ -294,7 +298,7 @@ namespace DomainStateConfigs
         The engine reads it, it serializes, and a modulator can reach it -- which is the whole of
         what this array is for until the insert exists.
     */
-    inline juce::String harmonicRatioID = "harmonic_ratio";
+    static inline juce::String harmonicRatioID = "harmonic_ratio";
 
     /**
         Harmonic `element`'s default frequency ratio: the harmonic series itself. Element is 0-based.
@@ -306,7 +310,7 @@ namespace DomainStateConfigs
 
         @param element The harmonic's 0-based index.
     */
-    inline float harmonicRatioDefault(const int element)
+    static float harmonicRatioDefault(const int element)
     {
         return (float) (element + 1);
     }
@@ -323,7 +327,7 @@ namespace DomainStateConfigs
         silently collapse every default onto the fundamental and destroy the saw the plugin must
         open on.
     */
-    inline constexpr float harmonicRatioMax = 2.0f * (float) Constants::harmonicAmount;
+    static constexpr float harmonicRatioMax = 2.0f * (float) Constants::harmonicAmount;
 
     /**
         The complete entry set, in the order the registry allocates it.
@@ -335,7 +339,7 @@ namespace DomainStateConfigs
         Allocates -- a vector of declarations, each holding a String and a std::function. Message
         thread, at construction time only; never call it from the audio thread.
     */
-    inline std::vector<EntryDeclaration> createEntryDeclarations()
+    static std::vector<EntryDeclaration> createEntryDeclarations()
     {
         // One shared generator rather than a lambda per entry: every boolean here defaults to false,
         // and repeating the lambda would let two of them drift apart for no reason.
@@ -361,4 +365,4 @@ namespace DomainStateConfigs
             { harmonicRatioID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, harmonicRatioMax, harmonicSeries }
         };
     }
-}
+};

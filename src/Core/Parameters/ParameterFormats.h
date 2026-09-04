@@ -23,7 +23,7 @@
 
     The plugin's rule is that a parameter owns its own presentation -- its unit, how it prints and
     how it parses -- so the popup, the draggable label, the host's parameter list and the
-    automation lane all read one source rather than four. This namespace is that source; the
+    automation lane all read one source rather than four. This class is that source; the
     registry attaches what it vends to every parameter at construction.
 
     Header-only and stateless: no owner, no initialization order to reason about. What state a
@@ -32,8 +32,12 @@
     Threading: everything here is called on the message thread, either by the host's typed-entry
     box or by the plugin's own UI.
 */
-namespace ParameterFormats
+class ParameterFormats
 {
+public:
+    /** Nothing to construct: this type is a named scope for shared formatting, not an object. */
+    ParameterFormats() = delete;
+
     /**
         A cell holding a parameter's own address, published once the parameter is constructed.
 
@@ -57,7 +61,7 @@ namespace ParameterFormats
     using SelfRef = std::shared_ptr<std::atomic<juce::RangedAudioParameter*>>;
 
     /** A fresh, empty cell. One per parameter -- a parser needs *its own* parameter's value, not a neighbour's. */
-    [[nodiscard]] inline SelfRef makeSelfRef()
+    [[nodiscard]] static SelfRef makeSelfRef()
     {
         return std::make_shared<std::atomic<juce::RangedAudioParameter*>>(nullptr);
     }
@@ -115,7 +119,7 @@ namespace ParameterFormats
         @param text the user's input, in any state of tidiness.
         @param bpm  the tempo note values are resolved against; must be positive to be usable.
     */
-    [[nodiscard]] std::optional<double> parse(Unit unit, const juce::String& text, double bpm);
+    [[nodiscard]] static std::optional<double> parse(Unit unit, const juce::String& text, double bpm);
 
     /**
         Renders `value` (in `unit`'s own units) to `decimals` places, without the unit suffix.
@@ -134,10 +138,10 @@ namespace ParameterFormats
         @param value    the value, already denormalised into `unit`'s own units.
         @param decimals places to print; 0 means "as few as the value needs".
     */
-    [[nodiscard]] juce::String format(Unit unit, double value, int decimals);
+    [[nodiscard]] static juce::String format(Unit unit, double value, int decimals);
 
     /** The suffix shown after a value in `unit` -- "ms", "dB", "st", "ct", "oct", "Hz", or empty for Normalised. */
-    [[nodiscard]] juce::String label(Unit unit);
+    [[nodiscard]] static juce::String label(Unit unit);
 
     /**
         Attributes for a float parameter measured in milliseconds, note values included.
@@ -150,7 +154,7 @@ namespace ParameterFormats
         @param tempo    the tempo note values are resolved against, read at parse time.
         @param decimals places the value prints to.
     */
-    [[nodiscard]] juce::AudioParameterFloatAttributes milliseconds(const SelfRef& selfRef, const TempoSource& tempo, int decimals);
+    [[nodiscard]] static juce::AudioParameterFloatAttributes milliseconds(const SelfRef& selfRef, const TempoSource& tempo, int decimals);
 
     /**
         Attributes for a float parameter measured in decibels.
@@ -158,7 +162,7 @@ namespace ParameterFormats
         @param selfRef  this parameter's own cell, read when text cannot be parsed.
         @param decimals places the value prints to.
     */
-    [[nodiscard]] juce::AudioParameterFloatAttributes decibels(const SelfRef& selfRef, int decimals);
+    [[nodiscard]] static juce::AudioParameterFloatAttributes decibels(const SelfRef& selfRef, int decimals);
 
     /**
         Attributes for a float parameter measured in semitones.
@@ -166,7 +170,7 @@ namespace ParameterFormats
         @param selfRef  this parameter's own cell, read when text cannot be parsed.
         @param decimals places the value prints to.
     */
-    [[nodiscard]] juce::AudioParameterFloatAttributes semitones(const SelfRef& selfRef, int decimals);
+    [[nodiscard]] static juce::AudioParameterFloatAttributes semitones(const SelfRef& selfRef, int decimals);
 
     /**
         Attributes for a unitless float parameter -- one whose own scale is its meaning.
@@ -174,7 +178,7 @@ namespace ParameterFormats
         @param selfRef  this parameter's own cell, read when text cannot be parsed.
         @param decimals places the value prints to.
     */
-    [[nodiscard]] juce::AudioParameterFloatAttributes normalised(const SelfRef& selfRef, int decimals);
+    [[nodiscard]] static juce::AudioParameterFloatAttributes normalised(const SelfRef& selfRef, int decimals);
 
     /**
         Attributes for an integer parameter in `unit`.
@@ -185,5 +189,5 @@ namespace ParameterFormats
         @param selfRef this parameter's own cell, read when text cannot be parsed.
         @param unit    the quantity the integer counts.
     */
-    [[nodiscard]] juce::AudioParameterIntAttributes integerUnit(const SelfRef& selfRef, Unit unit);
-}
+    [[nodiscard]] static juce::AudioParameterIntAttributes integerUnit(const SelfRef& selfRef, Unit unit);
+};

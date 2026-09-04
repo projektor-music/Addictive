@@ -44,8 +44,12 @@
     write a non-integer ratio, so the reconstruction is exact today; the first feature that can
     write one has to revisit this.
 */
-namespace WaveformReconstruction
+class WaveformReconstruction
 {
+public:
+    /** Nothing to construct: this type is a named scope for shared arithmetic, not an object. */
+    WaveformReconstruction() = delete;
+
     /**
         How many samples one reconstructed cycle holds, and the size of the transform behind it.
 
@@ -56,8 +60,8 @@ namespace WaveformReconstruction
         topmost partial on precisely that bin, and harmonic 512 would silently lose its phase. At
         2048 every bin from 1 to 512 sits well below the self-conjugate bin at 1024.
     */
-    inline constexpr int fftOrder = 11;
-    inline constexpr int cycleSamples = 1 << fftOrder;
+    static constexpr int fftOrder = 11;
+    static constexpr int cycleSamples = 1 << fftOrder;
 
     /** One complete cycle on a phase axis, evenly sampled from the start of the period. */
     using Cycle = std::array<float, cycleSamples>;
@@ -80,9 +84,9 @@ namespace WaveformReconstruction
                            a silent or a full spectrum rather than a read past the end.
         @param out         Filled with one complete cycle. Silence is all zeroes.
     */
-    void reconstruct(const HarmonicArray& volumes, const HarmonicArray& phases,
-                     int activeCount, Cycle& out);
+    static void reconstruct(const HarmonicArray& volumes, const HarmonicArray& phases,
+                            int activeCount, Cycle& out);
 
     /** The largest absolute sample in `cycle`, which is exactly 0 for a silent one. */
-    [[nodiscard]] float peakOf(const Cycle& cycle);
-}
+    [[nodiscard]] static float peakOf(const Cycle& cycle);
+};

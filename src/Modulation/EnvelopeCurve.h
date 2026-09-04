@@ -17,7 +17,7 @@
     The single bend function every envelope stage is drawn with and rendered from.
 
     One stage is a curve running from one level to another, and its shape is one number. This
-    namespace owns the arithmetic that turns that number into a height, and the arithmetic that
+    class owns the arithmetic that turns that number into a height, and the arithmetic that
     turns a dragged point back into that number.
 
     It depends on nothing -- not the DSP, not the graphics. That is the point: the code that
@@ -34,10 +34,14 @@
     The curve always runs 0 -> 1. A stage that falls maps that progression onto its own levels
     itself; nothing here knows a stage's direction, or its duration, or its start and end levels.
 */
-namespace EnvelopeCurve
+class EnvelopeCurve
 {
+public:
+    /** Nothing to construct: this type is a named scope for shared arithmetic, not an object. */
+    EnvelopeCurve() = delete;
+
     /** The shape value that produces an exactly straight line. */
-    inline constexpr float linear = 0.5f;
+    static constexpr float linear = 0.5f;
 
     /**
         The shape bounds. A shape must stay strictly inside (0, 1), and these are how far in it is
@@ -47,8 +51,8 @@ namespace EnvelopeCurve
         formula degenerate to 0/0 at an exact 0 or 1, so clamping to these instead is what lets
         every function here promise a finite result rather than checking for one.
     */
-    inline constexpr float minShape = 0.001f;
-    inline constexpr float maxShape = 0.999f;
+    static constexpr float minShape = 0.001f;
+    static constexpr float maxShape = 0.999f;
 
     /**
         The curve's height at `phase`, for shape `shape`.
@@ -63,7 +67,7 @@ namespace EnvelopeCurve
 
         Costs one divide. Cheap enough to call per sample per voice, which is what it is for.
     */
-    [[nodiscard]] inline float apply(float phase, float shape)
+    [[nodiscard]] static float apply(float phase, float shape)
     {
         const float t = juce::jlimit(0.0f, 1.0f, phase);
         const float s = juce::jlimit(minShape, maxShape, shape);
@@ -95,7 +99,7 @@ namespace EnvelopeCurve
         [minShape, maxShape] -- so this always returns a shape that is legal to store, including
         for the degenerate corners where every shape passes through the asked-for point.
     */
-    [[nodiscard]] inline float shapeForPoint(float phase, float height)
+    [[nodiscard]] static float shapeForPoint(float phase, float height)
     {
         // Deliberately apply() itself, not a copy of its arithmetic. Solving apply()'s equation
         // for its shape argument yields that same equation back with height standing where shape
@@ -112,8 +116,8 @@ namespace EnvelopeCurve
         range: the mid-handle's height *is* the parameter, inverted. That is what makes the
         drag exact.
     */
-    [[nodiscard]] inline float shapeForMidpointHeight(float height)
+    [[nodiscard]] static float shapeForMidpointHeight(float height)
     {
         return shapeForPoint(0.5f, height);
     }
-}
+};

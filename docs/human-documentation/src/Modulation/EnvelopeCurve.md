@@ -7,7 +7,7 @@
 - [`docs/glossary.md`](docs/glossary.md) — **tension** and **shape**, which are two names for this file's one number.
 
 ## Role
-A header-only namespace holding the single bend function every envelope stage is both drawn with and rendered from, plus its closed-form inverse.
+A header-only class -- a named scope with a deleted constructor, never instantiated -- holding the single bend function every envelope stage is both drawn with and rendered from, plus its closed-form inverse.
 
 ## Design reasoning
 
@@ -43,9 +43,11 @@ Only the first direction is something the plugin does, so only the first is test
 
 **`shapeForPoint()` calls `apply()` rather than restating its arithmetic.** The involution means one implementation can answer both questions, and routing through it is what stops the two from drifting apart — the same argument that put the curve in its own file, applied one level down.
 
-**The namespace knows nothing about stages.** The curve always runs 0 to 1; a stage that falls maps that progression onto its own levels itself. Nothing here knows a stage's direction, duration, or start and end levels. The consequence the graph must respect is that a falling stage's mid-handle height has to be converted back to a normalised 0..1 progression before `shapeForMidpointHeight()` sees it.
+**The class knows nothing about stages.** The curve always runs 0 to 1; a stage that falls maps that progression onto its own levels itself. Nothing here knows a stage's direction, duration, or start and end levels. The consequence the graph must respect is that a falling stage's mid-handle height has to be converted back to a normalised 0..1 progression before `shapeForMidpointHeight()` sees it.
 
 ## History & evolution
+
+**Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.
 
 **Created 2026-08-23**, as the second chapter of the anchor-AHDSR work and the first file in `src/Modulation/`. Two things changed between the plan and the code, both recorded above and both found by implementing rather than by reading: the denominator's factoring (the plan's literal formula does not have the exactness the plan claims for it), and the one-directional conditioning of the inverse (the plan's test specification asserted the direction that does not hold).
 
@@ -59,7 +61,7 @@ Only the first direction is something the plugin does, so only the first is test
 
 ## Reference
 
-All members are `inline` namespace-scope entities in `namespace EnvelopeCurve`.
+All members are `static constexpr` data and `static` functions of `class EnvelopeCurve`, whose constructor is deleted.
 
 - `constexpr float linear = 0.5f` — the shape value producing an exactly straight line.
 - `constexpr float minShape = 0.001f` / `constexpr float maxShape = 0.999f` — the shape bounds; what keeps the arithmetic total rather than a matter of taste.
