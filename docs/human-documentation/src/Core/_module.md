@@ -75,6 +75,7 @@ Subsystems, one line each (per-file detail lives in the linked docs):
 
 - [`docs/human-documentation/src/Core/Analysis/_module.md`](docs/human-documentation/src/Core/Analysis/_module.md) — how audio reaches the interface: the taps that carry samples off the audio thread so something can draw them.
 - [`docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md`](docs/human-documentation/src/Core/FileHandling/JsonFileLoader.md) — shared file-reading boilerplate; today a single stateless JSON helper.
+- [`docs/human-documentation/src/Core/MusicalScale/_module.md`](docs/human-documentation/src/Core/MusicalScale/_module.md) — the pitch arithmetic every scale consumer shares: which pitches a key, collection and rotation admit, and which of them a played note is pulled to.
 - [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md) — the four singleton owners of cross-cutting state (colors, fonts, editor scale, user preferences).
 - [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md) — the APVTS wrapper: builds the layout and vends values/raw pointers by ID.
 - [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md) — where the parameter ID/range/default definitions actually live, plus the engine's pitch-update strategy switches.

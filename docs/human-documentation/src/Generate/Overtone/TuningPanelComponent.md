@@ -9,7 +9,7 @@
 - [`docs/lessons.md`](docs/lessons.md) — three 2026-07-12 entries, all about this file.
 
 ## Role
-A headerless, fixed-size panel holding the oscillator's two pitch units, stacked and top-anchored: `MusicalScaleComponent` above, [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) below it, and whatever height is left over kept empty.
+A headerless, fixed-size panel holding the oscillator's two pitch units, stacked and top-anchored: [`MusicalScaleComponent`](docs/human-documentation/src/Graphics/Units/MusicalScaleComponent.md) above, [`TuningComponent`](docs/human-documentation/src/Graphics/Units/TuningComponent.md) below it, and whatever height is left over kept empty.
 
 ## Design reasoning
 
@@ -51,7 +51,7 @@ This is the clearest abandoned-approach/successor pair in the folder, and every 
 
 ### The reserved slot was filled, inverted (2026-09-05)
 
-The panel gained a second child and two more constructor references. `MusicalScaleComponent` needs a `DomainStateRegistry` and a `DomainStateWatcher` — its four values are domain state polled through a watch — where this panel previously took only a `ParameterRegistry`; both were threaded through from [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md), which already held them for its other three children.
+The panel gained a second child and two more constructor references. [`MusicalScaleComponent`](docs/human-documentation/src/Graphics/Units/MusicalScaleComponent.md) needs a `DomainStateRegistry` and a `DomainStateWatcher` — its four values are domain state polled through a watch — where this panel previously took only a `ParameterRegistry`; both were threaded through from [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md), which already held them for its other three children.
 
 **Two of its own tests had to stop indexing `getChildren()[0]`.** Both the transform case and the cascade case reached the tuning unit by index, which silently started meaning the scale unit. They now find it by type. That is a small thing and worth recording anyway: an index into a child list is a positional assumption with nothing enforcing it, and adding a sibling is exactly the change that breaks one without any compiler or test naming the real cause.
 

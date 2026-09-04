@@ -36,7 +36,7 @@ Its config moved to `Graphics/Configs/Units/` rather than travelling beside it, 
 
 ## Reference
 
-- **`src/Graphics/Units/`**: `PresetBrowserComponent` (purely compositional, draws nothing itself), `TuningComponent` (composes children *and* draws its own outline), `ParameterPopupComponent` (composes four children, draws its own fill and outline, and is positioned rather than laid out), `OutputSectionComponent` (derives `PanelComponent` rather than `BaseComponent`, and is the first Unit here bound to **domain state** rather than to APVTS parameters alone).
+- **`src/Graphics/Units/`**: `PresetBrowserComponent` (purely compositional, draws nothing itself), `TuningComponent` (composes children *and* draws its own outline), `ParameterPopupComponent` (composes four children, draws its own fill and outline, and is positioned rather than laid out), `OutputSectionComponent` (derives `PanelComponent` rather than `BaseComponent`, and is the first Unit here bound to **domain state** rather than to APVTS parameters alone), `MusicalScaleComponent` (bound *entirely* to domain state, with no APVTS parameter at all — and the first Unit whose config deliberately authors no row height, because its rows are a division that has to match a sibling's).
 
 ## Source files
 
