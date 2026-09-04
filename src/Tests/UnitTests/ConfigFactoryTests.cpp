@@ -377,7 +377,8 @@ public:
                                                      original.getValueKey(), original.getDescriptorKey(),
                                                      original.getToggleKey(), original.getLabelHeight(),
                                                      knobHeight, original.getValueHeight(),
-                                                     original.getToggleHeight(), original.getPaddingKey());
+                                                     original.getToggleHeight(), original.getControlWidth(),
+                                                     original.getToggleSpacing(), original.getPaddingKey());
                       },
                       original.getKnobHeight(), original.getKnobHeight() + 1);
         }

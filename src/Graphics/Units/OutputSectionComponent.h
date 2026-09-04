@@ -97,6 +97,18 @@ private:
     */
     void refreshTogglesFromState();
 
+    /**
+        `area` narrowed to the module's authored control width, centred horizontally.
+
+        The band the readout and both toggles are laid out in, and the horizontal counterpart of the
+        row heights: those decide how much height a control gets, this decides how much width. Never
+        widens `area` -- a band wider than the content would push a control under the module's own
+        border -- so a narrow module degrades by keeping its controls inside itself.
+
+        @param area  The full-width row to narrow. Its height is passed through untouched.
+    */
+    [[nodiscard]] juce::Rectangle<int> controlBand(juce::Rectangle<int> area) const;
+
     const OutputSectionConfig& config;
 
     /**

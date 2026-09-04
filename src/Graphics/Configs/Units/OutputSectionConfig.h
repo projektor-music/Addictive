@@ -43,6 +43,12 @@
     or the leftover instead would leave it floating at the top of a tall module with the readout
     stranded at the bottom, which is exactly what the first draft did. With all four authored, the
     three level rows stay one group and the module's slack goes between that group and the toggles.
+
+    The row heights and toggleSpacing together imply a MINIMUM COMFORTABLE HEIGHT for the module:
+    padding + labelHeight + knobHeight + valueHeight + toggleHeight * 2 + toggleSpacing. Below that
+    the level group has no slack left and the readout's row is what gives way, since the toggles are
+    taken off the bottom first and keep their authored height at any height. That degradation order
+    is deliberate and is asserted by OutputSectionComponentTests rather than left as a comment.
 */
 class OutputSectionConfig
 {
@@ -60,7 +66,17 @@ public:
                               knob's own config, so the three stacked rows are decided in one
                               place -- the knob is centred inside whatever this gives it.
         @param valueHeight    Pixel height of the readout's row.
-        @param toggleHeight   Pixel height of the row holding both toggles side by side.
+        @param toggleHeight   Pixel height of one toggle's row. The two are stacked, so the pair
+                              claims twice this plus toggleSpacing.
+        @param controlWidth   Pixel width of the centred band the readout and both toggles are laid
+                              out in. The horizontal counterpart of the row heights: those decide
+                              how much height a control gets, this decides how much width. Authored
+                              rather than read off the knob's config for the same reason knobHeight
+                              is -- the module decides the band, the child decides its own size --
+                              and must be at least the knob's own width, or the knob would stick out
+                              of the column the band forms.
+        @param toggleSpacing  Pixel gap between the two stacked toggles, on top of the two margins
+                              already meeting between them.
         @param paddingKey     Key for the module's padding -- the band inside its own border that
                               its rows are laid out within -- or std::nullopt for none.
     */
@@ -70,10 +86,12 @@ public:
                         ConfigKeys::TextLabelStaticType descriptorKey,
                         ConfigKeys::ButtonTextType toggleKey,
                         int labelHeight, int knobHeight, int valueHeight, int toggleHeight,
+                        int controlWidth, int toggleSpacing,
                         std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : panelKey(panelKey), knobKey(knobKey), valueKey(valueKey), descriptorKey(descriptorKey),
           toggleKey(toggleKey), labelHeight(labelHeight), knobHeight(knobHeight),
-          valueHeight(valueHeight), toggleHeight(toggleHeight), paddingKey(paddingKey)
+          valueHeight(valueHeight), toggleHeight(toggleHeight), controlWidth(controlWidth),
+          toggleSpacing(toggleSpacing), paddingKey(paddingKey)
     {
     }
 
@@ -86,6 +104,8 @@ public:
     [[nodiscard]] int getKnobHeight()   const { return knobHeight; }
     [[nodiscard]] int getValueHeight()  const { return valueHeight; }
     [[nodiscard]] int getToggleHeight() const { return toggleHeight; }
+    [[nodiscard]] int getControlWidth()  const { return controlWidth; }
+    [[nodiscard]] int getToggleSpacing() const { return toggleSpacing; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /**
@@ -108,5 +128,7 @@ private:
     int knobHeight;
     int valueHeight;
     int toggleHeight;
+    int controlWidth;
+    int toggleSpacing;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

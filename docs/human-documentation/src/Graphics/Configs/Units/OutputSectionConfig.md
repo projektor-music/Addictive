@@ -8,7 +8,7 @@
 - Where its keys are declared and registered: [`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md), [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md).
 
 ## Role
-Layout data for an `OutputSectionComponent`: the panel it is drawn as, the keys of the four widgets it builds, the pixel height of each of its four rows, and its padding.
+Layout data for an `OutputSectionComponent`: the panel it is drawn as, the keys of the four widgets it builds, the pixel height of each of its four rows, the width of the band its lower three controls share, the gap between its toggles, and its padding.
 
 ## Design reasoning
 
@@ -20,7 +20,13 @@ Layout data for an `OutputSectionComponent`: the panel it is drawn as, the keys 
 
 **Every row height is a pixel count, including the knob's, and the knob's is the one that had to be learned.** The other three are pixels for the reason `AhdsrConfig`'s are: type does not scale with a ratio, so a label and a readout need the height their font needs. The knob was originally given the *leftover* instead — which is fine in a short row and wrong in a tall one, where it left the knob at the top of the module with the readout stranded above the toggles. Authoring all four means the three level rows form a group of known height, and the module's slack becomes one deliberate gap between that group and the toggles rather than something a control silently absorbs.
 
-**`knobHeight` is authored rather than read off the knob's own `KnobConfig`.** It is set to the knob's 44px plus its 4px margin on each side, so the row is exactly the footprint the knob claims — but the number lives here, with the other three, so all four stacked rows are decided in one place. Reading it from the knob's config would split that decision across two files and make the module's layout depend on a widget config it does not own.
+**`knobHeight` is authored rather than read off the knob's own `KnobConfig`.** It is set to the knob's own width plus its 4px margin on each side, so the row is exactly the footprint the knob claims — but the number lives here, with the other three, so all four stacked rows are decided in one place. Reading it from the knob's config would split that decision across two files and make the module's layout depend on a widget config it does not own.
+
+**`controlWidth` is the same decision on the horizontal axis, added 2026-09-04.** The row heights decide how much *height* a control gets; this decides how much *width*, and the component applies it as a band centred in the content rather than as three independent margins. It is authored rather than derived from the knob's `fixedWidth` for exactly the reason `knobHeight` is — and the two being *equal* (60 and 60) is what makes the readout and both toggles line up with the knob, while them being *separate* is what lets either move without dragging the other with it. The invariant the component holds is `controlWidth >= the knob's width`, not equality: a narrower band would leave the knob sticking out of the column its rows form.
+
+**`toggleSpacing` exists because the box model could not express it.** Until 2026-09-04 the only separation between the two stacked toggles was their two 3px margins meeting, which is what the box model gives for free — the developer asked for visible vertical spacing, and widening the shared toggle margin would have changed the gap on every edge of both buttons rather than only between them. One authored number here does exactly what was asked and nothing else.
+
+**The four heights and `toggleSpacing` together imply a minimum comfortable height for the module** — `padding + labelHeight + knobHeight + valueHeight + toggleHeight * 2 + toggleSpacing`. That is recorded in the class comment rather than left to be rediscovered, because the module is a shared `Graphics/Units/` component now and a future host of it need not be as tall as the generator row. Below the minimum the readout's row gives way and the toggles keep their authored height, which is asserted by `OutputSectionComponentTests` rather than trusted.
 
 **One toggle key, not two.** Mute and invert differ only in their label text, which is per-instance content, so they share a single `ButtonTextType` — the rule-7 case of owners co-located by design rather than by coincidence.
 
@@ -41,12 +47,14 @@ Layout data for an `OutputSectionComponent`: the panel it is drawn as, the keys 
 ## Reference
 
 **Construction**
-- `OutputSectionConfig(ConfigKeys::PanelType panelKey, ConfigKeys::KnobType knobKey, ConfigKeys::TextLabelDraggableType valueKey, ConfigKeys::TextLabelStaticType descriptorKey, ConfigKeys::ButtonTextType toggleKey, int labelHeight, int knobHeight, int valueHeight, int toggleHeight, std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)`
+- `OutputSectionConfig(ConfigKeys::PanelType panelKey, ConfigKeys::KnobType knobKey, ConfigKeys::TextLabelDraggableType valueKey, ConfigKeys::TextLabelStaticType descriptorKey, ConfigKeys::ButtonTextType toggleKey, int labelHeight, int knobHeight, int valueHeight, int toggleHeight, int controlWidth, int toggleSpacing, std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)`
 
 **Getters**
 - `getPanelKey()` — the `PanelConfig` the component is drawn as, and where its fixed width comes from.
 - `getKnobKey()` / `getValueKey()` / `getDescriptorKey()` / `getToggleKey()` — the four child keys; the toggle key is shared by both toggles.
 - `getLabelHeight()` / `getKnobHeight()` / `getValueHeight()` / `getToggleHeight()` — the four row heights, in pixels.
+- `getControlWidth()` — the pixel width of the centred band the readout and both toggles are laid out in.
+- `getToggleSpacing()` — the pixel gap between the two stacked toggles, on top of their two margins already meeting.
 - `getPaddingKey()` — the band inside the module's border its rows are laid out within, or `std::nullopt`.
 - `operator==` — defaulted field-by-field equality, for the factory round-trip test.
 

@@ -467,15 +467,17 @@ ConfigFactory::ConfigFactory()
                    false, false, 150,
                    44, 44, AhdsrKnob_Margin));
 
-    // The output module's level knob. Same geometry as the envelope's, because it is the same
-    // control doing the same job -- the numbers are duplicated rather than shared for the same
-    // reason the colour keys are: the two owners are not co-located and should be able to diverge.
+    // The output module's level knob. It began as a copy of the envelope's, on the reasoning that it
+    // is the same control doing the same job; the two sizes diverged on 2026-09-04, which is exactly
+    // the divergence the duplicated numbers were kept separate for. 60 rather than 44 because the
+    // knob is the module's primary control and read too small beside its three stacked rows -- and
+    // it is what the module's controlWidth is set to line those rows up with.
     knobConfigs.emplace(OutputKnob,
         KnobConfig(OutputKnob_Background, OutputKnob_Outline, OutputKnob_ValueDisplay,
                    1.0f, 3.0f,
                    juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f,
                    false, false, 150,
-                   44, 44, OutputKnob_Margin));
+                   60, 60, OutputKnob_Margin));
 
     // 4px drawn inside a 10px component, and the gap between those two numbers is the design rather
     // than a leftover: the bar has to be unobtrusive under the graph and still land under a pointer.
@@ -831,13 +833,19 @@ ConfigFactory::ConfigFactory()
         HarmonicEditorConfig(5, 40, 15, 0.01, 0.0, 0.03f));
 
     // Holds OscillatorPanel as a child key, so OvertoneComponent takes one key rather than two.
-    // All four rows in pixels. 52 is the knob's own 44 plus its 4px margin on both sides, so the
+    // All four rows in pixels. 68 is the knob's own 60 plus its 4px margin on both sides, so the
     // row is exactly the footprint the knob claims rather than a box it floats in. 22px of toggle
     // is the smallest that keeps an 11px label legible inside a 3px margin.
+    //
+    // controlWidth 60 equals the knob's own width, which is what "the three controls line up with
+    // the knob" means -- they are two numbers rather than one so the band can move later without
+    // resizing the knob, and the layout holds only controlWidth >= the knob's width. toggleSpacing
+    // 4 sits on top of the two 3px toggle margins already meeting, for ~10px of visible gap. All
+    // four are feel values, picked inside the range the developer gave and meant to be retuned.
     outputSectionConfigs.emplace(OutputSectionComponent,
         OutputSectionConfig(OutputSectionPanel, OutputKnob, OutputTextLabelDraggable,
                             OutputTextLabelStatic, OutputToggleButton,
-                            16, 52, 20, 22, OutputSectionComponent_Padding));
+                            16, 68, 20, 22, 60, 4, OutputSectionComponent_Padding));
 
     // 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and can
     // double back on itself within a pixel column, where a thicker stroke fills in as a solid band

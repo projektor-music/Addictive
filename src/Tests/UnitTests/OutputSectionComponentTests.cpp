@@ -108,32 +108,79 @@ public:
             // row, so overlapping by a pixel would still be the thing being fixed.
             expect(upper.getBottom() <= lower.getY(), "the toggles overlap vertically");
 
-            // Adjacent with no gap of their own: every visible separation between them is their two
-            // margins meeting, which is the box model's rule rather than a number this class sets.
-            expectEquals(upper.getBottom(), lower.getY(), "the toggles left a gap the layout did not author");
+            // Separated by an authored gap on top of their two margins meeting. It was margins alone
+            // until 2026-09-04, when the developer asked for visible vertical spacing between the
+            // two -- so the layout now sets a number here rather than leaving it to the box model.
+            expectEquals(lower.getY() - upper.getBottom(), config.getToggleSpacing(),
+                         "the gap between the toggles is not the authored spacing");
         }
 
-        beginTest("both toggles span the module's content width");
+        beginTest("the readout and both toggles share one centred band");
         {
-            // Guards against a future change halving them again. It is also what lets the lower one
-            // read "INVERT" rather than "INV": the abbreviation existed only to survive the halving.
+            // The developer's finding, stated as a test: three controls each running the module's
+            // whole content width read as a stack of bars rather than as a level control and its two
+            // switches. They now sit in one band narrower than the content, centred on it -- which is
+            // what makes them line up with the knob above.
             OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
                                           processor.getParameterRegistry(),
                                           processor.getDomainStateRegistry(), watcher);
             module.setBounds(0, 0, 150, 220);
 
             const auto toggles = togglesOf(module);
+            auto* value = childOfType<TextLabelDraggableComponent>(module);
 
-            if (toggles.size() != 2)
+            expect(toggles.size() == 2 && value != nullptr, "a banded control is missing");
+
+            if (toggles.size() != 2 || value == nullptr)
                 return;
 
-            for (const auto* toggle : toggles)
+            const int contentCentre = module.getContentBounds().getCentreX();
+
+            std::vector<const juce::Component*> banded { value, toggles[0], toggles[1] };
+
+            for (const auto* control : banded)
             {
-                expectEquals(toggle->getBounds().getX(), module.getContentBounds().getX(),
-                             "a toggle does not start at the content's left edge");
-                expectEquals(toggle->getBounds().getWidth(), contentWidthOf(module),
-                             "a toggle does not span the content width");
+                expectEquals(control->getBounds().getWidth(), config.getControlWidth(),
+                             "a banded control is not the authored control width");
+
+                // Within a pixel: the band is centred by integer division, so an odd remainder puts
+                // the control half a pixel off the content's own centre.
+                expect(std::abs(control->getBounds().getCentreX() - contentCentre) <= 1,
+                       "a banded control is not centred on the content");
             }
+
+            // The point of the band. Without this the case would still pass if controlWidth were
+            // authored equal to the content width, which is the thing being fixed.
+            expect(config.getControlWidth() < contentWidthOf(module),
+                   "the control band is not narrower than the content");
+        }
+
+        beginTest("the band is wide enough for the knob");
+        {
+            // The invariant the layout actually holds. The band and the knob are authored as two
+            // separate numbers on purpose -- the module decides the band, the knob decides its own
+            // size -- so equality would forbid the divergence that separation exists for. A band
+            // NARROWER than the knob is the case that would leave the knob sticking out of the
+            // column, and that is what is asserted.
+            OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                          processor.getParameterRegistry(),
+                                          processor.getDomainStateRegistry(), watcher);
+            module.setBounds(0, 0, 150, 220);
+
+            const auto& knobConfig = factory.getKnobConfig(config.getKnobKey());
+            const auto knobWidth = knobConfig.getFixedWidth();
+            auto* knob = childOfType<KnobComponent>(module);
+
+            expect(knob != nullptr, "the level knob is missing");
+            expect(knobWidth.has_value(), "the level knob authors no fixed width to line up with");
+
+            if (knob == nullptr || ! knobWidth.has_value())
+                return;
+
+            expect(config.getControlWidth() >= *knobWidth,
+                   "the control band is narrower than the knob it is meant to line up with");
+            expectEquals(knob->getBounds().getWidth(), *knobWidth,
+                         "the knob is not laid out at its authored width");
         }
 
         beginTest("the toggles stay pinned to the bottom as the module grows taller");
@@ -159,8 +206,9 @@ public:
                 expectEquals(toggles[0]->getBounds().getHeight(), config.getToggleHeight(),
                              "a toggle is not its authored height at " + juce::String(height));
                 expectEquals(content.getBottom() - toggles[0]->getBounds().getY(),
-                             config.getToggleHeight() * 2,
-                             "the stacked pair is not two authored rows tall at " + juce::String(height));
+                             togglePairHeight(config),
+                             "the stacked pair is not two authored rows plus its gap at "
+                                 + juce::String(height));
             }
         }
 
@@ -193,13 +241,54 @@ public:
 
             const auto content = module.getContentBounds();
             const int above = label->getBounds().getY() - content.getY();
-            const int below = content.getBottom() - config.getToggleHeight() * 2 - value->getBounds().getBottom();
+            const int below = content.getBottom() - togglePairHeight(config) - value->getBounds().getBottom();
 
             // Centred within one pixel: the halving is integer division, so an odd remainder lands
             // below the group rather than being split.
             expect(std::abs(above - below) <= 1,
                    "the level group is not centred -- " + juce::String(above) + " above, "
                    + juce::String(below) + " below");
+        }
+
+        beginTest("at the module's minimum height the readout is squeezed, not the toggles");
+        {
+            // The degradation order, which is a contract rather than an accident: the toggles come
+            // off the bottom first, so they keep their authored height at any module height and the
+            // level group -- the readout's row last of all -- is what gives way. Worth pinning now
+            // that this is a shared Graphics/Units/ component: the real generator row is comfortably
+            // past the minimum, but a future host of it need not be.
+            //
+            // The minimum is computed from the config rather than written down, so retuning any row
+            // height moves it here too.
+            OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                          processor.getParameterRegistry(),
+                                          processor.getDomainStateRegistry(), watcher);
+            module.setBounds(0, 0, 150, 220);
+
+            const int padding = module.getHeight() - module.getContentBounds().getHeight();
+            const int minimum = padding + config.getLabelHeight() + config.getKnobHeight()
+                                    + config.getValueHeight() + togglePairHeight(config);
+
+            module.setBounds(0, 0, 150, minimum - 6);
+
+            const auto toggles = togglesOf(module);
+            auto* value = childOfType<TextLabelDraggableComponent>(module);
+
+            expect(toggles.size() == 2 && value != nullptr, "a control is missing under the minimum");
+
+            if (toggles.size() != 2 || value == nullptr)
+                return;
+
+            for (const auto* toggle : toggles)
+                expectEquals(toggle->getBounds().getHeight(), config.getToggleHeight(),
+                             "a toggle gave way instead of the level group");
+
+            expectEquals(toggles[1]->getBounds().getBottom(), module.getContentBounds().getBottom(),
+                         "the toggle column left the bottom edge under the minimum");
+
+            // Nothing overlaps: squeezed is acceptable, drawn on top of each other is not.
+            expect(value->getBounds().getBottom() <= toggles[0]->getBounds().getY(),
+                   "the readout overlaps the toggles under the minimum");
         }
 
         beginTest("the module is the generator row's fixed-width member, and the only one besides tuning");
@@ -396,6 +485,17 @@ private:
     static int contentWidthOf(const OutputSectionComponent& module)
     {
         return module.getContentBounds().getWidth();
+    }
+
+    /**
+        The height the stacked toggle pair claims: two authored rows plus the gap between them.
+
+        Derived rather than written down, so retuning either number moves every case that measures
+        past the pair rather than leaving one of them asserting an old total.
+    */
+    static int togglePairHeight(const OutputSectionConfig& config)
+    {
+        return config.getToggleHeight() * 2 + config.getToggleSpacing();
     }
 };
 

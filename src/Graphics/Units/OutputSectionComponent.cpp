@@ -105,12 +105,18 @@ void OutputSectionComponent::resized()
 
     // The toggles come off the BOTTOM first, so they stay pinned to the module's lower edge however
     // tall the row it is given turns out to be. Two bands rather than one halved horizontally:
-    // stacked, each gets the module's full 150px width instead of 75.
+    // stacked, each gets the module's whole control width instead of half of it, which is what lets
+    // the lower one read "INVERT" rather than "INV".
     //
     // Invert is taken first, so MUTE ends up the upper of the two -- removeFromBottom() works upward,
     // so the first band taken is the lowest. That order matches the one they are constructed and
     // bound in, which is the only thing making a positional lookup for them mean anything.
     const auto invertArea = content.removeFromBottom(config.getToggleHeight());
+
+    // Authored rather than left to the two 3px margins meeting, which was the only separation the
+    // pair had until the developer asked for visible spacing between them.
+    content.removeFromBottom(config.getToggleSpacing());
+
     const auto muteArea = content.removeFromBottom(config.getToggleHeight());
 
     // The three level rows are one group, centred in what is left. Every one of them is authored in
@@ -133,16 +139,25 @@ void OutputSectionComponent::resized()
     layoutRow(labelRow, labelArea);
 
     // Laid out as a COLUMN rather than a row, purely to get the knob centred horizontally.
-    // layoutRow() aligns a fixed child on the cross axis only, so a row would centre the 44px knob
+    // layoutRow() aligns a fixed child on the cross axis only, so a row would centre the knob
     // vertically and leave it pinned to the module's left edge. In a column the cross axis is the
     // horizontal one, which is the axis that needs centring here.
     layoutRow(knobRow, knobArea, juce::FlexBox::Direction::column, juce::FlexItem::AlignSelf::center);
 
-    layoutRow(valueRow, valueArea);
-    layoutRow(muteRow, muteArea);
-    layoutRow(invertRow, invertArea);
+    // The readout and both toggles share one centred band instead of the module's full width. Three
+    // controls each running the whole content width read as a stack of bars rather than as a level
+    // control and its two switches; narrowed to the knob's own width they read as its column.
+    layoutRow(valueRow, controlBand(valueArea));
+    layoutRow(muteRow, controlBand(muteArea));
+    layoutRow(invertRow, controlBand(invertArea));
 
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
     // method has just set, and running it first would hide everything still sitting at y = 0.
     PanelComponent::resized();
+}
+
+juce::Rectangle<int> OutputSectionComponent::controlBand(const juce::Rectangle<int> area) const
+{
+    return area.withSizeKeepingCentre(juce::jmin(area.getWidth(), config.getControlWidth()),
+                                      area.getHeight());
 }
