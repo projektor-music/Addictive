@@ -29,6 +29,9 @@ namespace
     // A level difference below which a stage is flat, so it has no visible bend to drag.
     constexpr float flatStageEpsilon = 1.0e-4f;
 
+    // A drag anchor this close to an edge has no room on that side, so no gain there means anything.
+    constexpr float noDragRoomEpsilon = 1.0e-4f;
+
     // Guards every division by a scale or a width. Small enough never to distort a real value.
     constexpr float tinyPositive = 1.0e-6f;
 }
@@ -471,6 +474,26 @@ float AhdsrGraphComponent::shapeDragProgression(const float response)
     return 0.5f + std::copysign(straightened, offset);
 }
 
+float AhdsrGraphComponent::tensionDragProgression(const float cursor, const float anchorCursor,
+                                                  const float anchorValue)
+{
+    const float delta = cursor - anchorCursor;
+    const bool upward = delta >= 0.0f;
+
+    // Each side scaled on its own, so the parameter's remaining travel on that side is spread across
+    // the pointer's remaining room on that side. A shared gain cannot do both at once, because the
+    // cursor and the progression are only equal at 0, 0.5 and 1.
+    const float room = upward ? 1.0f - anchorCursor : anchorCursor;
+    const float travel = upward ? 1.0f - anchorValue : anchorValue;
+
+    // No room means the anchor is already against that edge, so nothing on this side is reachable
+    // and the gain stands for nothing. 1 keeps the arithmetic finite rather than expressing a
+    // behaviour -- the jlimit below is what actually holds the result.
+    const float gain = room > noDragRoomEpsilon ? travel / room : 1.0f;
+
+    return juce::jlimit(0.0f, 1.0f, anchorValue + delta * gain);
+}
+
 void AhdsrGraphComponent::dragBoundaryHorizontally(const juce::MouseEvent& e, juce::Rectangle<float> plot,
                                                    const SegmentWidths& widths)
 {
@@ -558,9 +581,17 @@ void AhdsrGraphComponent::dragVertically(const juce::MouseEvent& e, juce::Rectan
     // is already gone the moment the middle is made finer. Measuring from an anchor instead buys
     // back what that costs: no snap when a handle is grabbed slightly off-centre, and no jump when
     // Ctrl is pressed or released mid-drag.
-    const float ratio = fine ? (float) Constants::ctrlFineDragRatio : 1.0f;
-    const float progression = juce::jlimit(0.0f, 1.0f,
-                                           tensionAnchorValue + (cursor - tensionAnchorCursor) / ratio);
+    //
+    // The coarse drag rescales each side of the anchor separately, so both extremes stay reachable
+    // from any grab point. The fine drag deliberately does not: it exists to move the handle LESS
+    // than the pointer, so reaching the ends is not something it is for, and rescaling it would
+    // contradict the ratio. The two agree exactly at cursor == anchorCursor, which is what keeps the
+    // Ctrl transition jump-free even before the re-anchor above runs.
+    const float progression =
+        fine ? juce::jlimit(0.0f, 1.0f,
+                            tensionAnchorValue
+                                + (cursor - tensionAnchorCursor) / (float) Constants::ctrlFineDragRatio)
+             : tensionDragProgression(cursor, tensionAnchorCursor, tensionAnchorValue);
 
     setRangedParameter(index, EnvelopeCurve::shapeForMidpointHeight(shapeDragResponse(progression)));
 }

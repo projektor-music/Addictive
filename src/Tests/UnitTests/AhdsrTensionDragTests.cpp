@@ -13,12 +13,19 @@
 
 //==============================================================================
 /**
-    The response curve the three tension handles map a drag through, and its inverse.
+    The response curve the three tension handles map a drag through, its inverse, and the anchored
+    map that sits between the cursor and it.
 
-    Both are static and pure for the same reason the axis-layout functions are: everything else
+    All three are static and pure for the same reason the axis-layout functions are: everything else
     about a drag needs a live mouse, and the screenshot harness captures idle state only. So what is
     pinned here is the shape of the mapping -- that the middle is finer than the ends, that nothing
     becomes unreachable, and that the two directions stay symmetric.
+
+    The anchored-map cases were added 2026-09-04 and are a different claim from the ones above them.
+    The response curve was symmetric all along; what was not was the pair of anchors the drag
+    measured from, which live in two different spaces. So a case here can only see the bug by
+    reconstructing the anchor pair the component would take for a given handle height -- which is
+    what `mapFrom()` exists for. Asking the response curve alone would pass either way.
 
     **Not covered, and not coverable: whether the drag feels right.** The exponent is a starting
     point tuned by hand, so every case below is written to hold for any exponent above 1 rather than
@@ -131,6 +138,142 @@ public:
             expect(Constants::tensionDragExponent > 1.0f,
                    "an exponent of 1 or less is the identity mapping this exists to replace");
         }
+
+        //======================================================================
+        // The anchored map the drag measures through, added 2026-09-04.
+
+        beginTest("both extremes are reachable from any grab point");
+        {
+            // The developer's second finding, stated as a test. The cursor sits at the handle's
+            // RENDERED height while the progression sits at that height's pre-bend value, so a
+            // single shared gain leaves one side short of its limit from every grab point but the
+            // centre. Under the shared gain this replaced, a handle at 0.4 stopped at progression
+            // 0.917 on the way up, and its mirror at 0.6 stopped at 0.083 on the way down.
+            for (int step = 1; step < 100; ++step)
+            {
+                const float height = (float) step / 100.0f;
+
+                // Not exact equality: the gain is travel/room and the delta is room, so the two
+                // cancel to within a rounding step rather than to the bit.
+                expectWithinAbsoluteError(mapFrom(height, 1.0f), 1.0f, 1.0e-5f);
+                expectWithinAbsoluteError(mapFrom(height, 0.0f), 0.0f, 1.0e-5f);
+            }
+        }
+
+        beginTest("the map is continuous at the anchor");
+        {
+            // What makes grabbing a handle move nothing. Exact rather than approximate: the delta
+            // is zero, so whatever the gain is it is multiplied away.
+            for (int step = 0; step <= 100; ++step)
+            {
+                const float height = (float) step / 100.0f;
+                expectEquals(mapFrom(height, height), anchorValueFor(height));
+            }
+        }
+
+        beginTest("it is monotonic across the anchor");
+        {
+            // The seam where the gain changes is a new place for the handle to move against the
+            // cursor, and it is exactly the place the two-sided rescale introduces.
+            for (const float height : { 0.1f, 0.25f, 0.5f, 0.75f, 0.9f })
+            {
+                float previous = mapFrom(height, 0.0f);
+
+                for (int step = 1; step <= 1000; ++step)
+                {
+                    const float value = mapFrom(height, (float) step / 1000.0f);
+
+                    if (value < previous)
+                    {
+                        expect(false, "the map decreased at step " + juce::String(step)
+                                          + " from anchor height " + juce::String(height));
+                        break;
+                    }
+
+                    previous = value;
+                }
+            }
+
+            expect(true);
+        }
+
+        beginTest("a centred handle is mapped exactly as before");
+        {
+            // The promise that the feel at the default is untouched, not merely close. With the
+            // anchor at 0.5/0.5 both gains are exactly 1, so the map is the shipped one.
+            for (int step = 0; step <= 100; ++step)
+            {
+                const float cursor = (float) step / 100.0f;
+                expectWithinAbsoluteError(Graph::tensionDragProgression(cursor, 0.5f, 0.5f),
+                                          cursor, 1.0e-6f);
+            }
+        }
+
+        beginTest("an anchor on an edge stays finite");
+        {
+            // An anchor against an edge has no room on that side, so the gain there is a division
+            // by zero waiting to happen -- and a handle dragged fully to an extreme is an ordinary
+            // way to reach that state, not a contrived one.
+            for (const float height : { 0.0f, 1.0f })
+            {
+                for (int step = 0; step <= 100; ++step)
+                {
+                    const float value = mapFrom(height, (float) step / 100.0f);
+
+                    expect(std::isfinite(value),
+                           "a non-finite result from anchor height " + juce::String(height));
+                    expect(value >= 0.0f && value <= 1.0f,
+                           "an out-of-range result from anchor height " + juce::String(height));
+                }
+            }
+        }
+
+        beginTest("the two sides mirror");
+        {
+            // The symmetry claim the finding is about, said in gains: a handle at height h and one
+            // at 1 - h get the same pair, swapped. Anything else means one direction can be driven
+            // further than the other, which is the bug however the numbers come out.
+            for (const float height : { 0.05f, 0.2f, 0.35f, 0.45f })
+            {
+                expectWithinAbsoluteError(gainAbove(height), gainBelow(1.0f - height), 1.0e-4f);
+                expectWithinAbsoluteError(gainBelow(height), gainAbove(1.0f - height), 1.0e-4f);
+            }
+        }
+    }
+
+private:
+    // How far either side of the anchor the gains are sampled. Small enough to stay well inside the
+    // side being measured at every height tested, and large enough not to be lost to rounding.
+    static constexpr float gainProbe = 0.01f;
+
+    /**
+        The drag progression the component would anchor at for a handle rendered at `height`.
+
+        The stored shape is `1 - height`, so `1 - parameterValue` is `height` again -- which is the
+        whole reason the anchor's two halves live in different spaces, and why this is worth naming
+        rather than inlining.
+    */
+    static float anchorValueFor(const float height)
+    {
+        return AhdsrGraphComponent::shapeDragProgression(height);
+    }
+
+    /** Maps `cursor` through the anchor pair a handle rendered at `height` would produce. */
+    static float mapFrom(const float height, const float cursor)
+    {
+        return AhdsrGraphComponent::tensionDragProgression(cursor, height, anchorValueFor(height));
+    }
+
+    /** The map's slope just above the anchor, which is its upward gain. */
+    static float gainAbove(const float height)
+    {
+        return (mapFrom(height, height + gainProbe) - anchorValueFor(height)) / gainProbe;
+    }
+
+    /** The map's slope just below the anchor, which is its downward gain. */
+    static float gainBelow(const float height)
+    {
+        return (anchorValueFor(height) - mapFrom(height, height - gainProbe)) / gainProbe;
     }
 };
 

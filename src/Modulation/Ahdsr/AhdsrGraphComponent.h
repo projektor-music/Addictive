@@ -141,6 +141,26 @@ public:
     [[nodiscard]] static float shapeDragProgression(float response);
 
     /**
+        Maps a stage's cursor height onto the drag's progression, measured from an anchored pair.
+
+        The two sides of the anchor are scaled independently, so a drag to the stage's top always
+        reaches progression 1 and one to its bottom always reaches 0 -- from wherever the handle was
+        grabbed. A single shared gain cannot do that: the cursor sits at the handle's rendered height
+        while the progression sits at that height's pre-bend value, and the two agree only at 0, 0.5
+        and 1.
+
+        Continuous at the anchor, monotonic across it, and clamped to [0, 1]. An anchor already on an
+        edge has no room on that side, and nothing there is reachable however the gain is chosen.
+
+        Pure and static, for the same reason as absoluteWidths().
+
+        @param cursor       The pointer's height within the stage, 0..1.
+        @param anchorCursor The cursor's height when the anchor was taken.
+        @param anchorValue  The drag progression when the anchor was taken.
+    */
+    [[nodiscard]] static float tensionDragProgression(float cursor, float anchorCursor, float anchorValue);
+
+    /**
         The scale a visible span implies across a given time-axis width, in milliseconds per pixel.
 
         `timeWidthPx` is the plotting area's width **minus the plateau**, since the plateau carries
