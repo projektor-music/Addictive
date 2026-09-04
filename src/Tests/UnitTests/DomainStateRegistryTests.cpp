@@ -8,6 +8,9 @@
 
 #include <JuceHeader.h>
 
+#include <algorithm>
+
+#include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Util/Constants.h"
@@ -43,10 +46,14 @@ public:
             expect(registry.resolve(DomainStateConfigs::harmonicVolumeID).isValid());
             expect(registry.resolve(DomainStateConfigs::harmonicPhaseID).isValid());
             expect(registry.resolve(DomainStateConfigs::harmonicRatioID).isValid());
+            expect(registry.resolve(DomainStateConfigs::oscScaleKeyID).isValid());
+            expect(registry.resolve(DomainStateConfigs::oscScaleTypeID).isValid());
+            expect(registry.resolve(DomainStateConfigs::oscScaleModeID).isValid());
+            expect(registry.resolve(DomainStateConfigs::oscScaleCoarseID).isValid());
 
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
-            expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(), 5,
+            expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(), 9,
                          "an entry was added or removed without this case being updated");
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");
@@ -93,6 +100,59 @@ public:
             expectEquals(registry.get(mute, 0), 0.0f);
             expectEquals(registry.get(polarity, 0), 0.0f);
             expect(registry.getKind(mute) == DomainStateRegistry::Kind::Bool);
+        }
+
+        beginTest("the four scale entries default to an inactive scale with coarse snapping armed");
+        {
+            DomainStateRegistry registry;
+
+            const auto key    = registry.resolve(DomainStateConfigs::oscScaleKeyID);
+            const auto scale  = registry.resolve(DomainStateConfigs::oscScaleTypeID);
+            const auto mode   = registry.resolve(DomainStateConfigs::oscScaleModeID);
+            const auto coarse = registry.resolve(DomainStateConfigs::oscScaleCoarseID);
+
+            expectEquals(registry.get(key, 0), 0.0f, "the default key is C");
+            expectEquals(registry.get(scale, 0), (float) MusicalScale::Off,
+                         "a new patch corrects no pitch until the user picks a collection");
+            expectEquals(registry.get(mode, 0), 0.0f, "the default rotation is the first");
+
+            // The one a copy-pasted alwaysFalse would break in silence. Every other entry in the
+            // shipping layout defaults to 0, so this is the only place the layout says "on".
+            expectEquals(registry.get(coarse, 0), 1.0f,
+                         "coarse pitch folds into the snap by default");
+
+            expect(registry.getKind(coarse) == DomainStateRegistry::Kind::Bool);
+            expect(registry.getKind(scale) == DomainStateRegistry::Kind::Enum);
+            expect(registry.getKind(key) == DomainStateRegistry::Kind::Enum);
+            expect(registry.getKind(mode) == DomainStateRegistry::Kind::Enum);
+        }
+
+        beginTest("the scale entries' ranges are derived from the model, not restated beside it");
+        {
+            DomainStateRegistry registry;
+
+            // A collection added later without widening this range would be storable but not
+            // loadable -- clamped on the way in, so a user could select it and never get it back.
+            // Asking the enum here is what turns that into a failing test instead.
+            expectEquals(registry.getRange(registry.resolve(DomainStateConfigs::oscScaleTypeID)).getEnd(),
+                         (float) MusicalScale::WholeTone,
+                         "the scale entry's range no longer covers every collection");
+
+            // One range for the mode index across every collection, wide enough for the widest --
+            // which is what makes a stale index possible, and why it is interpreted where it is read.
+            int widestRotationCount = 0;
+
+            for (int scale = MusicalScale::Off; scale <= MusicalScale::WholeTone; ++scale)
+                widestRotationCount = std::max(widestRotationCount,
+                                               MusicalScale::modeCount((MusicalScale::Scale) scale));
+
+            expectEquals(registry.getRange(registry.resolve(DomainStateConfigs::oscScaleModeID)).getEnd(),
+                         (float) (widestRotationCount - 1),
+                         "the mode entry's range no longer covers the widest collection");
+
+            expectEquals(registry.getRange(registry.resolve(DomainStateConfigs::oscScaleKeyID)).getEnd(),
+                         (float) Constants::semitonesPerOctave - 1.0f,
+                         "the key entry's range is not the twelve pitch classes");
         }
 
         beginTest("a handle round-trips a value, and the shape it reports matches its declaration");

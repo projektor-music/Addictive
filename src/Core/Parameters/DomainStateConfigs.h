@@ -12,8 +12,10 @@
 
 #include <JuceHeader.h>
 
+#include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Util/Constants.h"
 
+#include <algorithm>
 #include <functional>
 #include <vector>
 
@@ -172,6 +174,53 @@ public:
         threshold semantics for a value that only ever has two states.
     */
     static inline juce::String oscPolarityID = "osc_polarity";
+
+    /**
+        The key the oscillator's scale correction is built on.
+
+        An enum in 0..11 -- semitones above C, C being 0 -- defaulting to C. Domain state rather than
+        an automatable parameter because it is a discrete structural choice a preset must carry, not a
+        continuous quantity a host should be sweeping; the same reasoning that puts the two booleans
+        above here.
+
+        Stays meaningful while the scale is Off, and is deliberately not disabled there: the component
+        has no dead controls, so a user can set the key first and pick a collection afterwards.
+    */
+    static inline juce::String oscScaleKeyID = "osc_scale_key";
+
+    /**
+        Which interval collection the oscillator's pitch is corrected into.
+
+        An enum indexing MusicalScale::Scale, defaulting to Off -- so a new patch corrects nothing
+        until the user picks a collection. The declared range below is derived from the enum's last
+        member rather than authored, so a collection added later cannot fall outside it and be
+        silently clamped on load.
+    */
+    static inline juce::String oscScaleTypeID = "osc_scale_type";
+
+    /**
+        Which rotation of the collection is active.
+
+        A 0-based enum defaulting to 0. ONE range is declared across every collection, wide enough for
+        the widest, rather than a range that varies with the scale -- an entry declares one shape and
+        nothing re-declares it when a sibling changes. So a value legal for a seven-rotation collection
+        can be left behind by a switch to a five-rotation one, and that stale value is interpreted
+        where it is read (MusicalScale takes it modulo the rotation count) rather than corrected where
+        it is written. Correcting on write would silently discard a rotation the user chose whenever
+        they passed through a narrow collection on the way to another wide one.
+    */
+    static inline juce::String oscScaleModeID = "osc_scale_mode";
+
+    /**
+        Whether continuous coarse pitch is folded into the scale snap.
+
+        Boolean, defaulting to TRUE -- the only entry in the layout that does not default to zero.
+        With it on, sliding coarse pitch walks the scale in steps; with it off, coarse pitch glides
+        freely over the snapped note. Stepped transposition always enters the snap and fine cent
+        detune never does, because a cent control's whole purpose is being off-pitch and one that
+        snapped would do nothing at all.
+    */
+    static inline juce::String oscScaleCoarseID = "osc_scale_coarse";
 
     /**
         Every harmonic's volume, as one entry of Constants::harmonicAmount elements.
@@ -345,6 +394,16 @@ public:
         // and repeating the lambda would let two of them drift apart for no reason.
         const DefaultGenerator alwaysFalse = [](int, int) { return 0.0f; };
 
+        // Arithmetically identical to alwaysFalse and deliberately a second name, because the three
+        // entries below it serves are enums whose default is index 0 rather than booleans that are
+        // false. Sharing the boolean-named one would make every future reader check whether an enum
+        // entry had been given the wrong generator by mistake.
+        const DefaultGenerator alwaysZero = [](int, int) { return 0.0f; };
+
+        // The first entry in the layout that defaults to on. Named rather than inlined so the one
+        // place the exception exists is visible beside the two that do not.
+        const DefaultGenerator alwaysTrue = [](int, int) { return 1.0f; };
+
         // Forwards rather than restating the formula: the harmonic editor needs the same number for
         // a bar's double-click reset, and two copies of a series described as "standard" would be
         // exactly the pair that drifts.
@@ -357,12 +416,26 @@ public:
         // Forwards for the same reason the two above do.
         const DefaultGenerator harmonicSeries = [](const int element, int) { return harmonicRatioDefault(element); };
 
+        // Derived from the model rather than authored, for the same reason the scale entry's own max
+        // is: a collection added later with more rotations than any existing one must not fall
+        // outside the declared range and be clamped on load, which would present as a rotation the
+        // user can select and never get back.
+        float widestRotation = 0.0f;
+
+        for (int scale = MusicalScale::Off; scale <= MusicalScale::WholeTone; ++scale)
+            widestRotation = std::max(widestRotation,
+                                      (float) (MusicalScale::modeCount((MusicalScale::Scale) scale) - 1));
+
         return {
             { oscMuteID,        Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { oscPolarityID,    Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { harmonicVolumeID, Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries },
             { harmonicPhaseID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, alternatingPhase },
-            { harmonicRatioID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, harmonicRatioMax, harmonicSeries }
+            { harmonicRatioID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, harmonicRatioMax, harmonicSeries },
+            { oscScaleKeyID,    Kind::Enum,  1, 1, 0.0f, (float) Constants::semitonesPerOctave - 1.0f, alwaysZero },
+            { oscScaleTypeID,   Kind::Enum,  1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero },
+            { oscScaleModeID,   Kind::Enum,  1, 1, 0.0f, widestRotation, alwaysZero },
+            { oscScaleCoarseID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysTrue }
         };
     }
 };

@@ -213,6 +213,39 @@ public:
             }
         }
 
+        beginTest("an out-of-range mode is interpreted, not rejected");
+        {
+            // The stale-mode rule. The mode index is one domain-state entry with one range, wide
+            // enough for the widest collection -- so choosing rotation 6 on a seven-rotation
+            // collection and then switching to a five-rotation one leaves a stored value that is
+            // out of range for what is now selected. It is interpreted where it is read rather than
+            // corrected where it is written, which costs one modulo and never silently discards a
+            // rotation the user chose while passing through a narrow collection.
+            for (int mode = 0; mode < 24; ++mode)
+            {
+                const MusicalScale::Choice stale { 0, MusicalScale::PentatonicMajor, mode };
+                const MusicalScale::Choice legal { 0, MusicalScale::PentatonicMajor, mode % 5 };
+
+                for (double input = lowestSweptPitch; input <= highestSweptPitch; input += 0.5)
+                    expectEquals(MusicalScale::snap(input, stale), MusicalScale::snap(input, legal),
+                                 "a stale mode index must mean the rotation it wraps onto");
+            }
+
+            // Negative too. Nothing prevents one arriving from a preset written by another build,
+            // and C's % operator would give a negative remainder that indexes before the table.
+            expectEquals(MusicalScale::snap(61.0, { 0, MusicalScale::Diatonic, -1 }),
+                         MusicalScale::snap(61.0, { 0, MusicalScale::Diatonic, 6 }),
+                         "a negative mode index wraps upward rather than reading backwards");
+
+            // The naming path indexes a table of its own, so it needs the same guard.
+            expectEquals(MusicalScale::modeName(MusicalScale::Diatonic, 9),
+                         MusicalScale::modeName(MusicalScale::Diatonic, 2),
+                         "modeName must wrap the same way snap does");
+
+            expect(MusicalScale::keyName(14) == MusicalScale::keyName(2),
+                   "keyName must wrap rather than read past its table");
+        }
+
         beginTest("modeCount matches each table's length, and is 1 for the leaf scales");
         {
             // The menu decides folder-versus-leaf from this number alone, so a wrong count is a

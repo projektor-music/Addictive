@@ -8,6 +8,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterConfigs.h"
@@ -71,8 +72,13 @@ public:
             const auto mute = domainState.resolve(DomainStateConfigs::oscMuteID);
             const auto polarity = domainState.resolve(DomainStateConfigs::oscPolarityID);
             const auto volumes = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
+            const auto scaleKey = domainState.resolve(DomainStateConfigs::oscScaleKeyID);
+            const auto scaleType = domainState.resolve(DomainStateConfigs::oscScaleTypeID);
+            const auto scaleMode = domainState.resolve(DomainStateConfigs::oscScaleModeID);
+            const auto scaleCoarse = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
 
             expect(mute.isValid() && polarity.isValid() && volumes.isValid());
+            expect(scaleKey.isValid() && scaleType.isValid() && scaleMode.isValid() && scaleCoarse.isValid());
 
             // Read off a registry nothing has touched yet, since the registry vends no accessor for
             // an entry's default. The array's is a formula rather than a constant, so restating it
@@ -86,6 +92,14 @@ public:
             domainState.set(polarity, 0, 1.0f);
             domainState.set(volumes, 7, 0.123f);
 
+            // The scale entries are the first in the layout whose default is not zero across the
+            // board, so each is moved AWAY from its own default rather than to a shared one -- the
+            // coarse toggle in particular, which defaults on and would look reset if left at 1.
+            domainState.set(scaleKey, 0, 7.0f);
+            domainState.set(scaleType, 0, (float) MusicalScale::Blues);
+            domainState.set(scaleMode, 0, 3.0f);
+            domainState.set(scaleCoarse, 0, 0.0f);
+
             expect(std::abs(harmonicDefault - 0.123f) > 1.0e-3f,
                    "the harmonic was set to its own default, so its reset proves nothing");
 
@@ -95,6 +109,13 @@ public:
             expectEquals(domainState.get(polarity, 0), 0.0f, "polarity did not reset");
             expectWithinAbsoluteError(domainState.get(volumes, 7), harmonicDefault, 1.0e-6f,
                                       "a harmonic deep in the array did not reset");
+
+            expectEquals(domainState.get(scaleKey, 0), 0.0f, "the scale key did not reset");
+            expectEquals(domainState.get(scaleType, 0), (float) MusicalScale::Off,
+                         "the scale did not reset to Off");
+            expectEquals(domainState.get(scaleMode, 0), 0.0f, "the scale mode did not reset");
+            expectEquals(domainState.get(scaleCoarse, 0), 1.0f,
+                         "the coarse-pitch toggle did not reset to on");
         }
 
         beginTest("the reset reaches both halves from one call");
