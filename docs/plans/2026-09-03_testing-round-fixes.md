@@ -2,16 +2,18 @@
 
 ## Status
 
-**FINISHED (again).** All nine chapters are implemented and committed. Chapters 1-6 landed 2026-09-03;
-the developer's manual pass over them produced three more items -- two regressions in what this plan
-itself shipped, plus one sizing request against Chapter 4's module -- which were appended as Chapters
-7-9 on 2026-09-04 rather than opened as a new plan, and all three are now done.
+**FINISHED (again).** All ten chapters are implemented and committed. Chapters 1-6 landed 2026-09-03;
+the developer's manual pass over them produced Chapters 7-9 on 2026-09-04, and their own manual pass
+over *those* produced Chapter 10 the same day -- one line of code closing the known issue Chapter 9
+had opened.
 
-- **Last completed:** Chapter 9 -- the output module's control widths. A new `controlWidth` and
+- **Last completed:** Chapter 10 -- the module's padding. `OutputSectionComponent` overrides
+  `getPaddingKey()` so its authored `EdgeConfig(8)` is finally read, insetting every row from the
+  panel's border. One new test case, the same three screenshot baselines re-approved, both mirrored
+  docs.
+- **Chapter 9** -- the output module's control widths, commit `6322455`. A new `controlWidth` and
   `toggleSpacing` on `OutputSectionConfig`, a private `controlBand()` narrowing the readout and both
-  toggle rows to one centred band, the level knob from 44 to 60 with its row from 52 to 68, four
-  reworked and two new `OutputSectionComponentTests` cases, three deliberately re-approved screenshot
-  baselines, and both mirrored docs.
+  toggle rows to one centred band, the level knob from 44 to 60 with its row from 52 to 68.
 - **Chapter 7** (menu placement) -- commit `8fc223a`. A root list aligns to an anchor *edge* and a
   flipped chain stays flipped; `fitInside()` fits both axes at last.
 - **Chapter 8** (tension reachability) -- commit `8d573ff`. `tensionDragProgression()` scales each side
@@ -34,9 +36,11 @@ itself shipped, plus one sizing request against Chapter 4's module -- which were
     7. Chapters 8 and 9 -- from a curve already bent hard one way, drag to the far edge and confirm the
        opposite extreme is now reachable; and the output module in the real generator row, where
        60/68/60/4 are all feel values meant to be retuned.
-- **Drift/blockers:** none outstanding. One drift was found and is recorded rather than fixed -- the
-  module's padding field reaches nobody, so its content band is 150 wide and not the 134 Chapter 9's
-  cause section assumed. Every suite is green at the final commit: unit, screenshot (the three
+    8. Chapter 10 -- the invert button clears the module's bottom edge, and the level group still
+       reads right now that the interior is 16px shorter.
+- **Drift/blockers:** none outstanding. The one drift this run found -- the module's padding field
+  reaching nobody, so its content band was 150 wide rather than the 134 Chapter 9's cause section
+  assumed -- became Chapter 10 and is fixed. Every suite is green at the final commit: unit, screenshot (the three
   `OutputSectionComponent` keys deliberately re-approved, nothing else moved), the default null tests,
   doc links and comments. The single failing null case, `overtone_aliasing_tests.json` #0, is the
   documented compile-time-flag case and is expected to fail in a normal build -- see "Verifying the
@@ -1890,20 +1894,105 @@ height are unchanged, as is everything about how the toggles read or write domai
 
 ---
 
+## Chapter 10 — The invert button sits flush against the module's bottom edge
+
+Chapter 9 narrowed the module's lower three controls into a centred band and everything about that
+landed. What it left is the one edge the band cannot reach: the module has no inset from its own
+border at all, so the lower toggle's only separation from the bottom of the panel is its own 3px
+margin. This chapter is one line of code and the closing of the known issue Chapter 9 opened.
+
+### The finding
+
+> only complaint currently is that the invert button should also have padding at the bottom, the rest
+> seems good so far.
+
+### The cause — the dead field from Chapter 9's notes, seen from the outside
+
+`OutputSectionConfig` has carried a `paddingKey` since the day it was written, and
+`OutputSectionComponent_Padding` has been `EdgeConfig(8)` for just as long. Neither was ever read.
+`getContentBounds()` is `removeEdges(getBorderBounds(), getPaddingKey())`, and
+`PanelComponent::getPaddingKey()` answers from the **PanelConfig** — which is the right home for a
+*panel's* padding, the gap below a header strip — while `OutputSectionPanel`'s `PanelConfig` authors
+none. So the module's rows were laid out across its full 150×H bounds.
+
+Nothing failed, because nothing was wrong in the plumbing: the field, its getter and the edge value
+were all correct and only the last hop was absent. The pre-existing case that should have caught it
+asserted *"a toggle spans the content width"* against `getContentBounds()` itself, which is true
+whether or not padding is ever applied.
+
+### The design
+
+**Put to the developer (2026-09-04) as a two-way fork, and answered.** `OutputSectionComponent`
+overrides `getPaddingKey()` to answer from its own config:
+
+```cpp
+[[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override
+{
+    return config.getPaddingKey();
+}
+```
+
+That is the whole change. `resized()` already reads `getContentBounds()`, so every row moves inward
+without touching the layout, and `getContentTop()` returns 0 for a headerless panel so the existing
+`jmax` clamp stays a no-op.
+
+**The trade was stated before it was made.** The inset is 8px on all four sides, not just the bottom:
+left and right are invisible (the three lower controls already sit in a 60px centred band, and the
+label and knob are centred), the top barely moves because the level group is centred in whatever is
+left, and the real cost is that the interior loses **16px of height**, so the level group compresses
+slightly. The developer took that.
+
+**Rejected: authoring a bottom-gap number instead**, removed from the content before the invert band
+is taken. It changes nothing above the gap, so everything approved in Chapter 9 would have stayed
+pixel-identical — but it leaves the module with two padding-shaped concepts, one live and one still
+dead, and leaves the actual bug in place for the next reader to rediscover. The developer chose the
+fix over the smaller diff.
+
+### Steps
+
+- [x] **Test first.** Add *"the module insets its rows from its own border"* to
+      `OutputSectionComponentTests` — the content band's inset on each edge equals the authored
+      `EdgeConfig`'s matching edge, and the lower toggle's bottom clears the module's own bounds.
+      Asserted against the resolved edge config rather than against 8, so retuning the edge moves the
+      expectation with it. **Watched failing first**: five assertions, four insets reading 0 against an
+      expected 8 plus the toggle case reporting the complaint in its own words.
+- [x] Override `getPaddingKey()` in `OutputSectionComponent`, with a doc comment recording that
+      `PanelComponent` answers it from the panel config and why this module does not.
+- [x] `python scripts/run_unit_tests.py` — the whole suite. The minimum-height case computes its
+      padding as `module height - content height`, so it absorbs the change rather than breaking.
+- [x] `python scripts/run_screenshot_tests.py --details` — the same three `OutputSectionComponent`
+      keys move again (~6.6% each) and nothing else does; re-approved after looking at each.
+- [ ] Manual check: the invert button clears the module's bottom edge, and the level group still reads
+      right 16px shorter. **Left for the developer.**
+- [x] Update both mirrored docs and close the "Known issues" entry Chapter 9 opened.
+- [x] Commit.
+
+### Contract after this chapter
+
+`OutputSectionComponent::getContentBounds()` is the module's bounds inset by its own authored padding,
+so every row it lays out clears the panel's border. The module's fixed width (150) and flexing height
+are unchanged, as is everything Chapter 9 settled about the control band, the toggle gap and the knob.
+The minimum comfortable height rises by the padding's top and bottom edges.
+
+### Conventions that apply
+
+- `docs/conventions.md` → "Component and config architecture" — a layout number is authored in a
+  config and read through a getter; this chapter is the missing *read*.
+- `docs/conventions.md` → "Testing (`src/Tests/`)" — a layout case must not measure the laid-out thing
+  against the box it was laid out into, which is self-consistent by construction.
+
+---
+
 ## Known issues
 
 Recorded here as found; these are inputs to whatever plan comes next, not scope for this one.
 
-- **`OutputSectionConfig::paddingKey` is authored and read by nobody.** `OutputSectionComponent_Padding`
-  is `EdgeConfig(8)` and reaches the config, but `PanelComponent::getPaddingKey()` returns the
-  *PanelConfig*'s key and `OutputSectionPanel` authors none — so the module's rows are laid out across
-  its full 150px width and full height, with no inset from its own border. Found 2026-09-04 while
-  implementing Chapter 9 (see that chapter's implementation notes). Two things to decide together
-  rather than separately: whether the module should have padding at all, and whether the dead field
-  should be wired up or deleted. Note `PanelConfig`'s own padding doc says only the top edge is read
-  today, so wiring it through the panel would not give a left/right inset either. Not fixed here — it
-  would move three baselines for a change nobody asked for, and it touches the label and knob rows the
-  finding says nothing about.
+- ~~**`OutputSectionConfig::paddingKey` is authored and read by nobody.**~~ **Fixed 2026-09-04**, in a
+  tenth chapter below, after the developer reported the visible half of it: *"the invert button should
+  also have padding at the bottom."* `OutputSectionComponent` now overrides `getPaddingKey()` to answer
+  from its own config rather than from the `PanelConfig`. Left here rather than deleted because the
+  general shape is not fixed: `PanelConfig`'s padding is still documented as top-edge-only in practice,
+  and any other component holding a padding key in a non-panel config has the same last hop to check.
 
 - **The output module still looks empty.** Chapter 4 stacks the toggles but deliberately does not fill
   the module — the developer said finding extra controls for it is for later. It is now also a shared
