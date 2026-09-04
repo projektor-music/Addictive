@@ -108,6 +108,7 @@ namespace ConfigKeys
     {
         CloseButton,                    // Shared style for every header close (X) button
         MinimizeButton,                 // Shared style for every header minimize (-) button
+        MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
         OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
         TabButton,                      // The GENERATE/MIX/EFFECT/ASSIGN tab buttons
     };
@@ -132,6 +133,11 @@ namespace ConfigKeys
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
+        MusicalScaleComponent_Padding,      // Inset between the scale unit's own border and its three rows -- its vertical edges must match TuningComponent_Padding's, or the two stacked units stop sharing a row pitch
+        MusicalScaleMenuDropdown_Margin,    // Spacing around each of the scale unit's two dropdown triggers
+        MusicalScaleMenuDropdown_Padding,   // Left inset of a scale-unit trigger's selected text from its border box
+        MusicalScaleMenuItem_Padding,       // Left inset of a scale-unit menu row's label text from its own edge
+        MusicalScaleTextLabelStatic_Margin, // Spacing around each of the scale unit's two descriptor labels
         OutputKnob_Margin,                  // Spacing around the oscillator output module's volume knob
         OutputSectionComponent_Padding,     // Inset between the output module's own border and its stacked controls
         OutputTextLabelDraggable_Margin,    // Spacing around the output module's level readout
@@ -167,12 +173,14 @@ namespace ConfigKeys
 
     enum MenuDropdownType
     {
+        MusicalScaleMenuDropdown,       // Shared style for the scale unit's key dropdown and its nested scale/mode dropdown
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
     };
 
     enum MenuItemType
     {
+        MusicalScaleMenuItem,           // Shared style for the scale unit's dropdown list rows
         PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
         WaveformDisplayMenuItem,        // Shared style for the waveform display options menu's rows
     };
@@ -263,6 +271,21 @@ namespace ConfigKeys
         ModulatorRackPanel_OutlineAccent,              // The modulator rack's accent color
         ModulatorRackPanel_Selected,                   // Selected-state color passed down to the modulator rack's children
         ModulatorRackPanel_BackgroundHover,            // Hover background color passed down to the modulator rack's children
+        MusicalScaleComponent_Background,               // Fill behind the scale unit, drawn inside the same box as its outline
+        MusicalScaleComponent_Outline,                   // The scale unit's own surrounding box outline color
+        // One key per role across BOTH dropdowns and their rows, not per dropdown: key and
+        // scale sit in adjacent rows of one unit, are built from one config key, and are the
+        // rule-7 case of owners co-located by design rather than by coincidence.
+        MusicalScaleMenu_Background,                     // Shared fill color for the scale unit's two triggers and their row lists
+        MusicalScaleMenu_BackgroundDeepest,              // Row fill for the innermost open submenu, marking which collection the user is inside
+        MusicalScaleMenu_Outline,                        // Shared outline color for both triggers and their rows' divider lines
+        MusicalScaleMenu_Text,                           // Shared text color for both triggers and their row lists
+        MusicalScaleMenuDropdown_ListBackground,         // Fill behind a whole open scale-unit list panel
+        MusicalScaleMenuDropdown_ListOutline,            // Border around a whole open scale-unit list panel
+        MusicalScaleTextLabelStatic_Text,                // Text color for the scale unit's KEY and SCALE labels
+        MusicalScaleToggleButton_Background,             // The coarse-pitch toggle's fill color -- its Select state is what the latched toggle paints
+        MusicalScaleToggleButton_Outline,                // The coarse-pitch toggle's border color
+        MusicalScaleToggleButton_Text,                   // The coarse-pitch toggle's label color
         OscillatorHeader_Text,                          // The oscillator panel's header title text color
         OscillatorHeader_OutlineMain,                   // The oscillator panel's header button-outline/divider-line color
         OscillatorHeader_OutlineAccent,                 // The oscillator panel's header decorative bar/edge highlight color
@@ -375,6 +398,7 @@ namespace ConfigKeys
     enum TextLabelStaticType
     {
         AhdsrTextLabelStatic,                   // The labels naming each of the envelope's five stages
+        MusicalScaleTextLabelStatic,            // The descriptor labels naming the scale unit's two menus
         OutputTextLabelStatic,                  // The label naming the oscillator output module's level knob
         ParameterPopupTextLabelStatic_Name,     // The parameter popup's title
         ParameterPopupTextLabelStatic_Range,    // The parameter popup's range hint
@@ -393,6 +417,12 @@ namespace ConfigKeys
     enum HarmonicEditorType
     {
         HarmonicEditor,                 // The default HarmonicEditor configuration
+    };
+
+    /** Which per-oscillator musical scale unit to style. */
+    enum MusicalScaleType
+    {
+        MusicalScaleComponent,          // The per-oscillator key/scale unit, shared by every oscillator type
     };
 
     /** Which overtone generator instance to configure. */

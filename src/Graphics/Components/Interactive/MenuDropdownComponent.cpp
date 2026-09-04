@@ -74,6 +74,21 @@ void MenuDropdownComponent::setItems(std::vector<juce::String> labels)
     setNodes(makeFlatMenu(labels));
 }
 
+void MenuDropdownComponent::setSelectedId(const juce::String& id)
+{
+    if (id == selectedId || findLeafById(nodes, id) == nullptr)
+        return;
+
+    selectedId = id;
+
+    // Told to the list as well, not only kept here. An open list positions and scrolls against the
+    // selection, so a push arriving while it is open would otherwise be a trigger and a list
+    // disagreeing about what is selected until the next open.
+    list->setSelectedId(selectedId);
+
+    repaint();
+}
+
 juce::String MenuDropdownComponent::getSelectedText() const
 {
     if (const auto* node = findLeafById(nodes, selectedId))

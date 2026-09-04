@@ -30,6 +30,7 @@
 #include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
 #include "Graphics/Configs/Shared/EdgeConfig.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
+#include "Graphics/Configs/Units/MusicalScaleConfig.h"
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
@@ -115,6 +116,9 @@ public:
     [[nodiscard]] const ViewportHorizontalConfig&  getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key);
     /** The HarmonicEditorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HarmonicEditorConfig&      getHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key);
+    /** The MusicalScaleConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const MusicalScaleConfig&        getMusicalScaleConfig(ConfigKeys::MusicalScaleType key);
+
     /** The OutputSectionConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const OutputSectionConfig&       getOutputSectionConfig(ConfigKeys::OutputSectionType key);
     /** The OvertoneConfig registered for `key`. Throws if that key was never populated. */
@@ -173,6 +177,9 @@ public:
     void setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config);
     /** Registers or replaces `key`'s HarmonicEditorConfig. Existing references to it see the new value. */
     void setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config);
+    /** Registers or replaces `key`'s MusicalScaleConfig. Existing references to it see the new value. */
+    void setMusicalScaleConfig(ConfigKeys::MusicalScaleType key, const MusicalScaleConfig& config);
+
     /** Registers or replaces `key`'s OutputSectionConfig. Existing references to it see the new value. */
     void setOutputSectionConfig(ConfigKeys::OutputSectionType key, const OutputSectionConfig& config);
     /** Registers or replaces `key`'s OvertoneConfig. Existing references to it see the new value. */
@@ -222,6 +229,7 @@ private:
     std::map<ConfigKeys::TextLabelStaticType,     TextLabelStaticConfig>     textLabelStaticConfigs;
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;
+    std::map<ConfigKeys::MusicalScaleType,        MusicalScaleConfig>        musicalScaleConfigs;
     std::map<ConfigKeys::OutputSectionType,       OutputSectionConfig>       outputSectionConfigs;
     std::map<ConfigKeys::OvertoneType,            OvertoneConfig>            overtoneConfigs;
     std::map<ConfigKeys::ParameterPopupType,      ParameterPopupConfig>      parameterPopupConfigs;

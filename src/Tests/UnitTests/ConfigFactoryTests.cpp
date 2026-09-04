@@ -365,6 +365,26 @@ public:
                       original.getZoomMax(), original.getZoomMax() + 1);
         }
 
+        beginTest("MusicalScaleConfig");
+        {
+            // Flips the descriptor column's width, which is the unit's only authored layout number:
+            // its rows are equal thirds of its own content rather than an authored height, so there
+            // is deliberately nothing else here for this case to move.
+            const auto key = ConfigKeys::MusicalScaleComponent;
+            const auto original = factory.getMusicalScaleConfig(key);
+            roundTrip([&] { return factory.getMusicalScaleConfig(key); },
+                      [&](const MusicalScaleConfig& config) { factory.setMusicalScaleConfig(key, config); },
+                      [&](const int labelWidth)
+                      {
+                          return MusicalScaleConfig(original.getMenuKey(), original.getDescriptorKey(),
+                                                    original.getToggleKey(), original.getBackgroundKey(),
+                                                    original.getOutlineKey(), labelWidth,
+                                                    original.getFixedWidth(), original.getFixedHeight(),
+                                                    original.getPaddingKey());
+                      },
+                      original.getLabelWidth(), original.getLabelWidth() + 1);
+        }
+
         beginTest("OutputSectionConfig");
         {
             const auto key = ConfigKeys::OutputSectionComponent;

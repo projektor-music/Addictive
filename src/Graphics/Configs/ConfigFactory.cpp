@@ -292,6 +292,45 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(TuningComponent_Outline,
         StateColorConfig(ColorManager::Foreground_2));
 
+    // The same fill and outline the tuning unit uses, and deliberately its own pair of keys rather
+    // than a share of them. Rule 7 shares a colour key only between owners permanently co-located by
+    // design; these two are stacked today and either could be moved or restyled alone, so the
+    // colours matching is a fact about now rather than a relationship to encode.
+    stateColorConfigs.emplace(MusicalScaleComponent_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(MusicalScaleComponent_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+
+    stateColorConfigs.emplace(MusicalScaleTextLabelStatic_Text,
+        StateColorConfig(ColorManager::Text_main));
+
+    // The scale unit's two menus, styled as the waveform display's options menu is: this is a menu
+    // of settings opened over a small unit, not a library browser.
+    stateColorConfigs.emplace(MusicalScaleMenu_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(MusicalScaleMenu_BackgroundDeepest,
+        StateColorConfig(ColorManager::Background_3, { {Hover, ColorManager::Background_2}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(MusicalScaleMenu_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(MusicalScaleMenu_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+
+    stateColorConfigs.emplace(MusicalScaleMenuDropdown_ListBackground,
+        StateColorConfig(ColorManager::Background_popup));
+    stateColorConfigs.emplace(MusicalScaleMenuDropdown_ListOutline,
+        StateColorConfig(ColorManager::Foreground_2));
+
+    // Select is load-bearing here for the same reason it is on the output module's toggles: this one
+    // latches, and Select is what a latched toggle paints. Hover is declared too, because the state
+    // ordering puts hover above the latch -- a toggle with no Hover entry falls back to base while
+    // pointed at, which reads as the button going dead rather than as feedback.
+    stateColorConfigs.emplace(MusicalScaleToggleButton_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(MusicalScaleToggleButton_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Color_1} }));
+    stateColorConfigs.emplace(MusicalScaleToggleButton_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+
     // Background/OutlineMain are Transparent: the tuning wrapping panel is a pure layout wrapper,
     // so the hosting panel's own background shows through and no border is drawn.
     stateColorConfigs.emplace(TuningPanel_Background,
@@ -567,6 +606,16 @@ ConfigFactory::ConfigFactory()
     // not a sum of two margins. Its right edge used to be 8px, an accident of the column-split
     // arithmetic rather than a chosen value; normalising it was a deliberate visual change.
     edgeConfigs.emplace(TuningComponent_Padding, EdgeConfig(1));
+
+    // 1 on every edge, matching TuningComponent_Padding exactly. The vertical halves MUST match: the
+    // two units are the same authored height and divide their content into the same number of rows,
+    // so equal padding is what makes their rows land on one pitch. Written as its own key rather
+    // than shared, because a shared key would make restyling one silently restyle the other.
+    edgeConfigs.emplace(MusicalScaleComponent_Padding, EdgeConfig(1));
+    edgeConfigs.emplace(MusicalScaleTextLabelStatic_Margin, EdgeConfig(2, 1));
+    edgeConfigs.emplace(MusicalScaleMenuDropdown_Margin, EdgeConfig(2, 1));
+    edgeConfigs.emplace(MusicalScaleMenuDropdown_Padding, EdgeConfig(0, 0, 0, 4));
+    edgeConfigs.emplace(MusicalScaleMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     // Padding wider on the left than the right: the text is left-aligned, so the caret sits at its
     // leading edge, and a caret drawn hard against the outline reads as a rendering fault rather
     // than as a cursor. Four-value order is clockwise from the top, so this is left 3, right 2.
@@ -604,6 +653,14 @@ ConfigFactory::ConfigFactory()
     // Rounded a little more than a tab and smaller in the text, so the two toggles read as controls
     // inside a module rather than as navigation. No fixed size: the module's layout gives them the
     // row it has, split in two.
+    // Smaller text than the output module's toggles and the same rounding: this one sits in a 200px
+    // unit whose other two rows are a label and a menu trigger, so it reads as the third row of a
+    // settings stack rather than as a switch beside a knob.
+    buttonTextConfigs.emplace(MusicalScaleToggleButton,
+        ButtonTextConfig(MusicalScaleToggleButton_Background, MusicalScaleToggleButton_Outline,
+                         MusicalScaleToggleButton_Text,
+                         FontManager::Small, 11, 1.0f, 3.0f));
+
     buttonTextConfigs.emplace(OutputToggleButton,
         ButtonTextConfig(OutputToggleButton_Background, OutputToggleButton_Outline, OutputToggleButton_Text,
                          FontManager::Small, 11, 1.0f, 3.0f));
@@ -645,6 +702,26 @@ ConfigFactory::ConfigFactory()
                             120, 320,
                             std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin,
                             PresetBrowserMenuDropdown_Padding));
+
+    menuItemConfigs.emplace(MusicalScaleMenuItem,
+        MenuItemConfig(MusicalScaleMenu_Background, MusicalScaleMenu_BackgroundDeepest,
+                       MusicalScaleMenu_Outline, MusicalScaleMenu_Text,
+                       FontManager::Main, 13, 1.0f, 20,
+                       std::nullopt, std::nullopt, MusicalScaleMenuItem_Padding));
+
+    // One column. The scale menu is a folder list of eight collections, and its widest submenu row
+    // is "Major (Ionian)" -- so the floor is what stops that row ellipsizing and the ceiling is what
+    // stops a future long collection name covering the oscillator behind it. Both are the list's
+    // own numbers rather than the trigger's, which is the whole point: this menu hangs off a
+    // trigger roughly 150px wide and must not be measured from it.
+    menuDropdownConfigs.emplace(MusicalScaleMenuDropdown,
+        MenuDropdownConfig(MusicalScaleMenuItem,
+                           MusicalScaleMenu_Background, MusicalScaleMenu_Outline, MusicalScaleMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           MusicalScaleMenuDropdown_ListBackground, MusicalScaleMenuDropdown_ListOutline,
+                           1, 130, 220,
+                           std::nullopt, std::nullopt, MusicalScaleMenuDropdown_Margin,
+                           MusicalScaleMenuDropdown_Padding));
 
     menuItemConfigs.emplace(WaveformDisplayMenuItem,
         MenuItemConfig(WaveformDisplayMenu_Background, WaveformDisplayMenu_BackgroundDeepest,
@@ -821,6 +898,11 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(ParameterPopupTextLabelStatic_Unit_Text, FontManager::Small, 13, false,
                               juce::Justification::centredLeft));
 
+    textLabelStaticConfigs.emplace(MusicalScaleTextLabelStatic,
+        TextLabelStaticConfig(MusicalScaleTextLabelStatic_Text, FontManager::Small, 14, false,
+                              juce::Justification::centredLeft,
+                              std::nullopt, std::nullopt, MusicalScaleTextLabelStatic_Margin));
+
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,
                               juce::Justification::centredLeft,
@@ -921,6 +1003,20 @@ ConfigFactory::ConfigFactory()
         PresetBrowserConfig(PresetBrowserComponent_Background,
                             PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28));
 
+    // 200x60, the tuning unit's own authored size, because the two stack as a pair and a mismatched
+    // width would read as two unrelated blocks. NO row height is authored: the three rows are equal
+    // thirds of the padded content, which is how the tuning unit divides its own left column -- so
+    // the two share a pitch by construction rather than by two numbers kept equal by hand.
+    //
+    // labelWidth 48 clears "SCALE" at 14px Small with its 2px margin and leaves the menu trigger
+    // roughly 150px, which is what keeps a selected "Major (Ionian)" readable on the trigger itself.
+    // It is a feel value, picked to be retuned.
+    musicalScaleConfigs.emplace(MusicalScaleComponent,
+        MusicalScaleConfig(MusicalScaleMenuDropdown, MusicalScaleTextLabelStatic,
+                           MusicalScaleToggleButton,
+                           MusicalScaleComponent_Background, MusicalScaleComponent_Outline,
+                           48, 200, 60, MusicalScaleComponent_Padding));
+
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave,
                      TuningTextLabelStatic, TuningComponent_Background, TuningComponent_Outline,
@@ -1016,6 +1112,11 @@ const ViewportHorizontalConfig& ConfigFactory::getViewportHorizontalConfig(Confi
 const HarmonicEditorConfig& ConfigFactory::getHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key)
 {
     return harmonicEditorConfigs.at(key);
+}
+
+const MusicalScaleConfig& ConfigFactory::getMusicalScaleConfig(ConfigKeys::MusicalScaleType key)
+{
+    return musicalScaleConfigs.at(key);
 }
 
 const OutputSectionConfig& ConfigFactory::getOutputSectionConfig(ConfigKeys::OutputSectionType key)
@@ -1156,6 +1257,11 @@ void ConfigFactory::setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalTy
 void ConfigFactory::setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config)
 {
     harmonicEditorConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setMusicalScaleConfig(ConfigKeys::MusicalScaleType key, const MusicalScaleConfig& config)
+{
+    musicalScaleConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setOutputSectionConfig(ConfigKeys::OutputSectionType key, const OutputSectionConfig& config)

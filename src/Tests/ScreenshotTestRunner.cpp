@@ -46,6 +46,7 @@
 #include "Graphics/Units/TuningComponent.h"
 
 #include "Generate/Overtone/TuningPanelComponent.h"
+#include "Graphics/Units/MusicalScaleComponent.h"
 #include "Graphics/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
 #include <cmath>
@@ -622,6 +623,54 @@ void ScreenshotTestRunner::registerEntries()
             poseParameter(apvts, ParameterConfigs::frequencyOffsetID, (float) ParameterConfigs::frequencyOffsetMin);
 
             return std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry);
+        } });
+
+    // The scale unit at its own authored size, in the state it opens on: no collection selected, the
+    // coarse-pitch toggle lit. Three entries rather than one, because these are the three states
+    // whose RENDERING differs -- the trigger's text, and whether the toggle is latched -- and a
+    // dropdown's trigger is the only place its value is visible at all when the list is closed.
+    entries.push_back({ "MusicalScaleComponent", "MusicalScaleComponent",
+        *factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent).getFixedWidth(),
+        *factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent).getFixedHeight(),
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+
+            return std::make_unique<MusicalScaleComponent>(ConfigKeys::MusicalScaleComponent,
+                                                           domainState, watcher);
+        } });
+
+    // A collection engaged, and deliberately the widest label the menu can put on a trigger:
+    // "Major (Ionian)" is the dual-labelled diatomic row, and the trigger is where it has the least
+    // room. If a future label stops fitting, this is the baseline that shows it.
+    entries.push_back({ "MusicalScaleComponent", "MusicalScaleComponent_Engaged",
+        *factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent).getFixedWidth(),
+        *factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent).getFixedHeight(),
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscScaleKeyID), 0, 8.0f);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscScaleTypeID), 0,
+                            (float) MusicalScale::Diatonic);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscScaleModeID), 0, 0.0f);
+
+            return std::make_unique<MusicalScaleComponent>(ConfigKeys::MusicalScaleComponent,
+                                                           domainState, watcher);
+        } });
+
+    // The toggle unlit, which is the only state in this unit a ButtonTextComponent's UNLATCHED
+    // rendering is photographed in -- every other toggle baseline in the suite has it the other way
+    // round, since this one is the only toggle in the plugin that defaults to on.
+    entries.push_back({ "MusicalScaleComponent", "MusicalScaleComponent_CoarseOff",
+        *factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent).getFixedWidth(),
+        *factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent).getFixedHeight(),
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscScaleCoarseID), 0, 0.0f);
+
+            return std::make_unique<MusicalScaleComponent>(ConfigKeys::MusicalScaleComponent,
+                                                           domainState, watcher);
         } });
 
     // The output module at its own fixed width and a height typical of the generator row's top

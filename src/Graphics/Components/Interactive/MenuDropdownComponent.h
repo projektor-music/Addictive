@@ -87,6 +87,25 @@ public:
     /** Flat convenience overload of setNodes(), each label becoming its own id. */
     void setItems(std::vector<juce::String> labels);
 
+    /**
+        Sets the selection programmatically, without firing onSelect.
+
+        The push half of the selection API: the constructor takes an initial id and a user click
+        sets one, and this is how a component whose value lives elsewhere -- domain state polled
+        through a watcher -- gets what it holds onto the trigger.
+
+        **An id naming no leaf is IGNORED**, where setNodes() clears the selection in the same
+        situation. The two differ because the situations do: setNodes() has genuinely thrown the old
+        selection away, and showing something the user never chose would be worse than showing
+        nothing, whereas a caller pushing state in has a real value and blanking the trigger would
+        lose it. Folders are never matched -- an id belongs to a leaf.
+
+        Does not fire onSelect, matching setNodes(): only a user selection does.
+
+        @param id  The leaf id to select. Ignored if no leaf carries it.
+    */
+    void setSelectedId(const juce::String& id);
+
     /** The selected leaf's id, or an empty string when nothing is selected. */
     [[nodiscard]] juce::String getSelectedId() const { return selectedId; }
 
