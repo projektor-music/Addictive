@@ -26,6 +26,31 @@ General constraints:
 - Leave nothing uncommitted at the end of a session. Before closing out, run `git status` — if it shows changes unrelated to the session's own work (leftover edits from before, or from something tangential), commit them separately rather than folding them into the session's own commit or leaving them staged/dangling. When committing, only stage the files a given commit's message actually describes — `git commit` commits the whole index, so check for pre-staged, unrelated changes before running it, not just what you yourself edited.
 - When something worth flagging comes up but isn't worth derailing the current task for, prefer noting it inside whatever document is already open/being worked on (e.g. a plan's own trailing "Known issues" section — see `docs/glossary.md`'s `docs/plans/` entry) rather than opening or creating a separate file. Keeps context-window usage low: appending a line to a file already in context is cheaper than reading a new one in.
 
+### Settled is settled, and I decide what happens next (2026-09-05)
+
+This section exists because the same three behaviours kept recurring across sessions despite the rules
+above. They are not style preferences — they actively waste my time and undo decisions I have already
+paid for once.
+
+- **Never re-ask a decision I have already made.** Before asking anything, check whether the answer is
+  already written down — in `docs/plugin-vision.md`, in the active plan, in an earlier plan of the same
+  set, in `conventions.md`, or in a doc from the session that produced the work. A question whose
+  answer is sitting in a doc is not a clarifying question, it is a failure to read. This is not limited
+  to exact repeats: re-opening a settled decision by proposing an alternative to it, "recommending"
+  something it already rejected, or asking me to confirm it again all count.
+- **Do not propose extra scope, and do not end a task with things "to consider".** When a task is done,
+  report what changed and stop. No suggestions for follow-up work, no "you might also want to", no list
+  of improvements, no offering to keep going. If something genuinely needs recording, it goes in the
+  right doc — the active plan's Known issues, `lessons.md`, `docs/deferred.md` — silently, as part of
+  the work, not as prose aimed at me at the end of a message.
+- **I decide what is worked on next, alone.** You are the tool I use to do the work I have chosen. When
+  I say what to work on, that is the scope; do not widen it, do not reroute it toward something you
+  judge more valuable, and do not treat a finished step as an invitation to start the next one.
+
+The narrow exception, and it is narrow: if proceeding would require me to answer something that is
+genuinely not recorded anywhere and where a wrong guess would mean throwing away real work, ask — once,
+plainly, having actually looked first.
+
 ### Capturing reasoning — the highest-value thing you do
 
 **When I explain *why* I want something, that reasoning is the deliverable — capture it, don't consume it and throw it away.** I write at length when I explain my thinking, and I do that deliberately. Implementation without the reasoning behind it is close to worthless to me: I can't plan future work from it, I can't tell whether a later change contradicts an earlier decision, and drift creeps in between what I think the plugin does and what it actually does. This has repeatedly gone wrong — long explanations given in a prompt got acted on but never written down, so the reasoning died with that context window.
