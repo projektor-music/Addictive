@@ -56,6 +56,11 @@ Its arithmetic is tested one level down, in `WaveformTriggerTests`. Its config r
 
 ## History & evolution
 
+**A read that asked for the whole ring could never be certified, fixed 2026-09-05.** The capture clamped its history to the tap's capacity, and its own comment claimed that a host running faster than the ring was sized for would see "the window shorten rather than the read failing". The opposite happened: clamping *to* the capacity is what produces the broken case. `AudioTap` certifies a read by asking whether the writer advanced further than the ring's spare room, so a read covering every sample has no spare room and one pushed sample refuses it. At 192 kHz the 50 ms option asked for exactly `(50 + 50) x 192 = 19,200` samples against a 19,200-sample ring — zero slack, every read refused, the trace frozen for good.
+
+The size decision moved into `planRead()`, a public static that reserves `Constants::analysisReadSlackMilliseconds` before measuring anything else. It is public and pure so the *composition* of this rule with the tap's validity rule can be asserted directly, which is the only way this class of failure is visible — each half was correct on its own, and `AudioTapTests`, `WaveformTriggerTests` and every screenshot baseline were green throughout.
+
+
 **Both measured views shipped permanently blank, and were fixed 2026-09-05.** Neither ever started its timer, so both drew their untouched initial frame forever — reported by the developer as "the spectrum and measured waveform don't show anything when playing a note", with DAW playback on and off alike, because no audio state was ever involved.
 
 **The cause is an ordering inside `juce::Component`, not a mistake in either view's logic.** `addAndMakeVisible()` calls `child.setVisible(true)` **before** `addChildComponent()`. So `visibilityChanged()` always fired while the view still had no parent, and `isShowing()` — which walks to the top-level and requires a peer — took the `parentComponent == nullptr` branch, found no peer of its own, and answered false. Every caller in this plugin adds these views that way, including `WaveformDisplayComponent::switchToView()`, so switching to a measured view through the options menu did not help either.

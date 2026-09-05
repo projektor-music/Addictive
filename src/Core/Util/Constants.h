@@ -217,6 +217,26 @@ public:
     static constexpr double analysisTriggerHeadroomMilliseconds = 50.0;
     static constexpr double analysisMaxSampleRate = 192000.0;
 
+    /**
+        Ring room a single read must leave unasked-for, so the read can be validated at all.
+
+        A read is checked by asking whether the writer advanced further than the ring's SPARE room
+        while the copy was happening -- so a read that asks for every sample has no spare room, and
+        one pushed sample invalidates it. On a running audio thread that means always: the view holds
+        its previous frame forever and looks exactly like a frozen picture.
+
+        That is not hypothetical. Until 2026-09-05 the measured view clamped its read to the capacity
+        itself, and at 192 kHz the 50 ms option asked for `(50 + 50) x 192 = 19,200` samples against a
+        19,200-sample ring -- zero slack, every read refused. The comment beside it claimed the window
+        would shorten instead; it did not, because clamping TO the capacity is what produces the
+        broken case rather than what avoids it.
+
+        50 ms is 9,600 samples at the rate the ring is sized for, comfortably past the largest block
+        any host asks for. It is spent only at the extreme: it shortens the longest window at the
+        highest rate and costs nothing at any ordinary one.
+    */
+    static constexpr double analysisReadSlackMilliseconds = 50.0;
+
     // Derived rather than authored, and declared after the three values it is made of -- the same
     // arrangement minHeight uses above, and for the same reason: an authored sample count would
     // silently stop matching the durations the moment any of them changed.

@@ -85,6 +85,39 @@ void WaveformMeasuredViewComponent::refreshNow()
     captureFrame();
 }
 
+WaveformMeasuredViewComponent::ReadPlan WaveformMeasuredViewComponent::planRead(const double windowMilliseconds,
+                                                                                const double sampleRate,
+                                                                                const int capacity)
+{
+    if (sampleRate <= 0.0 || capacity < 2)
+        return {};
+
+    // Reserved before anything else is measured, so every number below is bounded by what can
+    // actually be read rather than by what the ring holds. Asking for the whole ring leaves the
+    // validity check no room at all and refuses every read -- see the constant's own comment for
+    // the case that shipped.
+    const int slackSamples = (int) std::lround(Constants::analysisReadSlackMilliseconds
+                                                   * sampleRate / 1000.0);
+    const int readableSamples = capacity - slackSamples;
+
+    if (readableSamples < 2)
+        return {};
+
+    // Two samples is the shortest thing that can be drawn as a line at all. The upper clamp is what
+    // is readable, which a window reaches only if the host's rate is above the one the ring was
+    // sized for -- and there the window genuinely shortens rather than the read failing.
+    const int windowSamples = std::clamp((int) std::lround(windowMilliseconds * sampleRate / 1000.0),
+                                         2, readableSamples);
+
+    // The trigger needs history OLDER than what is drawn, to search backwards through for a
+    // crossing. Without it the search has nowhere to move and every frame starts at the newest
+    // sample, which is exactly the untriggered sliding this view exists to avoid.
+    const int headroomSamples = (int) std::lround(Constants::analysisTriggerHeadroomMilliseconds
+                                                      * sampleRate / 1000.0);
+
+    return { windowSamples, std::min(readableSamples, windowSamples + headroomSamples) };
+}
+
 void WaveformMeasuredViewComponent::captureFrame()
 {
     const int capacity = tap.getCapacityPerChannel();
@@ -95,18 +128,13 @@ void WaveformMeasuredViewComponent::captureFrame()
     if (capacity <= 0 || sampleRate <= 0.0)
         return;
 
-    // Two samples is the shortest thing that can be drawn as a line at all. The upper clamp is the
-    // ring itself, which a window can only reach if the host's rate is above the ceiling the ring
-    // was sized for -- in which case the window shortens rather than the read failing.
-    const int windowSamples = std::clamp((int) std::lround(windowMilliseconds * sampleRate / 1000.0),
-                                         2, capacity);
+    const auto plan = planRead(windowMilliseconds, sampleRate, capacity);
 
-    // The trigger needs history OLDER than what is drawn, to search backwards through for a
-    // crossing. Without it the search has nowhere to move and every frame starts at the newest
-    // sample, which is exactly the untriggered sliding this view exists to avoid.
-    const int headroomSamples = (int) std::lround(Constants::analysisTriggerHeadroomMilliseconds
-                                                  * sampleRate / 1000.0);
-    const int historySamples = std::min(capacity, windowSamples + headroomSamples);
+    if (plan.historySamples < 2)
+        return;
+
+    const int windowSamples = plan.windowSamples;
+    const int historySamples = plan.historySamples;
 
     // The one place decision 4 becomes visible. False means the writer lapped this read mid-copy,
     // which is ordinary -- so the previous frame stands and nothing repaints. Redrawing stale data

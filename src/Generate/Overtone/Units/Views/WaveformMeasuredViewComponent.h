@@ -139,6 +139,41 @@ public:
     void paint(juce::Graphics&) override;
 
     /**
+        How many samples one capture reads, and how many of them it draws.
+
+        `historySamples` is what is copied out of the tap; `windowSamples` is the part of it the
+        trace shows. The difference is the older history the trigger searches backwards through.
+        Both are zero when nothing can be served.
+    */
+    struct ReadPlan
+    {
+        int windowSamples = 0;
+        int historySamples = 0;
+    };
+
+    /**
+        Works out how much of the tap one capture may take, and how much of that is drawn.
+
+        Answers zeros when nothing can be served -- an unprepared tap, or a ring too small to leave
+        any slack -- so a caller tests the result rather than the inputs.
+
+        **It never asks for the whole ring**, which is the reason this is a named rule rather than
+        two lines inside the capture. A read is certified against the ring's spare room, so asking
+        for every sample makes the read uncertifiable and the view freezes; reserving
+        Constants::analysisReadSlackMilliseconds is what makes "a faster host draws a shorter
+        window" actually true instead of merely claimed.
+
+        Static and pure so its composition with AudioTap's own certification rule can be asserted
+        directly. That is the only way to see this class of failure, since each half is correct
+        alone.
+
+        @param windowMilliseconds How much time the trace is asked to show.
+        @param sampleRate         The tap's rate. Zero or less yields zeros.
+        @param capacity           The ring's length per channel, in samples.
+    */
+    [[nodiscard]] static ReadPlan planRead(double windowMilliseconds, double sampleRate, int capacity);
+
+    /**
         Whether this view is currently sampling the tap.
 
         False while it is off screen, which is the point of the timer following visibility: a view
