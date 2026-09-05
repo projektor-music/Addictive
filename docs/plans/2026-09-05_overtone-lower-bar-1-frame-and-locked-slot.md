@@ -5,15 +5,15 @@
 **ACTIVE.** Written 2026-09-05 from a grilling session (17 decisions, recorded in
 `docs/plugin-vision.md` §22.8 and summarised in "Decisions this plan inherits" below).
 
-- **Last completed:** Chapter 1 — the three APVTS parameters and the engine's cook/tail split. All
-  unit suites green, all five pre-existing null baselines still bit-identical at RMS 0.000000, and a
-  sixth case added with the locked slot engaged. `check_comments.py` and `check_doc_links.py` both
-  at 0.
-- **Next:** Chapter 2 — the locked slot component. **Raise the component-rename question first**
-  (see Known issues): `HarmonicBasicsComponent` and `HarmonicChainComponent` are planning-session
-  proposals, and Chapter 2 is where they start propagating into `ConfigKeys` and the docs mirror.
-- **Drift/blockers:** none outstanding. Four small departures from this plan's own text were made in
-  Chapter 1 and are recorded in Known issues — none of them changes what the chapter delivers.
+- **Last completed:** Chapter 2 — `HarmonicGlobalsComponent`, its config, its eighteen config keys
+  and two screenshot baselines. Every suite green, both checkers at 0, and the layout case was
+  verified by neutering the content-top clamp and watching it fail.
+- **Next:** Chapter 3 — the chain frame and the flow path, as `EffectsStripComponent`. Note the two
+  loose ends Chapter 2 left for it: the screenshot entries and the locked slot's own test both
+  restate the slot size as literals (175 × 76) because the strip that derives it does not exist yet,
+  and both should be pointed at `EffectsStripConfig` once it does.
+- **Drift/blockers:** none outstanding. The naming question this plan flagged is **settled** — see
+  Known issues — and the departures made in Chapters 1 and 2 are recorded there too.
 
 **This is the first of a four-plan set from one grilling session**, which is CLAUDE.md's stated
 exception to the 1–2-plan cap. The order is fixed:
@@ -67,15 +67,15 @@ From the 2026-09-05 grilling session. The full reasoning, including rejected alt
 
 | File | What it is |
 |---|---|
-| `src/Generate/Overtone/Units/HarmonicChainComponent.h/.cpp` | The lower bar: positions six slots, paints the flow path |
-| `src/Generate/Overtone/Units/HarmonicChainConfig.h` | Left gutter, gutter width, path stroke, path colour keys |
-| `src/Generate/Overtone/Units/HarmonicBasicsComponent.h/.cpp` | The locked slot: Phase, Randomization, Harmonic count |
-| `src/Generate/Overtone/Units/HarmonicBasicsConfig.h` | Its panel key, column widths, label widths |
+| `src/Generate/Overtone/Units/EffectsStripComponent.h/.cpp` | The lower bar: positions six slots, paints the flow path |
+| `src/Generate/Overtone/Units/EffectsStripConfig.h` | Left gutter, gutter width, path stroke, path colour keys |
+| `src/Generate/Overtone/Units/HarmonicGlobalsComponent.h/.cpp` | The locked slot: Phase, Randomization, Harmonic count |
+| `src/Generate/Overtone/Units/HarmonicGlobalsConfig.h` | Its panel key, column widths, label widths |
 | `src/Tests/UnitTests/OvertoneCookTests.cpp` | The cook/tail split, randomization distribution, count truncation |
-| `src/Tests/UnitTests/HarmonicChainLayoutTests.cpp` | Slot positions, gutter arithmetic, path endpoints |
-| `src/Tests/UnitTests/HarmonicBasicsTests.cpp` | The three controls' wiring and ranges |
-| `docs/human-documentation/src/Generate/Overtone/Units/HarmonicChainComponent.md` | Mirrored design doc |
-| `docs/human-documentation/src/Generate/Overtone/Units/HarmonicBasicsComponent.md` | Mirrored design doc |
+| `src/Tests/UnitTests/EffectsStripLayoutTests.cpp` | Slot positions, gutter arithmetic, path endpoints |
+| `src/Tests/UnitTests/HarmonicGlobalsTests.cpp` | The three controls' wiring and ranges |
+| `docs/human-documentation/src/Generate/Overtone/Units/EffectsStripComponent.md` | Mirrored design doc |
+| `docs/human-documentation/src/Generate/Overtone/Units/HarmonicGlobalsComponent.md` | Mirrored design doc |
 
 **Modified**
 
@@ -84,7 +84,7 @@ From the 2026-09-05 grilling session. The full reasoning, including rejected alt
 | `src/Core/Parameters/ParameterConfigs.h` | Three new APVTS params under the frozen naming scheme |
 | `src/Generate/Overtone/OvertoneEngine.h/.cpp` | Cooked arrays, dirty check, per-voice tail, count truncation |
 | `src/Generate/Overtone/OvertoneComponent.h/.cpp` | Owns the chain; `resized()` gives it the lower region |
-| `src/Graphics/Configs/ConfigKeys.h` | `HarmonicChainType`, `HarmonicBasicsType`, panel + colour keys |
+| `src/Graphics/Configs/ConfigKeys.h` | `EffectsStripType`, `HarmonicGlobalsType`, panel + colour keys |
 | `src/Graphics/Configs/ConfigFactory.h/.cpp` | Registrations, getters, setters for both configs |
 | `docs/structure.md` | The four new source files |
 | `docs/glossary.md` | "cooked arrays", "per-voice tail", "locked slot", "insert slot" |
@@ -269,7 +269,7 @@ requirement is that need arriving. The null-test runner must reset it at render 
 
 ## Chapter 2 — the locked slot component
 
-`HarmonicBasicsComponent` is the leftmost slot. It is a `PanelComponent` with a header carrying its
+`HarmonicGlobalsComponent` is the leftmost slot. It is a `PanelComponent` with a header carrying its
 name and **no close button and no pop-out button** — it is locked, so there is nothing to remove,
 and nothing on it needs more room than the face gives.
 
@@ -303,23 +303,41 @@ automation lane) by reflecting the new value, which means binding both direction
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/HarmonicBasicsTests.cpp`:
-  - [ ] Each control reads its parameter's current value on construction.
-  - [ ] Dragging a control writes the parameter; writing the parameter updates the control.
-  - [ ] Values clamp at their range ends and display with the right units (`°`, `%`, bare integer).
-- [ ] Add `HarmonicBasicsType` to `ConfigKeys.h`, plus its panel key and any colour keys.
-- [ ] Add `HarmonicBasicsConfig.h`; register it in `ConfigFactory` (getter + setter, following
-      `OutputSectionConfig`'s registration verbatim).
-- [ ] Build `HarmonicBasicsComponent`.
-- [ ] Add a screenshot baseline and **look at it** before approving.
-- [ ] `check_comments.py` and `check_doc_links.py` both at 0.
-- [ ] Commit.
+- [x] **Tests first.** `src/Tests/UnitTests/HarmonicGlobalsTests.cpp`, eight cases:
+  - [x] Exactly three fields and three labels, and one field bound to each of the three parameters.
+        Matched on each field's own parameter NAME rather than on child order — three fields built
+        from one shared config differ only in which parameter each was handed, so a swapped pair
+        compiles, draws and reads back perfectly and is wrong.
+  - [x] Each control reads its parameter's current value on construction — posed *before* the
+        component exists, which is the half a component refreshing only on its own callbacks fails.
+  - [x] A parameter moving underneath the slot moves the field.
+  - [x] Each field prints its own unit (`°`, `%`, and nothing at all for the count).
+  - [x] Each field carries the range of the parameter it names, at both ends.
+  - [x] The face is three columns, each a label directly above its value, none overlapping.
+  - [x] **Every child is visible** — the case that carries the most weight, since PanelComponent
+        hides a child sitting above its content top silently and a face laid out from
+        `getLocalBounds()` passes every geometric check while losing its top row into the header.
+        Verified by neutering the clamp and watching three cases fail.
+  - [x] The slot declares no fixed size on either axis, so the strip decides its width.
+  - *Not written:* the drag gesture itself. Turning mouse movement into a parameter write is
+    `TextLabelDraggableComponent`'s contract and is covered where that widget is; re-testing it
+    through every owner pins one behaviour in a dozen places, none of which fails first.
+- [x] Add `HarmonicGlobalsType` to `ConfigKeys.h`, plus its panel, header, edge, widget and twelve
+      colour keys.
+- [x] Add `HarmonicGlobalsConfig.h` — **co-located** in `Generate/Overtone/Units/`, not in
+      `Graphics/Configs/Units/`, because its component is specific to one generator; register it in
+      `ConfigFactory` (getter + setter, following `OutputSectionConfig`'s registration verbatim).
+- [x] Build `HarmonicGlobalsComponent`.
+- [x] Add screenshot baselines and **look at them** before approving — two: the defaults, and every
+      field at its widest string, since drawText clips rather than shrinking.
+- [x] `check_comments.py` and `check_doc_links.py` both at 0.
+- [x] Commit.
 
 ---
 
 ## Chapter 3 — the chain frame and the flow path
 
-`HarmonicChainComponent` is the bar itself. In this plan it holds the locked slot and **five grey "+"
+`EffectsStripComponent` is the bar itself. In this plan it holds the locked slot and **five grey "+"
 dummies**; plan 2 makes the dummies real. Building the frame now rather than folding it into plan 2
 is deliberate: the flow path's arithmetic is the part most likely to need visual iteration, and the
 developer wants to judge it early.
@@ -351,22 +369,22 @@ lit where an insert touches it) was offered and declined — its stated cost was
 22 px gutter. If the single path reads as too plain once on screen, that variant is the documented
 next thing to try, and it needs no structural change to reach.
 
-**Contract once done.** `HarmonicChainComponent` exposes slot bounds and nothing else. It does not
+**Contract once done.** `EffectsStripComponent` exposes slot bounds and nothing else. It does not
 know what an insert *is* — plan 2 gives it children to hold. Keeping that boundary is what lets plan
 2 be a plan about inserts rather than a plan about the bar.
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/HarmonicChainLayoutTests.cpp`:
+- [ ] **Tests first.** `src/Tests/UnitTests/EffectsStripLayoutTests.cpp`:
   - [ ] Six slots positioned left-to-right with the locked slot at index 0.
   - [ ] `leftGutter + 6*slotWidth + 5*gutterWidth` equals the content width, at three different
         component widths including the minimum.
   - [ ] The path's leftmost point is inside the left gutter and its topmost point is at the content
         top — the up-turn actually turns up.
   - [ ] Slot widths stay equal to each other under a resize (no accumulated rounding drift).
-- [ ] Add `HarmonicChainType` to `ConfigKeys.h` plus panel and path colour keys.
-- [ ] Add `HarmonicChainConfig.h`; register in `ConfigFactory`.
-- [ ] Build `HarmonicChainComponent` with the locked slot plus five placeholder dummies.
+- [ ] Add `EffectsStripType` to `ConfigKeys.h` plus panel and path colour keys.
+- [ ] Add `EffectsStripConfig.h`; register in `ConfigFactory`.
+- [ ] Build `EffectsStripComponent` with the locked slot plus five placeholder dummies.
 - [ ] Add screenshot baselines (empty chain; chain with the locked slot populated).
 - [ ] Commit.
 
@@ -386,7 +404,7 @@ blocks and lays out no controls of its own"*, and that stays true.
     layoutRow({ tuningPanel.get(), harmonicEditor.get(), waveformDisplay.get(),
                 outputSection.get() }, top);
 
-    harmonicChain->setBounds(bounds);   // whatever the top row did not take
+    effectsStrip->setBounds(bounds);   // whatever the top row did not take
 
     PanelComponent::resized();
 ```
@@ -397,7 +415,7 @@ ordering matter more, not less.
 
 ### Checkboxes
 
-- [ ] Add the `harmonicChain` member, construct it, `addAndMakeVisible`.
+- [ ] Add the `effectsStrip` member, construct it, `addAndMakeVisible`.
 - [ ] Give it the remaining bounds in `resized()`, before the base call.
 - [ ] Extend the generator screenshot baseline; **look at it** before approving — this is the frame
       the developer said they would judge visually.
@@ -418,9 +436,31 @@ ordering matter more, not less.
 
 - The three-strand flow variant was offered and declined on visual-noise grounds before anything was
   on screen. If the single path reads as too plain, it is the documented next thing to try.
-- Component names (`HarmonicChainComponent`, `HarmonicBasicsComponent`) are proposals from the
-  planning session, not developer-chosen. They propagate into four plans, the docs mirror and
-  `ConfigKeys`, so raise a rename before Chapter 2 rather than after.
+- ~~Component names are proposals from the planning session, not developer-chosen.~~ **Settled
+  2026-09-05, before Chapter 2.** The locked slot is `HarmonicGlobalsComponent` (header "Global");
+  the bar is `EffectsStripComponent`, with the `Harmonic` prefix dropped in the developer's own
+  words: *"we already know it will act on harmonics from the fact it is part of the
+  OvertoneGenerator."* Both plans were rewritten to match, and the naming rule that came out of it
+  is now in `docs/conventions.md` under the component-naming rules.
+
+**From Chapter 2, 2026-09-05.**
+
+- **The header's decorative bars were not chosen at slot scale.** `HeaderComponent` fills whatever
+  its title does not use with the house bar pattern. On a full panel that is a thin strip beside a
+  long name; on a 175 px slot it is most of the header. It is the plugin's own style applied
+  consistently and it has not been judged at this size — left as-is rather than special-cased,
+  because suppressing it means adding an option to a component every panel shares.
+- **Two places now restate the slot size as literals** — the two screenshot entries (through
+  `lockedSlotWidth`/`lockedSlotHeight` in `ScreenshotTestRunner.cpp`) and `HarmonicGlobalsTests`'
+  own constants. The strip that derives the real number does not exist yet; **point both at
+  `EffectsStripConfig` in Chapter 3** rather than leaving three owners of one number.
+- **Four feel values are authored and untuned**: `labelHeight` 14, `valueHeight` 18, `columnGap` 4,
+  and the fields' font size 12, plus an 18 px header rather than the 20 the plan sketched. They fit
+  a 76 px slot and are meant to be retuned once the strip is on screen.
+- **The slot resolves a hover and a selected colour that nothing can reach.** `PanelConfig` requires
+  both; the slot is not selectable and nothing hovers it as a whole. Harmless, but it is the same
+  shape as the dead-key findings of 2026-09-04 — worth a decision when the other five slots, which
+  *are* selectable, arrive.
 
 **From Chapter 1, 2026-09-05.**
 

@@ -132,6 +132,9 @@ namespace ConfigKeys
         AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area, so edge handles are not clipped
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
+        HarmonicGlobalsComponent_Padding,   // Inset between the locked slot's own border and its three columns
+        HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
+        HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
         MusicalScaleComponent_Padding,      // Inset between the scale unit's own border and its three rows -- its vertical edges must match TuningComponent_Padding's, or the two stacked units stop sharing a row pitch
         MusicalScaleMenuDropdown_Margin,    // Spacing around each of the scale unit's two dropdown triggers
@@ -162,6 +165,7 @@ namespace ConfigKeys
 
     enum HeaderType
     {
+        HarmonicGlobalsHeader,          // The locked slot's title strip -- name only, since a locked slot has nothing to close or pop out
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
     };
@@ -196,6 +200,7 @@ namespace ConfigKeys
         AhdsrPanel,                     // The anchor amplitude envelope card's own panel shell
         HarmonicBorderPanel,            // The border panel around the harmonic editor viewport
         HarmonicContentPanel,           // The scrolled content panel holding the harmonic sliders
+        HarmonicGlobalsPanel,           // The harmonic chain's locked slot -- headered, and fixed on neither axis, because the strip derives every slot's size
         MainPanel,                      // The root container panel that hosts everything
         ModulationPanel,                // The bottom modulation panel
         ModulatorRackPanel,             // The darker area of the modulation panel where non-anchor modulators spawn
@@ -244,6 +249,18 @@ namespace ConfigKeys
         HarmonicBoxSliderVertical_Background,        // The harmonic grid's volume/phase sliders' box fill color
         HarmonicBoxSliderVertical_Outline,           // The harmonic grid's volume/phase sliders' box outline color
         HarmonicBoxSliderVertical_ValueDisplay,      // The harmonic grid's volume/phase sliders' value-bar fill color
+        HarmonicGlobalsHeader_Text,                    // The locked slot's title text color
+        HarmonicGlobalsHeader_OutlineMain,             // The locked slot's title strip border color
+        HarmonicGlobalsHeader_OutlineAccent,           // The locked slot's title strip accent color
+        HarmonicGlobalsPanel_Background,               // The locked slot's fill color
+        HarmonicGlobalsPanel_OutlineMain,              // The locked slot's border color
+        HarmonicGlobalsPanel_OutlineAccent,            // The locked slot's accent color
+        HarmonicGlobalsPanel_Selected,                 // Selected-state color passed down to the locked slot's children
+        HarmonicGlobalsPanel_BackgroundHover,          // Hover background color passed down to the locked slot's children
+        HarmonicGlobalsTextLabelDraggable_Background,  // Fill color of each of the locked slot's three value fields
+        HarmonicGlobalsTextLabelDraggable_Outline,     // Outline color of each of the locked slot's three value fields
+        HarmonicGlobalsTextLabelDraggable_ValueDisplay,// Text color of each of the locked slot's three value fields
+        HarmonicGlobalsTextLabelStatic_Text,           // Text color of each of the locked slot's three descriptor labels
         HarmonicContentPanel_Background,              // The harmonic editor's scrolled content panel fill color
         HarmonicContentPanel_OutlineMain,              // The harmonic editor's scrolled content panel border color
         HarmonicContentPanel_OutlineAccent,            // The harmonic editor's scrolled content panel accent color
@@ -391,6 +408,7 @@ namespace ConfigKeys
     {
         AhdsrTextLabelDraggable,                // The envelope's four millisecond stage readouts
         AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
+        HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase, randomization and count fields
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
         TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)
         TuningTextLabelDraggable_Octave,        // The octave field (coarser sensitivity)
@@ -399,6 +417,7 @@ namespace ConfigKeys
     enum TextLabelStaticType
     {
         AhdsrTextLabelStatic,                   // The labels naming each of the envelope's five stages
+        HarmonicGlobalsTextLabelStatic,         // Shared style for the labels naming the locked slot's three fields
         MusicalScaleTextLabelStatic,            // The descriptor labels naming the scale unit's two menus
         OutputTextLabelStatic,                  // The label naming the oscillator output module's level knob
         ParameterPopupTextLabelStatic_Name,     // The parameter popup's title
@@ -418,6 +437,12 @@ namespace ConfigKeys
     enum HarmonicEditorType
     {
         HarmonicEditor,                 // The default HarmonicEditor configuration
+    };
+
+    /** Which harmonic-chain locked slot to style. */
+    enum HarmonicGlobalsType
+    {
+        HarmonicGlobalsComponent,       // The chain's locked slot -- phase, randomization and harmonic count
     };
 
     /** Which per-oscillator musical scale unit to style. */

@@ -31,6 +31,7 @@
 #include "Graphics/Configs/Shared/EdgeConfig.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 #include "Graphics/Configs/Units/MusicalScaleConfig.h"
+#include "Generate/Overtone/Units/HarmonicGlobalsConfig.h"
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
@@ -119,6 +120,9 @@ public:
     /** The MusicalScaleConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const MusicalScaleConfig&        getMusicalScaleConfig(ConfigKeys::MusicalScaleType key);
 
+    /** The HarmonicGlobalsConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const HarmonicGlobalsConfig&     getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key);
+
     /** The OutputSectionConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const OutputSectionConfig&       getOutputSectionConfig(ConfigKeys::OutputSectionType key);
     /** The OvertoneConfig registered for `key`. Throws if that key was never populated. */
@@ -180,6 +184,9 @@ public:
     /** Registers or replaces `key`'s MusicalScaleConfig. Existing references to it see the new value. */
     void setMusicalScaleConfig(ConfigKeys::MusicalScaleType key, const MusicalScaleConfig& config);
 
+    /** Registers or replaces `key`'s HarmonicGlobalsConfig. Existing references to it see the new value. */
+    void setHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key, const HarmonicGlobalsConfig& config);
+
     /** Registers or replaces `key`'s OutputSectionConfig. Existing references to it see the new value. */
     void setOutputSectionConfig(ConfigKeys::OutputSectionType key, const OutputSectionConfig& config);
     /** Registers or replaces `key`'s OvertoneConfig. Existing references to it see the new value. */
@@ -230,6 +237,7 @@ private:
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;
     std::map<ConfigKeys::MusicalScaleType,        MusicalScaleConfig>        musicalScaleConfigs;
+    std::map<ConfigKeys::HarmonicGlobalsType,     HarmonicGlobalsConfig>     harmonicGlobalsConfigs;
     std::map<ConfigKeys::OutputSectionType,       OutputSectionConfig>       outputSectionConfigs;
     std::map<ConfigKeys::OvertoneType,            OvertoneConfig>            overtoneConfigs;
     std::map<ConfigKeys::ParameterPopupType,      ParameterPopupConfig>      parameterPopupConfigs;

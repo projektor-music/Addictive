@@ -210,6 +210,37 @@ ConfigFactory::ConfigFactory()
     // roles the envelope card's equivalents do, and they are still separate keys: rule 7 shares a
     // colour key only between owners co-located by design, which a modulator card and an
     // oscillator's output module are not.
+    // The locked slot reads as one of six tiles in the chain strip, so its panel takes the same
+    // tones the generator's other panels do rather than a colour of its own -- the slot is
+    // distinguished by being locked, which its missing buttons already say, not by being tinted.
+    stateColorConfigs.emplace(HarmonicGlobalsPanel_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(HarmonicGlobalsPanel_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(HarmonicGlobalsPanel_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(HarmonicGlobalsPanel_Selected,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(HarmonicGlobalsPanel_BackgroundHover,
+        StateColorConfig(ColorManager::Background_2));
+
+    stateColorConfigs.emplace(HarmonicGlobalsHeader_Text,
+        StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(HarmonicGlobalsHeader_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(HarmonicGlobalsHeader_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+
+    stateColorConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(HarmonicGlobalsTextLabelDraggable_ValueDisplay,
+        StateColorConfig(ColorManager::Text_alt));
+
+    stateColorConfigs.emplace(HarmonicGlobalsTextLabelStatic_Text,
+        StateColorConfig(ColorManager::Text_alt));
+
     stateColorConfigs.emplace(OutputKnob_Background,
         StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(OutputKnob_Outline,
@@ -555,6 +586,13 @@ ConfigFactory::ConfigFactory()
     // The module's four bands. The toggles carry the widest margin of the group because they sit
     // side by side: their margins meet in the middle of the row, so the visible gap between the two
     // buttons is twice this number rather than equal to it.
+    // 5px of padding rather than the output module's 8: the slot is 76px tall with an 18px header
+    // on top of that, so every pixel the padding takes comes straight out of the one group of rows
+    // it contains. 2px margins match the fields the output module uses at a similar size.
+    edgeConfigs.emplace(HarmonicGlobalsComponent_Padding, EdgeConfig(5));
+    edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2));
+
     edgeConfigs.emplace(OutputKnob_Margin, EdgeConfig(4));
     edgeConfigs.emplace(OutputSectionComponent_Padding, EdgeConfig(8));
 
@@ -681,6 +719,14 @@ ConfigFactory::ConfigFactory()
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
                          FontManager::Main, 14, 2.0f, 4.0f));
+
+    // No close and no minimize button, and no preset browser: a locked slot has nothing to remove
+    // and nothing to pop out, which is what "locked" means here. 18px rather than the 20 the two
+    // panel headers use, because this strip sits on a 76px slot rather than a full panel.
+    headerConfigs.emplace(HarmonicGlobalsHeader,
+        HeaderConfig(std::nullopt, std::nullopt, std::nullopt,
+                     "Global", HarmonicGlobalsHeader_Text, HarmonicGlobalsHeader_OutlineMain,
+                     HarmonicGlobalsHeader_OutlineAccent, false, 1.0f, 5, 18));
 
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent,
@@ -809,6 +855,16 @@ ConfigFactory::ConfigFactory()
                     ModulatorRackPanel_Selected, ModulatorRackPanel_BackgroundHover, 1.0f,
                     std::nullopt, std::nullopt, Panel_Padding));
 
+    // Fixed on NEITHER axis, deliberately: the chain strip derives every slot's size by dividing
+    // what is left of the bar after its gutters, so a slot declaring a width of its own would put
+    // two owners on one number. Panel_Padding is not used either -- the slot's own padding is a
+    // layout number of its own and lives in HarmonicGlobalsConfig.
+    panelConfigs.emplace(HarmonicGlobalsPanel,
+        PanelConfig(HarmonicGlobalsHeader,
+                    HarmonicGlobalsPanel_Background, HarmonicGlobalsPanel_OutlineMain,
+                    HarmonicGlobalsPanel_OutlineAccent, HarmonicGlobalsPanel_Selected,
+                    HarmonicGlobalsPanel_BackgroundHover, 1.0f));
+
     panelConfigs.emplace(OscillatorPanel,
         PanelConfig(OscillatorHeader,
                     OscillatorPanel_Background, OscillatorPanel_OutlineMain, OscillatorPanel_OutlineAccent,
@@ -872,6 +928,17 @@ ConfigFactory::ConfigFactory()
     // and collapsed into this one; octave keeps its own only because its sensitivity differs.
     // Sensitivity matches the envelope's sustain readout rather than its time readouts: both are a
     // 60 dB range, so the same drag distance covers the same span.
+    // Font 12 rather than the output module's 14: three columns share ~175px, so a field is about
+    // 55px wide and "359.9 " plus its degree sign has to fit inside 2px margins. Sensitivity
+    // matches the output readout's -- 0.005 normalised per pixel puts a full sweep of any of the
+    // three within about 200px of drag, which is the whole slot's width twice over.
+    textLabelDraggableConfigs.emplace(HarmonicGlobalsTextLabelDraggable,
+        TextLabelDraggableConfig(HarmonicGlobalsTextLabelDraggable_Background,
+                                 HarmonicGlobalsTextLabelDraggable_Outline,
+                                 HarmonicGlobalsTextLabelDraggable_ValueDisplay,
+                                 FontManager::Main, 12, 1.0f, 0.005f,
+                                 std::nullopt, std::nullopt, HarmonicGlobalsTextLabelDraggable_Margin));
+
     textLabelDraggableConfigs.emplace(OutputTextLabelDraggable,
         TextLabelDraggableConfig(OutputTextLabelDraggable_Background, OutputTextLabelDraggable_Outline,
                                  OutputTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.005f,
@@ -886,6 +953,11 @@ ConfigFactory::ConfigFactory()
         TextLabelDraggableConfig(TuningTextLabelDraggable_Background, TuningTextLabelDraggable_Outline,
                                  TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
+
+    textLabelStaticConfigs.emplace(HarmonicGlobalsTextLabelStatic,
+        TextLabelStaticConfig(HarmonicGlobalsTextLabelStatic_Text, FontManager::Small, 11, false,
+                              juce::Justification::centred, std::nullopt, std::nullopt,
+                              HarmonicGlobalsTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(OutputTextLabelStatic,
         TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
@@ -937,6 +1009,17 @@ ConfigFactory::ConfigFactory()
     // resizing the knob, and the layout holds only controlWidth >= the knob's width. toggleSpacing
     // 4 sits on top of the two 3px toggle margins already meeting, for ~10px of visible gap. All
     // four are feel values, picked inside the range the developer gave and meant to be retuned.
+    // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
+    // 14 + 18 of rows is 32, which leaves roughly 12px of slack inside a 76px slot once the 18px
+    // header and 5px padding are taken -- enough for the group to read as centred rather than
+    // wedged. columnGap 4 sits on top of the two 2px widget margins already meeting between
+    // neighbours, for ~8px of visible separation. All four are feel values, meant to be retuned
+    // once the strip is on screen.
+    harmonicGlobalsConfigs.emplace(HarmonicGlobalsComponent,
+        HarmonicGlobalsConfig(HarmonicGlobalsPanel, HarmonicGlobalsTextLabelDraggable,
+                              HarmonicGlobalsTextLabelStatic,
+                              14, 18, 4, HarmonicGlobalsComponent_Padding));
+
     outputSectionConfigs.emplace(OutputSectionComponent,
         OutputSectionConfig(OutputSectionPanel, OutputKnob, OutputTextLabelDraggable,
                             OutputTextLabelStatic, OutputToggleButton,
@@ -1137,6 +1220,11 @@ const MusicalScaleConfig& ConfigFactory::getMusicalScaleConfig(ConfigKeys::Music
     return musicalScaleConfigs.at(key);
 }
 
+const HarmonicGlobalsConfig& ConfigFactory::getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key)
+{
+    return harmonicGlobalsConfigs.at(key);
+}
+
 const OutputSectionConfig& ConfigFactory::getOutputSectionConfig(ConfigKeys::OutputSectionType key)
 {
     return outputSectionConfigs.at(key);
@@ -1280,6 +1368,11 @@ void ConfigFactory::setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, 
 void ConfigFactory::setMusicalScaleConfig(ConfigKeys::MusicalScaleType key, const MusicalScaleConfig& config)
 {
     musicalScaleConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key, const HarmonicGlobalsConfig& config)
+{
+    harmonicGlobalsConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setOutputSectionConfig(ConfigKeys::OutputSectionType key, const OutputSectionConfig& config)

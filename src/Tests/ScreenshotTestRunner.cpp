@@ -48,6 +48,7 @@
 #include "Generate/Overtone/TuningPanelComponent.h"
 #include "Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.h"
 #include "Graphics/Units/MusicalScaleComponent.h"
+#include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Graphics/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
 #include <cmath>
@@ -60,6 +61,12 @@ namespace
     // Phosphor (regular) private-use-area codepoint reused as representative icon content --
     // matches PresetBrowserComponent's own menu-icon glyph (see res/Fonts/Icon.otf).
     constexpr juce::juce_wchar iconList = 0xE2F0;
+
+    // The size the chain strip will hand every one of its six slots. Literals rather than a config
+    // read, because the strip that derives them does not exist yet -- the two entries below are the
+    // only place they appear, so pointing them at EffectsStripConfig later is a one-line change.
+    constexpr int lockedSlotWidth = 175;
+    constexpr int lockedSlotHeight = 76;
 
     /**
         Sets a parameter to a value in its own units, so an entry can pose the state it wants to
@@ -674,6 +681,37 @@ void ScreenshotTestRunner::registerEntries()
 
             return std::make_unique<MusicalScaleComponent>(ConfigKeys::MusicalScaleComponent,
                                                            domainState, watcher);
+        } });
+
+    // The locked slot at the size the chain strip will hand it. Both numbers are literals here
+    // because the strip that derives them does not exist yet -- point this at EffectsStripConfig
+    // once it does, rather than leaving two places that decide how big a slot is.
+    entries.push_back({ "HarmonicGlobalsComponent", "HarmonicGlobalsComponent",
+        lockedSlotWidth, lockedSlotHeight,
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseParameter(apvts, ParameterConfigs::basicsPhaseID, ParameterConfigs::basicsPhaseDefault);
+            poseParameter(apvts, ParameterConfigs::basicsRandomizeID, ParameterConfigs::basicsRandomizeDefault);
+            poseParameter(apvts, ParameterConfigs::basicsCountID, (float) ParameterConfigs::basicsCountDefault);
+
+            return std::make_unique<HarmonicGlobalsComponent>(ConfigKeys::HarmonicGlobalsComponent,
+                                                              registry);
+        } });
+
+    // Every field at its widest string, in a slot only ~55px wide per column. drawText clips with
+    // an ellipsis rather than shrinking, so a font or a decimal count that stops fitting shows up
+    // here and nowhere else -- the same job TuningComponent_WidestValues does for the tuning unit.
+    entries.push_back({ "HarmonicGlobalsComponent", "HarmonicGlobalsComponent_WidestValues",
+        lockedSlotWidth, lockedSlotHeight,
+        [&registry, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            poseParameter(apvts, ParameterConfigs::basicsPhaseID,
+                          ParameterConfigs::basicsPhaseMax - ParameterConfigs::basicsPhaseStep);
+            poseParameter(apvts, ParameterConfigs::basicsRandomizeID, ParameterConfigs::basicsRandomizeMax);
+            poseParameter(apvts, ParameterConfigs::basicsCountID, (float) ParameterConfigs::basicsCountMax);
+
+            return std::make_unique<HarmonicGlobalsComponent>(ConfigKeys::HarmonicGlobalsComponent,
+                                                              registry);
         } });
 
     // The output module at its own fixed width and a height typical of the generator row's top

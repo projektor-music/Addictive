@@ -17,7 +17,7 @@ is active until its own Status section says otherwise.
 
 **NOT STARTED.** Written 2026-09-05.
 
-- **Blocked on:** plan 1, which creates `HarmonicChainComponent` and the cook/tail pipeline this plan
+- **Blocked on:** plan 1, which creates `EffectsStripComponent` and the cook/tail pipeline this plan
   extends.
 - **One decision to confirm before Chapter 1** — see "The proving effect" below.
 
@@ -91,7 +91,7 @@ From the 2026-09-05 grilling session; full reasoning in `docs/plugin-vision.md` 
 | `src/Generate/Overtone/Inserts/ScatterInsert.h/.cpp` | The proving effect, if confirmed |
 | `src/Generate/Overtone/Units/InsertSlotComponent.h/.cpp` | The compact face (occupied and empty states) |
 | `src/Generate/Overtone/Units/InsertSlotConfig.h` | Column widths, toggle sizes, dummy styling |
-| `src/Tests/UnitTests/HarmonicChainStateTests.cpp` | Block ownership, order list, add/remove/reorder |
+| `src/Tests/UnitTests/EffectsStripStateTests.cpp` | Block ownership, order list, add/remove/reorder |
 | `src/Tests/UnitTests/InsertSlotTests.cpp` | Face wiring: toggles, depths, buttons, empty state |
 | `src/Tests/UnitTests/InsertReorderTests.cpp` | Reorder keeps parameter bindings intact |
 | `docs/human-documentation/src/Generate/Overtone/Inserts/*.md` | Mirrored docs for the new folder |
@@ -104,7 +104,7 @@ From the 2026-09-05 grilling session; full reasoning in `docs/plugin-vision.md` 
 | `src/Core/Parameters/ParameterConfigs.h` | 5 blocks × (3 depths + 5 generic params) for oscillator 1 |
 | `src/Core/Parameters/DomainStateConfigs.h` | `osc1_chain_occupant` and `osc1_chain_order` entries |
 | `src/Generate/Overtone/OvertoneEngine.h/.cpp` | The cook walks the order list and applies each insert |
-| `src/Generate/Overtone/Units/HarmonicChainComponent.h/.cpp` | Owns five `InsertSlotComponent`s; drag handling |
+| `src/Generate/Overtone/Units/EffectsStripComponent.h/.cpp` | Owns five `InsertSlotComponent`s; drag handling |
 | `src/Graphics/Configs/ConfigKeys.h` | `InsertSlotType`, panel + colour keys |
 | `src/Graphics/Configs/ConfigFactory.h/.cpp` | Registration, getter, setter |
 | `docs/structure.md`, `docs/glossary.md`, `docs/conventions.md` | New folder, new terms, the block-identity rule |
@@ -156,7 +156,7 @@ does not see why the indirection exists will be tempted to remove it.
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/HarmonicChainStateTests.cpp`:
+- [ ] **Tests first.** `src/Tests/UnitTests/EffectsStripStateTests.cpp`:
   - [ ] A fresh registry has all five blocks empty and the order list as the identity permutation.
   - [ ] Placing an effect in block 3 sets only `osc1_chain_occupant[2]`.
   - [ ] Removing an effect clears its occupant and **leaves its depths untouched** (so re-placing the
@@ -306,7 +306,7 @@ land in this chapter rather than being deferred, per §10's build-early anti-ret
   - [ ] Processing order follows the order list after a reorder (assert with non-commuting effects).
   - [ ] "move left" on the leftmost insert slot is a no-op, not a wrap.
   - [ ] A cancelled drag leaves the order list untouched.
-- [ ] Implement the drag in `HarmonicChainComponent` (it owns the slots, so it owns the shuffle).
+- [ ] Implement the drag in `EffectsStripComponent` (it owns the slots, so it owns the shuffle).
 - [ ] Add "move left" / "move right" to the slot header menu.
 - [ ] Screenshot baseline of a mid-drag state if the harness can hold one; otherwise note it as
       **not headless-testable** and say so explicitly rather than skipping quietly.
