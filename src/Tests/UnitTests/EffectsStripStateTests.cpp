@@ -1,0 +1,264 @@
+/*
+  ==============================================================================
+
+    EffectsStripStateTests.cpp
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+
+#include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Serialization/PresetSerializer.h"
+#include "Generate/Overtone/Inserts/HarmonicChainState.h"
+#include "PluginProcessor.h"
+
+//==============================================================================
+
+/**
+    Covers the split the whole insert chain rests on: a BLOCK owns parameters, a POSITION is where
+    that block currently sits in the processing order, and the two never move together.
+
+    The claim worth testing is the automation-safety one. Every other suite would still pass if a
+    reorder rewrote parameter values instead of permuting an index list -- the sound would be right,
+    the faces would be right, and a producer's existing automation would be pointing at the wrong
+    effect. So the central test here permutes the order and then asserts that nothing else in the
+    plugin moved at all.
+
+    Deliberately not covered: what any of this sounds like. Nothing consumes the occupant list or the
+    order list yet, so there is no audio to assert on -- the engine's chain walk brings its own cases
+    when it arrives.
+*/
+class EffectsStripStateTests : public juce::UnitTest
+{
+public:
+    EffectsStripStateTests() : juce::UnitTest("EffectsStripState", "Generate") {}
+
+    void runTest() override
+    {
+        beginTest("a fresh chain is entirely empty and runs in block order");
+        {
+            AddictiveAudioProcessor processor;
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            for (int block = 0; block < HarmonicChainState::slotCount; ++block)
+            {
+                expectEquals(chain.getOccupant(block), HarmonicChainState::emptyOccupant,
+                             "block " + juce::String(block) + " starts occupied");
+                expectEquals(chain.getBlockAtPosition(block), block,
+                             "the order list must start as the identity permutation");
+            }
+        }
+
+        beginTest("placing an effect writes that block's occupant and no other");
+        {
+            AddictiveAudioProcessor processor;
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            constexpr int placedBlock = 2;
+            constexpr int placedType = 1;
+
+            chain.place(placedBlock, placedType);
+
+            for (int block = 0; block < HarmonicChainState::slotCount; ++block)
+                expectEquals(chain.getOccupant(block),
+                             block == placedBlock ? placedType : HarmonicChainState::emptyOccupant,
+                             "block " + juce::String(block) + " changed when it should not have");
+
+            // Placement is not a reorder: a newly filled block keeps whatever position it already
+            // had. Nothing in the chain moves a block except an explicit reorder.
+            for (int position = 0; position < HarmonicChainState::slotCount; ++position)
+                expectEquals(chain.getBlockAtPosition(position), position,
+                             "placing an effect must not touch the order list");
+        }
+
+        beginTest("removing an effect clears its occupant and resets everything that block owned");
+        {
+            AddictiveAudioProcessor processor;
+            auto& parameters = processor.getParameterRegistry();
+            HarmonicChainState chain(processor.getDomainStateRegistry(), parameters);
+
+            constexpr int block = 3;
+
+            chain.place(block, 1);
+
+            setParameter(parameters, ParameterConfigs::insertDepthVolumeID(block), 1.0f);
+            setParameter(parameters, ParameterConfigs::insertDepthPhaseID(block), 0.5f);
+            setParameter(parameters, ParameterConfigs::insertDepthRatioID(block), 0.25f);
+            setParameter(parameters, ParameterConfigs::insertParamID(block, 0), 0.75f);
+
+            chain.remove(block);
+
+            expectEquals(chain.getOccupant(block), HarmonicChainState::emptyOccupant);
+
+            // The developer's rule, tested directly: a depth belongs to the effect, not to the slot,
+            // so a depth surviving its effect would be an amount of nothing being applied.
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthVolumeID(block)), 0.0f,
+                         "the volume depth outlived the effect that owned it");
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthPhaseID(block)), 0.0f,
+                         "the phase depth outlived the effect that owned it");
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthRatioID(block)), 0.0f,
+                         "the ratio depth outlived the effect that owned it");
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertParamID(block, 0)), 0.0f,
+                         "a generic parameter outlived the effect that owned it");
+        }
+
+        beginTest("a removal touches only its own block");
+        {
+            AddictiveAudioProcessor processor;
+            auto& parameters = processor.getParameterRegistry();
+            HarmonicChainState chain(processor.getDomainStateRegistry(), parameters);
+
+            chain.place(1, 1);
+            chain.place(2, 1);
+            setParameter(parameters, ParameterConfigs::insertDepthVolumeID(2), 1.0f);
+
+            chain.remove(1);
+
+            expectEquals(chain.getOccupant(2), 1, "the neighbouring block lost its effect");
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthVolumeID(2)), 1.0f,
+                         "the neighbouring block lost its depth");
+        }
+
+        beginTest("a reorder permutes the order list and changes nothing else");
+        {
+            AddictiveAudioProcessor processor;
+            auto& parameters = processor.getParameterRegistry();
+            HarmonicChainState chain(processor.getDomainStateRegistry(), parameters);
+
+            chain.place(0, 1);
+            chain.place(1, 2);
+            chain.place(4, 3);
+
+            // Every parameter in the plugin, not just this chain's forty: a reorder that reached
+            // anything at all is a reorder that could have reached automation.
+            const auto before = snapshotEveryParameter(processor);
+
+            chain.moveBlockToPosition(0, 3);
+
+            expectEquals(chain.getBlockAtPosition(0), 1);
+            expectEquals(chain.getBlockAtPosition(1), 2);
+            expectEquals(chain.getBlockAtPosition(2), 3);
+            expectEquals(chain.getBlockAtPosition(3), 0, "the moved block did not land on its target");
+            expectEquals(chain.getBlockAtPosition(4), 4);
+
+            expectEquals(chain.getOccupant(0), 1, "a reorder rewrote an occupant");
+            expectEquals(chain.getOccupant(1), 2, "a reorder rewrote an occupant");
+            expectEquals(chain.getOccupant(4), 3, "a reorder rewrote an occupant");
+
+            const auto after = snapshotEveryParameter(processor);
+
+            expect(before == after, "a reorder wrote to a host parameter, which breaks automation");
+        }
+
+        beginTest("moving a block to the position it already holds is a no-op");
+        {
+            AddictiveAudioProcessor processor;
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            chain.moveBlockToPosition(2, 2);
+
+            for (int position = 0; position < HarmonicChainState::slotCount; ++position)
+                expectEquals(chain.getBlockAtPosition(position), position);
+        }
+
+        beginTest("the order list stays a permutation however it is shuffled");
+        {
+            AddictiveAudioProcessor processor;
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            // A permutation is the invariant the whole indirection depends on: a duplicated block id
+            // would process one effect twice and drop another entirely, silently.
+            chain.moveBlockToPosition(4, 0);
+            chain.moveBlockToPosition(1, 3);
+            chain.moveBlockToPosition(0, 4);
+            chain.moveBlockToPosition(2, 1);
+
+            std::vector<int> seen;
+
+            for (int position = 0; position < HarmonicChainState::slotCount; ++position)
+                seen.push_back(chain.getBlockAtPosition(position));
+
+            std::sort(seen.begin(), seen.end());
+
+            for (int block = 0; block < HarmonicChainState::slotCount; ++block)
+                expectEquals(seen[(size_t) block], block, "the order list stopped being a permutation");
+        }
+
+        beginTest("an out-of-range block is ignored rather than corrupting the chain");
+        {
+            AddictiveAudioProcessor processor;
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            chain.place(-1, 1);
+            chain.place(HarmonicChainState::slotCount, 1);
+            chain.remove(HarmonicChainState::slotCount);
+            chain.moveBlockToPosition(-1, 2);
+            chain.moveBlockToPosition(0, HarmonicChainState::slotCount);
+
+            for (int block = 0; block < HarmonicChainState::slotCount; ++block)
+            {
+                expectEquals(chain.getOccupant(block), HarmonicChainState::emptyOccupant);
+                expectEquals(chain.getBlockAtPosition(block), block);
+            }
+        }
+
+        beginTest("both chain entries survive a preset round trip");
+        {
+            AddictiveAudioProcessor source;
+            HarmonicChainState sourceChain(source.getDomainStateRegistry(), source.getParameterRegistry());
+
+            sourceChain.place(1, 2);
+            sourceChain.place(3, 1);
+            sourceChain.moveBlockToPosition(3, 0);
+
+            juce::ValueTree state("STATE");
+            source.getDomainStateRegistry().writeInto(state);
+
+            AddictiveAudioProcessor loaded;
+            loaded.getDomainStateRegistry().readFrom(state);
+
+            HarmonicChainState loadedChain(loaded.getDomainStateRegistry(), loaded.getParameterRegistry());
+
+            for (int block = 0; block < HarmonicChainState::slotCount; ++block)
+            {
+                expectEquals(loadedChain.getOccupant(block), sourceChain.getOccupant(block),
+                             "an occupant did not survive the round trip");
+                expectEquals(loadedChain.getBlockAtPosition(block), sourceChain.getBlockAtPosition(block),
+                             "the order list did not survive the round trip");
+            }
+        }
+    }
+
+private:
+    /** Sets a parameter from its normalised 0..1 value, the way a control would. */
+    static void setParameter(ParameterRegistry& registry, const juce::String& id, const float normalised)
+    {
+        if (auto* parameter = registry.getAudioProcessorValueTreeState().getParameter(id))
+            parameter->setValueNotifyingHost(normalised);
+    }
+
+    /** Reads a parameter's current normalised 0..1 value; -1 if the ID does not exist at all. */
+    static float normalisedValue(ParameterRegistry& registry, const juce::String& id)
+    {
+        if (auto* parameter = registry.getAudioProcessorValueTreeState().getParameter(id))
+            return parameter->getValue();
+
+        return -1.0f;
+    }
+
+    /** Every host parameter's normalised value, in the processor's own order. */
+    static std::vector<float> snapshotEveryParameter(AddictiveAudioProcessor& processor)
+    {
+        std::vector<float> values;
+
+        for (auto* parameter : processor.getParameters())
+            values.push_back(parameter->getValue());
+
+        return values;
+    }
+};
+
+static EffectsStripStateTests effectsStripStateTests;

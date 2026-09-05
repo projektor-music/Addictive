@@ -356,6 +356,157 @@ public:
     static inline int basicsCountMax = Constants::harmonicAmount;
     static inline int basicsCountDefault = Constants::harmonicAmount;
 
+    // The harmonic chain's five insert blocks. A BLOCK is an identity that owns parameters; a
+    // POSITION is where that block currently sits in the processing order, and the two are separate
+    // on purpose. Chain order lives in domain state as a list of block indices, so reordering the
+    // chain permutes that list and touches no parameter at all -- which is the only reason a
+    // producer's automation can survive a drag. Binding parameters to positions instead would move
+    // every automation lane onto whichever effect happened to slide into that slot.
+    //
+    // All five blocks exist from the start, occupied or not: a host's parameter count is fixed at
+    // instantiation, so there is no such thing as allocating one when an effect is placed. The IDs
+    // carry the oscillator index (osc1_) from the very first release even though only oscillator one
+    // exists, because renaming a parameter later breaks every saved automation lane pointing at it
+    // -- naming is frozen now, allocation is not.
+
+    /** How many insert blocks each oscillator's chain has, occupied or not. */
+    static constexpr int insertBlockCount = 5;
+
+    /**
+        How many generic parameters each block carries for its effect's own controls.
+
+        An authored budget rather than a derived number: the host needs the count fixed at
+        instantiation, so it has to be wide enough for the widest effect the plugin will ever ship,
+        and every block pays for it regardless of what occupies it.
+    */
+    static constexpr int insertParamCount = 5;
+
+    /**
+        The shared prefix every insert-block parameter ID starts with, oscillator index included.
+
+        One place the oscillator index is written, so adding a second oscillator is a change to how
+        this is built rather than a sweep through eight ID functions.
+    */
+    static inline juce::String insertBlockPrefix = "osc1_ins";
+
+    /**
+        The ID of block `block`'s volume-target depth. Block is 0-based.
+
+        **IDs count blocks from one where code counts them from zero** -- the same rule the harmonic
+        arrays' display names follow, and for the same reason: osc1_ins1_depthVol is what a producer
+        reads in an automation list, and a zero-based first block would read as a bug.
+
+        Built by concatenation, which is safe here and was not for the 512 harmonic parameters this
+        pattern replaced: forty strings built once at construction on the message thread is nothing,
+        where 512 built inside note-on was the 2026-08-19 allocation bug.
+
+        @param block The block's 0-based index.
+    */
+    static juce::String insertDepthVolumeID(const int block)
+    {
+        return insertBlockPrefix + juce::String(block + 1) + "_depthVol";
+    }
+
+    /** The ID of block `block`'s phase-target depth. Block is 0-based. @see insertDepthVolumeID */
+    static juce::String insertDepthPhaseID(const int block)
+    {
+        return insertBlockPrefix + juce::String(block + 1) + "_depthPhs";
+    }
+
+    /** The ID of block `block`'s ratio-target depth. Block is 0-based. @see insertDepthVolumeID */
+    static juce::String insertDepthRatioID(const int block)
+    {
+        return insertBlockPrefix + juce::String(block + 1) + "_depthRat";
+    }
+
+    /**
+        The ID of one of block `block`'s generic effect parameters. Both indices are 0-based.
+
+        Generic on purpose: the APVTS entry says nothing about what the value means, because what it
+        means depends on which effect occupies the block, and that changes at runtime while the
+        parameter list cannot. The occupying effect declares the display name and range its own
+        controls present; this ID and its 0..1 range are all the host ever sees.
+
+        @param block The block's 0-based index.
+        @param index The parameter's 0-based index within the block.
+    */
+    static juce::String insertParamID(const int block, const int index)
+    {
+        return insertBlockPrefix + juce::String(block + 1) + "_p" + juce::String(index + 1);
+    }
+
+    /**
+        What block `block`'s volume depth is called on screen. Block is 0-based.
+
+        Names the block rather than the effect, because a host builds its automation list once at
+        instantiation and the effect occupying a block changes after that. A lane called "Insert 3
+        Volume Depth" stays true whatever is placed there; one called "Remap Volume Depth" would
+        become a lie the moment the remap was removed.
+
+        @param block The block's 0-based index.
+    */
+    static juce::String insertDepthVolumeDisplayName(const int block)
+    {
+        return "Insert " + juce::String(block + 1) + " Volume Depth";
+    }
+
+    /** What block `block`'s phase depth is called on screen. @see insertDepthVolumeDisplayName */
+    static juce::String insertDepthPhaseDisplayName(const int block)
+    {
+        return "Insert " + juce::String(block + 1) + " Phase Depth";
+    }
+
+    /** What block `block`'s ratio depth is called on screen. @see insertDepthVolumeDisplayName */
+    static juce::String insertDepthRatioDisplayName(const int block)
+    {
+        return "Insert " + juce::String(block + 1) + " Ratio Depth";
+    }
+
+    /**
+        What one of block `block`'s generic parameters is called on screen. Both indices are 0-based.
+
+        @param block The block's 0-based index.
+        @param index The parameter's 0-based index within the block.
+    */
+    static juce::String insertParamDisplayName(const int block, const int index)
+    {
+        return "Insert " + juce::String(block + 1) + " Param " + juce::String(index + 1);
+    }
+
+    // The three depths, which are the only insert controls the compact slot face carries. Automatable
+    // floats because they are exactly the continuous per-target amounts a producer sweeps, and a
+    // percentage because "how much of this effect" is a proportion rather than a quantity in any
+    // unit of its own.
+    //
+    // Zero by default, so a freshly placed effect is inert until its depth is raised. That is what
+    // lets an effect be placed and inspected without changing the sound, and it is what keeps every
+    // existing null-test baseline valid once the engine starts walking the chain.
+
+    /** The range every insert depth shares: nothing through everything, as a percentage. */
+    static inline float insertDepthMin = 0.0f;
+    static inline float insertDepthMax = 100.0f;
+    static inline float insertDepthStep = 0.1f;
+    static inline float insertDepthDefault = 0.0f;
+
+    /**
+        The range every generic insert parameter shares: normalised, continuous, zero by default.
+
+        Continuous rather than stepped because the block does not know what occupies it, and a step
+        chosen here would quantise a control belonging to an effect that has not been written yet.
+        An effect wanting a stepped control maps the steps itself.
+    */
+    static inline float insertParamMin = 0.0f;
+    static inline float insertParamMax = 1.0f;
+    static inline float insertParamDefault = 0.0f;
+
+    /**
+        How many decimal places a generic insert parameter prints to.
+
+        Stated rather than derived from a step, because there is no step to derive it from -- the
+        same call the harmonic arrays made, for the same reason.
+    */
+    static constexpr int insertParamDecimals = 3;
+
     /**
         How a pitch change reaches the running voices.
 

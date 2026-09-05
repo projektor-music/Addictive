@@ -900,7 +900,10 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
     message-thread recompute published lock-free (cheapest audio thread, but forecloses ever modulating
     an insert parameter, since modulation is an audio-thread signal), and a note-on-only chain (editing
     while a note is held would do nothing until the next note).
-  - **Parameter blocks are identities, not chain positions.** `osc1_ins2_*` names a block an effect
+  - ✅ **Parameter blocks are identities, not chain positions — BUILT 2026-09-05.** The forty
+    parameters, the two topology entries (`osc1_chain_occupant`, `osc1_chain_order`) and
+    `HarmonicChainState`, the one implementation of the split, all exist; nothing reads them yet.
+    `osc1_ins2_*` names a block an effect
     *owns*; chain order is separate domain state, an ordering list over block ids. **This is what makes
     drag-to-reorder automation-safe**, and it was the developer's own correction to the planning
     session, which had assumed position-bound parameters and concluded reordering must break automation.

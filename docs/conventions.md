@@ -709,6 +709,43 @@ the popup that edits them.
   arrays, so reverse-declaration-order destruction takes the widgets and their popups down first. See
   `docs/human-documentation/src/Core/Parameters/EditableParameter.md`.
 
+### A parameter belongs to an identity, never to a position (settled 2026-09-05, built the same day)
+
+**In force now**, for the harmonic insert chain and for anything reorderable that follows it.
+
+Where a user can **reorder** things that own parameters, the parameters bind to the thing's
+**identity**, and the order is separate state holding identities in sequence. They never bind to the
+position.
+
+- **The concrete shape.** `osc1_ins2_depthVol` names a parameter an *effect* owns — a **block**. The
+  chain's order is a domain-state array of block indices, so element `p` says which block is
+  processed at position `p`. Reordering permutes that array and writes **no parameter at all**.
+- **What the rejected version costs.** Binding to positions is simpler and needs no order array. It
+  also silently re-points every automation lane a producer wrote the first time anything is dragged:
+  the lane still says "slot 2", and slot 2 now holds a different effect. This was the planning
+  session's own assumption, corrected by the developer during the 2026-09-05 grilling session. **Do
+  not "simplify" the indirection away** — it looks like pointless misdirection until you ask what a
+  drag does to automation.
+- **Blocks are pre-allocated, never allocated on placement.** A host fixes its parameter count at
+  instantiation, so an unoccupied block still declares its parameters; the cost is an inert lane in
+  the automation list. This is the fixed-grid case. `§4.3`'s patcher uses a **claimed pool** instead,
+  because its canvas is unbounded — the rule above still holds there, only the allocation strategy
+  changes.
+- **Parameters carry their owner's index from the first release** (`osc1_…`) even while only one
+  oscillator exists. Adding an oscillator later is *new* IDs; renaming existing ones breaks every
+  saved automation lane pointing at them. Naming is frozen early, allocation is not.
+- **The ordering array's permutation property is an invariant nothing enforces at the storage layer.**
+  A duplicated identity processes one thing twice and silently drops another. Assert it in the suite
+  that owns the reorder.
+- **A per-instance value dies with the instance it describes.** Removing an effect resets every
+  parameter that block owned, in the developer's words because *"the depth knobs are part of the
+  effect, so they die with the now removed effect, otherwise we would have a depth of nothing being
+  applied which makes no sense."* Preserving them for a later re-placement was the rejected option;
+  the accepted cost is that there is no undo. This does not contradict a control that preserves a
+  value across a toggle's off→on — there the thing owning the value is still present.
+
+See `docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md`.
+
 ---
 
 ## Documentation folder structure & naming (`docs/`, `docs_old/`)

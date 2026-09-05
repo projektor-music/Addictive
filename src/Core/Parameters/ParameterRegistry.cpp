@@ -264,5 +264,41 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     parameters.push_back(makeParameter<juce::AudioParameterInt>(basicsCountSelfRef, juce::ParameterID(ParameterConfigs::basicsCountID), "Harmonic Count", ParameterConfigs::basicsCountMin, ParameterConfigs::basicsCountMax, ParameterConfigs::basicsCountDefault,
                                                                 ParameterFormats::integerUnit(basicsCountSelfRef, ParameterFormats::Unit::Normalised)));
 
+    // The five insert blocks, eight parameters each. Appended last, and built in a loop where every
+    // group above is written out by hand -- the difference is that these forty differ only by an
+    // index, so writing them out would be forty near-identical lines with forty chances to paste the
+    // wrong ID into the wrong name.
+    //
+    // Every block is declared whether or not anything ever occupies it. A host fixes its parameter
+    // count at instantiation, so a block allocated on placement is not a thing that can exist; the
+    // cost of an unoccupied block is an inert lane in the automation list.
+    juce::NormalisableRange<float> insertDepthRange(ParameterConfigs::insertDepthMin, ParameterConfigs::insertDepthMax, ParameterConfigs::insertDepthStep);
+    juce::NormalisableRange<float> insertParamRange(ParameterConfigs::insertParamMin, ParameterConfigs::insertParamMax);
+
+    for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+    {
+        auto depthVolumeSelfRef = ParameterFormats::makeSelfRef();
+        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthVolumeSelfRef, juce::ParameterID(ParameterConfigs::insertDepthVolumeID(block)), ParameterConfigs::insertDepthVolumeDisplayName(block), insertDepthRange, ParameterConfigs::insertDepthDefault,
+                                                                      ParameterFormats::percent(depthVolumeSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
+
+        auto depthPhaseSelfRef = ParameterFormats::makeSelfRef();
+        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthPhaseSelfRef, juce::ParameterID(ParameterConfigs::insertDepthPhaseID(block)), ParameterConfigs::insertDepthPhaseDisplayName(block), insertDepthRange, ParameterConfigs::insertDepthDefault,
+                                                                      ParameterFormats::percent(depthPhaseSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
+
+        auto depthRatioSelfRef = ParameterFormats::makeSelfRef();
+        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthRatioSelfRef, juce::ParameterID(ParameterConfigs::insertDepthRatioID(block)), ParameterConfigs::insertDepthRatioDisplayName(block), insertDepthRange, ParameterConfigs::insertDepthDefault,
+                                                                      ParameterFormats::percent(depthRatioSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
+
+        // Normalised, which here means "no suffix", because the block genuinely does not know what
+        // the value measures -- that is the occupying effect's to say, and it says it on its own
+        // editor rather than in the host's automation list.
+        for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+        {
+            auto paramSelfRef = ParameterFormats::makeSelfRef();
+            parameters.push_back(makeParameter<juce::AudioParameterFloat>(paramSelfRef, juce::ParameterID(ParameterConfigs::insertParamID(block, index)), ParameterConfigs::insertParamDisplayName(block, index), insertParamRange, ParameterConfigs::insertParamDefault,
+                                                                          ParameterFormats::normalised(paramSelfRef, ParameterConfigs::insertParamDecimals)));
+        }
+    }
+
     return { parameters.begin(), parameters.end() };
 }

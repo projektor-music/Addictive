@@ -1,6 +1,6 @@
 # Overtone lower bar — 2 of 4: insert infrastructure
 
-## ⛔ DO NOT START THIS PLAN YET
+## Plan order
 
 This is the **second** of a four-plan set written in one grilling session on 2026-09-05. The order is
 fixed and this plan depends on the first having landed:
@@ -10,16 +10,24 @@ fixed and this plan depends on the first having landed:
 3. `2026-09-05_overtone-lower-bar-3-floating-windows.md`
 4. `2026-09-05_overtone-lower-bar-4-remap-insert.md`
 
-All four share a date, so "the most recently touched plan is active" cannot distinguish them. Plan 1
-is active until its own Status section says otherwise.
+All four share a date, so "the most recently touched plan is active" cannot distinguish them. This
+plan's own Status section is the authority on where it stands.
 
 ## Status
 
-**NOT STARTED.** Written 2026-09-05.
+**ACTIVE — Chapter 1 of 4 done.** Written 2026-09-05, started 2026-09-05.
 
-- **Blocked on:** plan 1, which creates `EffectsStripComponent` and the cook/tail pipeline this plan
-  extends.
-- **One decision to confirm before Chapter 1** — see "The proving effect" below.
+- **Plan 1 is finished** — `EffectsStripComponent` and the cook/tail pipeline this plan extends both
+  landed and are committed.
+- **Both open decisions are settled** (2026-09-05, by the developer) — see "Settled before Chapter 1"
+  below. Nothing in this plan is waiting on an answer.
+- **Last completed:** Chapter 1. Forty APVTS parameters (five blocks × three depths + five generic),
+  the two chain domain-state entries, and `HarmonicChainState` — the one implementation of the
+  block/position split. Nine unit cases, both halves neutered and watched to fail. Full unit suite
+  green, `tests/audio/overtone_tests.json` bit-identical at RMS 0.000000, both checkers at 0.
+- **Next:** Chapter 2, the insert abstraction and the engine's chain walk.
+- **Drift noticed:** none against plan 1's output. One file was added that the "Files to be touched"
+  table does not list — see Known issues.
 
 ---
 
@@ -35,29 +43,27 @@ is the half the developer said they would judge visually.
 
 ---
 
-## The proving effect — confirm before starting
+## Settled before Chapter 1
 
-**The problem.** With no effect types in the library, no slot can ever be occupied, so the face this
-plan builds cannot be seen on screen or tested end-to-end — only in isolation against a stub.
+Two things were open when this plan was written. Both are now answered and neither is to be reopened.
 
-**Recommendation: ship one effect with this plan — `Scatter`.** Per-harmonic phase randomization: each
-harmonic draws its own offset on top of its drawn phase, scrambling the waveform while leaving the
-spectrum identical. It is the right first effect for three reasons:
+**The shipping effect is the remap insert — plan 4 — and it is the only effect this set adds.** The
+planning session floated a small parameter-free `Scatter` insert as a way to see an occupied slot one
+plan earlier. That is **rejected**: the remap has been the effect designated to ship with the demo
+since `docs/plugin-vision.md` was written, it is named as such twice there and again in this set's own
+plan 4, and its behaviour was designed in detail during the grilling session. Adding a second effect
+type to the library to shorten a feedback gap is not a trade the planning session gets to make.
 
-- It has **no parameters of its own** beyond the three depths already on the face, so it needs no
-  floating editor and is fully usable before plan 3 exists.
-- It is the home the grilling session already designated for per-harmonic scrambling, when the locked
-  slot's randomization was settled as one-roll-per-note. §22.8 lists a "random" harmonic effect as a
-  candidate, and this is it.
-- It exercises all three targets honestly — phase primarily, but scattering volume and ratio are both
-  meaningful and prove the target machinery rather than stubbing it.
+The consequence is accepted deliberately: **this plan's slot face is verified against a test-only
+stub insert, and the first effect a user can actually place appears in plan 4.** The stub exists only
+in `src/Tests/`, never in the shipping library.
 
-**The alternative** is to build the face with nothing placeable, verify it against a test-only stub,
-and see it on screen for the first time in plan 4. That is cheaper by one small effect and worse by a
-whole plan's worth of feedback delay.
-
-**This adds an effect type to the library and so is the developer's call, not the planning session's.**
-Confirm before Chapter 1. Everything else in this plan is unaffected either way.
+**Removing an effect clears that block's three depths to 0.** In the developer's words, *"the depth
+knobs are part of the effect, so they die with the now removed effect, otherwise we would have a depth
+of nothing being applied which makes no sense."* A depth is not a property of the slot, it is a
+property of the effect occupying it, and a value describing an effect that is gone is meaningless
+state. This does **not** contradict the face's target toggles preserving depth across an off→on — the
+effect is still there in that case, which is exactly the difference.
 
 ---
 
@@ -86,13 +92,14 @@ From the 2026-09-05 grilling session; full reasoning in `docs/plugin-vision.md` 
 
 | File | What it is |
 |---|---|
+| `src/Generate/Overtone/Inserts/HarmonicChainState.h/.cpp` | The block/position split: occupant, order, place/remove/reorder |
 | `src/Generate/Overtone/Inserts/HarmonicInsert.h` | The abstract insert: targets, depths, `apply()` into the cook |
 | `src/Generate/Overtone/Inserts/HarmonicInsertType.h` | The library enum + display names + factory |
-| `src/Generate/Overtone/Inserts/ScatterInsert.h/.cpp` | The proving effect, if confirmed |
 | `src/Generate/Overtone/Units/InsertSlotComponent.h/.cpp` | The compact face (occupied and empty states) |
 | `src/Generate/Overtone/Units/InsertSlotConfig.h` | Column widths, toggle sizes, dummy styling |
 | `src/Tests/UnitTests/EffectsStripStateTests.cpp` | Block ownership, order list, add/remove/reorder |
 | `src/Tests/UnitTests/InsertSlotTests.cpp` | Face wiring: toggles, depths, buttons, empty state |
+| `src/Tests/UnitTests/StubHarmonicInsert.h` | A test-only insert so the chain can be exercised before plan 4 |
 | `src/Tests/UnitTests/InsertReorderTests.cpp` | Reorder keeps parameter bindings intact |
 | `docs/human-documentation/src/Generate/Overtone/Inserts/*.md` | Mirrored docs for the new folder |
 | `docs/human-documentation/src/Generate/Overtone/Units/InsertSlotComponent.md` | Mirrored doc |
@@ -156,20 +163,25 @@ does not see why the indirection exists will be tempted to remove it.
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/EffectsStripStateTests.cpp`:
-  - [ ] A fresh registry has all five blocks empty and the order list as the identity permutation.
-  - [ ] Placing an effect in block 3 sets only `osc1_chain_occupant[2]`.
-  - [ ] Removing an effect clears its occupant and **leaves its depths untouched** (so re-placing the
-        same effect type restores the settings — decide and document if this is wanted; if not,
-        removal must clear them and the test asserts that instead).
-  - [ ] Permuting `osc1_chain_order` leaves every occupant entry and every depth parameter unchanged
-        — the automation-safety claim, tested directly.
-  - [ ] Both entries round-trip through serialization.
-- [ ] Declare the 40 parameters in `ParameterConfigs.h`.
-- [ ] Declare the two domain-state entries in `DomainStateConfigs.h`.
-- [ ] `run_unit_tests.py` green; existing null cases still bit-identical (nothing consumes any of this
-      yet, so any drift here is a bug in the declaration).
-- [ ] Commit.
+- [x] **Tests first.** `src/Tests/UnitTests/EffectsStripStateTests.cpp`:
+  - [x] A fresh registry has all five blocks empty and the order list as the identity permutation.
+  - [x] Placing an effect in block 3 sets only `osc1_chain_occupant[2]`.
+  - [x] Removing an effect clears its occupant **and resets its three depths to 0** — settled
+        2026-09-05, see "Settled before Chapter 1". The depths belong to the effect, not the slot.
+        Extended to the five generic parameters too, by the same reasoning.
+  - [x] Permuting `osc1_chain_order` leaves every occupant entry and every depth parameter unchanged
+        — the automation-safety claim, tested directly. Widened to snapshot **every** host parameter,
+        not just this chain's forty.
+  - [x] Both entries round-trip through serialization.
+  - [x] Two cases the list did not ask for: the order list stays a permutation however it is
+        shuffled, and an out-of-range block is ignored rather than corrupting the chain.
+- [x] Declare the 40 parameters in `ParameterConfigs.h` and register them in `ParameterRegistry.cpp`.
+- [x] Declare the two domain-state entries in `DomainStateConfigs.h`.
+- [x] Add `HarmonicChainState` — the place/remove/reorder operations the tests above need. Not in the
+      files table; see Known issues.
+- [x] `run_unit_tests.py` green; `tests/audio/overtone_tests.json` still bit-identical at RMS
+      0.000000 across all six cases.
+- [x] Commit.
 
 ---
 
@@ -225,10 +237,12 @@ every sounding voice. That is the intended behaviour and it is the same cost tun
         effect whose operations do not commute.
   - [ ] The locked slot's phase and count apply **after** every insert.
 - [ ] Add `HarmonicInsert.h` and `HarmonicInsertType.h`.
-- [ ] Add `ScatterInsert` (if confirmed) with its own unit cases: same spectrum, different waveform;
-      depth 0 is identity; scatter is per-harmonic, not per-note.
+- [ ] Add `StubHarmonicInsert` under `src/Tests/` — a deliberately non-commuting test insert (so the
+      order-list cases below can actually detect a wrong order). It is test-only and is never
+      registered in `HarmonicInsertType`.
 - [ ] Extend the cook to walk the order list; extend `ChainInputs`.
-- [ ] `run_unit_tests.py` green; add a null case with Scatter engaged and a fixed seed.
+- [ ] `run_unit_tests.py` green; existing null cases still bit-identical. **No new null case here**
+      — nothing placeable exists until plan 4, and the stub is test-only.
 - [ ] Commit.
 
 ---
@@ -241,7 +255,7 @@ every sounding voice. That is the intended behaviour and it is the same cost tun
 ```
   empty                        occupied
 +-------------------+        +----------------------------+
-|                   |        | Scatter            [^][x]  |  20px header
+|                   |        | Remap              [^][x]  |  20px header
 |         +         |        +----------------------------+
 |                   |        | [VOL] [PHS] [RAT]          |  latching toggles
 +-------------------+        | 100%   45%    0%           |  draggable depths
@@ -256,10 +270,9 @@ ones enabled".
 
 **The header's pop-out button is new.** `HeaderComponent` already builds close, minimize and preset
 browser as optional config-declared children; the pop-out is a fourth of the same kind. Adding it here
-rather than in plan 3 keeps plan 3 about windows. **It is inert until plan 3** — for Scatter, which has
-no parameters of its own, there is nothing for it to open, so it should be **absent** rather than
-present-and-dead: an effect declares whether it has an expanded editor, and the header builds the
-button only if it does.
+rather than in plan 3 keeps plan 3 about windows. **It is inert until plan 3** — so an effect declares
+whether it has an expanded editor, and the header builds the button only if it does, making the button
+**absent** rather than present-and-dead for an effect that has nothing to open.
 
 Clicking an empty slot opens a flat effect list built on `MenuDropdownComponent`/`MenuListComponent`.
 §4.3 specifies exactly that for adding effects, so this reuses it rather than inventing a picker — and
@@ -322,7 +335,31 @@ land in this chapter rather than being deferred, per §10's build-early anti-ret
 
 *(Append anything found during implementation.)*
 
-- An effect with its own parameters cannot expose them until plan 3 lands. `Scatter` sidesteps this by
-  having none; the next effect will not.
-- Whether removing an effect clears its depths or leaves them for re-placement is called out as an
-  open sub-decision in Chapter 1 and needs an answer before that chapter's tests are written.
+**From Chapter 1, 2026-09-05.**
+
+- **`HarmonicChainState` is not in the "Files to be touched" table**, and it had to exist: the
+  chapter reads as declarations-plus-tests, but its own test list needs place, remove and reorder
+  operations that write to both registries, and writing those inside the test file would have tested
+  nothing real. Plan 1's Known issues warned that the table misses files; re-read it against
+  Chapters 2–4 rather than trusting it.
+- **Removing an effect resets the block's five generic parameters as well as its three depths.** The
+  developer's rule was stated about the depths; a parameter describing a control that belongs to an
+  effect which is no longer there is the same case, and leaving them would mean a newly placed effect
+  inheriting the previous one's settings through a channel the depths no longer offer.
+- **`DomainStateRegistryTests` carries a hard-coded entry count** that fails whenever the layout
+  grows — by design, and it fired here. Updated from 10 to 12.
+- **The occupant's range ceiling is authored at 63 rather than derived from the insert library.**
+  Deriving it would invert the layering (`Core/` including `Generate/`), so `HarmonicInsertType` must
+  carry a `static_assert` against it in Chapter 2 — the entry's declared range is what silently
+  clamps a saved occupant on load, and a clamped occupant reads as an effect the user placed and
+  cannot get back.
+- **The aliasing null case fails and did before this chapter.** Its own name says it REQUIRES a
+  hand-flipped `frequencyOffsetAliasingEnabled`, which ships `false`. Not touched.
+- **Nothing reads either chain entry yet.** The class is fully tested against no consumer, so the
+  first real check of the topology is Chapter 2's chain walk.
+
+- **Nothing placeable exists until plan 4.** The slot face, the picker and the reorder are all verified
+  against a test-only stub in this plan, and are seen occupied on screen for the first time when the
+  remap insert lands. This is the accepted cost of the remap being the one effect that ships.
+- An effect with its own parameters cannot expose them until plan 3 lands, which is the remap's case
+  exactly — so plan 3 is a hard prerequisite for plan 4 rather than a nicety.

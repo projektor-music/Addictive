@@ -395,6 +395,66 @@ public:
     static constexpr float harmonicRatioMax = 2.0f * (float) Constants::harmonicAmount;
 
     /**
+        How many insert blocks the harmonic chain has, and therefore how many elements each of the
+        two chain entries below holds.
+
+        Restated here rather than taken from ParameterConfigs::insertBlockCount because the include
+        direction is one-way -- this file is included by the automatable tier's own declarations, not
+        the reverse -- and because the two counts describe different things that merely happen to
+        agree: one is how many parameter blocks exist, the other is how long the topology arrays are.
+        A static_assert in HarmonicChainState holds them equal.
+    */
+    static constexpr int chainSlotCount = 5;
+
+    /**
+        Which effect type occupies each insert block, as one entry of chainSlotCount elements.
+
+        An enum indexing the insert library, where **0 means empty** rather than meaning the first
+        effect -- so a fresh chain, a reset chain and a chain loaded from a preset that predates any
+        given effect all read the same way, with no separate "is occupied" flag to fall out of sync
+        with this one.
+
+        Domain state rather than an automatable parameter because it is topology, not a value: what
+        occupies a slot is a discrete structural choice a preset must carry, and there is no
+        meaningful continuous range between one effect type and another for a host to sweep. This is
+        the same argument the patcher's cable graph makes for itself.
+
+        Indexed by BLOCK, not by position. Reordering the chain does not touch this entry at all.
+    */
+    static inline juce::String chainOccupantID = "osc1_chain_occupant";
+
+    /**
+        The largest effect-type index an occupant entry may hold.
+
+        Authored wide rather than derived from the insert library's enum, which is the opposite call
+        to the one oscScaleTypeID makes, and deliberately: deriving it would mean this file including
+        a header from Generate/, inverting the layering. The reason the scale entry derives its own
+        max still applies -- an entry declares one shape and a value outside it is silently clamped
+        on load, which would present as an effect the user placed and cannot get back -- so the
+        ceiling is set far above any plausible library size instead, and HarmonicInsertType
+        static_asserts that it has not been outgrown.
+    */
+    static constexpr float chainOccupantMax = 63.0f;
+
+    /**
+        The block indices in processing order, right to left, as one entry of chainSlotCount elements.
+
+        This is the entire reordering mechanism: element `p` holds which BLOCK is processed at
+        position `p`, so dragging a slot permutes this array and rewrites no parameter whatsoever. A
+        producer's automation lane points at a block, the block keeps its parameters, and the chain
+        still processes in the new order.
+
+        A reader who does not see why the indirection exists will be tempted to remove it and store
+        the effect type per position instead. That version is simpler and moves every automation lane
+        onto a different effect the first time anything is dragged.
+
+        The invariant is that the array is always a permutation of 0..chainSlotCount-1. A duplicated
+        block id would process one effect twice and silently drop another; nothing but the code that
+        writes it enforces this, so it is asserted in the tests rather than at the storage layer.
+    */
+    static inline juce::String chainOrderID = "osc1_chain_order";
+
+    /**
         The complete entry set, in the order the registry allocates it.
 
         This is the single place the layout exists. The registry calls it once from its constructor
@@ -432,6 +492,10 @@ public:
         // Forwards for the same reason the two above do.
         const DefaultGenerator harmonicSeries = [](const int element, int) { return harmonicRatioDefault(element); };
 
+        // The identity permutation: block b starts at position b, so a fresh chain processes in
+        // block order and the order list is invisible until something is dragged.
+        const DefaultGenerator identityOrder = [](const int element, int) { return (float) element; };
+
         // Derived from the model rather than authored, for the same reason the scale entry's own max
         // is: a collection added later with more rotations than any existing one must not fall
         // outside the declared range and be clamped on load, which would present as a rotation the
@@ -452,7 +516,9 @@ public:
             { oscScaleTypeID,   Kind::Enum,  1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero },
             { oscScaleModeID,   Kind::Enum,  1, 1, 0.0f, widestRotation, alwaysZero },
             { oscScaleCoarseID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysTrue },
-            { oscScaleFreqOffsetID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue }
+            { oscScaleFreqOffsetID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
+            { chainOccupantID,  Kind::Enum,  chainSlotCount, 1, 0.0f, chainOccupantMax, alwaysZero },
+            { chainOrderID,     Kind::Int,   chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder }
         };
     }
 };

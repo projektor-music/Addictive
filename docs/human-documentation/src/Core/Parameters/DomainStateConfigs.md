@@ -167,6 +167,48 @@ a third bar row against no user is what that decision declines to do. It has no 
 decimals helper for the same reason — those exist for the two arrays that have an editor. What it does
 have from day one is serialization, a modulation target, and an engine that reads it.
 
+## The two chain entries (2026-09-05)
+
+`osc1_chain_occupant` and `osc1_chain_order` are the harmonic chain's topology: which effect sits in
+each of the five insert blocks, and what order those blocks are processed in. Both are five-element
+entries, and the pair is what makes drag-to-reorder automation-safe.
+
+**Topology, not values — which is why they are on this tier at all.** What occupies a slot is a
+discrete structural choice a preset must carry, and there is no meaningful continuous range between
+one effect type and another for a host to sweep. The same argument the patcher's cable graph makes
+for itself, and the same one the scale enums already made.
+
+**`osc1_chain_order` holds block indices, and that indirection is the entire mechanism.** Element `p`
+says which *block* is processed at position `p`. A reorder permutes this array and touches no
+parameter whatsoever, so a producer's automation lane keeps pointing at the effect it was written
+for. The rejected alternative — storing the effect type per position — is simpler and moves every
+automation lane onto a different effect the first time anything is dragged. A reader who does not see
+why the indirection exists will be tempted to remove it.
+
+**Its invariant is that it is always a permutation of `0..4`**, and nothing at the storage layer
+enforces that. A duplicated block index would process one effect twice and silently drop another, so
+the permutation property is asserted in the unit suite rather than in the registry.
+
+**Occupant `0` means empty rather than meaning the first effect type.** One value carries both "is
+anything here" and "what is here", so a fresh chain, a reset chain and a chain loaded from a preset
+that predates a given effect all read identically — with no separate occupied flag that could fall
+out of sync with this one.
+
+**The occupant's range ceiling is authored wide (63) rather than derived from the insert library's
+enum**, which is the opposite call to the one `oscScaleTypeID` makes. Deriving it would mean this
+file including a header from `Generate/`, inverting the layering. The reason the scale entry derives
+its own max still applies in full — the registry clamps to the declared range, so a value outside it
+is silently lost on load, presenting as an effect the user placed and cannot get back — so the
+ceiling is simply set far above any plausible library size, with a `static_assert` in the insert
+library holding it honest.
+
+**`chainSlotCount` is restated here rather than taken from `ParameterConfigs::insertBlockCount`**, for
+the same one-way-include reason, and because the two describe different things that merely happen to
+agree: one is how many parameter blocks exist, the other is how long these arrays are. A
+`static_assert` in
+[`docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md`](docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md)
+holds them equal.
+
 ## Source files
 
 **Documents this file:**

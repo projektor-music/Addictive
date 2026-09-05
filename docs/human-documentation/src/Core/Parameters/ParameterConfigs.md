@@ -158,12 +158,62 @@ All three are APVTS rather than domain state because each is a scalar a producer
 - `int pitchRetunePeriodSamples = 64` — `Periodic` only; independent of host buffer size.
 - `bool frequencyOffsetAliasingEnabled = false` — when true, harmonics driven to non-positive frequency fold back to their positive mirror instead of being silenced.
 
+## The insert blocks (2026-09-05)
+
+Forty parameters arrived at once — five blocks of three depths plus five generic values — and the
+single idea behind all of them is a split that costs nothing to get right now and cannot be fixed
+later.
+
+**A block is an identity; a position is where that identity currently sits.** `osc1_ins2_depthVol`
+names a parameter that an *effect* owns, not one that the second slot from the right owns. Chain order
+is separate state (an array of block indices in
+[`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md)),
+so dragging a slot permutes that array and rewrites no parameter at all.
+
+**The rejected version is the obvious one, and it is why this is worth writing down.** Binding the
+parameters to positions — slot 2's depth is slot 2's depth — is simpler, needs no order array, and
+breaks the first time anything is dragged: every automation lane a producer wrote would silently
+re-point at whichever effect slid into that slot. The developer caught this during the 2026-09-05
+grilling session, correcting the planning session's own assumption. Do not "simplify" the indirection
+away.
+
+**All five blocks are declared whether or not anything occupies them**, because a host fixes its
+parameter count at instantiation — there is no such thing as allocating a block when an effect is
+placed. The cost is an inert lane in the automation list per empty block, which is the cheapest half
+of the trade.
+
+**The IDs carry `osc1_` from the very first release**, though only one oscillator exists. Naming is
+frozen now and allocation is not: adding oscillator two later is new IDs, where *renaming* the
+existing ones would break every saved automation lane pointing at them.
+
+**Five generic parameters per block is an authored budget, not a derived number.** An effect maps its
+own controls onto `p1..p5` and declares what they mean; the APVTS entry stays generic because what a
+value measures depends on which effect occupies the block, and that changes at runtime while the
+parameter list cannot. They are continuous rather than stepped for the same reason — a step chosen
+here would quantise a control belonging to an effect that has not been written yet.
+
+**Display names name the block, not the effect** — "Insert 3 Volume Depth", never "Remap Volume
+Depth". The host builds its automation list once; a name mentioning the occupant becomes a lie the
+moment that occupant is removed.
+
+**The depths are percentages defaulting to 0**, so a freshly placed effect is inert until its depth is
+raised. That is what lets an effect be placed and inspected without changing the sound, and it is what
+keeps every existing null-test baseline valid once the engine starts walking the chain.
+
+**Built in a loop where every other parameter group is written out by hand.** The forty differ only by
+an index, so writing them out would be forty near-identical lines with forty chances to paste the
+wrong ID beside the wrong name. Building IDs by concatenation is safe here and was not for the 512
+harmonic parameters this pattern replaced: forty strings built once at construction on the message
+thread is nothing, where 512 built inside note-on was the 2026-08-19 allocation bug.
+
 ## Source files
 
 **Documents this file:**
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h) *(header-only class; no `.cpp`)*
 
 **Related — source for files this doc refers to:**
+- [`src/Generate/Overtone/Inserts/HarmonicChainState.h`](src/Generate/Overtone/Inserts/HarmonicChainState.h)
+- [`src/Generate/Overtone/Inserts/HarmonicChainState.cpp`](src/Generate/Overtone/Inserts/HarmonicChainState.cpp)
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
 - [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)

@@ -497,12 +497,32 @@ See `docs/plugin-vision.md` §22.8.
 
 ### Parameter block (harmonic inserts)
 
-*(designed 2026-09-05, not yet built)* — `osc1_ins2_*` names a **block**, which is an *identity an effect
-owns*, **not a position in the chain**. Chain order is separate domain state: an ordering list over block
-ids. The distinction is the whole reason drag-to-reorder is automation-safe — reordering permutes the
-order list and touches no parameter, so an automation lane keeps pointing at the effect it was drawn for.
-Contrast §4.3's patcher, which uses a **claimed pool** instead, because its canvas placement is unbounded
-where this topology is a fixed 5-per-oscillator grid. See `docs/plugin-vision.md` §22.8 and §23.
+*(designed 2026-09-05; the parameters and the topology state built 2026-09-05)* — `osc1_ins2_*` names a
+**block**, which is an *identity an effect owns*, **not a position in the chain**. Chain order is separate
+domain state: an ordering list over block ids. The distinction is the whole reason drag-to-reorder is
+automation-safe — reordering permutes the order list and touches no parameter, so an automation lane keeps
+pointing at the effect it was drawn for. Contrast §4.3's patcher, which uses a **claimed pool** instead,
+because its canvas placement is unbounded where this topology is a fixed 5-per-oscillator grid.
+
+There are **five blocks per oscillator and eight parameters each** — three depths (volume, phase, ratio)
+plus five generic values an effect maps its own controls onto. All five exist whether occupied or not,
+because a host fixes its parameter count at instantiation; the IDs carry `osc1_` from the first release
+because renaming later breaks saved automation. See `docs/plugin-vision.md` §22.8 and §23.
+
+### Chain occupant / chain order
+
+*(harmonic chain, Overtone; built 2026-09-05)* — The two domain-state entries holding the insert chain's
+topology, five elements each. **`osc1_chain_occupant`** says which effect type sits in each
+[block](#parameter-block-harmonic-inserts), where **0 means empty** rather than meaning the first effect
+type — one value carrying both "is anything here" and "what is here", so there is no separate occupied
+flag to fall out of sync. **`osc1_chain_order`** holds *block indices* in processing order, right to left;
+element `p` says which block is processed at position `p`.
+
+Both are domain state rather than automatable parameters because they are topology, not values: there is
+no meaningful continuous range between one effect type and another for a host to sweep. The order array's
+invariant is that it stays a **permutation** of 0..4 — a duplicated index would process one effect twice
+and silently drop another — and nothing at the storage layer enforces it, so the unit suite does.
+`HarmonicChainState` is the one implementation that writes either of them.
 
 ### Cooked arrays / per-voice tail
 
