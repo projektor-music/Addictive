@@ -459,3 +459,50 @@ read like one.** Session state surviving a reboot in the standalone build is JUC
 `StandalonePluginHolder` writing to a settings file, not project code — and the developer chose
 deliberately to **keep** it for its debugging value (2026-09-03). Disabling it was the rejected
 option, not a deferred one.
+
+### Insert slot / locked slot
+
+*(OvertoneGenerator lower bar, designed 2026-09-05, not yet built)* — The lower bar draws **six** slots.
+Five are **insert slots**, each either empty (a grey "+" dummy the signal passes straight through) or
+holding one harmonic effect. The sixth is the **locked slot**, which holds the generator's basic phase
+and harmonic-count controls, cannot be emptied or swapped, and sits **leftmost — meaning last in signal
+order**, because the chain flows right → left before turning up into the tuning and harmonic components.
+See `docs/plugin-vision.md` §22.8.
+
+### Parameter block (harmonic inserts)
+
+*(designed 2026-09-05, not yet built)* — `osc1_ins2_*` names a **block**, which is an *identity an effect
+owns*, **not a position in the chain**. Chain order is separate domain state: an ordering list over block
+ids. The distinction is the whole reason drag-to-reorder is automation-safe — reordering permutes the
+order list and touches no parameter, so an automation lane keeps pointing at the effect it was drawn for.
+Contrast §4.3's patcher, which uses a **claimed pool** instead, because its canvas placement is unbounded
+where this topology is a fixed 5-per-oscillator grid. See `docs/plugin-vision.md` §22.8 and §23.
+
+### Cooked arrays / per-voice tail
+
+*(OvertoneEngine, designed 2026-09-05, not yet built)* — The two stages the harmonic-insert chain runs in.
+The **cook** transforms the three harmonic arrays once for all voices, recomputed on the audio thread by a
+dirty check when any chain input changes — the same pattern `tuningValuesChanged()` already uses. The
+**per-voice tail** is the work that cannot be shared because it differs per note: phase randomization
+today, phase advance if it is ever built. The split is not an optimisation, it is a correctness boundary
+— anything per-note placed in the cook would make every note identical. See `docs/plugin-vision.md` §22.8.
+
+### Pop-out editor vs. detach-in-place
+
+*(floating windows, designed 2026-09-05, not yet built)* — Two different features that §22.3 and §4.3 both
+call "floating". A **pop-out editor** opens a *second, larger* presentation in a floating window while the
+original stays in its slot — what an insert needs, since a detached slot would leave a hole in the very
+signal-flow diagram the bar exists to draw. **Detach-in-place** is a laid-out panel *leaving its slot* and
+becoming draggable — what §22.3 means for the Modulator Panel, and what `PanelComponent::setFloating()`
+implies today. Only the pop-out is being built; both share one overlay layer, so the other stays cheap to
+add. See `docs/plugin-vision.md` §22.3 and §22.8.
+
+### Remap insert vs. Remap modulator
+
+*(designed 2026-09-05, not yet built)* — **Same word, unrelated curves**, and the collision is why this
+entry exists. The **remap insert** (§22.8) is *index-domain*: X is the harmonic axis, Y is what that
+harmonic receives, and it multiplies volume, offsets phase or multiplies ratio. The **remap modulator**
+(§22.6) is a *transfer function*: X is an incoming modulation value, Y is the outgoing one. Neither is a
+generalisation of the other, and a session that assumes one shape while reading about the other will
+design the wrong component.
+

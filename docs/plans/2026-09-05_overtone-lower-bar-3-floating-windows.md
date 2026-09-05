@@ -1,0 +1,245 @@
+# Overtone lower bar — 3 of 4: the floating-window system
+
+## ⛔ DO NOT START THIS PLAN YET
+
+This is the **third** of a four-plan set written in one grilling session on 2026-09-05. The order is
+fixed:
+
+1. `2026-09-05_overtone-lower-bar-1-frame-and-locked-slot.md`
+2. `2026-09-05_overtone-lower-bar-2-insert-infrastructure.md`
+3. **this plan**
+4. `2026-09-05_overtone-lower-bar-4-remap-insert.md`
+
+All four share a date, so "the most recently touched plan is active" cannot distinguish them. Plan 1
+is active until its own Status section says otherwise.
+
+## Status
+
+**NOT STARTED.** Written 2026-09-05.
+
+- **Blocked on:** plan 2, which adds the pop-out button to `HeaderComponent` and the
+  `createExpandedEditor()` seam on `HarmonicInsert`.
+- **One decision to confirm before Chapter 3** — what a floating window does when its owning tab is
+  hidden. See that chapter.
+
+---
+
+## Why this exists, and why it is not a nice-to-have
+
+This subsystem is a **prerequisite for the remap insert**, not a general improvement scheduled
+alongside it. The developer's reasoning, given verbatim during the grilling session:
+
+> *"floating is needed for the remap, so we should implement it. I don't see why we should spend time
+> trying to make the remap work without it as that won't work, there is already very little space on
+> the interface, it will be essentially useless without a floating window you can open to edit the
+> curve."*
+
+**The rejected alternative was "swap the insert's editor into the generator's content area"**, with a
+`createExpandedEditor()` seam so a real floating window could take over later at no loss. It lost not
+on cost but on outcome: it produces work that gets thrown away rather than a stepping stone, because
+the in-place surface would never be the thing that ships. The planning session had recommended it and
+was wrong about the trade — that recommendation had costed the floating system as "a whole subsystem
+the demo does not otherwise need," which understates how badly a 182 px slot serves a 512-point curve.
+
+The concrete number behind that: a remap curve drawn in a compact slot gets **0.36 px per harmonic**.
+
+---
+
+## Decisions this plan inherits
+
+From the 2026-09-05 grilling session; full reasoning in `docs/plugin-vision.md` §22.8.
+
+- **Pop-out editors only, not detach-in-place.** A floating window hosts a *second, larger*
+  presentation while the compact face **stays in its slot**. §22.3's wording implies detach-in-place
+  (a panel leaves its slot), and §4.3's implies pop-out; they are different features. Only pop-out is
+  built here, because an insert that detached would leave a hole in the very signal-flow diagram the
+  bar exists to draw. Detach-in-place shares this overlay layer, so adding it later for the Modulator
+  Panel is cheap rather than a rewrite.
+- **An overlay child inside the plugin editor, not an OS window.** §22.3 already stages "detach to its
+  own OS window" as a later, conditional step — *"only if JUCE supports it cleanly (no hacks)"*.
+- **Many windows at once, cascading from centre, click-to-front.** Chosen over one-at-a-time because
+  §4.3's effect editors will land in this same layer and comparing two of them side by side is an
+  obvious want there; building single-window now means revisiting z-order and cross-window focus
+  later, and §10 demands keyboard reachability across them either way. A **slot-anchored** spawn
+  variant was offered and declined.
+- **Geometry is session state, not preset state.** §4.3 already draws this line for the patcher's
+  pan/zoom, and a preset that rearranged the user's windows would be a surprise.
+
+---
+
+## Files to be touched
+
+**Created**
+
+| File | What it is |
+|---|---|
+| `src/Graphics/Components/General/FloatingLayerComponent.h/.cpp` | The overlay host: owns windows, z-order, cascade, bounds clamping |
+| `src/Graphics/Components/General/FloatingWindowComponent.h/.cpp` | One window: title bar drag, resize, close, content hosting |
+| `src/Graphics/Configs/Components/FloatingWindowConfig.h` | Default size, min size, cascade offset, resize-grip size |
+| `src/Tests/UnitTests/FloatingLayerTests.cpp` | Spawn, cascade, z-order, bounds clamping, close |
+| `src/Tests/UnitTests/FloatingWindowTests.cpp` | Drag, resize, min size, content sizing |
+| `docs/human-documentation/src/Graphics/Components/General/FloatingLayerComponent.md` | Mirrored doc |
+| `docs/human-documentation/src/Graphics/Components/General/FloatingWindowComponent.md` | Mirrored doc |
+
+**Modified**
+
+| File | Change |
+|---|---|
+| `src/PluginEditor.h/.cpp` | Owns the layer, sized to the whole editor, kept frontmost |
+| `src/Graphics/Components/General/PanelComponent.h/.cpp` | `setFloating()` gains real meaning; document the split |
+| `src/Generate/Overtone/Units/InsertSlotComponent.h/.cpp` | Pop-out button asks the layer to open an editor |
+| `src/Graphics/Configs/ConfigKeys.h`, `ConfigFactory.h/.cpp` | The new config type |
+| `docs/plugin-vision.md` §22.3 | Record that pop-out shipped and detach-in-place did not |
+| `docs/structure.md`, `docs/glossary.md`, `docs/conventions.md` | New files, terms, the layer-ownership rule |
+
+---
+
+## Chapter 1 — the overlay layer
+
+`FloatingLayerComponent` is a transparent child of `PluginEditor` covering the entire editor, kept at
+the front of the child order. It owns every floating window and nothing else.
+
+**Design pattern.** A single always-present host with an owned list, rather than windows parenting
+themselves to whatever component opened them. One owner is what makes z-order, cascade placement and
+bounds clamping answerable in one place — and what stops a window dying because the component that
+spawned it was rebuilt underneath it, which is a real hazard here since a slot's face is rebuilt
+whenever its occupant changes.
+
+**Mouse transparency is the first thing to get right.** The layer covers the whole editor, so it must
+not swallow clicks where there is no window: `setInterceptsMouseClicks(false, true)` — false for
+itself, true for children. Getting this wrong makes the entire plugin unclickable, which is also the
+easiest thing to test.
+
+**Bounds clamping.** A window is constrained so its **title bar** stays inside the editor. Clamping the
+whole frame would make a window larger than the editor unmovable; clamping nothing would let a user
+lose a window off-screen with no way back. The title bar is the part that must stay reachable.
+
+**Contract once done.** The layer's public surface is roughly:
+
+```cpp
+    /** Opens `content` in a new window titled `title`, cascaded from the last. Returns its id. */
+    WindowId open(std::unique_ptr<juce::Component> content, const juce::String& title);
+
+    /** Closes one window, or all of them. Safe to call for an id that is already gone. */
+    void close(WindowId id);
+    void closeAll();
+
+    /** Brings a window to the front of the layer's own child order. */
+    void bringToFront(WindowId id);
+```
+
+The layer takes **ownership of the content**, which is what lets a slot open an editor and then stop
+caring about it.
+
+### Checkboxes
+
+- [ ] **Tests first.** `src/Tests/UnitTests/FloatingLayerTests.cpp`:
+  - [ ] With no windows open, a click at any point passes through the layer to what is beneath it.
+  - [ ] `open()` places the first window centred and each subsequent one offset by the cascade step.
+  - [ ] A cascade that would run off the edge wraps back rather than marching off-screen.
+  - [ ] `bringToFront()` reorders; the frontmost window receives a click over an overlap.
+  - [ ] A window dragged hard toward an edge keeps its title bar inside the editor bounds.
+  - [ ] `close()` on an already-closed id is a no-op, not a crash.
+  - [ ] Resizing the editor smaller re-clamps open windows.
+- [ ] Build `FloatingLayerComponent`.
+- [ ] Add it to `PluginEditor`, sized to the full editor and kept frontmost across `resized()`.
+- [ ] `run_unit_tests.py` green; every existing screenshot unchanged (an empty layer must be invisible
+      and inert — any pixel difference here is a bug).
+- [ ] Commit.
+
+---
+
+## Chapter 2 — the window itself
+
+`FloatingWindowComponent` derives `PanelComponent`, so it gets the header, the border, the padding and
+the config-driven styling for free, and it sets `setFloating(true)` so the header draws its floating
+variant — which is what that existing flag was always for.
+
+**This is where `PanelComponent::setFloating()` stops being decorative.** Today it is a flag plus a
+header restyle (`PanelComponent.cpp:144-149`) and nothing else. Its doc comment must be updated to say
+what floating now *means* and, importantly, what it still does **not** mean: setting it on an ordinary
+laid-out panel does not detach that panel, because detach-in-place was not built. A future reader
+finding the flag will otherwise assume it does.
+
+**Composition, not inheritance, for content.** The window holds a `unique_ptr<Component>` and sizes it
+to the content bounds. An editor therefore knows nothing about windows — which is what keeps
+`createExpandedEditor()` reusable if §4.3's effects, or a later detach-in-place feature, want the same
+content in a different host.
+
+**Resize.** A grip in the bottom-right corner, with a minimum size from config. `juce::ResizableCorner`
+plus a `ComponentBoundsConstrainer` is the vendored-JUCE way and should be preferred over hand-rolling
+drag arithmetic — check `lib/JUCE/modules/juce_gui_basics/` for the current API rather than recalling it.
+
+**Drag.** Press-and-drag anywhere on the header that is not a button. `juce::ComponentDragger`, again
+from the vendored copy.
+
+### Checkboxes
+
+- [ ] **Tests first.** `src/Tests/UnitTests/FloatingWindowTests.cpp`:
+  - [ ] Content is sized to the content bounds, respecting header height and padding.
+  - [ ] Dragging the header moves the window by the drag delta.
+  - [ ] Dragging a header **button** does not move the window.
+  - [ ] Resizing below the configured minimum clamps instead of inverting.
+  - [ ] Close destroys the content (assert via a content object that records its destruction).
+- [ ] Build `FloatingWindowComponent` and `FloatingWindowConfig`; register the config.
+- [ ] Update `PanelComponent::setFloating()`'s doc comment to say what floating means now and what it
+      still does not mean.
+- [ ] Screenshot baseline of a window with placeholder content.
+- [ ] Commit.
+
+---
+
+## Chapter 3 — wiring, focus, and the tab question
+
+The pop-out button on an occupied slot's header calls `layer.open(insert.createExpandedEditor(), name)`.
+The slot keeps no pointer to the window: reopening while one is already open should **bring the
+existing one to front** rather than spawn a duplicate, so the layer needs a way to answer "is there
+already a window for this owner". A small owner-key map on the layer is enough.
+
+**§10 keyboard model.** Keyboard reachability is a build-early obligation, not a follow-up:
+
+- A dedicated shortcut cycles focus **into** the frontmost floating window and back out.
+- Escape closes the focused window.
+- Tab order inside a window stays inside it while it has focus, so a window is not a hole in the
+  editor's navigation.
+
+**Open sub-decision — confirm before implementing this chapter.** What happens to a floating insert
+editor when the user switches away from the OSC tab? Two coherent answers:
+
+- **Hide with the owning tab, restore on return** *(recommended)*. The editor belongs to a component
+  that is itself hidden, so leaving it floating over the Mixer tab shows a control surface for
+  something not on screen. Restoring on return keeps the workflow.
+- **Persist across tabs.** Lets a user keep a remap curve visible while working in the mixer, which is
+  a real cross-referencing want.
+
+This is a genuine fork with no obviously-wrong side, so it is flagged rather than decided. It affects
+the layer's API (windows would need an owning-tab tag) so answer it before Chapter 1 is finalised, not
+here.
+
+### Checkboxes
+
+- [ ] Confirm the tab-visibility decision above.
+- [ ] **Tests first.**
+  - [ ] The pop-out button opens exactly one window; pressing it again brings that one to front.
+  - [ ] Closing the window and pressing again opens a fresh one.
+  - [ ] Removing the effect while its editor is open closes the editor.
+  - [ ] Escape closes the focused window; the keyboard cycle reaches and leaves a window.
+  - [ ] Whichever tab-visibility rule was chosen, asserted directly.
+- [ ] Wire the slot's pop-out button; add the owner-key map to the layer.
+- [ ] Implement the keyboard model.
+- [ ] Update §22.3 in `docs/plugin-vision.md`: pop-out shipped, detach-in-place did not, and the two
+      are different features.
+- [ ] Update `docs/structure.md`, both mirrored docs, `docs/glossary.md` (**floating layer**,
+      **pop-out editor**, **detach-in-place**) and `docs/conventions.md` (the layer owns every
+      floating window; nothing else parents one).
+- [ ] `check_comments.py` and `check_doc_links.py` at 0.
+- [ ] Commit.
+
+---
+
+## Known issues
+
+*(Append anything found during implementation.)*
+
+- Detach-in-place is deliberately not built. §22.3 promises it for the Modulator Panel; that promise is
+  unmet after this plan and the vision text must say so rather than reading as delivered.

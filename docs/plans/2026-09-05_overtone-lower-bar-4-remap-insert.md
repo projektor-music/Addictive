@@ -1,0 +1,280 @@
+# Overtone lower bar — 4 of 4: the remap insert
+
+## ⛔ DO NOT START THIS PLAN YET
+
+This is the **fourth and last** of a four-plan set written in one grilling session on 2026-09-05. The
+order is fixed:
+
+1. `2026-09-05_overtone-lower-bar-1-frame-and-locked-slot.md`
+2. `2026-09-05_overtone-lower-bar-2-insert-infrastructure.md`
+3. `2026-09-05_overtone-lower-bar-3-floating-windows.md`
+4. **this plan**
+
+All four share a date, so "the most recently touched plan is active" cannot distinguish them. Plan 1
+is active until its own Status section says otherwise.
+
+## Status
+
+**NOT STARTED.** Written 2026-09-05.
+
+- **Blocked on:** plans 2 and 3 — the insert abstraction and the window its editor lives in.
+- **One decision to confirm before Chapter 2** — the curve's X-axis mapping. See that chapter.
+
+---
+
+## What this builds
+
+The demo's harmonic effect: a drawable curve over the harmonic axis that shapes any of volume, phase
+and ratio, each with its own 0–100 % depth. §22.8 calls it "a strong demo/V1 candidate" and the
+developer named it as the insert the demo requires.
+
+It also closes two things the codebase has been carrying comments about since before it existed — one
+by fixing it and one by deliberately not.
+
+---
+
+## Decisions this plan inherits
+
+From the 2026-09-05 grilling session; full reasoning in `docs/plugin-vision.md` §22.8.
+
+- **The curve is index-domain, not a transfer function.** X is the harmonic axis, Y is what that
+  harmonic receives. This is a **different shape** from §22.6's Remap *modulator*, which reshapes an
+  incoming modulation value (X = value in, Y = value out). Same word, unrelated curves — say so in the
+  class comment, because the collision will mislead someone.
+- **Segmented representation**: N control points with a per-segment bend, reusing `EnvelopeCurve`.
+  Chosen over a freehand 512-point array because X is then normalised 0..1 and needs **no resampling
+  when the locked slot changes the harmonic count**, because it serializes as a handful of numbers
+  rather than 512, and because `EnvelopeCurve`'s stated purpose is that the painted line and the
+  applied values call the same arithmetic. The freehand option's expressive advantage — per-harmonic
+  detail like combs — is covered by §22.8's separate "combs" candidate insert.
+- **The curve modifies, it does not replace.** Volume is multiplied, phase is offset, ratio is
+  multiplied. Replacement was rejected because at full depth on volume it discards the harmonic
+  editor's spectrum entirely, making two controls compete for one job.
+- **Depth is a lerp**: `result = lerp(original, modified, depth)`, so 0 % is always neutral.
+- **The computed waveform view is knowingly left wrong** under ratio remapping, with **no indicator**.
+
+---
+
+## Files to be touched
+
+**Created**
+
+| File | What it is |
+|---|---|
+| `src/Generate/Overtone/Inserts/RemapInsert.h/.cpp` | The effect: curve evaluation and the three target ops |
+| `src/Generate/Overtone/Inserts/RemapCurve.h/.cpp` | The curve model: points, bends, `valueAt()` |
+| `src/Generate/Overtone/Units/RemapEditorComponent.h/.cpp` | The floating editor: draw, drag, add/remove points |
+| `src/Generate/Overtone/Units/RemapEditorConfig.h` | Axis insets, point radius, grid, curve stroke |
+| `src/Tests/UnitTests/RemapCurveTests.cpp` | Curve arithmetic, monotonic X, point insert/delete |
+| `src/Tests/UnitTests/RemapInsertTests.cpp` | The three target ops, depth lerp, neutrality |
+| `src/Tests/UnitTests/OvertoneNyquistTests.cpp` | The non-monotonic-ratio fix |
+| `docs/human-documentation/src/Generate/Overtone/Inserts/RemapInsert.md` | Mirrored doc |
+| `docs/human-documentation/src/Generate/Overtone/Units/RemapEditorComponent.md` | Mirrored doc |
+
+**Modified**
+
+| File | Change |
+|---|---|
+| `src/Core/Parameters/DomainStateConfigs.h` | The curve entry (points × lanes, variable `activeCount`) |
+| `src/Generate/Overtone/OvertoneEngine.cpp` | `computeActiveHarmonicCount()` stops early-exiting |
+| `src/Generate/Overtone/WaveformReconstruction.h` | Its "deliberately not handled" clause is now wrong |
+| `src/Generate/Overtone/Inserts/HarmonicInsertType.h` | Remap joins the library |
+| `docs/plugin-vision.md` §22.8 | Mark the known limitation as accepted rather than pending |
+
+---
+
+## Chapter 1 — the curve model
+
+`RemapCurve` is the arithmetic, kept free of graphics for the same reason `WaveformReconstruction` and
+`EnvelopeCurve` are: the drawn line and the applied values must not be able to disagree.
+
+**State.** One domain-state entry with **three lanes** per element — `x`, `y`, `shape` — using the
+registry's existing stride support, and a variable `activeCount` for how many points are live. The
+registry documents that case explicitly: *"a curve using 8 of a possible 16 points"*. Max points is an
+authored constant; 16 is a sensible start.
+
+Domain state rather than APVTS, for the same reason the three harmonic arrays are: it is array data,
+not a control a producer automates. The per-target **depths** are the automatable surface, and they
+already exist from plan 2.
+
+**Evaluation.** `valueAt(float t)` for `t` in 0..1 finds the bracketing pair of points and asks
+`EnvelopeCurve` for the bend between them. Invariants worth stating as contract:
+
+- Points are kept **sorted by x**, and the first and last are pinned to x = 0 and x = 1, so `valueAt()`
+  is total on 0..1 with no special cases at the ends.
+- A dragged point cannot pass its neighbours; it clamps.
+- `valueAt()` is pure and thread-safe, because the cook calls it from the audio thread.
+
+### Checkboxes
+
+- [ ] **Tests first.** `src/Tests/UnitTests/RemapCurveTests.cpp`:
+  - [ ] A two-point curve at shape `linear` interpolates linearly; endpoints are exact.
+  - [ ] `valueAt()` is total and finite for t in 0..1 at every shape in `EnvelopeCurve`'s range.
+  - [ ] Dragging a point past a neighbour clamps rather than reordering.
+  - [ ] Inserting and deleting points preserves sorted order and the pinned endpoints.
+  - [ ] The curve round-trips through serialization, including `activeCount`.
+- [ ] Declare the domain-state entry with three lanes and a variable active count.
+- [ ] Build `RemapCurve`.
+- [ ] Commit.
+
+---
+
+## Chapter 2 — the insert
+
+`RemapInsert` implements `HarmonicInsert`. It supports all three targets, so no face toggle is greyed.
+
+**The three operations**, applied to the cooked arrays and then lerped by that target's depth:
+
+```cpp
+    const float t = harmonicToCurvePosition(h);   // 0..1, see the open decision below
+    const float c = curve.valueAt(t);
+
+    // volume: a drawable harmonic-domain filter
+    cooked.volume[h] = lerp(cooked.volume[h], cooked.volume[h] * c, depthVol);
+
+    // phase: a per-harmonic offset, in cycle fractions to match the engine's convention
+    cooked.phase[h]  = wrap01(lerp(cooked.phase[h], cooked.phase[h] + c, depthPhs));
+
+    // ratio: stretches or compresses the harmonic series into inharmonicity
+    cooked.ratio[h]  = lerp(cooked.ratio[h], cooked.ratio[h] * ratioMultiplier(c), depthRat);
+```
+
+**Neutral points differ per target**, and that is fine because depth handles neutrality: at depth 0
+every target is untouched regardless of the curve. A flat curve at `c = 1` is neutral for volume and
+ratio, and a flat curve at `c = 0` is neutral for phase. The **default curve shape** should be flat at
+whichever value is neutral for the target most users reach for first — volume — so a freshly placed
+remap at full depth does nothing audible until the curve is actually drawn.
+
+`ratioMultiplier(c)` maps the curve's 0..1 into a musically useful multiplier range rather than
+straight through, since `ratio *= 0` would collapse every partial onto DC. An exponential map centred
+so that mid-curve is unity (e.g. one octave either way) is the sensible default; pin the exact range
+when the tests are written and state it in the header as a units contract.
+
+**Open sub-decision — confirm before building the editor.** How does harmonic index map onto the
+curve's 0..1 X axis?
+
+- **Logarithmic** *(recommended)* — harmonics 1..16 get roughly half the editor's width. Low harmonics
+  carry most of the perceived timbre, and a linear axis gives harmonic 1 the same 0.2 % of the width as
+  harmonic 511. A drawn low-pass shape also lands where a user expects it.
+- **Linear** — simpler, and the curve's X position corresponds directly to harmonic number, which is
+  easier to reason about when the point of the patch *is* a specific harmonic.
+
+This changes both the editor's axis and the meaning of every stored curve, so it cannot be changed
+later without invalidating saved presets. Answer it before Chapter 3.
+
+### Checkboxes
+
+- [ ] Confirm the X-axis mapping above.
+- [ ] **Tests first.** `src/Tests/UnitTests/RemapInsertTests.cpp`:
+  - [ ] Depth 0 on all three targets is a bit-exact no-op.
+  - [ ] A flat curve at the neutral value is a no-op at **any** depth, per target.
+  - [ ] Volume: a curve falling to 0 at the top silences high harmonics and leaves low ones untouched.
+  - [ ] Phase: the offset is added per harmonic and wraps into 0..1.
+  - [ ] Ratio: a non-unity curve produces non-integer ratios (the thing nothing in the plugin could do
+        before), and mid-curve is exactly unity.
+  - [ ] Depth 50 % lands exactly halfway between original and fully-applied, per target.
+- [ ] Build `RemapInsert`; register it in `HarmonicInsertType`.
+- [ ] `run_unit_tests.py` green; add a null case with remap on volume, and confirm existing cases
+      unchanged.
+- [ ] Commit.
+
+---
+
+## Chapter 3 — the engine's Nyquist fix
+
+A ratio-targeting curve is the first thing in the plugin that can make ratios **non-monotonic in h**,
+and `computeActiveHarmonicCount()` early-exits at the first harmonic above Nyquist
+(`OvertoneEngine.cpp:214-235`). Its own comment names this exact moment:
+
+> *"Safe to stop at the first miss rather than scanning the rest only while the ratios are
+> non-decreasing in h — which the defaults are, and which nothing can yet break. See the declaration:
+> the remap insert is what ends this assumption."*
+
+**The fix is not "scan all 512 and drop the count."** That count is `readSample()`'s per-sample loop
+bound, and inflating it to 512 would make every high note pay for 512 harmonics of work when twenty are
+audible — a real per-sample regression traded for a retune-time correctness problem.
+
+**The fix is: scan all 512 at retune time, return highest-audible + 1.** Retune-time cost only,
+`readSample()`'s bound unchanged in the common case, and the per-harmonic `isAudibleNow` path that
+zeroes a silenced harmonic's state already exists in `retuneHarmonics()` — so gaps in the middle are
+already handled correctly and cost nothing extra per sample.
+
+The comment quoted above must be rewritten in the same commit. It will otherwise describe an
+assumption that no longer holds and an early exit that no longer exists.
+
+### Checkboxes
+
+- [ ] **Tests first.** `src/Tests/UnitTests/OvertoneNyquistTests.cpp`:
+  - [ ] With monotonic default ratios, the returned count is identical to the old early-exit result —
+        the no-regression case, and the one that protects existing null baselines.
+  - [ ] With a ratio curve putting harmonic 5 above Nyquist and harmonic 6 below it, harmonic 6 still
+        sounds and harmonic 5 is silent.
+  - [ ] The returned count equals highest-audible + 1, not 512, for a high note.
+  - [ ] A note whose fundamental is itself above Nyquist produces silence, not undefined behaviour.
+- [ ] Rewrite `computeActiveHarmonicCount()` and its comment.
+- [ ] Confirm **every existing null case is still bit-identical** — with monotonic ratios this change
+      must be a pure refactor.
+- [ ] Commit.
+
+---
+
+## Chapter 4 — the editor, and the limitation we are keeping
+
+`RemapEditorComponent` is the curve editor, opened in a floating window by the slot's pop-out button.
+It is the reason plan 3 exists: at 182 px a 512-point axis gets 0.36 px per harmonic; in a floating
+window it gets a usable width.
+
+**Interaction**, following the plugin's existing modifier ruleset (§10) rather than inventing one:
+
+- Drag a point to move it (clamped between its neighbours; endpoints move only vertically).
+- Drag a segment between points to bend it — the same gesture `AhdsrGraphComponent` already uses for
+  `EnvelopeCurve` shapes. **Read that component and match it**; two different bend gestures for one
+  shared arithmetic would be a defect.
+- Double-click to add a point, right-click a point to remove it.
+- Ctrl for fine drag, via `Constants::ctrlFineDragRatio`, which is plugin-wide.
+
+**The limitation being kept, deliberately.** `WaveformReconstruction` places every partial at an
+integer FFT bin, so once remap writes a non-integer ratio the **computed** waveform view draws a
+waveform the plugin is not producing. The developer chose to leave this wrong and **not** to show an
+indicator, having been shown the alternative (replace the inverse FFT with direct recurrence summation,
+~1.05 M multiply-adds per reconstruction, exact for any ratio). The measured waveform view remains
+exact, because it measures real output.
+
+`WaveformReconstruction.h`'s class comment currently ends:
+
+> *"Nothing in the plugin can currently write a non-integer ratio, so the reconstruction is exact
+> today; the first feature that can write one has to revisit this."*
+
+That becomes **false** the moment this plan ships and must be rewritten in the same commit — to say the
+picture is knowingly wrong under ratio remapping, that the measured view is the exact one, and that
+this was a decision rather than an oversight. Left as it stands, a future session reads it as a bug
+someone forgot and "fixes" a thing that was chosen.
+
+### Checkboxes
+
+- [ ] **Tests first.**
+  - [ ] Dragging a point updates domain state and the curve redraws from it (not from a local copy).
+  - [ ] Double-click adds a point at the clicked position; right-click removes it; the endpoints
+        cannot be removed.
+  - [ ] The editor reflects a curve changed underneath it (preset load), not just its own edits.
+  - [ ] The bend gesture produces the same shape values as `AhdsrGraphComponent`'s for the same drag.
+- [ ] Build `RemapEditorComponent` and its config; wire `createExpandedEditor()`.
+- [ ] Screenshot baselines: default curve, an edited curve, a curve mid-bend.
+- [ ] Rewrite `WaveformReconstruction.h`'s "deliberately not handled" clause.
+- [ ] Update §22.8: the known limitation is now **accepted**, not pending.
+- [ ] Update `docs/structure.md`, both mirrored docs, `docs/glossary.md` (**remap insert** vs **remap
+      modulator** — the collision needs a glossary entry precisely because the words are identical).
+- [ ] `check_comments.py` and `check_doc_links.py` at 0.
+- [ ] Commit.
+
+---
+
+## Known issues
+
+*(Append anything found during implementation.)*
+
+- The computed waveform view is knowingly wrong under ratio remapping, with no indicator. Recorded here
+  and in `WaveformReconstruction.h` so it reads as a decision. Direct recurrence summation is the
+  documented fix if it is ever wanted.
+- `docs/deferred.md` holds the phase-advance control cut from the locked slot; it is a candidate for
+  whatever plan follows this set.

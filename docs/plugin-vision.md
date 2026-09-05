@@ -306,7 +306,7 @@ The modulators are shown at **two levels of detail at once**, because the wide e
 - **Per-voice at the Mixer/Output stage** — a *candidate* to supply the filter additive bass needs, alongside unison in the Output Mixer (§3); flagged, not settled.
 - **Global in the Effects Patcher** (§4.3). The **per-voice mixer filter and the global effects filter should share essentially one implementation** (the shared-widget-shape convention) — same filter, two scopes.
 
-**Toward a unified top/bottom oscillator structure (lean, needs study).** A standing idea is to give *every* oscillator type the same two-region shape: a **top = real tone shaping** (wavetable selection, Basic's waveform/noise, Overtone's harmonic editor) and a **bottom = an effects chain**. The bottom's *structure looks the same* across types even though its internals differ by *where* they act: Overtone's effects operate on the phase/volume/frequency **data fed into** the additive algorithm (harmonic-domain, pre-synthesis, §22.8); Basic's filter/waveshaper act on the oscillator's **output** (audio-domain, post-synthesis); Wavetable likely mirrors Basic. Standardizing the *layout* (not the internals) could pay off in workflow consistency, but the new genre-driven types (resonator, sine/kick) may make one shape hard to hold — so this is a **lean pending a workflow study**, not a commitment. **Scope: V1 ships 1–2 effects per oscillator as a proof-of-concept; V2 is an immediate upgrade** (more inserts). *(→ this generalizes §22.8's per-oscillator harmonic-effects chain across all types, and §22.8's "up to 5 inserts" figure needs reconciling with this 1–2-for-V1 staging when §22.8 is grilled.)*
+**Toward a unified top/bottom oscillator structure (lean, needs study).** A standing idea is to give *every* oscillator type the same two-region shape: a **top = real tone shaping** (wavetable selection, Basic's waveform/noise, Overtone's harmonic editor) and a **bottom = an effects chain**. The bottom's *structure looks the same* across types even though its internals differ by *where* they act: Overtone's effects operate on the phase/volume/frequency **data fed into** the additive algorithm (harmonic-domain, pre-synthesis, §22.8); Basic's filter/waveshaper act on the oscillator's **output** (audio-domain, post-synthesis); Wavetable likely mirrors Basic. Standardizing the *layout* (not the internals) could pay off in workflow consistency, but the new genre-driven types (resonator, sine/kick) may make one shape hard to hold — so this is a **lean pending a workflow study**, not a commitment. **Scope: V1 ships 1–2 effects per oscillator as a proof-of-concept; V2 is an immediate upgrade** (more inserts). *(→ this generalizes §22.8's per-oscillator harmonic-effects chain across all types, and §22.8's "up to 5 inserts" figure was reconciled with this 1–2-for-V1 staging when §22.8 was grilled on 2026-09-05: five is the **frame**, one or two is the **library**.)*
 
 ### Core (v1)
 | Type | Status | Notes |
@@ -868,11 +868,109 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
 - ✅ **The output module is BUILT (2026-08-27)** — `OutputSectionComponent`, replacing the grey placeholder that had stood in the generator row since 2026-07-12. It carries **volume, mute and invert**, and nothing else. Volume is an APVTS parameter (−60..0 dB, floor is silence, no boost); mute and invert are **domain state** under the tier rule, since they are booleans. **No pan** (§5's stereo/mono architecture is still open and the front-end is mono) and **no routing control or readout** (§4.1 I12 keeps routing editable only in the Mixer tab, and a second editor of one state is what this vision avoids).
   - **It is generator-owned for the demo, and §5's "Output / routing component" conflict is DEFERRED, not resolved.** §5 lists the output/routing component among the *shared lane* elements that persist across a type switch; the module built here belongs to the generator. That is a real disagreement and it is left standing deliberately — whether the carried-over parameters end up owned by the lane or by the generator is undecided until V1 planning, and the design session that specified this module says so explicitly. Nothing here should be read as settling it.
   - **The anchor AHDSR now defaults to this module's volume**, not to the mixer bus — which also makes it envelope the oscillator's FM/PM modulation index, since that level *is* the index once the matrix exists. See the glossary's *anchor AHDSR default target*.
-- **Lower panel — harmonic effects:** effects on individual harmonics' phase/volume/frequency. **Up to 5 inserts** (per the §16 "5-per-slot" convention) + a **reserved final slot** for basic controls (master phase, phase randomization, progressive per-note phase offset, user-selectable total harmonic count down from max). Chain laid **right→left then up into the two pitch components, with flow arrows**; empty inserts are the grey "+" dummy squares (the established add-effect pattern).
-- Each harmonic effect targets **volume / pitch / frequency** via 3 checkboxes (only applicable ones enabled; a single-target effect disables all 3 and names its target). Candidate harmonic effects: filter, phaser, flanger, disperser, **remap** (512-harmonic X-axis, editable Y curve, per-parameter 0–100% depth — a strong demo/V1 candidate), frequency-shifter (with per-harmonic progressive width offset), combs, random (mute / S&H), formant filter.
+- ✅ **Lower panel — harmonic effects: DESIGNED 2026-09-05** (grilling session, 17 decisions). Not
+  built — the four-plan set cut from that session is `docs/plans/2026-09-05_overtone-lower-bar-1..4`,
+  to be run in that order. The bullets below replace the original sketch; where the two differ, this
+  is the newer decision.
+  - **Six slots, right → left, turning up at the left end** into the tuning panel and harmonic editor.
+    Five insert slots plus the locked "basics" slot, which is **leftmost and therefore LAST** in signal
+    order. The full 5+1 frame is built at once even though the library will hold one or two effects,
+    so the layout is never re-decided. *Rejected:* a demo-sized 1+1 frame — it changes shape later,
+    which means re-deciding the arrow layout and the ordering after they have been judged.
+  - **Why the locked slot is last, not first.** Two of the controls it was originally given
+    (randomization, and the deferred phase advance) are **per-note** and therefore unavoidably applied
+    after the shared stage. Drawn first, the diagram would claim randomization happens before the
+    inserts — so a phase remap would appear to reshape already-randomized phases, which it cannot. The
+    picture would lie about the one thing it exists to explain. *Accepted cost:* harmonic count
+    truncates after the inserts, so a remap curve spans the full axis even when few partials survive.
+  - **Targets are volume / phase / ratio** — the three domain arrays. This section previously read
+    "volume / pitch / frequency", which mapped onto nothing: "pitch" and "frequency" are near-synonyms
+    and the arrays are volume, phase and frequency-ratio. Three latching toggles, one per target;
+    unsupported targets grey out.
+  - **Execution model: a shared "cook" plus a per-voice tail.** A dirty check on the audio thread
+    recooks the three arrays when any chain input changes — the same pattern `tuningValuesChanged()`
+    already uses — and per-note work happens at note-on. Volume changes are free (`readSample()`
+    multiplies per sample); phase and ratio changes cost a `retuneHarmonics()`. *Rejected:* a
+    message-thread recompute published lock-free (cheapest audio thread, but forecloses ever modulating
+    an insert parameter, since modulation is an audio-thread signal), and a note-on-only chain (editing
+    while a note is held would do nothing until the next note).
+  - **Parameter blocks are identities, not chain positions.** `osc1_ins2_*` names a block an effect
+    *owns*; chain order is separate domain state, an ordering list over block ids. **This is what makes
+    drag-to-reorder automation-safe**, and it was the developer's own correction to the planning
+    session, which had assumed position-bound parameters and concluded reordering must break automation.
+    Naming is frozen now (carrying the oscillator index) because renaming breaks saved automation lanes;
+    **allocation is not** — only oscillator 1's blocks exist, since only oscillator 1 does. *Rejected:*
+    §4.3's shared claimed pool — the patcher needs one to bound an unbounded canvas, whereas this
+    topology is already a fixed 5-per-oscillator grid, and a pool makes parameter identity depend on
+    placement order.
+  - **Slot face:** header (name, pop-out, remove) over three columns of **toggle above 0–100 % depth**.
+    The toggle earns its place over "just set depth to 0" by preserving the depth value across an A/B,
+    which is the same reason effects have bypass buttons rather than a mix control.
+  - **Flow is one continuous stroked path**, right → left, bending up at the left end, dimmed where it
+    passes an empty slot. *Rejected:* discrete arrow glyphs (the up-turn becomes a special-cased second
+    glyph type), and a **three-strand variant** — one strand per target, lit where an insert touches it
+    — which was offered and declined on visual-noise grounds at a 22 px gutter. The three-strand variant
+    is the documented next thing to try if the single path reads as too plain.
+  - **Geometry is fixed and deliberately untouched.** The developer declined to enlarge the generator
+    lane: *"build into the current interface, don't touch the vertical spacing at all, once I see an
+    interface I'll judge."* So the bar is ~76 px tall and a slot is ~182×76, and
+    `Constants::generatorHeightReduction` stays at 150 despite its own comment inviting revision.
+  - **The locked slot carries three controls, not four:** Phase (degrees, applied to every harmonic in
+    the cook), Randomization, and Harmonic count. **Phase advance / progressive per-note offset is
+    DEFERRED** — see `docs/deferred.md`; the developer likes the idea but wants to see whether the
+    module gets cluttered first.
+  - **Randomization rolls once per NOTE**, added equally to every harmonic, **symmetric around the
+    phase value** so raising it widens the spread without dragging the average start point. The
+    waveform rotates as a whole and the drawn phase relationships survive. *Rejected:* a per-harmonic
+    roll — that is spectral scrambling, it fights the harmonic editor rather than complementing it, and
+    its home is a "random" insert, which this section already lists as a candidate.
+  - **Remap is index-domain, and modifies rather than replaces.** X is the harmonic axis (unlike
+    §22.6's Remap *modulator*, which is a transfer function over an incoming modulation value — same
+    word, unrelated curve). Volume is multiplied, phase offset, ratio multiplied; depth lerps between
+    original and modified, so 0 % is always neutral. *Rejected:* replacement — at full depth on volume
+    it discards the harmonic editor's spectrum entirely, making two controls compete for one job.
+  - **The curve is segmented** (N control points, per-segment bend, reusing `EnvelopeCurve`), with X
+    normalised 0..1 so a harmonic-count change needs no resampling. *Rejected:* a freehand 512-value
+    array — more expressive for per-harmonic detail, but needs resampling, serializes 512 floats per
+    insert, and its advantage is covered by the separate "combs" candidate insert.
+  - **Floating windows are a PREREQUISITE, not a nicety.** Remap's editor cannot live on a 182 px face
+    — a 512-harmonic axis gets 0.36 px per harmonic — so §22.3's floating system is built before remap.
+    Developer's reasoning: *"I don't see why we should spend time trying to make the remap work without
+    it as that won't work … it will be essentially useless without a floating window you can open to
+    edit the curve."* *Rejected:* swapping the editor into the generator's content area behind a
+    `createExpandedEditor()` seam — it produces work that gets thrown away rather than a stepping stone.
+    Scope is **pop-out editors only** (the compact face stays in its slot, so the chain never grows a
+    hole while you edit it); **detach-in-place is not built**, so §22.3's promise for the Modulator
+    Panel remains unmet. Many windows, cascading from centre, click-to-front; a slot-anchored spawn was
+    offered and declined.
+  - **The computed waveform view is knowingly left WRONG under ratio remapping, with no indicator.**
+    `WaveformReconstruction` bins partials at integer positions, so a non-integer ratio is not honoured.
+    The developer was shown the fix — direct recurrence summation, exact for any ratio, ~1.05 M
+    multiply-adds per reconstruction — and chose to leave it. The measured view stays exact because it
+    measures real output. **This is a decision, not an oversight**; the header comment must say so, or a
+    future session will "fix" a thing that was chosen.
+  - **The Nyquist early-exit IS fixed.** `computeActiveHarmonicCount()` assumes non-decreasing ratios,
+    which a ratio curve breaks. It scans all 512 at retune time and returns highest-audible + 1, so
+    `readSample()`'s per-sample bound is unchanged — rather than inflating that bound to 512, which
+    would trade a correctness bug for a per-sample regression.
+- Candidate harmonic effects: filter, phaser, flanger, disperser, **remap**, frequency-shifter (with
+  per-harmonic progressive width offset), combs, random (mute / S&H), formant filter.
 - **Cross-oscillator idea:** consider giving *every* oscillator type the same top/bottom structure with insertable harmonic-effects (wavetable, sample-based, spectral) — basic shape/noise oscillators may not need it.
-- ⚠ **Demo/§21 reconciliation:** §21's demo lists only "one OvertoneGenerator lane, routing strip, +-slot." `TODO.txt` scopes the demo generator to a **single** harmonic-effect insert (vs. the full 5) plus the waveform display and output module — clarify how much of 19.8 is in the *demo* vs. deferred to V1/later, and whether the harmonic-effects chain (a whole new sub-system) belongs in the demo at all.
-- ⚠ **Performance flag (from `TODO.txt`):** user-insertable effects *within* user-insertable effects (nested) needs a performance assessment; also relevant to the §16 param budget (5 inserts × their params, pre-allocated).
+- ✅ **Demo/§21 reconciliation — RESOLVED 2026-09-05.** The harmonic-effects chain **is** in the demo,
+  and the three numbers that used to disagree were counting different things. The **frame** draws six
+  slots (five inserts plus the locked slot) because a frame that changes shape later is a layout
+  re-decided after it has been judged. The **library** ships one or two effects, which is §5's
+  "1–2 effects per oscillator as a proof-of-concept" — remap for certain, and a parameter-free
+  scatter insert as the candidate that lets the slot face be seen and tested before floating windows
+  exist. `TODO.txt`'s "single insert" was a library count, not a frame count, and is not in conflict.
+  (`TODO.txt` is the developer's private scratch list and is never authoritative on scope.)
+- ⚠ **Performance flag (from `TODO.txt`) — still open, but narrowed 2026-09-05.** Nesting
+  (user-insertable effects *within* user-insertable effects) still needs a performance assessment;
+  nothing in the 2026-09-05 design nests, so it is not blocking. The **param-budget** half is now
+  concrete rather than hypothetical: 5 blocks × 8 parameters = **40 per oscillator**, and only
+  oscillator 1's are allocated today. §16's "5 inserts × their params × 8 slots" arithmetic reaches
+  344 once eight oscillators exist, which is the number to verify against §23's DAW-parameter-limit
+  question — not the 1,024 the harmonic arrays once implied.
 
 ### 22.9 Settings panel — deferred, and gated on an inventory that doesn't exist yet
 Captured 2026-07-25, recorded here 2026-08-08. `PluginEditor` carried a `settingsPanel` member that was constructed but never added to a parent and never laid out — a fifth tab panel alongside the four real ones. **It was neither abandoned work nor groundwork: the *feature* is deferred, and deliberately so.** The developer's reasoning: a settings panel is "only to be implemented if we find an actual use for it **and enough features to populate it well** — would be strange to have that tab for one or 2 settings."
@@ -889,7 +987,7 @@ Captured 2026-07-25, recorded here 2026-08-08. `PluginEditor` carried a `setting
 |---|---|
 | Stereo/mono oscillator architecture | Foreclosing stereo sound design techniques vs. CPU gains |
 | DAW parameter count limits | Validates the pre-allocation strategy |
-| Per-slot parameter naming convention | Must be frozen before any automation is wired |
+| Per-slot parameter naming convention | Must be frozen before any automation is wired. **Partly answered 2026-09-05** for harmonic inserts: `osc{n}_ins{b}_{param}`, where the block index `b` is an **identity, not a chain position**, which is what keeps reordering automation-safe. Names carry the oscillator index from the start even though only oscillator 1 is allocated, because renaming breaks saved lanes. Still open for every other slot family. |
 | Built-in keyboard + wheel behaviour | Research other plugins before finalising interaction model |
 | Plugin keyboard focus/shortcuts in DAW hosts | §10 keyboard navigation is guaranteed only on standalone; capturing keyboard focus inside a host is unreliable (a known JUCE pain point). Ableton desired but not guaranteed; full DAW coverage deliberately not prioritized — scope the realistic per-host baseline |
 | Real MIDI arpeggiator | Stretch goal — needs separate design if added |

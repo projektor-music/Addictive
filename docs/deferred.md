@@ -76,3 +76,42 @@ have padding — and an inconsistency that currently reads as a style may start 
 **So the trigger for revisiting is the first real modulator card, not a date.** At that point decide
 deliberately whether the anchor card gets its 6 px band back, or whether the dead `paddingKey` is deleted
 because edge-to-edge is what is actually wanted.
+
+---
+
+## The Overtone locked slot's phase-advance control
+
+**Status:** deferred 2026-09-05, during the lower-bar grilling session — *"We might do a phase advance
+implementation later but for now randomization and just standard phase is all that is required, defer
+this as I like the idea, I just need to see how the interface looks before implementation of this
+feature is added, to see if that module does not become too cluttered."*
+
+§22.8's original sketch gave the Overtone generator's locked "basics" slot four controls: master phase,
+phase randomization, **progressive per-note phase offset**, and harmonic count. The third is deferred;
+the slot ships with three.
+
+**What it would do.** Not an offset applied directly — that is what the Phase control already is. It is
+a per-note *advance*: a counter increments on each note-on so that successive notes start progressively
+further into the cycle, making repeated notes stop sounding identical without the randomness of the
+Randomization control. Deterministic where randomization is not, which also makes it null-testable
+without a seed.
+
+**Why it is deferred, and why that reason is not "no time".** The developer wants to look at the
+assembled module before adding to it. Three controls sit as three ~56 px columns in the slot's ~169 px
+of content; a fourth drops every column to ~42 px. So the deferral is a legibility judgement waiting on
+evidence, and the evidence is the interface existing — which plan 1 of the lower-bar set produces.
+
+**What a future implementation has to survive.**
+
+- **It is a per-voice-tail control, not a cook control.** Like randomization, its value differs per note,
+  so it applies at note-on after the shared cook — not in `recookArrays()`. Putting it in the cook would
+  make every note identical, which is the exact opposite of its purpose.
+- **The counter needs a defined reset.** Never resetting means the advance is a function of how long the
+  session has been open, which is not reproducible and would break null testing. All-notes-off, a preset
+  load, and render start are the candidate reset points; none has been chosen.
+- **It interacts with Randomization.** Both offset the same per-note phase. Decide whether they sum, or
+  whether one supersedes the other, before either is wired — two independent offsets on one quantity is
+  the kind of thing that reads fine in code and is incomprehensible at the interface.
+- **The clutter question is the gating one.** If the answer is that a fourth column does not fit, the
+  honest options are a different home for it (the pop-out editor the locked slot does not currently
+  have) or dropping it — not shrinking every column to make room.
