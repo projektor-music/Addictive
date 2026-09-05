@@ -138,10 +138,35 @@ public:
 
     void paint(juce::Graphics&) override;
 
+    /**
+        Whether this view is currently sampling the tap.
+
+        False while it is off screen, which is the point of the timer following visibility: a view
+        nobody is looking at costs nothing. **True is what a showing view must report** -- one that
+        is on screen and not capturing is a frozen picture, which is precisely the state this class
+        shipped in until 2026-09-05.
+    */
+    [[nodiscard]] bool isCapturing() const { return isTimerRunning(); }
+
     /** Starts the timer while showing and stops it otherwise, so a hidden view costs nothing. */
     void visibilityChanged() override;
 
+    /**
+        Re-evaluates the timer when this view gains or loses a parent.
+
+        Required IN ADDITION to visibilityChanged(), not instead of it, and the ordering inside
+        juce::Component is the whole reason: addAndMakeVisible() calls setVisible() **before** it
+        attaches the child, so the visibility callback always fires while the view still has no
+        parent -- and isShowing() walks to a null parent, finds no peer and answers false. Every
+        caller in this plugin adds these views that way, so without this hook the timer never
+        started at all and both measured views drew a permanently empty frame.
+    */
+    void parentHierarchyChanged() override;
+
 private:
+    /** Starts or stops the timer so it matches isShowing(). The one place that decision is made. */
+    void updateTimerState();
+
     /** Reads the tap, finds the trigger point, copies the window into `frame`, and repaints. */
     void captureFrame();
 

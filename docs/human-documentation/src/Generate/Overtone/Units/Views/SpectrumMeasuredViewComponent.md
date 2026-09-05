@@ -56,6 +56,17 @@ Its arithmetic is tested one level down, in `SpectrumAnalyserTests`. Its config 
 
 ## History & evolution
 
+**Both measured views shipped permanently blank, and were fixed 2026-09-05.** Neither ever started its timer, so both drew their untouched initial frame forever — reported by the developer as "the spectrum and measured waveform don't show anything when playing a note", with DAW playback on and off alike, because no audio state was ever involved.
+
+**The cause is an ordering inside `juce::Component`, not a mistake in either view's logic.** `addAndMakeVisible()` calls `child.setVisible(true)` **before** `addChildComponent()`. So `visibilityChanged()` always fired while the view still had no parent, and `isShowing()` — which walks to the top-level and requires a peer — took the `parentComponent == nullptr` branch, found no peer of its own, and answered false. Every caller in this plugin adds these views that way, including `WaveformDisplayComponent::switchToView()`, so switching to a measured view through the options menu did not help either.
+
+The fix is to re-evaluate on `parentHierarchyChanged()` as well, which is what `addChildComponent()` fires *after* the parent is set. Both callbacks now route into one `updateTimerState()`, so there is a single place the decision is made rather than two that could drift.
+
+**The screenshot baselines passed the entire time, and that is the transferable half.** `refreshNow()` exists for the headless harness and says so in its own doc; every measured-view baseline poses the tap and calls it directly. So the suite proved these views could *draw* a frame and never once proved they would ever *ask* for one. A test of a component's picture is not a test of what drives it.
+
+`isCapturing()` was added to both views so the gap could be closed by a test rather than by a comment. It is a real question about a live view — "is this thing sampling?" — rather than a peephole into the timer, and being unarmed is exactly what regressed.
+
+
 **Created 2026-08-29**, the last of the three views and the last component of the measured-views plan set. It completes the display the design record has described since 2026-08-25 as carrying computed waveform, measured waveform and measured spectrum.
 
 **It is the first view added after the host stopped needing to know about views.** The whole of what the host gained for it was a child key, a `ViewType` entry and a menu leaf — no menu logic, no forwarding, no fallback.

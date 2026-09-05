@@ -45,9 +45,25 @@ WaveformMeasuredViewComponent::~WaveformMeasuredViewComponent()
 
 void WaveformMeasuredViewComponent::visibilityChanged()
 {
+    updateTimerState();
+}
+
+void WaveformMeasuredViewComponent::parentHierarchyChanged()
+{
+    updateTimerState();
+}
+
+void WaveformMeasuredViewComponent::updateTimerState()
+{
     // The timer follows visibility, which is decision 5's whole argument for the view owning one
     // rather than subscribing to a shared editor tick: a block showing a different view runs
     // nothing, and there is no subscription to manage or "is anyone looking at this" bookkeeping.
+    //
+    // Reached from BOTH callbacks, and that is not belt and braces -- it is the fix for a view that
+    // never ticked at all. juce::Component::addAndMakeVisible() calls setVisible() before attaching
+    // the child, so the visibility callback always arrives while this view still has no parent, and
+    // isShowing() answers false every time. The hierarchy callback is the one that arrives after the
+    // parent is set, and it is what actually starts the timer in practice.
     if (isShowing())
     {
         if (! isTimerRunning())

@@ -67,8 +67,24 @@ SpectrumMeasuredViewComponent::~SpectrumMeasuredViewComponent()
 
 void SpectrumMeasuredViewComponent::visibilityChanged()
 {
+    updateTimerState();
+}
+
+void SpectrumMeasuredViewComponent::parentHierarchyChanged()
+{
+    updateTimerState();
+}
+
+void SpectrumMeasuredViewComponent::updateTimerState()
+{
     // The timer follows visibility, so a block showing a different view runs no FFT at all. That is
     // worth more here than in the waveform view: this one transforms 4096 points per tick.
+    //
+    // Reached from BOTH callbacks, and that is not belt and braces -- it is the fix for a view that
+    // never ticked at all. juce::Component::addAndMakeVisible() calls setVisible() before attaching
+    // the child, so the visibility callback always arrives while this view still has no parent, and
+    // isShowing() answers false every time. The hierarchy callback is the one that arrives after the
+    // parent is set, and it is what actually starts the timer in practice.
     if (isShowing())
     {
         if (! isTimerRunning())

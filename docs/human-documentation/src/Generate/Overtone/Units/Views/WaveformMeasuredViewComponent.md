@@ -56,6 +56,17 @@ Its arithmetic is tested one level down, in `WaveformTriggerTests`. Its config r
 
 ## History & evolution
 
+**Both measured views shipped permanently blank, and were fixed 2026-09-05.** Neither ever started its timer, so both drew their untouched initial frame forever — reported by the developer as "the spectrum and measured waveform don't show anything when playing a note", with DAW playback on and off alike, because no audio state was ever involved.
+
+**The cause is an ordering inside `juce::Component`, not a mistake in either view's logic.** `addAndMakeVisible()` calls `child.setVisible(true)` **before** `addChildComponent()`. So `visibilityChanged()` always fired while the view still had no parent, and `isShowing()` — which walks to the top-level and requires a peer — took the `parentComponent == nullptr` branch, found no peer of its own, and answered false. Every caller in this plugin adds these views that way, including `WaveformDisplayComponent::switchToView()`, so switching to a measured view through the options menu did not help either.
+
+The fix is to re-evaluate on `parentHierarchyChanged()` as well, which is what `addChildComponent()` fires *after* the parent is set. Both callbacks now route into one `updateTimerState()`, so there is a single place the decision is made rather than two that could drift.
+
+**The screenshot baselines passed the entire time, and that is the transferable half.** `refreshNow()` exists for the headless harness and says so in its own doc; every measured-view baseline poses the tap and calls it directly. So the suite proved these views could *draw* a frame and never once proved they would ever *ask* for one. A test of a component's picture is not a test of what drives it.
+
+`isCapturing()` was added to both views so the gap could be closed by a test rather than by a comment. It is a real question about a live view — "is this thing sampling?" — rather than a peephole into the timer, and being unarmed is exactly what regressed.
+
+
 **Created 2026-08-29** as Chapter 2 of the measured-waveform plan, built and wired but **not reachable**: nothing selected it until Chapter 3 added the `View` menu. That ordering was deliberate — it kept the four computed-view baselines pixel-identical through the chapter that added the class, so the label diff in the next chapter was unambiguous.
 
 **It is the first component in the plugin that depends on the audio thread**, however indirectly. Every other view and control reads parameters or domain state; this reads samples that an audio callback wrote.

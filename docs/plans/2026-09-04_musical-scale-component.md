@@ -933,6 +933,16 @@ Recorded as found; inputs to whatever plan comes next, not scope for this one.
   the `OutputToggleButton` config would inset that module's two toggles by 3px on every edge, which
   is a visible change to a baseline the developer already approved and was not part of what they
   asked for. **Their call: wire it, or delete the key.**
+- **A hidden view still polls, and that half is deliberately not fixed.** The 2026-09-05 timer fix
+  makes both measured views start correctly, by re-evaluating on `parentHierarchyChanged()` as well
+  as on `visibilityChanged()`. The symmetric hole is still open: `juce::Component::setVisible()`
+  notifies only the component whose own flag changed, so **hiding a parent does not reach its
+  children** — a measured view whose ancestor is hidden keeps its timer running, and for the
+  spectrum that is a 4096-point transform per tick for nobody. The tab machinery's own
+  `updateChildVisibility()` may already cover the case that matters in practice; nothing verifies
+  that. Fixing it needs either a `ComponentListener` on the parent or a self-healing `stopTimer()`
+  inside `timerCallback()`, and neither is testable headlessly — a tick needs a message loop, which
+  `JUCE_MODAL_LOOPS_PERMITTED` compiles out of the plugin build.
 - **The panel's leftover height is unchosen.** D10 top-anchors the pair, leaving roughly 180px empty
   below it at the default editor size. That matches the panel's behaviour today and nobody explicitly
   picked it — centring the pair, or letting the panel shrink to its content, are both open.
