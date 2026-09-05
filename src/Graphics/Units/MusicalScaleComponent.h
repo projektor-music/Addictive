@@ -60,10 +60,19 @@
 
     Layout: three rows that are equal thirds of the unit's own padded content, so the pitch matches
     the tuning unit stacked below it BY CONSTRUCTION rather than by two numbers kept equal by hand.
-    The first two rows are a descriptor and a menu; the third is a full-width lit toggle, which is
-    how the output module draws its own two toggles.
+    All three rows are a descriptor and a control, so the two toggles begin exactly where the two
+    menus above them do -- the descriptor column is what every row shares, and lining the controls up
+    on it is what makes the unit read as one stack rather than as two menus with a bar under them.
+    The third row's control band is split evenly between the two toggles.
 
-    All four values are domain state read by POLLING, exactly as the output module reads its mute and
+    **The two toggles are LOCKS, not bypasses: lit means the control above is corrected by the
+    scale.** COARSE decides whether continuous coarse pitch is folded into the snap; FREQ decides
+    whether the played note keeps the pitch the scale gave it while frequencyOffset spreads the
+    partials above it. Both default lit. The row is labelled LOCK for that reason -- BYPASS over a
+    lit-means-corrected toggle reads backwards, and a control whose label and colour disagree is
+    worse than either choice made consistently.
+
+    All five values are domain state read by POLLING, exactly as the output module reads its mute and
     invert: the three controls are seeded from the registry before the watches are registered, then
     refreshed on the watch. There is no listener, by design -- domain state has no push notification,
     because marshalling one to the message thread would allocate on whatever thread wrote it.
@@ -74,19 +83,19 @@ class MusicalScaleComponent  : public BaseComponent
 {
 public:
     /**
-        Resolves `key`'s config, builds all five children, binds them to their domain-state entries
+        Resolves `key`'s config, builds all seven children, binds them to their domain-state entries
         and seeds them from the registry's current values.
 
-        All four handles are resolved here and kept, which is what the registry's contract asks for:
+        All five handles are resolved here and kept, which is what the registry's contract asks for:
         resolve() is message-thread only and is the one function on it that hashes and compares a
         string, so resolving per selection or per poll would put that on a path running at
         interaction rate.
 
-        Throws if `key` was never registered. Asserts if any of the four domain-state entries is
+        Throws if `key` was never registered. Asserts if any of the five domain-state entries is
         missing, which is a build-time mistake rather than a runtime one.
 
         @param key                   Which MusicalScaleConfig to draw and lay out from.
-        @param domainStateReference  Where the four values are read and written. Must outlive this.
+        @param domainStateReference  Where the five values are read and written. Must outlive this.
         @param watcherReference      How outside writes are noticed. Must outlive this.
     */
     MusicalScaleComponent(ConfigKeys::MusicalScaleType key,
@@ -158,7 +167,7 @@ private:
         Held so the toggles and menus have somewhere to write and something to be refreshed from.
 
         `domainState` is the only write path and `watcher` the only read path -- there is
-        deliberately no third route to any of the four values.
+        deliberately no third route to any of the five values.
     */
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
@@ -169,16 +178,21 @@ private:
     DomainStateRegistry::Handle scaleHandle;
     DomainStateRegistry::Handle modeHandle;
     DomainStateRegistry::Handle coarseHandle;
+    DomainStateRegistry::Handle freqOffsetHandle;
 
     std::unique_ptr<TextLabelStaticComponent> keyLabel;
     std::unique_ptr<TextLabelStaticComponent> scaleLabel;
+    std::unique_ptr<TextLabelStaticComponent> lockLabel;
 
     // Built in this order and never reordered: a test reaching them has only position to go on,
     // since a dropdown vends no identity of its own.
     std::unique_ptr<MenuDropdownComponent> keyMenu;
     std::unique_ptr<MenuDropdownComponent> scaleMenu;
 
+    // Built left to right, which is the order they are laid out in. A test reaching them sorts by
+    // position rather than trusting this, since nothing enforces it.
     std::unique_ptr<ButtonTextComponent> coarseToggle;
+    std::unique_ptr<ButtonTextComponent> frequencyToggle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MusicalScaleComponent)
 };

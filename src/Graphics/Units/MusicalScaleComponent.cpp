@@ -43,29 +43,36 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
 {
     keyLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "KEY");
     scaleLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "SCALE");
+    lockLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "LOCK");
 
     keyMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), buildKeyNodes(), "0");
     scaleMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), buildScaleNodes(),
                                                         scaleLeafId(MusicalScale::Off, 0));
 
-    // "COARSE PITCH" rather than a symbol or an abbreviation: the toggle has the unit's whole
-    // content width, which is what the full-width third row bought, so there is no reason to
-    // shorten it into something a reader has to decode.
-    coarseToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "COARSE PITCH");
+    // "COARSE" and "FREQ" name the two tuning fields these lock, which is how a reader connects a
+    // toggle here to the control it governs in the tuning unit directly below. They were one
+    // full-width "COARSE PITCH" until the row gained a descriptor column and a second toggle; half
+    // of the remaining band does not fit that string, and abbreviating to something a reader has to
+    // decode would have been the worse of the two ways to make it fit.
+    coarseToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "COARSE");
+    frequencyToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "FREQ");
 
     addAndMakeVisible(keyLabel.get());
     addAndMakeVisible(scaleLabel.get());
+    addAndMakeVisible(lockLabel.get());
     addAndMakeVisible(keyMenu.get());
     addAndMakeVisible(scaleMenu.get());
     addAndMakeVisible(coarseToggle.get());
+    addAndMakeVisible(frequencyToggle.get());
 
     keyHandle = domainState.resolve(DomainStateConfigs::oscScaleKeyID);
     scaleHandle = domainState.resolve(DomainStateConfigs::oscScaleTypeID);
     modeHandle = domainState.resolve(DomainStateConfigs::oscScaleModeID);
     coarseHandle = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
+    freqOffsetHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
 
-    jassert(keyHandle.isValid() && scaleHandle.isValid()
-                && modeHandle.isValid() && coarseHandle.isValid());
+    jassert(keyHandle.isValid() && scaleHandle.isValid() && modeHandle.isValid()
+                && coarseHandle.isValid() && freqOffsetHandle.isValid());
 
     // set() is the only write path, here and everywhere: storage is private specifically so that
     // stays true, because one choke point is what keeps undo a later one-function change.
@@ -81,6 +88,11 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
         domainState.set(coarseHandle, 0, on ? 1.0f : 0.0f);
     };
 
+    frequencyToggle->onToggle = [this](const bool on)
+    {
+        domainState.set(freqOffsetHandle, 0, on ? 1.0f : 0.0f);
+    };
+
     // Seeded before the watches are registered, because a watch never fires on registration -- it
     // starts from the entry's current version and reports the NEXT change. Without this, a unit
     // rebuilt over an already-chosen scale would open showing Off.
@@ -90,6 +102,7 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
     watcher.watch(this, scaleHandle, watchDivisor, [this] { refreshFromState(); });
     watcher.watch(this, modeHandle, watchDivisor, [this] { refreshFromState(); });
     watcher.watch(this, coarseHandle, watchDivisor, [this] { refreshFromState(); });
+    watcher.watch(this, freqOffsetHandle, watchDivisor, [this] { refreshFromState(); });
 }
 
 MusicalScaleComponent::~MusicalScaleComponent()
@@ -187,6 +200,7 @@ void MusicalScaleComponent::refreshFromState()
     scaleMenu->setSelectedId(scaleLeafId(scale, mode));
 
     coarseToggle->setToggleState(domainState.get(coarseHandle, 0) >= 0.5f, juce::dontSendNotification);
+    frequencyToggle->setToggleState(domainState.get(freqOffsetHandle, 0) >= 0.5f, juce::dontSendNotification);
 }
 
 //==============================================================================
@@ -224,22 +238,31 @@ void MusicalScaleComponent::resized()
                                     content.getWidth(), bottom - top);
     };
 
-    const auto placeMenuRow = [this](juce::Rectangle<int> row, TextLabelStaticComponent& label,
-                                     MenuDropdownComponent& menu)
+    // The descriptor column every row shares. Taking it off the left is what puts all three
+    // controls on one left edge, so the two toggles begin exactly where the two menus above do.
+    //
+    // Never wider than the row itself: a label width authored past the unit's own content would
+    // otherwise leave the control a negative width, which reads as a missing control rather than as
+    // a cramped one.
+    const auto takeControlBand = [this](juce::Rectangle<int>& row, TextLabelStaticComponent& label)
     {
-        // Never wider than the row itself: a label width authored past the unit's own content would
-        // otherwise leave the menu a negative width, which reads as a missing control rather than
-        // as a cramped one.
         label.setBounds(row.removeFromLeft(juce::jmin(row.getWidth(), config.getLabelWidth())));
-        menu.setBounds(row);
     };
 
-    placeMenuRow(rowAt(0), *keyLabel, *keyMenu);
-    placeMenuRow(rowAt(1), *scaleLabel, *scaleMenu);
+    auto keyRow = rowAt(0);
+    takeControlBand(keyRow, *keyLabel);
+    keyMenu->setBounds(keyRow);
 
-    // Given the whole row, and it narrows itself: the toggle carries a margin whose sides are wide,
-    // so the box it paints sits inset while its bounds still cover the row. That is the box model's
-    // own division of labour -- a distance is spacing, and the component being spaced owns it -- and
-    // it is why this line needs no band-narrowing helper of the kind the output module has.
-    coarseToggle->setBounds(rowAt(2));
+    auto scaleRow = rowAt(1);
+    takeControlBand(scaleRow, *scaleLabel);
+    scaleMenu->setBounds(scaleRow);
+
+    // The two toggles split what is left of their row evenly. A division rather than an authored
+    // width, for the same reason the three rows are: the pair has to fill the control band exactly,
+    // and two numbers that must sum to it are two numbers that can drift apart from it.
+    auto lockRow = rowAt(2);
+    takeControlBand(lockRow, *lockLabel);
+
+    coarseToggle->setBounds(lockRow.removeFromLeft(lockRow.getWidth() / 2));
+    frequencyToggle->setBounds(lockRow);
 }

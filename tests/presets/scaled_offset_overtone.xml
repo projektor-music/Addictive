@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<PARAMETERS>
+  <PARAM id="cent" value="0.0"/>
+  <PARAM id="coarsePitch" value="0.0"/>
+  <PARAM id="frequencyOffset" value="30.0"/>
+  <PARAM id="octave" value="0.0"/>
+  <PARAM id="semitone" value="0.0"/>
+  <DOMAINSTATE version="1">
+    <ENTRY id="osc_scale_key" value="0.0"/>
+    <ENTRY id="osc_scale_type" value="1.0"/>
+    <ENTRY id="osc_scale_mode" value="0.0"/>
+    <ENTRY id="osc_scale_coarse" value="1.0"/>
+    <ENTRY id="osc_scale_freq_offset" value="1.0"/>
+  </DOMAINSTATE>
+</PARAMETERS>

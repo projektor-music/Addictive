@@ -300,6 +300,16 @@ private:
         std::uint64_t samplesSinceLastRetune = 0;
         double frequencyOffsetAtLastRetune = 0.0;
 
+        /**
+            Whether harmonic 1 was exempt from the offset over the interval just elapsed.
+
+            Stored beside frequencyOffsetAtLastRetune and for exactly the same reason: the phase
+            accumulators are advanced along the frequency path that was ACTUALLY in effect, so
+            toggling the lock mid-note must not make the reconstruction describe a path the voice
+            never took.
+        */
+        bool fundamentalLockedAtLastRetune = false;
+
         std::array<float, Constants::harmonicAmount> volumes{};
         std::array<float, Constants::harmonicAmount> phases{};
 
@@ -361,6 +371,15 @@ private:
     [[nodiscard]] bool snapConsumesCoarsePitch() const;
 
     /**
+        Whether harmonic 1 is exempt from frequencyOffset, so the played note keeps its scale pitch.
+
+        False whenever the collection is Off, however the toggle is set: there is no key to lock to,
+        and that is what keeps a scale-less patch bit-identical to one built before any of this
+        existed.
+    */
+    [[nodiscard]] bool locksFundamentalToScale() const;
+
+    /**
         How many harmonics of `frequency` stay below Nyquist, counted from the first.
 
         Stops at the first harmonic that does not fit and returns the count, **which is valid only
@@ -378,7 +397,7 @@ private:
         @param note      the voice whose ratios decide where each harmonic sits.
         @param frequency the fundamental those ratios multiply.
     */
-    int computeActiveHarmonicCount(const ActiveNote& note, double frequency) const;
+    int computeActiveHarmonicCount(const ActiveNote& note, double frequency, bool fundamentalLocked) const;
 
     /**
         Repoints one voice at `newFrequency`, preserving each harmonic's audible continuity.
@@ -496,6 +515,7 @@ private:
     DomainStateRegistry::Handle scaleTypeHandle;
     DomainStateRegistry::Handle scaleModeHandle;
     DomainStateRegistry::Handle scaleCoarseHandle;
+    DomainStateRegistry::Handle scaleFreqOffsetHandle;
 
     /**
         The three harmonic arrays' handles, resolved once by string in the constructor.

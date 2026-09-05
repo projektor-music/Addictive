@@ -50,10 +50,11 @@ public:
             expect(registry.resolve(DomainStateConfigs::oscScaleTypeID).isValid());
             expect(registry.resolve(DomainStateConfigs::oscScaleModeID).isValid());
             expect(registry.resolve(DomainStateConfigs::oscScaleCoarseID).isValid());
+            expect(registry.resolve(DomainStateConfigs::oscScaleFreqOffsetID).isValid());
 
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
-            expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(), 9,
+            expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(), 10,
                          "an entry was added or removed without this case being updated");
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");
@@ -120,6 +121,15 @@ public:
             // shipping layout defaults to 0, so this is the only place the layout says "on".
             expectEquals(registry.get(coarse, 0), 1.0f,
                          "coarse pitch folds into the snap by default");
+
+            // The second entry in the layout that defaults on, and it defaults on for a different
+            // reason than the first: the coarse toggle decides how a control behaves, this one
+            // decides whether the played note keeps the pitch the scale gave it.
+            const auto freqOffset = registry.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
+
+            expectEquals(registry.get(freqOffset, 0), 1.0f,
+                         "the fundamental is locked to the scale by default");
+            expect(registry.getKind(freqOffset) == DomainStateRegistry::Kind::Bool);
 
             expect(registry.getKind(coarse) == DomainStateRegistry::Kind::Bool);
             expect(registry.getKind(scale) == DomainStateRegistry::Kind::Enum);

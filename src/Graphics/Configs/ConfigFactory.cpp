@@ -615,12 +615,16 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(MusicalScaleTextLabelStatic_Margin, EdgeConfig(2, 1));
 
     // HORIZONTAL first, then vertical -- EdgeConfig's two-value form diverges from CSS on purpose.
-    // So this is 20 on each side and 1 top and bottom: the vertical inset matches the label and menu
-    // margins above it, and the sides are what stop the toggle running the unit's full width. The
-    // developer asked for the output module's treatment, which narrows its toggles to a centred band;
-    // this reaches the same picture through the box model instead, because a margin is a distance
-    // and distances belong there -- and because the button already painted onto its border box.
-    edgeConfigs.emplace(MusicalScaleToggleButton_Margin, EdgeConfig(20, 1));
+    // Identical to the label and menu margins above, so all three rows inset the same way and the
+    // two toggles line up with the two dropdowns exactly.
+    //
+    // It was 20 on the sides for one day, when the toggle was a single control running the whole
+    // row and the wide margin was the only thing stopping it reading as a bar. The descriptor column
+    // and the even split now do that structurally, so the margin goes back to being spacing rather
+    // than layout -- and 20 a side would leave each half of the band too narrow for its label.
+    // The 2px between the two toggles is their adjacent margins meeting, which is how every gap in
+    // this codebase is made.
+    edgeConfigs.emplace(MusicalScaleToggleButton_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(MusicalScaleMenuDropdown_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(MusicalScaleMenuDropdown_Padding, EdgeConfig(0, 0, 0, 4));
     edgeConfigs.emplace(MusicalScaleMenuItem_Padding, EdgeConfig(0, 0, 0, 6));

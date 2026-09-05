@@ -223,6 +223,22 @@ public:
     static inline juce::String oscScaleCoarseID = "osc_scale_coarse";
 
     /**
+        Whether the played note's own pitch stays locked to the scale while frequencyOffset spreads
+        the partials above it.
+
+        Boolean, defaulting to TRUE. frequencyOffset is an additive Hz shift applied to every
+        harmonic, the fundamental included -- so it drags the sounding pitch off its scale note as
+        soon as it is non-zero. With this on, harmonic 1 alone is exempt from the offset: the note
+        stays exactly where the scale put it, and every partial above it still spreads inharmonically
+        around it. The sound stops being harmonic either way; what this decides is whether the PITCH
+        goes with it.
+
+        It does nothing at all while the collection is Off, because there is no key to lock to -- so
+        a patch with no scale selected is unaffected by it in every respect.
+    */
+    static inline juce::String oscScaleFreqOffsetID = "osc_scale_freq_offset";
+
+    /**
         Every harmonic's volume, as one entry of Constants::harmonicAmount elements.
 
         One id for the whole array, where the automatable tier needed 512 built by string
@@ -435,7 +451,8 @@ public:
             { oscScaleKeyID,    Kind::Enum,  1, 1, 0.0f, (float) Constants::semitonesPerOctave - 1.0f, alwaysZero },
             { oscScaleTypeID,   Kind::Enum,  1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero },
             { oscScaleModeID,   Kind::Enum,  1, 1, 0.0f, widestRotation, alwaysZero },
-            { oscScaleCoarseID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysTrue }
+            { oscScaleCoarseID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysTrue },
+            { oscScaleFreqOffsetID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue }
         };
     }
 };

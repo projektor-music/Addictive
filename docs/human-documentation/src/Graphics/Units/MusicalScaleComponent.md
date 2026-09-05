@@ -4,14 +4,14 @@
 - Parent module doc: [`docs/human-documentation/src/Graphics/Units/_module.md`](docs/human-documentation/src/Graphics/Units/_module.md).
 - The config this pairs with: [`docs/human-documentation/src/Graphics/Configs/Units/MusicalScaleConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/MusicalScaleConfig.md).
 - The arithmetic it presents: [`docs/human-documentation/src/Core/MusicalScale/MusicalScale.md`](docs/human-documentation/src/Core/MusicalScale/MusicalScale.md).
-- Where its four values live: [`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md), read through [`docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md).
+- Where its five values live: [`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md), read through [`docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md).
 - The sibling unit it stacks with: [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md), inside [`docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md).
 - The unit whose domain-state polling idiom this copies: [`docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md`](docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md).
 - The widget its two menus are: [`docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md`](docs/human-documentation/src/Graphics/Components/Interactive/MenuDropdownComponent.md).
 - [`docs/glossary.md`](docs/glossary.md) — **Key / Scale / Mode**.
 
 ## Role
-The per-oscillator musical scale unit: which key an oscillator is tuned to, which interval collection and rotation its pitches are corrected into, and whether continuous coarse pitch is corrected along with them.
+The per-oscillator musical scale unit: which key an oscillator is tuned to, which interval collection and rotation its pitches are corrected into, and which of the tuning controls below it are corrected along with them.
 
 ## Design reasoning
 
@@ -35,11 +35,17 @@ The alternative — a menu that fires when a folder is opened, so the folder cou
 
 *Rejected: two 30px rows* — bigger hit targets, but the pitch would line up with nothing and the toggle would shrink to a checkbox, introducing a second toggle idiom inside one oscillator. *Rejected: two columns with stacked descriptors* — reads as its own block, but leaves the scale menu roughly 95px, which ellipsizes "Major (Ionian)": the exact failure the 2026-09-03 menu-width work fixed.
 
-**The toggle is GIVEN the whole row and narrows itself through the box model**, where the output module narrows its toggles' *bounds* to a centred band. Both reach the same picture; they differ in which side owns the distance. A margin is spacing, and the 2026-08-07 rule puts spacing in the box model — so the toggle carries a margin whose sides are wide (`EdgeConfig(20, 1)`: horizontal first) and paints inset, while its bounds still cover the row. The component's `resized()` therefore needs no band-narrowing helper of the kind `OutputSectionComponent::controlBand()` is.
+**All three rows are a descriptor and a control, so the two toggles begin exactly where the two menus above them do.** The descriptor column is what every row shares, and lining the controls up on it is what makes the unit read as one stack rather than as two menus with a bar underneath. The third row's control band is then split evenly between the two toggles — a division rather than two authored widths, for the same reason the rows themselves are: the pair has to fill the band exactly, and two numbers that must sum to it are two numbers that can drift apart from it.
 
-The consequence worth knowing: the margin band is **inside the button's bounds and stays clickable**, painting nothing. That is not a quirk of this unit — it is how every widget in the library treats a margin (`layoutRow()` hands a child bounds that include its margin, and `PresetBrowserComponent` explicitly adds `getTotalMarginWidth()` when allocating one), so the tuning fields, the menu dropdowns and the knobs all already behave this way.
+The toggle ran the unit's full content width for one day, narrowed only by a wide side margin. That margin was doing layout's job; the descriptor column and the even split now do it structurally, so the margin went back to `EdgeConfig(2, 1)` — identical to the labels and menus, with the 2px between the two toggles being their adjacent margins meeting, which is how every gap in this codebase is made.
 
-It ran the full content width until 2026-09-05, when the developer asked for the output module's treatment — a control inside the unit rather than a bar across it.
+**The two toggles are LOCKS, not bypasses: lit means the control above is corrected by the scale.** COARSE decides whether continuous coarse pitch is folded into the snap. FREQ decides whether the played note keeps the pitch the scale gave it while `frequencyOffset` spreads the partials above it. Both default lit.
+
+The row is labelled LOCK rather than BYPASS, and that was a real fork: the developer asked for a BYPASS label over toggles they described as *locking*, which are inverses. Naming it LOCK keeps today's polarity and default-on; naming it BYPASS would have flipped both entries' defaults and inverted the engine's reads. **A control whose label and colour disagree is worse than either choice made consistently**, so the label follows the behaviour rather than the other way round.
+
+**What FREQ actually does is the developer's own answer, not one of the two offered.** `frequencyOffset` is an additive Hz shift applied to *every* harmonic, the fundamental included — so it drags the sounding pitch off its scale note as soon as it is non-zero. With the lock on, harmonic 1 alone is exempt: the note stays exactly where the scale put it, and every partial above it still spreads by the full offset. In the developer's words, the sound stops being harmonic either way; what this decides is whether the **pitch** goes with it.
+
+**The lock does nothing at all while the collection is Off**, because there is no key to lock to. That is not a special case bolted on — it is the same rule `snap()` already follows, and it is what keeps a scale-less patch bit-identical to one built before any of this existed. All four pre-existing null baselines, including the one with `frequencyOffset` active, stayed at RMS 0.000000 across the change.
 
 **Everything is domain state read by POLLING, seeded before the watches are registered.** Exactly the idiom [`OutputSectionComponent`](docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md) established: a watch never fires on registration — it starts from the entry's current version and reports the *next* change — so a unit rebuilt over an already-chosen scale would otherwise open showing Off, and the first poll would never correct it because nothing had changed. Writes go through `DomainStateRegistry::set()` and nothing else.
 
@@ -71,17 +77,17 @@ Three screenshot baselines: the default (Off, toggle lit), a collection engaged 
 ## Reference
 
 **Public**
-- `MusicalScaleComponent(ConfigKeys::MusicalScaleType, DomainStateRegistry&, DomainStateWatcher&)` — resolves the config, builds all five children, binds them, resolves all four handles, seeds from the registry, then registers four watches at divisor 4. Both references must outlive this component.
+- `MusicalScaleComponent(ConfigKeys::MusicalScaleType, DomainStateRegistry&, DomainStateWatcher&)` — resolves the config, builds all seven children, binds them, resolves all five handles, seeds from the registry, then registers five watches at divisor 4. Both references must outlive this component.
 - `~MusicalScaleComponent()` — `watcher.unwatchAll(this)`. Required rather than tidy: the watcher outlives this component.
 - `void paint(juce::Graphics&)` — fill then outline on `getBorderBounds()`, the same pair the tuning unit draws, which is what makes the two read as one stack.
-- `void resized()` — three rows, each derived from the content's full height rather than by removing a fixed height three times, so integer division cannot strand a pixel at the bottom.
+- `void resized()` — three rows, each derived from the content's full height rather than by removing a fixed height three times, so integer division cannot strand a pixel at the bottom; the last row absorbs the remainder, which is the point of deriving them. Every row takes the shared descriptor column off its left, and the lock row splits what remains evenly between its two toggles.
 - `getFixedWidth()` / `getFixedHeight()` / `getPaddingKey()` — passthroughs to the config.
 - `static std::vector<MenuNode> buildScaleNodes()` — the scale menu's whole tree. Folder-versus-leaf is driven off `MusicalScale::modeCount()`, so adding a collection cannot produce a folder with one child. Public and static because it is a pure function of the model, and because a dropdown vends no view of its own tree for a test to assert against.
 - `static std::vector<MenuNode> buildKeyNodes()` — twelve entries, each id its own index.
 - `static juce::String scaleLeafId(MusicalScale::Scale, int mode)` — the `"<scale>:<mode>"` encoding, in one place rather than spelled out at each site that builds or parses it.
 
 **Private**
-- `void refreshFromState()` — pushes all four values back to the controls. Called from every watch and once from the constructor as the seed. Writes nothing back: the dropdowns' setter does not fire `onSelect` and the toggle is set with `dontSendNotification`, so a refresh cannot loop into a write.
+- `void refreshFromState()` — pushes all five values back to the controls. Called from every watch and once from the constructor as the seed. Writes nothing back: the dropdowns' setter does not fire `onSelect` and the toggle is set with `dontSendNotification`, so a refresh cannot loop into a write.
 - `void applyScaleSelection(const juce::String& id)` — parses a leaf id and writes both entries. A no-op for an id that does not parse, which no leaf this class builds can produce — silently selecting Off would be a worse answer than doing nothing.
 
 ## Source files

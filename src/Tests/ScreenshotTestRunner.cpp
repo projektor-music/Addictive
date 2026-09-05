@@ -658,9 +658,10 @@ void ScreenshotTestRunner::registerEntries()
                                                            domainState, watcher);
         } });
 
-    // The toggle unlit, which is the only state in this unit a ButtonTextComponent's UNLATCHED
-    // rendering is photographed in -- every other toggle baseline in the suite has it the other way
-    // round, since this one is the only toggle in the plugin that defaults to on.
+    // The two locks in OPPOSITE states, which is what makes this one baseline rather than two. It
+    // photographs the unlatched rendering -- the only place in this unit's baselines it appears,
+    // since both toggles default on -- and at the same time proves the pair is two independent
+    // controls rather than one drawn twice, which a both-off baseline could not show.
     entries.push_back({ "MusicalScaleComponent", "MusicalScaleComponent_CoarseOff",
         *factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent).getFixedWidth(),
         *factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent).getFixedHeight(),
@@ -668,6 +669,7 @@ void ScreenshotTestRunner::registerEntries()
         {
             poseDomainStateDefaults(domainState);
             domainState.set(domainState.resolve(DomainStateConfigs::oscScaleCoarseID), 0, 0.0f);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID), 0, 1.0f);
 
             return std::make_unique<MusicalScaleComponent>(ConfigKeys::MusicalScaleComponent,
                                                            domainState, watcher);

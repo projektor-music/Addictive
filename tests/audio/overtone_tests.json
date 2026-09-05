@@ -39,6 +39,16 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/Csharp4_scaled_2sec.wav"
+    },
+    {
+      "name": "C#4 through C Diatonic Major with the fundamental locked against a +30 Hz offset",
+      "preset": "tests/presets/scaled_offset_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 61,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/Csharp4_scaled_offset_2sec.wav"
     }
   ]
 }

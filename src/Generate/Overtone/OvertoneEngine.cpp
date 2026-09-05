@@ -50,11 +50,13 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     scaleTypeHandle = domainState.resolve(DomainStateConfigs::oscScaleTypeID);
     scaleModeHandle = domainState.resolve(DomainStateConfigs::oscScaleModeID);
     scaleCoarseHandle = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
+    scaleFreqOffsetHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
 
     jassert(outputVolumeParam != nullptr);
     jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
     jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
-                && scaleModeHandle.isValid() && scaleCoarseHandle.isValid());
+                && scaleModeHandle.isValid() && scaleCoarseHandle.isValid()
+                && scaleFreqOffsetHandle.isValid());
     jassert(harmonicVolumeHandle.isValid() && harmonicPhaseHandle.isValid()
             && harmonicRatioHandle.isValid());
 
@@ -137,6 +139,15 @@ bool OvertoneEngine::snapConsumesCoarsePitch() const
     return domainState.get(scaleCoarseHandle, 0) >= 0.5f;
 }
 
+bool OvertoneEngine::locksFundamentalToScale() const
+{
+    // The collection is tested first and the toggle second, because "locked to the scale" has no
+    // meaning without one. That ordering is also what keeps a scale-less patch arithmetically
+    // untouched by this entire feature, however the toggle happens to be left.
+    return currentScaleChoice().scale != MusicalScale::Off
+               && domainState.get(scaleFreqOffsetHandle, 0) >= 0.5f;
+}
+
 double OvertoneEngine::computeTunedFrequency(int midiNote) const
 {
     const double baseFrequency = juce::MidiMessage::getMidiNoteInHertz(midiNote);
@@ -171,9 +182,31 @@ namespace
     {
         return fundamentalFrequency != 0.0 ? offsetHz / fundamentalFrequency : 0.0;
     }
+
+    /**
+        The offset ratio harmonic `element` actually receives.
+
+        Zero for element 0 while the fundamental is locked, and `offsetRatio` for everything else.
+        That one exemption is the whole of the lock: harmonic 1 is what carries the perceived pitch,
+        so leaving it alone keeps the note exactly where the scale put it while every partial above
+        it still spreads by the full offset.
+
+        Takes the flag rather than reading it, because a retune has to answer this question twice --
+        once for the interval that just elapsed and once for the one starting now -- and those two
+        answers differ whenever the toggle moved mid-note.
+
+        @param element           0-based harmonic index; element 0 is the fundamental.
+        @param offsetRatio       The offset every unlocked harmonic receives.
+        @param fundamentalLocked Whether element 0 is exempt.
+    */
+    double offsetFor(const int element, const double offsetRatio, const bool fundamentalLocked)
+    {
+        return (fundamentalLocked && element == 0) ? 0.0 : offsetRatio;
+    }
 }
 
-int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fundamentalFrequency) const
+int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fundamentalFrequency,
+                                               const bool fundamentalLocked) const
 {
     const int frequencyOffset = roundToInt(tuningParams.frequencyOffset->load());
     const double offsetRatio = offsetAsRatio(frequencyOffset, fundamentalFrequency);
@@ -181,7 +214,8 @@ int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fu
     int count = 0;
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        const double harmonicFrequency = fundamentalFrequency * (note.ratios[h] + offsetRatio);
+        const double harmonicFrequency = fundamentalFrequency
+                                             * (note.ratios[h] + offsetFor(h, offsetRatio, fundamentalLocked));
 
         if (harmonicFrequency < sampleRate / 2.0)
             // `h + 1` is a COUNT here, not a harmonic number standing in for a ratio. It stays an
@@ -190,8 +224,13 @@ int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fu
         else
             // Safe to stop at the first miss rather than scanning the rest only while the ratios
             // are non-decreasing in h -- which the defaults are, and which nothing can yet break.
-            // The offset does not affect that either way: it is one constant added to every ratio.
             // See the declaration: the remap insert is what ends this assumption.
+            //
+            // The offset used to be one constant added to every ratio, which preserved that order
+            // trivially. Locking the fundamental breaks it at exactly one place, between elements 0
+            // and 1, and the early exit survives anyway: element 0 exempt sits at the fundamental
+            // itself, so a break at h == 0 means the played note is above Nyquist and there is
+            // genuinely nothing to sound. From element 1 upward the offset is uniform again.
             break;
     }
     return count;
@@ -209,12 +248,19 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     // field is overwritten until the very end, which is what makes one hoist correct for both.
     const double outgoingOffsetRatio = offsetAsRatio(note.frequencyOffsetAtLastRetune, note.frequency);
 
+    // Read once for the whole retune. The outgoing half of every expression below pairs it with the
+    // note's own remembered flag instead, so a toggle moved mid-note cannot make the reconstruction
+    // describe a frequency path the voice never actually took.
+    const bool fundamentalLocked = locksFundamentalToScale();
+
     const double elapsedSamples = (double) note.samplesSinceLastRetune;
     if (elapsedSamples > 0.0)
     {
         for (int h = 0; h < Constants::harmonicAmount; ++h)
         {
-            const double oldHarmonicFrequency = note.frequency * (note.ratios[h] + outgoingOffsetRatio);
+            const double oldHarmonicFrequency = note.frequency
+                                                     * (note.ratios[h] + offsetFor(h, outgoingOffsetRatio,
+                                                                                   note.fundamentalLockedAtLastRetune));
             const double oldAngularFrequency  = juce::MathConstants<double>::twoPi * oldHarmonicFrequency / sampleRate;
             note.phaseAccumulator[h] = std::fmod(note.phaseAccumulator[h] + oldAngularFrequency * elapsedSamples,
                                                   juce::MathConstants<double>::twoPi);
@@ -222,7 +268,7 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     }
 
     const int frequencyOffset        = roundToInt(tuningParams.frequencyOffset->load());
-    const int newActiveHarmonicCount = computeActiveHarmonicCount(note, newFundamentalFrequency);
+    const int newActiveHarmonicCount = computeActiveHarmonicCount(note, newFundamentalFrequency, fundamentalLocked);
     const int previouslyActiveCount  = note.activeHarmonicCount;
 
     // The incoming pair's conversion, hoisted for the same reason as the outgoing one above.
@@ -230,7 +276,8 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
 
     for (int h = 0; h < newActiveHarmonicCount; ++h)
     {
-        const double harmonicFrequency = newFundamentalFrequency * (note.ratios[h] + newOffsetRatio);
+        const double harmonicFrequency = newFundamentalFrequency
+                                              * (note.ratios[h] + offsetFor(h, newOffsetRatio, fundamentalLocked));
         const bool isAudibleNow = ParameterConfigs::frequencyOffsetAliasingEnabled || harmonicFrequency > 0.0;
 
         const double angularFrequency = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
@@ -266,7 +313,9 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
             // The outgoing angle's frequency, rebuilt from the two fields retuneHarmonics() has
             // not overwritten yet. This is the same expression that produced the coefficient
             // cosOld was just read back out of, so it names exactly that angle.
-            const double oldHarmonicFrequency = note.frequency * (note.ratios[h] + outgoingOffsetRatio);
+            const double oldHarmonicFrequency = note.frequency
+                                                     * (note.ratios[h] + offsetFor(h, outgoingOffsetRatio,
+                                                                                   note.fundamentalLockedAtLastRetune));
 
             // sin of the outgoing angle, recovered from its cosine without a trig call. The root
             // gives the magnitude; the sign is the outgoing frequency's, because for
@@ -306,6 +355,7 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     note.frequency                   = newFundamentalFrequency;
     note.activeHarmonicCount         = newActiveHarmonicCount;
     note.frequencyOffsetAtLastRetune = (double) frequencyOffset;
+    note.fundamentalLockedAtLastRetune = fundamentalLocked;
     note.samplesSinceLastRetune      = 0;
 }
 

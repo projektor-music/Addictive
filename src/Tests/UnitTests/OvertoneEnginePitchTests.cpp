@@ -14,6 +14,7 @@
 
 #include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "PluginProcessor.h"
@@ -205,6 +206,79 @@ public:
             expect(std::llround(sharpened) != 61, "C transposed a semitone must not sound C# in C major");
         }
 
+        beginTest("the frequency-offset lock holds the fundamental on its scale pitch");
+        {
+            // The claim in its own terms: with a collection active and the lock on, the played note
+            // sounds at exactly the pitch the scale chose, however far frequencyOffset pushes the
+            // partials above it. With the lock off, the offset drags the note with them.
+            //
+            // Measured off a rendered SINE rather than the default saw: every harmonic but the first
+            // is silenced, so the buffer's own zero crossings are the fundamental's and the estimate
+            // needs no windowing or transform to be trustworthy at this resolution. The offset used
+            // here moves the pitch by roughly a tone, which is two orders of magnitude above the
+            // estimator's error.
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+
+            silenceAllButTheFundamental(domainState);
+            poseParameter(processor, ParameterConfigs::frequencyOffsetID, (float) offsetHz);
+
+            domainState.set(domainState.resolve(DomainStateConfigs::oscScaleKeyID), 0, 0.0f);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscScaleTypeID), 0,
+                            (float) MusicalScale::Diatonic);
+
+            const auto lockHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
+
+            // C#4 in C Diatonic Major snaps to C4 -- 261.626 Hz -- and the lock is what decides
+            // whether the offset is then added on top of it.
+            const double snappedHz = 440.0 * std::pow(2.0, (60.0 - 69.0) / 12.0);
+
+            domainState.set(lockHandle, 0, 1.0f);
+            const double locked = measuredFundamental(processor, 61);
+
+            expectWithinAbsoluteError(locked, snappedHz, snappedHz * 0.01,
+                                      "the lock did not hold the note on its scale pitch");
+
+            domainState.set(lockHandle, 0, 0.0f);
+            const double unlocked = measuredFundamental(processor, 61);
+
+            expectWithinAbsoluteError(unlocked, snappedHz + (double) offsetHz, snappedHz * 0.01,
+                                      "with the lock off the offset must move the note");
+
+            // Stated as a relationship too, so the case still means something if the fixture's note
+            // or collection is ever changed: the two differ by the offset and by nothing else.
+            expectWithinAbsoluteError(unlocked - locked, (double) offsetHz, snappedHz * 0.02,
+                                      "the lock changed something other than the fundamental");
+        }
+
+        beginTest("with the scale Off the frequency-offset lock does nothing at all");
+        {
+            // The invariant that keeps every pre-existing null baseline valid: there is no key to
+            // lock to, so the toggle is inert however it is left. Asserted on rendered audio rather
+            // than on the flag, because the flag being ignored is the claim.
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+
+            poseParameter(processor, ParameterConfigs::frequencyOffsetID, (float) offsetHz);
+            domainState.set(domainState.resolve(DomainStateConfigs::oscScaleTypeID), 0,
+                            (float) MusicalScale::Off);
+
+            const auto lockHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
+
+            domainState.set(lockHandle, 0, 1.0f);
+            juce::AudioBuffer<float> withLock;
+            renderNote(processor, 61, withLock);
+
+            expect(peak(withLock) > 0.0f, "the reference render is silent, so it proves nothing");
+
+            domainState.set(lockHandle, 0, 0.0f);
+            juce::AudioBuffer<float> withoutLock;
+            renderNote(processor, 61, withoutLock);
+
+            expect(buffersMatch(withLock, withoutLock),
+                   "the lock changed the sound with no collection selected");
+        }
+
         beginTest("the engine actually reads its four scale handles");
         {
             // The wire, not the arithmetic. Every case above would pass unchanged if the engine
@@ -252,6 +326,14 @@ private:
     static constexpr int blockSize = 512;
     static constexpr double tolerance = 1.0e-9;
 
+    // Long enough that the crossing count is dominated by the signal rather than by where the render
+    // happened to start and stop: at these pitches this is several hundred cycles.
+    static constexpr int measuredBlocks = 60;
+
+    // A shift of roughly a tone at middle C -- far above the estimator's error, and well inside
+    // frequencyOffset's own range so the parameter does not clamp it.
+    static constexpr int offsetHz = 30;
+
     /**
         The tuning sum exactly as `computeTunedFrequency()` wrote it before the snap existed.
 
@@ -285,6 +367,81 @@ private:
             engine.processBlock(out, midi);
             midi.clear();
         }
+    }
+
+    /**
+        Silences every harmonic but the first, so a render is a plain sine at the fundamental.
+
+        Written through the registry's own set(), like every other write in the plugin -- the
+        harmonic volumes are a 512-element domain-state entry, and this is the only way to reach
+        one element of it.
+    */
+    static void silenceAllButTheFundamental(DomainStateRegistry& domainState)
+    {
+        const auto volumes = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
+
+        for (int element = 0; element < Constants::harmonicAmount; ++element)
+            domainState.set(volumes, element, element == 0 ? 1.0f : 0.0f);
+    }
+
+    /** Sets a tuning parameter the way a host would, so the value goes through its own range. */
+    static void poseParameter(AddictiveAudioProcessor& processor, const juce::String& id, float value)
+    {
+        auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+        auto* parameter = apvts.getParameter(id);
+
+        jassert(parameter != nullptr);
+
+        const auto& range = parameter->getNormalisableRange();
+        parameter->setValueNotifyingHost(range.convertTo0to1(juce::jlimit(range.start, range.end, value)));
+    }
+
+    /**
+        The fundamental of a rendered note, in Hz, counted from its own zero crossings.
+
+        Valid only for a signal with one partial -- see silenceAllButTheFundamental(). Counts
+        rising crossings across a whole render and divides by its duration, which is accurate to a
+        fraction of a percent over this many cycles and needs no transform.
+    */
+    [[nodiscard]] static double measuredFundamental(AddictiveAudioProcessor& processor, int midiNote)
+    {
+        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+        engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+
+        juce::MidiBuffer midi;
+        midi.addEvent(juce::MidiMessage::noteOn(1, midiNote, 1.0f), 0);
+
+        // The first two blocks are discarded: the amplitude envelope's attack is still running, and
+        // a crossing counted through a rising envelope is still a crossing -- but starting the count
+        // on a settled signal keeps the arithmetic below about frequency alone.
+        juce::AudioBuffer<float> block;
+        int risingCrossings = 0;
+        float previous = 0.0f;
+        int countedSamples = 0;
+
+        for (int index = 0; index < measuredBlocks; ++index)
+        {
+            block.setSize(1, blockSize, false, false, true);
+            block.clear();
+            engine.processBlock(block, midi);
+            midi.clear();
+
+            if (index < 2)
+                continue;
+
+            for (int sample = 0; sample < blockSize; ++sample)
+            {
+                const float value = block.getSample(0, sample);
+
+                if (previous < 0.0f && value >= 0.0f)
+                    ++risingCrossings;
+
+                previous = value;
+                ++countedSamples;
+            }
+        }
+
+        return countedSamples > 0 ? (double) risingCrossings * sampleRate / (double) countedSamples : 0.0;
     }
 
     /** The largest absolute sample in `buffer`. */

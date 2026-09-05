@@ -74,6 +74,7 @@ public:
         const auto scaleHandle = domainState.resolve(DomainStateConfigs::oscScaleTypeID);
         const auto modeHandle = domainState.resolve(DomainStateConfigs::oscScaleModeID);
         const auto coarseHandle = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
+        const auto freqOffsetHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
 
         auto& factory = ConfigFactory::getInstance();
         const auto& config = factory.getMusicalScaleConfig(ConfigKeys::MusicalScaleComponent);
@@ -135,44 +136,82 @@ public:
                          "the two stacked units no longer share a row pitch");
         }
 
-        beginTest("the toggle is given the whole row and paints inset by its own margin");
+        beginTest("the two toggles share the control band, aligned with the menus above them");
         {
             MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
             unit.setBounds(0, 0, *config.getFixedWidth(), *config.getFixedHeight());
 
-            auto* toggle = childOfType<ButtonTextComponent>(unit);
-            expect(toggle != nullptr, "the unit built no toggle");
+            const auto toggles = togglesOf(unit);
+            expectEquals((int) toggles.size(), 2, "expected exactly two toggles");
 
-            if (toggle == nullptr)
+            if (toggles.size() != 2)
                 return;
 
-            // The bounds still cover the whole row, which is what the box model asks for: a margin is
-            // space a component is GIVEN and does not draw in, so the layout hands over the full row.
+            const auto menus = menusOf(unit);
+            const auto left = toggles[0]->getBounds();
+            const auto right = toggles[1]->getBounds();
+
+            // The point of the row's descriptor column: every control in the unit starts on one
+            // left edge, so the toggles begin exactly where the two dropdowns above them do.
+            expectEquals(left.getX(), menus[0]->getX(), "the toggles do not start where the menus do");
+            expectEquals(right.getRight(), menus[0]->getRight(), "the pair does not end where the menus do");
+
+            // Evenly split and exactly filling the band -- tiling rather than two widths that
+            // merely add up to about the right number.
+            expectEquals(right.getX(), left.getRight(), "the two toggles do not tile");
+            expect(std::abs(left.getWidth() - right.getWidth()) <= 1,
+                   "the control band is not split evenly");
+
+            // Still the bottom row, and still the same height as the two rows above it.
             const auto content = unit.getContentBounds();
-            expectEquals(toggle->getX(), content.getX(), "the toggle does not start at the content edge");
-            expectEquals(toggle->getWidth(), content.getWidth(), "the toggle was not given the whole row");
-            expectEquals(toggle->getBottom(), content.getBottom(), "the toggle is not the bottom row");
+            expectEquals(left.getBottom(), content.getBottom(), "the toggles are not the bottom row");
 
-            // The painted box is what the developer actually asked to shrink, and the assertion that
-            // would have passed before this margin existed is exactly the one that must not: a
-            // border box equal to the bounds means the margin reached the config and stopped there,
-            // which is precisely how OutputToggleButton_Margin sat dead for a week.
-            const auto border = toggle->getBorderBounds();
+            // Within a pixel of the rows above, not equal to them: the three rows are derived from
+            // the content's full height, so the last one absorbs whatever integer division leaves
+            // over. That remainder is the point of deriving them -- the alternative strands the
+            // pixel outside the last row instead of inside it.
+            expect(std::abs(left.getHeight() - menus[0]->getHeight()) <= 1,
+                   "the toggle row is not a row height");
 
-            // Asked of the toggle rather than by re-resolving the key, so the case follows whatever
-            // the config authors instead of restating it.
-            const int horizontal = toggle->getTotalMarginWidth();
-            const int vertical = toggle->getTotalMarginHeight();
+            // Each paints inset by its own margin, which is what puts a visible gap between the two
+            // rather than leaving them sharing an edge. The bounds still cover the whole half: a
+            // margin is space a component is GIVEN and does not draw in.
+            expect(toggles[0]->getBorderBounds().getWidth() < left.getWidth(),
+                   "the toggle paints across its whole half");
 
-            expect(border.getWidth() < toggle->getWidth(), "the toggle still paints across its whole row");
-            expectEquals(border.getWidth(), toggle->getWidth() - horizontal,
-                         "the painted box is not inset by the authored margin");
+            // Lifted into the unit's own coordinates before comparing. getBorderBounds() is LOCAL to
+            // each component, so comparing one toggle's directly against the other's compares two
+            // rectangles that both start near zero and says nothing at all.
+            const int leftPaintedRight = left.getX() + toggles[0]->getBorderBounds().getRight();
+            const int rightPaintedLeft = right.getX() + toggles[1]->getBorderBounds().getX();
 
-            // Centred, and inset far more on the sides than top and bottom -- "mainly on the sides"
-            // is the shape that was asked for, not merely "smaller".
-            expectEquals(border.getX(), toggle->getLocalBounds().getX() + horizontal / 2,
-                         "the toggle is not centred within its row");
-            expect(horizontal > vertical, "the margin is not mainly horizontal");
+            expect(leftPaintedRight < rightPaintedLeft,
+                   "the two painted boxes touch, so there is no gap between the toggles");
+        }
+
+        beginTest("all three rows share one descriptor column");
+        {
+            MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
+            unit.setBounds(0, 0, *config.getFixedWidth(), *config.getFixedHeight());
+
+            // Three labels, not two: the lock row gained one so its toggles could line up with the
+            // menus. Asserted by count as well as by width, because a missing third label would
+            // otherwise show only as a toggle sitting too far left.
+            std::vector<juce::Component*> labels;
+
+            for (auto* child : unit.getChildren())
+                if (dynamic_cast<TextLabelStaticComponent*>(child) != nullptr)
+                    labels.push_back(child);
+
+            expectEquals((int) labels.size(), 3, "expected a descriptor label on every row");
+
+            for (auto* label : labels)
+            {
+                expectEquals(label->getX(), unit.getContentBounds().getX(),
+                             "a descriptor does not start at the content edge");
+                expectEquals(label->getWidth(), config.getLabelWidth(),
+                             "a descriptor is not the authored column width");
+            }
         }
 
         beginTest("the scale menu is built as folders and leaves, Off first");
@@ -232,7 +271,7 @@ public:
 
         beginTest("selecting a scale leaf writes both the collection and the rotation");
         {
-            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle);
+            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle, freqOffsetHandle);
 
             MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
 
@@ -255,7 +294,7 @@ public:
 
         beginTest("a selection writes only its own entries");
         {
-            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle);
+            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle, freqOffsetHandle);
 
             MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
 
@@ -264,6 +303,7 @@ public:
             domainState.set(scaleHandle, 0, (float) MusicalScale::PentatonicMinor);
             domainState.set(modeHandle, 0, 2.0f);
             domainState.set(coarseHandle, 0, 0.0f);
+            domainState.set(freqOffsetHandle, 0, 0.0f);
 
             menusOf(unit)[0]->onSelect("7");
 
@@ -271,12 +311,30 @@ public:
             expectEquals(domainState.get(scaleHandle, 0), (float) MusicalScale::PentatonicMinor,
                          "picking a key touched the collection");
             expectEquals(domainState.get(modeHandle, 0), 2.0f, "picking a key touched the rotation");
-            expectEquals(domainState.get(coarseHandle, 0), 0.0f, "picking a key touched the toggle");
+            expectEquals(domainState.get(coarseHandle, 0), 0.0f, "picking a key touched the coarse lock");
+            expectEquals(domainState.get(freqOffsetHandle, 0), 0.0f, "picking a key touched the frequency lock");
+
+            // And the two toggles are independent of each other, which one shared handler would break
+            // silently -- both would move together and every case above would still pass.
+            const auto toggles = togglesOf(unit);
+
+            if (toggles.size() == 2)
+            {
+                toggles[0]->onToggle(true);
+
+                expectEquals(domainState.get(coarseHandle, 0), 1.0f, "the coarse lock did not write");
+                expectEquals(domainState.get(freqOffsetHandle, 0), 0.0f,
+                             "the coarse lock wrote the frequency lock's entry too");
+
+                toggles[1]->onToggle(true);
+
+                expectEquals(domainState.get(freqOffsetHandle, 0), 1.0f, "the frequency lock did not write");
+            }
         }
 
         beginTest("an entry written from outside moves the control on the next poll");
         {
-            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle);
+            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle, freqOffsetHandle);
 
             MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
 
@@ -306,12 +364,13 @@ public:
             // entry's current version and reports the NEXT change -- so without the constructor's own
             // seed this unit would open showing Off over an engaged preset, and the first poll would
             // never correct it because nothing had changed.
-            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle);
+            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle, freqOffsetHandle);
 
             domainState.set(keyHandle, 0, 9.0f);
             domainState.set(scaleHandle, 0, (float) MusicalScale::MelodicMinor);
             domainState.set(modeHandle, 0, 4.0f);
             domainState.set(coarseHandle, 0, 0.0f);
+            domainState.set(freqOffsetHandle, 0, 0.0f);
 
             MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
 
@@ -321,14 +380,19 @@ public:
                          MusicalScaleComponent::scaleLeafId(MusicalScale::MelodicMinor, 4),
                          "the scale menu did not open on its stored collection and rotation");
 
-            auto* toggle = childOfType<ButtonTextComponent>(unit);
-            expect(toggle != nullptr && ! toggle->getToggleState(),
-                   "the toggle did not open on its stored value");
+            const auto toggles = togglesOf(unit);
+            expect((int) toggles.size() == 2, "expected exactly two toggles");
+
+            if (toggles.size() == 2)
+            {
+                expect(! toggles[0]->getToggleState(), "the coarse lock did not open on its stored value");
+                expect(! toggles[1]->getToggleState(), "the frequency lock did not open on its stored value");
+            }
         }
 
         beginTest("a stale rotation resolves to a real leaf rather than to none");
         {
-            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle);
+            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle, freqOffsetHandle);
 
             // Reachable in normal use: pick rotation 6 on a seven-rotation collection, then switch to
             // a five-rotation one. The stored index survives, and the menu has no leaf for it -- so a
@@ -345,7 +409,7 @@ public:
 
         beginTest("a destroyed unit leaves no watch behind");
         {
-            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle);
+            poseDefaults(domainState, keyHandle, scaleHandle, modeHandle, coarseHandle, freqOffsetHandle);
 
             {
                 MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
@@ -436,15 +500,37 @@ private:
         return topmost != nullptr ? topmost->getHeight() : 0;
     }
 
+    /**
+        Both toggles, ordered left to right: [0] is the coarse lock and [1] is the frequency lock.
+
+        Sorted by position rather than trusting construction order, since nothing enforces that and
+        the row's whole point is which control sits where.
+    */
+    static std::vector<ButtonTextComponent*> togglesOf(const juce::Component& unit)
+    {
+        std::vector<ButtonTextComponent*> found;
+
+        for (auto* child : unit.getChildren())
+            if (auto* toggle = dynamic_cast<ButtonTextComponent*>(child))
+                found.push_back(toggle);
+
+        std::sort(found.begin(), found.end(),
+                  [](const juce::Component* a, const juce::Component* b) { return a->getX() < b->getX(); });
+
+        return found;
+    }
+
     /** Every scale entry back to its declared default, so a case starts from a known state. */
     static void poseDefaults(DomainStateRegistry& domainState,
                              DomainStateRegistry::Handle key, DomainStateRegistry::Handle scale,
-                             DomainStateRegistry::Handle mode, DomainStateRegistry::Handle coarse)
+                             DomainStateRegistry::Handle mode, DomainStateRegistry::Handle coarse,
+                             DomainStateRegistry::Handle freqOffset)
     {
         domainState.set(key, 0, 0.0f);
         domainState.set(scale, 0, (float) MusicalScale::Off);
         domainState.set(mode, 0, 0.0f);
         domainState.set(coarse, 0, 1.0f);
+        domainState.set(freqOffset, 0, 1.0f);
     }
 };
 
