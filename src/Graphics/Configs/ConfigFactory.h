@@ -31,6 +31,7 @@
 #include "Graphics/Configs/Shared/EdgeConfig.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 #include "Graphics/Configs/Units/MusicalScaleConfig.h"
+#include "Generate/Overtone/Units/EffectsStripConfig.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsConfig.h"
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
@@ -120,6 +121,9 @@ public:
     /** The MusicalScaleConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const MusicalScaleConfig&        getMusicalScaleConfig(ConfigKeys::MusicalScaleType key);
 
+    /** The EffectsStripConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const EffectsStripConfig&        getEffectsStripConfig(ConfigKeys::EffectsStripType key);
+
     /** The HarmonicGlobalsConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HarmonicGlobalsConfig&     getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key);
 
@@ -184,6 +188,9 @@ public:
     /** Registers or replaces `key`'s MusicalScaleConfig. Existing references to it see the new value. */
     void setMusicalScaleConfig(ConfigKeys::MusicalScaleType key, const MusicalScaleConfig& config);
 
+    /** Registers or replaces `key`'s EffectsStripConfig. Existing references to it see the new value. */
+    void setEffectsStripConfig(ConfigKeys::EffectsStripType key, const EffectsStripConfig& config);
+
     /** Registers or replaces `key`'s HarmonicGlobalsConfig. Existing references to it see the new value. */
     void setHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key, const HarmonicGlobalsConfig& config);
 
@@ -237,6 +244,7 @@ private:
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;
     std::map<ConfigKeys::MusicalScaleType,        MusicalScaleConfig>        musicalScaleConfigs;
+    std::map<ConfigKeys::EffectsStripType,        EffectsStripConfig>        effectsStripConfigs;
     std::map<ConfigKeys::HarmonicGlobalsType,     HarmonicGlobalsConfig>     harmonicGlobalsConfigs;
     std::map<ConfigKeys::OutputSectionType,       OutputSectionConfig>       outputSectionConfigs;
     std::map<ConfigKeys::OvertoneType,            OvertoneConfig>            overtoneConfigs;

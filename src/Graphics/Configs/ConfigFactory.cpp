@@ -210,6 +210,22 @@ ConfigFactory::ConfigFactory()
     // roles the envelope card's equivalents do, and they are still separate keys: rule 7 shares a
     // colour key only between owners co-located by design, which a modulator card and an
     // oscillator's output module are not.
+    // Two tones for one line, which is what makes an empty slot legible as one: a gutter carries
+    // the OUTPUT of the slot to its right, so it is dim where nothing acted on the signal. The
+    // active tone is the accent rather than a foreground grey, because the up-turn drawn in it is
+    // the one part of the picture that says where the signal finally goes.
+    stateColorConfigs.emplace(EffectsStrip_Path,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(EffectsStrip_PathInactive,
+        StateColorConfig(ColorManager::Foreground_2));
+
+    // An empty slot is drawn rather than built, so these two are the whole of what says "a slot
+    // could go here". Deliberately quieter than the locked slot's own border beside it.
+    stateColorConfigs.emplace(EffectsStripPlaceholder_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(EffectsStripPlaceholder_Icon,
+        StateColorConfig(ColorManager::Foreground_3));
+
     // The locked slot reads as one of six tiles in the chain strip, so its panel takes the same
     // tones the generator's other panels do rather than a colour of its own -- the slot is
     // distinguished by being locked, which its missing buttons already say, not by being tinted.
@@ -586,6 +602,10 @@ ConfigFactory::ConfigFactory()
     // The module's four bands. The toggles carry the widest margin of the group because they sit
     // side by side: their margins meet in the middle of the row, so the visible gap between the two
     // buttons is twice this number rather than equal to it.
+    // 2px, and only so the six slots do not sit flush against the generator panel's own border.
+    // The strip's real spacing is its gutters, which are layout numbers rather than a box-model band.
+    edgeConfigs.emplace(EffectsStripComponent_Padding, EdgeConfig(2));
+
     // 5px of padding rather than the output module's 8: the slot is 76px tall with an 18px header
     // on top of that, so every pixel the padding takes comes straight out of the one group of rows
     // it contains. 2px margins match the fields the output module uses at a similar size.
@@ -1009,6 +1029,22 @@ ConfigFactory::ConfigFactory()
     // resizing the knob, and the layout holds only controlWidth >= the knob's width. toggleSpacing
     // 4 sits on top of the two 3px toggle margins already meeting, for ~10px of visible gap. All
     // four are feel values, picked inside the range the developer gave and meant to be retuned.
+    // Holds the locked slot as a child key, so the strip takes one key rather than two. leftGutter
+    // 24 against gutterWidth 22 because the left one holds a corner rather than a straight run, so
+    // it needs room for the radius on both sides of the turn. Slot width is deliberately NOT here:
+    // the strip divides whatever is left six ways, which is what keeps one owner for that number.
+    //
+    // The path numbers are feel values. 1.5px of stroke matches the computed waveform's trace -- a
+    // 2px line at this length reads as a rule rather than a signal path. A 5px arrow with 4px of
+    // spread is the largest chevron that still clears a 22px gutter with the stroke's own width
+    // around it, and the 6px corner is the largest that fits inside half the left gutter.
+    effectsStripConfigs.emplace(EffectsStripComponent,
+        EffectsStripConfig(HarmonicGlobalsComponent, 24, 22,
+                           1.5f, 6, 5, 4,
+                           EffectsStrip_Path, EffectsStrip_PathInactive,
+                           EffectsStripPlaceholder_Outline, EffectsStripPlaceholder_Icon,
+                           12, EffectsStripComponent_Padding));
+
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
     // 14 + 18 of rows is 32, which leaves roughly 12px of slack inside a 76px slot once the 18px
     // header and 5px padding are taken -- enough for the group to read as centred rather than
@@ -1220,6 +1256,11 @@ const MusicalScaleConfig& ConfigFactory::getMusicalScaleConfig(ConfigKeys::Music
     return musicalScaleConfigs.at(key);
 }
 
+const EffectsStripConfig& ConfigFactory::getEffectsStripConfig(ConfigKeys::EffectsStripType key)
+{
+    return effectsStripConfigs.at(key);
+}
+
 const HarmonicGlobalsConfig& ConfigFactory::getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key)
 {
     return harmonicGlobalsConfigs.at(key);
@@ -1368,6 +1409,11 @@ void ConfigFactory::setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, 
 void ConfigFactory::setMusicalScaleConfig(ConfigKeys::MusicalScaleType key, const MusicalScaleConfig& config)
 {
     musicalScaleConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setEffectsStripConfig(ConfigKeys::EffectsStripType key, const EffectsStripConfig& config)
+{
+    effectsStripConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key, const HarmonicGlobalsConfig& config)

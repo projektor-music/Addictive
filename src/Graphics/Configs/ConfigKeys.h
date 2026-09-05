@@ -132,6 +132,7 @@ namespace ConfigKeys
         AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area, so edge handles are not clipped
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
+        EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
         HarmonicGlobalsComponent_Padding,   // Inset between the locked slot's own border and its three columns
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
@@ -249,6 +250,10 @@ namespace ConfigKeys
         HarmonicBoxSliderVertical_Background,        // The harmonic grid's volume/phase sliders' box fill color
         HarmonicBoxSliderVertical_Outline,           // The harmonic grid's volume/phase sliders' box outline color
         HarmonicBoxSliderVertical_ValueDisplay,      // The harmonic grid's volume/phase sliders' value-bar fill color
+        EffectsStrip_Path,                             // The chain's flow line where it leaves a slot that acts on the signal
+        EffectsStrip_PathInactive,                     // The chain's flow line where it leaves an EMPTY slot -- dimmed, so 'passes through untouched' reads
+        EffectsStripPlaceholder_Outline,               // Border of an empty chain slot
+        EffectsStripPlaceholder_Icon,                  // The plus drawn inside an empty chain slot
         HarmonicGlobalsHeader_Text,                    // The locked slot's title text color
         HarmonicGlobalsHeader_OutlineMain,             // The locked slot's title strip border color
         HarmonicGlobalsHeader_OutlineAccent,           // The locked slot's title strip accent color
@@ -437,6 +442,12 @@ namespace ConfigKeys
     enum HarmonicEditorType
     {
         HarmonicEditor,                 // The default HarmonicEditor configuration
+    };
+
+    /** Which harmonic-chain strip to style. */
+    enum EffectsStripType
+    {
+        EffectsStripComponent,          // The generator's lower bar -- six slots right to left, with the flow drawn between them
     };
 
     /** Which harmonic-chain locked slot to style. */

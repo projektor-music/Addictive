@@ -208,6 +208,16 @@ for. Contrast with **trigger** above, which decides *where* a window starts rath
 
 A re-cook is **pushed into voices that are already sounding**, which is what makes editing the chain audible on a held note. The costs differ: a volume change is free (`readSample()` multiplies by the array every sample anyway), a ratio change costs a `retuneHarmonics()` per voice, and **a phase change reaches only harmonics that are not currently running** — `retuneHarmonics()` rebuilds a running harmonic from its own amplitude and angle rather than from the stored phase, which is what stops a retune clicking. The arrays are private and stay private: nothing outside the engine may observe an intermediate stage of a chain that later work inserts stages into. See `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`.
 
+### Insert slot / the chain strip
+
+*(harmonic chain, Overtone; frame built 2026-09-05)* — The chain strip (`EffectsStripComponent`) is the generator's lower bar: **six** slots laid **right to left**, five insert slots plus the [locked slot](#locked-slot) at the left end, with the signal flow drawn through the gaps between them and turning **up** at the left into the tuning panel and harmonic editor.
+
+**Six is the FRAME, not the library.** Only one or two harmonic effects ship; the full six exist from the start because a bar that changes shape once its contents grow is a layout re-decided *after* it has been judged. As of 2026-09-05 the five insert slots are **painted placeholders**, not components — an outline and a plus — so real inserts have nothing to delete before they can take their place.
+
+**A slot's width is derived, never authored.** Only the two gutter widths are config values; the strip divides whatever is left six ways, so the slots tile the bar exactly at any width and differ from one another by at most a pixel. That is why the locked slot's own config declares no fixed size: two owners for one number means whichever runs last wins.
+
+**A gutter carries the OUTPUT of the slot to its right**, because the signal runs right to left — so it is drawn dimmed when that slot is empty, which is what makes "passes through untouched" legible. See `docs/human-documentation/src/Generate/Overtone/Units/EffectsStripComponent.md`.
+
 ### Locked slot
 
 *(harmonic chain, Overtone; built 2026-09-05)* — The one slot of the chain strip's six that cannot be removed, replaced or reordered: `HarmonicGlobalsComponent`, carrying phase, phase randomization and harmonic count. "Locked" is legible from its **header having no close and no pop-out button**, where every other slot has both — the panel is otherwise styled exactly like its neighbours, deliberately, since being locked is already said once.

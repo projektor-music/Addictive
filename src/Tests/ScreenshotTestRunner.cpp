@@ -48,6 +48,7 @@
 #include "Generate/Overtone/TuningPanelComponent.h"
 #include "Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.h"
 #include "Graphics/Units/MusicalScaleComponent.h"
+#include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Graphics/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
@@ -62,11 +63,28 @@ namespace
     // matches PresetBrowserComponent's own menu-icon glyph (see res/Fonts/Icon.otf).
     constexpr juce::juce_wchar iconList = 0xE2F0;
 
-    // The size the chain strip will hand every one of its six slots. Literals rather than a config
-    // read, because the strip that derives them does not exist yet -- the two entries below are the
-    // only place they appear, so pointing them at EffectsStripConfig later is a one-line change.
-    constexpr int lockedSlotWidth = 175;
-    constexpr int lockedSlotHeight = 76;
+    // The bar's own size: the generator's content width, and the height its lower region gets once
+    // the top row has taken its 3/5. Both are what the generator hands the strip, restated here
+    // because a screenshot entry has no generator to ask.
+    constexpr int stripWidth = 1190;
+    constexpr int stripHeight = 76;
+
+    /**
+        The width the chain strip derives for one of its six slots at `stripWidth`.
+
+        Asked of the strip rather than restated, so the locked slot is always photographed at the
+        width it will actually be given -- the two used to be separate numbers agreeing by hand.
+    */
+    int lockedSlotWidth()
+    {
+        const auto& strip = ConfigFactory::getInstance()
+                                .getEffectsStripConfig(ConfigKeys::EffectsStripComponent);
+
+        return EffectsStripComponent::slotBoundsIn({ 0, 0, stripWidth, stripHeight },
+                                                   EffectsStripComponent::lockedSlotIndex,
+                                                   strip.getLeftGutter(), strip.getGutterWidth())
+            .getWidth();
+    }
 
     /**
         Sets a parameter to a value in its own units, so an entry can pose the state it wants to
@@ -683,11 +701,29 @@ void ScreenshotTestRunner::registerEntries()
                                                            domainState, watcher);
         } });
 
-    // The locked slot at the size the chain strip will hand it. Both numbers are literals here
-    // because the strip that derives them does not exist yet -- point this at EffectsStripConfig
-    // once it does, rather than leaving two places that decide how big a slot is.
+    // The whole bar: the locked slot on the left and five empty placeholders, with the flow running
+    // right to left between them and turning up at the left end. The picture the developer asked to
+    // see before the rest of the chain is built.
+    entries.push_back({ "EffectsStripComponent", "EffectsStripComponent",
+        stripWidth, stripHeight,
+        [&registry]() -> std::unique_ptr<juce::Component>
+        {
+            return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry);
+        } });
+
+    // Half the width, where every slot is narrow enough that the derived division is doing visible
+    // work. It is the only baseline that would show slots widening unevenly or a ragged right edge,
+    // both of which the layout suite asserts about arithmetic and neither of which it can see.
+    entries.push_back({ "EffectsStripComponent", "EffectsStripComponent_Narrow",
+        stripWidth / 2, stripHeight,
+        [&registry]() -> std::unique_ptr<juce::Component>
+        {
+            return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry);
+        } });
+
+    // The locked slot on its own, at exactly the width the strip above derives for it.
     entries.push_back({ "HarmonicGlobalsComponent", "HarmonicGlobalsComponent",
-        lockedSlotWidth, lockedSlotHeight,
+        lockedSlotWidth(), stripHeight,
         [&registry, &apvts]() -> std::unique_ptr<juce::Component>
         {
             poseParameter(apvts, ParameterConfigs::basicsPhaseID, ParameterConfigs::basicsPhaseDefault);
@@ -702,7 +738,7 @@ void ScreenshotTestRunner::registerEntries()
     // an ellipsis rather than shrinking, so a font or a decimal count that stops fitting shows up
     // here and nowhere else -- the same job TuningComponent_WidestValues does for the tuning unit.
     entries.push_back({ "HarmonicGlobalsComponent", "HarmonicGlobalsComponent_WidestValues",
-        lockedSlotWidth, lockedSlotHeight,
+        lockedSlotWidth(), stripHeight,
         [&registry, &apvts]() -> std::unique_ptr<juce::Component>
         {
             poseParameter(apvts, ParameterConfigs::basicsPhaseID,

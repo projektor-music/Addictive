@@ -5,15 +5,14 @@
 **ACTIVE.** Written 2026-09-05 from a grilling session (17 decisions, recorded in
 `docs/plugin-vision.md` §22.8 and summarised in "Decisions this plan inherits" below).
 
-- **Last completed:** Chapter 2 — `HarmonicGlobalsComponent`, its config, its eighteen config keys
-  and two screenshot baselines. Every suite green, both checkers at 0, and the layout case was
-  verified by neutering the content-top clamp and watching it fail.
-- **Next:** Chapter 3 — the chain frame and the flow path, as `EffectsStripComponent`. Note the two
-  loose ends Chapter 2 left for it: the screenshot entries and the locked slot's own test both
-  restate the slot size as literals (175 × 76) because the strip that derives it does not exist yet,
-  and both should be pointed at `EffectsStripConfig` once it does.
-- **Drift/blockers:** none outstanding. The naming question this plan flagged is **settled** — see
-  Known issues — and the departures made in Chapters 1 and 2 are recorded there too.
+- **Last completed:** Chapter 3 — `EffectsStripComponent`, its config and keys, two screenshot
+  baselines, and the slot arithmetic as a swept pure static. Every suite green, both checkers at 0,
+  and both layout claims verified by neutering: repeated subtraction produced a ragged edge at width
+  141, and removing the up-turn failed the flow case. Chapter 2's loose end is closed — the locked
+  slot's screenshot entries now ask the strip for their width instead of restating it.
+- **Next:** Chapter 4 — giving the strip the generator's lower region, plus the remaining docs.
+- **Drift/blockers:** none outstanding. Every departure from this plan's own text is in Known
+  issues; the naming question is settled.
 
 **This is the first of a four-plan set from one grilling session**, which is CLAUDE.md's stated
 exception to the 1–2-plan cap. The order is fixed:
@@ -375,18 +374,36 @@ know what an insert *is* — plan 2 gives it children to hold. Keeping that boun
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/EffectsStripLayoutTests.cpp`:
-  - [ ] Six slots positioned left-to-right with the locked slot at index 0.
-  - [ ] `leftGutter + 6*slotWidth + 5*gutterWidth` equals the content width, at three different
-        component widths including the minimum.
-  - [ ] The path's leftmost point is inside the left gutter and its topmost point is at the content
-        top — the up-turn actually turns up.
-  - [ ] Slot widths stay equal to each other under a resize (no accumulated rounding drift).
-- [ ] Add `EffectsStripType` to `ConfigKeys.h` plus panel and path colour keys.
-- [ ] Add `EffectsStripConfig.h`; register in `ConfigFactory`.
-- [ ] Build `EffectsStripComponent` with the locked slot plus five placeholder dummies.
-- [ ] Add screenshot baselines (empty chain; chain with the locked slot populated).
-- [ ] Commit.
+- [x] **Tests first.** `src/Tests/UnitTests/EffectsStripLayoutTests.cpp`, seven cases. Most run
+      against the pure static `slotBoundsIn()` and are **swept** across every width from the strip's
+      minimum to 1400, not sampled at three: a tiling bug that only bites where the width divides
+      unevenly is invisible at any convenient number.
+  - [x] Six slots tile the content exactly — leftmost at the left gutter, rightmost on the content's
+        right edge — at every width.
+  - [x] Every gap between neighbours is exactly one gutter, at every width.
+  - [x] No slot differs from another by more than a pixel. **This replaces "slot widths stay equal
+        to each other"**, which is not achievable alongside exact tiling: six slots out of a width
+        not divisible by six differ somewhere. What the pixel bound rules out is accumulated drift,
+        which is what the original wording was after.
+  - [x] A strip too narrow for its own gutters produces no negative rectangles — a layout pass runs
+        before the first real `setBounds()`.
+  - [x] The locked slot is at index 0, every other slot is right of it, and the strip has exactly
+        **one child**: the five empty slots are painted, not built.
+  - [x] The flow reaches the strip's top edge and turns up left of the first slot — the up-turn
+        actually turns up. Its right end is the **last gutter**, not the rightmost slot's right
+        edge; the authored arithmetic reserves no gutter there.
+  - [x] Slot bounds follow a resize, and the tiling survives it.
+- [x] Add `EffectsStripType` to `ConfigKeys.h` plus the padding key and four colour keys. **No panel
+      key** — the strip derives `BaseComponent` and draws no box of its own, since it sits inside the
+      generator's panel and holds six slots that each draw their own border.
+- [x] Add `EffectsStripConfig.h` (co-located, like the locked slot's); register in `ConfigFactory`.
+- [x] Build `EffectsStripComponent` with the locked slot plus five **painted** placeholders.
+- [x] Point the locked slot's screenshot entries at the width the strip derives, closing the loose
+      end Chapter 2 left.
+- [x] Add screenshot baselines and **look at them**: the whole bar at the generator's width, and the
+      same bar at half of it, where the derived division is doing visible work.
+- [x] `check_comments.py` and `check_doc_links.py` both at 0.
+- [x] Commit.
 
 ---
 
@@ -442,6 +459,32 @@ ordering matter more, not less.
   words: *"we already know it will act on harmonics from the fact it is part of the
   OvertoneGenerator."* Both plans were rewritten to match, and the naming rule that came out of it
   is now in `docs/conventions.md` under the component-naming rules.
+
+**From Chapter 3, 2026-09-05.**
+
+- **The signal has no visible entry point at the right.** The authored arithmetic
+  (`leftGutter + 6*slot + 5*gutter`) reserves a gutter on the **left only**, so the rightmost slot's
+  right edge is the content's own edge and the flow's rightmost point is the gutter between slots 4
+  and 5. It reads fine — the arrows say which way the signal moves — but "it enters here" is stated
+  rather than shown. A right gutter would fix it and would change the slot width, so it is a
+  geometry decision rather than a drawing one, and geometry is frozen.
+- **"One continuous stroked path" became two paths.** A path carries no colour, and a gutter has to
+  be dimmed when the slot feeding it is empty. The two are collinear and meet at slot edges, so it
+  still reads as one gesture, and the up-turn is still part of the same path rather than a
+  special-cased second glyph — which was the actual reason for wanting one path.
+- **The run is drawn only in the gutters.** Everything it would cross is covered by a slot's own
+  painting, so drawing it there would be invisible geometry — and under an empty slot, which is only
+  an outline, it would put a line straight through the placeholder's middle.
+- **Arrowheads are one per gutter rather than at a fixed spacing.** A fixed spacing puts most of them
+  under a slot, where nothing can see them.
+- **At half the generator's width the locked slot's labels clip** to "PH / RA / CO". That is the
+  derived division working correctly at a width the plugin should never reach; the narrow baseline
+  keeps it visible rather than blessing it.
+- **Seven more feel values, authored and untuned**: `leftGutter` 24 and `gutterWidth` 22 (both from
+  the design session), stroke 1.5, corner radius 6, arrow 5 × 4, placeholder plus 12.
+- **The three-strand flow variant is still the documented next thing to try** if the single path
+  reads as too plain. Nothing built here forecloses it: it is a change to `rebuildFlowPaths()` and
+  two more colour keys.
 
 **From Chapter 2, 2026-09-05.**
 
