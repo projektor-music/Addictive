@@ -95,13 +95,12 @@ as a later, conditional step — *"only if JUCE supports it cleanly (no hacks)"*
 
 ## Open questions / friction with Plugin-vision
 
-- **Nothing opens a window yet.** The pop-out button on an insert slot exists and is wired to nothing;
-  connecting them is a later chapter.
-- **The window it opens is a bare container.** The real window — header, border, drag, resize — is
-  built separately, and swapping it in touches three lines of `open()`.
-- **The keyboard model is not built.** §10 wants a shortcut into the frontmost window, Escape to close
-  it, and tab order that stays inside it. None of that exists yet, and a window is currently a hole in
-  the editor's keyboard navigation.
+- **Nothing places an effect with an editor yet.** The shipping library is empty, so the pop-out path
+  is exercised only by tests until the remap insert lands.
+- **The keyboard model is built and only half-verified.** `toggleWindowFocus()` reports whether it had
+  anywhere to go, a window is a keyboard focus container, and Escape closes one. Whether focus
+  actually lands cannot be checked headlessly — `grabKeyboardFocus()` needs a window peer — so that
+  round trip is owed a manual check.
 - **`closeWindowsWithHiddenOwner()` is called, not observed.** The editor calls it after a tab switch.
   Anything else that hides an owner without going through those callbacks will leave a window open
   over a hidden tab until the next switch.
@@ -121,6 +120,12 @@ as a later, conditional step — *"only if JUCE supports it cleanly (no hacks)"*
 - `getWindowCount()` — how many are open.
 - `getWindow(id)` — the window with that id, or nullptr.
 - `findWindowForOwner(owner)` — the first window opened for that owner, or `invalidWindowId`.
+- `requestClose(id)` — queues a close for after the current callback. What a window's own X uses.
+- `handleUpdateNowIfNeeded()` — re-exposed from `AsyncUpdater`, so a caller can force the queue.
+- `toggleWindowFocus()` — focus into the frontmost window, or out of one that has it.
+- `aWindowHasFocus()` — whether any open window holds keyboard focus.
+- `childBoundsChanged(child)` — re-clamps a window that has just been dragged or resized.
+- `handleAsyncUpdate()` *(private)* — runs the queued closes.
 - `cascadePosition(layerSize, windowSize, index, step)` — pure; where the nth window goes.
 - `clampToLayer(bounds, layerSize, titleBarHeight)` — pure; the least move keeping the title bar in.
 - `isVisibleThroughParents(component)` — pure; visibility up the chain, with no peer requirement.

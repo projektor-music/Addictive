@@ -153,6 +153,19 @@ public:
     */
     void bringToFront(WindowId id);
 
+    /**
+        Moves keyboard focus into the frontmost window, or out of one if a window already has it.
+
+        One shortcut both ways rather than two, so there is one thing to learn and no state to get
+        wrong: pressing it with focus outside goes in, pressing it again comes back out.
+
+        @returns true if focus moved, false if there was nothing to move it to.
+    */
+    bool toggleWindowFocus();
+
+    /** Whether any open window currently holds keyboard focus. */
+    [[nodiscard]] bool aWindowHasFocus() const;
+
     /** How many windows are open. */
     [[nodiscard]] int getWindowCount() const noexcept { return (int) windows.size(); }
 

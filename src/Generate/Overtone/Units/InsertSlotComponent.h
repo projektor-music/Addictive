@@ -20,6 +20,7 @@
 #include "Generate/Overtone/Inserts/InsertLibrary.h"
 #include "Generate/Overtone/Units/InsertSlotConfig.h"
 
+#include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
@@ -84,6 +85,9 @@ public:
                            same block.
         @param library     What the picker offers and how an occupant is described. Held by
                            reference, so a caller may pass the shipping library or a test one.
+        @param floatingLayer Where an expanded editor is opened, or nullptr for a slot with nowhere
+                           to open one -- a screenshot entry, or a case that is not testing pop-out.
+                           A slot with no layer simply never shows its pop-out button.
     */
     InsertSlotComponent(ConfigKeys::InsertSlotType key,
                         int blockIndex,
@@ -91,7 +95,8 @@ public:
                         ParameterRegistry& registry,
                         DomainStateRegistry& domainState,
                         DomainStateWatcher& watcher,
-                        const InsertLibrary& library);
+                        const InsertLibrary& library,
+                        FloatingLayerComponent* floatingLayer = nullptr);
 
     ~InsertSlotComponent() override;
 
@@ -150,6 +155,18 @@ private:
     void openMoveMenu();
 
     /**
+        Opens this block's effect in a floating window, or raises the one already open.
+
+        Raising rather than spawning a second is what the layer's owner lookup is for -- the slot
+        keeps no window pointer of its own, so there is nothing to invalidate when its face is
+        rebuilt or when the user closes the window behind its back.
+    */
+    void openExpandedEditor();
+
+    /** Closes this slot's editor, if it has one open. Called whenever the occupant changes. */
+    void closeExpandedEditor();
+
+    /**
         Column `index` of three, taken out of `content` with the gap removed from its inner edges.
 
         Same derivation as the locked slot's, and for the same reason: removing a fixed width three
@@ -183,6 +200,10 @@ private:
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
     const InsertLibrary& library;
+
+    // Nullable on purpose: a slot rendered by the screenshot harness, or built by a case that is not
+    // testing pop-out, has nowhere to open an editor and simply shows no pop-out button.
+    FloatingLayerComponent* layer = nullptr;
 
     DomainStateRegistry::Handle occupantHandle;
     DomainStateRegistry::Handle targetEnableHandle;

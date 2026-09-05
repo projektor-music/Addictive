@@ -102,14 +102,18 @@ public:
         @param registryReference  Holds every parameter the slots bind to.
         @param domainStateReference Holds the chain's topology.
         @param watcherReference   Learns about outside changes to it.
-        @param libraryReference   What the pickers offer. Defaults to what the plugin ships; a test
-                                  passes its own, since the shipping library is empty.
+        @param libraryReference   What the pickers offer. Stated by every caller rather than defaulted:
+                                  the shipping library is empty, so a test passing its own is the
+                                  normal case rather than the exception.
+        @param floatingLayer      Where a slot opens an expanded editor, or nullptr for a bar with
+                                  nowhere to open one. Passed straight through to every slot.
     */
     EffectsStripComponent(ConfigKeys::EffectsStripType key,
                           ParameterRegistry& registryReference,
                           DomainStateRegistry& domainStateReference,
                           DomainStateWatcher& watcherReference,
-                          const InsertLibrary& libraryReference = HarmonicInsertTypeInfo::shipping());
+                          const InsertLibrary& libraryReference,
+                          FloatingLayerComponent* floatingLayer = nullptr);
 
     ~EffectsStripComponent() override;
 
@@ -243,6 +247,9 @@ private:
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
     const InsertLibrary& library;
+
+    /** Handed to every slot. Nullable, for a bar with nowhere to open an editor. */
+    FloatingLayerComponent* layer = nullptr;
 
     /**
         The chain's topology, owned here rather than passed in.

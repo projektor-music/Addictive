@@ -165,6 +165,18 @@ public:
         return types;
     }
 
+    /**
+        Builds an effect's expanded editor. Always nullptr today: the library is empty.
+
+        @param type an occupant value; anything outside the library has no editor.
+    */
+    [[nodiscard]] std::unique_ptr<juce::Component> createEditor(const int type) const override
+    {
+        juce::ignoreUnused(type);
+
+        return nullptr;
+    }
+
     /** @param type an occupant value; anything outside the library describes as nothing. */
     [[nodiscard]] InsertDescription describe(const int type) const override
     {

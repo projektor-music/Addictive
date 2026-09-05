@@ -178,6 +178,43 @@ FloatingLayerComponent::WindowId FloatingLayerComponent::findWindowForOwner(cons
     return invalidWindowId;
 }
 
+bool FloatingLayerComponent::toggleWindowFocus()
+{
+    if (windows.empty())
+        return false;
+
+    if (aWindowHasFocus())
+    {
+        // Out. giveAwayKeyboardFocus() rather than focusing something specific, because what should
+        // receive it depends on what the user was doing before -- and JUCE restores that itself.
+        for (const auto& entry : windows)
+            if (entry.window->hasKeyboardFocus(true))
+                entry.window->giveAwayKeyboardFocus();
+
+        return true;
+    }
+
+    // In, to the FRONTMOST, which is the last child in JUCE's own order -- the same order a click
+    // raises a window in, so the keyboard and the pointer agree about which window is current.
+    for (int index = getNumChildComponents() - 1; index >= 0; --index)
+        if (auto* window = dynamic_cast<FloatingWindowComponent*>(getChildComponent(index)))
+        {
+            window->grabKeyboardFocus();
+            return true;
+        }
+
+    return false;
+}
+
+bool FloatingLayerComponent::aWindowHasFocus() const
+{
+    for (const auto& entry : windows)
+        if (entry.window->hasKeyboardFocus(true))
+            return true;
+
+    return false;
+}
+
 void FloatingLayerComponent::resized()
 {
     // Every open window is re-clamped, because the editor shrinking is exactly the case that can

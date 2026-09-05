@@ -14,6 +14,7 @@
 
 #include "Generate/Overtone/Inserts/InsertLibrary.h"
 
+#include <functional>
 #include <map>
 #include <vector>
 
@@ -64,8 +65,25 @@ public:
         add(type, description);
     }
 
+    /**
+        Makes every type with an expanded editor build a plain component, or `maker` if one is set.
+
+        A case that wants to identify the editor it opened -- to watch it be destroyed, say -- sets
+        its own maker; every other case gets something that is simply not null.
+    */
+    std::function<std::unique_ptr<juce::Component>()> maker;
+
     /** @see InsertLibrary::availableTypes */
     [[nodiscard]] std::vector<int> availableTypes() const override { return order; }
+
+    /** @param type an occupant value; only a type declaring an expanded editor gets one. */
+    [[nodiscard]] std::unique_ptr<juce::Component> createEditor(const int type) const override
+    {
+        if (! describe(type).hasExpandedEditor)
+            return nullptr;
+
+        return maker ? maker() : std::make_unique<juce::Component>();
+    }
 
     /** @param type an occupant value; anything this stub was not given describes as nothing. */
     [[nodiscard]] InsertDescription describe(const int type) const override

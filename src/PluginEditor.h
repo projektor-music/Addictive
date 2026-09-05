@@ -58,6 +58,26 @@ public:
 
     ~AddictiveAudioProcessorEditor() override;
 
+    /**
+        Routes the floating-window focus shortcut; refuses every other key.
+
+        The shortcut lives here rather than on the layer or on a window, because a window only has
+        focus once the key has already been pressed -- the thing being focused cannot be the thing
+        listening for the key that focuses it.
+    */
+    bool keyPressed(const juce::KeyPress& key) override;
+
+    /**
+        The key that cycles focus into the frontmost floating window and back out.
+
+        Named so a test asserts the same key the editor uses. F6 is the platform-conventional "cycle
+        panes within an application" key; it is a feel choice and nothing depends on which key it is.
+    */
+    [[nodiscard]] static juce::KeyPress floatingWindowFocusKey()
+    {
+        return juce::KeyPress(juce::KeyPress::F6Key);
+    }
+
     void paint(juce::Graphics&) override;
     void resized() override;
 

@@ -713,7 +713,8 @@ void ScreenshotTestRunner::registerEntries()
         [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
         {
             return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
-                                                           domainState, watcher);
+                                                           domainState, watcher,
+                                                           HarmonicInsertTypeInfo::shipping());
         } });
 
     // Half the width, where every slot is narrow enough that the derived division is doing visible
@@ -724,7 +725,8 @@ void ScreenshotTestRunner::registerEntries()
         [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
         {
             return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
-                                                           domainState, watcher);
+                                                           domainState, watcher,
+                                                           HarmonicInsertTypeInfo::shipping());
         } });
 
     // One floating window at the size it opens at, hosting a plain placeholder. Nothing draws in a

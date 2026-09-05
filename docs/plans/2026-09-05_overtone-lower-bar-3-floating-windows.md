@@ -15,7 +15,7 @@ plan's own Status section is the authority on where it stands.
 
 ## Status
 
-**ACTIVE.** Written 2026-09-05, started 2026-09-05.
+**FINISHED 2026-09-05.** All three chapters implemented, tested and committed.
 
 - **Plans 1 and 2 are finished.** The pop-out button exists on `HeaderComponent` and is built only
   when an occupant declares an expanded editor; it is wired to nothing until Chapter 3.
@@ -27,12 +27,16 @@ plan's own Status section is the authority on where it stands.
 - **Chapter 1:** `FloatingLayerComponent` and `FloatingWindowConfig`, wired into `PluginEditor` as
   its frontmost child and asked to close a hidden owner's windows on every tab switch. Nine unit
   cases, three neuterings, two real bugs caught by them.
-- **Last completed:** Chapter 2. `FloatingWindowComponent` -- a panel hosting arbitrary content,
-  dragged by its title bar and resized from a corner grip -- and the layer now opens real windows
-  and defers their closes. Six unit cases, four neuterings watched to fail, one screenshot baseline.
-  `PanelComponent::setFloating()`'s contract updated to say what floating does and does not mean.
-  Full unit suite green, every other screenshot unchanged, both checkers at 0.
-- **Next:** Chapter 3, wiring, focus, and the keyboard model.
+- **Chapter 2:** `FloatingWindowComponent`, and the layer opening real windows and deferring their
+  closes. Six unit cases, four neuterings, one screenshot baseline.
+- **Last completed:** Chapter 3. The slot's pop-out button opens its effect's editor through the
+  layer and raises the one already open; the editor dies with the effect; Escape closes a focused
+  window and F6 cycles focus in and out. Eight unit cases, two neuterings watched to fail.
+  §22.3 rewritten, and the layer-ownership rule added to `conventions.md`.
+- **Next:** nothing in this plan. `2026-09-05_overtone-lower-bar-4-remap-insert.md` is the last of
+  the set. **Read this plan's Known issues first.**
+- **Not done, and deliberately:** none of this has been seen or used outside the test harness. In
+  particular the keyboard round trip cannot be verified headlessly and is owed a manual check.
 
 ---
 
@@ -266,28 +270,56 @@ here.
 
 ### Checkboxes
 
-- [ ] Confirm the tab-visibility decision above.
-- [ ] **Tests first.**
-  - [ ] The pop-out button opens exactly one window; pressing it again brings that one to front.
-  - [ ] Closing the window and pressing again opens a fresh one.
-  - [ ] Removing the effect while its editor is open closes the editor.
-  - [ ] Escape closes the focused window; the keyboard cycle reaches and leaves a window.
-  - [ ] Whichever tab-visibility rule was chosen, asserted directly.
-- [ ] Wire the slot's pop-out button; add the owner-key map to the layer.
-- [ ] Implement the keyboard model.
-- [ ] Update §22.3 in `docs/plugin-vision.md`: pop-out shipped, detach-in-place did not, and the two
+- [x] Confirm the tab-visibility decision above — settled before Chapter 1 and implemented there.
+- [x] **Tests first.** `src/Tests/UnitTests/InsertEditorWindowTests.cpp`:
+  - [x] The pop-out button opens exactly one window; pressing it again brings that one to front.
+  - [x] Closing the window and pressing again opens a fresh one.
+  - [x] Removing the effect while its editor is open closes the editor — **and replacing it does
+        too**, which is not on the list and is the case that would have leaked an editor onto a
+        different effect.
+  - [x] An effect declaring no expanded editor gets no pop-out button at all.
+  - [x] Escape closes the focused window, and every other key passes through it.
+  - [x] The focus shortcut reports whether it has anywhere to go, and a window is a keyboard focus
+        container. **Whether focus actually LANDS is not headless-testable** — see Known issues.
+  - [x] The tab-visibility rule, asserted directly in `FloatingLayerTests` where it was implemented.
+- [x] Wire the slot's pop-out button. The owner lookup the layer already had is the "owner-key map"
+      the chapter asks for, so nothing was added for it.
+- [x] Implement the keyboard model.
+- [x] Update §22.3 in `docs/plugin-vision.md`: pop-out shipped, detach-in-place did not, and the two
       are different features.
-- [ ] Update `docs/structure.md`, both mirrored docs, `docs/glossary.md` (**floating layer**,
-      **pop-out editor**, **detach-in-place**) and `docs/conventions.md` (the layer owns every
-      floating window; nothing else parents one).
-- [ ] `check_comments.py` and `check_doc_links.py` at 0.
-- [ ] Commit.
+- [x] Update `docs/structure.md`, both mirrored docs, `docs/glossary.md` and `docs/conventions.md`.
+- [x] `check_comments.py` and `check_doc_links.py` at 0.
+- [x] Commit.
 
 ---
 
 ## Known issues
 
-*(Append anything found during implementation.)*
+*(Append anything found during implementation. This plan is finished; what is here is the first input
+to whatever comes next.)*
+
+**From Chapter 3, 2026-09-05.**
+
+- **The `createExpandedEditor()` seam this plan assumes does not exist and never could.** Plan 2 moved
+  every piece of insert metadata off `HarmonicInsert` onto `InsertDescription`, because the engine
+  owns each instance privately and on the audio thread — so there is nothing on screen to call such a
+  method on. `InsertLibrary::createEditor(type)` is where it went, beside the `hasExpandedEditor` flag
+  that decides whether a slot even shows the button.
+- **Whether keyboard focus LANDS is not headless-testable**, and is stated rather than skipped:
+  `grabKeyboardFocus()` does nothing without a window peer. That is the same peer requirement that
+  made `isShowing()` the wrong predicate in Chapter 1. **The F6 round trip is owed a manual check.**
+- **F6 is an unjustified feel choice.** It is the platform-conventional "cycle panes" key and nothing
+  depends on it; a DAW that already claims it would be reason to change it.
+- **Right-click on a slot header and the pop-out button are now both spent.** §22.6's per-parameter
+  popup owns right-click on parameter controls; the header owns right-click for move-left/right; the
+  pop-out owns the editor. A later per-slot action has nowhere obvious left to go.
+- **`EffectsStripComponent`'s library argument lost its default.** `check_comments.py`'s signature
+  parser cannot match a `@param` past a default argument containing parentheses
+  (`= HarmonicInsertTypeInfo::shipping()`), and reported a name mismatch that was not real. Removing
+  the default is the better code anyway — every caller states its library — but the blind spot is
+  worth knowing before adding another such default.
+- **Nothing here has been used.** The shipping library is empty, so the pop-out path runs only in
+  tests until the remap insert lands.
 
 **From Chapter 2, 2026-09-05.**
 

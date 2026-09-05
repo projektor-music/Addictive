@@ -87,6 +87,15 @@ public:
     void mouseDrag(const juce::MouseEvent& event) override;
 
     /**
+        Closes the window on Escape, and lets everything else through.
+
+        Escape rather than a chord because a floating window is modeless: the key that dismisses it
+        should be the one that dismisses anything transient. Returns false for every other key, so a
+        window never swallows a shortcut its content might want.
+    */
+    bool keyPressed(const juce::KeyPress& key) override;
+
+    /**
         The content this window hosts, or nullptr.
 
         Exposed so a caller can identify a window by what is inside it -- the layer addresses windows
@@ -96,6 +105,9 @@ public:
 
     /** The constrainer enforcing this window's minimum size, so an owner can resize it safely. */
     [[nodiscard]] juce::ComponentBoundsConstrainer& getConstrainer() noexcept { return constrainer; }
+
+    /** The key that closes a focused window. Named so a test asserts the same key the window uses. */
+    [[nodiscard]] static juce::KeyPress closeKey() { return juce::KeyPress(juce::KeyPress::escapeKey); }
 
 private:
     /** Whether `event` began on the title bar itself rather than on one of its buttons. */

@@ -14,6 +14,7 @@
 
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 
+#include <memory>
 #include <vector>
 
 //==============================================================================
@@ -72,6 +73,22 @@ public:
         Never contains zero, which is not an effect but the absence of one.
     */
     [[nodiscard]] virtual std::vector<int> availableTypes() const = 0;
+
+    /**
+        Builds `type`'s expanded editor, or nullptr when it has none.
+
+        Here rather than on HarmonicInsert for the same reason every other piece of metadata is: the
+        engine owns each insert instance privately and runs it on the audio thread, so nothing on
+        screen can hold one to ask. An editor is a property of the TYPE.
+
+        Returns nullptr exactly when `describe(type).hasExpandedEditor` is false -- the flag is what
+        decides whether a slot even shows a pop-out button, so the two must agree.
+
+        Allocates. Message thread only.
+
+        @param type an occupant value as stored in domain state.
+    */
+    [[nodiscard]] virtual std::unique_ptr<juce::Component> createEditor(int type) const = 0;
 
     /**
         What `type` is, or a default-constructed description when this library has no such type.

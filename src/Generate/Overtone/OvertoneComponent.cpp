@@ -20,7 +20,8 @@
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
 OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, ParameterRegistry& registry,
                                      DomainStateRegistry& domainState, DomainStateWatcher& watcher,
-                                     const AudioTap& outputTap)
+                                     const AudioTap& outputTap,
+                                     FloatingLayerComponent* floatingLayer)
     : PanelComponent(ConfigFactory::getInstance().getOvertoneConfig(key).getPanelKey()),
       registry(registry),
       domainState(domainState),
@@ -36,7 +37,9 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
                                                              registry, domainState, watcher);
     effectsStrip = std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
-                                                          domainState, watcher);
+                                                          domainState, watcher,
+                                                          HarmonicInsertTypeInfo::shipping(),
+                                                          floatingLayer);
 
     addAndMakeVisible(harmonicEditor.get());
     addAndMakeVisible(tuningPanel.get());

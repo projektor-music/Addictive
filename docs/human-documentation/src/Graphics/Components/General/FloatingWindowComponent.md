@@ -74,8 +74,13 @@ hidden as "inside the header" and never shown again. Nothing failed; the grip si
 - **Nothing opens a window with real content yet.** The screenshot baseline hosts a plain placeholder,
   so what it holds is the chrome — the title bar, the border, the padding band and the grip — and
   nothing about how an editor will sit inside one.
-- **No keyboard model.** Escape does not close a window, nothing cycles focus into or out of one, and
-  tab order does not stay inside it. §10 wants all three, and none exists yet.
+- **The keyboard model is built but only half-verified.** Escape closes a focused window, the window
+  is a keyboard focus container so tab traversal stays inside it, and the editor's F6 cycles focus in
+  and back out. What is *not* verified is that focus actually lands: `grabKeyboardFocus()` does
+  nothing without a window peer, and no headless test has one. That round trip is owed a manual
+  check.
+- **F6 is a feel choice.** It is the platform-conventional "cycle panes within an application" key,
+  and nothing depends on which key it is — a DAW that already claims it would be reason to change it.
 
 ## Reference
 

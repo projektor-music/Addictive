@@ -72,7 +72,8 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
                                          ParameterRegistry& registryReference,
                                          DomainStateRegistry& domainStateReference,
                                          DomainStateWatcher& watcherReference,
-                                         const InsertLibrary& libraryReference)
+                                         const InsertLibrary& libraryReference,
+                                         FloatingLayerComponent* floatingLayer)
     : PanelComponent(ConfigFactory::getInstance().getInsertSlotConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getInsertSlotConfig(key)),
       block(blockIndex),
@@ -80,7 +81,8 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
       registry(registryReference),
       domainState(domainStateReference),
       watcher(watcherReference),
-      library(libraryReference)
+      library(libraryReference),
+      layer(floatingLayer)
 {
     occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     targetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
@@ -98,6 +100,7 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     {
         strip->onClose = [this] { chain.remove(block); rebuildFace(); };
         strip->onContextClick = [this](juce::Point<int>) { openMoveMenu(); };
+        strip->onPopOut = [this] { openExpandedEditor(); };
     }
 
     rebuildFace();
@@ -122,6 +125,12 @@ InsertSlotComponent::~InsertSlotComponent()
 
 void InsertSlotComponent::rebuildFace()
 {
+    // Before the occupant is overwritten, so a still-open editor belongs to the effect being
+    // replaced rather than to the one arriving. An editor for an effect that is no longer here is
+    // a control surface for nothing.
+    if (chain.getOccupant(block) != occupant)
+        closeExpandedEditor();
+
     occupant = chain.getOccupant(block);
     description = library.describe(occupant);
 
@@ -144,7 +153,10 @@ void InsertSlotComponent::rebuildFace()
         if (strip != nullptr)
         {
             strip->setTitle(description.name);
-            strip->setPopOutButtonVisible(description.hasExpandedEditor);
+
+            // The layer is the other half of the condition: an effect that HAS an editor still gets
+            // no button in a context with nowhere to open one.
+            strip->setPopOutButtonVisible(description.hasExpandedEditor && layer != nullptr);
         }
 
         auto& apvts = registry.getAudioProcessorValueTreeState();
@@ -258,6 +270,41 @@ void InsertSlotComponent::openMoveMenu()
 
     if (auto* strip = getHeader())
         moveMenu->showFor(*strip, strip->getLocalBounds());
+}
+
+void InsertSlotComponent::openExpandedEditor()
+{
+    if (layer == nullptr)
+        return;
+
+    // Asked of the layer rather than remembered here. The slot keeps no window pointer, so there is
+    // nothing to invalidate when its face is rebuilt or when the user closes the window behind its
+    // back -- and pressing pop-out twice raises the one editor instead of spawning a second.
+    if (const auto existing = layer->findWindowForOwner(this);
+        existing != FloatingLayerComponent::invalidWindowId)
+    {
+        layer->bringToFront(existing);
+        return;
+    }
+
+    auto editor = library.createEditor(occupant);
+
+    // Null exactly when the type declares no expanded editor, which is also when the button that
+    // called this is hidden -- so this is a guard against the two disagreeing, not a normal path.
+    if (editor == nullptr)
+        return;
+
+    layer->open(std::move(editor), description.name, this);
+}
+
+void InsertSlotComponent::closeExpandedEditor()
+{
+    if (layer == nullptr)
+        return;
+
+    if (const auto existing = layer->findWindowForOwner(this);
+        existing != FloatingLayerComponent::invalidWindowId)
+        layer->requestClose(existing);
 }
 
 void InsertSlotComponent::mouseUp(const juce::MouseEvent& event)

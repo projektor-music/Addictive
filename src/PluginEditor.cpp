@@ -44,15 +44,17 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
+    // Built before the generator, which hands it down to every insert slot, and before the tab
+    // buttons, whose lambdas capture it. Added to the editor last (further down) so it sits in front
+    // of every panel.
+    floatingLayer = std::make_unique<FloatingLayerComponent>();
+
     testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent,
                                                        p.getParameterRegistry(), p.getDomainStateRegistry(),
-                                                       domainStateWatcher, p.getGeneratorOutputTap());
+                                                       domainStateWatcher, p.getGeneratorOutputTap(),
+                                                       floatingLayer.get());
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry());
-
-    // Built before the tab buttons, so the lambdas below can capture it, and added to the editor
-    // last (further down) so it sits in front of every panel.
-    floatingLayer = std::make_unique<FloatingLayerComponent>();
 
     generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "GENERATE");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "MIX");
@@ -148,6 +150,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // Added last, so it is the frontmost child and a window draws over every panel. resized()
     // re-asserts that, because anything added later would otherwise sit on top of it.
     addAndMakeVisible(floatingLayer.get());
+
+    // The editor is where the cycle key lands, because a floating window only has focus once the
+    // key has already been pressed -- so the shortcut cannot live on the thing it focuses.
+    setWantsKeyboardFocus(true);
 }
 
 AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
@@ -193,6 +199,17 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     dock.setHeight(ahdsrCard->getHeight());
 
     modulatorRack->setBounds(dock);
+}
+
+bool AddictiveAudioProcessorEditor::keyPressed(const juce::KeyPress& key)
+{
+    // One shortcut both ways: pressing it with focus outside a window goes in, pressing it again
+    // comes back out. F6 is the platform-conventional "cycle panes within an application" key, and
+    // it is a feel choice -- nothing here depends on which key it is.
+    if (key == floatingWindowFocusKey())
+        return floatingLayer->toggleWindowFocus();
+
+    return false;
 }
 
 void AddictiveAudioProcessorEditor::resized()

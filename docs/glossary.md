@@ -527,6 +527,24 @@ is what keeps recorded null baselines valid — and an effect cannot implement i
 test-only effect that is deliberately non-commutative so that an ordering bug cannot hide behind
 operations that commute.
 
+### Pop-out editor / detach-in-place
+
+*(floating windows; pop-out built 2026-09-05, detach-in-place NOT built)* — Two different features that
+§22.3 and §4.3 both call "floating", and only one of them exists.
+
+A **pop-out editor** opens a *second, larger* presentation in a floating window while the compact face
+**stays in its slot**. That is what shipped, and it is what the remap insert needs: a curve drawn in a
+compact slot gets 0.36 px per harmonic.
+
+**Detach-in-place** would take a panel *out* of its layout and float it, leaving a gap behind. It is
+not built. An insert that detached would leave a hole in the very signal-flow diagram the chain bar
+exists to draw — so pop-out was the only one the chain could use. §22.3 promises detach-in-place for
+the Modulator Panel and that promise is still unmet; the [floating layer](#floating-layer) is reusable
+for it, so adding it later is a feature rather than a rewrite.
+
+**`PanelComponent::setFloating(true)` is neither of them.** It restyles the header's bars and nothing
+else; setting it on a laid-out panel does not detach that panel.
+
 ### Floating window
 
 *(floating windows; built 2026-09-05)* — `FloatingWindowComponent`: a `PanelComponent` hosting

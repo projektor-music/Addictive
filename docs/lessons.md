@@ -527,3 +527,6 @@ juce::Component::isShowing() requires a window PEER: it walks to the top of the 
 
 ### 2026-09-05 · #ui,juce · src/Graphics/Components/General/FloatingWindowComponent.cpp
 Chaining PanelComponent::resized() FIRST rather than last hides every child silently. Its child-visibility sweep reads the positions the subclass has just set, so running it before them evaluates children still sitting at (0,0) -- above the content top -- and hides them as 'inside the header', with no error and no later re-show. A resize grip simply never drew; no test failed, and it took counting the corner pixels of a screenshot to see it. getContentTop() reads the header's CONFIG height, so the content band is available before the base's pass and there is never a reason to chain it first.
+
+### 2026-09-06 · #testing,juce · src/Tests/UnitTests/InsertEditorWindowTests.cpp
+juce::Component::grabKeyboardFocus() does nothing without a window peer, so keyboard focus cannot be driven or observed in a headless unit test -- the same peer requirement that makes isShowing() useless there. What IS testable: whether the code that focuses knows it has a target, and whether a component wants focus and is a keyboard focus container (which is the whole of what keeps tab traversal inside it). The round trip itself has to be a manual check; say so rather than skipping it.

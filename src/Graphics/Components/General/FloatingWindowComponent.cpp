@@ -53,6 +53,12 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
     resizeGrip = std::make_unique<juce::ResizableCornerComponent>(this, &constrainer);
     addAndMakeVisible(resizeGrip.get());
 
+    // A window takes focus, and KEEPS tab traversal inside itself: a keyboard focus container is
+    // what stops Tab walking out of an open editor into the panels behind it, which would make a
+    // window a hole in the editor's navigation rather than a place in it.
+    setWantsKeyboardFocus(true);
+    setFocusContainerType(FocusContainerType::keyboardFocusContainer);
+
     setSize(config.getDefaultWidth(), config.getDefaultHeight());
 }
 
@@ -97,6 +103,21 @@ void FloatingWindowComponent::resized()
 
     if (resizeGrip != nullptr)
         resizeGrip->toFront(false);
+}
+
+bool FloatingWindowComponent::keyPressed(const juce::KeyPress& key)
+{
+    if (key == closeKey())
+    {
+        if (onCloseRequested)
+            onCloseRequested();
+
+        return true;
+    }
+
+    // Everything else is refused rather than swallowed, so a window never eats a shortcut its own
+    // content might want.
+    return false;
 }
 
 bool FloatingWindowComponent::isTitleBarEvent(const juce::MouseEvent& event) const

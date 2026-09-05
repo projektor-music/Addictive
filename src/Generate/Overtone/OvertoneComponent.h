@@ -25,6 +25,7 @@
 #include "Core/Managers/ColorManager.h"
 #include "Core/Util/Constants.h"
 
+#include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Units/EffectsStripComponent.h"
 #include "Units/HarmonicEditor.h"
 #include "Graphics/Units/OutputSectionComponent.h"
@@ -69,7 +70,8 @@ public:
     */
     OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry,
                       DomainStateRegistry& domainState, DomainStateWatcher& watcher,
-                      const AudioTap& outputTap);
+                      const AudioTap& outputTap,
+                      FloatingLayerComponent* floatingLayer = nullptr);
 
     void paint (juce::Graphics&) override;
     void resized() override;

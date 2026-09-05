@@ -709,6 +709,27 @@ the popup that edits them.
   arrays, so reverse-declaration-order destruction takes the widgets and their popups down first. See
   `docs/human-documentation/src/Core/Parameters/EditableParameter.md`.
 
+### The floating layer owns every floating window (settled 2026-09-05, built the same day)
+
+**In force now.** Nothing but `FloatingLayerComponent` parents, positions or destroys a floating
+window, and nothing keeps a pointer to one.
+
+- **A window is opened through the layer, on behalf of an OWNER**, and the layer closes it when that
+  owner is destroyed or stops being visible. A component that opened a window therefore has nothing
+  to clean up — which matters because the openers here are rebuilt constantly: an insert slot
+  reconstructs its whole face every time its occupant changes.
+- **A caller holds an id, never a pointer.** Ids are never reused, so a stale one can only ever miss,
+  and every method answers benignly for one. "Is my window still open?" is asked of the layer
+  (`findWindowForOwner()`), never remembered — a remembered answer is wrong as soon as the user
+  presses close.
+- **A window's close button REQUESTS a close; the layer performs it, deferred.** Destroying a
+  component from inside its own button's click — along with the trailing repaint the base class runs
+  after the handler — is the shape of the plugin's only crash bug. `PanelComponent::close()` is
+  specifically *not* what a floating window's X does, because it deletes the panel.
+- **Geometry is session state.** A window's size and position are never written to a preset.
+- **`setFloating(true)` is a header restyle and nothing more.** It does not detach a panel; there is
+  no detach-in-place feature. Floating windows are content *hosted by* a `FloatingWindowComponent`.
+
 ### A parameter belongs to an identity, never to a position (settled 2026-09-05, built the same day)
 
 **In force now**, for the harmonic insert chain and for anything reorderable that follows it.

@@ -827,8 +827,29 @@ Mostly *confirms* the already-grilled manual (MAN1–MAN15) and randomization (R
 
 ### 22.3 Panel behaviors (extends §4.3 `floating`)
 - **`minimizeToBottom`** on `PanelComponent` (true for the Modulator Panel).
-- **Floating** — a panel becomes user-draggable anywhere over the interface (on top), and resizable.
-- **Detach to its own OS window** — a menu option, *only if* JUCE supports it cleanly (no hacks).
+- ✅ **Floating — the POP-OUT half is BUILT (2026-09-05).** `FloatingLayerComponent` is a transparent
+  overlay covering the whole editor and owning every window; `FloatingWindowComponent` is one window,
+  dragged by its title bar and resized from a corner grip. An insert slot's pop-out button opens its
+  effect's editor into it. Windows cascade from centre, click-to-front, many at once; geometry is
+  session state and never reaches a preset.
+  - **"Floating" was two different features, and only one is built.** A **pop-out editor** opens a
+    *second, larger* presentation while the compact face stays in its slot — that is what shipped.
+    **Detach-in-place**, where a panel leaves its layout and floats, leaving a gap behind, is **NOT
+    built**: an insert that detached would leave a hole in the very signal-flow diagram the chain bar
+    exists to draw. **This section's wording above implies detach-in-place, and the promise it makes
+    for the Modulator Panel is unmet.** The layer is reusable for it, so adding it later is a feature
+    rather than a rewrite.
+  - **`PanelComponent::setFloating(true)` is neither of them** — it restyles the header's bars and
+    nothing else. Setting it on a laid-out panel does not detach that panel.
+  - **A floating editor hides with its owning tab and does not come back** (developer, 2026-09-05:
+    *"hide with the tab, no restore on return"*). It is closed rather than hidden, since a window that
+    is invisible forever is a leaked component and somewhere for focus to disappear into.
+  - **§10's keyboard model is partial.** Escape closes a focused window and a window is a keyboard
+    focus container, so tab traversal stays inside it. F6 cycles focus in and back out. What is *not*
+    verified is that focus actually lands — `grabKeyboardFocus()` needs a window peer, which no
+    headless test has, so that round trip is owed a manual check.
+- **Detach to its own OS window** — a menu option, *only if* JUCE supports it cleanly (no hacks). Still
+  not built; the layer is an in-editor overlay, which is what §22.3 already staged as the first step.
 
 ### 22.4 Text-label component features
 - **`textScale`** on the draggable/static text-label configs — scales text anchored to one of 9 points by justification.

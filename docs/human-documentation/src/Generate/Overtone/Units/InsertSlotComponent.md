@@ -76,6 +76,22 @@ change position by position is harder to learn than one that is always the same 
 raises the position index. That is the single easiest thing to get backwards here, and getting it
 wrong would be invisible until someone listened to the result.
 
+**The pop-out button opens an editor through the layer, and the slot keeps no pointer to it.** It
+asks `findWindowForOwner(this)` every time instead. A remembered pointer would be wrong after any of
+three ordinary things: the face being rebuilt, the user closing the window, or the layer closing it
+because the tab was hidden. Asking makes "press it again" raise the one editor rather than open a
+second.
+
+**The editor dies with the effect it edits.** Changing the occupant closes it — removed *or* replaced
+— because an editor for an effect that is no longer placed is a control surface for nothing. That is
+the slot's job rather than the layer's: the slot is still perfectly visible, so the layer's own owner
+sweep would not touch the window.
+
+**The editor comes from the LIBRARY, not from an insert.** `InsertLibrary::createEditor(type)` builds
+it, for the same reason every other piece of metadata moved there — the engine owns each instance
+privately and on the audio thread. The plan for this work assumed a `createExpandedEditor()` seam on
+`HarmonicInsert`; there is none, and there was never anywhere for one to be called from.
+
 **Both watched entries are polled, not just the occupant.** A preset load rewrites either, and the
 occupant is also what another view of the same block would change.
 
@@ -107,8 +123,9 @@ added with this work — the layout's first strided entry.
 - **The move menu is the non-drag path, but it is not yet a KEYBOARD path.** §10's keyboard
   navigation does not exist, so what shipped is a pointer-driven menu that will become
   keyboard-reachable when it does. Calling it the accessible path today would overclaim.
-- **The pop-out button is inert.** It exists, it is hidden when the occupant has no editor, and
-  `onPopOut` is never wired to anything until floating windows land.
+- **Nothing is placeable yet**, so the pop-out button has never been pressed outside a test: the
+  shipping library is empty until the remap insert, and only an effect declaring an expanded editor
+  gets the button at all.
 - **The panel's hover colour is still unreachable**, though the selected one now has a use in sight:
   a slot is grabbed during a drag, and marking the grabbed one is the obvious thing to spend it on.
 - **The panel resolves a hover and a selected colour that nothing reaches** — the same dead-key shape
@@ -133,6 +150,8 @@ added with this work — the layout's first strided entry.
 - `refreshTogglesFromState()` *(private)* — pushes the toggles' visual state back from the chain.
 - `openPicker()` *(private)* — builds the effect list from the library and shows it against the slot.
 - `openMoveMenu()` *(private)* — "Move left" / "Move right", anchored on the header.
+- `openExpandedEditor()` *(private)* — opens the effect's editor in the layer, or raises the open one.
+- `closeExpandedEditor()` *(private)* — closes this slot's editor if it has one.
 - `columnAt()` *(private)* — one of three columns, with half the gap off each shared edge.
 - `contentBand()` *(private)* — the content bounds clamped clear of the header.
 - `paintDummy()` *(private)* — the empty state's "+".
@@ -143,6 +162,7 @@ added with this work — the layout's first strided entry.
 - `occupantHandle`, `targetEnableHandle` *(private)* — the two watched entries.
 - `occupant`, `description` *(private)* — what the face was last built for.
 - `toggles`, `depths` *(private)* — one per target, null for a target the effect cannot reach.
+- `layer` *(private)* — where an editor is opened. Nullable; a slot without one shows no pop-out.
 - `picker` *(private)* — the effect list, built once and shown on demand.
 - `moveMenu` *(private)* — the move menu, built once and shown on demand. Shares the picker's style.
 

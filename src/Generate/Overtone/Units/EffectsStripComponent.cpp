@@ -33,12 +33,14 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
                                              ParameterRegistry& registryReference,
                                              DomainStateRegistry& domainStateReference,
                                              DomainStateWatcher& watcherReference,
-                                             const InsertLibrary& libraryReference)
+                                             const InsertLibrary& libraryReference,
+                                             FloatingLayerComponent* floatingLayer)
     : config(ConfigFactory::getInstance().getEffectsStripConfig(key)),
       registry(registryReference),
       domainState(domainStateReference),
       watcher(watcherReference),
       library(libraryReference),
+      layer(floatingLayer),
       chain(domainStateReference, registryReference)
 {
     orderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
@@ -52,7 +54,8 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
     for (int block = 0; block < insertSlotCount; ++block)
     {
         auto slot = std::make_unique<InsertSlotComponent>(config.getInsertSlotKey(), block, chain,
-                                                          registry, domainState, watcher, library);
+                                                          registry, domainState, watcher, library,
+                                                          layer);
 
         // Registered on the slot AND its children, because the press that starts a drag lands on a
         // header, which is a child of the slot rather than the slot itself.
