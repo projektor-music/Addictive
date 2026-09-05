@@ -1,6 +1,6 @@
 # Overtone lower bar — 3 of 4: the floating-window system
 
-## ⛔ DO NOT START THIS PLAN YET
+## Plan order
 
 This is the **third** of a four-plan set written in one grilling session on 2026-09-05. The order is
 fixed:
@@ -10,17 +10,47 @@ fixed:
 3. **this plan**
 4. `2026-09-05_overtone-lower-bar-4-remap-insert.md`
 
-All four share a date, so "the most recently touched plan is active" cannot distinguish them. Plan 1
-is active until its own Status section says otherwise.
+All four share a date, so "the most recently touched plan is active" cannot distinguish them. This
+plan's own Status section is the authority on where it stands.
 
 ## Status
 
-**NOT STARTED.** Written 2026-09-05.
+**ACTIVE.** Written 2026-09-05, started 2026-09-05.
 
-- **Blocked on:** plan 2, which adds the pop-out button to `HeaderComponent` and the
-  `createExpandedEditor()` seam on `HarmonicInsert`.
-- **One decision to confirm before Chapter 3** — what a floating window does when its owning tab is
-  hidden. See that chapter.
+- **Plans 1 and 2 are finished.** The pop-out button exists on `HeaderComponent` and is built only
+  when an occupant declares an expanded editor; it is wired to nothing until Chapter 3.
+- **The tab question is settled** (2026-09-05, by the developer) — see "Settled before Chapter 1".
+- **One thing the plan assumes that is not true:** there is no `createExpandedEditor()` seam on
+  `HarmonicInsert`. Plan 2 moved every piece of insert metadata off that interface onto
+  `InsertDescription`, which carries `hasExpandedEditor` — the flag the pop-out button is already
+  built from. Whatever creates the editor will hang off the type library, not off an insert instance.
+- **Last completed:** Chapter 1. `FloatingLayerComponent` and `FloatingWindowConfig`, wired into
+  `PluginEditor` as its frontmost child and asked to close a hidden owner's windows on every tab
+  switch. Nine unit cases, three neuterings watched to fail, two real bugs caught by them. Full unit
+  suite green, every screenshot unchanged, both checkers at 0.
+- **Next:** Chapter 2, the window itself.
+
+---
+
+## Settled before Chapter 1
+
+**A floating editor HIDES WITH ITS OWNING TAB AND DOES NOT COME BACK.** The developer's words:
+*"hide with the tab, no restore on return."* Leaving an insert's editor floating over the Mixer tab
+would show a control surface for something not on screen; restoring it on return was offered and
+declined.
+
+**Because it never returns, the window is CLOSED rather than hidden.** That is an implementation
+consequence of the answer rather than a second decision — the observable behaviour is identical, and
+a window that is invisible forever is a leaked component and a place for keyboard focus to disappear
+into.
+
+**The layer therefore knows about OWNERS, not about tabs.** A window is opened on behalf of a
+component, and any window whose owner has been destroyed or is no longer showing is closed. That
+covers the tab case exactly — the four tabs are `PanelComponent`s toggled with `setVisible()`, so a
+slot inside a hidden tab stops showing — and it covers an owner that went away for any other reason,
+which a tab-tag would not. Nothing in the layer names a tab.
+
+---
 
 ---
 
@@ -133,19 +163,27 @@ caring about it.
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/FloatingLayerTests.cpp`:
-  - [ ] With no windows open, a click at any point passes through the layer to what is beneath it.
-  - [ ] `open()` places the first window centred and each subsequent one offset by the cascade step.
-  - [ ] A cascade that would run off the edge wraps back rather than marching off-screen.
-  - [ ] `bringToFront()` reorders; the frontmost window receives a click over an overlap.
-  - [ ] A window dragged hard toward an edge keeps its title bar inside the editor bounds.
-  - [ ] `close()` on an already-closed id is a no-op, not a crash.
-  - [ ] Resizing the editor smaller re-clamps open windows.
-- [ ] Build `FloatingLayerComponent`.
-- [ ] Add it to `PluginEditor`, sized to the full editor and kept frontmost across `resized()`.
-- [ ] `run_unit_tests.py` green; every existing screenshot unchanged (an empty layer must be invisible
-      and inert — any pixel difference here is a bug).
-- [ ] Commit.
+- [x] **Tests first.** `src/Tests/UnitTests/FloatingLayerTests.cpp`:
+  - [x] With no windows open, a click at any point passes through the layer to what is beneath it.
+  - [x] `open()` places the first window centred and each subsequent one offset by the cascade step.
+  - [x] A cascade that would run off the edge wraps back rather than marching off-screen — swept
+        across 200 indices rather than sampled, since one index that fits says nothing about the
+        twentieth.
+  - [x] `bringToFront()` reorders — asserted through JUCE's child order, which IS the z-order, rather
+        than through a simulated click that only proves the order where it lands.
+  - [x] A window dragged hard toward an edge keeps its title bar inside the editor bounds, including
+        a window LARGER than the editor, which a whole-frame clamp would make unmovable.
+  - [x] `close()` on an already-closed id is a no-op, not a crash.
+  - [x] Resizing the editor smaller re-clamps open windows.
+  - [x] Four cases the list did not ask for: a null content is refused; an ownerless window survives
+        while a deleted owner's does not; a hidden owner's window closes and **does not come back**;
+        and `findWindowForOwner()` answers.
+- [x] Build `FloatingLayerComponent`, and `FloatingWindowConfig` with it — the layer needs the
+      default size and cascade step to place a window before the window type exists.
+- [x] Add it to `PluginEditor`, sized to the full editor and kept frontmost across `resized()`, and
+      have every tab callback close windows whose owner has just stopped being visible.
+- [x] `run_unit_tests.py` green; every existing screenshot unchanged.
+- [x] Commit.
 
 ---
 
@@ -240,6 +278,24 @@ here.
 ## Known issues
 
 *(Append anything found during implementation.)*
+
+**From Chapter 1, 2026-09-05.**
+
+- **`juce::Component::isShowing()` is the wrong predicate for "is the owner's tab shown", and was the
+  first implementation.** It walks to the top of the hierarchy and then requires a window PEER, so it
+  answers false for every component in a headless render — it would have closed every open window
+  during a screenshot pass or a unit test. Replaced with a parent-chain visibility walk. Caught by a
+  test, not by review.
+- **That walk then reported a NULL owner as visible**, because a loop over parents falls straight
+  through on null — the opposite of what a destroyed owner means. Also caught by a test.
+- **The layer is told, not observing.** `closeWindowsWithHiddenOwner()` is called from each of the
+  editor's four tab callbacks. Anything else that hides an owner without going through those will
+  leave a window open over a hidden tab until the next switch.
+- **`FloatingWindowConfig` was written in this chapter, not the next**, because the layer needs the
+  default size and the cascade step before a window type exists. `resizeGripSize` has no consumer
+  until then.
+- **Every value in that config is an untuned feel value**, 520x300 included — nothing has been drawn
+  in a window yet.
 
 - Detach-in-place is deliberately not built. §22.3 promises it for the Modulator Panel; that promise is
   unmet after this plan and the vision text must say so rather than reading as delivered.

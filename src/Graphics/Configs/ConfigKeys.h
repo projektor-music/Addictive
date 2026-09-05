@@ -109,6 +109,7 @@ namespace ConfigKeys
         CloseButton,                    // Shared style for every header close (X) button
         MinimizeButton,                 // Shared style for every header minimize (-) button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
+        FloatingWindowCloseButton,      // A floating window's close (X) button
         InsertSlotCloseButton,          // The insert slot's remove (X) button -- removes the effect, it does not close the panel
         InsertSlotPopOutButton,         // The insert slot's pop-out (^) button, built only when its effect declares an expanded editor
         InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
@@ -136,6 +137,7 @@ namespace ConfigKeys
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
+        FloatingWindowComponent_Padding,    // Inset between a floating window's border and the content it hosts
         InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
         InsertSlotButtonText_Margin,        // Spacing around each of an insert slot's three target toggles
         InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
@@ -172,6 +174,7 @@ namespace ConfigKeys
 
     enum HeaderType
     {
+        FloatingWindowHeader,           // A floating window's title bar -- the strip it is dragged by, with a close button
         InsertSlotHeader,               // An insert slot's title strip -- the effect's name, its remove button and its pop-out button
         HarmonicGlobalsHeader,          // The locked slot's title strip -- name only, since a locked slot has nothing to close or pop out
         ModulationHeader,               // The header for the modulation panel
@@ -210,6 +213,7 @@ namespace ConfigKeys
         AhdsrPanel,                     // The anchor amplitude envelope card's own panel shell
         HarmonicBorderPanel,            // The border panel around the harmonic editor viewport
         HarmonicContentPanel,           // The scrolled content panel holding the harmonic sliders
+        FloatingWindowPanel,            // A floating window -- headered, and fixed on neither axis, since the user resizes it
         InsertSlotPanel,                // One of the chain's five insert slots -- headered, and fixed on neither axis, for the same reason the locked slot is not
         HarmonicGlobalsPanel,           // The harmonic chain's locked slot -- headered, and fixed on neither axis, because the strip derives every slot's size
         MainPanel,                      // The root container panel that hosts everything
@@ -262,6 +266,14 @@ namespace ConfigKeys
         HarmonicBoxSliderVertical_ValueDisplay,      // The harmonic grid's volume/phase sliders' value-bar fill color
         EffectsStrip_Path,                             // The chain's flow line where it leaves a slot that acts on the signal
         EffectsStrip_PathInactive,                     // The chain's flow line where it leaves an EMPTY slot -- dimmed, so 'passes through untouched' reads
+        FloatingWindowHeader_Text,                     // A floating window's title text color
+        FloatingWindowHeader_OutlineMain,              // A floating window's title bar border color
+        FloatingWindowHeader_OutlineAccent,            // A floating window's title bar accent color
+        FloatingWindowPanel_Background,                // A floating window's fill color
+        FloatingWindowPanel_OutlineMain,               // A floating window's border color
+        FloatingWindowPanel_OutlineAccent,             // A floating window's accent color
+        FloatingWindowPanel_Selected,                  // Selected-state color passed down to a floating window's children
+        FloatingWindowPanel_BackgroundHover,           // Hover background color passed down to a floating window's children
         InsertSlotHeader_Text,                         // An insert slot's title text color
         InsertSlotHeader_OutlineMain,                  // An insert slot's title strip border color
         InsertSlotHeader_OutlineAccent,                // An insert slot's title strip accent color
@@ -473,6 +485,17 @@ namespace ConfigKeys
     enum EffectsStripType
     {
         EffectsStripComponent,          // The generator's lower bar -- six slots right to left, with the flow drawn between them
+    };
+
+    /**
+        Which floating-window style to draw.
+
+        One entry, and expected to stay one: every floating window is the same object hosting
+        different content, so a second style would be a second place for the same numbers.
+    */
+    enum FloatingWindowType
+    {
+        FloatingWindow,                 // The one floating-window style, shared by every pop-out editor
     };
 
     /** Which harmonic-chain insert slot to style. */

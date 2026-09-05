@@ -527,6 +527,32 @@ is what keeps recorded null baselines valid — and an effect cannot implement i
 test-only effect that is deliberately non-commutative so that an ordering bug cannot hide behind
 operations that commute.
 
+### Floating layer
+
+*(floating windows; built 2026-09-05)* — `FloatingLayerComponent`, the transparent overlay covering the
+whole plugin editor that every floating window lives in. **One owner**, rather than each window
+parenting itself to whatever opened it: z-order, cascade placement and bounds clamping are answerable
+in one place only if one object holds them all, and — the decisive argument — a window parented to its
+opener dies when that opener is rebuilt, which an [insert slot](#insert-slot-face) does on every
+occupant change.
+
+**Mouse-transparent for itself, opaque for its children.** Backwards, the entire plugin becomes
+unclickable.
+
+**A window belongs to an OWNER and is CLOSED when that owner is destroyed or stops being visible.**
+That is how a floating editor disappears when its tab does — the tabs are panels toggled with
+`setVisible()` — and the layer names no tab, so the same rule covers an owner that went away for any
+other reason. Closed rather than hidden, because the developer settled that it does **not** come back
+on returning to the tab: *"hide with the tab, no restore on return."*
+
+**`juce::Component::isShowing()` is the wrong predicate for that** and was the first implementation: it
+requires a window *peer*, so it is false in every headless render and would close every open window
+during a screenshot pass.
+
+**Clamping keeps the TITLE BAR inside the editor, not the frame** — clamping the frame makes a window
+larger than the editor unmovable, and clamping nothing lets a user lose one off-screen. Geometry is
+session state and is never written to a preset.
+
 ### Chain reorder
 
 *(harmonic chain, Overtone; built 2026-09-05)* — Moving an insert to a different place in the chain.

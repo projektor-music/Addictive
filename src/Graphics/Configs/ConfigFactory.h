@@ -34,6 +34,7 @@
 #include "Generate/Overtone/Units/EffectsStripConfig.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsConfig.h"
 #include "Generate/Overtone/Units/InsertSlotConfig.h"
+#include "Graphics/Configs/Components/FloatingWindowConfig.h"
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
@@ -125,6 +126,9 @@ public:
     /** The EffectsStripConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const EffectsStripConfig&        getEffectsStripConfig(ConfigKeys::EffectsStripType key);
 
+    /** The FloatingWindowConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const FloatingWindowConfig&      getFloatingWindowConfig(ConfigKeys::FloatingWindowType key);
+
     /** The InsertSlotConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const InsertSlotConfig&          getInsertSlotConfig(ConfigKeys::InsertSlotType key);
 
@@ -195,6 +199,9 @@ public:
     /** Registers or replaces `key`'s EffectsStripConfig. Existing references to it see the new value. */
     void setEffectsStripConfig(ConfigKeys::EffectsStripType key, const EffectsStripConfig& config);
 
+    /** Registers or replaces `key`'s FloatingWindowConfig. Existing references to it see the new value. */
+    void setFloatingWindowConfig(ConfigKeys::FloatingWindowType key, const FloatingWindowConfig& config);
+
     /** Registers or replaces `key`'s InsertSlotConfig. Existing references to it see the new value. */
     void setInsertSlotConfig(ConfigKeys::InsertSlotType key, const InsertSlotConfig& config);
 
@@ -252,6 +259,7 @@ private:
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;
     std::map<ConfigKeys::MusicalScaleType,        MusicalScaleConfig>        musicalScaleConfigs;
     std::map<ConfigKeys::EffectsStripType,        EffectsStripConfig>        effectsStripConfigs;
+    std::map<ConfigKeys::FloatingWindowType,      FloatingWindowConfig>      floatingWindowConfigs;
     std::map<ConfigKeys::InsertSlotType,          InsertSlotConfig>          insertSlotConfigs;
     std::map<ConfigKeys::HarmonicGlobalsType,     HarmonicGlobalsConfig>     harmonicGlobalsConfigs;
     std::map<ConfigKeys::OutputSectionType,       OutputSectionConfig>       outputSectionConfigs;

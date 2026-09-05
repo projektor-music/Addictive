@@ -13,6 +13,7 @@
 
 
 
+#include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
@@ -102,6 +103,15 @@ private:
     // grab bar and no horizontal scrolling yet, and building them for a single card that cannot be
     // removed or reordered would be designing the strip against nothing.
     std::unique_ptr<AhdsrComponent>  ahdsrCard;
+
+    /**
+        The overlay every floating window lives in.
+
+        Declared LAST among the editor's children on purpose: it has to sit at the front of the child
+        order so a window draws over everything, and resized() re-asserts that on every pass. It is
+        mouse-transparent where it has no window, so covering the whole editor costs nothing.
+    */
+    std::unique_ptr<FloatingLayerComponent> floatingLayer;
 
     std::unique_ptr<ButtonTextComponent> generateTabButton;
     std::unique_ptr<ButtonTextComponent> mixTabButton;

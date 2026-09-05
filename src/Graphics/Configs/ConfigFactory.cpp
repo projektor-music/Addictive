@@ -225,6 +225,27 @@ ConfigFactory::ConfigFactory()
     // An insert slot shares the locked slot's palette exactly, so the six slots read as one bar
     // rather than as two kinds of tile. Only the two colours the locked slot has no use for are new:
     // a dim label for a target an effect cannot reach, and the "+" an empty slot draws.
+    // A floating window is a surface lifted off the interface, so it takes the same palette as a
+    // panel rather than a new one -- what says "this is floating" is the header's own floating bar
+    // style, which HeaderComponent already draws differently, not a different colour scheme.
+    stateColorConfigs.emplace(FloatingWindowPanel_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(FloatingWindowPanel_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_3));
+    stateColorConfigs.emplace(FloatingWindowPanel_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(FloatingWindowPanel_Selected,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(FloatingWindowPanel_BackgroundHover,
+        StateColorConfig(ColorManager::Background_2));
+
+    stateColorConfigs.emplace(FloatingWindowHeader_Text,
+        StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(FloatingWindowHeader_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_3));
+    stateColorConfigs.emplace(FloatingWindowHeader_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+
     stateColorConfigs.emplace(InsertSlotPanel_Background,
         StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(InsertSlotPanel_OutlineMain,
@@ -646,6 +667,7 @@ ConfigFactory::ConfigFactory()
     // 5px of padding rather than the output module's 8: the slot is 76px tall with an 18px header
     // on top of that, so every pixel the padding takes comes straight out of the one group of rows
     // it contains. 2px margins match the fields the output module uses at a similar size.
+    edgeConfigs.emplace(FloatingWindowComponent_Padding, EdgeConfig(6));
     edgeConfigs.emplace(InsertSlotComponent_Padding, EdgeConfig(5));
     edgeConfigs.emplace(InsertSlotButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
@@ -779,6 +801,10 @@ ConfigFactory::ConfigFactory()
     // The slot's own close and pop-out, rather than the shared header pair: they sit on an 18px
     // header where the shared ones were drawn for a full panel's 24, so their text has to be smaller
     // and their outline thinner to not fill the strip.
+    buttonTextConfigs.emplace(FloatingWindowCloseButton,
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Small, 14, 2.0f, 4.0f));
+
     buttonTextConfigs.emplace(InsertSlotCloseButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Small, 11, 1.0f, 3.0f));
@@ -806,6 +832,13 @@ ConfigFactory::ConfigFactory()
     // be removed and may have an expanded editor, and a locked slot can do neither. The pop-out is
     // declared here and HIDDEN per instance, since whether an effect has an editor is a property of
     // whatever currently occupies the slot rather than of the slot's style.
+    // A close button and nothing else: a floating window cannot be minimized (there is no docked
+    // state to minimize into) and cannot be popped out of itself.
+    headerConfigs.emplace(FloatingWindowHeader,
+        HeaderConfig(FloatingWindowCloseButton, std::nullopt, std::nullopt, std::nullopt,
+                     "", FloatingWindowHeader_Text, FloatingWindowHeader_OutlineMain,
+                     FloatingWindowHeader_OutlineAccent, false, 1.0f, 6, 22));
+
     headerConfigs.emplace(InsertSlotHeader,
         HeaderConfig(InsertSlotCloseButton, std::nullopt, std::nullopt, InsertSlotPopOutButton,
                      "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
@@ -965,6 +998,15 @@ ConfigFactory::ConfigFactory()
     // what is left of the bar after its gutters, so a slot declaring a width of its own would put
     // two owners on one number. Panel_Padding is not used either -- the slot's own padding is a
     // layout number of its own and lives in HarmonicGlobalsConfig.
+    // Fixed on neither axis: the user resizes a floating window, so a fixed size here would be a
+    // second owner of a number the resize grip already decides.
+    panelConfigs.emplace(FloatingWindowPanel,
+        PanelConfig(FloatingWindowHeader,
+                    FloatingWindowPanel_Background, FloatingWindowPanel_OutlineMain,
+                    FloatingWindowPanel_OutlineAccent, FloatingWindowPanel_Selected,
+                    FloatingWindowPanel_BackgroundHover, 1.0f,
+                    std::nullopt, std::nullopt, FloatingWindowComponent_Padding));
+
     panelConfigs.emplace(InsertSlotPanel,
         PanelConfig(InsertSlotHeader,
                     InsertSlotPanel_Background, InsertSlotPanel_OutlineMain,
@@ -1148,6 +1190,14 @@ ConfigFactory::ConfigFactory()
     // The same row heights and gap as the locked slot's, deliberately: the two kinds of slot sit
     // side by side in one bar, so their rows have to line up across it. The plus is 12px, matching
     // the placeholder glyph the strip drew before real slots existed.
+    // 520x300 is a remap curve's worth of room -- roughly 1 px per harmonic across a 512-point
+    // axis, against the 0.36 px a compact slot gives, which is the whole reason this system exists.
+    // The minimum is half of that on each axis; below it the axes stop being readable. cascadeStep
+    // 28 clears a 22px title bar, so a stacked window's bar is never hidden by the one on top of it.
+    // Every one of these is a feel value, meant to be retuned once a real editor is in one.
+    floatingWindowConfigs.emplace(FloatingWindow,
+        FloatingWindowConfig(FloatingWindowPanel, 520, 300, 260, 150, 28, 14, 22));
+
     insertSlotConfigs.emplace(InsertSlotComponent,
         InsertSlotConfig(InsertSlotPanel, InsertSlotMenuDropdown, InsertSlotToggleButton,
                          InsertSlotTextLabelDraggable, InsertSlot_Disabled, InsertSlot_Dummy,
@@ -1369,6 +1419,11 @@ const EffectsStripConfig& ConfigFactory::getEffectsStripConfig(ConfigKeys::Effec
     return effectsStripConfigs.at(key);
 }
 
+const FloatingWindowConfig& ConfigFactory::getFloatingWindowConfig(ConfigKeys::FloatingWindowType key)
+{
+    return floatingWindowConfigs.at(key);
+}
+
 const InsertSlotConfig& ConfigFactory::getInsertSlotConfig(ConfigKeys::InsertSlotType key)
 {
     return insertSlotConfigs.at(key);
@@ -1527,6 +1582,11 @@ void ConfigFactory::setMusicalScaleConfig(ConfigKeys::MusicalScaleType key, cons
 void ConfigFactory::setEffectsStripConfig(ConfigKeys::EffectsStripType key, const EffectsStripConfig& config)
 {
     effectsStripConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setFloatingWindowConfig(ConfigKeys::FloatingWindowType key, const FloatingWindowConfig& config)
+{
+    floatingWindowConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setInsertSlotConfig(ConfigKeys::InsertSlotType key, const InsertSlotConfig& config)

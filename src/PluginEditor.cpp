@@ -50,6 +50,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry());
 
+    // Built before the tab buttons, so the lambdas below can capture it, and added to the editor
+    // last (further down) so it sits in front of every panel.
+    floatingLayer = std::make_unique<FloatingLayerComponent>();
+
     generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "GENERATE");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "MIX");
     effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "EFFECT");
@@ -67,6 +71,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             mixPanel.get()->setVisible(false);
             effectPanel.get()->setVisible(false);
             matrixPanel.get()->setVisible(false);
+            floatingLayer->closeWindowsWithHiddenOwner();
         };
 
     mixTabButton->onClick = [this]()
@@ -75,6 +80,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             mixPanel.get()->setVisible(true);
             effectPanel.get()->setVisible(false);
             matrixPanel.get()->setVisible(false);
+            floatingLayer->closeWindowsWithHiddenOwner();
         };
 
     effectTabButton->onClick = [this]()
@@ -83,6 +89,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             mixPanel.get()->setVisible(false);
             effectPanel.get()->setVisible(true);
             matrixPanel.get()->setVisible(false);
+            floatingLayer->closeWindowsWithHiddenOwner();
         };
 
     matrixTabButton->onClick = [this]()
@@ -91,6 +98,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             mixPanel.get()->setVisible(false);
             effectPanel.get()->setVisible(false);
             matrixPanel.get()->setVisible(true);
+            floatingLayer->closeWindowsWithHiddenOwner();
         };
 
     // A programmatic setSize() bypasses the resize constrainer set up below (only user drags are
@@ -136,6 +144,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mainPanel->addChildComponent(presetBrowser.get());
 
     addAndMakeVisible(mainPanel.get());
+
+    // Added last, so it is the frontmost child and a window draws over every panel. resized()
+    // re-asserts that, because anything added later would otherwise sit on top of it.
+    addAndMakeVisible(floatingLayer.get());
 }
 
 AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
@@ -229,6 +241,11 @@ void AddictiveAudioProcessorEditor::resized()
     mixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
     effectPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
     matrixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
+
+    // The whole editor, and re-raised on every pass. It is mouse-transparent where it has no window,
+    // so covering the tab row and the dock costs nothing and means a window may be dragged over them.
+    floatingLayer->setBounds(getLocalBounds());
+    floatingLayer->toFront(false);
 
     testGenerator->setBounds(Constants::generatorOffsetX, Constants::generatorOffsetY,
                              generatePanel->getBounds().getWidth() - Constants::generatorWidthReduction,

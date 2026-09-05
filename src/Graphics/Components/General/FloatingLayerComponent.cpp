@@ -1,0 +1,226 @@
+/*
+  ==============================================================================
+
+    FloatingLayerComponent.cpp
+    Created: 5 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+#include "FloatingLayerComponent.h"
+
+#include "Graphics/Configs/ConfigFactory.h"
+
+//==============================================================================
+
+namespace
+{
+    /** The one floating-window style. One config for the whole system; see FloatingWindowConfig. */
+    const FloatingWindowConfig& windowConfig()
+    {
+        return ConfigFactory::getInstance().getFloatingWindowConfig(ConfigKeys::FloatingWindow);
+    }
+}
+
+FloatingLayerComponent::FloatingLayerComponent()
+{
+    // False for itself, true for children: the layer covers the whole editor, so anywhere it has no
+    // window it has to let the click reach what is underneath. Getting this backwards makes the
+    // entire plugin unclickable.
+    setInterceptsMouseClicks(false, true);
+}
+
+FloatingLayerComponent::~FloatingLayerComponent()
+{
+    // Explicit rather than left to the vector's own destruction, so the order is stated: the windows
+    // go first, and each takes its content with it.
+    closeAll();
+}
+
+FloatingLayerComponent::WindowId FloatingLayerComponent::open(std::unique_ptr<juce::Component> content,
+                                                              const juce::String& title,
+                                                              juce::Component* owner)
+{
+    if (content == nullptr)
+        return invalidWindowId;
+
+    const auto& config = windowConfig();
+
+    // A bare container of the right size for now. The real window -- header, border, drag and
+    // resize -- is built separately, and swapping it in changes these three lines only.
+    auto window = std::make_unique<juce::Component>(title);
+    window->setSize(config.getDefaultWidth(), config.getDefaultHeight());
+    window->addAndMakeVisible(content.release());
+
+    const auto position = cascadePosition(getLocalBounds(), window->getBounds(),
+                                          (int) windows.size(), config.getCascadeStep());
+
+    window->setTopLeftPosition(position);
+    window->setBounds(clampToLayer(window->getBounds(), getLocalBounds(),
+                                   config.getMinVisibleTopHeight()));
+
+    Entry entry;
+    entry.id = nextId++;
+    entry.owner = owner;
+    entry.hasOwner = owner != nullptr;
+
+    addAndMakeVisible(window.get());
+    entry.window = std::move(window);
+
+    const auto id = entry.id;
+    windows.push_back(std::move(entry));
+
+    return id;
+}
+
+void FloatingLayerComponent::close(const WindowId id)
+{
+    const int index = indexOf(id);
+
+    // An id that is already gone is the normal case rather than an error: a caller holding one has
+    // no way to know the user did not close the window first.
+    if (index < 0)
+        return;
+
+    windows.erase(windows.begin() + index);
+}
+
+void FloatingLayerComponent::closeAll()
+{
+    windows.clear();
+}
+
+void FloatingLayerComponent::closeWindowsWithHiddenOwner()
+{
+    // Walked backwards so an erase cannot move an entry past the cursor.
+    for (int index = (int) windows.size() - 1; index >= 0; --index)
+    {
+        const auto& entry = windows[(size_t) index];
+
+        // A window opened with no owner belongs to nothing and outlives everything -- open() takes
+        // null on purpose, so it is not an orphan.
+        if (! entry.hasOwner)
+            continue;
+
+        auto* owner = entry.owner.getComponent();
+
+        // Gone, or on a tab that is no longer shown. Both are the same answer: the window is for
+        // something the user cannot see.
+        if (! isVisibleThroughParents(owner))
+            windows.erase(windows.begin() + index);
+    }
+}
+
+void FloatingLayerComponent::bringToFront(const WindowId id)
+{
+    const int index = indexOf(id);
+
+    if (index < 0)
+        return;
+
+    // JUCE's own child order is the z-order, so there is nothing for this class to track: raising
+    // the component IS the state change. Keeping a separate order list would be a second source of
+    // truth for something JUCE already answers.
+    windows[(size_t) index].window->toFront(false);
+}
+
+juce::Component* FloatingLayerComponent::getWindow(const WindowId id) const
+{
+    const int index = indexOf(id);
+
+    return index < 0 ? nullptr : windows[(size_t) index].window.get();
+}
+
+FloatingLayerComponent::WindowId FloatingLayerComponent::findWindowForOwner(const juce::Component* owner) const
+{
+    if (owner == nullptr)
+        return invalidWindowId;
+
+    for (const auto& entry : windows)
+        if (entry.owner.getComponent() == owner)
+            return entry.id;
+
+    return invalidWindowId;
+}
+
+void FloatingLayerComponent::resized()
+{
+    // Every open window is re-clamped, because the editor shrinking is exactly the case that can
+    // leave a title bar outside it without the user having dragged anything.
+    const int minVisible = windowConfig().getMinVisibleTopHeight();
+
+    for (auto& entry : windows)
+        entry.window->setBounds(clampToLayer(entry.window->getBounds(), getLocalBounds(), minVisible));
+}
+
+bool FloatingLayerComponent::isVisibleThroughParents(const juce::Component* component) noexcept
+{
+    // Null is NOT visible. Stated first because the loop below would otherwise fall straight through
+    // and report true -- which is the opposite of what a destroyed owner means.
+    if (component == nullptr)
+        return false;
+
+    for (; component != nullptr; component = component->getParentComponent())
+        if (! component->isVisible())
+            return false;
+
+    return true;
+}
+
+int FloatingLayerComponent::indexOf(const WindowId id) const
+{
+    for (int index = 0; index < (int) windows.size(); ++index)
+        if (windows[(size_t) index].id == id)
+            return index;
+
+    return -1;
+}
+
+juce::Point<int> FloatingLayerComponent::cascadePosition(const juce::Rectangle<int> layerSize,
+                                                         const juce::Rectangle<int> windowSize,
+                                                         const int index, const int step) noexcept
+{
+    const auto centred = juce::Point<int>((layerSize.getWidth() - windowSize.getWidth()) / 2,
+                                          (layerSize.getHeight() - windowSize.getHeight()) / 2);
+
+    if (index <= 0 || step <= 0)
+        return centred;
+
+    // How many steps fit before a window's TOP-LEFT would pass the layer's bottom-right corner. The
+    // window's own size is subtracted first, so the wrap happens while the window is still mostly
+    // on screen rather than once it has already left.
+    const int roomX = juce::jmax(0, layerSize.getWidth() - centred.x - windowSize.getWidth());
+    const int roomY = juce::jmax(0, layerSize.getHeight() - centred.y - windowSize.getHeight());
+    const int steps = juce::jmax(1, juce::jmin(roomX, roomY) / step);
+
+    // Wrapping rather than clamping, so a long series of opens keeps producing distinguishable
+    // positions instead of stacking every window past the fourth in one corner.
+    const int offset = (index % steps) * step;
+
+    return centred.translated(offset, offset);
+}
+
+juce::Rectangle<int> FloatingLayerComponent::clampToLayer(juce::Rectangle<int> bounds,
+                                                          const juce::Rectangle<int> layerSize,
+                                                          const int titleBarHeight) noexcept
+{
+    if (layerSize.isEmpty())
+        return bounds;
+
+    // The TITLE BAR is what must stay reachable, not the whole frame. A window larger than the
+    // editor would be unmovable if the frame had to fit, and clamping nothing would let a user lose
+    // a window off-screen with no way back.
+    const int visible = juce::jmax(1, titleBarHeight);
+
+    const int minX = layerSize.getX() - bounds.getWidth() + visible;
+    const int maxX = layerSize.getRight() - visible;
+    const int minY = layerSize.getY();
+    const int maxY = layerSize.getBottom() - visible;
+
+    bounds.setPosition(juce::jlimit(minX, juce::jmax(minX, maxX), bounds.getX()),
+                       juce::jlimit(minY, juce::jmax(minY, maxY), bounds.getY()));
+
+    return bounds;
+}

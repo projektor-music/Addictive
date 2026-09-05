@@ -521,3 +521,6 @@ A test that asserts an expected value BY CALLING the function under test passes 
 
 ### 2026-09-05 · #ui,juce · src/Generate/Overtone/Units/EffectsStripComponent.cpp
 Targeting a drop by reconstructing a dragged component's centre (pointerX - grabOffset + width/2) rounds against itself: the grab offset rounds up from a header centre while width/2 rounds down, so a drop made exactly on a slot's centre landed one position out. Target the POINTER's slot instead -- no reconstruction, and an easier rule to predict.
+
+### 2026-09-05 · #juce,testing,ui · src/Graphics/Components/General/FloatingLayerComponent.cpp
+juce::Component::isShowing() requires a window PEER: it walks to the top of the hierarchy and returns false when there is none. So it is false for every component in a headless render -- a screenshot pass or a unit test -- and any logic gated on it silently behaves as if nothing is on screen. For 'is this component on a shown tab', walk the parent chain checking isVisible() instead, and handle null explicitly: a bare parent walk falls through on null and reports visible.
