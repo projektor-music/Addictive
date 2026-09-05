@@ -71,11 +71,39 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     scaleModeHandle = domainState.resolve(DomainStateConfigs::oscScaleModeID);
     scaleCoarseHandle = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
     scaleFreqOffsetHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
+    chainOccupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
+    chainOrderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
+
+    // The five blocks' forty parameters, cached the same way every other parameter here is. Built
+    // from the ID functions rather than from forty named constants, which is also how they were
+    // declared -- one loop cannot paste the wrong ID beside the wrong slot.
+    for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+    {
+        auto& pointers = insertBlockParams[block];
+
+        pointers.depthVolume = registry.getRawParameterPointer(ParameterConfigs::insertDepthVolumeID(block));
+        pointers.depthPhase  = registry.getRawParameterPointer(ParameterConfigs::insertDepthPhaseID(block));
+        pointers.depthRatio  = registry.getRawParameterPointer(ParameterConfigs::insertDepthRatioID(block));
+
+        for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+            pointers.params[index] = registry.getRawParameterPointer(ParameterConfigs::insertParamID(block, index));
+
+        jassert(pointers.depthVolume != nullptr && pointers.depthPhase != nullptr
+                && pointers.depthRatio != nullptr);
+
+        // Every effect this engine could ever run, constructed once, here. The audio thread then
+        // only ever SELECTS one, so placing or removing an effect never constructs, destroys or
+        // transfers ownership of anything while the cook might be running. The loop body does not
+        // run at all today: the library is empty until the remap insert arrives.
+        for (int type = 1; type <= HarmonicInsertTypeInfo::libraryCount; ++type)
+            insertInstances[block][type - 1] = HarmonicInsertTypeInfo::create((HarmonicInsertTypeInfo::Type) type);
+    }
 
     jassert(outputVolumeParam != nullptr);
     jassert(basicsParams.phase != nullptr && basicsParams.randomize != nullptr
             && basicsParams.count != nullptr);
     jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
+    jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid());
     jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
                 && scaleModeHandle.isValid() && scaleCoarseHandle.isValid()
                 && scaleFreqOffsetHandle.isValid());
@@ -432,6 +460,40 @@ float OvertoneEngine::cookedHarmonicVolume(const float drawnVolume, const int ha
     return harmonicIndex < harmonicCount ? drawnVolume : 0.0f;
 }
 
+void OvertoneEngine::cookHarmonicArrays(CookedArrays& arrays,
+                                       const std::array<InsertSlot, ParameterConfigs::insertBlockCount>& blocks,
+                                       const std::array<int, ParameterConfigs::insertBlockCount>& order,
+                                       const float phaseOffsetCycles,
+                                       const int harmonicCount) noexcept
+{
+    // Walked by POSITION, reading which block sits there. Walking the blocks instead and asking
+    // where each one sits would give the same answer only while the list is a permutation, and it
+    // is a permutation only because the code that writes it keeps it one.
+    for (int position = 0; position < ParameterConfigs::insertBlockCount; ++position)
+    {
+        const int block = order[position];
+
+        if (block < 0 || block >= ParameterConfigs::insertBlockCount)
+            continue;
+
+        const auto& slot = blocks[block];
+
+        if (slot.insert == nullptr || slot.depths.areAllZero())
+            continue;
+
+        slot.insert->apply(arrays, slot.depths, slot.params);
+    }
+
+    // The locked slot, last. Its two lines are the same arithmetic that ran during the copy before
+    // a chain existed, on the same values in the same order, which is what keeps a patch made
+    // before any of this rendering bit-identical.
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
+    {
+        arrays.volumes[h] = cookedHarmonicVolume(arrays.volumes[h], h, harmonicCount);
+        arrays.phases[h]  = wrappedPhaseCycles(arrays.phases[h] + phaseOffsetCycles);
+    }
+}
+
 float OvertoneEngine::phaseRollCycles(const float randomUnit, const float randomizePercent) noexcept
 {
     // Half a cycle at full depth, so the roll spans the whole cycle and no further. Written as a
@@ -444,13 +506,29 @@ float OvertoneEngine::phaseRollCycles(const float randomUnit, const float random
 
 bool OvertoneEngine::chainInputsChanged()
 {
-    const ChainInputs current {
-        basicsParams.phase->load(),
-        basicsParams.count->load(),
-        domainState.getVersion(harmonicVolumeHandle),
-        domainState.getVersion(harmonicPhaseHandle),
-        domainState.getVersion(harmonicRatioHandle)
-    };
+    ChainInputs current;
+
+    current.phaseDegrees    = basicsParams.phase->load();
+    current.harmonicCount   = basicsParams.count->load();
+    current.volumeVersion   = domainState.getVersion(harmonicVolumeHandle);
+    current.phaseVersion    = domainState.getVersion(harmonicPhaseHandle);
+    current.ratioVersion    = domainState.getVersion(harmonicRatioHandle);
+    current.occupantVersion = domainState.getVersion(chainOccupantHandle);
+    current.orderVersion    = domainState.getVersion(chainOrderHandle);
+
+    // Written out flat rather than as a nested array, because the comparison this feeds is a single
+    // defaulted operator== over the whole struct and a flat run of floats is what makes that cheap.
+    int slot = 0;
+
+    for (const auto& block : insertBlockParams)
+    {
+        current.insertValues[slot++] = block.depthVolume->load();
+        current.insertValues[slot++] = block.depthPhase->load();
+        current.insertValues[slot++] = block.depthRatio->load();
+
+        for (auto* param : block.params)
+            current.insertValues[slot++] = param->load();
+    }
 
     if (current == lastSeenChainInputs)
         return false;
@@ -468,12 +546,63 @@ void OvertoneEngine::recookArrays()
     const float phaseOffset = basicsParams.phase->load() / 360.0f;
     const int   count       = roundToInt(basicsParams.count->load());
 
+    // The drawn values, untouched. The locked slot's work used to happen in this loop and now
+    // happens at the end of the chain instead, because the inserts run between the two.
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        cookedVolumes[h] = cookedHarmonicVolume(domainState.get(harmonicVolumeHandle, h), h, count);
-        cookedPhases[h]  = wrappedPhaseCycles(domainState.get(harmonicPhaseHandle, h) + phaseOffset);
+        cookedVolumes[h] = domainState.get(harmonicVolumeHandle, h);
+        cookedPhases[h]  = domainState.get(harmonicPhaseHandle, h);
         cookedRatios[h]  = domainState.get(harmonicRatioHandle, h);
     }
+
+    CookedArrays arrays { cookedVolumes, cookedPhases, cookedRatios };
+
+    cookHarmonicArrays(arrays, readInsertBlocks(), readChainOrder(), phaseOffset, count);
+}
+
+const HarmonicInsert* OvertoneEngine::liveInsertFor(const int block) const noexcept
+{
+    const int occupant = roundToInt(domainState.get(chainOccupantHandle, block));
+
+    if (! HarmonicInsertTypeInfo::isInLibrary(occupant))
+        return nullptr;
+
+    // The occupant counts from one because zero means empty, where the instance array counts from
+    // zero because it holds only real effects.
+    return insertInstances[block][occupant - 1].get();
+}
+
+std::array<InsertSlot, ParameterConfigs::insertBlockCount> OvertoneEngine::readInsertBlocks() const noexcept
+{
+    std::array<InsertSlot, ParameterConfigs::insertBlockCount> blocks {};
+
+    for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+    {
+        const auto& pointers = insertBlockParams[block];
+
+        blocks[block].insert = liveInsertFor(block);
+
+        // Percentages become 0..1 fractions here and nowhere else, exactly as the phase above
+        // becomes a cycle fraction here and nowhere else. An effect never sees a producer's unit.
+        blocks[block].depths.volume = pointers.depthVolume->load() / 100.0f;
+        blocks[block].depths.phase  = pointers.depthPhase->load() / 100.0f;
+        blocks[block].depths.ratio  = pointers.depthRatio->load() / 100.0f;
+
+        for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+            blocks[block].params.values[index] = pointers.params[index]->load();
+    }
+
+    return blocks;
+}
+
+std::array<int, ParameterConfigs::insertBlockCount> OvertoneEngine::readChainOrder() const noexcept
+{
+    std::array<int, ParameterConfigs::insertBlockCount> order {};
+
+    for (int position = 0; position < ParameterConfigs::insertBlockCount; ++position)
+        order[position] = roundToInt(domainState.get(chainOrderHandle, position));
+
+    return order;
 }
 
 void OvertoneEngine::applyCookedArraysToActiveNotes()

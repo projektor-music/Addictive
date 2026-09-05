@@ -1,0 +1,161 @@
+/*
+  ==============================================================================
+
+    HarmonicInsert.h
+    Created: 5 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Util/Constants.h"
+
+#include <array>
+
+//==============================================================================
+/**
+    Which of the chain's three targets an effect is able to reach.
+
+    Three named booleans rather than a bitmask: there are exactly three targets, they are not a set
+    that grows, and every consumer asks about one of them by name. A mask would buy nothing but bit
+    arithmetic at each of those call sites.
+
+    A target an effect does not support is greyed and non-interactive on the slot face, which is why
+    this is part of the interface rather than something the face guesses.
+*/
+struct InsertTargets
+{
+    bool volume = false;
+    bool phase = false;
+    bool ratio = false;
+};
+
+//==============================================================================
+/**
+    How much of an effect reaches each target, as 0..1 fractions.
+
+    Normalised here where the parameter is a 0..100 percentage: the conversion happens once, at the
+    engine's parameter boundary, exactly as the locked slot's degrees become a cycle fraction there.
+    An effect therefore never has to know what unit a producer sees.
+*/
+struct InsertDepths
+{
+    float volume = 0.0f;
+    float phase = 0.0f;
+    float ratio = 0.0f;
+
+    /** True when no target is being driven at all, which is what makes the effect skippable. */
+    [[nodiscard]] bool areAllZero() const noexcept
+    {
+        return volume == 0.0f && phase == 0.0f && ratio == 0.0f;
+    }
+};
+
+//==============================================================================
+/**
+    One block's five generic parameter values, in declaration order, each already normalised to 0..1.
+
+    Generic because the block does not know what occupies it. The effect maps these onto whatever its
+    own controls mean and says so through parameterNames(); nothing between the host and the effect
+    interprets them.
+*/
+struct InsertParams
+{
+    std::array<float, ParameterConfigs::insertParamCount> values {};
+};
+
+//==============================================================================
+/**
+    The three harmonic arrays an insert transforms, referenced in place rather than copied.
+
+    References rather than pointers so an insert cannot be handed null, and in place rather than
+    in-and-out so a chain of effects needs no intermediate buffers on the audio thread.
+
+    The arrays hold the DRAWN values when the chain starts and the finished values when it ends. An
+    insert sees whatever the effects before it left behind, which is the whole point of an ordered
+    chain -- and the reason an effect must never assume the harmonic series it was designed against.
+*/
+struct CookedArrays
+{
+    std::array<float, Constants::harmonicAmount>& volumes;
+    std::array<float, Constants::harmonicAmount>& phases;
+    std::array<float, Constants::harmonicAmount>& ratios;
+};
+
+//==============================================================================
+/**
+    One insert block as the chain walk sees it: which effect is live in it, and what it is set to.
+
+    `insert` is null for an empty block, which is how a chain with gaps in it stays a plain walk over
+    five slots rather than a search for the occupied ones.
+*/
+struct InsertSlot
+{
+    const class HarmonicInsert* insert = nullptr;
+    InsertDepths depths {};
+    InsertParams params {};
+};
+
+//==============================================================================
+/**
+    The interface every harmonic effect implements: a transform over the three harmonic arrays.
+
+    Deliberately narrow. An insert is handed the arrays, its depths and its parameter values, and
+    transforms the arrays in place. It reads no parameter, resolves no handle, knows nothing about
+    which block it sits in and nothing about how many effects run before or after it -- all of which
+    are the chain walk's business, and none of which an effect can get wrong if it cannot see them.
+
+    Threading & real-time: apply() runs on the AUDIO THREAD inside the engine's cook. It must not
+    allocate, must not lock, must not look anything up by name and must not call anything that might.
+    Instances are constructed on the message thread and outlive every call.
+
+    Call order: apply() is called at most once per cook, in the position the chain's order list gives
+    -- never in block order, and never at all when every depth is zero.
+
+    Deliberately not handled here: neutrality at zero depth. The chain walk skips a block whose three
+    depths are all zero, so an effect never has to implement its own no-op case and cannot get it
+    wrong. An effect still decides what a PARTIAL depth means.
+*/
+class HarmonicInsert
+{
+public:
+    /** Virtual, because the engine owns every insert through a base-class pointer. */
+    virtual ~HarmonicInsert() = default;
+
+    /**
+        Which of the three targets this effect can reach.
+
+        Fixed for an effect's lifetime -- the slot face reads it once when the effect is placed and
+        greys the targets it excludes, so a value that changed afterwards would leave a live control
+        drawn as dead.
+    */
+    [[nodiscard]] virtual InsertTargets supportedTargets() const = 0;
+
+    /**
+        Display names for whichever of the block's five generic parameters this effect uses, in
+        order, stopping at the last one it uses.
+
+        Allocates a StringArray, so message thread only -- this is what the effect's editor and the
+        host-facing surfaces read, never the cook.
+    */
+    [[nodiscard]] virtual juce::StringArray parameterNames() const = 0;
+
+    /**
+        Transforms the harmonic arrays in place.
+
+        @param arrays the three harmonic arrays as the effects before this one left them.
+        @param depths how much of this effect reaches each target, each already 0..1.
+        @param params this block's five generic parameter values, each already 0..1.
+    */
+    virtual void apply(CookedArrays& arrays, const InsertDepths& depths,
+                       const InsertParams& params) const noexcept = 0;
+
+protected:
+    /** Protected, because this class is only ever constructed as the base of a concrete effect. */
+    HarmonicInsert() = default;
+};

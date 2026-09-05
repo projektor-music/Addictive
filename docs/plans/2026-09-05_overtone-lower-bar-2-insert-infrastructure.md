@@ -15,19 +15,23 @@ plan's own Status section is the authority on where it stands.
 
 ## Status
 
-**ACTIVE — Chapter 1 of 4 done.** Written 2026-09-05, started 2026-09-05.
+**ACTIVE — Chapters 1 and 2 of 4 done.** Written 2026-09-05, started 2026-09-05.
 
 - **Plan 1 is finished** — `EffectsStripComponent` and the cook/tail pipeline this plan extends both
   landed and are committed.
 - **Both open decisions are settled** (2026-09-05, by the developer) — see "Settled before Chapter 1"
   below. Nothing in this plan is waiting on an answer.
-- **Last completed:** Chapter 1. Forty APVTS parameters (five blocks × three depths + five generic),
-  the two chain domain-state entries, and `HarmonicChainState` — the one implementation of the
-  block/position split. Nine unit cases, both halves neutered and watched to fail. Full unit suite
-  green, `tests/audio/overtone_tests.json` bit-identical at RMS 0.000000, both checkers at 0.
-- **Next:** Chapter 2, the insert abstraction and the engine's chain walk.
-- **Drift noticed:** none against plan 1's output. One file was added that the "Files to be touched"
-  table does not list — see Known issues.
+- **Chapter 1:** forty APVTS parameters (five blocks × three depths + five generic), the two chain
+  domain-state entries, and `HarmonicChainState` — the one implementation of the block/position
+  split. Nine unit cases, both halves neutered and watched to fail.
+- **Last completed:** Chapter 2. `HarmonicInsert` and `HarmonicInsertType`, the engine's chain walk
+  as the pure static `cookHarmonicArrays()`, the forty cached parameter pointers and the grown
+  `ChainInputs`. Six new cook cases against a non-commuting test stub, verified by three separate
+  neuterings. Full unit suite green, all six cases in `tests/audio/overtone_tests.json` still
+  bit-identical at RMS 0.000000, both checkers at 0.
+- **Next:** Chapter 3, the slot face.
+- **Drift noticed:** none against plan 1's output. Two files were added that the "Files to be
+  touched" table does not list — see Known issues.
 
 ---
 
@@ -100,6 +104,7 @@ From the 2026-09-05 grilling session; full reasoning in `docs/plugin-vision.md` 
 | `src/Tests/UnitTests/EffectsStripStateTests.cpp` | Block ownership, order list, add/remove/reorder |
 | `src/Tests/UnitTests/InsertSlotTests.cpp` | Face wiring: toggles, depths, buttons, empty state |
 | `src/Tests/UnitTests/StubHarmonicInsert.h` | A test-only insert so the chain can be exercised before plan 4 |
+| `docs/human-documentation/src/Generate/Overtone/Inserts/_module.md` | The folder's module doc |
 | `src/Tests/UnitTests/InsertReorderTests.cpp` | Reorder keeps parameter bindings intact |
 | `docs/human-documentation/src/Generate/Overtone/Inserts/*.md` | Mirrored docs for the new folder |
 | `docs/human-documentation/src/Generate/Overtone/Units/InsertSlotComponent.md` | Mirrored doc |
@@ -230,20 +235,24 @@ every sounding voice. That is the intended behaviour and it is the same cost tun
 
 ### Checkboxes
 
-- [ ] **Tests first.** Extend `OvertoneCookTests.cpp`:
-  - [ ] An empty chain cooks to exactly the same arrays as plan 1 produced (the identity case).
-  - [ ] A block at depth 0 is a no-op regardless of what the effect does.
-  - [ ] Two blocks apply in the order the order list gives, not in block-id order — assert with an
-        effect whose operations do not commute.
-  - [ ] The locked slot's phase and count apply **after** every insert.
-- [ ] Add `HarmonicInsert.h` and `HarmonicInsertType.h`.
-- [ ] Add `StubHarmonicInsert` under `src/Tests/` — a deliberately non-commuting test insert (so the
+- [x] **Tests first.** Extend `OvertoneCookTests.cpp`:
+  - [x] An empty chain cooks to exactly the same arrays as plan 1 produced (the identity case).
+  - [x] A block at depth 0 is a no-op regardless of what the effect does — **and the same block at a
+        raised depth does run**, so the case is a skip rather than a stub that never worked.
+  - [x] Two blocks apply in the order the order list gives, not in block-id order — asserted with an
+        effect whose operations do not commute, and with an explicit check that the two orders are
+        distinguishable at all.
+  - [x] The locked slot's phase and count apply **after** every insert — two separate cases, since
+        the phase offset and the count truncation could be moved independently.
+  - [x] One case the list did not ask for: a corrupt order list is skipped rather than indexed.
+- [x] Add `HarmonicInsert.h` and `HarmonicInsertType.h`.
+- [x] Add `StubHarmonicInsert` under `src/Tests/` — a deliberately non-commuting test insert (so the
       order-list cases below can actually detect a wrong order). It is test-only and is never
       registered in `HarmonicInsertType`.
-- [ ] Extend the cook to walk the order list; extend `ChainInputs`.
-- [ ] `run_unit_tests.py` green; existing null cases still bit-identical. **No new null case here**
-      — nothing placeable exists until plan 4, and the stub is test-only.
-- [ ] Commit.
+- [x] Extend the cook to walk the order list; extend `ChainInputs`.
+- [x] `run_unit_tests.py` green; all six existing null cases still bit-identical at RMS 0.000000.
+      **No new null case here** — nothing placeable exists until plan 4, and the stub is test-only.
+- [x] Commit.
 
 ---
 
@@ -334,6 +343,34 @@ land in this chapter rather than being deferred, per §10's build-early anti-ret
 ## Known issues
 
 *(Append anything found during implementation.)*
+
+**From Chapter 2, 2026-09-05.**
+
+- **The chain walk is a pure static, not a method, and the chapter's sketch did not say so.** The
+  cooked arrays are private and nothing reports them, so the ordering rules could only be asserted by
+  handing the arithmetic its inputs directly. The rejected alternative — a test-only accessor onto
+  the cooked arrays — would have made an intermediate stage of the chain observable from outside the
+  engine, which the engine's own comment says must never happen. Same call plan 1 made, same reason.
+- **The zero-depth skip is the WALK's rule, not the effect's.** `HarmonicInsert` therefore carries no
+  neutrality requirement, and the stub is deliberately depth-independent so a walk that stopped
+  skipping cannot hide behind an effect that fades itself out. Worth knowing before writing the
+  remap: it never has to handle depth 0.
+- **`InsertTargets` is three named booleans where the plan wrote `TargetMask`.** There are exactly
+  three targets, they are not a growing set, and every consumer asks by name — a mask would buy only
+  bit arithmetic. Recorded because "mask" is what a reader of the plan will look for.
+- **`parameterNames()` is implemented with no consumer**, deliberately: the effect is the only thing
+  that can say what its five anonymous values mean, and leaving the method out would mean the
+  interface changing under the first effect that needed it.
+- **A corrupt order list is tolerated, not repaired.** A duplicated entry runs one effect twice and
+  drops another. The walk skips out-of-range entries and does nothing else; if a repair path is ever
+  wanted, the walk is the wrong place for it.
+- **Two files the table missed again**: `HarmonicInsert.h`'s value types are in that file rather than
+  anywhere else, and `StubHarmonicInsert.h` was added to the table during Chapter 1's rewrite but the
+  `_module.md` for the new folder was not. Plan 1's warning about the table still stands for
+  Chapters 3–4.
+- **The engine now reads forty atomic floats plus two domain-state versions once per block** in the
+  dirty check. Cheap, but it is new per-block work that did not exist before and it is unconditional
+  — the dirty check runs whether or not anything is placed.
 
 **From Chapter 1, 2026-09-05.**
 

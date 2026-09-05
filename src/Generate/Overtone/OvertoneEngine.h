@@ -20,6 +20,9 @@
 #include "Core/Analysis/AudioTap.h"
 #include "Core/Util/Constants.h"
 
+#include "Generate/Overtone/Inserts/HarmonicInsert.h"
+#include "Generate/Overtone/Inserts/HarmonicInsertType.h"
+
 #include "Modulation/Ahdsr/AhdsrEnvelope.h"
 
 //==============================================================================
@@ -209,6 +212,43 @@ public:
         @param harmonicCount how many harmonics survive, counted from the fundamental.
     */
     [[nodiscard]] static float cookedHarmonicVolume(float drawnVolume, int harmonicIndex, int harmonicCount) noexcept;
+
+    /**
+        Runs the whole shared cook over `arrays`: every insert in chain order, then the locked slot.
+
+        A pure static for the same reason wrappedPhaseCycles() and cookedHarmonicVolume() are ones:
+        the cooked arrays are private and nothing reports them, so the only way to assert what the
+        chain DID is to hand the arithmetic its inputs directly. The engine's own cook is then this
+        call plus the reads that feed it.
+
+        `arrays` arrives holding the DRAWN values and leaves holding the cooked ones -- in place, so
+        a chain of effects needs no intermediate buffers on the audio thread.
+
+        **The locked slot runs last, and that is the signal order rather than an implementation
+        detail.** Two of its controls are per-note, so drawing it first would claim randomization
+        happens before the inserts. The accepted cost is that harmonic count truncates after
+        everything, so a curve drawn over the harmonic axis still spans the full axis when few
+        partials survive.
+
+        A block is skipped entirely when its three depths are all zero, so an effect never has to
+        implement its own no-op -- and placing an effect cannot change the sound until a depth is
+        raised. An order entry naming no real block is skipped too: the permutation invariant lives
+        in the code that writes the list, and a preset from another build is not obliged to respect
+        it.
+
+        Audio thread. Allocates nothing, locks nothing, and calls no trig.
+
+        @param arrays         the three harmonic arrays, transformed in place.
+        @param blocks         the five insert blocks, each holding its live effect, depths and params.
+        @param order          block indices in processing order; entries outside 0..4 are skipped.
+        @param phaseOffsetCycles the locked slot's phase offset, already converted to a cycle fraction.
+        @param harmonicCount  the locked slot's harmonic count, applied as the very last step.
+    */
+    static void cookHarmonicArrays(CookedArrays& arrays,
+                                   const std::array<InsertSlot, ParameterConfigs::insertBlockCount>& blocks,
+                                   const std::array<int, ParameterConfigs::insertBlockCount>& order,
+                                   float phaseOffsetCycles,
+                                   int harmonicCount) noexcept;
 
     /**
         One note's phase roll, in cycles: `randomUnit` mapped onto a symmetric interval whose
@@ -509,13 +549,45 @@ private:
     bool chainInputsChanged();
 
     /**
-        Recomputes the three cooked arrays from the harmonic arrays and the locked slot's shared
-        controls.
+        Which effect is live in `block`, or nullptr when the block is empty.
+
+        Reads the occupant entry and answers nullptr for anything this build's library does not hold
+        -- a preset written by a later build can name a type that does not exist here, and an empty
+        slot is the honest answer to that rather than an out-of-range lookup.
+
+        Audio thread: one domain-state read and an array index, no allocation and no lifetime
+        question, because every instance was constructed in this engine's constructor.
+
+        @param block the block's 0-based index.
+    */
+    [[nodiscard]] const HarmonicInsert* liveInsertFor(int block) const noexcept;
+
+    /**
+        Reads the five blocks' live effects, depths and parameter values into a plain array.
+
+        Split out of recookArrays() so the cook's two halves stay separable: this one touches
+        parameters and domain state, cookHarmonicArrays() touches only arithmetic. Converts each
+        depth from its 0..100 percentage to a 0..1 fraction, which is the same
+        conversion-at-the-boundary rule the locked slot's degrees follow.
+
+        Audio thread. Allocates nothing.
+    */
+    [[nodiscard]] std::array<InsertSlot, ParameterConfigs::insertBlockCount> readInsertBlocks() const noexcept;
+
+    /** The order list as five block indices. Audio thread; allocates nothing. */
+    [[nodiscard]] std::array<int, ParameterConfigs::insertBlockCount> readChainOrder() const noexcept;
+
+    /**
+        Recomputes the three cooked arrays from the harmonic arrays, the insert chain and the locked
+        slot's shared controls.
 
         The shared half of the chain: everything that is identical for every sounding voice is
         computed here, once, rather than per voice at note-on. Allocates nothing and calls no trig,
-        but it does touch 3 x Constants::harmonicAmount values, so it belongs behind
-        chainInputsChanged() rather than on any unconditional path.
+        but it does touch 3 x Constants::harmonicAmount values -- more once effects are placed -- so
+        it belongs behind chainInputsChanged() rather than on any unconditional path.
+
+        Reads the state; cookHarmonicArrays() is the arithmetic. The split is what lets the chain's
+        ordering rules be asserted directly, since the cooked arrays themselves stay private.
     */
     void recookArrays();
 
@@ -648,6 +720,11 @@ private:
         first two replaced each needed their own cached pointer -- an entry is addressed as
         (handle, element), so the element index is the only thing that varies per harmonic.
     */
+    // The chain's topology, read on the audio thread and written only from the message thread by
+    // HarmonicChainState. Handles rather than lookups, for the same reason every other one here is.
+    DomainStateRegistry::Handle chainOccupantHandle;
+    DomainStateRegistry::Handle chainOrderHandle;
+
     DomainStateRegistry::Handle harmonicVolumeHandle;
     DomainStateRegistry::Handle harmonicPhaseHandle;
     DomainStateRegistry::Handle harmonicRatioHandle;
@@ -667,6 +744,37 @@ private:
 
         Meaningful only after the first recookArrays(), which prepareToPlay() guarantees.
     */
+    /**
+        One insert block's eight cached parameter pointers.
+
+        Raw atomic pointers for the same reason every other parameter on this engine is one: the
+        cook reads them once per block from the audio thread, and a lookup by name there is exactly
+        what the cached-pointer rule exists to prevent.
+    */
+    struct InsertBlockPointers
+    {
+        std::atomic<float>* depthVolume = nullptr;
+        std::atomic<float>* depthPhase = nullptr;
+        std::atomic<float>* depthRatio = nullptr;
+        std::array<std::atomic<float>*, ParameterConfigs::insertParamCount> params {};
+    };
+
+    std::array<InsertBlockPointers, ParameterConfigs::insertBlockCount> insertBlockParams {};
+
+    /**
+        Every effect instance this engine could ever need: one per library type, per block.
+
+        Built once in the constructor and never touched again, which is what keeps an effect's
+        LIFETIME out of the cook entirely -- placing an effect only changes which of these the
+        occupant selects, and the audio thread never constructs, destroys or takes ownership of
+        anything. One instance per block rather than one shared across blocks, because an effect may
+        hold per-instance state later and two blocks running the same type must not share it.
+
+        Empty today: the library holds no effects until the remap insert arrives.
+    */
+    std::array<std::array<std::unique_ptr<HarmonicInsert>, HarmonicInsertTypeInfo::libraryCount>,
+               ParameterConfigs::insertBlockCount> insertInstances;
+
     std::array<float, Constants::harmonicAmount> cookedVolumes {};
     std::array<float, Constants::harmonicAmount> cookedPhases {};
     std::array<float, Constants::harmonicAmount> cookedRatios {};
@@ -685,6 +793,14 @@ private:
         std::uint32_t volumeVersion = 0;
         std::uint32_t phaseVersion = 0;
         std::uint32_t ratioVersion = 0;
+
+        // The chain's topology and its forty values. Touching any insert parameter therefore
+        // re-cooks and, if phase or ratio moved, retunes every sounding voice -- which is the
+        // intended behaviour and the same cost a tuning change already pays.
+        std::uint32_t occupantVersion = 0;
+        std::uint32_t orderVersion = 0;
+        std::array<float, ParameterConfigs::insertBlockCount
+                          * (3 + ParameterConfigs::insertParamCount)> insertValues {};
 
         bool operator== (const ChainInputs& other) const = default;
     };

@@ -7,6 +7,7 @@
 - `harmonicAmount` and the reference constants: [`docs/human-documentation/src/Core/Util/Constants.md`](docs/human-documentation/src/Core/Util/Constants.md).
 - The abandoned intermediate implementation: [`docs/human-documentation/src/Core/Util/Cordic.md`](docs/human-documentation/src/Core/Util/Cordic.md).
 - The UI that writes the parameters it reads: [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md).
+- The insert chain it walks: [`docs/human-documentation/src/Generate/Overtone/Inserts/_module.md`](docs/human-documentation/src/Generate/Overtone/Inserts/_module.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §7 "Voice Model", §5 "Oscillator Types".
 - [`docs/lessons.md`](docs/lessons.md) — five 2026-07-16 entries covering the bugs below.
 
@@ -279,6 +280,44 @@ Three details make it correct rather than merely plausible. The exemption is a h
 
 **Nothing about a default patch moved.** At phase 0, randomization 0 and count 512 the cook is a pure copy — `wrappedPhaseCycles()` returns an in-range input bit-identically rather than routing it through `fmod` — and all five pre-existing null baselines stayed at RMS `0.000000`.
 
+### The insert chain arrives, and the cook grows a middle (2026-09-05)
+
+**The cook became three stages instead of one:** copy the drawn values out of domain state, walk the
+insert chain, then apply the locked slot. Before this the copy and the locked slot were the same loop
+— the phase offset and the harmonic-count truncation happened as each value was read. The inserts run
+between them, so the copy became a plain copy and the locked slot became a tail.
+
+**Nothing about the arithmetic changed in that move**, and that was the constraint rather than a happy
+outcome: same operations, on the same values, in the same order. All six null baselines stayed
+bit-identical at RMS `0.000000` across it.
+
+**The whole cook was extracted as a fourth pure static, `cookHarmonicArrays()`.** The cooked arrays
+are private and stay private, so the only way to assert what the chain *did* — that a block at zero
+depth is skipped, that two blocks apply in the order list's order and not in block order, that the
+locked slot lands after everything — is to hand the arithmetic its inputs directly. *Rejected: a
+test-only accessor onto the cooked arrays*, which would have made an intermediate stage of the chain
+observable from outside the engine, against this file's own stated rule that later work inserts more
+stages into it. `recookArrays()` is now the reads that feed that static, and nothing else.
+
+**The engine reads the chain's topology through its own two handles**, not through
+[`docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md`](docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md).
+That class is message-thread only, so putting it between the audio thread and its data would have
+introduced a threading question where there was none.
+
+**Every effect instance is built in the constructor, one per library type per block**, and the
+occupant value only ever *selects* one. Placing or removing an effect therefore never constructs,
+destroys or transfers ownership of anything while the cook might be running — an effect's lifetime is
+kept off the audio thread rather than made safe on it. *Rejected: constructing on placement and
+publishing the pointer*, which is the version that has a lifetime question at all.
+
+**`ChainInputs` grew the two topology versions and all forty block values.** The consequence is worth
+stating plainly: touching any insert parameter re-cooks, and if phase or ratio moved it retunes every
+sounding voice. That is intended, and it is the same cost a tuning change already pays.
+
+**Depths are converted from percent to a 0..1 fraction at the parameter boundary**, in
+`readInsertBlocks()`, exactly as the locked slot's degrees become a cycle fraction in `recookArrays()`.
+An effect never sees a producer's unit.
+
 ## Open questions / friction with Plugin-vision
 
 - ~~**No envelope, and that is known.**~~ **Resolved 2026-08-23** — the anchor AHDSR is wired in, notes fade in and out, and `noteOff()` begins a release instead of stopping mid-cycle. See Design reasoning for the seam and the lifetime change. [`docs/plugin-vision.md`](docs/plugin-vision.md) §7's framing held up: "global" and "per-voice" are different axes, identity versus scope, and this envelope is global in identity and per-voice in scope.
@@ -344,13 +383,21 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 **The harmonic chain**
 - `static float wrappedPhaseCycles(float cycles)` — reduces any value into the 0..1 cycle fraction every phase here is expressed as. A value already in range comes back **bit-identical**, which is what keeps a default patch rendering exactly the samples it always did; negative inputs wrap into the top of the range, which a bare `fmod` does not. Exactly 1.0 becomes 0.0.
 - `static float cookedHarmonicVolume(float drawnVolume, int harmonicIndex, int harmonicCount)` — the drawn volume below the count, zero at or above it. Truncating by zeroing rather than by shortening a loop, so no bound has to agree with `computeActiveHarmonicCount()`.
+- `static void cookHarmonicArrays(CookedArrays&, const std::array<InsertSlot, 5>&, const std::array<int, 5>&, float phaseOffsetCycles, int harmonicCount)` — the whole shared cook as arithmetic: every insert in chain order, then the locked slot. Walks by position reading which block sits there; skips a block whose depths are all zero and an order entry naming no real block. Audio thread, allocation- and trig-free.
 - `static float phaseRollCycles(float randomUnit, float randomizePercent)` — a uniform draw mapped onto a symmetric interval whose half-width is the depth's share of half a cycle. Exactly 0 at zero depth for every draw. Takes the draw rather than making one, so the mapping is testable without a seeded generator.
 - `bool chainInputsChanged()` *(private)* — compares the phase and count parameters plus the three arrays' `DomainStateRegistry` version counters against `lastSeenChainInputs`, latching as it goes. **Randomization is deliberately not in the tuple**: a note rolls at note-on, and moving the control afterwards must not move it.
-- `void recookArrays()` *(private)* — recomputes `cookedVolumes` / `cookedPhases` / `cookedRatios`. The one place degrees become a cycle fraction. Allocation- and trig-free, but it touches 3 × 512 values, so it belongs behind the dirty check.
+- `void recookArrays()` *(private)* — reads the drawn arrays, the five blocks and the order list, then calls `cookHarmonicArrays()`. The one place degrees become a cycle fraction. Allocation- and trig-free, but it touches 3 × 512 values, so it belongs behind the dirty check.
+- `const HarmonicInsert* liveInsertFor(int block)` *(private)* — the effect occupying a block, or nullptr. Answers nullptr for any occupant this build's library does not hold, since a preset from a later build is a normal input.
+- `std::array<InsertSlot, 5> readInsertBlocks()` *(private)* — the five blocks' live effects, depths and generic values. The one place a depth percentage becomes a 0..1 fraction.
+- `std::array<int, 5> readChainOrder()` *(private)* — the order list as five block indices.
 - `void applyCookedArraysToActiveNotes()` *(private)* — copies the fresh arrays into every sounding voice, re-applying that voice's own roll, and retunes it. A volume change is free; a ratio change costs a `retuneHarmonics()`; a phase change reaches only harmonics not currently running, because `retuneHarmonics()` rebuilds a running one from its own angle.
 - `struct BasicsParameterPointers { phase, randomize, count }` *(private)* — the locked slot's cached atomics.
 - `struct ChainInputs` *(private)* / `lastSeenChainInputs` — the dirty check's snapshot. Compared with a defaulted `operator==`.
 - `std::array<float, Constants::harmonicAmount> cookedVolumes / cookedPhases / cookedRatios` *(private)* — the arrays after the shared half of the chain. Private and staying private: nothing outside may observe an intermediate stage of a chain that later work inserts stages into.
+- `struct InsertBlockPointers` *(private)* — one block's eight cached parameter pointers: `depthVolume`, `depthPhase`, `depthRatio` and five `params`.
+- `std::array<InsertBlockPointers, 5> insertBlockParams` *(private)* — the forty insert parameters, cached at construction like every other parameter here.
+- `std::array<std::array<std::unique_ptr<HarmonicInsert>, libraryCount>, 5> insertInstances` *(private)* — every effect this engine could ever run, built once in the constructor. Empty today. One instance per block rather than one shared, so per-instance state can never be shared by two blocks.
+- `DomainStateRegistry::Handle chainOccupantHandle / chainOrderHandle` *(private)* — the chain's topology, read on the audio thread and written only from the message thread.
 - `juce::Random harmonicRandom` *(private)* — seeded from the file-local `phaseRandomSeed` at `prepareToPlay()`, so a render is reproducible. Every freshly prepared engine therefore draws the same first value.
 
 **Private fields**
@@ -370,6 +417,8 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 - [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
 
 **Related — source for files this doc refers to:**
+- [`src/Generate/Overtone/Inserts/HarmonicInsert.h`](src/Generate/Overtone/Inserts/HarmonicInsert.h)
+- [`src/Generate/Overtone/Inserts/HarmonicInsertType.h`](src/Generate/Overtone/Inserts/HarmonicInsertType.h)
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
 - [`src/PluginProcessor.h`](src/PluginProcessor.h)

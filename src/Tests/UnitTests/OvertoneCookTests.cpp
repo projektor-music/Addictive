@@ -12,7 +12,9 @@
 
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/OvertoneEngine.h"
+#include "StubHarmonicInsert.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
@@ -203,11 +205,216 @@ public:
             expect(! matches(engineBlock, referenceBlock, 1.0f),
                    "Cutting the harmonic count left a sounding note unchanged");
         }
+
+        beginTest("an empty chain cooks exactly what the locked slot alone would");
+        {
+            // The identity case, and the one that keeps every recorded null baseline valid: with no
+            // effect placed anywhere, the cook has to be the same arithmetic on the same values in
+            // the same order that it was before a chain existed. Bit-identical, not close.
+            auto arrays = drawnArrays();
+            auto cooked = cookedFrom(arrays, emptyChain(), identityOrder(), 0.25f, 64);
+
+            for (int h = 0; h < Constants::harmonicAmount; ++h)
+            {
+                expectEquals(cooked.volumes[h],
+                             OvertoneEngine::cookedHarmonicVolume(drawnVolume(h), h, 64),
+                             "harmonic " + juce::String(h) + "'s volume moved with no effect placed");
+                expectEquals(cooked.phases[h],
+                             OvertoneEngine::wrappedPhaseCycles(drawnPhase(h) + 0.25f),
+                             "harmonic " + juce::String(h) + "'s phase moved with no effect placed");
+                expectEquals(cooked.ratios[h], drawnRatio(h),
+                             "harmonic " + juce::String(h) + "'s ratio moved with no effect placed");
+            }
+        }
+
+        beginTest("a block whose depths are all zero is skipped, whatever the effect does");
+        {
+            // The stub ignores its depths entirely, so anything reaching it at all is visible. That
+            // is the point: the skip belongs to the walk, and an effect that faded itself out would
+            // hide a walk that had stopped skipping.
+            const StubHarmonicInsert stub(2.0f, 0.5f);
+
+            auto blocks = emptyChain();
+            blocks[0].insert = &stub;
+
+            auto arrays = drawnArrays();
+            auto cooked = cookedFrom(arrays, blocks, identityOrder(), 0.0f, Constants::harmonicAmount);
+
+            expectEquals(cooked.ratios[3], drawnRatio(3), "a zero-depth block still ran");
+
+            // And the same block at a non-zero depth does run, so the case above is a skip rather
+            // than a stub that never worked.
+            blocks[0].depths.ratio = 1.0f;
+
+            auto engaged = cookedFrom(arrays, blocks, identityOrder(), 0.0f, Constants::harmonicAmount);
+
+            expectEquals(engaged.ratios[3], drawnRatio(3) * 2.0f + 0.5f, "a raised depth did not run");
+        }
+
+        beginTest("two blocks apply in the ORDER LIST's order, not in block order");
+        {
+            // Multiply-then-add does not commute, which is the only reason this case can tell the
+            // two apart: with a commuting effect a walk that ignored the order list entirely would
+            // pass. Block 0 doubles, block 1 triples, and both add their own offset.
+            const StubHarmonicInsert first(2.0f, 1.0f);
+            const StubHarmonicInsert second(3.0f, 0.0f);
+
+            auto blocks = emptyChain();
+            blocks[0].insert = &first;
+            blocks[0].depths.ratio = 1.0f;
+            blocks[1].insert = &second;
+            blocks[1].depths.ratio = 1.0f;
+
+            auto arrays = drawnArrays();
+
+            const auto inBlockOrder = cookedFrom(arrays, blocks, identityOrder(), 0.0f,
+                                                 Constants::harmonicAmount);
+
+            // 1 processed first, then 0: the order list is read by POSITION, and it names blocks.
+            std::array<int, ParameterConfigs::insertBlockCount> reversed { 1, 0, 2, 3, 4 };
+
+            const auto inListOrder = cookedFrom(arrays, blocks, reversed, 0.0f,
+                                                Constants::harmonicAmount);
+
+            expectEquals(inBlockOrder.ratios[3], (drawnRatio(3) * 2.0f + 1.0f) * 3.0f);
+            expectEquals(inListOrder.ratios[3], drawnRatio(3) * 3.0f * 2.0f + 1.0f);
+            expect(inBlockOrder.ratios[3] != inListOrder.ratios[3],
+                   "the two orders were indistinguishable, so this case proves nothing");
+        }
+
+        beginTest("the locked slot's phase offset applies AFTER every insert");
+        {
+            // The stub overwrites the phase array outright (scale 0, then add), so the two possible
+            // orders are trivially distinguishable: run last, the locked slot's offset survives on
+            // top of the stub's value; run first, the stub would have erased it.
+            const StubHarmonicInsert overwritesPhase(0.0f, 0.1f);
+
+            auto blocks = emptyChain();
+            blocks[0].insert = &overwritesPhase;
+            blocks[0].depths.phase = 1.0f;
+
+            auto arrays = drawnArrays();
+            auto cooked = cookedFrom(arrays, blocks, identityOrder(), 0.25f, Constants::harmonicAmount);
+
+            expectWithinAbsoluteError(cooked.phases[7], 0.35f, 1.0e-6f);
+        }
+
+        beginTest("the locked slot's harmonic count truncates AFTER every insert");
+        {
+            // An insert that raises a harmonic above the count must still be silenced by it. Run
+            // first, the count would truncate values the insert then wrote straight back over.
+            const StubHarmonicInsert raisesEveryVolume(0.0f, 0.8f);
+
+            auto blocks = emptyChain();
+            blocks[0].insert = &raisesEveryVolume;
+            blocks[0].depths.volume = 1.0f;
+
+            auto arrays = drawnArrays();
+            auto cooked = cookedFrom(arrays, blocks, identityOrder(), 0.0f, 10);
+
+            expectWithinAbsoluteError(cooked.volumes[3], 0.8f, 1.0e-6f, "an insert below the count was silenced");
+            expectEquals(cooked.volumes[100], 0.0f, "an insert above the count survived truncation");
+        }
+
+        beginTest("a corrupt order list cannot make the walk read outside the chain");
+        {
+            // The permutation invariant lives in the code that writes the order list, and a preset
+            // written by another build is not obliged to respect it. An out-of-range entry has to be
+            // skipped rather than indexed.
+            const StubHarmonicInsert stub(2.0f, 0.0f);
+
+            auto blocks = emptyChain();
+            blocks[0].insert = &stub;
+            blocks[0].depths.ratio = 1.0f;
+
+            std::array<int, ParameterConfigs::insertBlockCount> corrupt { -1, 99, 0, 3, 4 };
+
+            auto arrays = drawnArrays();
+            auto cooked = cookedFrom(arrays, blocks, corrupt, 0.0f, Constants::harmonicAmount);
+
+            // The two bad entries are skipped and the three real ones still run, so the occupied
+            // block applies exactly once. The assertion that matters is that nothing read out of
+            // range on the way there.
+            expectEquals(cooked.ratios[3], drawnRatio(3) * 2.0f);
+        }
     }
 
 private:
     static constexpr double sampleRate = 44100.0;
     static constexpr int blockSize = 512;
+
+    /**
+        The three harmonic arrays as the chain receives them, holding deliberately awkward values.
+
+        Not the shipping defaults: a saw's volumes fall off, its phases alternate between two values
+        and its ratios are whole numbers, so an off-by-one or a swapped pair of arrays could survive
+        against them. These three formulas share no value at any index.
+    */
+    struct DrawnArrays
+    {
+        std::array<float, Constants::harmonicAmount> volumes {};
+        std::array<float, Constants::harmonicAmount> phases {};
+        std::array<float, Constants::harmonicAmount> ratios {};
+    };
+
+    /** Harmonic `h`'s drawn volume in the fixture. */
+    static float drawnVolume(const int h) { return 0.1f + (float) (h % 7) * 0.03f; }
+
+    /** Harmonic `h`'s drawn phase in the fixture. */
+    static float drawnPhase(const int h) { return (float) (h % 11) * 0.07f; }
+
+    /** Harmonic `h`'s drawn ratio in the fixture. */
+    static float drawnRatio(const int h) { return (float) (h + 1) + 0.25f; }
+
+    /** The fixture arrays, freshly built. */
+    static DrawnArrays drawnArrays()
+    {
+        DrawnArrays arrays;
+
+        for (int h = 0; h < Constants::harmonicAmount; ++h)
+        {
+            arrays.volumes[h] = drawnVolume(h);
+            arrays.phases[h]  = drawnPhase(h);
+            arrays.ratios[h]  = drawnRatio(h);
+        }
+
+        return arrays;
+    }
+
+    /** Five blocks with nothing in them and every depth at zero. */
+    static std::array<InsertSlot, ParameterConfigs::insertBlockCount> emptyChain()
+    {
+        return {};
+    }
+
+    /** The order list a fresh chain holds: block b at position b. */
+    static std::array<int, ParameterConfigs::insertBlockCount> identityOrder()
+    {
+        return { 0, 1, 2, 3, 4 };
+    }
+
+    /**
+        Runs the cook over a COPY of `drawn`, so one fixture can feed several orderings.
+
+        @param drawn         the arrays as drawn; never modified.
+        @param blocks        the five insert blocks.
+        @param order         block indices in processing order.
+        @param phaseOffset   the locked slot's phase offset, in cycles.
+        @param harmonicCount the locked slot's harmonic count.
+    */
+    static DrawnArrays cookedFrom(const DrawnArrays& drawn,
+                                  const std::array<InsertSlot, ParameterConfigs::insertBlockCount>& blocks,
+                                  const std::array<int, ParameterConfigs::insertBlockCount>& order,
+                                  const float phaseOffset,
+                                  const int harmonicCount)
+    {
+        DrawnArrays working = drawn;
+        CookedArrays arrays { working.volumes, working.phases, working.ratios };
+
+        OvertoneEngine::cookHarmonicArrays(arrays, blocks, order, phaseOffset, harmonicCount);
+
+        return working;
+    }
 
     static void prepare(OvertoneEngine& engine)
     {

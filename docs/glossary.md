@@ -509,6 +509,37 @@ plus five generic values an effect maps its own controls onto. All five exist wh
 because a host fixes its parameter count at instantiation; the IDs carry `osc1_` from the first release
 because renaming later breaks saved automation. See `docs/plugin-vision.md` §22.8 and §23.
 
+### Harmonic insert
+
+*(harmonic chain, Overtone; the abstraction built 2026-09-05)* — One harmonic effect: a transform over
+the three harmonic arrays, run inside the engine's shared cook. `HarmonicInsert` is deliberately the
+narrowest interface that can still be an effect — it receives the arrays, its three depths and its five
+generic parameter values, and transforms the arrays in place. It reads no parameter, resolves no
+handle, and knows neither which [block](#parameter-block-harmonic-inserts) it occupies nor what runs
+before or after it; all of that is the chain walk's business, and none of it is something an effect can
+get wrong if it cannot see it.
+
+**Neutrality at zero depth belongs to the walk, not to the effect.** A block whose three depths are all
+zero is skipped outright, so placing an effect cannot change the sound until a depth is raised — which
+is what keeps recorded null baselines valid — and an effect cannot implement its own no-op incorrectly.
+
+**The library is empty until the remap insert.** Everything is exercised by `StubHarmonicInsert`, a
+test-only effect that is deliberately non-commutative so that an ordering bug cannot hide behind
+operations that commute.
+
+### Chain walk
+
+*(harmonic chain, Overtone; built 2026-09-05)* — The middle stage of the engine's cook:
+`OvertoneEngine::cookHarmonicArrays()` walks the chain **by position**, reading which block sits at
+each one, applies every occupied block whose depths are not all zero, and then applies the locked slot.
+Walking the blocks instead and asking where each sits would give the same answer only while the order
+list is a permutation, and a preset written by another build is not obliged to respect that — so an
+entry naming no real block is skipped rather than indexed.
+
+A pure static rather than a method, for the same reason `tunedSemitoneOffset()` is one: the cooked
+arrays are private and nothing reports them, so handing the arithmetic its inputs directly is the only
+way to assert what the chain actually did.
+
 ### Chain occupant / chain order
 
 *(harmonic chain, Overtone; built 2026-09-05)* — The two domain-state entries holding the insert chain's
