@@ -868,10 +868,16 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
 - ✅ **The output module is BUILT (2026-08-27)** — `OutputSectionComponent`, replacing the grey placeholder that had stood in the generator row since 2026-07-12. It carries **volume, mute and invert**, and nothing else. Volume is an APVTS parameter (−60..0 dB, floor is silence, no boost); mute and invert are **domain state** under the tier rule, since they are booleans. **No pan** (§5's stereo/mono architecture is still open and the front-end is mono) and **no routing control or readout** (§4.1 I12 keeps routing editable only in the Mixer tab, and a second editor of one state is what this vision avoids).
   - **It is generator-owned for the demo, and §5's "Output / routing component" conflict is DEFERRED, not resolved.** §5 lists the output/routing component among the *shared lane* elements that persist across a type switch; the module built here belongs to the generator. That is a real disagreement and it is left standing deliberately — whether the carried-over parameters end up owned by the lane or by the generator is undecided until V1 planning, and the design session that specified this module says so explicitly. Nothing here should be read as settling it.
   - **The anchor AHDSR now defaults to this module's volume**, not to the mixer bus — which also makes it envelope the oscillator's FM/PM modulation index, since that level *is* the index once the matrix exists. See the glossary's *anchor AHDSR default target*.
-- ✅ **Lower panel — harmonic effects: DESIGNED 2026-09-05** (grilling session, 17 decisions). Not
-  built — the four-plan set cut from that session is `docs/plans/2026-09-05_overtone-lower-bar-1..4`,
-  to be run in that order. The bullets below replace the original sketch; where the two differ, this
-  is the newer decision.
+- ✅ **Lower panel — harmonic effects: DESIGNED 2026-09-05** (grilling session, 17 decisions), and
+  the **FRAME IS BUILT** the same day — `EffectsStripComponent` holds the locked slot
+  (`HarmonicGlobalsComponent`) plus five painted placeholders, draws the flow, and takes the
+  generator's lower row. What is not built is the inserts themselves: the remaining three plans of
+  the set (`docs/plans/2026-09-05_overtone-lower-bar-2..4`) run in that order. The bullets below
+  replace the original sketch; where the two differ, this is the newer decision.
+  - **Names differ from the planning session's proposals**, settled by the developer 2026-09-05: the
+    bar is `EffectsStripComponent` — the `Harmonic` prefix dropped because *"we already know it will
+    act on harmonics from the fact it is part of the OvertoneGenerator"* — and the locked slot is
+    `HarmonicGlobalsComponent`, keeping its prefix where "globals" alone would read as plugin-wide.
   - **Six slots, right → left, turning up at the left end** into the tuning panel and harmonic editor.
     Five insert slots plus the locked "basics" slot, which is **leftmost and therefore LAST** in signal
     order. The full 5+1 frame is built at once even though the library will hold one or two effects,

@@ -2,17 +2,24 @@
 
 ## Status
 
-**ACTIVE.** Written 2026-09-05 from a grilling session (17 decisions, recorded in
-`docs/plugin-vision.md` §22.8 and summarised in "Decisions this plan inherits" below).
+**FINISHED 2026-09-05.** All four chapters implemented, tested and committed. Written the same day
+from a grilling session (17 decisions, recorded in `docs/plugin-vision.md` §22.8 and summarised in
+"Decisions this plan inherits" below).
 
-- **Last completed:** Chapter 3 — `EffectsStripComponent`, its config and keys, two screenshot
-  baselines, and the slot arithmetic as a swept pure static. Every suite green, both checkers at 0,
-  and both layout claims verified by neutering: repeated subtraction produced a ragged edge at width
-  141, and removing the up-turn failed the flow case. Chapter 2's loose end is closed — the locked
-  slot's screenshot entries now ask the strip for their width instead of restating it.
-- **Next:** Chapter 4 — giving the strip the generator's lower region, plus the remaining docs.
-- **Drift/blockers:** none outstanding. Every departure from this plan's own text is in Known
-  issues; the naming question is settled.
+- **What shipped:** three APVTS parameters and the engine's shared-cook / per-voice-tail split;
+  `HarmonicGlobalsComponent`, the locked slot; `EffectsStripComponent`, the six-slot bar with its
+  flow path; and the generator's second row. Four unit suites, five screenshot baselines and one
+  null case added. Every suite green, both checkers at 0, and all five pre-existing null baselines
+  still bit-identical at RMS 0.000000.
+- **Verified rather than assumed:** three separate neuterings, each watched to fail — the locked
+  slot's content-top clamp, the strip's tiling arithmetic (ragged edge at width 141) and the flow's
+  up-turn.
+- **Next:** `2026-09-05_overtone-lower-bar-2-insert-infrastructure.md`. **Read this plan's Known
+  issues first** — it is the first input to that plan, and it opens with a confirm-first question
+  about shipping a parameter-free `Scatter` insert.
+- **Not done, and deliberately:** nothing has been heard or seen outside the test harness. The
+  developer said twice they would judge this interface visually once it existed; that judgement is
+  what the whole plan was sequenced to make possible, and it has not happened yet.
 
 **This is the first of a four-plan set from one grilling session**, which is CLAUDE.md's stated
 exception to the 1–2-plan cap. The order is fixed:
@@ -432,18 +439,23 @@ ordering matter more, not less.
 
 ### Checkboxes
 
-- [ ] Add the `effectsStrip` member, construct it, `addAndMakeVisible`.
-- [ ] Give it the remaining bounds in `resized()`, before the base call.
-- [ ] Extend the generator screenshot baseline; **look at it** before approving — this is the frame
-      the developer said they would judge visually.
-- [ ] Update `docs/structure.md` with the four new source files.
-- [ ] Write the two new mirrored docs under
+- [x] Add the `effectsStrip` member, construct it, `addAndMakeVisible`.
+- [x] Give it the remaining bounds in `resized()`, before the base call.
+- [x] Extend the generator screenshot baseline; **look at it** before approving. **There was no
+      generator baseline to extend** — every entry in the suite renders one block in isolation, so
+      one was created: `OvertoneComponent` at 1200 × 221, the size the editor hands the generator at
+      the reference window. It is the only entry in the suite that photographs a composition, and it
+      is what guards the vertical split, since the strip's height is stated nowhere.
+- [x] Update `docs/structure.md` with the six new source files.
+- [x] Write the two new mirrored docs under
       `docs/human-documentation/src/Generate/Overtone/Units/`, and update `OvertoneComponent.md` and
       `OvertoneEngine.md` for the second row and the cook/tail split.
-- [ ] Add the four glossary terms: **cooked arrays**, **per-voice tail**, **locked slot**,
+- [x] Add the four glossary terms: **cooked arrays**, **per-voice tail**, **locked slot**,
       **insert slot**.
-- [ ] `check_doc_links.py` at 0.
-- [ ] Commit.
+- [x] Update `docs/plugin-vision.md` §22.8, whose status line still said the lower panel was designed
+      but not built.
+- [x] `check_doc_links.py` at 0.
+- [x] Commit.
 
 ---
 
@@ -459,6 +471,20 @@ ordering matter more, not less.
   words: *"we already know it will act on harmonics from the fact it is part of the
   OvertoneGenerator."* Both plans were rewritten to match, and the naming rule that came out of it
   is now in `docs/conventions.md` under the component-naming rules.
+
+**From Chapter 4, 2026-09-05.**
+
+- **The plugin has never been heard or seen outside the test harness since any of this landed.** The
+  screenshots are headless renders and the null tests are file comparisons; nothing here is evidence
+  that the bar looks right in the running plugin, that the phase control sounds like a phase control,
+  or that randomization is musically useful at any depth. That is the judgement the whole plan was
+  sequenced to enable, and it is the first thing owed before plan 2 starts.
+- **The ⅗ row split has not been judged against a populated lower row.** It was authored when the
+  remainder was unused space and now decides the bar's height — nothing else states it. Frozen by
+  instruction, so this is a note for the visual pass rather than a defect.
+- **The generator baseline is the suite's only composition entry**, and it is worth knowing why that
+  matters: every other entry renders one block alone, which is how the editor's own arithmetic once
+  left two panels overlapping by 26 px with every component baseline green.
 
 **From Chapter 3, 2026-09-05.**
 

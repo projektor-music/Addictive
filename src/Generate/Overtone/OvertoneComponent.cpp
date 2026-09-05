@@ -35,10 +35,13 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
                                                                  domainState, watcher, outputTap);
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
                                                              registry, domainState, watcher);
+    effectsStrip = std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry);
+
     addAndMakeVisible(harmonicEditor.get());
     addAndMakeVisible(tuningPanel.get());
     addAndMakeVisible(waveformDisplay.get());
     addAndMakeVisible(outputSection.get());
+    addAndMakeVisible(effectsStrip.get());
 }
 
 void OvertoneComponent::paint (juce::Graphics& g)
@@ -65,6 +68,12 @@ void OvertoneComponent::resized()
     // whatever remains evenly, which is layoutRow()'s only distribution -- no per-child weighting
     // mechanism exists yet.
     layoutRow({ tuningPanel.get(), harmonicEditor.get(), waveformDisplay.get(), outputSection.get() }, top);
+
+    // Whatever the top row did not take, handed over whole rather than measured. The strip flexes
+    // on both axes and derives its six slots from the width it is given, so stating a height here
+    // would put two owners on the same space -- and the leftover is what the 3/5 split above
+    // already decided.
+    effectsStrip->setBounds(bounds);
 
     // Base layout (header bounds + child-visibility pass) must run AFTER our children
     // are positioned, otherwise updateChildVisibility() hides them (they'd be at y=0).

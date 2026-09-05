@@ -25,6 +25,7 @@
 #include "Core/Managers/ColorManager.h"
 #include "Core/Util/Constants.h"
 
+#include "Units/EffectsStripComponent.h"
 #include "Units/HarmonicEditor.h"
 #include "Graphics/Units/OutputSectionComponent.h"
 #include "Units/WaveformDisplayComponent.h"
@@ -33,17 +34,21 @@
 
 //==============================================================================
 /**
-    The additive generator's top-level panel: it owns the generator's four blocks and positions
-    them as one row.
+    The additive generator's top-level panel: it owns the generator's five blocks and positions
+    them as two rows.
+
+    The upper row is the base tone -- tuning, harmonic editor, waveform display, output module --
+    and the lower one is the harmonic-effects chain. The split between them is the only proportion
+    this class decides, and it comes from its own config; everything horizontal is resolved by
+    layoutRow() from what each child declares about itself.
 
     It positions blocks and lays out no controls of its own -- every child lays out its own
     interior. That division is why this class stays short; before the blocks were extracted it
     held 512 sliders directly.
 
-    Row proportions are not computed here. Each child declares its own per-axis fixed size or
-    lack of one, and layoutRow() resolves the row from that, so changing the proportions is a
-    config edit rather than a code edit. The one split this class does own -- how much vertical
-    space the editor row takes -- comes from its own config too.
+    The lower row is given whatever the upper one did not take, rather than a size of its own. The
+    chain strip flexes on both axes and derives its slots from the width it is handed, so a second
+    number here would be a second owner of the same space.
 */
 class OvertoneComponent  : public PanelComponent
 {
@@ -93,6 +98,10 @@ private:
     // The row's fixed-width member. It declares that width through its own PanelConfig, exactly as
     // the placeholder before it did, so the row's shape did not change when it became real.
     std::unique_ptr<OutputSectionComponent> outputSection;
+
+    // The whole of the lower row, and the only child not laid out by layoutRow(): it takes the
+    // remainder directly, because there is nothing beside it to share a row with.
+    std::unique_ptr<EffectsStripComponent> effectsStrip;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OvertoneComponent)
 };

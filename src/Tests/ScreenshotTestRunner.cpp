@@ -48,6 +48,7 @@
 #include "Generate/Overtone/TuningPanelComponent.h"
 #include "Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.h"
 #include "Graphics/Units/MusicalScaleComponent.h"
+#include "Generate/Overtone/OvertoneComponent.h"
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Graphics/Units/OutputSectionComponent.h"
@@ -1088,6 +1089,35 @@ void ScreenshotTestRunner::registerEntries()
                 block->refreshCurrentView();
 
             return block;
+        } });
+
+    // The whole generator, and the only entry in the suite that photographs a composition rather
+    // than a component. Everything else here renders one block in isolation, which is exactly why
+    // the editor's own arithmetic went untested long enough to leave two panels overlapping by 26px
+    // -- a lane made of correct blocks is not a correct lane.
+    //
+    // 1200 x 221 is what the editor hands the generator at the reference window size: the tab area
+    // less the modulator dock, less generatorWidthReduction and generatorHeightReduction. Restated
+    // rather than computed, because there is no editor here to ask, and the two constants it is
+    // derived from are the ones the geometry was frozen against.
+    //
+    // What it guards is the vertical split. The upper row takes 3/5 of the content and the chain
+    // strip takes the remainder, so a change to either the row proportion or the panel's own header
+    // and padding moves the bar -- and the bar is the one member whose height nothing else states.
+    entries.push_back({ "OvertoneComponent", "OvertoneComponent", 1200, 221,
+        [&registry, &domainState, &watcher, &apvts, &poseSilentTap]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            poseParameter(apvts, ParameterConfigs::basicsPhaseID, ParameterConfigs::basicsPhaseDefault);
+            poseParameter(apvts, ParameterConfigs::basicsRandomizeID, ParameterConfigs::basicsRandomizeDefault);
+            poseParameter(apvts, ParameterConfigs::basicsCountID, (float) ParameterConfigs::basicsCountDefault);
+
+            // The waveform display inside it reads the tap, so it needs one that has been prepared
+            // -- otherwise that block alone would render differently here than in its own entry.
+            poseSilentTap();
+
+            return std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, registry,
+                                                       domainState, watcher, screenshotTap);
         } });
 }
 
