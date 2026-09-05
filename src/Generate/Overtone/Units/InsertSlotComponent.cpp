@@ -26,6 +26,11 @@ namespace
     /** How often the occupant and toggle watches are polled, as a divisor of the watcher's rate. */
     constexpr int watchRateDivisor = 4;
 
+    // Leaf ids for the move menu. Stable strings rather than positional indices, for the same reason
+    // the waveform display's menu uses them: an index is silently wrong the moment a row is added.
+    const juce::String moveLeftId = "moveLeft";
+    const juce::String moveRightId = "moveRight";
+
     /**
         What each target's column is labelled.
 
@@ -83,11 +88,17 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     picker = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
 
+    moveMenu = std::make_unique<MenuListComponent>(
+        ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
+
     // Rewires what PanelComponent's constructor just set. Its close() detaches the panel and calls
     // delete on itself under a non-editor parent, which would destroy this slot rather than empty
     // it -- so this assignment is load-bearing, not tidying.
     if (auto* strip = getHeader())
+    {
         strip->onClose = [this] { chain.remove(block); rebuildFace(); };
+        strip->onContextClick = [this](juce::Point<int>) { openMoveMenu(); };
+    }
 
     rebuildFace();
 
@@ -217,6 +228,36 @@ void InsertSlotComponent::openPicker()
     // measures its rows against its anchor's width, and a narrow anchor is what once collapsed every
     // row of a menu to "...". A slot is the widest anchor available here.
     picker->showFor(*this, getLocalBounds());
+}
+
+void InsertSlotComponent::openMoveMenu()
+{
+    if (moveMenu->isShowing())
+    {
+        moveMenu->hide();
+        return;
+    }
+
+    // LEFT on screen is LATER in signal order, because the chain runs right to left -- so moving
+    // left raises the position index. Getting this backwards is the single easiest mistake here,
+    // and it would be invisible on screen until someone listened to the result.
+    moveMenu->setNodes({ { "Move left", moveLeftId }, { "Move right", moveRightId } },
+                       [this](const juce::String& id, bool)
+    {
+        const int position = chain.getPositionOfBlock(block);
+
+        // Out-of-range moves are ignored by the chain rather than clamped, so an end-of-chain move
+        // is a no-op rather than a wrap -- which is what the menu's always-present entries rely on.
+        if (id == moveLeftId)
+            chain.moveBlockToPosition(block, position + 1);
+        else if (id == moveRightId)
+            chain.moveBlockToPosition(block, position - 1);
+
+        moveMenu->hide();
+    });
+
+    if (auto* strip = getHeader())
+        moveMenu->showFor(*strip, strip->getLocalBounds());
 }
 
 void InsertSlotComponent::mouseUp(const juce::MouseEvent& event)

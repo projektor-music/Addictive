@@ -869,11 +869,14 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
   - **It is generator-owned for the demo, and §5's "Output / routing component" conflict is DEFERRED, not resolved.** §5 lists the output/routing component among the *shared lane* elements that persist across a type switch; the module built here belongs to the generator. That is a real disagreement and it is left standing deliberately — whether the carried-over parameters end up owned by the lane or by the generator is undecided until V1 planning, and the design session that specified this module says so explicitly. Nothing here should be read as settling it.
   - **The anchor AHDSR now defaults to this module's volume**, not to the mixer bus — which also makes it envelope the oscillator's FM/PM modulation index, since that level *is* the index once the matrix exists. See the glossary's *anchor AHDSR default target*.
 - ✅ **Lower panel — harmonic effects: DESIGNED 2026-09-05** (grilling session, 17 decisions), and
-  the **FRAME IS BUILT** the same day — `EffectsStripComponent` holds the locked slot
-  (`HarmonicGlobalsComponent`) plus five painted placeholders, draws the flow, and takes the
-  generator's lower row. What is not built is the inserts themselves: the remaining three plans of
-  the set (`docs/plans/2026-09-05_overtone-lower-bar-2..4`) run in that order. The bullets below
-  replace the original sketch; where the two differ, this is the newer decision.
+  the **WHOLE BAR IS BUILT** the same day, frame and inserts both — `EffectsStripComponent` holds
+  the locked slot
+  (`HarmonicGlobalsComponent`) plus five real `InsertSlotComponent`s, draws the flow, and takes the
+  generator's lower row. Each insert slot picks an effect, carries three target toggles over three
+  draggable depths, and can be dragged or right-click-moved to a new position. **What is not built is
+  any EFFECT to put in one** — the library is empty until the remap insert
+  (`docs/plans/2026-09-05_overtone-lower-bar-4-remap-insert.md`), and floating windows come first. The
+  bullets below replace the original sketch; where the two differ, this is the newer decision.
   - **Names differ from the planning session's proposals**, settled by the developer 2026-09-05: the
     bar is `EffectsStripComponent` — the `Harmonic` prefix dropped because *"we already know it will
     act on harmonics from the fact it is part of the OvertoneGenerator"* — and the locked slot is

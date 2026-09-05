@@ -515,3 +515,9 @@ A 'nothing wrote to a parameter' test that compares VALUES cannot see a write of
 
 ### 2026-09-05 · #ui,juce,testing · src/Tests/UnitTests/InsertSlotTests.cpp
 Counting a component type under a PanelComponent also counts the header's own buttons. A slot's three target toggles and its header's remove button are all ButtonTextComponents, so countVisible<ButtonTextComponent>() returned 4 for a three-column face. Count by label, not by type, whenever the thing being counted shares a type with something the base class built.
+
+### 2026-09-05 · #testing,ui · src/Tests/UnitTests/InsertReorderTests.cpp
+A test that asserts an expected value BY CALLING the function under test passes however that function is broken. The reorder cases compared a dropped block's landing position against positionForSlotIndex(), the same mapping the drag uses -- neutering that mapping left the whole suite green while the layout suite (which states the mapping as literals) failed two cases. State a coordinate conversion's expected outputs as literals, and assert the conversion itself somewhere that does not use it.
+
+### 2026-09-05 · #ui,juce · src/Generate/Overtone/Units/EffectsStripComponent.cpp
+Targeting a drop by reconstructing a dragged component's centre (pointerX - grabOffset + width/2) rounds against itself: the grab offset rounds up from a header centre while width/2 rounds down, so a drop made exactly on a slot's centre landed one position out. Target the POINTER's slot instead -- no reconstruction, and an easier rule to predict.

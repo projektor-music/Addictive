@@ -12,10 +12,12 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "PluginProcessor.h"
+#include "StubInsertLibrary.h"
 
 //==============================================================================
 
@@ -171,7 +173,11 @@ public:
 
         beginTest("the locked slot is the leftmost, and it is the strip's only child");
         {
-            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent, processor.getParameterRegistry());
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
             strip.setBounds(0, 0, 1190, 76);
 
             auto* locked = lockedSlotOf(strip);
@@ -188,15 +194,33 @@ public:
                 expect(strip.getSlotBounds(index).getX() > locked->getBounds().getX(),
                        "slot " + juce::String(index) + " is not right of the locked slot");
 
-            // Five placeholders, not five components: the empty slots are painted rather than built,
-            // so real inserts have nothing to delete before they can take their place.
-            expectEquals(strip.getNumChildComponents(), 1,
-                         "the strip built children for the empty slots");
+            // Six real slots now, where this once asserted one: the five insert slots became
+            // components when the face was built, and each draws its own empty state.
+            expectEquals(strip.getNumChildComponents(), EffectsStripComponent::slotCount,
+                         "the strip does not hold one component per slot");
+        }
+
+        beginTest("a block's screen slot is its position mirrored, never its position");
+        {
+            // The conversion most likely to be written as the identity, and the one whose being
+            // wrong reverses the entire chain with nothing on screen to say so. Position 0 is FIRST
+            // in signal order and therefore RIGHTMOST; slot 0 is leftmost and is the locked slot.
+            expectEquals(EffectsStripComponent::positionForSlotIndex(EffectsStripComponent::slotCount - 1), 0,
+                         "the rightmost slot is not the first position");
+            expectEquals(EffectsStripComponent::positionForSlotIndex(1),
+                         EffectsStripComponent::insertSlotCount - 1,
+                         "the leftmost insert slot is not the last position");
+            expectEquals(EffectsStripComponent::positionForSlotIndex(EffectsStripComponent::lockedSlotIndex), -1,
+                         "the locked slot reported a chain position");
         }
 
         beginTest("the flow turns up, and it turns up inside the left gutter");
         {
-            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent, processor.getParameterRegistry());
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
             strip.setBounds(0, 0, 1190, 76);
 
             const auto flow = strip.getFlowBounds();
@@ -222,7 +246,11 @@ public:
 
         beginTest("slot bounds follow a resize");
         {
-            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent, processor.getParameterRegistry());
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
 
             strip.setBounds(0, 0, 1190, 76);
             const auto wide = strip.getSlotBounds(3);

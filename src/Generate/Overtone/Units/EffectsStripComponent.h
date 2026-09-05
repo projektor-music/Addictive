@@ -12,10 +12,16 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
 #include "Generate/Overtone/Units/EffectsStripConfig.h"
+#include "Generate/Overtone/Inserts/HarmonicChainState.h"
+#include "Generate/Overtone/Inserts/HarmonicInsertType.h"
+#include "Generate/Overtone/Inserts/InsertLibrary.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
+#include "Generate/Overtone/Units/InsertSlotComponent.h"
 
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
@@ -27,17 +33,34 @@
 
     Six is the FRAME, not the library. Only one or two harmonic effects will ship, but a bar that
     changes shape later is a layout re-decided after it has already been judged -- so all six slots
-    exist from the start and five of them are empty. Slot 0 is the leftmost and holds the locked
-    slot; slots 1..5 are drawn as placeholders here and become real inserts later.
+    exist from the start. Slot 0 is the leftmost and holds the locked slot; slots 1..5 hold the five
+    insert slots.
 
     **Right to left, so slot 5 is FIRST in signal order and slot 0 is last.** That is the arrangement
     a reader is most likely to reverse, and it follows from where the locked slot has to sit: two of
     its controls are per-note and are therefore applied after everything the inserts do.
 
-    **This class does not know what an insert is.** It owns the arithmetic that turns a width into
-    six slot rectangles, it owns the flow drawing, and it holds the locked slot. Everything it
-    exposes is bounds. Keeping that boundary is what lets the insert work be about inserts rather
-    than about the bar.
+    **A slot component is a face onto a BLOCK, and a screen position is what the chain's order list
+    decides.** So the five insert slots are built once, one per block, and never rebuilt -- a reorder
+    moves them across the bar instead. That is the visible form of the same split that makes
+    reordering automation-safe: a block keeps its parameters and its face, and only where it sits
+    changes.
+
+    **Drag a slot's header to reorder it.** The dragged face follows the pointer, the others shuffle
+    to show where it would land, and the drop commits the new order. Releasing outside the bar
+    cancels. Every insert slot is a valid drop position, empty ones included -- an empty slot is a
+    position in the chain like any other.
+
+    **Right-clicking a slot's header opens "Move left" / "Move right"**, which permutes the same
+    array. That is the path for anyone who cannot or does not want to drag, and it is deliberately
+    not a lesser fallback. It is on the header rather than on the slot as a whole because right-click
+    on a PARAMETER control is already spent on the per-parameter popup.
+
+    Derives BaseComponent rather than PanelComponent, and draws no background and no outline: it
+    sits inside the generator's own panel and holds six slots that each draw their own border, so a
+    seventh border around them would be a box inside a box around boxes.
+
+    Every reference is held for this component's lifetime and must outlive it.
 
     Derives BaseComponent rather than PanelComponent, and draws no background and no outline: it
     sits inside the generator's own panel and holds six slots that each draw their own border, so a
@@ -61,15 +84,64 @@ public:
     static constexpr int lockedSlotIndex = 0;
 
     /**
-        Resolves `key`'s config and builds the locked slot. The other five slots are painted rather
-        than built, so there is nothing to remove before real inserts can take their place.
+        How many of the six slots are insert slots. The sixth is the locked one.
+
+        Equal to the chain's own block count, and asserted so in the implementation -- the two
+        describe the same five things and are declared in different tiers.
+    */
+    static constexpr int insertSlotCount = slotCount - 1;
+
+    /**
+        Resolves `key`'s config, builds the locked slot and the five insert slots, and watches the
+        chain's order so an outside change -- a preset load, or a slot's own move-left -- re-lays the
+        bar out.
 
         Throws if `key` was never registered.
+
+        @param key                Which strip style to draw.
+        @param registryReference  Holds every parameter the slots bind to.
+        @param domainStateReference Holds the chain's topology.
+        @param watcherReference   Learns about outside changes to it.
+        @param libraryReference   What the pickers offer. Defaults to what the plugin ships; a test
+                                  passes its own, since the shipping library is empty.
     */
-    EffectsStripComponent(ConfigKeys::EffectsStripType key, ParameterRegistry& registryReference);
+    EffectsStripComponent(ConfigKeys::EffectsStripType key,
+                          ParameterRegistry& registryReference,
+                          DomainStateRegistry& domainStateReference,
+                          DomainStateWatcher& watcherReference,
+                          const InsertLibrary& libraryReference = HarmonicInsertTypeInfo::shipping());
+
+    ~EffectsStripComponent() override;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
+
+    /** Starts, updates and ends a header drag. Registered on every slot and its children. */
+    void mouseDown(const juce::MouseEvent& event) override;
+    void mouseDrag(const juce::MouseEvent& event) override;
+    void mouseUp(const juce::MouseEvent& event) override;
+
+    /**
+        Which of the six screen slots block `block` currently occupies.
+
+        The one place the two coordinate systems are converted between, and the conversion is not
+        the identity: position 0 is FIRST in signal order and therefore RIGHTMOST, where slot 0 is
+        the leftmost and is the locked slot. So a block at position `p` is drawn at slot
+        `slotCount - 1 - p`.
+
+        @param block The block's 0-based index.
+    */
+    [[nodiscard]] int slotIndexForBlock(int block) const;
+
+    /**
+        Which chain position screen slot `index` shows, or -1 for the locked slot.
+
+        The inverse of slotIndexForBlock(), and stated separately rather than left to the reader
+        because getting it backwards silently reverses the whole chain.
+
+        @param index 0 .. slotCount - 1.
+    */
+    [[nodiscard]] static int positionForSlotIndex(int index) noexcept;
 
     /** Forwards the config's padding key, so the slots are laid out inside the strip's own band. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override
@@ -129,12 +201,29 @@ private:
     /**
         Whether slot `index` does anything to the signal passing through it.
 
-        Today this is exactly "is it the locked slot", because no insert exists yet -- the other five
-        are empty by construction rather than by state. It decides two things: whether the slot is
-        painted as a placeholder, and whether the gutter carrying its OUTPUT is drawn dimmed. Both
-        follow from the same answer, which is why they read it from one place.
+        The locked slot always does. An insert slot does when the block currently drawn there holds
+        an effect. It decides whether the gutter carrying that slot's OUTPUT is drawn dimmed, so an
+        empty slot shows as an unbroken dim run passing straight through it.
     */
     [[nodiscard]] bool isSlotOccupied(int index) const;
+
+    /**
+        The slot whose header `event` originated on, or nullptr.
+
+        A drag starts on a HEADER and nowhere else: the face below it is full of controls that own
+        their own drags, and the header is the one part of a slot with nothing else to do. The
+        header's own buttons are excluded, since a press on the remove button is not a grab.
+    */
+    [[nodiscard]] InsertSlotComponent* slotForHeaderEvent(const juce::MouseEvent& event) const;
+
+    /** Which chain position `x`, in this component's coordinates, would drop a slot into. */
+    [[nodiscard]] int positionAtX(int x) const;
+
+    /** Lays every slot out, using the drag's preview order while one is in progress. */
+    void layoutSlots();
+
+    /** Ends a drag, committing `commit` or discarding it, and re-lays the bar out. */
+    void endDrag(bool commit);
 
     /** Rebuilds both flow paths from the current slot bounds. Called from resized(), not paint(). */
     void rebuildFlowPaths();
@@ -147,15 +236,48 @@ private:
     */
     void addArrowhead(juce::Path& path, juce::Point<float> tip, bool pointingUp) const;
 
-    /** Draws one empty slot: its outline and the plus inside it. */
-    void paintPlaceholder(juce::Graphics& g, juce::Rectangle<int> bounds) const;
-
     const EffectsStripConfig& config;
 
-    /** Held so the reference outlives the locked slot built from it. Unread after construction. */
+    // Held so the references outlive the six slots built from them.
     ParameterRegistry& registry;
+    DomainStateRegistry& domainState;
+    DomainStateWatcher& watcher;
+    const InsertLibrary& library;
+
+    /**
+        The chain's topology, owned here rather than passed in.
+
+        A plain facade over the two registries with no state of its own, so a second instance
+        elsewhere costs nothing and cannot disagree with this one -- which is what lets each slot be
+        handed the same object without anything having to own it above the bar.
+    */
+    HarmonicChainState chain;
+
+    DomainStateRegistry::Handle orderHandle;
+    DomainStateRegistry::Handle occupantHandle;
 
     std::unique_ptr<HarmonicGlobalsComponent> lockedSlot;
+
+    /** One per block, built once and never rebuilt. Index is the BLOCK, not the screen position. */
+    std::array<std::unique_ptr<InsertSlotComponent>, insertSlotCount> insertSlots;
+
+    /**
+        The drag in progress, if any.
+
+        `block` is what is being dragged, `previewPosition` is where it would land, and `pointerX`
+        is where the face is drawn. Kept together so "is a drag running" is one test rather than
+        three fields that could disagree.
+    */
+    struct Drag
+    {
+        bool active = false;
+        int block = 0;
+        int previewPosition = 0;
+        int pointerX = 0;
+        int grabOffsetX = 0;
+    };
+
+    Drag drag;
 
     /**
         The flow, split in two by colour rather than by geometry.

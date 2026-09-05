@@ -15,7 +15,7 @@ plan's own Status section is the authority on where it stands.
 
 ## Status
 
-**ACTIVE — Chapters 1, 2 and 3 of 4 done.** Written 2026-09-05, started 2026-09-05.
+**FINISHED 2026-09-05.** All four chapters implemented, tested and committed.
 
 - **Plan 1 is finished** — `EffectsStripComponent` and the cook/tail pipeline this plan extends both
   landed and are committed.
@@ -27,13 +27,20 @@ plan's own Status section is the authority on where it stands.
 - **Chapter 2:** `HarmonicInsert` and `HarmonicInsertType`, the engine's chain walk as the pure
   static `cookHarmonicArrays()`, the forty cached parameter pointers and the grown `ChainInputs`.
   Six new cook cases against a non-commuting test stub, three neuterings.
-- **Last completed:** Chapter 3, in two commits. First the groundwork it turned out to need — insert
-  metadata moved off `HarmonicInsert` onto `InsertDescription`/`InsertLibrary`, and the target
-  toggles' domain-state entry, which no earlier chapter had declared. Then `InsertSlotComponent` and
-  its config, the header's pop-out button and runtime title, six unit cases and three screenshot
-  baselines. Full unit suite green, every screenshot passing, all six null baselines bit-identical,
-  both checkers at 0.
-- **Next:** Chapter 4, drag to reorder.
+- **Chapter 3:** the groundwork it turned out to need (insert metadata moved off `HarmonicInsert`
+  onto `InsertDescription`/`InsertLibrary`; the target toggles' domain-state entry), then
+  `InsertSlotComponent` and its config, the header's pop-out button and runtime title. Six unit
+  cases, three screenshot baselines.
+- **Last completed:** Chapter 4. The strip stopped painting placeholders and took five real slots,
+  one per block; drag-to-reorder on a slot's header; and a right-click "Move left" / "Move right"
+  menu. Six reorder cases plus a mirroring case in the layout suite, verified by three neuterings —
+  one of which showed the reorder suite asserting through the very function it was testing, now
+  restated as literals. Full unit suite green, every screenshot passing (six re-approved), all six
+  null baselines bit-identical, both checkers at 0.
+- **Next:** nothing in this plan. `2026-09-05_overtone-lower-bar-3-floating-windows.md` is the next
+  of the set. **Read this plan's Known issues first.**
+- **Not done, and deliberately:** the bar has still never been seen or heard outside the test
+  harness. That judgement was owed before this plan started and is owed more now.
 - **Drift noticed:** `HarmonicGlobalsConfig` and `EffectsStripConfig` have no mirrored docs, which
   breaks the one-doc-per-file rule. Left from plan 1 rather than fixed here — see Known issues.
 
@@ -337,26 +344,59 @@ land in this chapter rather than being deferred, per §10's build-early anti-ret
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/InsertReorderTests.cpp`:
-  - [ ] A reorder permutes `osc1_chain_order` and changes **no** occupant entry and **no** parameter.
-  - [ ] Processing order follows the order list after a reorder (assert with non-commuting effects).
-  - [ ] "move left" on the leftmost insert slot is a no-op, not a wrap.
-  - [ ] A cancelled drag leaves the order list untouched.
-- [ ] Implement the drag in `EffectsStripComponent` (it owns the slots, so it owns the shuffle).
-- [ ] Add "move left" / "move right" to the slot header menu.
-- [ ] Screenshot baseline of a mid-drag state if the harness can hold one; otherwise note it as
-      **not headless-testable** and say so explicitly rather than skipping quietly.
-- [ ] Update `docs/structure.md`, the mirrored docs, and `docs/conventions.md` with the
-      block-identity-vs-position rule — it is a convention, not a local detail, and §4.3's patcher
-      will face the same question.
-- [ ] `check_comments.py` and `check_doc_links.py` at 0.
-- [ ] Commit.
+- [x] **Tests first.** `src/Tests/UnitTests/InsertReorderTests.cpp`:
+  - [x] A reorder permutes `osc1_chain_order` and changes **no** occupant entry and **no** parameter.
+  - [x] Processing order follows the order list after a reorder (asserted with non-commuting effects).
+  - [x] "move left" on the leftmost insert slot is a no-op, not a wrap — and "move right" on the
+        rightmost, since the two ends are separate code paths.
+  - [x] A cancelled drag leaves the order list untouched.
+  - [x] Two cases the list did not ask for: an empty slot is a valid drop position, and an empty
+        slot's header cannot be grabbed because there is none.
+  - [x] A mirroring case in `EffectsStripLayoutTests`, stated with literals — see Known issues.
+- [x] The strip takes five real `InsertSlotComponent`s, one per block, replacing the painted
+      placeholders. Its placeholder painter and its two placeholder colour keys were deleted.
+- [x] Implement the drag in `EffectsStripComponent` (it owns the slots, so it owns the shuffle).
+- [x] Add "move left" / "move right" to the slot header menu, opened by right-click.
+- [x] Screenshot baseline of a mid-drag state: **not takeable, and not skipped quietly.** The drag
+      lives in mouse state, and the harness renders one idle component with no pointer — there is
+      nothing to pose. Six existing baselines were re-approved for the real slots instead.
+- [x] `docs/conventions.md` already carries the block-identity-vs-position rule, added in Chapter 1.
+      `docs/structure.md`, the mirrored docs and the glossary updated here.
+- [x] `check_comments.py` and `check_doc_links.py` at 0.
+- [x] Commit.
 
 ---
 
 ## Known issues
 
-*(Append anything found during implementation.)*
+*(Append anything found during implementation. This plan is finished; what is here is the first
+input to whatever comes next.)*
+
+**From Chapter 4, 2026-09-05.**
+
+- **The drop target is the POINTER's slot, not the dragged face's centre**, which is not what this
+  chapter describes. The face-centre version was written first and needs the centre reconstructed
+  from a grab offset and a slot width; the two round in opposite directions, so a drop made exactly
+  on a slot's centre landed one position out. Caught by the test, not by inspection.
+- **The reorder suite was asserting through the function it was testing.** Its landing positions
+  compared against `positionForSlotIndex()`, so neutering that mapping left the suite green. Now
+  stated as literals, with the mapping itself asserted separately in the layout suite. This is the
+  documented anti-pattern, produced again — worth expecting rather than assuming it is behind us.
+- **The move menu is not a keyboard path.** §10's keyboard navigation does not exist, so what shipped
+  is a pointer-driven right-click menu that will become keyboard-reachable when it does. The chapter
+  called it "the accessible path"; today that would overclaim.
+- **Right-click on a slot HEADER is now spent.** §22.6's per-parameter popup owns right-click on
+  parameter controls; this is deliberately on the header, which is not one. Anything later wanting a
+  slot context menu has to live inside this one.
+- **The strip's placeholder colours and painter were deleted**, since every slot now draws its own
+  empty state. Two `StateColorType` keys and three `EffectsStripConfig` fields went with them.
+- **The insert slot's panel palette was wrong on first render** — `Background_2` where the locked
+  slot uses `Background_1` — and the five insert slots came out visibly lighter than the locked one
+  beside them. Only the screenshot showed it; nothing about the code said the two had to agree.
+- **Six screenshot baselines were re-approved**, including the generator composition. They are the
+  first pictures of the bar with real slots in it.
+- **The slot's panel still resolves a hover colour nothing reaches.** The selected one now has an
+  obvious use — marking the grabbed slot during a drag — and is still unused.
 
 **From Chapter 3, 2026-09-05.**
 

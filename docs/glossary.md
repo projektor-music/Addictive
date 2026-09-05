@@ -527,6 +527,28 @@ is what keeps recorded null baselines valid — and an effect cannot implement i
 test-only effect that is deliberately non-commutative so that an ordering bug cannot hide behind
 operations that commute.
 
+### Chain reorder
+
+*(harmonic chain, Overtone; built 2026-09-05)* — Moving an insert to a different place in the chain.
+Two paths, and neither is a lesser version of the other: **drag** a slot's header, or **right-click**
+it and choose "Move left" / "Move right". Both permute [`osc1_chain_order`](#chain-occupant--chain-order)
+and write **no parameter at all**, which is what keeps a producer's automation pointing at the effect
+it was drawn for.
+
+**Screen slot and chain position are MIRRORED.** Position 0 is first in signal order and therefore
+**rightmost**; screen slot 0 is the **leftmost** and holds the locked slot. So a block at position `p`
+is drawn at slot `slotCount - 1 - p`. Writing that conversion as the identity reverses the entire
+chain with nothing on screen to say so.
+
+**A drag starts on a header and nowhere else** — the face below it is full of controls that own their
+own drags, and an empty slot has no header at all, which is what makes it ungrabbable. The drop
+target is the slot under the **pointer**, not under the dragged face's centre: reconstructing that
+centre needs a grab offset and a slot width, and the two round in opposite directions. Releasing
+outside the bar cancels. Every insert slot is a valid drop position, empty ones included.
+
+**"Move left" is position + 1**, because the chain runs right to left. Moves past either end are
+no-ops rather than wraps.
+
 ### Insert slot face
 
 *(harmonic chain, Overtone; built 2026-09-05)* — What an [insert slot](#insert-slot--locked-slot) draws.

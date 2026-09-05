@@ -219,13 +219,6 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(EffectsStrip_PathInactive,
         StateColorConfig(ColorManager::Foreground_2));
 
-    // An empty slot is drawn rather than built, so these two are the whole of what says "a slot
-    // could go here". Deliberately quieter than the locked slot's own border beside it.
-    stateColorConfigs.emplace(EffectsStripPlaceholder_Outline,
-        StateColorConfig(ColorManager::Foreground_2));
-    stateColorConfigs.emplace(EffectsStripPlaceholder_Icon,
-        StateColorConfig(ColorManager::Foreground_3));
-
     // The locked slot reads as one of six tiles in the chain strip, so its panel takes the same
     // tones the generator's other panels do rather than a colour of its own -- the slot is
     // distinguished by being locked, which its missing buttons already say, not by being tinted.
@@ -233,7 +226,7 @@ ConfigFactory::ConfigFactory()
     // rather than as two kinds of tile. Only the two colours the locked slot has no use for are new:
     // a dim label for a target an effect cannot reach, and the "+" an empty slot draws.
     stateColorConfigs.emplace(InsertSlotPanel_Background,
-        StateColorConfig(ColorManager::Background_2));
+        StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(InsertSlotPanel_OutlineMain,
         StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(InsertSlotPanel_OutlineAccent,
@@ -241,7 +234,7 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(InsertSlotPanel_Selected,
         StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(InsertSlotPanel_BackgroundHover,
-        StateColorConfig(ColorManager::Background_3));
+        StateColorConfig(ColorManager::Background_2));
 
     stateColorConfigs.emplace(InsertSlotHeader_Text,
         StateColorConfig(ColorManager::Text_header));
@@ -260,7 +253,7 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
 
     stateColorConfigs.emplace(InsertSlotTextLabelDraggable_Background,
-        StateColorConfig(ColorManager::Background_1));
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(InsertSlotTextLabelDraggable_Outline,
         StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(InsertSlotTextLabelDraggable_ValueDisplay,
@@ -1147,11 +1140,10 @@ ConfigFactory::ConfigFactory()
     // spread is the largest chevron that still clears a 22px gutter with the stroke's own width
     // around it, and the 6px corner is the largest that fits inside half the left gutter.
     effectsStripConfigs.emplace(EffectsStripComponent,
-        EffectsStripConfig(HarmonicGlobalsComponent, 24, 22,
+        EffectsStripConfig(HarmonicGlobalsComponent, InsertSlotComponent, 24, 22,
                            1.5f, 6, 5, 4,
                            EffectsStrip_Path, EffectsStrip_PathInactive,
-                           EffectsStripPlaceholder_Outline, EffectsStripPlaceholder_Icon,
-                           12, EffectsStripComponent_Padding));
+                           EffectsStripComponent_Padding));
 
     // The same row heights and gap as the locked slot's, deliberately: the two kinds of slot sit
     // side by side in one bar, so their rows have to line up across it. The plus is 12px, matching

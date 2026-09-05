@@ -46,6 +46,14 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     }
 }
 
+void HeaderComponent::mouseDown(const juce::MouseEvent& event)
+{
+    // Only the right button, and only on the strip itself -- a press on one of its buttons is that
+    // button's event and never reaches here.
+    if (event.mods.isPopupMenu() && onContextClick)
+        onContextClick(event.getPosition());
+}
+
 void HeaderComponent::setTitle(juce::String title)
 {
     titleOverride = std::move(title);

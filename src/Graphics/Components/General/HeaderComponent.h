@@ -49,6 +49,17 @@ public:
     std::function<void()> onPopOut;
 
     /**
+        Fired when the header strip itself is right-clicked, with the click's position in the
+        header's own coordinates.
+
+        The strip rather than the panel, deliberately: right-click on a PARAMETER control is already
+        spent on the per-parameter popup, and a header is the one part of a panel with nothing else
+        to do. Unwired on every header that does not want it, which is all of them but an insert
+        slot's.
+    */
+    std::function<void(juce::Point<int>)> onContextClick;
+
+    /**
         Overrides the name the config gives this header, or restores it when passed an empty string.
 
         Exists because a header's name is a config value and an insert slot's name is its occupant's
@@ -93,6 +104,9 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    /** Fires onContextClick for a right-click on the strip itself, and ignores every other press. */
+    void mouseDown(const juce::MouseEvent& event) override;
 
 private:
     const HeaderConfig& config;

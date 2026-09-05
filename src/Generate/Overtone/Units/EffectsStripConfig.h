@@ -19,7 +19,7 @@
 /**
     Layout and style data for an EffectsStripComponent: the two gutter widths its slot arithmetic is
     derived from, the locked slot it builds, and the colours and dimensions of the flow path and the
-    empty-slot placeholders it paints.
+    two kinds of slot it builds.
 
     Lives beside its component in Generate/Overtone/Units/, under the rule for a config whose
     component is specific to one generator -- the same reason HarmonicGlobalsConfig and
@@ -45,6 +45,8 @@ class EffectsStripConfig
 public:
     /**
         @param lockedSlotKey        Key for the locked slot the strip builds as its leftmost member.
+        @param insertSlotKey        Key SHARED by all five insert slots. One key, because the five
+                                    differ only in which block each shows, which is content.
         @param leftGutter           Pixel width reserved at the left, before the first slot, for the
                                     flow's up-turn. Wider than a gutter between slots because it
                                     holds a corner rather than a straight run.
@@ -56,31 +58,27 @@ public:
         @param arrowWidth           How far from the run's centre line those strokes spread.
         @param pathKey              Colour of a flow segment leaving a slot that acts on the signal.
         @param pathInactiveKey      Colour of a flow segment leaving an EMPTY slot.
-        @param placeholderOutlineKey Colour of an empty slot's outline.
-        @param placeholderIconKey   Colour of the plus drawn inside an empty slot.
-        @param placeholderIconSize  Pixel width and height of that plus.
         @param paddingKey           Key for the strip's padding -- the band inside its own bounds
                                     that the slots and gutters are laid out within -- or nullopt.
     */
     EffectsStripConfig(ConfigKeys::HarmonicGlobalsType lockedSlotKey,
+                       ConfigKeys::InsertSlotType insertSlotKey,
                        int leftGutter, int gutterWidth,
                        float pathThickness, int pathCornerRadius, int arrowLength, int arrowWidth,
                        ConfigKeys::StateColorType pathKey,
                        ConfigKeys::StateColorType pathInactiveKey,
-                       ConfigKeys::StateColorType placeholderOutlineKey,
-                       ConfigKeys::StateColorType placeholderIconKey,
-                       int placeholderIconSize,
                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
-        : lockedSlotKey(lockedSlotKey), leftGutter(leftGutter), gutterWidth(gutterWidth),
+        : lockedSlotKey(lockedSlotKey), insertSlotKey(insertSlotKey),
+          leftGutter(leftGutter), gutterWidth(gutterWidth),
           pathThickness(pathThickness), pathCornerRadius(pathCornerRadius),
           arrowLength(arrowLength), arrowWidth(arrowWidth),
           pathKey(pathKey), pathInactiveKey(pathInactiveKey),
-          placeholderOutlineKey(placeholderOutlineKey), placeholderIconKey(placeholderIconKey),
-          placeholderIconSize(placeholderIconSize), paddingKey(paddingKey)
+          paddingKey(paddingKey)
     {
     }
 
     [[nodiscard]] ConfigKeys::HarmonicGlobalsType getLockedSlotKey() const { return lockedSlotKey; }
+    [[nodiscard]] ConfigKeys::InsertSlotType      getInsertSlotKey() const { return insertSlotKey; }
     [[nodiscard]] int   getLeftGutter()       const { return leftGutter; }
     [[nodiscard]] int   getGutterWidth()      const { return gutterWidth; }
     [[nodiscard]] float getPathThickness()    const { return pathThickness; }
@@ -89,9 +87,6 @@ public:
     [[nodiscard]] int   getArrowWidth()       const { return arrowWidth; }
     [[nodiscard]] ConfigKeys::StateColorType getPathKey()               const { return pathKey; }
     [[nodiscard]] ConfigKeys::StateColorType getPathInactiveKey()       const { return pathInactiveKey; }
-    [[nodiscard]] ConfigKeys::StateColorType getPlaceholderOutlineKey() const { return placeholderOutlineKey; }
-    [[nodiscard]] ConfigKeys::StateColorType getPlaceholderIconKey()    const { return placeholderIconKey; }
-    [[nodiscard]] int getPlaceholderIconSize() const { return placeholderIconSize; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /**
@@ -104,6 +99,7 @@ public:
 
 private:
     ConfigKeys::HarmonicGlobalsType lockedSlotKey;
+    ConfigKeys::InsertSlotType insertSlotKey;
     int leftGutter;
     int gutterWidth;
     float pathThickness;
@@ -112,8 +108,5 @@ private:
     int arrowWidth;
     ConfigKeys::StateColorType pathKey;
     ConfigKeys::StateColorType pathInactiveKey;
-    ConfigKeys::StateColorType placeholderOutlineKey;
-    ConfigKeys::StateColorType placeholderIconKey;
-    int placeholderIconSize;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

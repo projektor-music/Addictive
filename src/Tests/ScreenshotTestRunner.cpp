@@ -704,14 +704,15 @@ void ScreenshotTestRunner::registerEntries()
                                                            domainState, watcher);
         } });
 
-    // The whole bar: the locked slot on the left and five empty placeholders, with the flow running
-    // right to left between them and turning up at the left end. The picture the developer asked to
-    // see before the rest of the chain is built.
+    // The whole bar: the locked slot on the left and five real insert slots, with the flow running
+    // right to left between them and turning up at the left end. Every insert slot is empty here,
+    // so this is also the only picture of five dummies sitting side by side at their real width.
     entries.push_back({ "EffectsStripComponent", "EffectsStripComponent",
         stripWidth, stripHeight,
-        [&registry]() -> std::unique_ptr<juce::Component>
+        [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
         {
-            return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry);
+            return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
+                                                           domainState, watcher);
         } });
 
     // Half the width, where every slot is narrow enough that the derived division is doing visible
@@ -719,9 +720,10 @@ void ScreenshotTestRunner::registerEntries()
     // both of which the layout suite asserts about arithmetic and neither of which it can see.
     entries.push_back({ "EffectsStripComponent", "EffectsStripComponent_Narrow",
         stripWidth / 2, stripHeight,
-        [&registry]() -> std::unique_ptr<juce::Component>
+        [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
         {
-            return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry);
+            return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
+                                                           domainState, watcher);
         } });
 
     // The three insert-slot faces, each at exactly the width the strip derives for a slot.

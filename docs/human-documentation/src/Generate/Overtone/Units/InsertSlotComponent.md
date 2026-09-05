@@ -65,6 +65,17 @@ plugin's only crash bug — a row's trailing repaint running after its own list 
 case drives the row through `mouseDown`/`mouseUp` rather than calling the handler, so that path is
 actually exercised.
 
+**Right-click on the header opens "Move left" / "Move right".** It is on the header rather than on
+the slot as a whole because right-click on a PARAMETER control is already spent on the per-parameter
+popup, and a header is the one part of a slot with nothing else to do. It is a menu rather than a
+fifth header button because an 18px strip already carries two. Both entries are always present and
+simply do nothing at the ends of the chain, rather than being hidden there — a menu whose contents
+change position by position is harder to learn than one that is always the same shape.
+
+**Left on screen is LATER in signal order**, because the chain runs right to left, so "move left"
+raises the position index. That is the single easiest thing to get backwards here, and getting it
+wrong would be invisible until someone listened to the result.
+
 **Both watched entries are polled, not just the occupant.** A preset load rewrites either, and the
 occupant is also what another view of the same block would change.
 
@@ -93,10 +104,13 @@ added with this work — the layout's first strided entry.
 
 ## Open questions / friction with Plugin-vision
 
+- **The move menu is the non-drag path, but it is not yet a KEYBOARD path.** §10's keyboard
+  navigation does not exist, so what shipped is a pointer-driven menu that will become
+  keyboard-reachable when it does. Calling it the accessible path today would overclaim.
 - **The pop-out button is inert.** It exists, it is hidden when the occupant has no editor, and
   `onPopOut` is never wired to anything until floating windows land.
-- **Nothing places this slot yet.** The strip still paints its five placeholders; wiring it to own five
-  of these is the drag-to-reorder chapter's work, so nothing in the running plugin shows this face.
+- **The panel's hover colour is still unreachable**, though the selected one now has a use in sight:
+  a slot is grabbed during a drag, and marking the grabbed one is the obvious thing to spend it on.
 - **The panel resolves a hover and a selected colour that nothing reaches** — the same dead-key shape
   the locked slot's doc flags. A slot will become selectable when dragging arrives, so this is a
   question worth answering then rather than now.
@@ -118,6 +132,7 @@ added with this work — the layout's first strided entry.
 - `rebuildFace()` *(private)* — destroys and rebuilds every column from the current occupant.
 - `refreshTogglesFromState()` *(private)* — pushes the toggles' visual state back from the chain.
 - `openPicker()` *(private)* — builds the effect list from the library and shows it against the slot.
+- `openMoveMenu()` *(private)* — "Move left" / "Move right", anchored on the header.
 - `columnAt()` *(private)* — one of three columns, with half the gap off each shared edge.
 - `contentBand()` *(private)* — the content bounds clamped clear of the header.
 - `paintDummy()` *(private)* — the empty state's "+".
@@ -129,6 +144,7 @@ added with this work — the layout's first strided entry.
 - `occupant`, `description` *(private)* — what the face was last built for.
 - `toggles`, `depths` *(private)* — one per target, null for a target the effect cannot reach.
 - `picker` *(private)* — the effect list, built once and shown on demand.
+- `moveMenu` *(private)* — the move menu, built once and shown on demand. Shares the picker's style.
 
 ## Source files
 

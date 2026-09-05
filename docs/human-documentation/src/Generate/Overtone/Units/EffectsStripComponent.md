@@ -32,6 +32,58 @@ The generator's lower bar: six slots laid right to left, with the signal flow dr
 
 **Everything it exposes is bounds.** `getSlotBounds()` is the whole outward surface, plus `getFlowBounds()` for the one claim slot bounds cannot carry — that the up-turn actually turns up. The strip does not know what an insert *is*, and keeping that boundary is what lets the insert work be about inserts rather than about the bar.
 
+### The bar takes real slots, and learns to reorder them (2026-09-05)
+
+**The five painted placeholders became five `InsertSlotComponent`s**, and the strip's own placeholder
+painter and its two placeholder colour keys were deleted rather than left unused — a config key
+nothing reaches is exactly the dead-key shape the 2026-09-04 findings flagged.
+
+**A slot is a face onto a BLOCK, and the order list decides where it is drawn.** So the five are
+built once, one per block, and never rebuilt: a reorder moves them across the bar. That is the
+visible form of the same split that makes reordering automation-safe — a block keeps its parameters
+*and* its face, and only where it sits changes. *Rejected: binding a slot to a POSITION and rebuilding
+on every reorder*, which would have thrown away and recreated live controls on every drag, and would
+have made a face's identity the thing that moves rather than the thing that stays.
+
+**Screen slot and chain position are mirrored, and the conversion has a named function each way.**
+Position 0 is first in signal order and therefore rightmost; slot 0 is leftmost and is the locked
+slot, so a block at position `p` is drawn at slot `slotCount - 1 - p`. Writing that as the identity
+reverses the entire chain with nothing on screen to say so, which is why it is stated twice —
+`slotIndexForBlock()` and `positionForSlotIndex()` — and asserted with literals rather than through
+either function.
+
+**The drag starts on a HEADER and nowhere else.** The face below it is full of controls that own
+their own drags, and the header is the one part of a slot with nothing else to do. The strip listens
+on each slot *and its children* (`addMouseListener(this, true)`), then accepts only events whose
+original component is the header itself — so a press on the remove button is not a grab. An empty
+slot has no header at all, which is what makes it ungrabbable rather than merely awkward to grab.
+
+**The drop target is the slot under the POINTER, not under the dragged face's centre.** The face-centre
+version was written first and is what the plan describes; it has to reconstruct that centre from a
+grab offset and a slot width, and the two round in opposite directions — which put a drop made exactly
+on a slot's centre one position out. The pointer needs no reconstruction, and "the slot I am pointing
+at" is the easier rule to predict. A pointer in a gutter targets the slot to its left, which is the
+slot that gutter carries the output of.
+
+**The shuffle preview is the same rotation the drop performs**, computed by lifting the dragged block
+out of the order and re-inserting it at the preview position. Anything else would let the preview
+disagree with the result.
+
+**Released outside the bar cancels**, tested against the strip's own bounds rather than its content
+band — a release a pixel above a slot is not an abandonment.
+
+**The strip watches the order and the occupants.** Both change from outside it: a preset load rewrites
+either, and a slot's own "move left" rewrites the order without the strip being told.
+
+### Where the drag is *not* covered
+
+**A mid-drag screenshot is not takeable, and this is a statement rather than a gap.** The drag lives in
+mouse state, and the screenshot harness renders one idle component with no pointer — there is nothing
+to pose. What a headless test can hold is the arithmetic and the outcome, and it does: the landing
+position, the untouched parameter snapshot, the cancelled drag, and the end-of-chain no-ops. What
+stays unchecked is how it FEELS — whether the shuffle reads as the slots making room, and whether the
+face stays under the grabbed point.
+
 ## Open questions / friction with Plugin-vision
 
 - **The signal has no visible entry point at the right.** The authored arithmetic reserves a gutter on the *left* only, so the rightmost slot's right edge is the content's own edge and the flow's rightmost point is the last gutter, between slots 4 and 5. It reads fine, but "signal enters here" is stated by the arrow direction rather than shown. A right gutter would fix it and would change the slot width, so it is a geometry decision rather than a drawing one.

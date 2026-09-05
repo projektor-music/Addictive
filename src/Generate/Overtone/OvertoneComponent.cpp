@@ -35,7 +35,8 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
                                                                  domainState, watcher, outputTap);
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
                                                              registry, domainState, watcher);
-    effectsStrip = std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry);
+    effectsStrip = std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
+                                                          domainState, watcher);
 
     addAndMakeVisible(harmonicEditor.get());
     addAndMakeVisible(tuningPanel.get());

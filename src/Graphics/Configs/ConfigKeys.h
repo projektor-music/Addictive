@@ -262,8 +262,6 @@ namespace ConfigKeys
         HarmonicBoxSliderVertical_ValueDisplay,      // The harmonic grid's volume/phase sliders' value-bar fill color
         EffectsStrip_Path,                             // The chain's flow line where it leaves a slot that acts on the signal
         EffectsStrip_PathInactive,                     // The chain's flow line where it leaves an EMPTY slot -- dimmed, so 'passes through untouched' reads
-        EffectsStripPlaceholder_Outline,               // Border of an empty chain slot
-        EffectsStripPlaceholder_Icon,                  // The plus drawn inside an empty chain slot
         InsertSlotHeader_Text,                         // An insert slot's title text color
         InsertSlotHeader_OutlineMain,                  // An insert slot's title strip border color
         InsertSlotHeader_OutlineAccent,                // An insert slot's title strip accent color

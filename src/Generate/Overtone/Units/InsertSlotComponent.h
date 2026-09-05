@@ -135,6 +135,21 @@ private:
     void openPicker();
 
     /**
+        Opens "Move left" / "Move right" on an occupied slot's header.
+
+        The path for anyone who cannot or does not want to drag, and deliberately not a lesser
+        fallback -- it permutes the same array the drag does. Right-click rather than a fifth header
+        button, because an 18px strip already carries two and right-click on a header collides with
+        nothing: the per-parameter popup owns right-click on PARAMETER controls, which a header is
+        not.
+
+        The two entries are always present and simply do nothing at the ends of the chain, rather
+        than being hidden there -- a menu whose contents change position by position is harder to
+        learn than one that is always the same shape.
+    */
+    void openMoveMenu();
+
+    /**
         Column `index` of three, taken out of `content` with the gap removed from its inner edges.
 
         Same derivation as the locked slot's, and for the same reason: removing a fixed width three
@@ -184,6 +199,9 @@ private:
     std::array<std::unique_ptr<TextLabelDraggableComponent>, HarmonicChainState::targetCount> depths;
 
     std::unique_ptr<MenuListComponent> picker;
+
+    /** The move menu, built once and shown on demand. Shares the picker's style. */
+    std::unique_ptr<MenuListComponent> moveMenu;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (InsertSlotComponent)
 };
