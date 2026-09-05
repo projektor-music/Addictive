@@ -27,6 +27,11 @@
     effect. So the central test here permutes the order and then asserts that nothing else in the
     plugin moved at all.
 
+    The target toggles are here rather than with the face, because what they mean is state: a
+    disengaged target's depth reaches the engine as zero while its parameter keeps the value the user
+    set, and that survival is the whole reason the toggles exist rather than the face simply zeroing
+    a depth.
+
     Deliberately not covered: what any of this sounds like. Nothing consumes the occupant list or the
     order list yet, so there is no audio to assert on -- the engine's chain walk brings its own cases
     when it arrives.
@@ -205,6 +210,65 @@ public:
             }
         }
 
+        beginTest("every target starts engaged, and a toggle writes only its own lane");
+        {
+            AddictiveAudioProcessor processor;
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            // Engaged by default deliberately: a freshly placed effect is already inert because its
+            // depths are zero, so defaulting the toggles off too would mean raising a depth did
+            // nothing until a second control was found and switched.
+            for (int block = 0; block < HarmonicChainState::slotCount; ++block)
+                for (const auto target : allTargets())
+                    expect(chain.isTargetEnabled(block, target),
+                           "block " + juce::String(block) + " started with a target disengaged");
+
+            chain.setTargetEnabled(2, HarmonicChainState::Target::Phase, false);
+
+            expect(! chain.isTargetEnabled(2, HarmonicChainState::Target::Phase));
+            expect(chain.isTargetEnabled(2, HarmonicChainState::Target::Volume), "a neighbouring lane moved");
+            expect(chain.isTargetEnabled(2, HarmonicChainState::Target::Ratio), "a neighbouring lane moved");
+            expect(chain.isTargetEnabled(1, HarmonicChainState::Target::Phase), "a neighbouring block moved");
+            expect(chain.isTargetEnabled(3, HarmonicChainState::Target::Phase), "a neighbouring block moved");
+        }
+
+        beginTest("a toggle preserves the depth it suppresses");
+        {
+            AddictiveAudioProcessor processor;
+            auto& parameters = processor.getParameterRegistry();
+            HarmonicChainState chain(processor.getDomainStateRegistry(), parameters);
+
+            chain.place(0, 1);
+            setParameter(parameters, ParameterConfigs::insertDepthPhaseID(0), 0.6f);
+
+            chain.setTargetEnabled(0, HarmonicChainState::Target::Phase, false);
+            chain.setTargetEnabled(0, HarmonicChainState::Target::Phase, true);
+
+            // The entire argument for the toggles existing at all: switching a target off and back
+            // on has to return the exact value, where zeroing the depth would have destroyed it.
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthPhaseID(0)), 0.6f,
+                         "an A/B on the toggle lost the depth it was suppressing");
+        }
+
+        beginTest("removing an effect re-engages the targets it left disengaged");
+        {
+            AddictiveAudioProcessor processor;
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            chain.place(4, 1);
+            chain.setTargetEnabled(4, HarmonicChainState::Target::Volume, false);
+            chain.setTargetEnabled(4, HarmonicChainState::Target::Ratio, false);
+
+            chain.remove(4);
+
+            // A block that has never held anything reads as fully engaged, so one that has just been
+            // emptied must too -- otherwise the next effect placed here ignores a depth for a reason
+            // nothing on screen explains.
+            for (const auto target : allTargets())
+                expect(chain.isTargetEnabled(4, target),
+                       "a disengaged target outlived the effect that disengaged it");
+        }
+
         beginTest("both chain entries survive a preset round trip");
         {
             AddictiveAudioProcessor source;
@@ -213,6 +277,7 @@ public:
             sourceChain.place(1, 2);
             sourceChain.place(3, 1);
             sourceChain.moveBlockToPosition(3, 0);
+            sourceChain.setTargetEnabled(1, HarmonicChainState::Target::Ratio, false);
 
             juce::ValueTree state("STATE");
             source.getDomainStateRegistry().writeInto(state);
@@ -228,11 +293,24 @@ public:
                              "an occupant did not survive the round trip");
                 expectEquals(loadedChain.getBlockAtPosition(block), sourceChain.getBlockAtPosition(block),
                              "the order list did not survive the round trip");
+
+                for (const auto target : allTargets())
+                    expect(loadedChain.isTargetEnabled(block, target)
+                               == sourceChain.isTargetEnabled(block, target),
+                           "a target toggle did not survive the round trip");
             }
         }
     }
 
 private:
+    /** The three targets, so a case can loop over them rather than naming each one three times. */
+    static std::array<HarmonicChainState::Target, 3> allTargets()
+    {
+        return { HarmonicChainState::Target::Volume,
+                 HarmonicChainState::Target::Phase,
+                 HarmonicChainState::Target::Ratio };
+    }
+
     /** Sets a parameter from its normalised 0..1 value, the way a control would. */
     static void setParameter(ParameterRegistry& registry, const juce::String& id, const float normalised)
     {

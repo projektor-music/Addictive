@@ -19,19 +19,19 @@
 
 //==============================================================================
 /**
-    The harmonic chain's topology: which effect occupies each insert block, and what order the blocks
-    are processed in.
+    The harmonic chain's topology: which effect occupies each insert block, what order the blocks are
+    processed in, and which of each block's three targets are engaged.
 
     Exists so that the block/position split has exactly one implementation. A block is an identity
-    that owns eight parameters; a position is where that block currently sits in the processing
-    order. Placing, removing and reordering each touch a different combination of the two, and
-    getting any of those combinations wrong is invisible until a producer discovers their automation
-    is driving the wrong effect -- so it is worth a class rather than three call sites reaching into
-    two registries.
+    that owns eight parameters and three toggles; a position is where that block currently sits in
+    the processing order. Placing, removing and reordering each touch a different combination of the
+    two, and getting any of those combinations wrong is invisible until a producer discovers their
+    automation is driving the wrong effect -- so it is worth a class rather than several call sites
+    reaching into two registries.
 
     Threading: message thread only. Every mutator writes a host parameter or a domain-state entry,
     and setValueNotifyingHost() is not safe to call from the audio thread. The engine reads the same
-    two domain-state entries directly through its own handles; it never goes through this class.
+    three domain-state entries directly through its own handles; it never goes through this class.
 
     Ownership & lifetime: holds references to both registries and resolves handles out of one at
     construction, so an instance must not outlive the processor that owns them. Cheap enough to
@@ -44,9 +44,10 @@ class HarmonicChainState
 {
 public:
     /**
-        Resolves the two chain entries and caches the handles.
+        Resolves the three chain entries and caches the handles.
 
-        @param domainStateRegistry  Holds the occupant and order entries. Must outlive this object.
+        @param domainStateRegistry  Holds the occupant, order and target-enable entries. Must outlive
+                                    this object.
         @param parameterRegistry    Holds the forty block parameters. Must outlive this object.
     */
     HarmonicChainState(DomainStateRegistry& domainStateRegistry, ParameterRegistry& parameterRegistry);
@@ -56,6 +57,22 @@ public:
 
     /** The occupant value meaning "nothing is placed here". Never a valid effect type. */
     static constexpr int emptyOccupant = 0;
+
+    /** How many targets a block has: volume, phase and ratio. */
+    static constexpr int targetCount = DomainStateConfigs::chainTargetCount;
+
+    /**
+        One of a block's three targets, as an index into the strided target-enable entry.
+
+        An enum rather than three methods, so a face laying out three identical columns can loop
+        over them instead of naming each one three times over.
+    */
+    enum class Target
+    {
+        Volume = DomainStateConfigs::chainTargetVolumeLane,
+        Phase  = DomainStateConfigs::chainTargetPhaseLane,
+        Ratio  = DomainStateConfigs::chainTargetRatioLane
+    };
 
     /**
         Which effect type occupies `block`, or emptyOccupant if it is empty.
@@ -84,13 +101,14 @@ public:
     void place(int block, int insertType);
 
     /**
-        Empties `block` and resets every parameter that block owned back to its default.
+        Empties `block` and resets everything that block owned: its eight parameters and its three
+        target toggles.
 
         The reset is the point. A depth is a property of the effect occupying the block, not of the
         block itself, so a depth outliving its effect would be an amount of nothing being applied --
-        and the same reasoning covers the five generic parameters, which describe controls belonging
-        to an effect that is no longer there. Both are reset through the parameters' own declared
-        defaults rather than to a literal zero, so the two cannot drift apart.
+        and the same reasoning covers the five generic parameters and the three toggles, all of which
+        describe an effect that is no longer there. The parameters are reset through their own
+        declared defaults rather than to a literal zero, so the two cannot drift apart.
 
         There is no undo for this, and that is a known consequence of the rule rather than an
         oversight.
@@ -98,6 +116,30 @@ public:
         @param block The block's 0-based index.
     */
     void remove(int block);
+
+    /**
+        Whether `target` is engaged on `block`.
+
+        True for an out-of-range block, which is what a fresh entry holds -- a stale index reads as
+        "nothing is being suppressed" rather than as a target silently switched off.
+
+        @param block  The block's 0-based index.
+        @param target Which of the three targets to ask about.
+    */
+    [[nodiscard]] bool isTargetEnabled(int block, Target target) const;
+
+    /**
+        Engages or disengages `target` on `block`.
+
+        A disengaged target's depth reaches the engine as exactly 0 while its parameter keeps the
+        value the user set, which is the whole reason the toggles exist rather than the face simply
+        zeroing a depth.
+
+        @param block   The block's 0-based index.
+        @param target  Which of the three targets to set.
+        @param enabled The new state.
+    */
+    void setTargetEnabled(int block, Target target, bool enabled);
 
     /**
         Which block is processed at `position`, counting from the right end of the chain.
@@ -151,6 +193,7 @@ private:
     // so there is nothing to re-resolve and no failure path after this point.
     DomainStateRegistry::Handle occupantHandle;
     DomainStateRegistry::Handle orderHandle;
+    DomainStateRegistry::Handle targetEnableHandle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicChainState)
 };

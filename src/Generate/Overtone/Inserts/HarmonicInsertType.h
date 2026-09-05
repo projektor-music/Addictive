@@ -14,6 +14,7 @@
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
+#include "Generate/Overtone/Inserts/InsertLibrary.h"
 
 #include <memory>
 
@@ -96,6 +97,25 @@ public:
     }
 
     /**
+        What `type` is: its name, its targets, whether it has an expanded editor, and what its
+        generic parameters are called.
+
+        Empty for `None` and for any type this build does not have. All four are type-level facts
+        rather than instance state, which is what lets the UI ask without holding an insert.
+
+        @param type the effect type to describe.
+    */
+    [[nodiscard]] static InsertDescription describe(const Type type)
+    {
+        switch (type)
+        {
+            case Type::None: return {};
+        }
+
+        return {};
+    }
+
+    /**
         Constructs one instance of `type`, or nullptr for `None`.
 
         Allocates, so message thread only. The engine builds every instance it will ever need up
@@ -113,4 +133,51 @@ public:
 
         return nullptr;
     }
+
+    /**
+        The library the plugin actually ships, as the interface a slot holds.
+
+        A function-local static rather than a namespace-scope object, so it cannot be read before it
+        is constructed. The object is stateless and shared by every slot.
+    */
+    [[nodiscard]] static const InsertLibrary& shipping();
 };
+
+//==============================================================================
+/**
+    HarmonicInsertTypeInfo presented as an InsertLibrary, which is what a slot holds.
+
+    Stateless, so one shared instance serves every slot. It exists as a separate class rather than
+    as virtual methods on the info class because the info class is a named scope with no objects --
+    it is deleted, not instantiable.
+*/
+class ShippingInsertLibrary  : public InsertLibrary
+{
+public:
+    /** Every type the shipping library holds, in enum order. Empty until the remap insert. */
+    [[nodiscard]] std::vector<int> availableTypes() const override
+    {
+        std::vector<int> types;
+
+        for (int type = 1; type <= HarmonicInsertTypeInfo::libraryCount; ++type)
+            types.push_back(type);
+
+        return types;
+    }
+
+    /** @param type an occupant value; anything outside the library describes as nothing. */
+    [[nodiscard]] InsertDescription describe(const int type) const override
+    {
+        if (! HarmonicInsertTypeInfo::isInLibrary(type))
+            return {};
+
+        return HarmonicInsertTypeInfo::describe((HarmonicInsertTypeInfo::Type) type);
+    }
+};
+
+inline const InsertLibrary& HarmonicInsertTypeInfo::shipping()
+{
+    static const ShippingInsertLibrary library;
+
+    return library;
+}

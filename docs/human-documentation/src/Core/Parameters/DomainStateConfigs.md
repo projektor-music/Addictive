@@ -167,11 +167,12 @@ a third bar row against no user is what that decision declines to do. It has no 
 decimals helper for the same reason — those exist for the two arrays that have an editor. What it does
 have from day one is serialization, a modulation target, and an engine that reads it.
 
-## The two chain entries (2026-09-05)
+## The three chain entries (2026-09-05)
 
-`osc1_chain_occupant` and `osc1_chain_order` are the harmonic chain's topology: which effect sits in
-each of the five insert blocks, and what order those blocks are processed in. Both are five-element
-entries, and the pair is what makes drag-to-reorder automation-safe.
+`osc1_chain_occupant`, `osc1_chain_order` and `osc1_chain_target_enable` are the harmonic chain's
+topology: which effect sits in each of the five insert blocks, what order those blocks are processed
+in, and which of each block's three targets are engaged. All three are five-element entries, and the
+first two are what make drag-to-reorder automation-safe.
 
 **Topology, not values — which is why they are on this tier at all.** What occupies a slot is a
 discrete structural choice a preset must carry, and there is no meaningful continuous range between
@@ -208,6 +209,22 @@ agree: one is how many parameter blocks exist, the other is how long these array
 `static_assert` in
 [`docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md`](docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md)
 holds them equal.
+
+**`osc1_chain_target_enable` is the layout's first STRIDED entry, three lanes per block.** The three
+targets are one control group: a face redraws all three together, and a version counter per target
+would tell it three times that its own row changed. Three separate entries would also have made the
+face's three identical columns three different code paths.
+
+**It defaults to TRUE — the second entry in the layout that does, after the scale's coarse toggle.** A
+freshly placed effect is already inert, because its depths are zero; defaulting the toggles off as well
+would mean raising a depth did nothing until a second control was found and switched, which reads as a
+broken control rather than as a safety.
+
+**A disengaged target's depth reaches the engine as exactly zero while its parameter keeps the value
+the user set.** That is the whole argument for a toggle existing at all rather than the face simply
+zeroing a depth: the value survives the A/B. Exactly zero matters, not nearly zero — the chain walk's
+skip is an equality test, so a block with all three targets off has to be indistinguishable from a
+block at zero depth.
 
 ## Source files
 

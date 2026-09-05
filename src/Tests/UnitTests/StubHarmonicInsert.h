@@ -40,19 +40,14 @@ public:
     /**
         @param scaleBy what every value is multiplied by.
         @param thenAdd what is added afterwards, which is what makes two of these non-commuting.
-        @param targets which targets this stub claims to reach; all three by default.
+        @param targets which arrays it actually writes to; all three by default. Not a claim about
+                       what it "supports" -- that is a property of a type, and this stub has none.
     */
     StubHarmonicInsert(const float scaleBy, const float thenAdd,
                        const InsertTargets targets = { true, true, true })
         : scale(scaleBy), offset(thenAdd), reachable(targets)
     {
     }
-
-    /** @see HarmonicInsert::supportedTargets */
-    [[nodiscard]] InsertTargets supportedTargets() const override { return reachable; }
-
-    /** @see HarmonicInsert::parameterNames */
-    [[nodiscard]] juce::StringArray parameterNames() const override { return {}; }
 
     /**
         Multiplies then adds, on every target this stub claims, for every harmonic.

@@ -20,12 +20,13 @@ of the four value types around it.
 **`InsertTargets` is three named booleans rather than a bitmask.** There are exactly three targets,
 they are not a set that grows, and every consumer asks about one of them by name — the slot face greys
 one column, the tests assert one target. A mask would buy nothing but bit arithmetic at each of those
-call sites. It is part of the *interface* rather than something the face guesses, because only the
-effect knows which targets it can meaningfully act on.
+call sites.
 
-**`supportedTargets()` is fixed for an effect's lifetime.** The face reads it once when the effect is
-placed and greys the columns it excludes, so a value that changed afterwards would leave a live
-control drawn as dead. Stated as a contract because nothing enforces it.
+**It is carried on the type's description, not on the insert.** An effect type states which targets it
+can reach; the face reads that from
+[`docs/human-documentation/src/Generate/Overtone/Inserts/InsertLibrary.md`](docs/human-documentation/src/Generate/Overtone/Inserts/InsertLibrary.md)
+rather than from an instance, because the engine owns every instance privately and on the audio
+thread.
 
 **`InsertDepths` carries 0..1 fractions, not the 0..100 percentages the parameters hold.** The
 conversion happens once, at the engine's parameter boundary, which is the same
@@ -53,6 +54,10 @@ so in the deliberately-not-handled position. The walk skips a block whose depths
 effect cannot get its own no-op wrong. It still decides what a *partial* depth means, which is the
 half no shared rule can cover.
 
+**A depth arrives already masked by its face toggle.** A disengaged target is exactly `0.0f`, not a
+flag the effect has to consult — so a block with all three targets off is indistinguishable from a
+block at zero depth and is skipped by the same rule.
+
 ## History & evolution
 
 **Created 2026-09-05**, in the chapter that added the abstraction and the engine's chain walk. It has
@@ -62,16 +67,17 @@ no prior form.
 the plan and dropped in the code for the reason above — three flags, three by-name consumers, no
 growth. Recorded rather than silently changed, because "mask" is what the plan's reader will look for.
 
-**`parameterNames()` was in the sketch and is implemented with no consumer**, deliberately. The effect
-is the only thing that can say what its five anonymous 0..1 values mean, and the floating editor that
-will ask for those names is a separate plan; leaving the method out would have meant the interface
-changing under the first effect that needed it.
+**Both metadata methods were on this interface for one chapter and were then moved off it.** They were
+written here because an effect declaring its own capabilities is the natural object-oriented shape.
+Building the slot face showed that shape to be unreachable: the face runs on the message thread and
+the engine's instances are private and audio-thread-owned, so nothing on screen can hold an insert to
+ask. `supportedTargets()` and `parameterNames()` became fields of `InsertDescription`, and this
+interface narrowed to `apply()` alone. The move is recorded rather than quietly made, because the
+version that was wrong is the one a future session would naturally propose again.
 
 ## Open questions / friction with Plugin-vision
 
 - **No effect implements this yet outside the tests.** The remap insert is the one that ships.
-- **`parameterNames()` allocates**, so it is message-thread only — fine for an editor, and a
-  constraint worth remembering if anything ever wants a parameter name from the audio thread.
 
 ## Reference
 
@@ -94,8 +100,6 @@ changing under the first effect that needed it.
 
 `HarmonicInsert`
 - `~HarmonicInsert()` — virtual; the engine owns every insert through a base-class pointer.
-- `supportedTargets()` — which targets this effect can reach; fixed for its lifetime.
-- `parameterNames()` — display names for the generic parameters it uses. Allocates; message thread.
 - `apply()` — transforms the arrays in place. Audio thread; allocation-free.
 - `HarmonicInsert()` — protected; only ever constructed as the base of a concrete effect.
 
@@ -105,6 +109,7 @@ changing under the first effect that needed it.
 - [`src/Generate/Overtone/Inserts/HarmonicInsert.h`](src/Generate/Overtone/Inserts/HarmonicInsert.h) *(header-only; no `.cpp`)*
 
 **Related — source for files this doc refers to:**
+- [`src/Generate/Overtone/Inserts/InsertLibrary.h`](src/Generate/Overtone/Inserts/InsertLibrary.h)
 - [`src/Generate/Overtone/Inserts/HarmonicInsertType.h`](src/Generate/Overtone/Inserts/HarmonicInsertType.h)
 - [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)

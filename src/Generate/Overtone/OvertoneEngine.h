@@ -244,6 +244,26 @@ public:
         @param phaseOffsetCycles the locked slot's phase offset, already converted to a cycle fraction.
         @param harmonicCount  the locked slot's harmonic count, applied as the very last step.
     */
+    /**
+        One block's three depths, converted from percent and masked by their face toggles.
+
+        The one place both conversions happen. A DISENGAGED target arrives as exactly 0, which is
+        what earns the toggles their place over "just set the depth to 0": the depth VALUE survives
+        an A/B where zeroing it would not. A block with all three off is then indistinguishable from
+        a block at zero depth, so the chain walk skips it -- which is the intended behaviour and not
+        a coincidence worth removing.
+
+        A pure static so the masking can be asserted directly; readInsertBlocks(), which feeds it, is
+        private and reads live registries.
+
+        @param volumePercent the volume depth as its parameter holds it, 0..100.
+        @param phasePercent  the phase depth as its parameter holds it, 0..100.
+        @param ratioPercent  the ratio depth as its parameter holds it, 0..100.
+        @param targets       which of the three are engaged on the face.
+    */
+    [[nodiscard]] static InsertDepths insertDepthsFrom(float volumePercent, float phasePercent,
+                                                      float ratioPercent, InsertTargets targets) noexcept;
+
     static void cookHarmonicArrays(CookedArrays& arrays,
                                    const std::array<InsertSlot, ParameterConfigs::insertBlockCount>& blocks,
                                    const std::array<int, ParameterConfigs::insertBlockCount>& order,
@@ -724,6 +744,7 @@ private:
     // HarmonicChainState. Handles rather than lookups, for the same reason every other one here is.
     DomainStateRegistry::Handle chainOccupantHandle;
     DomainStateRegistry::Handle chainOrderHandle;
+    DomainStateRegistry::Handle chainTargetEnableHandle;
 
     DomainStateRegistry::Handle harmonicVolumeHandle;
     DomainStateRegistry::Handle harmonicPhaseHandle;
@@ -799,6 +820,7 @@ private:
         // intended behaviour and the same cost a tuning change already pays.
         std::uint32_t occupantVersion = 0;
         std::uint32_t orderVersion = 0;
+        std::uint32_t targetEnableVersion = 0;
         std::array<float, ParameterConfigs::insertBlockCount
                           * (3 + ParameterConfigs::insertParamCount)> insertValues {};
 

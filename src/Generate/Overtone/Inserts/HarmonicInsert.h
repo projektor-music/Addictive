@@ -26,7 +26,8 @@
     arithmetic at each of those call sites.
 
     A target an effect does not support is greyed and non-interactive on the slot face, which is why
-    this is part of the interface rather than something the face guesses.
+    an effect TYPE states this rather than the face guessing it. Carried on InsertDescription, not on
+    the insert itself -- the face has no instance to ask.
 */
 struct InsertTargets
 {
@@ -49,7 +50,13 @@ struct InsertDepths
     float phase = 0.0f;
     float ratio = 0.0f;
 
-    /** True when no target is being driven at all, which is what makes the effect skippable. */
+    /**
+        True when no target is being driven at all, which is what makes the effect skippable.
+
+        A target whose face toggle is off arrives here as exactly 0, so switching every target off is
+        indistinguishable from setting every depth to 0 -- which is the point of the toggles: the
+        DEPTH VALUES survive the A/B where zeroing them would not.
+    */
     [[nodiscard]] bool areAllZero() const noexcept
     {
         return volume == 0.0f && phase == 0.0f && ratio == 0.0f;
@@ -60,9 +67,9 @@ struct InsertDepths
 /**
     One block's five generic parameter values, in declaration order, each already normalised to 0..1.
 
-    Generic because the block does not know what occupies it. The effect maps these onto whatever its
-    own controls mean and says so through parameterNames(); nothing between the host and the effect
-    interprets them.
+    Generic because the block does not know what occupies it. The effect type maps these onto whatever
+    its own controls mean and says so through InsertDescription::parameterNames; nothing between the
+    host and the effect interprets them.
 */
 struct InsertParams
 {
@@ -105,10 +112,16 @@ struct InsertSlot
 /**
     The interface every harmonic effect implements: a transform over the three harmonic arrays.
 
-    Deliberately narrow. An insert is handed the arrays, its depths and its parameter values, and
-    transforms the arrays in place. It reads no parameter, resolves no handle, knows nothing about
-    which block it sits in and nothing about how many effects run before or after it -- all of which
-    are the chain walk's business, and none of which an effect can get wrong if it cannot see them.
+    Deliberately narrow, and narrowed further once the UI was written: an insert TRANSFORMS, and
+    everything else an effect is -- its name, which targets it can reach, whether it has an expanded
+    editor, what its generic parameters mean -- is a property of the TYPE and lives in
+    InsertDescription instead. That split is what makes the face possible at all, since the engine
+    owns every instance privately and runs it on the audio thread.
+
+    So an insert is handed the arrays, its depths and its parameter values, and transforms the arrays
+    in place. It reads no parameter, resolves no handle, knows nothing about which block it sits in
+    and nothing about how many effects run before or after it -- all of which are the chain walk's
+    business, and none of which an effect can get wrong if it cannot see them.
 
     Threading & real-time: apply() runs on the AUDIO THREAD inside the engine's cook. It must not
     allocate, must not lock, must not look anything up by name and must not call anything that might.
@@ -126,24 +139,6 @@ class HarmonicInsert
 public:
     /** Virtual, because the engine owns every insert through a base-class pointer. */
     virtual ~HarmonicInsert() = default;
-
-    /**
-        Which of the three targets this effect can reach.
-
-        Fixed for an effect's lifetime -- the slot face reads it once when the effect is placed and
-        greys the targets it excludes, so a value that changed afterwards would leave a live control
-        drawn as dead.
-    */
-    [[nodiscard]] virtual InsertTargets supportedTargets() const = 0;
-
-    /**
-        Display names for whichever of the block's five generic parameters this effect uses, in
-        order, stopping at the last one it uses.
-
-        Allocates a StringArray, so message thread only -- this is what the effect's editor and the
-        host-facing surfaces read, never the cook.
-    */
-    [[nodiscard]] virtual juce::StringArray parameterNames() const = 0;
 
     /**
         Transforms the harmonic arrays in place.

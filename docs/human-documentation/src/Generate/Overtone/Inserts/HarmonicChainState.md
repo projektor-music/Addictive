@@ -9,8 +9,9 @@
 - [`docs/glossary.md#parameter-block-harmonic-inserts`](docs/glossary.md#parameter-block-harmonic-inserts)
 
 ## Role
-Owns the harmonic chain's topology — which effect occupies each insert block, and what order the
-blocks are processed in — and is the only place the block/position split is implemented.
+Owns the harmonic chain's topology — which effect occupies each insert block, what order the blocks are
+processed in, and which of each block's three targets are engaged — and is the only place the
+block/position split is implemented.
 
 ## Design reasoning
 
@@ -48,7 +49,21 @@ matters: with a toggle the effect is still there, and after a removal it is not.
 that there is no undo, so an accidental removal loses the settings.
 
 **The reset goes through each parameter's own declared default rather than through a literal zero**,
-so the reset value and the declared default cannot drift apart.
+so the reset value and the declared default cannot drift apart. The three target toggles are reset
+alongside the parameters, back to engaged: a block that has never held anything reads as fully
+engaged, so one that has just been emptied must too — otherwise the next effect placed there ignores a
+depth for a reason nothing on screen explains.
+
+**The target toggles are a strided entry, three lanes per block, rather than three entries.** The three
+are one control group: a face redraws all three together, and a version counter per target would tell
+it three times that its own row changed. They default to engaged, because a freshly placed effect is
+already inert (its depths are zero) and defaulting the toggles off as well would mean raising a depth
+did nothing until a second control was found and switched — which reads as a broken control rather
+than as a safety.
+
+**A disengaged target's depth reaches the engine as exactly zero while its parameter keeps its value.**
+That survival is the entire argument for a toggle over "just set the depth to 0", and it is asserted
+directly rather than inferred.
 
 **Placing does not touch the order list.** A newly filled block keeps whatever position it already
 had, because placing an effect is not a reordering gesture. Placing also does not reset the block's
@@ -101,16 +116,22 @@ Known issues records the addition.
 - `slotCount` — how many insert blocks the chain has, occupied or not. Five.
 - `emptyOccupant` — the occupant value meaning nothing is placed. Zero, never a valid effect type.
 - `HarmonicChainState(DomainStateRegistry&, ParameterRegistry&)` — resolves and caches the two handles.
+- `targetCount` — how many targets a block has. Three.
+- `Target` — `Volume` / `Phase` / `Ratio`, as lanes into the strided target-enable entry.
 - `getOccupant(int block)` — which effect type occupies a block, or `emptyOccupant`.
 - `place(int block, int insertType)` — writes the occupant; touches nothing else.
-- `remove(int block)` — clears the occupant and resets all eight of that block's parameters.
+- `remove(int block)` — clears the occupant, resets all eight of that block's parameters, and
+  re-engages its three targets.
+- `isTargetEnabled(int block, Target)` — whether a target is engaged. True for an out-of-range block.
+- `setTargetEnabled(int block, Target, bool)` — engages or disengages one target.
 - `getBlockAtPosition(int position)` — which block is processed at a position.
 - `getPositionOfBlock(int block)` — where a block currently sits in processing order.
 - `moveBlockToPosition(int block, int position)` — rotates the order array; writes no parameter.
 - `isInRange(int index)` — private; whether an index addresses a real block or position.
 - `resetParameterToDefault(const juce::String&)` — private; resets one parameter to its declared default.
 - `domainState`, `parameters` — private references to the two registries.
-- `occupantHandle`, `orderHandle` — private handles resolved once at construction.
+- `occupantHandle`, `orderHandle`, `targetEnableHandle` — private handles resolved once at
+  construction.
 
 ## Source files
 

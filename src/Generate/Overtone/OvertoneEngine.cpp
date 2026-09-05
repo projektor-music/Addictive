@@ -73,6 +73,7 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     scaleFreqOffsetHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
     chainOccupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     chainOrderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
+    chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
 
     // The five blocks' forty parameters, cached the same way every other parameter here is. Built
     // from the ID functions rather than from forty named constants, which is also how they were
@@ -103,7 +104,8 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     jassert(basicsParams.phase != nullptr && basicsParams.randomize != nullptr
             && basicsParams.count != nullptr);
     jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
-    jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid());
+    jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid()
+            && chainTargetEnableHandle.isValid());
     jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
                 && scaleModeHandle.isValid() && scaleCoarseHandle.isValid()
                 && scaleFreqOffsetHandle.isValid());
@@ -460,6 +462,21 @@ float OvertoneEngine::cookedHarmonicVolume(const float drawnVolume, const int ha
     return harmonicIndex < harmonicCount ? drawnVolume : 0.0f;
 }
 
+InsertDepths OvertoneEngine::insertDepthsFrom(const float volumePercent, const float phasePercent,
+                                             const float ratioPercent,
+                                             const InsertTargets targets) noexcept
+{
+    // Percentages become 0..1 fractions here and nowhere else, exactly as the locked slot's degrees
+    // become a cycle fraction in one place. An effect never sees a producer's unit.
+    InsertDepths depths;
+
+    depths.volume = targets.volume ? volumePercent / 100.0f : 0.0f;
+    depths.phase  = targets.phase  ? phasePercent  / 100.0f : 0.0f;
+    depths.ratio  = targets.ratio  ? ratioPercent  / 100.0f : 0.0f;
+
+    return depths;
+}
+
 void OvertoneEngine::cookHarmonicArrays(CookedArrays& arrays,
                                        const std::array<InsertSlot, ParameterConfigs::insertBlockCount>& blocks,
                                        const std::array<int, ParameterConfigs::insertBlockCount>& order,
@@ -515,6 +532,7 @@ bool OvertoneEngine::chainInputsChanged()
     current.ratioVersion    = domainState.getVersion(harmonicRatioHandle);
     current.occupantVersion = domainState.getVersion(chainOccupantHandle);
     current.orderVersion    = domainState.getVersion(chainOrderHandle);
+    current.targetEnableVersion = domainState.getVersion(chainTargetEnableHandle);
 
     // Written out flat rather than as a nested array, because the comparison this feeds is a single
     // defaulted operator== over the whole struct and a flat run of floats is what makes that cheap.
@@ -582,11 +600,18 @@ std::array<InsertSlot, ParameterConfigs::insertBlockCount> OvertoneEngine::readI
 
         blocks[block].insert = liveInsertFor(block);
 
-        // Percentages become 0..1 fractions here and nowhere else, exactly as the phase above
-        // becomes a cycle fraction here and nowhere else. An effect never sees a producer's unit.
-        blocks[block].depths.volume = pointers.depthVolume->load() / 100.0f;
-        blocks[block].depths.phase  = pointers.depthPhase->load() / 100.0f;
-        blocks[block].depths.ratio  = pointers.depthRatio->load() / 100.0f;
+        // Read as booleans the way every other Bool entry is, with a > 0.5 test rather than an
+        // equality against 1.0 -- the storage is float and nothing rounds on write.
+        InsertTargets targets;
+
+        targets.volume = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetVolumeLane) >= 0.5f;
+        targets.phase  = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetPhaseLane)  >= 0.5f;
+        targets.ratio  = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetRatioLane)  >= 0.5f;
+
+        blocks[block].depths = insertDepthsFrom(pointers.depthVolume->load(),
+                                                pointers.depthPhase->load(),
+                                                pointers.depthRatio->load(),
+                                                targets);
 
         for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
             blocks[block].params.values[index] = pointers.params[index]->load();

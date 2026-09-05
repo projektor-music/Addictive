@@ -25,7 +25,8 @@ HarmonicChainState::HarmonicChainState(DomainStateRegistry& domainStateRegistry,
     : domainState(domainStateRegistry),
       parameters(parameterRegistry),
       occupantHandle(domainStateRegistry.resolve(DomainStateConfigs::chainOccupantID)),
-      orderHandle(domainStateRegistry.resolve(DomainStateConfigs::chainOrderID))
+      orderHandle(domainStateRegistry.resolve(DomainStateConfigs::chainOrderID)),
+      targetEnableHandle(domainStateRegistry.resolve(DomainStateConfigs::chainTargetEnableID))
 {
 }
 
@@ -58,6 +59,28 @@ void HarmonicChainState::remove(const int block)
 
     for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
         resetParameterToDefault(ParameterConfigs::insertParamID(block, index));
+
+    // Back to engaged, which is what a block that has never held anything reads as. Leaving a
+    // disengaged target behind would make the next effect placed here ignore that depth with no
+    // visible reason why.
+    for (int lane = 0; lane < targetCount; ++lane)
+        domainState.set(targetEnableHandle, block, 1.0f, lane);
+}
+
+bool HarmonicChainState::isTargetEnabled(const int block, const Target target) const
+{
+    if (! isInRange(block))
+        return true;
+
+    return domainState.get(targetEnableHandle, block, (int) target) >= 0.5f;
+}
+
+void HarmonicChainState::setTargetEnabled(const int block, const Target target, const bool enabled)
+{
+    if (! isInRange(block))
+        return;
+
+    domainState.set(targetEnableHandle, block, enabled ? 1.0f : 0.0f, (int) target);
 }
 
 int HarmonicChainState::getBlockAtPosition(const int position) const

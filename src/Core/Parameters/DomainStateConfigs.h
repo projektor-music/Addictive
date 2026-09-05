@@ -455,6 +455,45 @@ public:
     static inline juce::String chainOrderID = "osc1_chain_order";
 
     /**
+        How many targets an insert block has: volume, phase and ratio.
+
+        The lane count of the target-enable entry below, and the same three the depths and the face's
+        three columns are. One number rather than three parallel entries, because they are three
+        views of one thing.
+    */
+    static constexpr int chainTargetCount = 3;
+
+    /** The volume target's lane within a chain-target entry. */
+    static constexpr int chainTargetVolumeLane = 0;
+
+    /** The phase target's lane within a chain-target entry. */
+    static constexpr int chainTargetPhaseLane = 1;
+
+    /** The ratio target's lane within a chain-target entry. */
+    static constexpr int chainTargetRatioLane = 2;
+
+    /**
+        Whether each insert block's three targets are engaged, as chainSlotCount elements of stride
+        chainTargetCount -- addressed as (block, lane).
+
+        Strided rather than three separate entries because the three are one control group per block:
+        a face redraws all three together, and a version counter per target would tell it three times
+        that its own row changed. This is exactly what stride is for.
+
+        **Booleans, so domain state rather than automatable parameters** -- the tier rule, and the
+        same argument the output module's mute and invert make.
+
+        **Default TRUE, the second exception in this layout after the scale's coarse toggle.** A
+        freshly placed effect is already inert, because its depths are zero; defaulting the toggles
+        off as well would mean raising a depth did nothing until a second control was found and
+        switched, which reads as a broken control rather than as a safety.
+
+        A disengaged target's depth reaches the engine as exactly 0. That is what earns the toggles
+        their place over "just set the depth to 0": the DEPTH VALUE survives the A/B.
+    */
+    static inline juce::String chainTargetEnableID = "osc1_chain_target_enable";
+
+    /**
         The complete entry set, in the order the registry allocates it.
 
         This is the single place the layout exists. The registry calls it once from its constructor
@@ -518,7 +557,8 @@ public:
             { oscScaleCoarseID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysTrue },
             { oscScaleFreqOffsetID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
             { chainOccupantID,  Kind::Enum,  chainSlotCount, 1, 0.0f, chainOccupantMax, alwaysZero },
-            { chainOrderID,     Kind::Int,   chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder }
+            { chainOrderID,     Kind::Int,   chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder },
+            { chainTargetEnableID, Kind::Bool, chainSlotCount, chainTargetCount, 0.0f, 1.0f, alwaysTrue }
         };
     }
 };

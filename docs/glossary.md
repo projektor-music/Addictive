@@ -527,6 +527,36 @@ is what keeps recorded null baselines valid — and an effect cannot implement i
 test-only effect that is deliberately non-commutative so that an ordering bug cannot hide behind
 operations that commute.
 
+### Target toggle
+
+*(harmonic chain, Overtone; built 2026-09-05)* — One of the three latching switches on an insert slot'''s
+face, one per target (volume / phase / ratio). Stored as `osc1_chain_target_enable`, the layout'''s first
+**strided** domain-state entry: five blocks of three lanes, because the three are one control group a
+face redraws together rather than three independent values.
+
+**A disengaged target'''s depth reaches the engine as exactly zero while its parameter keeps the value
+the user set.** That survival is the entire argument for a toggle over "just set the depth to 0" — it
+is what makes an A/B non-destructive. Exactly zero matters: the [chain walk](#chain-walk)'''s skip is an
+equality test, so a block with all three targets off must be indistinguishable from one at zero depth.
+
+**They default to ENGAGED**, the second entry in the layout that defaults to true. A freshly placed
+effect is already inert because its depths are zero; defaulting the toggles off as well would mean
+raising a depth did nothing until a second control was found and switched, which reads as a broken
+control rather than as a safety. Removing an effect re-engages all three.
+
+### Insert description / insert library
+
+*(harmonic chain, Overtone; built 2026-09-05)* — Everything the UI may know about an effect **type**:
+its name, which targets it can reach, whether it has an expanded editor, and what its generic
+parameters are called. All four are type-level facts held in `InsertDescription` and reached through
+the `InsertLibrary` interface — **never from a `HarmonicInsert` instance**, because the engine owns
+every instance privately and runs it on the audio thread, so nothing on screen can hold one to ask.
+The metadata lived on the insert interface for exactly one chapter before that proved unreachable.
+
+`InsertLibrary` is an interface rather than a direct call into the shipping library for two reasons:
+the shipping library is empty until the remap insert, so a face written against it could never be
+shown occupied and would go unverified; and a slot should depend on "a library", not on "the library".
+
 ### Chain walk
 
 *(harmonic chain, Overtone; built 2026-09-05)* — The middle stage of the engine's cook:

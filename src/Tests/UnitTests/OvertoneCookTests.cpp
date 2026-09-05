@@ -206,6 +206,35 @@ public:
                    "Cutting the harmonic count left a sounding note unchanged");
         }
 
+        beginTest("a depth is a percentage on the outside and a fraction on the inside");
+        {
+            const auto depths = OvertoneEngine::insertDepthsFrom(100.0f, 50.0f, 0.0f, { true, true, true });
+
+            expectEquals(depths.volume, 1.0f);
+            expectEquals(depths.phase, 0.5f);
+            expectEquals(depths.ratio, 0.0f);
+        }
+
+        beginTest("a disengaged target's depth reaches the chain as exactly zero");
+        {
+            // Exactly zero rather than nearly zero, because the walk's skip is an equality test: a
+            // block with all three targets off has to be indistinguishable from a block at zero
+            // depth, or switching everything off would still run the effect.
+            const auto off = OvertoneEngine::insertDepthsFrom(100.0f, 100.0f, 100.0f, { false, false, false });
+
+            expectEquals(off.volume, 0.0f);
+            expectEquals(off.phase, 0.0f);
+            expectEquals(off.ratio, 0.0f);
+            expect(off.areAllZero(), "a fully disengaged block would still have been run");
+
+            // One lane at a time, so a mask that switched the wrong target off is visible.
+            const auto phaseOnly = OvertoneEngine::insertDepthsFrom(80.0f, 60.0f, 40.0f, { false, true, false });
+
+            expectEquals(phaseOnly.volume, 0.0f);
+            expectEquals(phaseOnly.phase, 0.6f);
+            expectEquals(phaseOnly.ratio, 0.0f);
+        }
+
         beginTest("an empty chain cooks exactly what the locked slot alone would");
         {
             // The identity case, and the one that keeps every recorded null baseline valid: with no

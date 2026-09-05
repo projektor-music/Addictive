@@ -3,11 +3,13 @@
 ## Related docs
 - [`docs/human-documentation/src/Generate/Overtone/Inserts/_module.md`](docs/human-documentation/src/Generate/Overtone/Inserts/_module.md) — the folder's shared reasoning
 - [`docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicInsert.md`](docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicInsert.md) — the interface everything here constructs
+- [`docs/human-documentation/src/Generate/Overtone/Inserts/InsertLibrary.md`](docs/human-documentation/src/Generate/Overtone/Inserts/InsertLibrary.md) — the interface it implements
 - [`docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md) — the occupant entry whose range this must fit inside
 - [`docs/glossary.md#chain-occupant--chain-order`](docs/glossary.md#chain-occupant--chain-order)
 
 ## Role
-The library of harmonic effects: which exist, what each is called, and how one is constructed.
+The library of harmonic effects: which exist, what each one is, and how one is constructed — plus the
+`InsertLibrary` implementation that presents all of it to the UI.
 
 ## Design reasoning
 
@@ -37,6 +39,11 @@ to run from this side.
 **`isInLibrary()` exists because a preset from a later build is a normal input.** It can name a type
 this build does not have, and the honest answer is an empty slot rather than an out-of-range lookup.
 Every reader of the occupant entry goes through it.
+
+**`describe()` is where an effect's type-level facts are authored**, and `ShippingInsertLibrary` is a
+thin adaptor onto it. The adaptor is a separate class rather than virtual methods on the info class
+because the info class is a named scope with no objects — it is deleted, not instantiable — and
+`shipping()` returns a function-local static so it cannot be read before it is constructed.
 
 **`create()` allocates and is message-thread only.** The engine builds every instance it will ever
 need in its constructor and never calls this from the audio thread, which is what keeps an effect's
@@ -69,7 +76,13 @@ verified against a test-only stub, and the first placeable effect appears later.
 - `libraryCount` — how many real effects exist, `None` excluded. Zero today.
 - `isInLibrary(int)` — whether an occupant value names a real effect in this build.
 - `displayName(Type)` — what an effect is called on the picker and on a slot header.
+- `describe(Type)` — the type's name, targets, editor flag and parameter names.
 - `create(Type)` — constructs one instance. Allocates; message thread only.
+- `shipping()` — the shipping library as an `InsertLibrary`. A shared, stateless function-local static.
+
+`ShippingInsertLibrary`
+- `availableTypes()` — every occupant value the library holds, in enum order.
+- `describe(int)` — forwards to the info class, answering an unknown type with an empty description.
 
 ## Source files
 
@@ -78,5 +91,6 @@ verified against a test-only stub, and the first placeable effect appears later.
 
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Inserts/HarmonicInsert.h`](src/Generate/Overtone/Inserts/HarmonicInsert.h)
+- [`src/Generate/Overtone/Inserts/InsertLibrary.h`](src/Generate/Overtone/Inserts/InsertLibrary.h)
 - [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
 - [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
