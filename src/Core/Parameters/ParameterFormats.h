@@ -86,6 +86,8 @@ public:
         Cents,
         Octaves,
         Hertz,
+        Degrees,
+        Percent,
         Normalised
     };
 
@@ -140,7 +142,7 @@ public:
     */
     [[nodiscard]] static juce::String format(Unit unit, double value, int decimals);
 
-    /** The suffix shown after a value in `unit` -- "ms", "dB", "st", "ct", "oct", "Hz", or empty for Normalised. */
+    /** The suffix shown after a value in `unit` -- "ms", "dB", "st", "ct", "oct", "Hz", the degree sign, "%", or empty for Normalised. */
     [[nodiscard]] static juce::String label(Unit unit);
 
     /**
@@ -171,6 +173,29 @@ public:
         @param decimals places the value prints to.
     */
     [[nodiscard]] static juce::AudioParameterFloatAttributes semitones(const SelfRef& selfRef, int decimals);
+
+    /**
+        Attributes for a float parameter measured in degrees of a cycle.
+
+        Degrees rather than the 0..1 cycle fraction the engine works in, because a phase control is
+        read by a producer and 180 is the number they think in. The conversion happens once, at the
+        parameter boundary.
+
+        @param selfRef  this parameter's own cell, read when text cannot be parsed.
+        @param decimals places the value prints to.
+    */
+    [[nodiscard]] static juce::AudioParameterFloatAttributes degrees(const SelfRef& selfRef, int decimals);
+
+    /**
+        Attributes for a float parameter measured as a percentage.
+
+        Distinct from normalised() rather than a decoration of it: a percentage carries a suffix and
+        a 0..100 scale, where a normalised value carries neither.
+
+        @param selfRef  this parameter's own cell, read when text cannot be parsed.
+        @param decimals places the value prints to.
+    */
+    [[nodiscard]] static juce::AudioParameterFloatAttributes percent(const SelfRef& selfRef, int decimals);
 
     /**
         Attributes for a unitless float parameter -- one whose own scale is its meaning.

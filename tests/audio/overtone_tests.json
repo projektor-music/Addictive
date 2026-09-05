@@ -49,6 +49,16 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/Csharp4_scaled_offset_2sec.wav"
+    },
+    {
+      "name": "C4 with the locked slot engaged: 90 degrees of phase offset, 64 harmonics",
+      "preset": "tests/presets/basics_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/C4_basics_2sec.wav"
     }
   ]
 }

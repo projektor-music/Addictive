@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<PARAMETERS>
+  <PARAM id="osc1_basics_phase" value="90.0"/>
+  <PARAM id="osc1_basics_randomize" value="0.0"/>
+  <PARAM id="osc1_basics_count" value="64.0"/>
+</PARAMETERS>

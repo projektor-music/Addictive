@@ -245,5 +245,24 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     parameters.push_back(makeParameter<juce::AudioParameterFloat>(oscVolumeSelfRef, juce::ParameterID(oscVolumeName), "Output Volume", oscVolumeRange, ParameterConfigs::oscVolumeDefaultDb,
                                                                   ParameterFormats::decibels(oscVolumeSelfRef, decimalsForStep(ParameterConfigs::oscVolumeStepDb))));
 
+    // The harmonic chain's locked slot. Appended last for the same reason the envelope was appended
+    // after the tuning group: the list keeps reflecting call order, and position is not what
+    // identifies a parameter to a host.
+    juce::NormalisableRange<float> basicsPhaseRange(ParameterConfigs::basicsPhaseMin, ParameterConfigs::basicsPhaseMax, ParameterConfigs::basicsPhaseStep);
+    auto basicsPhaseSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(basicsPhaseSelfRef, juce::ParameterID(ParameterConfigs::basicsPhaseID), "Harmonic Phase", basicsPhaseRange, ParameterConfigs::basicsPhaseDefault,
+                                                                  ParameterFormats::degrees(basicsPhaseSelfRef, decimalsForStep(ParameterConfigs::basicsPhaseStep))));
+
+    juce::NormalisableRange<float> basicsRandomizeRange(ParameterConfigs::basicsRandomizeMin, ParameterConfigs::basicsRandomizeMax, ParameterConfigs::basicsRandomizeStep);
+    auto basicsRandomizeSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterFloat>(basicsRandomizeSelfRef, juce::ParameterID(ParameterConfigs::basicsRandomizeID), "Phase Randomization", basicsRandomizeRange, ParameterConfigs::basicsRandomizeDefault,
+                                                                  ParameterFormats::percent(basicsRandomizeSelfRef, decimalsForStep(ParameterConfigs::basicsRandomizeStep))));
+
+    // Normalised, which here means "no suffix": a count of partials is a bare number, and the unit
+    // exists to say what a value is measured in rather than to decorate it.
+    auto basicsCountSelfRef = ParameterFormats::makeSelfRef();
+    parameters.push_back(makeParameter<juce::AudioParameterInt>(basicsCountSelfRef, juce::ParameterID(ParameterConfigs::basicsCountID), "Harmonic Count", ParameterConfigs::basicsCountMin, ParameterConfigs::basicsCountMax, ParameterConfigs::basicsCountDefault,
+                                                                ParameterFormats::integerUnit(basicsCountSelfRef, ParameterFormats::Unit::Normalised)));
+
     return { parameters.begin(), parameters.end() };
 }

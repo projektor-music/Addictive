@@ -3,12 +3,17 @@
 ## Status
 
 **ACTIVE.** Written 2026-09-05 from a grilling session (17 decisions, recorded in
-`docs/plugin-vision.md` §22.8 and summarised in "Decisions this plan inherits" below). Nothing
-implemented yet.
+`docs/plugin-vision.md` §22.8 and summarised in "Decisions this plan inherits" below).
 
-- **Next:** Chapter 1 — the APVTS parameters and the engine's cook/tail split, tests first.
-- **Drift/blockers:** none. Every file, line number and constant cited below was read against the
-  working tree on 2026-09-05, with `docs/plans/` holding only the finished musical-scale plan.
+- **Last completed:** Chapter 1 — the three APVTS parameters and the engine's cook/tail split. All
+  unit suites green, all five pre-existing null baselines still bit-identical at RMS 0.000000, and a
+  sixth case added with the locked slot engaged. `check_comments.py` and `check_doc_links.py` both
+  at 0.
+- **Next:** Chapter 2 — the locked slot component. **Raise the component-rename question first**
+  (see Known issues): `HarmonicBasicsComponent` and `HarmonicChainComponent` are planning-session
+  proposals, and Chapter 2 is where they start propagating into `ConfigKeys` and the docs mirror.
+- **Drift/blockers:** none outstanding. Four small departures from this plan's own text were made in
+  Chapter 1 and are recorded in Known issues — none of them changes what the chapter delivers.
 
 **This is the first of a four-plan set from one grilling session**, which is CLAUDE.md's stated
 exception to the 1–2-plan cap. The order is fixed:
@@ -222,28 +227,43 @@ requirement is that need arriving. The null-test runner must reset it at render 
 
 ### Checkboxes
 
-- [ ] **Tests first.** Add `src/Tests/UnitTests/OvertoneCookTests.cpp` and watch each case fail
-      before implementing:
-  - [ ] Phase 180° with randomization 0 puts every harmonic's `note.phases[h]` exactly half a cycle
-        ahead of its drawn value, on a note-on with default arrays.
-  - [ ] Randomization 0 makes two successive note-ons produce **identical** phase arrays.
-  - [ ] Randomization 100 % over many note-ons produces rolls spanning close to a full cycle with a
-        mean near the phase setting — the symmetry claim, tested as a distribution rather than one draw.
-  - [ ] Randomization > 0 adds the **same** roll to every harmonic within one note (assert on the
-        differences between harmonics, not on the values).
-  - [ ] Count 64 leaves harmonics 64..511 at zero volume and harmonics 0..63 untouched.
-  - [ ] Changing `randomize` does **not** re-cook (a sounding note's phases are unchanged after it moves).
-  - [ ] Changing `phase` **does** re-cook and retune sounding notes.
-- [ ] Declare the three APVTS parameters in `ParameterConfigs.h` under the frozen naming scheme.
-- [ ] Add the cooked arrays, `ChainInputs`, `chainInputsChanged()` and `recookArrays()` to
-      `OvertoneEngine`, called from `processBlock()` beside the existing tuning dirty check.
-- [ ] Rewrite `noteOn()`'s array copy to read cooked arrays and apply the roll.
-- [ ] Seed the RNG in `prepareToPlay()`; expose a reset hook for the null runner.
-- [ ] `run_unit_tests.py` — all cases green.
-- [ ] Add a null case with phase 90° and randomization 0 (deterministic), approve its baseline, and
-      confirm every **existing** null case is still bit-identical at RMS 0.000000 — with the three
-      parameters at their defaults the cook must be a pure copy.
-- [ ] Commit.
+- [x] **Tests first.** `src/Tests/UnitTests/OvertoneCookTests.cpp`, written and watched to fail
+      before implementing. **The case list below is not the one this plan first wrote** — the
+      original list asserted on `note.phases[h]`, which nothing outside the engine can read, and on
+      two claims that turned out to be unobservable. The engine's contract of exposing no new
+      *state* is kept; what was added instead is three pure statics, exactly the split
+      `tunedSemitoneOffset()` already makes, so the rules are checked as arithmetic and the wiring
+      through `processBlock()`:
+  - [x] `wrappedPhaseCycles()` leaves a 0..1 value bit-identical, wraps above 1, and wraps a negative
+        roll into the top of the range rather than leaving it negative.
+  - [x] `cookedHarmonicVolume()` keeps a harmonic below the count and zeroes it at or above, at both
+        ends of the range.
+  - [x] `phaseRollCycles()` is exactly 0 at zero depth for every draw, and symmetric ±half a cycle at
+        full depth — the symmetry claim tested as the mapping rather than as a sampled distribution,
+        which is what taking the draw as an argument buys.
+  - [x] Phase 180° with harmonic count 1 renders the exact negation of phase 0 — the whole path,
+        parameter to audio, on the one signal where the claim is unambiguous.
+  - [x] Randomization 0 makes two successive note-ons sound identical; randomization 100 % makes
+        them differ. **Both notes must come from ONE engine** — see Known issues.
+  - [x] Moving `randomize` does not disturb a note already sounding.
+  - [x] Moving `count` **does** reach a note already sounding — the case that proves a re-cook is
+        pushed into sounding voices at all. *(A phase change deliberately is not observable there;
+        see Known issues.)*
+- [x] Declare the three APVTS parameters in `ParameterConfigs.h` under the frozen naming scheme, and
+      register them in `ParameterRegistry::createParameterLayout()`.
+- [x] Add `Unit::Degrees` and `Unit::Percent` to `ParameterFormats`, with their two float factories.
+- [x] Add the cooked arrays, `ChainInputs`, `chainInputsChanged()`, `recookArrays()` and
+      `applyCookedArraysToActiveNotes()` to `OvertoneEngine`, called once per block from
+      `processBlock()`.
+- [x] Rewrite `noteOn()`'s array copy to read cooked arrays and apply the roll, and store the roll on
+      the voice so a re-cook can re-apply it.
+- [x] Seed the RNG in `prepareToPlay()` from a file-local fixed constant — no separate reset hook
+      was needed, because preparing the engine *is* the reset.
+- [x] `run_unit_tests.py` — all suites green, not just this one.
+- [x] Add a null case with phase 90°, randomization 0 and count 64 (deterministic), approve its
+      baseline, and confirm every **existing** null case is still bit-identical at RMS 0.000000 —
+      all five were.
+- [x] Commit.
 
 ---
 
@@ -401,3 +421,37 @@ ordering matter more, not less.
 - Component names (`HarmonicChainComponent`, `HarmonicBasicsComponent`) are proposals from the
   planning session, not developer-chosen. They propagate into four plans, the docs mirror and
   `ConfigKeys`, so raise a rename before Chapter 2 rather than after.
+
+**From Chapter 1, 2026-09-05.**
+
+- **The chapter's test list could not be written as specified, and the replacement is better.** It
+  asserted on `note.phases[h]`, which is private voice state with no accessor, and the codebase has
+  no test-seam pattern to reach it with. Three pure statics were added to `OvertoneEngine` instead
+  — `wrappedPhaseCycles()`, `cookedHarmonicVolume()`, `phaseRollCycles()` — following
+  `tunedSemitoneOffset()`'s precedent exactly. This is a departure from the chapter's "exposes no
+  new public surface at all"; the *state* half of that contract is intact (the cooked arrays are
+  private and stay private), and only pure arithmetic was added.
+- **"Changing `phase` retunes sounding notes" is true of the call and inaudible in the output.**
+  `retuneHarmonics()` rebuilds a running harmonic's state from its own current amplitude and angle
+  rather than from `note.phases` — which is exactly what stops a retune clicking. So a test
+  asserting that a sounding note changes when phase moves would be asserting a bug, and harmonic
+  count is what proves the push happens instead. Worth knowing before plan 4 designs a phase remap:
+  **a phase insert will not be heard on a held note either**, only on the next one.
+- **The cook's dirty check runs once per BLOCK, not per sample beside the tuning check.** It touches
+  3 × 512 values and retunes every sounding voice, and every input to it is either a host parameter
+  (block-granular through JUCE's VST3 wrapper regardless) or a domain-state entry written from the
+  message thread — so per-sample would cost real work for no added resolution.
+- **A fixed RNG seed means two freshly prepared engines draw the same first value.** Reproducibility
+  is worth it — a null baseline needs the same notes to render the same samples — but a test
+  comparing two note-ons has to take them from one engine, with the first note's release run out in
+  between. The first version of that case compared two fresh engines and failed on correct
+  behaviour.
+- **Two files the "Files to be touched" table missed**, both unavoidable: `ParameterRegistry.cpp`
+  (a declared parameter that is never registered does not exist) and `ParameterFormats.h/.cpp`
+  (there was no degrees or percent unit). Re-read that table against Chapters 2–4 rather than
+  trusting it.
+- **A behaviour change that predates the chain and is now visible:** editing a harmonic bar while a
+  note is held now changes that note, because the three arrays' version counters are cook inputs.
+  Before this, the arrays were a note-on snapshot and an edit was inaudible until the next note.
+  It follows from the design and is almost certainly what is wanted — but it is a change, and a
+  large volume jump on a held note is a click by construction.

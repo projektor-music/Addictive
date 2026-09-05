@@ -85,9 +85,9 @@ class OvertoneEngine
 public:
     /**
         Caches every value this engine ever reads by name: from `registryReference`, the five
-        tuning parameters, the anchor envelope's eight and the output level; from
-        `domainStateReference`, handles for the output module's mute and polarity and for all three
-        harmonic arrays.
+        tuning parameters, the anchor envelope's eight, the output level and the locked slot's
+        three; from `domainStateReference`, handles for the output module's mute and polarity and
+        for all three harmonic arrays.
 
         Resolving all of them here is what keeps the audio path free of name lookups. It is valid
         because neither registry can exist without its whole set: each builds it in its own
@@ -107,6 +107,10 @@ public:
         ceiling and the allocation size: the pool is never resized afterwards, which is what
         keeps the audio path allocation-free. `samplesPerBlock` is accepted for signature
         symmetry with JUCE and is unused.
+
+        Also cooks the harmonic arrays for the first time and reseeds the randomization generator,
+        so a prepared engine is immediately ready to take a note and two identically prepared
+        engines roll identical sequences. Preparing IS the random reset: there is no separate hook.
 
         Calling it again re-allocates the voice pool and silences everything currently sounding.
         **The tap is not re-allocated** -- it keeps the ring built by the first call and only
@@ -174,6 +178,56 @@ public:
                                                     bool snapConsumesCoarsePitch);
 
     /**
+        `cycles` reduced into the 0..1 cycle fraction every phase in this engine is expressed as.
+
+        Pure and static for the same reason tunedSemitoneOffset() is: it is a rule, so it can be
+        checked as arithmetic instead of being inferred from wherever rendered audio happens to be
+        sensitive to it.
+
+        A value already in 0..1 comes back BIT-IDENTICAL, not merely close, which is what keeps a
+        patch made before the harmonic chain existed rendering exactly the samples it always did.
+        Negative inputs wrap into the top of the range rather than staying negative -- std::fmod
+        alone does not, and a symmetric randomization roll produces negative inputs constantly.
+
+        An input of exactly 1.0 becomes 0.0. The two are the same phase, and the harmonic arrays'
+        range does include 1.0, so a stored phase of exactly one full cycle is the one input whose
+        rendered samples move by a rounding error rather than not at all.
+    */
+    [[nodiscard]] static float wrappedPhaseCycles(float cycles) noexcept;
+
+    /**
+        Harmonic `harmonicIndex`'s volume after the harmonic-count truncation: its drawn value below
+        the count, zero at or above it.
+
+        Truncating by ZEROING a volume rather than by shortening a loop, because a zero-volume
+        harmonic already costs nothing meaningful downstream and the retune path already has a
+        zeroed-state branch. A loop bound would have to agree with computeActiveHarmonicCount(),
+        which is a second place to get it wrong.
+
+        @param drawnVolume   the harmonic's volume before truncation.
+        @param harmonicIndex the harmonic's 0-based index.
+        @param harmonicCount how many harmonics survive, counted from the fundamental.
+    */
+    [[nodiscard]] static float cookedHarmonicVolume(float drawnVolume, int harmonicIndex, int harmonicCount) noexcept;
+
+    /**
+        One note's phase roll, in cycles: `randomUnit` mapped onto a symmetric interval whose
+        half-width is `randomizePercent` of half a cycle.
+
+        Symmetric around zero, so raising the depth widens the spread without dragging the average
+        start point off the phase setting. Exactly 0 at zero depth for every draw, so a note with
+        randomization off starts exactly on the phase setting rather than very near it.
+
+        Takes the random draw rather than making one, which is what lets the mapping be tested
+        without a seeded generator and keeps the engine's own generator the only source of
+        randomness on the audio path.
+
+        @param randomUnit       a uniform draw in 0..1.
+        @param randomizePercent the depth, 0..100.
+    */
+    [[nodiscard]] static float phaseRollCycles(float randomUnit, float randomizePercent) noexcept;
+
+    /**
         Renders `buffer`, consumes `midiMessages`, and publishes the rendered block to the
         output tap.
 
@@ -190,12 +244,18 @@ public:
     /**
         Starts a note, taking a free voice or stealing the oldest-triggered one.
 
-        Reads every harmonic's volume and phase from the registry unconditionally -- the cheap
-        UI-value read is deliberately not gated by the Nyquist test that limits the expensive
-        coefficient math, because a harmonic that only drops below Nyquist mid-note would
-        otherwise keep a zero volume forever.
+        Snapshots all Constants::harmonicAmount cooked values unconditionally -- the cheap array
+        copy is deliberately not gated by the Nyquist test that limits the expensive coefficient
+        math, because a harmonic that only drops below Nyquist mid-note would otherwise keep a zero
+        volume forever.
 
-        `velocity` is currently ignored. Allocates nothing.
+        **This is the per-voice tail of the chain**, and the only place randomization is applied:
+        one roll per note, added equally to every harmonic, so the waveform rotates as a whole and
+        the phase relationships drawn in the harmonic editor survive. Everything else the chain does
+        was already computed once, for every voice, by the cook.
+
+        `velocity` is currently ignored. Allocates nothing, and advances the engine's random
+        generator by exactly one draw.
     */
     void noteOn(int noteNumber, float velocity);
 
@@ -241,7 +301,8 @@ private:
         voice never allocates. Reusing a slot means assigning a default ActiveNote over it.
 
         Three groups of per-harmonic state, and the distinction between the last two matters:
-        - volumes/phases/ratios are the note-on snapshot of the stored values.
+        - volumes/phases/ratios are this voice's copy of the cooked arrays, refreshed whenever the
+          cook is, with this voice's own phase roll folded into the phases.
         - recurrenceCoefficients/lastSample/secondLastSample are the live oscillator state,
           which readSample() steps.
         - phaseAccumulator is a parallel, trig-free record of where each harmonic's phase
@@ -309,6 +370,16 @@ private:
             never took.
         */
         bool fundamentalLockedAtLastRetune = false;
+
+        /**
+            This voice's randomization roll, in cycles, drawn once at note-on.
+
+            Kept rather than discarded after it is applied, because a re-cook re-derives every
+            harmonic's phase from the cooked array and would otherwise throw the roll away -- the
+            note would silently jump back onto the phase setting the first time anything else in the
+            chain moved.
+        */
+        float phaseRoll = 0.0f;
 
         std::array<float, Constants::harmonicAmount> volumes{};
         std::array<float, Constants::harmonicAmount> phases{};
@@ -426,6 +497,47 @@ private:
     void retuneAllActiveNotes();
 
     /**
+        Whether any input to the shared cook has changed since the last call.
+
+        Not a pure query, exactly like tuningParametersChanged(): it latches the current values, so
+        a change is reported once and a second call returns false.
+
+        What is deliberately ABSENT from the tuple is randomization. A note rolls its value at
+        note-on, and moving the control afterwards must not move a note that is already sounding --
+        so randomization cannot be allowed to invalidate the cook.
+    */
+    bool chainInputsChanged();
+
+    /**
+        Recomputes the three cooked arrays from the harmonic arrays and the locked slot's shared
+        controls.
+
+        The shared half of the chain: everything that is identical for every sounding voice is
+        computed here, once, rather than per voice at note-on. Allocates nothing and calls no trig,
+        but it does touch 3 x Constants::harmonicAmount values, so it belongs behind
+        chainInputsChanged() rather than on any unconditional path.
+    */
+    void recookArrays();
+
+    /**
+        Copies the freshly cooked arrays into every sounding voice and retunes it.
+
+        What makes a chain edit audible on a note that is already held. The cost is not uniform, and
+        the difference is worth knowing before adding an insert: a volume change is free, because
+        readSample() multiplies by the array every sample anyway, while a phase or ratio change
+        pays a retuneHarmonics() per voice.
+
+        A phase change reaches only harmonics that are not currently running. retuneHarmonics()
+        rebuilds a running harmonic's state from its own amplitude and angle rather than from
+        note.phases, which is exactly what stops a retune clicking -- so this is a property of the
+        design rather than a gap in it.
+
+        Each voice's own phase roll is preserved and re-applied, so the note keeps the start
+        position it drew rather than snapping back onto the phase setting.
+    */
+    void applyCookedArraysToActiveNotes();
+
+    /**
         Re-reads the eight envelope parameters into `envelopeSettings`.
 
         Called once per processBlock(), not per sample or per voice: the parameters are global
@@ -481,6 +593,18 @@ private:
     };
     AmpEnvelopeParameterPointers ampEnvParams;
 
+    /**
+        The locked slot's three atomics, resolved once by name in the constructor for the same
+        reason every other group here is.
+    */
+    struct BasicsParameterPointers
+    {
+        std::atomic<float>* phase = nullptr;
+        std::atomic<float>* randomize = nullptr;
+        std::atomic<float>* count = nullptr;
+    };
+    BasicsParameterPointers basicsParams;
+
     // One block's envelope settings, shared by every voice. Refreshed at the top of each
     // processBlock(); before the first one it holds AhdsrEnvelope::Settings' own defaults.
     AhdsrEnvelope::Settings envelopeSettings;
@@ -533,6 +657,48 @@ private:
     float outputVolumeGain = 1.0f;
     bool  outputIsMuted = false;
     bool  outputIsInverted = false;
+
+    /**
+        The three harmonic arrays after the shared half of the chain has run.
+
+        Private, and they stay private. Nothing outside the engine may observe an intermediate stage
+        of the chain, because later work inserts stages into it -- a consumer that had learned to
+        read "the cooked arrays" would silently start reading a different point of the chain.
+
+        Meaningful only after the first recookArrays(), which prepareToPlay() guarantees.
+    */
+    std::array<float, Constants::harmonicAmount> cookedVolumes {};
+    std::array<float, Constants::harmonicAmount> cookedPhases {};
+    std::array<float, Constants::harmonicAmount> cookedRatios {};
+
+    /**
+        Everything the cook reads, snapshotted so a change can be detected without recooking.
+
+        The array versions are DomainStateRegistry change counters, which are documented as
+        compare-for-inequality-only: they wrap, and a wrap is indistinguishable from a change. That
+        is exactly the comparison made here.
+    */
+    struct ChainInputs
+    {
+        float phaseDegrees = 0.0f;
+        float harmonicCount = 0.0f;
+        std::uint32_t volumeVersion = 0;
+        std::uint32_t phaseVersion = 0;
+        std::uint32_t ratioVersion = 0;
+
+        bool operator== (const ChainInputs& other) const = default;
+    };
+    ChainInputs lastSeenChainInputs {};
+
+    /**
+        The source of every randomization roll.
+
+        Seeded with a fixed value in prepareToPlay() rather than from the clock, so a render is
+        reproducible: two runs of the same notes through the same patch produce the same audio,
+        which is what a recorded null-test baseline requires. There is no user-facing seed control
+        and no separate reset hook -- preparing the engine IS the reset.
+    */
+    juce::Random harmonicRandom;
 
     std::array<float, ParameterConfigs::tuningParameterCount> lastSeenTuningValues {};
     int samplesSinceLastPeriodicRetune = 0;

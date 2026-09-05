@@ -19,6 +19,22 @@
 /** Rounds a parameter's float value to the nearest int, for the integer tuning parameters. */
 static int roundToInt(float value) { return static_cast<int>(std::lround(value)); }
 
+/**
+    The randomization generator's seed.
+
+    A fixed number rather than the clock, and file-local rather than shared, because nothing outside
+    this file has any business choosing it. What it buys is reproducibility: the same notes through
+    the same patch render the same samples every time, which is what a recorded null-test baseline
+    needs and what makes two engines in a test comparable. The value itself is arbitrary.
+
+    The consequence worth stating: every freshly prepared engine rolls the same FIRST value, so two
+    engines prepared side by side do not differ until they have drawn different numbers of times.
+    That is invisible in play -- a session's notes all come from one prepared engine, and the
+    sequence varies from note to note as it should -- but it means a test comparing two note-ons has
+    to take them from the same engine.
+*/
+static constexpr juce::int64 phaseRandomSeed = 0xADD1C7;
+
 OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainStateRegistry& domainStateReference)
     : registry(registryReference), domainState(domainStateReference)
 {
@@ -39,6 +55,10 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
 
     outputVolumeParam = registry.getRawParameterPointer(ParameterConfigs::oscVolumeID);
 
+    basicsParams.phase     = registry.getRawParameterPointer(ParameterConfigs::basicsPhaseID);
+    basicsParams.randomize = registry.getRawParameterPointer(ParameterConfigs::basicsRandomizeID);
+    basicsParams.count     = registry.getRawParameterPointer(ParameterConfigs::basicsCountID);
+
     // The one place this engine touches a string on the domain-state side. resolve() hashes and
     // compares one, which belongs at construction rather than on any path a block reaches.
     outputMuteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
@@ -53,6 +73,8 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     scaleFreqOffsetHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
 
     jassert(outputVolumeParam != nullptr);
+    jassert(basicsParams.phase != nullptr && basicsParams.randomize != nullptr
+            && basicsParams.count != nullptr);
     jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
     jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
                 && scaleModeHandle.isValid() && scaleCoarseHandle.isValid()
@@ -83,6 +105,14 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
     // count derived from THIS rate: the ring is allocated by the first call and never resized, so
     // it has to be big enough for any rate the session may later switch to.
     outputTap.prepare(1, Constants::analysisTapCapacitySamples, sampleRate);
+
+    harmonicRandom.setSeed(phaseRandomSeed);
+
+    // Latch first, then cook: the latch is what makes the next dirty check report only changes made
+    // AFTER this point, and cooking here is what lets the very first note-on read a filled array
+    // rather than the zeroes the members were built with.
+    chainInputsChanged();
+    recookArrays();
 }
 
 void OvertoneEngine::clear()
@@ -380,6 +410,93 @@ void OvertoneEngine::retuneAllActiveNotes()
             retuneHarmonics(note, computeTunedFrequency(note.midiNote));
 }
 
+float OvertoneEngine::wrappedPhaseCycles(const float cycles) noexcept
+{
+    // The early return is the contract, not an optimisation: std::fmod would return the same value
+    // for an input already in range, but only for a value it does not have to touch at all is that
+    // guaranteed to be the identical float rather than an equal one.
+    if (cycles >= 0.0f && cycles < 1.0f)
+        return cycles;
+
+    const float wrapped = std::fmod(cycles, 1.0f);
+
+    // std::fmod keeps the sign of its first argument, so -0.25 comes back as -0.25 rather than as
+    // 0.75. A symmetric randomization roll produces negative inputs constantly, so this branch is
+    // the ordinary case rather than an edge one.
+    return wrapped < 0.0f ? wrapped + 1.0f : wrapped;
+}
+
+float OvertoneEngine::cookedHarmonicVolume(const float drawnVolume, const int harmonicIndex,
+                                           const int harmonicCount) noexcept
+{
+    return harmonicIndex < harmonicCount ? drawnVolume : 0.0f;
+}
+
+float OvertoneEngine::phaseRollCycles(const float randomUnit, const float randomizePercent) noexcept
+{
+    // Half a cycle at full depth, so the roll spans the whole cycle and no further. Written as a
+    // half-width rather than as a range because that is what makes the symmetry visible: the draw is
+    // recentred on zero first, and then scaled.
+    const float halfWidth = (randomizePercent / 100.0f) * 0.5f;
+
+    return (randomUnit * 2.0f - 1.0f) * halfWidth;
+}
+
+bool OvertoneEngine::chainInputsChanged()
+{
+    const ChainInputs current {
+        basicsParams.phase->load(),
+        basicsParams.count->load(),
+        domainState.getVersion(harmonicVolumeHandle),
+        domainState.getVersion(harmonicPhaseHandle),
+        domainState.getVersion(harmonicRatioHandle)
+    };
+
+    if (current == lastSeenChainInputs)
+        return false;
+
+    lastSeenChainInputs = current;
+    return true;
+}
+
+void OvertoneEngine::recookArrays()
+{
+    // Degrees become a cycle fraction exactly once, here, at the parameter boundary. Every phase
+    // downstream of this line -- the cooked array, the voice snapshot, the accumulators, the
+    // reconstruction -- is a 0..1 fraction, and that is the whole reason the conversion is not
+    // repeated anywhere else.
+    const float phaseOffset = basicsParams.phase->load() / 360.0f;
+    const int   count       = roundToInt(basicsParams.count->load());
+
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
+    {
+        cookedVolumes[h] = cookedHarmonicVolume(domainState.get(harmonicVolumeHandle, h), h, count);
+        cookedPhases[h]  = wrappedPhaseCycles(domainState.get(harmonicPhaseHandle, h) + phaseOffset);
+        cookedRatios[h]  = domainState.get(harmonicRatioHandle, h);
+    }
+}
+
+void OvertoneEngine::applyCookedArraysToActiveNotes()
+{
+    for (auto& note : activeNotes)
+    {
+        if (!note.isActive)
+            continue;
+
+        for (int h = 0; h < Constants::harmonicAmount; ++h)
+        {
+            note.volumes[h] = cookedVolumes[h];
+            note.phases[h]  = wrappedPhaseCycles(cookedPhases[h] + note.phaseRoll);
+            note.ratios[h]  = cookedRatios[h];
+        }
+
+        // The ratios may have moved, so the coefficients have to be rebuilt even though the
+        // fundamental has not. Passing the note's current frequency back in is what says "nothing
+        // about the pitch changed, only what sits on top of it".
+        retuneHarmonics(note, computeTunedFrequency(note.midiNote));
+    }
+}
+
 OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
 {
     juce::ignoreUnused(noteNumber);
@@ -448,6 +565,21 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
     // two decibel conversions on the hot path for values that cannot change within a block anyway.
     refreshEnvelopeSettings();
     refreshOutputSettings();
+
+    // Once per block, and deliberately NOT once per sample the way the tuning check below is. The
+    // cook touches 3 x Constants::harmonicAmount values and its push retunes every sounding voice,
+    // which is far too much to consider at sample rate -- and it would buy nothing, because every
+    // input to it is either a host parameter (capped at block granularity by the VST3 wrapper
+    // anyway) or a domain-state entry written from the message thread.
+    //
+    // Before the sample loop, not after: a note-on dispatched inside that loop reads the cooked
+    // arrays, so cooking afterwards would start every note of this block from the previous one's
+    // chain.
+    if (chainInputsChanged())
+    {
+        recookArrays();
+        applyCookedArraysToActiveNotes();
+    }
 
     auto midiIterator = midiMessages.cbegin();
     const auto midiEnd = midiMessages.cend();
@@ -525,14 +657,19 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
     note.envelope.prepare(sampleRate);
     note.envelope.noteOn();
 
+    // One draw per NOTE, applied equally to every harmonic below. Per-harmonic draws would scramble
+    // the spectrum rather than rotate the waveform, which fights the harmonic editor instead of
+    // complementing it -- that is a separate effect's job, not this control's.
+    note.phaseRoll = phaseRollCycles(harmonicRandom.nextFloat(), basicsParams.randomize->load());
+
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        // Three handles and an element index. The property that matters on this path is that no
-        // name is looked up, not which tier the value comes from -- and since 2026-08-28 no harmonic
-        // array is a host parameter at all.
-        note.volumes[h] = domainState.get(harmonicVolumeHandle, h);
-        note.phases[h]  = domainState.get(harmonicPhaseHandle, h);
-        note.ratios[h]  = domainState.get(harmonicRatioHandle, h);
+        // The cooked arrays rather than the harmonic arrays: everything shared by every voice has
+        // already been applied, and what is left for this loop is the one thing that cannot be
+        // shared, because it is different for every note by definition.
+        note.volumes[h] = cookedVolumes[h];
+        note.phases[h]  = wrappedPhaseCycles(cookedPhases[h] + note.phaseRoll);
+        note.ratios[h]  = cookedRatios[h];
     }
 
     retuneHarmonics(note, computeTunedFrequency(noteNumber));

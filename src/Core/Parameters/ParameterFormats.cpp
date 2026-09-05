@@ -280,6 +280,14 @@ juce::String ParameterFormats::label(Unit unit)
         case Unit::Cents:        return "ct";
         case Unit::Octaves:      return "oct";
         case Unit::Hertz:        return "Hz";
+
+        // Built from its code point rather than typed into the source. Every other suffix here is
+        // ASCII, so this is the one string whose bytes would depend on the file's encoding -- and a
+        // source file that has to be saved as UTF-8 to render a label correctly is a trap that
+        // shows up as a mojibake suffix rather than as a build error.
+        case Unit::Degrees:      return juce::String::charToString((juce_wchar) 0x00b0);
+
+        case Unit::Percent:      return "%";
         case Unit::Normalised:   return {};
     }
 
@@ -299,6 +307,16 @@ juce::AudioParameterFloatAttributes ParameterFormats::decibels(const SelfRef& se
 juce::AudioParameterFloatAttributes ParameterFormats::semitones(const SelfRef& selfRef, int decimals)
 {
     return floatAttributes(selfRef, Unit::Semitones, decimals, nullptr);
+}
+
+juce::AudioParameterFloatAttributes ParameterFormats::degrees(const SelfRef& selfRef, int decimals)
+{
+    return floatAttributes(selfRef, Unit::Degrees, decimals, nullptr);
+}
+
+juce::AudioParameterFloatAttributes ParameterFormats::percent(const SelfRef& selfRef, int decimals)
+{
+    return floatAttributes(selfRef, Unit::Percent, decimals, nullptr);
 }
 
 juce::AudioParameterFloatAttributes ParameterFormats::normalised(const SelfRef& selfRef, int decimals)

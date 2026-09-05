@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Util/Constants.h"
+
 //==============================================================================
 /**
     Every parameter's ID, range and default, in one place, plus the harmonic ID
@@ -32,8 +34,14 @@
     might pass, so their step of 1 is structural rather than authored -- a constant here could not
     be honoured, and would invite a change that silently did nothing.
 
-    IDs are flat and carry no section prefix, so they are unique only as long as there is one
-    generator.
+    IDs come in two shapes, and the newer one is where this file is going. The original group is
+    flat and carries no section prefix, so those names are unique only as long as there is one
+    generator. The harmonic chain's names carry the oscillator index from the start --
+    `osc{n}_{block}_{param}` -- because a host derives its own parameter id by hashing the string
+    one, so renaming a parameter after a session has been saved repoints its automation lane at
+    nothing. The index is therefore written before a second oscillator exists rather than added when
+    one does. The flat names are not being migrated: they carry the same cost, and they already have
+    saved lanes pointing at them.
 */
 class ParameterConfigs
 {
@@ -288,6 +296,65 @@ public:
         hard below roughly -25 dB.
     */
     static inline float oscVolumeCentreDb = -6.0f;
+
+    // The locked slot of the harmonic chain -- the one slot of the six that cannot be removed or
+    // replaced. Its three values are APVTS parameters rather than domain state because each is a
+    // scalar a producer would plausibly automate: sweeping harmonic count is a classic additive
+    // gesture, which is the specific argument for `count` being a parameter despite being an
+    // integer, and phase and randomization are the sort of thing a riser automates outright.
+    //
+    // Phase and randomization are floats rather than integers even though their faces will show
+    // whole numbers most of the time. Both are modulation targets once the router exists, and a
+    // modulated value that snaps to whole degrees or whole percent would quantise an LFO sweep
+    // audibly. Count is an integer because a count is one.
+
+    /**
+        The phase offset added to every harmonic in the shared cook, in degrees of a cycle.
+
+        Degrees on the outside and a 0..1 cycle fraction everywhere inside the engine: the
+        conversion happens once, at the parameter boundary, because that is the unit the harmonic
+        arrays, the reconstruction and the voice state all already agree on.
+
+        The range stops at 360 rather than wrapping, because a control whose two ends mean the same
+        thing is easier to read than one that keeps going.
+    */
+    static inline juce::String basicsPhaseID = "osc1_basics_phase";
+    static inline float basicsPhaseMin = 0.0f;
+    static inline float basicsPhaseMax = 360.0f;
+    static inline float basicsPhaseStep = 0.1f;
+    static inline float basicsPhaseDefault = 0.0f;
+
+    /**
+        How far a note's phase may be rolled away from the phase setting, as a percentage.
+
+        The percentage is a HALF-WIDTH of a symmetric roll, not a range: 100 % is plus or minus half
+        a cycle, which is the whole cycle. Symmetric rather than one-sided so that raising it widens
+        the spread without dragging the average start point off the phase setting -- a one-sided
+        roll would make the two controls fight each other.
+
+        Exactly 0 at the default, so a note starts exactly on the phase setting rather than very
+        near it. That is what keeps a recorded null-test baseline reproducible.
+    */
+    static inline juce::String basicsRandomizeID = "osc1_basics_randomize";
+    static inline float basicsRandomizeMin = 0.0f;
+    static inline float basicsRandomizeMax = 100.0f;
+    static inline float basicsRandomizeStep = 0.1f;
+    static inline float basicsRandomizeDefault = 0.0f;
+
+    /**
+        How many harmonics survive the chain, counted from the fundamental.
+
+        Truncation happens at the END of the chain, after every insert, so a curve drawn over the
+        harmonic axis still spans the full axis even when few partials survive. That is the accepted
+        cost of the locked slot being last, and it is the same reason randomization lands where it
+        does.
+
+        The default is every harmonic, so the parameter is inert until it is touched.
+    */
+    static inline juce::String basicsCountID = "osc1_basics_count";
+    static inline int basicsCountMin = 1;
+    static inline int basicsCountMax = Constants::harmonicAmount;
+    static inline int basicsCountDefault = Constants::harmonicAmount;
 
     /**
         How a pitch change reaches the running voices.
