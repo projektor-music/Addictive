@@ -138,6 +138,47 @@ public:
 
     void paint(juce::Graphics&) override;
 
+    /** One pixel column's vertical extent: the lowest and highest sample that lands in it. */
+    struct ColumnExtent
+    {
+        float lowest = 0.0f;
+        float highest = 0.0f;
+    };
+
+    /**
+        Reduces `length` samples to one lowest/highest pair per column, writing `columns` of them.
+
+        What a scope and every DAW draw, and the reason is accuracy before it is speed. Once the
+        window holds more samples than the view is wide, a polyline with one point per sample shows
+        whichever sample each column happened to land on -- so the trace stops being the waveform and
+        becomes a moire of the sampling. A 1 s window at 44.1 kHz is 44,100 points fighting over a few
+        hundred columns. Taking each column's true extremes instead draws the real envelope, and the
+        point count stops depending on the window at all.
+
+        Every input sample lies within its own column's extent, so nothing is skipped -- a peak one
+        sample wide still reaches the edge of the trace rather than being sampled past.
+
+        Writes nothing and reads nothing when `columns` or `length` is not positive, so a caller may
+        hand it a degenerate view without checking first.
+
+        @param samples The captured frame.
+        @param length  How many of `samples` are live.
+        @param columns How many pairs to write; the view's pixel width.
+        @param out     Buffer of at least `columns` entries, fully overwritten.
+    */
+    static void computeColumnExtents(const float* samples, int length, int columns, ColumnExtent* out);
+
+    /**
+        How many points the trace draws for a frame of `length` samples in a view `width` wide.
+
+        Bounded by the width rather than by the window, which is the property the column reduction
+        exists to provide: a longer window costs no more to draw than a short one.
+
+        @param length How many samples the frame holds.
+        @param width  The view's pixel width.
+    */
+    [[nodiscard]] static int tracePointsFor(int length, int width);
+
     /**
         How many samples one capture reads, and how many of them it draws.
 
@@ -217,6 +258,10 @@ private:
     // no allocation. `history` is what the trigger searches; `frame` is the part of it being drawn.
     std::vector<float> history;
     std::vector<float> frame;
+
+    // One entry per pixel column, reused across paints and grown only when the view widens, so a
+    // paint allocates nothing at a steady size.
+    std::vector<ColumnExtent> columnExtents;
 
     // How much of `frame` is live. The rest is stale from an earlier, longer window and is not drawn.
     int frameLength = 0;

@@ -192,14 +192,27 @@ public:
 
         AudioTap allocates once and never resizes, so this is a ceiling rather than a target: the
         ring is sized here for the highest rate worth supporting, and a session at a lower rate
-        simply holds more time than it needs. Being generous is close to free -- the whole ring is
-        `channels * capacity * 4` bytes, so stereo at this size is under 160 kB.
+        simply holds more time than it needs. The whole ring is `channels * capacity * 4` bytes,
+        which at the 1 s ceiling is about 806 kB per mono tap -- it was 77 kB while the ceiling was
+        50 ms. That is the price of the longest window, it is paid per tap rather than once, and
+        the eight oscillator lanes this plugin is
+        designed to grow to would pay it eight times over.
 
         The three numbers, in the order they were reasoned about:
-        - **analysisMaxWindowMilliseconds = 50.** The longest window a measured view may draw. One
-          cycle of a 20 Hz fundamental is 50 ms, so this is "a full cycle of the lowest note anyone
-          can hear" -- the point past which a longer window stops showing a waveform and starts
-          showing a block of colour.
+        - **analysisMaxWindowMilliseconds = 1000.** The longest window a measured view may draw.
+
+          It was 50 until 2026-09-05, reasoned as "a full cycle of the lowest note anyone can hear"
+          -- one cycle of a 20 Hz fundamental -- with anything longer dismissed as showing a block of
+          colour rather than a waveform. **The developer asked for it to be raised after using it**,
+          and the original reasoning had the argument backwards for the case that matters: at a 50 ms
+          ceiling a low note gets one or two cycles of a slow wave, which is exactly when the trace
+          is hardest to read. What a long window shows is not the wave but its ENVELOPE, and that is
+          the picture worth having on a bass note.
+
+          The "block of colour" worry was real and is answered where it belongs, in the drawing: the
+          trace reduces to one lowest/highest pair per pixel column, so a long window draws the
+          amplitude envelope rather than a polyline hitting arbitrary samples. Raising this without
+          that reduction would have produced the block the old comment predicted.
         - **analysisTriggerHeadroomMilliseconds = 50.** A triggered trace searches BACKWARDS from
           the newest sample that could start a full window, looking for a crossing, so it needs
           history older than the window it draws. Worst case that search covers one whole period of
@@ -213,7 +226,7 @@ public:
         an option past it silently shortens the trigger's search rather than failing, so the two
         numbers have to be changed together.
     */
-    static constexpr double analysisMaxWindowMilliseconds = 50.0;
+    static constexpr double analysisMaxWindowMilliseconds = 1000.0;
     static constexpr double analysisTriggerHeadroomMilliseconds = 50.0;
     static constexpr double analysisMaxSampleRate = 192000.0;
 

@@ -56,6 +56,17 @@ Its arithmetic is tested one level down, in `WaveformTriggerTests`. Its config r
 
 ## History & evolution
 
+**The window options were reopened, and the trace learned to be drawn (2026-09-05).** The developer used the block and asked for 20/50/100/500/1000 ms in place of 5/10/20/50, because low notes were the hard case: at a 50 ms ceiling a 40 Hz fundamental gets two cycles, which is the length at which a trace is least readable.
+
+**The original ceiling's reasoning had the argument backwards for that case.** `Constants` justified 50 ms as "a full cycle of the lowest note anyone can hear", with anything longer dismissed as showing a block of colour rather than a waveform. What a long window shows is not the wave but its **envelope**, and on a bass note that is the picture worth having. The old comment is kept in the constant's history rather than deleted, because the worry behind it was real.
+
+**It was real, and it is answered in the drawing rather than by refusing the option.** Once a window holds more samples than the view is wide, a polyline through every sample draws whichever sample each column happened to land on — a moire of the sampling rather than the signal. A 1 s window is 44,100 samples over a few hundred columns. `computeColumnExtents()` reduces the frame to one lowest/highest pair per pixel column instead, which is what a scope and every DAW draw: the trace becomes the true envelope, no sample is skipped, and the drawn point count stops depending on the window at all. Raising the ceiling **without** that reduction would have produced exactly the block the old comment predicted, and would have stroked 44,100 segments thirty times a second to do it.
+
+Below the view's own width nothing is reduced and the samples are drawn as they are, so the short windows look as they always did — the `WaveformDisplayComponent_MeasuredSine` baseline moved by 3.89% of its pixels, all of it anti-aliasing on the same curve.
+
+**The cost is memory, and it is paid per tap.** The ring is sized for the ceiling at the highest supported rate, so it went from about 77 kB to about 806 kB for one mono tap. Eight oscillator lanes would pay that eight times.
+
+
 **A read that asked for the whole ring could never be certified, fixed 2026-09-05.** The capture clamped its history to the tap's capacity, and its own comment claimed that a host running faster than the ring was sized for would see "the window shorten rather than the read failing". The opposite happened: clamping *to* the capacity is what produces the broken case. `AudioTap` certifies a read by asking whether the writer advanced further than the ring's spare room, so a read covering every sample has no spare room and one pushed sample refuses it. At 192 kHz the 50 ms option asked for exactly `(50 + 50) x 192 = 19,200` samples against a 19,200-sample ring — zero slack, every read refused, the trace frozen for good.
 
 The size decision moved into `planRead()`, a public static that reserves `Constants::analysisReadSlackMilliseconds` before measuring anything else. It is public and pure so the *composition* of this rule with the tap's validity rule can be asserted directly, which is the only way this class of failure is visible — each half was correct on its own, and `AudioTapTests`, `WaveformTriggerTests` and every screenshot baseline were green throughout.

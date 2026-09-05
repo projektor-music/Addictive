@@ -46,6 +46,7 @@
 #include "Graphics/Units/TuningComponent.h"
 
 #include "Generate/Overtone/TuningPanelComponent.h"
+#include "Generate/Overtone/Units/Views/WaveformMeasuredViewComponent.h"
 #include "Graphics/Units/MusicalScaleComponent.h"
 #include "Graphics/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
@@ -927,6 +928,48 @@ void ScreenshotTestRunner::registerEntries()
             block->refreshCurrentView();
 
             return block;
+        } });
+
+    // The one baseline of a LONG window, and the reason the 1 s option is usable at all. A decaying
+    // 55 Hz note over a full second: at this length the trace is not a wave any more, it is the
+    // note's amplitude ENVELOPE, which is the readable picture on a bass note and the thing the
+    // developer raised the ceiling for.
+    //
+    // It is also the only place the column reduction is visible. 48,000 samples land in ~460 pixel
+    // columns, so a polyline through every sample would draw whichever one each column happened to
+    // hit -- a moire rather than a decay. Each column's own lowest and highest is what makes this a
+    // clean taper instead, and a regression to per-sample drawing would show here immediately.
+    //
+    // Built as the view directly rather than through the display, which vends no way to set a
+    // window: the block picks it from its own menu, and a baseline should not depend on driving one.
+    entries.push_back({ "WaveformMeasuredViewComponent", "WaveformMeasuredView_LongWindow", 460, 220,
+        []() -> std::unique_ptr<juce::Component>
+        {
+            screenshotTap.prepare(1, Constants::analysisTapCapacitySamples, posedTapRate);
+
+            // Long enough to fill the whole window plus the trigger's headroom, so no part of the
+            // trace is reading samples older than this fixture wrote.
+            const int total = (int) (1.5 * posedTapRate);
+            std::vector<float> note((size_t) total, 0.0f);
+
+            for (int sample = 0; sample < total; ++sample)
+            {
+                const float seconds = (float) sample / (float) posedTapRate;
+                const float envelope = std::exp(-2.0f * seconds);
+
+                note[(size_t) sample] = 0.9f * envelope
+                                        * std::sin(2.0f * juce::MathConstants<float>::pi * 55.0f * seconds);
+            }
+
+            const float* channels[] = { note.data() };
+            screenshotTap.push(channels, 1, total);
+
+            auto view = std::make_unique<WaveformMeasuredViewComponent>(ConfigKeys::WaveformMeasuredViewComponent,
+                                                                        screenshotTap);
+            view->setWindowMilliseconds(1000.0);
+            view->refreshNow();
+
+            return view;
         } });
 
     // The spectrum over a silent tap: the curve sits flat along the floor, and everything worth

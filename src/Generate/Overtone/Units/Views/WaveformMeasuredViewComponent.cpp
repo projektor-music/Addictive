@@ -85,6 +85,48 @@ void WaveformMeasuredViewComponent::refreshNow()
     captureFrame();
 }
 
+void WaveformMeasuredViewComponent::computeColumnExtents(const float* samples, const int length,
+                                                        const int columns, ColumnExtent* out)
+{
+    if (samples == nullptr || out == nullptr || length <= 0 || columns <= 0)
+        return;
+
+    for (int column = 0; column < columns; ++column)
+    {
+        // Boundaries derived from the column index rather than by stepping a running position, so
+        // the columns tile the frame exactly and the last one reaches its final sample. In 64-bit
+        // because length * columns overflows an int at a 1 s window on a wide view.
+        const int first = (int) ((std::int64_t) column * length / columns);
+        const int last = (int) ((std::int64_t) (column + 1) * length / columns);
+
+        // A column narrower than one sample still owns the sample under it, which is what keeps
+        // this correct when the frame is shorter than the view is wide.
+        const int from = juce::jmin(first, length - 1);
+        const int to = juce::jmax(last, from + 1);
+
+        float lowest = samples[from];
+        float highest = samples[from];
+
+        for (int sample = from + 1; sample < to && sample < length; ++sample)
+        {
+            lowest = juce::jmin(lowest, samples[sample]);
+            highest = juce::jmax(highest, samples[sample]);
+        }
+
+        out[column] = { lowest, highest };
+    }
+}
+
+int WaveformMeasuredViewComponent::tracePointsFor(const int length, const int width)
+{
+    if (length < 2 || width <= 0)
+        return 0;
+
+    // Two per column once the frame outgrows the view -- the column's floor and its ceiling. Below
+    // that the samples are drawn as they are, since there is nothing to reduce.
+    return length <= width ? length : width * 2;
+}
+
 WaveformMeasuredViewComponent::ReadPlan WaveformMeasuredViewComponent::planRead(const double windowMilliseconds,
                                                                                 const double sampleRate,
                                                                                 const int capacity)
@@ -226,8 +268,10 @@ void WaveformMeasuredViewComponent::paint(juce::Graphics& g)
         trace.startNewSubPath(plot.getX(), centreY);
         trace.lineTo(plot.getRight(), centreY);
     }
-    else
+    else if (frameLength <= content.getWidth())
     {
+        // Fewer samples than columns: drawn as they are, because there is nothing to reduce and
+        // interpolating between them is the picture the eye expects at these window lengths.
         trace.preallocateSpace(frameLength * 3);
 
         for (int sample = 0; sample < frameLength; ++sample)
@@ -240,6 +284,37 @@ void WaveformMeasuredViewComponent::paint(juce::Graphics& g)
                 trace.startNewSubPath(x, y);
             else
                 trace.lineTo(x, y);
+        }
+    }
+    else
+    {
+        // One vertical segment per column, spanning the samples that land in it. See
+        // computeColumnExtents() for why this is about accuracy before it is about cost: a polyline
+        // through every sample shows whichever one each column happened to hit, which at a long
+        // window is a moire rather than a waveform.
+        const int columns = content.getWidth();
+
+        // Resized rather than allocated per paint. It only grows when the view does, so a steady
+        // window costs nothing after the first frame at a given size.
+        if ((int) columnExtents.size() < columns)
+            columnExtents.resize((size_t) columns);
+
+        computeColumnExtents(frame.data(), frameLength, columns, columnExtents.data());
+
+        trace.preallocateSpace(columns * 6);
+
+        for (int column = 0; column < columns; ++column)
+        {
+            const float x = plot.getX() + (float) column;
+            const float highY = centreY - halfHeight * (columnExtents[(size_t) column].highest / divisor);
+            const float lowY = centreY - halfHeight * (columnExtents[(size_t) column].lowest / divisor);
+
+            if (column == 0)
+                trace.startNewSubPath(x, highY);
+            else
+                trace.lineTo(x, highY);
+
+            trace.lineTo(x, lowY);
         }
     }
 

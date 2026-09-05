@@ -978,11 +978,16 @@ ConfigFactory::ConfigFactory()
     // 18px of button, against the envelope graph's 27. That one is a fit action reached mid-drag and
     // wants a comfortable target; this one is opened rarely and sits over a picture, so it is sized
     // to stay out of the way rather than to invite a click.
-    // The four time options span one cycle of a 20 Hz fundamental down to a few cycles of anything
-    // treble: 50 ms is the ceiling Constants::analysisTapCapacitySamples was sized for, and 5 ms is
-    // about 220 samples at 44.1 kHz, below which the trace becomes a handful of line segments.
+    // Five time options, chosen by the developer after using the previous four (5/10/20/50 ms) and
+    // finding low notes hard to read: at 50 ms a 40 Hz fundamental gets two cycles, which is the
+    // hardest length at which to see anything. The list now spans a single cycle of anything treble
+    // up to a full second, where the trace shows the note's amplitude envelope rather than its wave
+    // -- which is the readable picture on a bass note. 20 ms is kept as the default and is the
+    // shortest offered: below it the trace is a handful of line segments, and the two shortest
+    // options it replaces were never the ones being reached for.
     // Every value must stay at or under Constants::analysisMaxWindowMilliseconds; the view clamps as
-    // a backstop, but this list is where the rule is actually kept.
+    // a backstop, but this list is where the rule is actually kept. MeasuredViewReadPlanTests reads
+    // this list directly, so an option added here is swept against every sample rate automatically.
     // The label is Small and 11px: it names the view rather than labelling a control, so it is sized
     // to be readable and ignorable at once.
     waveformDisplayConfigs.emplace(WaveformDisplayComponent,
@@ -990,7 +995,7 @@ ConfigFactory::ConfigFactory()
                               WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18,
                               WaveformMeasuredViewComponent, WaveformDisplay_Label,
                               FontManager::Small, 11,
-                              { 5.0, 10.0, 20.0, 50.0 },
+                              { 20.0, 50.0, 100.0, 500.0, 1000.0 },
                               SpectrumMeasuredViewComponent));
 
     overtoneConfigs.emplace(OvertoneComponent,
