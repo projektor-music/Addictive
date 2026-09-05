@@ -123,6 +123,17 @@ public:
 
         The panel owns this state and the header only mirrors it, so never set it on the header
         directly -- the two would disagree with nothing to detect it.
+
+        **What this DOES mean:** the header draws its floating bar style instead of its docked one.
+        That is the whole of it, and it is what FloatingWindowComponent sets the flag for -- a window
+        reads as lifted off the interface without needing a second palette.
+
+        **What it does NOT mean, and this is the part worth stating:** setting it on an ordinary
+        laid-out panel does not detach that panel. There is no detach-in-place feature. A panel is
+        positioned by its parent's resized(), and a flag on the child cannot change that -- so a panel
+        with this set stays exactly where it was, drawn slightly differently. Floating windows are a
+        separate thing entirely: content HOSTED by a FloatingWindowComponent, which lives in the
+        editor's own overlay layer rather than in any panel's layout.
     */
     void setFloating(bool shouldFloat);
 

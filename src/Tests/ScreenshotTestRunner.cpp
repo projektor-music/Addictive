@@ -52,6 +52,7 @@
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Generate/Overtone/Units/InsertSlotComponent.h"
+#include "Graphics/Components/General/FloatingWindowComponent.h"
 #include "Tests/UnitTests/StubInsertLibrary.h"
 #include "Graphics/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
@@ -724,6 +725,20 @@ void ScreenshotTestRunner::registerEntries()
         {
             return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
                                                            domainState, watcher);
+        } });
+
+    // One floating window at the size it opens at, hosting a plain placeholder. Nothing draws in a
+    // floating window yet, so what this baseline holds is the CHROME: the title bar with its close
+    // button, the border, the padding band the content is given, and the resize grip in the corner.
+    // Those are the parts a config change moves, and none of them is visible in any other entry.
+    entries.push_back({ "FloatingWindowComponent", "FloatingWindowComponent",
+        factory.getFloatingWindowConfig(ConfigKeys::FloatingWindow).getDefaultWidth(),
+        factory.getFloatingWindowConfig(ConfigKeys::FloatingWindow).getDefaultHeight(),
+        []() -> std::unique_ptr<juce::Component>
+        {
+            return std::make_unique<FloatingWindowComponent>(ConfigKeys::FloatingWindow,
+                                                             std::make_unique<juce::Component>(),
+                                                             "Remap");
         } });
 
     // The three insert-slot faces, each at exactly the width the strip derives for a slot.

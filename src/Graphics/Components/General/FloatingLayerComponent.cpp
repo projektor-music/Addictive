@@ -48,11 +48,8 @@ FloatingLayerComponent::WindowId FloatingLayerComponent::open(std::unique_ptr<ju
 
     const auto& config = windowConfig();
 
-    // A bare container of the right size for now. The real window -- header, border, drag and
-    // resize -- is built separately, and swapping it in changes these three lines only.
-    auto window = std::make_unique<juce::Component>(title);
-    window->setSize(config.getDefaultWidth(), config.getDefaultHeight());
-    window->addAndMakeVisible(content.release());
+    auto window = std::make_unique<FloatingWindowComponent>(ConfigKeys::FloatingWindow,
+                                                            std::move(content), title);
 
     const auto position = cascadePosition(getLocalBounds(), window->getBounds(),
                                           (int) windows.size(), config.getCascadeStep());
@@ -66,10 +63,15 @@ FloatingLayerComponent::WindowId FloatingLayerComponent::open(std::unique_ptr<ju
     entry.owner = owner;
     entry.hasOwner = owner != nullptr;
 
+    // Captured by id rather than by pointer: an id that is already gone is answered benignly, where
+    // a captured pointer would have to be kept valid by whatever closed the window first.
+    const auto id = entry.id;
+
+    window->onCloseRequested = [this, id] { requestClose(id); };
+    window->onBroughtToFront = [this, id] { bringToFront(id); };
+
     addAndMakeVisible(window.get());
     entry.window = std::move(window);
-
-    const auto id = entry.id;
     windows.push_back(std::move(entry));
 
     return id;
@@ -126,7 +128,38 @@ void FloatingLayerComponent::bringToFront(const WindowId id)
     windows[(size_t) index].window->toFront(false);
 }
 
-juce::Component* FloatingLayerComponent::getWindow(const WindowId id) const
+void FloatingLayerComponent::requestClose(const WindowId id)
+{
+    pendingCloses.push_back(id);
+    triggerAsyncUpdate();
+}
+
+void FloatingLayerComponent::handleAsyncUpdate()
+{
+    // Swapped out first, so a close that somehow queued another one cannot iterate the vector it is
+    // appending to.
+    const auto pending = std::move(pendingCloses);
+    pendingCloses.clear();
+
+    for (const auto id : pending)
+        close(id);
+}
+
+void FloatingLayerComponent::childBoundsChanged(juce::Component* child)
+{
+    if (clamping || child == nullptr)
+        return;
+
+    const juce::ScopedValueSetter<bool> guard(clamping, true);
+
+    // A drag moves the window itself, so this is where the layer's own rule is applied: a window may
+    // be dragged anywhere as long as its title bar stays reachable. Doing it here rather than inside
+    // the drag keeps one owner for the rule, and catches a resize that pushed the bar out too.
+    child->setBounds(clampToLayer(child->getBounds(), getLocalBounds(),
+                                  windowConfig().getMinVisibleTopHeight()));
+}
+
+FloatingWindowComponent* FloatingLayerComponent::getWindow(const WindowId id) const
 {
     const int index = indexOf(id);
 

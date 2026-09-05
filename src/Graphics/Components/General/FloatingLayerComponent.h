@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Graphics/Components/General/FloatingWindowComponent.h"
+
 #include <memory>
 #include <vector>
 
@@ -45,7 +47,8 @@
 
     Message thread only, like every component.
 */
-class FloatingLayerComponent  : public juce::Component
+class FloatingLayerComponent  : public juce::Component,
+                                private juce::AsyncUpdater
 {
 public:
     /**
@@ -65,6 +68,32 @@ public:
     ~FloatingLayerComponent() override;
 
     void resized() override;
+
+    /** Re-clamps a window that has just been dragged, so its title bar stays reachable. */
+    void childBoundsChanged(juce::Component* child) override;
+
+    /**
+        Asks for a window to be closed once the current callback has finished.
+
+        **Deferred on purpose.** The request comes from the window's own close button, so closing
+        synchronously would destroy the button while its click is still on the stack -- along with
+        the trailing repaint the base class runs after the handler. That is the exact shape of the
+        plugin's only crash bug, found in the 2026-09-03 menu round.
+
+        A test may force the pending closes through with handleUpdateNowIfNeeded().
+
+        @param id the window to close.
+    */
+    void requestClose(WindowId id);
+
+    /**
+        Runs any close requestClose() has queued, without waiting for the message loop.
+
+        Exposed because the deferral is part of the contract rather than an internal detail: a caller
+        that has just asked for a close and needs the window gone -- a test, or anything tearing an
+        editor down deterministically -- would otherwise have to pump the message loop to observe it.
+    */
+    using juce::AsyncUpdater::handleUpdateNowIfNeeded;
 
     /**
         Opens `content` in a new window titled `title`, on behalf of `owner`.
@@ -130,12 +159,9 @@ public:
     /**
         The open window with `id`, or nullptr.
 
-        Returns a plain Component pointer rather than the window type, so this header does not have
-        to know what a window is: the layer only ever positions and orders them.
-
         @param id the window to find.
     */
-    [[nodiscard]] juce::Component* getWindow(WindowId id) const;
+    [[nodiscard]] FloatingWindowComponent* getWindow(WindowId id) const;
 
     /**
         The first open window opened on behalf of `owner`, or invalidWindowId.
@@ -189,7 +215,7 @@ private:
     struct Entry
     {
         WindowId id = invalidWindowId;
-        std::unique_ptr<juce::Component> window;
+        std::unique_ptr<FloatingWindowComponent> window;
 
         // A SafePointer rather than a raw one: an owner may be destroyed while its window is open,
         // and that is exactly the case the layer has to notice rather than crash on.
@@ -201,10 +227,21 @@ private:
         bool hasOwner = false;
     };
 
+    /** Closes everything requestClose() has queued. */
+    void handleAsyncUpdate() override;
+
     /** The index into `windows` of the entry with `id`, or -1. */
     [[nodiscard]] int indexOf(WindowId id) const;
 
     std::vector<Entry> windows;
+
+    // Ids waiting for handleAsyncUpdate(). Ids rather than pointers, so an entry closed by some
+    // other path before the flush is simply not found rather than dangling.
+    std::vector<WindowId> pendingCloses;
+
+    // Guards the re-clamp in childBoundsChanged() against its own setBounds(). The clamp is
+    // idempotent, so this only saves a wasted second pass -- but the recursion is real.
+    bool clamping = false;
 
     // Never reused, so an id held past its window's life can only ever miss.
     WindowId nextId = invalidWindowId + 1;

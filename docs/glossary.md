@@ -527,6 +527,25 @@ is what keeps recorded null baselines valid — and an effect cannot implement i
 test-only effect that is deliberately non-commutative so that an ordering bug cannot hide behind
 operations that commute.
 
+### Floating window
+
+*(floating windows; built 2026-09-05)* — `FloatingWindowComponent`: a `PanelComponent` hosting
+arbitrary content, dragged by its title bar and resized from a bottom-right grip, living in the
+[floating layer](#floating-layer). It sets `PanelComponent::setFloating(true)`, which is what that
+flag was always for — the header draws its floating bar style rather than its docked one.
+
+**Content is composed, not inherited.** An editor knows nothing about windows, so the same content
+stays reusable in another host.
+
+**Its close button REQUESTS a close rather than performing one.** `PanelComponent::close()` detaches
+and deletes the panel, which would destroy the window while the layer that owns it still held a
+pointer — and doing it inside the button's own click is the shape of the plugin's only crash bug. The
+layer defers the close through an `AsyncUpdater`.
+
+**A drag starts on the title bar itself** — not on its buttons (dismissing a window would otherwise
+also move it) and not on the hosted content (which would drag the window out from under the pointer).
+A press *anywhere* still raises the window, because clicking one is what says "work in this one".
+
 ### Floating layer
 
 *(floating windows; built 2026-09-05)* — `FloatingLayerComponent`, the transparent overlay covering the

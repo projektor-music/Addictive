@@ -524,3 +524,6 @@ Targeting a drop by reconstructing a dragged component's centre (pointerX - grab
 
 ### 2026-09-05 · #juce,testing,ui · src/Graphics/Components/General/FloatingLayerComponent.cpp
 juce::Component::isShowing() requires a window PEER: it walks to the top of the hierarchy and returns false when there is none. So it is false for every component in a headless render -- a screenshot pass or a unit test -- and any logic gated on it silently behaves as if nothing is on screen. For 'is this component on a shown tab', walk the parent chain checking isVisible() instead, and handle null explicitly: a bare parent walk falls through on null and reports visible.
+
+### 2026-09-05 · #ui,juce · src/Graphics/Components/General/FloatingWindowComponent.cpp
+Chaining PanelComponent::resized() FIRST rather than last hides every child silently. Its child-visibility sweep reads the positions the subclass has just set, so running it before them evaluates children still sitting at (0,0) -- above the content top -- and hides them as 'inside the header', with no error and no later re-show. A resize grip simply never drew; no test failed, and it took counting the corner pixels of a screenshot to see it. getContentTop() reads the header's CONFIG height, so the content band is available before the base's pass and there is never a reason to chain it first.

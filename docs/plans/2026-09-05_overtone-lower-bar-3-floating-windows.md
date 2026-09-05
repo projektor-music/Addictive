@@ -24,11 +24,15 @@ plan's own Status section is the authority on where it stands.
   `HarmonicInsert`. Plan 2 moved every piece of insert metadata off that interface onto
   `InsertDescription`, which carries `hasExpandedEditor` — the flag the pop-out button is already
   built from. Whatever creates the editor will hang off the type library, not off an insert instance.
-- **Last completed:** Chapter 1. `FloatingLayerComponent` and `FloatingWindowConfig`, wired into
-  `PluginEditor` as its frontmost child and asked to close a hidden owner's windows on every tab
-  switch. Nine unit cases, three neuterings watched to fail, two real bugs caught by them. Full unit
-  suite green, every screenshot unchanged, both checkers at 0.
-- **Next:** Chapter 2, the window itself.
+- **Chapter 1:** `FloatingLayerComponent` and `FloatingWindowConfig`, wired into `PluginEditor` as
+  its frontmost child and asked to close a hidden owner's windows on every tab switch. Nine unit
+  cases, three neuterings, two real bugs caught by them.
+- **Last completed:** Chapter 2. `FloatingWindowComponent` -- a panel hosting arbitrary content,
+  dragged by its title bar and resized from a corner grip -- and the layer now opens real windows
+  and defers their closes. Six unit cases, four neuterings watched to fail, one screenshot baseline.
+  `PanelComponent::setFloating()`'s contract updated to say what floating does and does not mean.
+  Full unit suite green, every other screenshot unchanged, both checkers at 0.
+- **Next:** Chapter 3, wiring, focus, and the keyboard model.
 
 ---
 
@@ -213,17 +217,23 @@ from the vendored copy.
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/FloatingWindowTests.cpp`:
-  - [ ] Content is sized to the content bounds, respecting header height and padding.
-  - [ ] Dragging the header moves the window by the drag delta.
-  - [ ] Dragging a header **button** does not move the window.
-  - [ ] Resizing below the configured minimum clamps instead of inverting.
-  - [ ] Close destroys the content (assert via a content object that records its destruction).
-- [ ] Build `FloatingWindowComponent` and `FloatingWindowConfig`; register the config.
-- [ ] Update `PanelComponent::setFloating()`'s doc comment to say what floating means now and what it
+- [x] **Tests first.** `src/Tests/UnitTests/FloatingWindowTests.cpp`:
+  - [x] Content is sized to the content bounds, respecting header height and padding.
+  - [x] Dragging the header moves the window by the drag delta.
+  - [x] Dragging a header **button** does not move the window.
+  - [x] A drag begun on the CONTENT does not move it either — not on the list, and the case that
+        matters most once a real editor is inside one.
+  - [x] Resizing below the configured minimum clamps instead of inverting.
+  - [x] Close destroys the content, asserted via a content object that records its destruction —
+        **and that the close is DEFERRED**, since doing it inside the button's own click is the
+        plugin's only crash bug's exact shape.
+  - [x] Pressing a window raises it, including a press on its content.
+- [x] Build `FloatingWindowComponent`. `FloatingWindowConfig` and its registration landed in
+      Chapter 1, which needed its numbers to place a window at all.
+- [x] Update `PanelComponent::setFloating()`'s doc comment to say what floating means now and what it
       still does not mean.
-- [ ] Screenshot baseline of a window with placeholder content.
-- [ ] Commit.
+- [x] Screenshot baseline of a window with placeholder content.
+- [x] Commit.
 
 ---
 
@@ -278,6 +288,26 @@ here.
 ## Known issues
 
 *(Append anything found during implementation.)*
+
+**From Chapter 2, 2026-09-05.**
+
+- **`resized()` chained `PanelComponent::resized()` FIRST, and it was silently wrong.** The reasoning
+  was that the base's pass places the header and so decides the content band. It does not —
+  `getContentTop()` reads the header's *config* height. What chaining it first actually did was run
+  the base's child-visibility sweep while the resize grip was still at (0, 0), so the grip was hidden
+  as "inside the header" and never drew. **Nothing failed.** Only the screenshot showed it, and only
+  after its corner pixels were counted rather than eyeballed.
+- **The resize grip is drawn by JUCE's LookAndFeel in hardcoded `lightgrey`/`darkgrey`.** It is the
+  one mark on screen that will not follow a skin. Left as-is: the fix is a LookAndFeel override whose
+  scope is wider than this window.
+- **A window's close is deferred through an `AsyncUpdater`**, and `handleUpdateNowIfNeeded()` is
+  re-exposed publicly on the layer so a caller that needs the window gone deterministically does not
+  have to pump the message loop.
+- **The layer re-clamps in `childBoundsChanged()`**, not inside the drag. The drag deliberately passes
+  no constrainer, because keeping the title bar reachable is the layer's rule in the layer's
+  coordinates — a constrainer on the window would clamp against a second, disagreeing set of limits.
+- **The screenshot baseline hosts a plain placeholder**, so it holds the chrome and says nothing about
+  how a real editor will sit inside one.
 
 **From Chapter 1, 2026-09-05.**
 
