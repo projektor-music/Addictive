@@ -671,12 +671,12 @@ ConfigFactory::ConfigFactory()
     buttonTextConfigs.emplace(MusicalScaleToggleButton,
         ButtonTextConfig(MusicalScaleToggleButton_Background, MusicalScaleToggleButton_Outline,
                          MusicalScaleToggleButton_Text,
-                         FontManager::Small, 11, 1.0f, 3.0f,
+                         FontManager::Small, 11, 1.0f, 3.0f, true,
                          std::nullopt, std::nullopt, MusicalScaleToggleButton_Margin));
 
     buttonTextConfigs.emplace(OutputToggleButton,
         ButtonTextConfig(OutputToggleButton_Background, OutputToggleButton_Outline, OutputToggleButton_Text,
-                         FontManager::Small, 11, 1.0f, 3.0f));
+                         FontManager::Small, 11, 1.0f, 3.0f, true));
 
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,

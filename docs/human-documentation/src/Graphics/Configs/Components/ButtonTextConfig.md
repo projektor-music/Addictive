@@ -36,7 +36,7 @@ Visual style data for [`ButtonTextComponent`](docs/human-documentation/src/Graph
 
 Every member of `ButtonTextConfig`, one line each:
 
-- `ButtonTextConfig(backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt, marginKey = std::nullopt)` — constructs the value object.
+- `ButtonTextConfig(backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, latching = false, fixedWidth = std::nullopt, fixedHeight = std::nullopt, marginKey = std::nullopt)` — constructs the value object.
 - `getBackgroundKey() const` — returns `backgroundKey`, a `StateColorType` role (base + `Hover`/`Select` today).
 - `getOutlineKey() const` — returns `outlineKey`, a `StateColorType` role.
 - `getTextKey() const` — returns `textKey`, a `StateColorType` role.
@@ -44,6 +44,7 @@ Every member of `ButtonTextConfig`, one line each:
 - `getTextHeight() const` — returns `textHeight`, the label's rendered pixel height; `14`.
 - `getOutlineWidth() const` — returns `outlineWidth`; correctly config-driven border geometry.
 - `getOutlineRounding() const` — returns `outlineRounding`; correctly config-driven border geometry.
+- `isLatching() const` — returns `latching`: whether a **click** flips the button's latched state. Added 2026-09-05 to fix a live bug, not as a refinement — latching had applied to every click of every button, which silently turned the four navigation tabs and the header's close/minimize buttons into toggles. Defaults to `false` so a button cannot acquire the behaviour by omission; only `OutputToggleButton` and `MusicalScaleToggleButton` pass `true`.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
 - `getMarginKey() const` — returns `marginKey`, the band outside the button's border it is given but does not draw in. Added 2026-09-05; `std::nullopt` on every button but the scale unit's toggle, so no existing button moved.
@@ -53,6 +54,7 @@ Every member of `ButtonTextConfig`, one line each:
 - `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
 - `marginKey` *(private)* — the shared box-model margin field every other widget config already carried.
+- `latching` *(private)* — behaviour rather than style, and here anyway: it is a property of the button **kind**, not of an instance, and the config is what already distinguishes kinds. A per-instance setter would have let two buttons of one kind disagree for no reason.
 
 ## Source files
 

@@ -26,10 +26,19 @@
     in, so one config styles every button of a kind. Click handling and hover/press colouring come
     from the interactive base -- assign its onClick.
 
-    A LATCHED button paints its Select colour at rest, and flips itself on every click. Nothing has
-    to opt in: a button whose toggle state is never set behaves exactly as it always did, because
-    Select resolves to base on any colour role that does not define it, which is every existing
-    button's config. So this is an addition to the widget, not a new mode of it.
+    A LATCHED button paints its Select colour at rest. **Latching is opt-in per config**
+    (`ButtonTextConfig::isLatching()`), and only two kinds opt in today: the output module's
+    mute/invert pair and the musical-scale unit's two switches.
+
+    It was not opt-in when the latch was first added, on the reasoning that a button nobody toggles
+    would be unaffected because Select falls back to base on any role that does not define one. That
+    reasoning was wrong about this codebase: **all four button colour configs declare Select**, so
+    the navigation tabs and the header's close/minimize buttons all began latching visibly -- a tab
+    stayed highlighted after a second click that had not changed tabs. The default is therefore
+    non-latching, so a button can never acquire the behaviour by omission again.
+
+    The gate is on the CLICK only. setToggleState() still works on a non-latching button, because
+    that is an owner calling deliberately rather than something a user can trigger.
 
     **This component never resolves State::Hover**, alone in the interactive family. Its Hover entry
     in the skin is dead and skin work should not add one. Hover is instead a dim applied over
@@ -88,7 +97,10 @@ public:
     void resized() override;
 
 protected:
-    /** Flips the latched state and fires onToggle. Every click latches; there is no opt-in. */
+    /**
+        Flips the latched state and fires onToggle, but only if the config declares this button kind
+        latching. On a momentary button it does nothing at all, and the owner's onClick is what runs.
+    */
     void clicked() override;
 
     /**

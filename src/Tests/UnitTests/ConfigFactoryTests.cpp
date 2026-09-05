@@ -167,6 +167,7 @@ public:
                           return ButtonTextConfig(original.getBackgroundKey(), original.getOutlineKey(),
                                                   original.getTextKey(), original.getFont(), original.getTextHeight(),
                                                   original.getOutlineWidth(), original.getOutlineRounding(),
+                                                  original.isLatching(),
                                                   fixedWidth, original.getFixedHeight());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));

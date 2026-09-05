@@ -42,6 +42,13 @@ bool ButtonTextComponent::getToggleState() const noexcept
 
 void ButtonTextComponent::clicked()
 {
+    // Gated on the config, because latching used to happen on every click of every button. That
+    // silently turned the four navigation tabs and the header's close/minimize buttons into
+    // toggles: all four button configs declare a Select colour, so they latched visibly, and a tab
+    // stayed highlighted after a second click that had not changed tabs.
+    if (! config.isLatching())
+        return;
+
     setToggleState(! toggledOn, juce::sendNotification);
 }
 

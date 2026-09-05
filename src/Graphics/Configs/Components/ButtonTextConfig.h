@@ -46,6 +46,11 @@ public:
                                that box's height when it cannot.
         @param outlineWidth    Outline stroke width in pixels.
         @param outlineRounding Corner radius of the rounded outline in pixels.
+        @param latching        Whether a CLICK flips the button's latched state. False -- the default --
+                               makes an ordinary momentary button, which is what a navigation tab or a
+                               close button is. It gates the click only: setToggleState() still works on
+                               a non-latching button, because that is an explicit call by an owner
+                               rather than something a user can trigger.
         @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight     Pixel height, same rule as fixedWidth.
         @param marginKey       Key for the band OUTSIDE the button's border -- space it is given but
@@ -55,12 +60,12 @@ public:
     */
     ButtonTextConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                       ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
-                      float outlineWidth, float outlineRounding,
+                      float outlineWidth, float outlineRounding, bool latching = false,
                       std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                       std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
-          outlineWidth(outlineWidth), outlineRounding(outlineRounding), fixedWidth(fixedWidth), fixedHeight(fixedHeight),
-          marginKey(marginKey)
+          outlineWidth(outlineWidth), outlineRounding(outlineRounding), latching(latching),
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
     {
     }
 
@@ -71,6 +76,7 @@ public:
     [[nodiscard]] int   getTextHeight()                     const { return textHeight; }
     [[nodiscard]] float getOutlineWidth()                   const { return outlineWidth; }
     [[nodiscard]] float getOutlineRounding()                const { return outlineRounding; }
+    [[nodiscard]] bool  isLatching()                        const { return latching; }
     [[nodiscard]] std::optional<int> getFixedWidth()        const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()       const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
@@ -93,6 +99,12 @@ private:
     int   textHeight;
     float outlineWidth;
     float outlineRounding;
+
+    // Behaviour rather than style, and here anyway: it is a property of the button KIND, not of an
+    // instance. Every TabButton is momentary and every OutputToggleButton latches, so the config
+    // that already distinguishes those kinds is where the distinction belongs.
+    bool latching;
+
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
