@@ -40,12 +40,14 @@ that decides between the two. The default is `2`, so no existing header changed.
 Every member of `HeaderConfig`, one line each, grouped by role.
 
 **Constructor**
-- `HeaderConfig(closeButtonKey, minimizeButtonKey, presetBrowserKey, name, textKey, outlineMainKey, outlineAccentKey, isItalic, textHeightRatio, textOffset, height, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `HeaderConfig(closeButtonKey, minimizeButtonKey, presetBrowserKey, popOutButtonKey, name, textKey, outlineMainKey, outlineAccentKey, isItalic, textHeightRatio, textOffset, height, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
 
 **Optional-child queries** — the key's presence *is* the "is it shown" signal.
 - `hasCloseButton() const` — whether `closeButtonKey` has a value.
 - `hasMinimizeButton() const` — whether `minimizeButtonKey` has a value.
 - `hasPresetBrowser() const` — whether `presetBrowserKey` has a value.
+- `hasPopOutButton() const` — whether `popOutButtonKey` has a value. A header that HAS one may still hide it per instance; see `HeaderComponent::setPopOutButtonVisible()`.
+- `getPopOutButtonKey() const` — the pop-out button style. Only valid when `hasPopOutButton()`.
 
 **Child-key getters** — each dereferences its optional, so guard with the matching `has…()` first.
 - `getCloseButtonKey() const`
@@ -67,7 +69,7 @@ Every member of `HeaderConfig`, one line each, grouped by role.
 - `getFixedHeight() const` — same rule.
 
 **Private members**
-- `closeButtonKey`, `minimizeButtonKey`, `presetBrowserKey` — all `std::optional`; presence means shown.
+- `closeButtonKey`, `minimizeButtonKey`, `presetBrowserKey`, `popOutButtonKey` — all `std::optional`; presence means the child is BUILT. For the first three that also means shown; the pop-out is additionally gated per instance, because whether a panel has anything to pop out can change at runtime while a config key cannot.
 - `name` — the title string.
 - `textKey`, `outlineMainKey`, `outlineAccentKey` — single-state `StateColorType` roles.
 - `italic` — whether the title renders italicised.

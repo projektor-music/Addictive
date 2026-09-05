@@ -22,7 +22,7 @@
 //==============================================================================
 /**
     A panel's title strip: its name, its decorative bars, and whichever of the close button,
-    minimize button and preset browser its config asks for.
+    minimize button, preset browser and pop-out button its config asks for.
 
     Every one of those three is optional and built only if the config names it. That is what lets a
     panel wire both callbacks unconditionally without knowing which buttons exist -- a callback for
@@ -44,6 +44,33 @@ public:
 
     /** Fired when the close button is clicked. Never fired if the config declares no close button. */
     std::function<void()> onClose;
+
+    /** Fired when the pop-out button is clicked. Never fired if the config declares none. */
+    std::function<void()> onPopOut;
+
+    /**
+        Overrides the name the config gives this header, or restores it when passed an empty string.
+
+        Exists because a header's name is a config value and an insert slot's name is its occupant's
+        -- which changes at runtime, where a config key cannot. Repaints.
+
+        @param title what to draw instead of the config's name, or "" to go back to it.
+    */
+    void setTitle(juce::String title);
+
+    /**
+        Shows or hides the pop-out button on this instance, without touching the config.
+
+        A header either has the button in its config or does not; this decides whether an instance
+        that HAS one currently shows it. Hiding also releases the width the button reserved, so the
+        title and the decorative bars run through the space it would have taken -- which is what
+        makes an absent button absent rather than an invisible gap.
+
+        Does nothing on a header whose config declares no pop-out button.
+
+        @param shouldBeVisible whether the button is shown.
+    */
+    void setPopOutButtonVisible(bool shouldBeVisible);
 
     /** Fired when the minimize button is clicked. Never fired if the config declares none. */
     std::function<void()> onMinimize;
@@ -71,6 +98,18 @@ private:
     const HeaderConfig& config;
 
     bool floating = false;
+
+    /** Whether the pop-out button is currently shown. Meaningless without one in the config. */
+    [[nodiscard]] bool popOutButtonShowing() const { return config.hasPopOutButton() && popOutVisible; }
+
+    std::unique_ptr<ButtonTextComponent> popOutButton;
+
+    // Instance state, not config: an insert slot's header has the button in its config and shows it
+    // only while its occupant declares an expanded editor.
+    bool popOutVisible = true;
+
+    // Empty means "use the config's name", which is what every header but an insert slot's does.
+    juce::String titleOverride;
 
     std::unique_ptr<ButtonTextComponent> closeButton;
     std::unique_ptr<ButtonTextComponent> minimizeButton;

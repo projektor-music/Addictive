@@ -15,7 +15,7 @@ plan's own Status section is the authority on where it stands.
 
 ## Status
 
-**ACTIVE — Chapters 1 and 2 of 4 done.** Written 2026-09-05, started 2026-09-05.
+**ACTIVE — Chapters 1, 2 and 3 of 4 done.** Written 2026-09-05, started 2026-09-05.
 
 - **Plan 1 is finished** — `EffectsStripComponent` and the cook/tail pipeline this plan extends both
   landed and are committed.
@@ -24,14 +24,18 @@ plan's own Status section is the authority on where it stands.
 - **Chapter 1:** forty APVTS parameters (five blocks × three depths + five generic), the two chain
   domain-state entries, and `HarmonicChainState` — the one implementation of the block/position
   split. Nine unit cases, both halves neutered and watched to fail.
-- **Last completed:** Chapter 2. `HarmonicInsert` and `HarmonicInsertType`, the engine's chain walk
-  as the pure static `cookHarmonicArrays()`, the forty cached parameter pointers and the grown
-  `ChainInputs`. Six new cook cases against a non-commuting test stub, verified by three separate
-  neuterings. Full unit suite green, all six cases in `tests/audio/overtone_tests.json` still
-  bit-identical at RMS 0.000000, both checkers at 0.
-- **Next:** Chapter 3, the slot face.
-- **Drift noticed:** none against plan 1's output. Two files were added that the "Files to be
-  touched" table does not list — see Known issues.
+- **Chapter 2:** `HarmonicInsert` and `HarmonicInsertType`, the engine's chain walk as the pure
+  static `cookHarmonicArrays()`, the forty cached parameter pointers and the grown `ChainInputs`.
+  Six new cook cases against a non-commuting test stub, three neuterings.
+- **Last completed:** Chapter 3, in two commits. First the groundwork it turned out to need — insert
+  metadata moved off `HarmonicInsert` onto `InsertDescription`/`InsertLibrary`, and the target
+  toggles' domain-state entry, which no earlier chapter had declared. Then `InsertSlotComponent` and
+  its config, the header's pop-out button and runtime title, six unit cases and three screenshot
+  baselines. Full unit suite green, every screenshot passing, all six null baselines bit-identical,
+  both checkers at 0.
+- **Next:** Chapter 4, drag to reorder.
+- **Drift noticed:** `HarmonicGlobalsConfig` and `EffectsStripConfig` have no mirrored docs, which
+  breaks the one-doc-per-file rule. Left from plan 1 rather than fixed here — see Known issues.
 
 ---
 
@@ -99,11 +103,13 @@ From the 2026-09-05 grilling session; full reasoning in `docs/plugin-vision.md` 
 | `src/Generate/Overtone/Inserts/HarmonicChainState.h/.cpp` | The block/position split: occupant, order, place/remove/reorder |
 | `src/Generate/Overtone/Inserts/HarmonicInsert.h` | The abstract insert: targets, depths, `apply()` into the cook |
 | `src/Generate/Overtone/Inserts/HarmonicInsertType.h` | The library enum + display names + factory |
+| `src/Generate/Overtone/Inserts/InsertLibrary.h` | What the UI may know about an effect type, and the interface a slot holds |
 | `src/Generate/Overtone/Units/InsertSlotComponent.h/.cpp` | The compact face (occupied and empty states) |
 | `src/Generate/Overtone/Units/InsertSlotConfig.h` | Column widths, toggle sizes, dummy styling |
 | `src/Tests/UnitTests/EffectsStripStateTests.cpp` | Block ownership, order list, add/remove/reorder |
 | `src/Tests/UnitTests/InsertSlotTests.cpp` | Face wiring: toggles, depths, buttons, empty state |
 | `src/Tests/UnitTests/StubHarmonicInsert.h` | A test-only insert so the chain can be exercised before plan 4 |
+| `src/Tests/UnitTests/StubInsertLibrary.h` | A test-only library, so an occupied face can be built before plan 4 |
 | `docs/human-documentation/src/Generate/Overtone/Inserts/_module.md` | The folder's module doc |
 | `src/Tests/UnitTests/InsertReorderTests.cpp` | Reorder keeps parameter bindings intact |
 | `docs/human-documentation/src/Generate/Overtone/Inserts/*.md` | Mirrored docs for the new folder |
@@ -291,19 +297,27 @@ specific failure that round found.
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/InsertSlotTests.cpp`:
-  - [ ] An empty slot draws the dummy and opens the picker on click.
-  - [ ] Picking an effect writes the occupant and the face switches to occupied.
-  - [ ] A toggle latches, writes domain state, and **preserves its depth** across off→on.
-  - [ ] An unsupported target is greyed and does not respond to clicks.
-  - [ ] The picker menu renders full row text **at this slot's real anchor width**, not at a
+- [x] **Groundwork the chapter turned out to need**, committed separately:
+  - [x] Move `supportedTargets()`/`parameterNames()` off `HarmonicInsert` onto `InsertDescription`,
+        reached through the new `InsertLibrary` interface. The face is on the message thread and the
+        engine's instances are private and audio-thread-owned, so nothing on screen could ask one.
+  - [x] Declare `osc1_chain_target_enable`, the strided per-block target toggles no earlier chapter
+        had storage for, and have the engine mask a disengaged target's depth to exactly 0.
+- [x] **Tests first.** `src/Tests/UnitTests/InsertSlotTests.cpp`:
+  - [x] An empty slot draws the dummy and opens the picker on click — asserted as **no children at
+        all**, since an invisible control would still take that click.
+  - [x] Picking an effect writes the occupant and the face switches to occupied.
+  - [x] A toggle latches, writes domain state, and **preserves its depth** across off→on.
+  - [x] An unsupported target gets **no controls at all** — painted, not disabled; see Known issues.
+  - [x] The picker menu renders full row text **at this slot's real anchor width**, not at a
         comfortable test width.
-  - [ ] The remove button clears the occupant and returns the face to the dummy state.
-- [ ] Add the pop-out button as a fourth optional `HeaderComponent` child, built only when the effect
-      declares an expanded editor.
-- [ ] Build `InsertSlotComponent` and `InsertSlotConfig`.
-- [ ] Screenshot baselines: empty slot, occupied slot, slot with a greyed target.
-- [ ] Commit.
+  - [x] The remove button clears the occupant and returns the face to the dummy state — and the slot
+        survives, which `PanelComponent::close()` would not have allowed.
+- [x] Add the pop-out button as a fourth optional `HeaderComponent` child, plus a runtime title and
+      per-instance visibility, since whether an effect has an editor cannot live in a config key.
+- [x] Build `InsertSlotComponent` and `InsertSlotConfig`.
+- [x] Screenshot baselines: empty slot, occupied slot, slot with a greyed target.
+- [x] Commit.
 
 ---
 
@@ -343,6 +357,31 @@ land in this chapter rather than being deferred, per §10's build-early anti-ret
 ## Known issues
 
 *(Append anything found during implementation.)*
+
+**From Chapter 3, 2026-09-05.**
+
+- **"Greyed and non-interactive" is not what shipped: an unreachable target is ABSENT.** Nothing in
+  the widget library has a disabled state, and adding one means a fourth `StateColorConfig` state on
+  every config that has colours — a cross-cutting change for three labels. The column is painted as a
+  dim label instead, which is also stronger: a control that exists but ignores clicks can be
+  re-enabled by accident, and one that was never built cannot.
+- **The chapter needed two things earlier chapters had not provided**, both committed ahead of the
+  face: the insert metadata was on `HarmonicInsert` where the UI cannot reach it, and the target
+  toggles had no storage at all. Neither was foreseen by the plan.
+- **`PanelComponent` gained a protected `getHeader()`.** A slot has to retitle its header and rewire
+  its close button, and the member was private. Read-only: nothing but `PanelComponent` may create,
+  destroy or position the header.
+- **`ButtonTextComponent` gained `getLabel()`**, so an owner holding several buttons from one shared
+  config can address them by what they say rather than by child order.
+- **Nothing places an `InsertSlotComponent` yet.** The strip still paints its five placeholders, so
+  none of this is visible in the running plugin until Chapter 4 wires the strip to own five slots.
+- **`HarmonicGlobalsConfig` and `EffectsStripConfig` have no mirrored docs**, which violates the
+  one-doc-per-source-file rule. Left from plan 1; `InsertSlotConfig` has one, so the gap is now
+  visible by contrast.
+- **The occupied face's screenshots are posed through a test-only stub library.** Nothing about them
+  is evidence that a real effect will look right, only that the face's own layout does.
+- **Four more feel values, authored and untuned**: the slot's toggle height 14, depth height 18,
+  column gap 4 and plus size 12 — the first three copied from the locked slot so the two line up.
 
 **From Chapter 2, 2026-09-05.**
 

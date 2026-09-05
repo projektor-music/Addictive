@@ -55,6 +55,11 @@ public:
         @param closeButtonKey    Optional key for the close button; without it, no close button is shown.
         @param minimizeButtonKey Optional key for the minimize button; without it, no minimize button is shown.
         @param presetBrowserKey  Optional key for a preset browser shown in the header; without it, none is shown.
+        @param popOutButtonKey   Optional key for a pop-out button, which opens the panel's contents in a
+                                 floating window; without it, no pop-out button is shown. A header that
+                                 declares one may still hide it per instance -- see
+                                 HeaderComponent::setPopOutButtonVisible(), which is how a slot whose
+                                 occupant has no expanded editor ends up with no button rather than a dead one.
         @param name              Title text drawn in the header.
         @param textKey           Key for the title text colour.
         @param outlineMainKey    Key for the header's line colour (top/bottom edges, button-area barrier).
@@ -73,11 +78,13 @@ public:
     */
     HeaderConfig(std::optional<ConfigKeys::ButtonTextType> closeButtonKey, std::optional<ConfigKeys::ButtonTextType> minimizeButtonKey,
                  std::optional<ConfigKeys::PresetType> presetBrowserKey,
+                 std::optional<ConfigKeys::ButtonTextType> popOutButtonKey,
                  juce::String name, ConfigKeys::StateColorType textKey, ConfigKeys::StateColorType outlineMainKey,
                  ConfigKeys::StateColorType outlineAccentKey, bool isItalic, float textHeightRatio, int textOffset, int height,
                  std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                  int buttonStripClearance = 2)
         : closeButtonKey(closeButtonKey), minimizeButtonKey(minimizeButtonKey), presetBrowserKey(presetBrowserKey),
+          popOutButtonKey(popOutButtonKey),
           name(std::move(name)), textKey(textKey), outlineMainKey(outlineMainKey), outlineAccentKey(outlineAccentKey),
           italic(isItalic), textHeightRatio(textHeightRatio), textOffset(textOffset), height(height),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), buttonStripClearance(buttonStripClearance)
@@ -87,9 +94,11 @@ public:
     [[nodiscard]] bool hasCloseButton()                       const { return closeButtonKey.has_value(); }
     [[nodiscard]] bool hasMinimizeButton()                    const { return minimizeButtonKey.has_value(); }
     [[nodiscard]] bool hasPresetBrowser()                     const { return presetBrowserKey.has_value(); }
+    [[nodiscard]] bool hasPopOutButton()                      const { return popOutButtonKey.has_value(); }
     [[nodiscard]] ConfigKeys::ButtonTextType getCloseButtonKey()    const { return *closeButtonKey; }
     [[nodiscard]] ConfigKeys::ButtonTextType getMinimizeButtonKey() const { return *minimizeButtonKey; }
     [[nodiscard]] ConfigKeys::PresetType     getPresetBrowserKey()  const { return *presetBrowserKey; }
+    [[nodiscard]] ConfigKeys::ButtonTextType getPopOutButtonKey()   const { return *popOutButtonKey; }
     [[nodiscard]] juce::String getName()                     const { return name; }
     [[nodiscard]] ConfigKeys::StateColorType getTextKey()         const { return textKey; }
     [[nodiscard]] ConfigKeys::StateColorType getOutlineMainKey()  const { return outlineMainKey; }
@@ -116,6 +125,7 @@ private:
     std::optional<ConfigKeys::ButtonTextType> closeButtonKey;
     std::optional<ConfigKeys::ButtonTextType> minimizeButtonKey;
     std::optional<ConfigKeys::PresetType> presetBrowserKey;
+    std::optional<ConfigKeys::ButtonTextType> popOutButtonKey;
     juce::String name;
     ConfigKeys::StateColorType textKey;
     ConfigKeys::StateColorType outlineMainKey;

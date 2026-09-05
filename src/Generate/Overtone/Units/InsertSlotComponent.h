@@ -1,0 +1,189 @@
+/*
+  ==============================================================================
+
+    InsertSlotComponent.h
+    Created: 5 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
+#include "Core/Parameters/ParameterRegistry.h"
+
+#include "Generate/Overtone/Inserts/HarmonicChainState.h"
+#include "Generate/Overtone/Inserts/InsertLibrary.h"
+#include "Generate/Overtone/Units/InsertSlotConfig.h"
+
+#include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
+#include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
+#include "Graphics/Configs/ConfigKeys.h"
+
+#include <array>
+#include <memory>
+
+//==============================================================================
+/**
+    One of the chain's five insert slots: either an empty "+" dummy, or an effect's compact face.
+
+    **Empty is PAINTED, not built.** An empty slot has no child components at all -- it draws a "+"
+    and opens the effect picker when clicked. That is the same call the strip made for its
+    placeholders, and it earns its place twice over here: there is nothing to destroy when an effect
+    is placed, and there is no invisible control for a click to land on.
+
+    **A target the occupying effect cannot reach is painted too**, as a dim label with no toggle and
+    no depth field beneath it. That is what "greyed and non-interactive" means here, and it is
+    stronger than disabling a widget would be: there is no component, so there is nothing to click.
+    It is also the only shape available -- nothing in the widget library has a disabled state, and
+    adding one for three labels would be a cross-cutting change to every config that has colours.
+
+    **The face's controls are one latching toggle over one draggable depth, per supported target.**
+    The toggle earns its place over simply setting a depth to zero because it PRESERVES the depth: an
+    A/B on a target returns the exact value the user set. The depth is an APVTS parameter and binds
+    straight to its field; the toggle is domain state and is therefore polled through a watch.
+
+    **The header's close button REMOVES THE EFFECT, it does not close the panel.** PanelComponent
+    wires the header's close to its own close(), which under a non-editor parent detaches and deletes
+    the panel -- which would destroy this slot rather than empty it. The constructor rewires it, and
+    that rewiring is load-bearing rather than tidy.
+
+    **The pop-out button exists only when the occupying effect declares an expanded editor**, and is
+    inert until floating windows exist. An effect with nothing to open gets no button rather than a
+    dead one.
+
+    Fixed on neither axis, and that is a contract the strip depends on: a slot's size is derived by
+    the strip dividing what is left of the bar after its gutters.
+
+    All five references are held for this object's lifetime and must outlive it.
+*/
+class InsertSlotComponent  : public PanelComponent
+{
+public:
+    /**
+        Resolves `key`'s config, passes its panel key up to the base class, and builds whichever face
+        the block's current occupant calls for.
+
+        Takes one key, not two: the PanelConfig the base class needs is reached through
+        InsertSlotConfig::getPanelKey(), the same way the locked slot does it.
+
+        Throws if `key` was never registered.
+
+        @param key         Which insert-slot style to draw.
+        @param blockIndex  Which of the chain's blocks this slot shows. Out-of-range renders empty.
+        @param chain       The chain's topology. Every write this slot makes goes through it.
+        @param registry    Holds the depth parameters the fields bind to.
+        @param domainState Resolved for the two entries this slot watches.
+        @param watcher     Learns about outside changes -- a preset load, or another view of the
+                           same block.
+        @param library     What the picker offers and how an occupant is described. Held by
+                           reference, so a caller may pass the shipping library or a test one.
+    */
+    InsertSlotComponent(ConfigKeys::InsertSlotType key,
+                        int blockIndex,
+                        HarmonicChainState& chain,
+                        ParameterRegistry& registry,
+                        DomainStateRegistry& domainState,
+                        DomainStateWatcher& watcher,
+                        const InsertLibrary& library);
+
+    ~InsertSlotComponent() override;
+
+    void paint(juce::Graphics&) override;
+    void resized() override;
+
+    /** Opens the picker when the slot is empty; does nothing when it is occupied. */
+    void mouseUp(const juce::MouseEvent& event) override;
+
+    /**
+        The slot's own padding, overriding the PanelConfig's.
+
+        Same override, for the same reason, as the locked slot's: a panel's padding is the gap below
+        its header strip, where this is the band the three columns are laid out within.
+    */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override
+    {
+        return config.getPaddingKey();
+    }
+
+    /** Which block this slot shows. Fixed for its lifetime. */
+    [[nodiscard]] int getBlockIndex() const noexcept { return block; }
+
+    /** Whether the slot currently draws its dummy rather than an effect's face. */
+    [[nodiscard]] bool isEmpty() const noexcept { return occupant == HarmonicChainState::emptyOccupant; }
+
+private:
+    /**
+        Rebuilds the whole face from the block's current occupant.
+
+        Destroys and rebuilds rather than reconfiguring: which columns exist at all depends on the
+        effect, so a reconfigure would have to add and remove children anyway. Called on every
+        occupant change, which is rare and always a user action or a preset load.
+    */
+    void rebuildFace();
+
+    /** Pushes the three toggles' visual state back to what the chain currently holds. */
+    void refreshTogglesFromState();
+
+    /** Opens the effect list, anchored on the whole slot so its rows have the slot's full width. */
+    void openPicker();
+
+    /**
+        Column `index` of three, taken out of `content` with the gap removed from its inner edges.
+
+        Same derivation as the locked slot's, and for the same reason: removing a fixed width three
+        times strands a pixel at the right and makes the last column narrower than the first.
+
+        @param content The band all three columns are laid out within.
+        @param index   0, 1 or 2, left to right.
+    */
+    [[nodiscard]] juce::Rectangle<int> columnAt(juce::Rectangle<int> content, int index) const;
+
+    /** The band the three columns are laid out within, clamped clear of the header. */
+    [[nodiscard]] juce::Rectangle<int> contentBand() const;
+
+    /** Draws the empty state's "+" centred in the slot. */
+    void paintDummy(juce::Graphics& g) const;
+
+    /** Draws the dim label of a target the occupying effect cannot reach. */
+    void paintDisabledTarget(juce::Graphics& g, juce::Rectangle<int> column, int index) const;
+
+    /** Whether the effect occupying this slot can reach target `index`. False when empty. */
+    [[nodiscard]] bool supportsTarget(int index) const;
+
+    const InsertSlotConfig& config;
+
+    const int block;
+
+    // Held so the references outlive the children built from them. `registry` is the fields' only
+    // binding source; `chain` is every write path this slot has.
+    HarmonicChainState& chain;
+    ParameterRegistry& registry;
+    DomainStateRegistry& domainState;
+    DomainStateWatcher& watcher;
+    const InsertLibrary& library;
+
+    DomainStateRegistry::Handle occupantHandle;
+    DomainStateRegistry::Handle targetEnableHandle;
+
+    // What the face was last built for. Compared against the chain on every watch tick, so a rebuild
+    // happens on an actual occupant change rather than on every version bump.
+    int occupant = HarmonicChainState::emptyOccupant;
+    InsertDescription description;
+
+    // Null for a target this effect cannot reach, which is what makes that column painted rather
+    // than built. Indexed by target, not by column position -- the two agree, and saying so here is
+    // what stops a later reordering of the columns silently rebinding the toggles.
+    std::array<std::unique_ptr<ButtonTextComponent>, HarmonicChainState::targetCount> toggles;
+    std::array<std::unique_ptr<TextLabelDraggableComponent>, HarmonicChainState::targetCount> depths;
+
+    std::unique_ptr<MenuListComponent> picker;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (InsertSlotComponent)
+};

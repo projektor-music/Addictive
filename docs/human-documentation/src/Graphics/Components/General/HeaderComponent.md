@@ -27,9 +27,29 @@ retuning point, not a different layout, and screenshots confirmed nothing moved.
 
 **close/minimize are [`ButtonTextComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonTextComponent.md)s with hardcoded "X"/"-" glyphs — a known migration candidate, not a permanent choice.** This predates [`ButtonIconComponent`](docs/human-documentation/src/Graphics/Components/Interactive/ButtonIconComponent.md) (added in the icon-button system work). Now that icon buttons exist as a sibling widget family, close/minimize are expected to migrate to `ButtonIconComponent` once suitable icon assets exist for them — flagged below rather than changed now, since it's a cross-cutting asset/config change, not a doc-session-scoped fix.
 
+**The pop-out button is a fourth optional child, and the first one whose presence is decided at
+RUNTIME as well as by config (2026-09-05).** The other three exist if and only if their key is
+supplied. This one is supplied by the config *and* shown or hidden per instance, because whether it
+has anything to open is a property of what currently occupies the panel — an insert slot's occupant —
+and a config key cannot change while the plugin runs. `setPopOutButtonVisible()` also releases the
+width the button reserved, so the title and the decorative bars run through the space it would have
+taken: an absent button is absent rather than an invisible gap.
+
+**`setTitle()` exists for the same reason.** A header's name is a config value, and an insert slot's
+name is its occupant's. An empty override means "use the config's name", which is what every header
+but a slot's does — so nothing that existed before this had to change.
+
 ## History & evolution
 
 **Extracted from a monolithic `PanelComponent` in the first config session (2026-06-27, header-panel-config plan).** Before configs existed, `PanelComponent` was monolithic: it drew its own header, owned the close/minimize `ButtonComponent`s, and used its own `mouseUp` to work out which button had been hit. [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) constructed 7 such panels inline with 15+ arguments each, where the five tab panels were identical *except for the header text*. Removing that duplication is what created `HeaderComponent`: the header was pulled into its own component, and the close/minimize hooks became `std::function<void()> onClose`/`onMinimize` callbacks — chosen deliberately to match the `ButtonComponent::onClick` pattern already in the codebase rather than inventing a listener interface. This is the same session, and the same duplication problem, that created the whole `Configs/` system (see [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md)).
+
+**The pop-out button and the runtime title arrived with the harmonic chain's insert slots
+(2026-09-05).** Both were forced by the same thing: a slot's header shows an effect's name and an
+effect's remove button, and *whether* it shows a pop-out depends on whether that effect has an
+expanded editor. Nothing before this needed a header to change after construction. The alternative
+considered was giving the slot its own hand-drawn header strip rather than reusing this class, which
+was rejected — the slot would then have re-implemented the title, the button strip and the decorative
+bars, and the six slots in one bar would have drifted apart visually.
 
 **close/minimize have been `ButtonTextComponent`s ("X"/"-") from the start** — they predate `ButtonIconComponent` entirely. That's why they're the pre-icon-system leftover flagged for migration below; it was never a considered choice of text over icons, just chronology.
 
@@ -74,25 +94,32 @@ across the real widget.
 Every member of `HeaderComponent`, one line each, grouped by role.
 
 **Lifecycle and JUCE overrides**
-- `explicit HeaderComponent(ConfigKeys::HeaderType key)` — resolves `HeaderConfig`, and builds `closeButton`, `minimizeButton` and `presetBrowser` only for the keys `HeaderConfig` actually supplies.
+- `explicit HeaderComponent(ConfigKeys::HeaderType key)` — resolves `HeaderConfig`, and builds `closeButton`, `minimizeButton`, `presetBrowser` and `popOutButton` only for the keys `HeaderConfig` actually supplies.
 - `void paint(juce::Graphics&) override` — sets the title font (italic or not, per `config.isItalic()`) at `getHeaderHeight() * config.getTextHeightRatio()`, draws the outline lines, dispatches to `drawHeaderBars`/`drawHeaderBarsFloating`, then draws the title text into a box of that same computed height.
-- `void resized() override` — lays out close, minimize and presetBrowser right-to-left, using `getHeaderHeight()` as the square button size.
+- `void resized() override` — lays out close, minimize, pop-out and presetBrowser right-to-left, using `getHeaderHeight()` as the square button size. Skips the pop-out when it is hidden.
 
 **Interface to the owning panel**
-- `std::function<void()> onClose` / `onMinimize` — fired by the close and minimize buttons; `PanelComponent` wires these to its own `close()`/`minimize()`.
+- `std::function<void()> onClose` / `onMinimize` — fired by the close and minimize buttons; `PanelComponent` wires these to its own `close()`/`minimize()`. A subclass may rewire `onClose` afterwards, and an insert slot does — its X empties the slot rather than deleting the panel.
+- `std::function<void()> onPopOut` — fired by the pop-out button; unwired until floating windows exist.
+- `void setTitle(juce::String)` — overrides the config's name, or restores it when given an empty string. Repaints.
+- `void setPopOutButtonVisible(bool)` — shows or hides the pop-out on this instance, releasing its reserved width when hidden. Does nothing on a header whose config declares no pop-out button.
 - `int getHeaderHeight() const` — returns `HeaderConfig::getHeight()`. `PanelComponent` reads this to size the header strip before the header draws itself.
 - `void setFloating(bool shouldFloat)` — pushed in by the owning `PanelComponent`; sets `floating` and repaints (see Design reasoning in `PanelComponent.md`).
 
 **Decorative-bar renderers** *(private)*
 - `void drawHeaderBars(juce::Graphics&, int x, int y, int width, int height) const` — the gradient, five-line and edge-glow style used while docked.
 - `void drawHeaderBarsFloating(juce::Graphics&, int x, int width, int height) const` — the simpler dashed-line style used while floating.
-- `int rightReservedWidth() const` — total width reserved right-to-left for whichever of close/minimize/presetBrowser are present, so the bars don't draw behind them. Adds `HeaderConfig::getButtonStripClearance()` per button, which is why it exceeds the strip `resized()` lays out.
+- `bool popOutButtonShowing() const` — whether the config declares a pop-out button *and* this instance is currently showing it. Both `resized()` and `rightReservedWidth()` gate on this rather than on the config alone.
+- `int rightReservedWidth() const` — total width reserved right-to-left for whichever of close/minimize/pop-out/presetBrowser are present, so the bars don't draw behind them. Adds `HeaderConfig::getButtonStripClearance()` per button, which is why it exceeds the strip `resized()` lays out.
 
 **Private fields**
 - `const HeaderConfig& config` — resolved style data.
 - `bool floating` — pushed in from `PanelComponent`; selects which decorative-bar renderer `paint()` uses.
 - `std::unique_ptr<ButtonTextComponent> closeButton`, `minimizeButton` — built only if their optional key is present.
 - `std::unique_ptr<PresetBrowserComponent> presetBrowser` — built only if `presetBrowserKey` is present.
+- `std::unique_ptr<ButtonTextComponent> popOutButton` — built only if `popOutButtonKey` is present; shown or hidden per instance on top of that.
+- `bool popOutVisible` — instance state, not config: whether this header currently shows its pop-out.
+- `juce::String titleOverride` — empty means "use the config's name".
 
 ## Source files
 

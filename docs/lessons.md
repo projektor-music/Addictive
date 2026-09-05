@@ -512,3 +512,6 @@ A screenshot suite made entirely of single-component entries cannot see a compos
 
 ### 2026-09-05 · #testing,parameters · src/Tests/UnitTests/EffectsStripStateTests.cpp
 A 'nothing wrote to a parameter' test that compares VALUES cannot see a write of the value already there, so neutering it with a reset-to-default proves nothing. The first neutering of the reorder case wrote block 0's volume depth back to its default, the snapshot compared equal, and the case passed while the code was deliberately broken. Neuter with a value that differs (1.0f where the default is 0), or the check is only testing itself.
+
+### 2026-09-05 · #ui,juce,testing · src/Tests/UnitTests/InsertSlotTests.cpp
+Counting a component type under a PanelComponent also counts the header's own buttons. A slot's three target toggles and its header's remove button are all ButtonTextComponents, so countVisible<ButtonTextComponent>() returned 4 for a three-column face. Count by label, not by type, whenever the thing being counted shares a type with something the base class built.

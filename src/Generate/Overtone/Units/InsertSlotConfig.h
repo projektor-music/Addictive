@@ -1,0 +1,113 @@
+/*
+  ==============================================================================
+
+    InsertSlotConfig.h
+    Created: 5 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <optional>
+
+#include "Graphics/Configs/ConfigKeys.h"
+
+//==============================================================================
+/**
+    Layout data for an InsertSlotComponent: the panel it is drawn as, the widget keys its three
+    columns are built from, the picker its empty state opens, and the sizes both states are drawn
+    with.
+
+    Lives beside its component in Generate/Overtone/Units/ for the same reason HarmonicGlobalsConfig
+    does: an insert slot belongs to the Overtone chain and no other oscillator type can hold one.
+
+    Holds the panel key as a CHILD KEY, so the component takes one key rather than two.
+
+    **No fixed-size fields, and that is a contract rather than an omission** -- exactly as the locked
+    slot's config states. Every slot in the chain is sized by the strip, which divides what is left of
+    the bar after its gutters, so a slot declaring its own width would put two owners on one number.
+
+    The three column heights and the gap are authored in pixels, like the locked slot's, because type
+    does not scale with a ratio. The two together imply the slot's minimum comfortable height:
+    header + padding * 2 + toggleHeight + depthHeight.
+
+    dummyPlusSize is the empty state's only authored dimension. The "+" is drawn rather than built,
+    which is the same call the strip made for its painted placeholders -- an empty slot with no
+    children has nothing to destroy when an effect is placed in it.
+*/
+class InsertSlotConfig
+{
+public:
+    /**
+        @param panelKey      Key for the PanelConfig this slot is drawn as, passed up to
+                             PanelComponent. Its header key is what draws the effect's name, its
+                             remove button and its pop-out button.
+        @param pickerKey     Key for the menu an EMPTY slot opens to choose an effect. A
+                             MenuDropdownType because that is the config MenuListComponent reads;
+                             only its list half is used, since the slot itself is the trigger.
+        @param toggleKey     Key SHARED by all three target toggles. One key, because the three
+                             differ only in which target each is bound to, which is content.
+        @param depthKey      Key SHARED by all three depth fields, for the same reason.
+        @param disabledKey   Colour for a target this effect cannot reach. That column is PAINTED
+                             rather than built, so this is a colour the slot draws with rather than a
+                             widget style -- there is no disabled state anywhere in the widget
+                             library, and adding one for three labels would be a cross-cutting change.
+        @param dummyKey      Colour of the empty state's "+" glyph.
+        @param toggleHeight  Pixel height of a column's toggle row.
+        @param depthHeight   Pixel height of a column's depth row.
+        @param columnGap     Pixel gap between neighbouring columns, taken from the inside of their
+                             shared edges, exactly as the locked slot's is.
+        @param dummyPlusSize Pixel length of each arm of the empty state's "+".
+        @param paddingKey    Key for the slot's padding -- the band inside its own border that the
+                             columns are laid out within -- or std::nullopt for none.
+    */
+    InsertSlotConfig(ConfigKeys::PanelType panelKey,
+                     ConfigKeys::MenuDropdownType pickerKey,
+                     ConfigKeys::ButtonTextType toggleKey,
+                     ConfigKeys::TextLabelDraggableType depthKey,
+                     ConfigKeys::StateColorType disabledKey,
+                     ConfigKeys::StateColorType dummyKey,
+                     int toggleHeight, int depthHeight, int columnGap, int dummyPlusSize,
+                     std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+        : panelKey(panelKey), pickerKey(pickerKey), toggleKey(toggleKey), depthKey(depthKey),
+          disabledKey(disabledKey), dummyKey(dummyKey),
+          toggleHeight(toggleHeight), depthHeight(depthHeight), columnGap(columnGap),
+          dummyPlusSize(dummyPlusSize), paddingKey(paddingKey)
+    {
+    }
+
+    [[nodiscard]] ConfigKeys::PanelType                getPanelKey()    const { return panelKey; }
+    [[nodiscard]] ConfigKeys::MenuDropdownType         getPickerKey()   const { return pickerKey; }
+    [[nodiscard]] ConfigKeys::ButtonTextType           getToggleKey()   const { return toggleKey; }
+    [[nodiscard]] ConfigKeys::TextLabelDraggableType   getDepthKey()    const { return depthKey; }
+    [[nodiscard]] ConfigKeys::StateColorType           getDisabledKey() const { return disabledKey; }
+    [[nodiscard]] ConfigKeys::StateColorType           getDummyKey()    const { return dummyKey; }
+    [[nodiscard]] int getToggleHeight()  const { return toggleHeight; }
+    [[nodiscard]] int getDepthHeight()   const { return depthHeight; }
+    [[nodiscard]] int getColumnGap()     const { return columnGap; }
+    [[nodiscard]] int getDummyPlusSize() const { return dummyPlusSize; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
+
+    /**
+        Field-by-field equality, so a whole config can be compared in one expression.
+
+        Exists for the round-trip tests: comparing getter by getter meant naming every field, and a
+        field added later than the assertion was written went unchecked.
+    */
+    bool operator==(const InsertSlotConfig&) const = default;
+
+private:
+    ConfigKeys::PanelType              panelKey;
+    ConfigKeys::MenuDropdownType       pickerKey;
+    ConfigKeys::ButtonTextType         toggleKey;
+    ConfigKeys::TextLabelDraggableType depthKey;
+    ConfigKeys::StateColorType         disabledKey;
+    ConfigKeys::StateColorType         dummyKey;
+    int toggleHeight;
+    int depthHeight;
+    int columnGap;
+    int dummyPlusSize;
+    std::optional<ConfigKeys::EdgeType> paddingKey;
+};

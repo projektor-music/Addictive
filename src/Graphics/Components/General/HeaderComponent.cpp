@@ -36,6 +36,34 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
         presetBrowser = std::make_unique<PresetBrowserComponent>(config.getPresetBrowserKey());
         addAndMakeVisible(presetBrowser.get());
     }
+    if (config.hasPopOutButton())
+    {
+        // Built visible, and hidden by whoever owns it if their content has nothing to open. The
+        // caret is the same glyph the waveform display's options button uses for "there is more".
+        popOutButton = std::make_unique<ButtonTextComponent>(config.getPopOutButtonKey(), "^");
+        addAndMakeVisible(popOutButton.get());
+        popOutButton->onClick = [this]() { if (onPopOut) onPopOut(); };
+    }
+}
+
+void HeaderComponent::setTitle(juce::String title)
+{
+    titleOverride = std::move(title);
+    repaint();
+}
+
+void HeaderComponent::setPopOutButtonVisible(const bool shouldBeVisible)
+{
+    if (! config.hasPopOutButton() || popOutVisible == shouldBeVisible)
+        return;
+
+    popOutVisible = shouldBeVisible;
+    popOutButton->setVisible(shouldBeVisible);
+
+    // The button's width is part of what the title and the bars are held clear of, so a change here
+    // moves them too -- resized() and paint() both have to run again.
+    resized();
+    repaint();
 }
 
 int HeaderComponent::getHeaderHeight() const
@@ -63,7 +91,9 @@ void HeaderComponent::paint (juce::Graphics& g)
         g.setFont(FontManager::getInstance().get(FontManager::Header).withHeight(titleHeight));
     }
 
-    const float textWidth = juce::TextLayout::getStringWidth(g.getCurrentFont(), config.getName());
+    const juce::String name = titleOverride.isEmpty() ? config.getName() : titleOverride;
+
+    const float textWidth = juce::TextLayout::getStringWidth(g.getCurrentFont(), name);
     const int textTotal = textWidth + config.getTextOffset();
     const int lowerY = getHeight() - 1;
     const int barrierX = textTotal + 5;
@@ -94,7 +124,7 @@ void HeaderComponent::paint (juce::Graphics& g)
     g.setColour(ColorManager::getInstance().get(text.getBase()));
     // The box follows the font rather than carrying its own authored height -- with topLeft
     // justification and no wrapping its height only has to be enough to not crop the glyphs.
-    g.drawText(config.getName(), juce::Rectangle(config.getTextOffset(), 0, textTotal + 2, juce::roundToInt(titleHeight)),
+    g.drawText(name, juce::Rectangle(config.getTextOffset(), 0, textTotal + 2, juce::roundToInt(titleHeight)),
         juce::Justification::topLeft, false);
 }
 
@@ -111,6 +141,11 @@ void HeaderComponent::resized()
     {
         x -= sz;
         minimizeButton->setBounds(x, 0, sz, sz);
+    }
+    if (popOutButtonShowing())
+    {
+        x -= sz;
+        popOutButton->setBounds(x, 0, sz, sz);
     }
     if (config.hasPresetBrowser())
     {
@@ -135,6 +170,7 @@ int HeaderComponent::rightReservedWidth() const
     int width = 0;
     if (config.hasCloseButton())    width += sz + clearance;
     if (config.hasMinimizeButton()) width += sz + clearance;
+    if (popOutButtonShowing())      width += sz + clearance;
     if (config.hasPresetBrowser())
         width += *ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey()).getFixedWidth()
                + clearance;

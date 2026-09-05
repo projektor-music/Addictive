@@ -229,6 +229,50 @@ ConfigFactory::ConfigFactory()
     // The locked slot reads as one of six tiles in the chain strip, so its panel takes the same
     // tones the generator's other panels do rather than a colour of its own -- the slot is
     // distinguished by being locked, which its missing buttons already say, not by being tinted.
+    // An insert slot shares the locked slot's palette exactly, so the six slots read as one bar
+    // rather than as two kinds of tile. Only the two colours the locked slot has no use for are new:
+    // a dim label for a target an effect cannot reach, and the "+" an empty slot draws.
+    stateColorConfigs.emplace(InsertSlotPanel_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(InsertSlotPanel_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(InsertSlotPanel_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(InsertSlotPanel_Selected,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(InsertSlotPanel_BackgroundHover,
+        StateColorConfig(ColorManager::Background_3));
+
+    stateColorConfigs.emplace(InsertSlotHeader_Text,
+        StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(InsertSlotHeader_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(InsertSlotHeader_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+
+    // Latching, so Select is what a target reads as while it is engaged -- the same three-state set
+    // the output module's mute and invert toggles use, since they are the same kind of control.
+    stateColorConfigs.emplace(InsertSlotButtonText_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(InsertSlotButtonText_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Color_1} }));
+    stateColorConfigs.emplace(InsertSlotButtonText_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+
+    stateColorConfigs.emplace(InsertSlotTextLabelDraggable_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(InsertSlotTextLabelDraggable_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(InsertSlotTextLabelDraggable_ValueDisplay,
+        StateColorConfig(ColorManager::Text_main));
+
+    // Both are single-state deliberately: neither is interactive, so a hover or select colour on
+    // either would be a key nothing can ever reach.
+    stateColorConfigs.emplace(InsertSlot_Disabled,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(InsertSlot_Dummy,
+        StateColorConfig(ColorManager::Foreground_2));
+
     stateColorConfigs.emplace(HarmonicGlobalsPanel_Background,
         StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(HarmonicGlobalsPanel_OutlineMain,
@@ -609,6 +653,9 @@ ConfigFactory::ConfigFactory()
     // 5px of padding rather than the output module's 8: the slot is 76px tall with an 18px header
     // on top of that, so every pixel the padding takes comes straight out of the one group of rows
     // it contains. 2px margins match the fields the output module uses at a similar size.
+    edgeConfigs.emplace(InsertSlotComponent_Padding, EdgeConfig(5));
+    edgeConfigs.emplace(InsertSlotButtonText_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsComponent_Padding, EdgeConfig(5));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2));
@@ -736,6 +783,25 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(OutputToggleButton_Background, OutputToggleButton_Outline, OutputToggleButton_Text,
                          FontManager::Small, 11, 1.0f, 3.0f, true));
 
+    // The slot's own close and pop-out, rather than the shared header pair: they sit on an 18px
+    // header where the shared ones were drawn for a full panel's 24, so their text has to be smaller
+    // and their outline thinner to not fill the strip.
+    buttonTextConfigs.emplace(InsertSlotCloseButton,
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Small, 11, 1.0f, 3.0f));
+
+    buttonTextConfigs.emplace(InsertSlotPopOutButton,
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Small, 11, 1.0f, 3.0f));
+
+    // Latching, which is the whole point of it: a target that is switched off keeps its depth, so
+    // the button has to carry the state rather than the depth carrying it.
+    buttonTextConfigs.emplace(InsertSlotToggleButton,
+        ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
+                         InsertSlotButtonText_Text,
+                         FontManager::Small, 10, 1.0f, 3.0f, true,
+                         std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
+
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
                          FontManager::Main, 14, 2.0f, 4.0f));
@@ -743,18 +809,27 @@ ConfigFactory::ConfigFactory()
     // No close and no minimize button, and no preset browser: a locked slot has nothing to remove
     // and nothing to pop out, which is what "locked" means here. 18px rather than the 20 the two
     // panel headers use, because this strip sits on a 76px slot rather than a full panel.
+    // Carries BOTH optional buttons, where the locked slot's header carries neither: an insert can
+    // be removed and may have an expanded editor, and a locked slot can do neither. The pop-out is
+    // declared here and HIDDEN per instance, since whether an effect has an editor is a property of
+    // whatever currently occupies the slot rather than of the slot's style.
+    headerConfigs.emplace(InsertSlotHeader,
+        HeaderConfig(InsertSlotCloseButton, std::nullopt, std::nullopt, InsertSlotPopOutButton,
+                     "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
+                     InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 18));
+
     headerConfigs.emplace(HarmonicGlobalsHeader,
-        HeaderConfig(std::nullopt, std::nullopt, std::nullopt,
+        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
                      "Global", HarmonicGlobalsHeader_Text, HarmonicGlobalsHeader_OutlineMain,
                      HarmonicGlobalsHeader_OutlineAccent, false, 1.0f, 5, 18));
 
     headerConfigs.emplace(ModulationHeader,
-        HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent,
+        HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent, std::nullopt,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
                      false, 1.0f, 5, 20));
 
     headerConfigs.emplace(OscillatorHeader,
-        HeaderConfig(CloseButton, MinimizeButton, PresetBrowserComponent,
+        HeaderConfig(CloseButton, MinimizeButton, PresetBrowserComponent, std::nullopt,
                      "Overtone Generator", OscillatorHeader_Text, OscillatorHeader_OutlineMain, OscillatorHeader_OutlineAccent,
                      false, 1.0f, 5, 20));
 
@@ -802,6 +877,14 @@ ConfigFactory::ConfigFactory()
                            std::nullopt, std::nullopt, MusicalScaleMenuDropdown_Margin,
                            MusicalScaleMenuDropdown_Padding));
 
+    // The picker's rows reuse the waveform menu's colours: both are a plain list opened over the
+    // generator's own surface, and a second palette would only be a second thing to keep in step.
+    menuItemConfigs.emplace(InsertSlotMenuItem,
+        MenuItemConfig(WaveformDisplayMenu_Background, WaveformDisplayMenu_BackgroundDeepest,
+                       WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
+                       FontManager::Main, 13, 1.0f, 22,
+                       std::nullopt, std::nullopt, WaveformDisplayMenuItem_Padding));
+
     menuItemConfigs.emplace(WaveformDisplayMenuItem,
         MenuItemConfig(WaveformDisplayMenu_Background, WaveformDisplayMenu_BackgroundDeepest,
                        WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
@@ -811,6 +894,16 @@ ConfigFactory::ConfigFactory()
     // One column, where the preset browser allows six. This menu holds a handful of view and scale
     // options rather than a library, so it has nothing to spend width on -- and it opens over the
     // block's own trace, where a wide list would cover the thing being configured.
+    // One column, and a width floor well below a slot's own: this list hangs off the WHOLE SLOT
+    // rather than off a small button, so its anchor is already ~175px wide and the anchor width acts
+    // as a floor. The ceiling is what stops a long effect name making the list wider than the bar.
+    menuDropdownConfigs.emplace(InsertSlotMenuDropdown,
+        MenuDropdownConfig(InsertSlotMenuItem,
+                           WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
+                           1, 90, 240));
+
     menuDropdownConfigs.emplace(WaveformDisplayMenuDropdown,
         MenuDropdownConfig(WaveformDisplayMenuItem,
                            WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
@@ -879,6 +972,12 @@ ConfigFactory::ConfigFactory()
     // what is left of the bar after its gutters, so a slot declaring a width of its own would put
     // two owners on one number. Panel_Padding is not used either -- the slot's own padding is a
     // layout number of its own and lives in HarmonicGlobalsConfig.
+    panelConfigs.emplace(InsertSlotPanel,
+        PanelConfig(InsertSlotHeader,
+                    InsertSlotPanel_Background, InsertSlotPanel_OutlineMain,
+                    InsertSlotPanel_OutlineAccent, InsertSlotPanel_Selected,
+                    InsertSlotPanel_BackgroundHover, 1.0f));
+
     panelConfigs.emplace(HarmonicGlobalsPanel,
         PanelConfig(HarmonicGlobalsHeader,
                     HarmonicGlobalsPanel_Background, HarmonicGlobalsPanel_OutlineMain,
@@ -958,6 +1057,15 @@ ConfigFactory::ConfigFactory()
                                  HarmonicGlobalsTextLabelDraggable_ValueDisplay,
                                  FontManager::Main, 12, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, HarmonicGlobalsTextLabelDraggable_Margin));
+
+    // Same drag sensitivity as the locked slot's fields, so the two kinds of slot feel identical
+    // under the pointer -- 0.005 normalised per pixel is a full 0..100% sweep in about 200px.
+    textLabelDraggableConfigs.emplace(InsertSlotTextLabelDraggable,
+        TextLabelDraggableConfig(InsertSlotTextLabelDraggable_Background,
+                                 InsertSlotTextLabelDraggable_Outline,
+                                 InsertSlotTextLabelDraggable_ValueDisplay,
+                                 FontManager::Main, 12, 1.0f, 0.005f,
+                                 std::nullopt, std::nullopt, InsertSlotTextLabelDraggable_Margin));
 
     textLabelDraggableConfigs.emplace(OutputTextLabelDraggable,
         TextLabelDraggableConfig(OutputTextLabelDraggable_Background, OutputTextLabelDraggable_Outline,
@@ -1044,6 +1152,14 @@ ConfigFactory::ConfigFactory()
                            EffectsStrip_Path, EffectsStrip_PathInactive,
                            EffectsStripPlaceholder_Outline, EffectsStripPlaceholder_Icon,
                            12, EffectsStripComponent_Padding));
+
+    // The same row heights and gap as the locked slot's, deliberately: the two kinds of slot sit
+    // side by side in one bar, so their rows have to line up across it. The plus is 12px, matching
+    // the placeholder glyph the strip drew before real slots existed.
+    insertSlotConfigs.emplace(InsertSlotComponent,
+        InsertSlotConfig(InsertSlotPanel, InsertSlotMenuDropdown, InsertSlotToggleButton,
+                         InsertSlotTextLabelDraggable, InsertSlot_Disabled, InsertSlot_Dummy,
+                         14, 18, 4, 12, InsertSlotComponent_Padding));
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
     // 14 + 18 of rows is 32, which leaves roughly 12px of slack inside a 76px slot once the 18px
@@ -1261,6 +1377,11 @@ const EffectsStripConfig& ConfigFactory::getEffectsStripConfig(ConfigKeys::Effec
     return effectsStripConfigs.at(key);
 }
 
+const InsertSlotConfig& ConfigFactory::getInsertSlotConfig(ConfigKeys::InsertSlotType key)
+{
+    return insertSlotConfigs.at(key);
+}
+
 const HarmonicGlobalsConfig& ConfigFactory::getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key)
 {
     return harmonicGlobalsConfigs.at(key);
@@ -1414,6 +1535,11 @@ void ConfigFactory::setMusicalScaleConfig(ConfigKeys::MusicalScaleType key, cons
 void ConfigFactory::setEffectsStripConfig(ConfigKeys::EffectsStripType key, const EffectsStripConfig& config)
 {
     effectsStripConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setInsertSlotConfig(ConfigKeys::InsertSlotType key, const InsertSlotConfig& config)
+{
+    insertSlotConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key, const HarmonicGlobalsConfig& config)

@@ -201,6 +201,7 @@ public:
                               original.hasCloseButton() ? std::optional(original.getCloseButtonKey()) : std::nullopt,
                               original.hasMinimizeButton() ? std::optional(original.getMinimizeButtonKey()) : std::nullopt,
                               original.hasPresetBrowser() ? std::optional(original.getPresetBrowserKey()) : std::nullopt,
+                              original.hasPopOutButton() ? std::optional(original.getPopOutButtonKey()) : std::nullopt,
                               original.getName(), original.getTextKey(), original.getOutlineMainKey(),
                               original.getOutlineAccentKey(), original.isItalic(), original.getTextHeightRatio(),
                               original.getTextOffset(), original.getHeight(),

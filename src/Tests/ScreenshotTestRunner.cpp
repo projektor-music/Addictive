@@ -51,6 +51,8 @@
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
+#include "Generate/Overtone/Units/InsertSlotComponent.h"
+#include "Tests/UnitTests/StubInsertLibrary.h"
 #include "Graphics/Units/OutputSectionComponent.h"
 #include "Generate/Overtone/Units/HarmonicEditor.h"
 #include <cmath>
@@ -720,6 +722,71 @@ void ScreenshotTestRunner::registerEntries()
         [&registry]() -> std::unique_ptr<juce::Component>
         {
             return std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry);
+        } });
+
+    // The three insert-slot faces, each at exactly the width the strip derives for a slot.
+    //
+    // They are posed through a STUB LIBRARY rather than the shipping one, which is empty until the
+    // remap insert arrives -- so without this the occupied faces could not be photographed at all
+    // and the only picture of a slot would be its dummy. The stub lives in the test tree and never
+    // ships.
+    //
+    // The chain, watcher and library are function-local statics rather than locals: the entries are
+    // lambdas run later, and every reference the slot holds has to outlive the render.
+    entries.push_back({ "InsertSlotComponent", "InsertSlotComponent_Empty",
+        lockedSlotWidth(), stripHeight,
+        [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            static HarmonicChainState chain(domainState, registry);
+            static StubInsertLibrary library;
+
+            chain.remove(0);
+
+            return std::make_unique<InsertSlotComponent>(ConfigKeys::InsertSlotComponent, 0, chain,
+                                                         registry, domainState, watcher, library);
+        } });
+
+    // An effect reaching all three targets, with its depths at three different values -- so a column
+    // bound to the wrong parameter is visible as a number in the wrong place rather than as three
+    // identical readouts that agree however they are wired.
+    entries.push_back({ "InsertSlotComponent", "InsertSlotComponent_Occupied",
+        lockedSlotWidth(), stripHeight,
+        [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            static HarmonicChainState chain(domainState, registry);
+            static StubInsertLibrary library;
+
+            library.addSimple(1, "Remap");
+            chain.place(1, 1);
+
+            poseParameter(apvts, ParameterConfigs::insertDepthVolumeID(1), 100.0f);
+            poseParameter(apvts, ParameterConfigs::insertDepthPhaseID(1), 45.0f);
+            poseParameter(apvts, ParameterConfigs::insertDepthRatioID(1), 0.0f);
+
+            return std::make_unique<InsertSlotComponent>(ConfigKeys::InsertSlotComponent, 1, chain,
+                                                         registry, domainState, watcher, library);
+        } });
+
+    // An effect that reaches volume only. The two unreachable columns are PAINTED -- a dim label
+    // with no toggle and no field beneath it -- and this is the only place that rendering is
+    // checked, since no unit case can say how "greyed" reads.
+    entries.push_back({ "InsertSlotComponent", "InsertSlotComponent_GreyedTargets",
+        lockedSlotWidth(), stripHeight,
+        [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            static HarmonicChainState chain(domainState, registry);
+            static StubInsertLibrary library;
+
+            InsertDescription volumeOnly;
+            volumeOnly.name = "Volume Only";
+            volumeOnly.targets = { true, false, false };
+            library.add(2, volumeOnly);
+
+            chain.place(2, 2);
+            poseParameter(apvts, ParameterConfigs::insertDepthVolumeID(2), 60.0f);
+
+            return std::make_unique<InsertSlotComponent>(ConfigKeys::InsertSlotComponent, 2, chain,
+                                                         registry, domainState, watcher, library);
         } });
 
     // The locked slot on its own, at exactly the width the strip above derives for it.

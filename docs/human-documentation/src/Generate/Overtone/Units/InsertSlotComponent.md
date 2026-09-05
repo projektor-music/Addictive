@@ -1,0 +1,149 @@
+# InsertSlotComponent
+
+## Related docs
+- [`docs/human-documentation/src/Generate/Overtone/Units/InsertSlotConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/InsertSlotConfig.md) — its sibling config
+- [`docs/human-documentation/src/Generate/Overtone/Inserts/_module.md`](docs/human-documentation/src/Generate/Overtone/Inserts/_module.md) — the chain this slot is a face onto
+- [`docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md`](docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md) — every write this slot makes
+- [`docs/human-documentation/src/Generate/Overtone/Inserts/InsertLibrary.md`](docs/human-documentation/src/Generate/Overtone/Inserts/InsertLibrary.md) — what it is allowed to know about an occupant
+- [`docs/human-documentation/src/Generate/Overtone/Units/HarmonicGlobalsComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicGlobalsComponent.md) — the locked slot, whose layout this matches deliberately
+- [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md) — the base it derives
+- [`docs/glossary.md#target-toggle`](docs/glossary.md#target-toggle)
+
+## Role
+One of the chain's five insert slots: either an empty "+" dummy that opens the effect picker, or an
+occupying effect's compact face — a header, three target toggles and three draggable depths.
+
+## Design reasoning
+
+**The empty state is PAINTED and has no children at all**, header included. That is stronger than it
+looks: a slot holding an invisible control would still take the click meant to open the picker, and
+there would be something to destroy every time an effect is placed. It also matches the call the strip
+already made for its placeholders before real slots existed.
+
+**A target the occupying effect cannot reach is painted too** — a dim label where the toggle would be,
+nothing beneath it. "Greyed and non-interactive" is implemented as *absent* rather than as *disabled*,
+for two reasons. Nothing in the widget library has a disabled state, and adding one would mean a fourth
+`StateColorConfig` state on every config that has colours — a cross-cutting change for three labels.
+And a control that exists but ignores clicks is a control some later change can re-enable by accident,
+where a control that was never built cannot be.
+
+**Each column is a latching toggle over a draggable depth.** The toggle earns its place over simply
+setting the depth to zero because it *preserves* the depth: an A/B on a target returns the exact value
+the user set. The depth is an APVTS parameter and binds straight to its field, so a preset load or an
+automation lane reaches it with no refresh path; the toggle is domain state and is therefore polled
+through a watch.
+
+**The header's close button empties the slot; it does not close the panel.** `PanelComponent`'s
+constructor wires the header's close to its own `close()`, which under a non-editor parent detaches the
+panel and calls `delete` on itself — which would destroy this slot rather than empty it. The
+constructor rewires that callback, and the rewiring is load-bearing rather than tidy. It is also the
+only reason `PanelComponent` needed a `getHeader()` accessor at all.
+
+**The pop-out button is declared in the header's config and hidden per instance.** Whether an effect
+has an expanded editor is a property of whatever currently occupies the slot, and a config key cannot
+change at runtime — so the config says the button *may* exist and the slot says whether it *does*. An
+effect with nothing to open therefore gets no button rather than a dead one, and the width the button
+reserved is released so the title and the header bars run through it.
+
+**The header's title is overridden per instance for the same reason.** A header's name is a config
+value; an insert slot's name is its occupant's.
+
+**The face is destroyed and rebuilt on an occupant change rather than reconfigured.** Which columns
+exist at all depends on the effect, so a reconfigure would have to add and remove children anyway. It
+happens only on a user action or a preset load.
+
+**The picker is anchored on the WHOLE SLOT, not on a small button.** `MenuListComponent` sizes its
+columns from its anchor, and an anchor a few pixels wide is what once collapsed every row of a menu to
+"...". A slot is the widest anchor available here, and the unit suite asserts against the width the
+strip actually derives rather than a comfortable test one.
+
+**The picker's leaf id is the occupant value itself, not a row index.** A library that gains or
+reorders types cannot then silently place a different effect than the row named.
+
+**Row selection rebuilds the face from inside the leaf handler**, which is exactly the shape of the
+plugin's only crash bug — a row's trailing repaint running after its own list was destroyed. The unit
+case drives the row through `mouseDown`/`mouseUp` rather than calling the handler, so that path is
+actually exercised.
+
+**Both watched entries are polled, not just the occupant.** A preset load rewrites either, and the
+occupant is also what another view of the same block would change.
+
+**The column derivation and the row heights are copied from the locked slot deliberately.** The two
+kinds of slot sit side by side in one bar, so their rows have to line up across it; deriving the
+column edges from the content width (rather than removing a fixed width three times) is what keeps
+three columns tiling the content exactly instead of stranding a pixel at the right.
+
+## History & evolution
+
+**Created 2026-09-05**, in the chapter that built the compact face. It has no prior form.
+
+**The planning session had the unsupported targets "greyed and non-interactive", meaning disabled
+widgets.** That was written before anyone checked whether the widget library has a disabled state — it
+does not, and the version that ships paints them instead. Recorded because "grey it out" is what a
+future session will reach for first.
+
+**The face could not be built at all until the insert metadata moved off `HarmonicInsert`.** It lived
+there for one chapter; the engine owns every instance privately and on the audio thread, so nothing on
+screen could hold one to ask what it supported. That move is what `InsertDescription` and
+`InsertLibrary` came out of.
+
+**The target toggles had nowhere to live when this was started.** The parameter chapter declared three
+depths and five generic values per block and no per-target enable, so `osc1_chain_target_enable` was
+added with this work — the layout's first strided entry.
+
+## Open questions / friction with Plugin-vision
+
+- **The pop-out button is inert.** It exists, it is hidden when the occupant has no editor, and
+  `onPopOut` is never wired to anything until floating windows land.
+- **Nothing places this slot yet.** The strip still paints its five placeholders; wiring it to own five
+  of these is the drag-to-reorder chapter's work, so nothing in the running plugin shows this face.
+- **The panel resolves a hover and a selected colour that nothing reaches** — the same dead-key shape
+  the locked slot's doc flags. A slot will become selectable when dragging arrives, so this is a
+  question worth answering then rather than now.
+- **A slot narrower than about three columns' worth of text will clip its labels**, since `drawText`
+  ellipsizes rather than shrinking. Three-letter labels are the mitigation; the strip's derived width
+  is what decides whether it is enough.
+
+## Reference
+
+- `InsertSlotComponent(key, blockIndex, chain, registry, domainState, watcher, library)` — resolves the
+  config, rewires the header's close, builds the current face and registers two watches.
+- `~InsertSlotComponent()` — unregisters the watches, which the watcher outliving this makes mandatory.
+- `paint()` — the panel, then either the dummy or the dim labels of unreachable targets.
+- `resized()` — lays out the built columns, chains the base, then re-applies the header's visibility.
+- `mouseUp()` — opens the picker when empty; does nothing when occupied.
+- `getPaddingKey()` — the slot's own padding, overriding the panel's.
+- `getBlockIndex()` — which block this slot shows. Fixed for its lifetime.
+- `isEmpty()` — whether the dummy is drawn rather than a face.
+- `rebuildFace()` *(private)* — destroys and rebuilds every column from the current occupant.
+- `refreshTogglesFromState()` *(private)* — pushes the toggles' visual state back from the chain.
+- `openPicker()` *(private)* — builds the effect list from the library and shows it against the slot.
+- `columnAt()` *(private)* — one of three columns, with half the gap off each shared edge.
+- `contentBand()` *(private)* — the content bounds clamped clear of the header.
+- `paintDummy()` *(private)* — the empty state's "+".
+- `paintDisabledTarget()` *(private)* — the dim label of an unreachable target.
+- `supportsTarget()` *(private)* — whether the occupant reaches a target. False when empty.
+- `config`, `block`, `chain`, `registry`, `domainState`, `watcher`, `library` *(private)* — held for
+  this object's lifetime.
+- `occupantHandle`, `targetEnableHandle` *(private)* — the two watched entries.
+- `occupant`, `description` *(private)* — what the face was last built for.
+- `toggles`, `depths` *(private)* — one per target, null for a target the effect cannot reach.
+- `picker` *(private)* — the effect list, built once and shown on demand.
+
+## Source files
+
+**Documents this file:**
+- [`src/Generate/Overtone/Units/InsertSlotComponent.h`](src/Generate/Overtone/Units/InsertSlotComponent.h)
+- [`src/Generate/Overtone/Units/InsertSlotComponent.cpp`](src/Generate/Overtone/Units/InsertSlotComponent.cpp)
+
+**Related — source for files this doc refers to:**
+- [`src/Generate/Overtone/Units/InsertSlotConfig.h`](src/Generate/Overtone/Units/InsertSlotConfig.h)
+- [`src/Generate/Overtone/Inserts/HarmonicChainState.h`](src/Generate/Overtone/Inserts/HarmonicChainState.h)
+- [`src/Generate/Overtone/Inserts/InsertLibrary.h`](src/Generate/Overtone/Inserts/InsertLibrary.h)
+- [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
+- [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
+- [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
+- [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
+- [`src/Graphics/Components/Interactive/MenuListComponent.h`](src/Graphics/Components/Interactive/MenuListComponent.h)
+- [`src/Tests/UnitTests/InsertSlotTests.cpp`](src/Tests/UnitTests/InsertSlotTests.cpp)
+- [`src/Tests/UnitTests/StubInsertLibrary.h`](src/Tests/UnitTests/StubInsertLibrary.h)

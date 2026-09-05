@@ -109,6 +109,9 @@ namespace ConfigKeys
         CloseButton,                    // Shared style for every header close (X) button
         MinimizeButton,                 // Shared style for every header minimize (-) button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
+        InsertSlotCloseButton,          // The insert slot's remove (X) button -- removes the effect, it does not close the panel
+        InsertSlotPopOutButton,         // The insert slot's pop-out (^) button, built only when its effect declares an expanded editor
+        InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
         OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
         TabButton,                      // The GENERATE/MIX/EFFECT/ASSIGN tab buttons
     };
@@ -133,6 +136,9 @@ namespace ConfigKeys
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
+        InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
+        InsertSlotButtonText_Margin,        // Spacing around each of an insert slot's three target toggles
+        InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
         HarmonicGlobalsComponent_Padding,   // Inset between the locked slot's own border and its three columns
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
@@ -166,6 +172,7 @@ namespace ConfigKeys
 
     enum HeaderType
     {
+        InsertSlotHeader,               // An insert slot's title strip -- the effect's name, its remove button and its pop-out button
         HarmonicGlobalsHeader,          // The locked slot's title strip -- name only, since a locked slot has nothing to close or pop out
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
@@ -181,6 +188,7 @@ namespace ConfigKeys
     {
         MusicalScaleMenuDropdown,       // Shared style for the scale unit's key dropdown and its nested scale/mode dropdown
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
+        InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
     };
 
@@ -188,6 +196,7 @@ namespace ConfigKeys
     {
         MusicalScaleMenuItem,           // Shared style for the scale unit's dropdown list rows
         PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
+        InsertSlotMenuItem,             // Shared style for the effect picker's rows
         WaveformDisplayMenuItem,        // Shared style for the waveform display options menu's rows
     };
 
@@ -201,6 +210,7 @@ namespace ConfigKeys
         AhdsrPanel,                     // The anchor amplitude envelope card's own panel shell
         HarmonicBorderPanel,            // The border panel around the harmonic editor viewport
         HarmonicContentPanel,           // The scrolled content panel holding the harmonic sliders
+        InsertSlotPanel,                // One of the chain's five insert slots -- headered, and fixed on neither axis, for the same reason the locked slot is not
         HarmonicGlobalsPanel,           // The harmonic chain's locked slot -- headered, and fixed on neither axis, because the strip derives every slot's size
         MainPanel,                      // The root container panel that hosts everything
         ModulationPanel,                // The bottom modulation panel
@@ -254,6 +264,22 @@ namespace ConfigKeys
         EffectsStrip_PathInactive,                     // The chain's flow line where it leaves an EMPTY slot -- dimmed, so 'passes through untouched' reads
         EffectsStripPlaceholder_Outline,               // Border of an empty chain slot
         EffectsStripPlaceholder_Icon,                  // The plus drawn inside an empty chain slot
+        InsertSlotHeader_Text,                         // An insert slot's title text color
+        InsertSlotHeader_OutlineMain,                  // An insert slot's title strip border color
+        InsertSlotHeader_OutlineAccent,                // An insert slot's title strip accent color
+        InsertSlotPanel_Background,                    // An insert slot's fill color
+        InsertSlotPanel_OutlineMain,                   // An insert slot's border color
+        InsertSlotPanel_OutlineAccent,                 // An insert slot's accent color
+        InsertSlotPanel_Selected,                      // Selected-state color passed down to an insert slot's children
+        InsertSlotPanel_BackgroundHover,               // Hover background color passed down to an insert slot's children
+        InsertSlotButtonText_Background,               // Fill color of an insert slot's target toggles
+        InsertSlotButtonText_Outline,                  // Outline color of an insert slot's target toggles
+        InsertSlotButtonText_Text,                     // Text color of an insert slot's target toggles
+        InsertSlotTextLabelDraggable_Background,       // Fill color of an insert slot's three depth fields
+        InsertSlotTextLabelDraggable_Outline,          // Outline color of an insert slot's three depth fields
+        InsertSlotTextLabelDraggable_ValueDisplay,     // Text color of an insert slot's three depth fields
+        InsertSlot_Disabled,                           // Label color of a target the occupying effect cannot reach -- painted, since no widget has a disabled state
+        InsertSlot_Dummy,                              // Color of the "+" an EMPTY insert slot draws
         HarmonicGlobalsHeader_Text,                    // The locked slot's title text color
         HarmonicGlobalsHeader_OutlineMain,             // The locked slot's title strip border color
         HarmonicGlobalsHeader_OutlineAccent,           // The locked slot's title strip accent color
@@ -413,6 +439,7 @@ namespace ConfigKeys
     {
         AhdsrTextLabelDraggable,                // The envelope's four millisecond stage readouts
         AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
+        InsertSlotTextLabelDraggable,           // Shared style for an insert slot's three depth fields
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase, randomization and count fields
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
         TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)
@@ -448,6 +475,12 @@ namespace ConfigKeys
     enum EffectsStripType
     {
         EffectsStripComponent,          // The generator's lower bar -- six slots right to left, with the flow drawn between them
+    };
+
+    /** Which harmonic-chain insert slot to style. */
+    enum InsertSlotType
+    {
+        InsertSlotComponent,            // One of the chain's five insert slots -- empty dummy or an effect's compact face
     };
 
     /** Which harmonic-chain locked slot to style. */

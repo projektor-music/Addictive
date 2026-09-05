@@ -527,6 +527,29 @@ is what keeps recorded null baselines valid — and an effect cannot implement i
 test-only effect that is deliberately non-commutative so that an ordering bug cannot hide behind
 operations that commute.
 
+### Insert slot face
+
+*(harmonic chain, Overtone; built 2026-09-05)* — What an [insert slot](#insert-slot--locked-slot) draws.
+Two states, and **both are painted rather than built where nothing needs to be interactive**:
+
+- **Empty** — a "+" glyph and *no child components at all*, header included. A slot holding an
+  invisible control would still take the click meant to open the picker, and there would be something
+  to destroy every time an effect is placed.
+- **Occupied** — a header carrying the effect's name, its remove button and (only when the effect
+  declares an expanded editor) a pop-out button, over three columns of
+  [target toggle](#target-toggle) above draggable depth.
+
+**A target the effect cannot reach is painted, not disabled.** Nothing in the widget library has a
+disabled state, and adding one would mean a fourth state on every config that has colours; a control
+that exists but ignores clicks is also one a later change can re-enable by accident.
+
+**The header's X empties the slot rather than closing the panel.** `PanelComponent` wires it to its own
+`close()`, which detaches and deletes the panel under a non-editor parent — so the slot rewires that
+callback in its constructor, and the rewiring is load-bearing.
+
+**The picker anchors on the whole slot.** `MenuListComponent` sizes its columns from its anchor, and a
+narrow anchor is what once collapsed every row of a menu to "...".
+
 ### Target toggle
 
 *(harmonic chain, Overtone; built 2026-09-05)* — One of the three latching switches on an insert slot'''s
