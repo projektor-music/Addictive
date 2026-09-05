@@ -17,6 +17,13 @@ Visual style data for [`ButtonTextComponent`](docs/human-documentation/src/Graph
 
 ## History & evolution
 
+**It gained a `marginKey` on 2026-09-05, and the interesting part is how long the gap survived.** Every other widget config in the library already carried one — `TextLabelStaticConfig`, `TextLabelDraggableConfig`, `MenuDropdownConfig`, `KnobConfig`, both box sliders, `ButtonIconConfig` — and this one simply did not. Nothing failed as a result, because a config that cannot carry a value is indistinguishable from one whose value happens to be zero.
+
+**The gap had already produced a dead key.** `ConfigKeys::OutputToggleButton_Margin` was registered at `EdgeConfig(3)` and read by nobody from the day it was written, because the config had nowhere to carry it — the mirror image of the 2026-09-04 finding where `OutputSectionConfig`'s `paddingKey` reached its config and was consumed by nobody. Both are the same defect seen from opposite ends: a chain of config → getter → stored → consumed that compiles perfectly with one hop missing.
+
+**Nothing existing moved when it was added.** The parameter defaults to `std::nullopt` and only the scale unit's toggle authors one, so the three other button configs render exactly as before — confirmed by the screenshot suite, where the `CloseButton`, `MinimizeButton`, `TabButton` and output-module baselines all stayed at 0.00% differing while the four scale baselines moved.
+
+
 **`ButtonTextConfig` is one half of a `Button` → `ButtonText` / `ButtonIcon` split — the single-functionality granularity principle.** The project deliberately prefers many small single-main-function components over few configurable multi-purpose ones ("guard having too many complex components that do many many things"), and a functional axis — here text-label vs. icon — counts as a reason to split. The same principle produced `TextLabel` → `TextLabelStatic`/`TextLabelDraggable`, `BoxSlider` → `BoxSliderHorizontal`/`BoxSliderVertical`, and `Viewport` → `ViewportHorizontal`; these are one decision, not four independent naming calls (now the deeper rationale behind `conventions.md`'s primary-function-first naming rule). The paired [`ButtonIconConfig`](docs/human-documentation/src/Graphics/Configs/Components/ButtonIconConfig.md) mirrors this one field-for-field with icon colour states in place of text.
 
 **One of the four configs whose real duplication motivated `StateColorConfig`.** `ButtonTextConfig`, `ButtonIconConfig`, `MenuItemConfig`, and [`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md) are the only configs that actually carried the 9-field background/outline/text × base/hover/clicked duplication a shared colour-role type removes — see [`docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md`](docs/human-documentation/src/Graphics/Configs/Shared/StateColorConfig.md)'s History.
@@ -29,7 +36,7 @@ Visual style data for [`ButtonTextComponent`](docs/human-documentation/src/Graph
 
 Every member of `ButtonTextConfig`, one line each:
 
-- `ButtonTextConfig(backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt)` — constructs the value object.
+- `ButtonTextConfig(backgroundKey, outlineKey, textKey, font, textHeight, outlineWidth, outlineRounding, fixedWidth = std::nullopt, fixedHeight = std::nullopt, marginKey = std::nullopt)` — constructs the value object.
 - `getBackgroundKey() const` — returns `backgroundKey`, a `StateColorType` role (base + `Hover`/`Select` today).
 - `getOutlineKey() const` — returns `outlineKey`, a `StateColorType` role.
 - `getTextKey() const` — returns `textKey`, a `StateColorType` role.
@@ -39,11 +46,13 @@ Every member of `ButtonTextConfig`, one line each:
 - `getOutlineRounding() const` — returns `outlineRounding`; correctly config-driven border geometry.
 - `getFixedWidth() const` — returns `fixedWidth` (`std::nullopt` means that axis flexes; unconsumed by any current call site).
 - `getFixedHeight() const` — returns `fixedHeight`, same rule.
+- `getMarginKey() const` — returns `marginKey`, the band outside the button's border it is given but does not draw in. Added 2026-09-05; `std::nullopt` on every button but the scale unit's toggle, so no existing button moved.
 - `backgroundKey`, `outlineKey`, `textKey` *(private)* — `StateColorType` roles.
 - `font` *(private)* — the label typeface.
 - `textHeight` *(private)* — the label's rendered pixel height.
 - `outlineWidth`, `outlineRounding` *(private)* — border geometry floats.
 - `fixedWidth`, `fixedHeight` *(private)* — the shared per-axis fixed-size fields (resizes plan §4.2).
+- `marginKey` *(private)* — the shared box-model margin field every other widget config already carried.
 
 ## Source files
 

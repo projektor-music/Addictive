@@ -82,6 +82,9 @@ public:
     [[nodiscard]] bool getToggleState() const noexcept;
 
     void paint (juce::Graphics&) override;
+
+    /** The band outside the button's border, which it is given but does not draw in. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const override { return config.getMarginKey(); }
     void resized() override;
 
 protected:

@@ -237,8 +237,9 @@ void MusicalScaleComponent::resized()
     placeMenuRow(rowAt(0), *keyLabel, *keyMenu);
     placeMenuRow(rowAt(1), *scaleLabel, *scaleMenu);
 
-    // The full content width, not the narrowed band the output module gives its toggles: this unit
-    // is 200px wide against that module's 150, and its two rows above already run the whole width,
-    // so a narrowed toggle would be the only control in the unit that did not line up with them.
+    // Given the whole row, and it narrows itself: the toggle carries a margin whose sides are wide,
+    // so the box it paints sits inset while its bounds still cover the row. That is the box model's
+    // own division of labour -- a distance is spacing, and the component being spaced owns it -- and
+    // it is why this line needs no band-narrowing helper of the kind the output module has.
     coarseToggle->setBounds(rowAt(2));
 }

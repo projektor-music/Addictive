@@ -26,6 +26,12 @@
     Colour fields are StateColorType keys rather than raw ColorManager::Type values — each
     resolves (via ConfigFactory::getStateColorConfig) to a StateColorConfig carrying that
     role's base/hover/select colours.
+
+    It gained a marginKey on 2026-09-05, which every other widget config in the library already
+    had. Its absence was the missing hop in an otherwise complete chain: ButtonTextComponent has
+    always painted onto getBorderBounds() rather than getLocalBounds() precisely so a margin could
+    be authored later, and OutputToggleButton_Margin had been registered and read by nobody since
+    the day it was written, because the config had nowhere to carry it.
 */
 class ButtonTextConfig
 {
@@ -42,13 +48,19 @@ public:
         @param outlineRounding Corner radius of the rounded outline in pixels.
         @param fixedWidth      Pixel width the button keeps on that axis, or std::nullopt if that axis flexes.
         @param fixedHeight     Pixel height, same rule as fixedWidth.
+        @param marginKey       Key for the band OUTSIDE the button's border -- space it is given but
+                               does not draw in -- or std::nullopt for none. The button's bounds still
+                               cover it, so the band stays clickable; only the painted box shrinks.
+                               That is how every other widget in the library treats a margin.
     */
     ButtonTextConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                       ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
                       float outlineWidth, float outlineRounding,
-                      std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt)
+                      std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
+                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
-          outlineWidth(outlineWidth), outlineRounding(outlineRounding), fixedWidth(fixedWidth), fixedHeight(fixedHeight)
+          outlineWidth(outlineWidth), outlineRounding(outlineRounding), fixedWidth(fixedWidth), fixedHeight(fixedHeight),
+          marginKey(marginKey)
     {
     }
 
@@ -61,6 +73,7 @@ public:
     [[nodiscard]] float getOutlineRounding()                const { return outlineRounding; }
     [[nodiscard]] std::optional<int> getFixedWidth()        const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()       const { return fixedHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -82,4 +95,5 @@ private:
     float outlineRounding;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
+    std::optional<ConfigKeys::EdgeType> marginKey;
 };

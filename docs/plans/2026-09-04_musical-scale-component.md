@@ -926,10 +926,13 @@ Recorded as found; inputs to whatever plan comes next, not scope for this one.
   an id naming no leaf (where `setNodes()` clears the selection in the same situation, because there
   the old selection is genuinely gone and a caller pushing state in has a real value to lose), tells
   the open list as well as the trigger, and does not fire `onSelect`.
-- **`ConfigKeys::OutputToggleButton_Margin` is registered and read by nothing.** `ButtonTextConfig`
-  takes no margin key, so the edge config for it is dead. Found while authoring the scale toggle's
-  own keys — the equivalent key was simply not created here. Worth either giving `ButtonTextConfig` a
-  margin key or deleting the dead one; not touched, since it is outside this plan.
+- **`ConfigKeys::OutputToggleButton_Margin` is now WIREABLE, and deliberately still not wired.**
+  `ButtonTextConfig` gained a `marginKey` on 2026-09-05 when the developer asked for the scale
+  toggle to stop running its full width, which closes the half of this finding that was a missing
+  mechanism. The key itself is still registered at `EdgeConfig(3)` and read by nobody: passing it to
+  the `OutputToggleButton` config would inset that module's two toggles by 3px on every edge, which
+  is a visible change to a baseline the developer already approved and was not part of what they
+  asked for. **Their call: wire it, or delete the key.**
 - **The panel's leftover height is unchosen.** D10 top-anchors the pair, leaving roughly 180px empty
   below it at the default editor size. That matches the panel's behaviour today and nobody explicitly
   picked it — centring the pair, or letting the panel shrink to its content, are both open.

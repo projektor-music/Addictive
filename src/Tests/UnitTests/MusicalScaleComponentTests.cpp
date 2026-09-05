@@ -135,7 +135,7 @@ public:
                          "the two stacked units no longer share a row pitch");
         }
 
-        beginTest("the toggle spans the content width");
+        beginTest("the toggle is given the whole row and paints inset by its own margin");
         {
             MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
             unit.setBounds(0, 0, *config.getFixedWidth(), *config.getFixedHeight());
@@ -146,12 +146,33 @@ public:
             if (toggle == nullptr)
                 return;
 
+            // The bounds still cover the whole row, which is what the box model asks for: a margin is
+            // space a component is GIVEN and does not draw in, so the layout hands over the full row.
             const auto content = unit.getContentBounds();
             expectEquals(toggle->getX(), content.getX(), "the toggle does not start at the content edge");
-            expectEquals(toggle->getWidth(), content.getWidth(), "the toggle is not full width");
-
-            // And that it is the bottom row rather than one of the two menu rows.
+            expectEquals(toggle->getWidth(), content.getWidth(), "the toggle was not given the whole row");
             expectEquals(toggle->getBottom(), content.getBottom(), "the toggle is not the bottom row");
+
+            // The painted box is what the developer actually asked to shrink, and the assertion that
+            // would have passed before this margin existed is exactly the one that must not: a
+            // border box equal to the bounds means the margin reached the config and stopped there,
+            // which is precisely how OutputToggleButton_Margin sat dead for a week.
+            const auto border = toggle->getBorderBounds();
+
+            // Asked of the toggle rather than by re-resolving the key, so the case follows whatever
+            // the config authors instead of restating it.
+            const int horizontal = toggle->getTotalMarginWidth();
+            const int vertical = toggle->getTotalMarginHeight();
+
+            expect(border.getWidth() < toggle->getWidth(), "the toggle still paints across its whole row");
+            expectEquals(border.getWidth(), toggle->getWidth() - horizontal,
+                         "the painted box is not inset by the authored margin");
+
+            // Centred, and inset far more on the sides than top and bottom -- "mainly on the sides"
+            // is the shape that was asked for, not merely "smaller".
+            expectEquals(border.getX(), toggle->getLocalBounds().getX() + horizontal / 2,
+                         "the toggle is not centred within its row");
+            expect(horizontal > vertical, "the margin is not mainly horizontal");
         }
 
         beginTest("the scale menu is built as folders and leaves, Off first");

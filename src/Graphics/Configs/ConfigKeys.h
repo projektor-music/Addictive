@@ -138,6 +138,7 @@ namespace ConfigKeys
         MusicalScaleMenuDropdown_Padding,   // Left inset of a scale-unit trigger's selected text from its border box
         MusicalScaleMenuItem_Padding,       // Left inset of a scale-unit menu row's label text from its own edge
         MusicalScaleTextLabelStatic_Margin, // Spacing around each of the scale unit's two descriptor labels
+        MusicalScaleToggleButton_Margin,    // Spacing around the scale unit's coarse-pitch toggle -- mostly on the sides, so the toggle does not run the unit's full width the way the two rows above it do
         OutputKnob_Margin,                  // Spacing around the oscillator output module's volume knob
         OutputSectionComponent_Padding,     // Inset between the output module's own border and its stacked controls
         OutputTextLabelDraggable_Margin,    // Spacing around the output module's level readout

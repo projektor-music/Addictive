@@ -43,6 +43,13 @@ So `currentState()` **never returns `Hover`** here, and `hoverAdjusted()` darken
 
 ## History & evolution
 
+**It honoured a margin from the day it was written, three months before one could be authored (2026-09-05).** `paint()` has always drawn onto `getBorderBounds()` rather than `getLocalBounds()`, and deliberately never used `fillAll()` — its own comment said so, and said why: `fillAll()` floods the margin band and is the one call that silently defeats the box model. When `ButtonTextConfig` finally gained a `marginKey`, the component needed a one-line `getMarginKey()` override and **no change to `paint()` at all**.
+
+That is the payoff of writing a component against the box model before anything uses it, and it is worth contrasting with the failure mode on the other side: the config could not carry the value, so `OutputToggleButton_Margin` sat registered and unread. Being ready for a field is not the same as the field existing.
+
+**A consequence the first author of a margin needs to know:** the band is *inside* the button's bounds, so it stays clickable while painting nothing. That is the library-wide model rather than anything specific here — `layoutRow()` hands a child bounds that include its margin, and `PresetBrowserComponent` explicitly adds `getTotalMarginWidth()` when allocating one.
+
+
 **The latched state arrived 2026-08-27**, as the second chapter of the per-oscillator output module, which needed on/off controls for mute and polarity and found the plugin had none. See Design reasoning for the three shapes considered and why this one won. Two things landed on [`BaseInteractiveComponent`](docs/human-documentation/src/Graphics/Components/BaseInteractiveComponent.md) in the same change -- a `clicked()` hook and a virtual `currentState()` -- and they are the first protected extension points that class has ever had.
 
 **One of the oldest widgets in the project** — its header still carries a `Created: 26 Oct 2025` stamp, the day the old `projektor-music/Addictive` repo began, and `Button` was one of only a handful of `Graphics/` classes that ever had a real consumer in that repo (the shape-primitive taxonomy around it was never built — see [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) and `_module.md`). It was later renamed from the plain `Button` to `ButtonTextComponent` when the single-functionality granularity principle split buttons by role (`Button` → `ButtonText`/`ButtonIcon`).

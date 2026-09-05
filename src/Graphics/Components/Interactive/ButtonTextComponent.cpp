@@ -71,8 +71,9 @@ void ButtonTextComponent::paint (juce::Graphics& g)
 {
     // Painted onto the border box rather than getLocalBounds(), and NOT with fillAll(): fillAll()
     // floods the whole component including any margin band, which is the one call that silently
-    // defeats the box model. This button carries no margin today, so the two are the same rectangle
-    // -- the point is that authoring one later cannot quietly break the paint.
+    // defeats the box model. That mattered in the abstract until 2026-09-05, when the config gained
+    // a margin key and the scale unit's toggle became the first button to author one -- the two
+    // rectangles now genuinely differ, and this is why that took no change here.
     const auto border = getBorderBounds();
 
     g.setColour (hoverAdjusted(config.getBackgroundKey()));

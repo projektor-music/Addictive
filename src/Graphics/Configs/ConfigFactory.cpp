@@ -613,6 +613,14 @@ ConfigFactory::ConfigFactory()
     // than shared, because a shared key would make restyling one silently restyle the other.
     edgeConfigs.emplace(MusicalScaleComponent_Padding, EdgeConfig(1));
     edgeConfigs.emplace(MusicalScaleTextLabelStatic_Margin, EdgeConfig(2, 1));
+
+    // HORIZONTAL first, then vertical -- EdgeConfig's two-value form diverges from CSS on purpose.
+    // So this is 20 on each side and 1 top and bottom: the vertical inset matches the label and menu
+    // margins above it, and the sides are what stop the toggle running the unit's full width. The
+    // developer asked for the output module's treatment, which narrows its toggles to a centred band;
+    // this reaches the same picture through the box model instead, because a margin is a distance
+    // and distances belong there -- and because the button already painted onto its border box.
+    edgeConfigs.emplace(MusicalScaleToggleButton_Margin, EdgeConfig(20, 1));
     edgeConfigs.emplace(MusicalScaleMenuDropdown_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(MusicalScaleMenuDropdown_Padding, EdgeConfig(0, 0, 0, 4));
     edgeConfigs.emplace(MusicalScaleMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
@@ -659,7 +667,8 @@ ConfigFactory::ConfigFactory()
     buttonTextConfigs.emplace(MusicalScaleToggleButton,
         ButtonTextConfig(MusicalScaleToggleButton_Background, MusicalScaleToggleButton_Outline,
                          MusicalScaleToggleButton_Text,
-                         FontManager::Small, 11, 1.0f, 3.0f));
+                         FontManager::Small, 11, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, MusicalScaleToggleButton_Margin));
 
     buttonTextConfigs.emplace(OutputToggleButton,
         ButtonTextConfig(OutputToggleButton_Background, OutputToggleButton_Outline, OutputToggleButton_Text,

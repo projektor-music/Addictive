@@ -35,7 +35,11 @@ The alternative — a menu that fires when a folder is opened, so the folder cou
 
 *Rejected: two 30px rows* — bigger hit targets, but the pitch would line up with nothing and the toggle would shrink to a checkbox, introducing a second toggle idiom inside one oscillator. *Rejected: two columns with stacked descriptors* — reads as its own block, but leaves the scale menu roughly 95px, which ellipsizes "Major (Ionian)": the exact failure the 2026-09-03 menu-width work fixed.
 
-**The toggle takes the full content width, where the output module narrows its own toggles to a centred band.** The two rows above it already run the whole width, so a narrowed toggle would be the only control in the unit that did not line up with them — and this unit is 200px wide against that module's 150.
+**The toggle is GIVEN the whole row and narrows itself through the box model**, where the output module narrows its toggles' *bounds* to a centred band. Both reach the same picture; they differ in which side owns the distance. A margin is spacing, and the 2026-08-07 rule puts spacing in the box model — so the toggle carries a margin whose sides are wide (`EdgeConfig(20, 1)`: horizontal first) and paints inset, while its bounds still cover the row. The component's `resized()` therefore needs no band-narrowing helper of the kind `OutputSectionComponent::controlBand()` is.
+
+The consequence worth knowing: the margin band is **inside the button's bounds and stays clickable**, painting nothing. That is not a quirk of this unit — it is how every widget in the library treats a margin (`layoutRow()` hands a child bounds that include its margin, and `PresetBrowserComponent` explicitly adds `getTotalMarginWidth()` when allocating one), so the tuning fields, the menu dropdowns and the knobs all already behave this way.
+
+It ran the full content width until 2026-09-05, when the developer asked for the output module's treatment — a control inside the unit rather than a bar across it.
 
 **Everything is domain state read by POLLING, seeded before the watches are registered.** Exactly the idiom [`OutputSectionComponent`](docs/human-documentation/src/Graphics/Units/OutputSectionComponent.md) established: a watch never fires on registration — it starts from the entry's current version and reports the *next* change — so a unit rebuilt over an already-chosen scale would otherwise open showing Off, and the first poll would never correct it because nothing had changed. Writes go through `DomainStateRegistry::set()` and nothing else.
 
