@@ -264,13 +264,13 @@ Three details make it correct rather than merely plausible. The exemption is a h
 
 **The split is between what every voice shares and what cannot be shared.** Phase offset and harmonic count produce the same answer for every sounding voice, so they are computed once into three private *cooked arrays* and every note-on copies them. Randomization is different per note by definition, so it is applied in the tail, at note-on, as one roll folded into the copy. *Rejected: a message-thread recompute published lock-free* — cheapest on the audio thread, but it forecloses ever modulating an insert parameter, since modulation is an audio-thread signal. *Rejected: a note-on-only chain* — editing while a note is held would then do nothing until the next note.
 
-**The dirty check is the same pattern `tuningParametersChanged()` already uses**, and deliberately not a new one: a small tuple compared against a remembered copy, latching as it goes. What it holds is the two shared parameters plus the three arrays' `DomainStateRegistry` version counters, which are documented as compare-for-inequality-only. **Randomization is deliberately absent from that tuple** — a note has already rolled its value, and moving the control afterwards must not move a note that is already sounding.
+**The dirty check is the same pattern `tuningParametersChanged()` already uses**, and deliberately not a new one: a small tuple compared against a remembered copy, latching as it goes. What it holds is the two shared parameters plus the three arrays' `DomainStateRegistry` version counters, which are documented as compare-for-inequality-only. **Randomization was deliberately absent from that tuple until 2026-09-06** — a note has already rolled its value, and moving the control afterwards must not move a note that is already sounding. That reasoning was overturned by the section below: the note now keeps its raw *draw*, the roll is re-derived from it on every push, and the depth is therefore an input like any other.
 
 **It runs once per block, not once per sample, and that is a departure from the tuning check beside it.** The cook touches 3 × 512 values and its push retunes every sounding voice, which is far too much to consider at sample rate — and it would buy nothing, because every input to it is either a host parameter (capped at block granularity by JUCE's VST3 wrapper regardless) or a domain-state entry written from the message thread. It sits *before* the sample loop, because a note-on dispatched inside that loop reads the cooked arrays.
 
-**A re-cook is pushed into voices that are already sounding, and the cost is not uniform.** A volume change is free — `readSample()` multiplies by the array every sample anyway. A ratio change costs a `retuneHarmonics()` per voice. **A phase change reaches only harmonics that are not currently running**, and that is a property of the design rather than a gap in it: `retuneHarmonics()` rebuilds a running harmonic's state from its own current amplitude and angle rather than from `note.phases`, which is exactly what stops a retune clicking. It is worth stating because the obvious test — "changing phase retunes sounding notes" — is true of the call and inaudible in the output, so a case asserting otherwise would be asserting a bug.
+**A re-cook is pushed into voices that are already sounding, and the cost is not uniform.** A volume change is free — `readSample()` multiplies by the array every sample anyway. A ratio change costs a `retuneHarmonics()` per voice. **A phase change used to reach only harmonics that were not currently running**, on the reasoning that `retuneHarmonics()` rebuilds a running harmonic's state from its own current amplitude and angle rather than from `note.phases`, which is exactly what stops a retune clicking — so the obvious test, "changing phase retunes sounding notes", was true of the call and inaudible in the output. **That was reversed on 2026-09-06**; the mechanism above is still the mechanism, but see the section below for why a phase now takes the jump deliberately.
 
-**Each voice keeps its own roll** (`ActiveNote::phaseRoll`) rather than discarding it once applied. A re-cook re-derives every harmonic's phase from the cooked array, so without the stored roll a note would silently snap back onto the phase setting the first time anything else in the chain moved.
+**Each voice keeps its own roll** (`ActiveNote::phaseRoll`) rather than discarding it once applied. A re-cook re-derives every harmonic's phase from the cooked array, so without the stored roll a note would silently snap back onto the phase setting the first time anything else in the chain moved. Since 2026-09-06 it keeps the raw draw (`ActiveNote::randomUnit`) *as well*, for the reason in the section below.
 
 ### The Nyquist count stops early-exiting (2026-09-06)
 
@@ -353,6 +353,109 @@ instance to ask.
 `readInsertBlocks()`, exactly as the locked slot's degrees become a cycle fraction in `recookArrays()`.
 An effect never sees a producer's unit.
 
+### A phase rotation becomes a rotation, and becomes audible (2026-09-06)
+
+The testing sweep reported the harmonic phase control as "only applying to the first harmonic". It
+was not a UI problem and not a range problem — the arithmetic was wrong, in all three places a phase
+is written, and two comments had been asserting the wrong model confidently enough that nobody
+re-derived it.
+
+**Adding the same cycle offset to every harmonic does not rotate a waveform.** A time shift of τ
+seconds delays a harmonic of frequency `f_h` by `f_h · τ` cycles, so with `f_h = f0 · ratio[h]` the
+phase advance for harmonic *h* is `Δ · ratio[h]`. A *constant* offset instead advances the
+fundamental by the whole Δ and progressively less of a cycle for every partial above it — which is
+exactly what a listener hears as the control touching the fundamental alone. The rule now lives in
+one pure static, `rotatedPhaseCycles(phase, ratio, rotation)`.
+
+**Scaled by the ratio, not by `h + 1`.** Those are equivalent only while the series is perfectly
+harmonic, and the remap insert can already write a non-integer ratio. Stated as a *time shift* the
+rule generalises correctly to an inharmonic series, where there is no wavecycle to rotate but there
+is still a delay. It reads `arrays.ratios[h]` — the **final** ratio, after every insert, because the
+locked slot runs last, which is what makes a rotation *correct* after a ratio remap rather than
+merely plausible.
+
+**The zero case is exact, and that is load-bearing.** `phase + 0.0f * ratio` is `phase` bit for bit,
+and `wrappedPhaseCycles()` returns an in-range value untouched by its own early-return contract. So
+the init preset — phase 0, randomize 0 — renders the samples it always did, and only patches that
+actually set a phase or a randomization move.
+
+**How the fix was *verified* is worth more than the fix.** A rotation is a time shift, so it must
+leave every partial's magnitude alone and change only their phases: same spectrum, different
+waveshape, and therefore a different **crest factor**. Measured on the 90°-phase null baseline —
+
+| render | peak | RMS |
+|---|---|---|
+| phase 0 (init preset) | 1.228 | 0.604 |
+| phase 90, new rule | 1.225 | 0.606 |
+| phase 90, old rule | **3.178** | 0.602 |
+
+— the new render is the drawn waveform merely rotated, while the old rule had been collapsing 64
+partials into a coherent spike and nearly tripling the crest factor. Per-harmonic magnitudes agree
+within 3.7 % across the first 24 partials, which is the analysis window rather than the signal.
+**Same-spectrum-different-crest is a mechanical test for "is this a rotation", and it needs no ears.**
+
+#### The randomize depth becomes live
+
+A note still **rolls once**, at note-on — re-rolling per block would scramble a sounding voice
+continuously. What changed is that the voice keeps its raw **draw** (`randomUnit`) alongside the
+scaled roll. The draw is what makes a voice's randomization its own; the roll is only that draw at
+whatever depth the knob currently reads. Storing the roll alone froze the depth at the value it had
+when the note started, so the control was dead for anything already sounding.
+
+*Still rejected: a per-harmonic draw.* It would scramble the spectrum rather than rotate the
+waveform, which fights the harmonic editor instead of complementing it — a separate effect's job.
+
+#### The reseed, and a guard that turned out not to guard
+
+Making a phase change audible inside a held note means deliberately taking a discontinuity.
+`retuneHarmonics()` leaves a running harmonic's oscillator state alone precisely so a retune does not
+jump; `phasesNeedReseed` is the one condition under which it must. *Rejected: a threshold below which
+the jump is suppressed, and a per-block slew toward the new phase.* During a drag the reseed happens
+at block rate with a small delta each time, which reads as a gritty sweep; a large jump is meant to
+click.
+
+**And then the plan's own claim about the gate failed its neutering.** The plan said an unconditional
+reseed would make pitch drags clicky — the regression the running-harmonic branch exists to prevent.
+Measured, it does not: with the reseed made unconditional the pitch-continuity case is **bit-identical**,
+over a fresh note and over one held four seconds alike. The two agree because `phaseAccumulator` is
+maintained along the voice's real frequency path, so `sin(2π·phase + accumulator)` is exactly where
+the recurrence already was.
+
+So the gate is **not** what keeps a pitch retune click-free. The running-harmonic branch is — breaking
+its amplitude-and-phase reconstruction moves the boundary step from 0.006 to 1.25 against 0.025 within
+the block. The gate was kept: it states when a jump is *wanted*, and saves two `sin()` calls per
+harmonic on every retune that is not a cook push. The comment claiming otherwise was rewritten rather
+than left to be trusted.
+
+### Depth ceilings split per target (2026-09-06)
+
+One `insertDepthMax` served all three insert targets, which made two of them soft for a reason that
+only applies to the third.
+
+- **Volume keeps 0–100 %.** A curve value cannot exceed 1, so `v · (1 + d(c − 1))` can only
+  attenuate. Depth past 100 % buys no boost and instead drives the volume negative below `c = 0.9`,
+  which is a polarity flip rather than a level.
+- **Phase goes to 1000 %.** At 100 % a curve value of 1 is a *whole cycle* and therefore a no-op, so
+  only the middle of the axis did anything and the maximum effect sat at `c = 0.5`. That is why the
+  phase target read as soft.
+- **Ratio goes to 1000 %, asymmetrically, by acceptance.** `r · (1 + d(m − 1))` with
+  `m = 2^(2c−1) ∈ [0.5, 2]` is a straight line through (0, `r`) and (1, `r·m`); past 100 % it
+  extrapolates, crossing zero at `d = 1/(1 − m)` — worst case depth 200 %. Upward it keeps going
+  (about 3.5 octaves at 1000 %, until Nyquist); downward it never passes one octave and more depth
+  buys **dropout** instead of pitch, because a negative frequency is silenced rather than folded back.
+  *Rejected: exponential depth*, which would be symmetric — the dropout is wanted as an effect. It is
+  pinned as a test rather than left to be rediscovered as a bug.
+
+**The depth default reverses from 0 to 100**, so a freshly placed effect is audible immediately. The
+old default let an effect be placed and inspected without changing the sound, and it kept every
+recorded null baseline valid once the engine started walking the chain. The first reason lost to the
+second: an effect that does nothing on placement makes a user engage with the idea of a no-op before
+they hear anything. The baselines were re-approved instead.
+
+*A fixture consequence worth carrying:* `remap_overtone.xml` stated only its volume depth, so the new
+default silently switched its phase and ratio targets on and the case stopped testing what its name
+said. A null-test preset must pin every value its claim depends on, not only the ones it varies.
+
 ## Open questions / friction with Plugin-vision
 
 - ~~**No envelope, and that is known.**~~ **Resolved 2026-08-23** — the anchor AHDSR is wired in, notes fade in and out, and `noteOff()` begins a release instead of stopping mid-cycle. See Design reasoning for the seam and the lifetime change. [`docs/plugin-vision.md`](docs/plugin-vision.md) §7's framing held up: "global" and "per-voice" are different axes, identity versus scope, and this envelope is global in identity and per-voice in scope.
@@ -394,7 +497,7 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 - `double readSample()` — sums every active voice's active harmonics through the recurrence, advancing each harmonic's two-sample state, each voice's envelope, and each voice's `samplesSinceLastRetune`. Applies the envelope per voice, returns 0 if muted, otherwise scales the finished sum by `outputVolumeGain` and inverts it if polarity is engaged, and **retires** any voice whose envelope has reached Idle — the only place `isActive` is cleared. Uses the settings from the last `processBlock()`.
 
 **Voice allocation** *(private)*
-- `struct ActiveNote` — per-voice state: `midiNote`, `frequency`, `isActive`, `isHeld`, `envelope`, `activeHarmonicCount`, `noteOnSequence`, `samplesSinceLastRetune`, `frequencyOffsetAtLastRetune`, `fundamentalLockedAtLastRetune`, `phaseRoll`, plus eight `Constants::harmonicAmount`-sized arrays (`volumes`, `phases`, `ratios`, `recurrenceCoefficients`, `lastSample`, `secondLastSample`, `harmonicIsAudible`, `phaseAccumulator`). `phaseRoll` is kept rather than discarded after it is applied, so a re-cook can re-apply it instead of snapping the note back onto the phase setting.
+- `struct ActiveNote` — per-voice state: `midiNote`, `frequency`, `isActive`, `isHeld`, `envelope`, `activeHarmonicCount`, `noteOnSequence`, `samplesSinceLastRetune`, `frequencyOffsetAtLastRetune`, `fundamentalLockedAtLastRetune`, `randomUnit`, `phaseRoll`, `phasesNeedReseed`, plus eight `Constants::harmonicAmount`-sized arrays (`volumes`, `phases`, `ratios`, `recurrenceCoefficients`, `lastSample`, `secondLastSample`, `harmonicIsAudible`, `phaseAccumulator`). `phaseRoll` is kept rather than discarded after it is applied, so a re-cook can re-apply it instead of snapping the note back onto the phase setting; `randomUnit` is the raw draw it was scaled from, kept *as well* since 2026-09-06 so the depth can be re-derived live rather than frozen at the value it had when the note started. `phasesNeedReseed` is set only by `applyCookedArraysToActiveNotes()` and cleared by the retune that consumes it.
 - `void refreshEnvelopeSettings()` *(private)* — re-reads the eight envelope atomics into `envelopeSettings`, once per `processBlock()`. Sustain's dB-to-gain conversion happens here.
 - `void refreshOutputSettings()` *(private)* — re-reads the level, the mute and the polarity into their cached per-block form, once per `processBlock()`. A sibling of the above rather than part of it, so that function's name keeps describing its eight parameters.
 - `DomainStateRegistry::Handle outputMuteHandle` / `outputPolarityHandle` / `harmonicVolumeHandle` / `harmonicPhaseHandle` / `harmonicRatioHandle` *(private)* — resolved once in the constructor. The audio path never looks a value up by name. The last three are one handle each for all 512 values: an entry is addressed as (handle, element), so the harmonic index is the only thing that varies.
@@ -420,13 +523,14 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 - `static float wrappedPhaseCycles(float cycles)` — reduces any value into the 0..1 cycle fraction every phase here is expressed as. A value already in range comes back **bit-identical**, which is what keeps a default patch rendering exactly the samples it always did; negative inputs wrap into the top of the range, which a bare `fmod` does not. Exactly 1.0 becomes 0.0.
 - `static float cookedHarmonicVolume(float drawnVolume, int harmonicIndex, int harmonicCount)` — the drawn volume below the count, zero at or above it. Truncating by zeroing rather than by shortening a loop, so no bound has to agree with `computeActiveHarmonicCount()`.
 - `static void cookHarmonicArrays(CookedArrays&, const std::array<InsertSlot, 5>&, const std::array<int, 5>&, float phaseOffsetCycles, int harmonicCount)` — the whole shared cook as arithmetic: every insert in chain order, then the locked slot. Walks by position reading which block sits there; skips a block whose depths are all zero and an order entry naming no real block. Audio thread, allocation- and trig-free.
+- `static float rotatedPhaseCycles(float phaseCycles, float ratio, float rotationCycles)` — a phase rotated by a rotation of the whole *waveform*, which is a time shift and therefore scales with the harmonic's own ratio rather than being added equally. Takes the ratio, not `h + 1`, because the remap insert can write a non-integer one. Exact at zero rotation, bit for bit.
 - `static float phaseRollCycles(float randomUnit, float randomizePercent)` — a uniform draw mapped onto a symmetric interval whose half-width is the depth's share of half a cycle. Exactly 0 at zero depth for every draw. Takes the draw rather than making one, so the mapping is testable without a seeded generator.
-- `bool chainInputsChanged()` *(private)* — compares the phase and count parameters plus the three arrays' `DomainStateRegistry` version counters against `lastSeenChainInputs`, latching as it goes. **Randomization is deliberately not in the tuple**: a note rolls at note-on, and moving the control afterwards must not move it.
+- `bool chainInputsChanged()` *(private)* — compares the phase, count and **randomize** parameters plus the three arrays' `DomainStateRegistry` version counters against `lastSeenChainInputs`, latching as it goes. Randomization was deliberately *out* of the tuple until 2026-09-06, on the reasoning that a note rolls at note-on; it is in now, because the roll is re-derived from the stored draw on every push and a depth change therefore has to mark the cook dirty.
 - `void recookArrays()` *(private)* — reads the drawn arrays, the five blocks and the order list, then calls `cookHarmonicArrays()`. The one place degrees become a cycle fraction. Allocation- and trig-free, but it touches 3 × 512 values, so it belongs behind the dirty check.
 - `const HarmonicInsert* liveInsertFor(int block)` *(private)* — the effect occupying a block, or nullptr. Answers nullptr for any occupant this build's library does not hold, since a preset from a later build is a normal input.
 - `std::array<InsertSlot, 5> readInsertBlocks()` *(private)* — the five blocks' live effects, depths and generic values. The one place a depth percentage becomes a 0..1 fraction.
 - `std::array<int, 5> readChainOrder()` *(private)* — the order list as five block indices.
-- `void applyCookedArraysToActiveNotes()` *(private)* — copies the fresh arrays into every sounding voice, re-applying that voice's own roll, and retunes it. A volume change is free; a ratio change costs a `retuneHarmonics()`; a phase change reaches only harmonics not currently running, because `retuneHarmonics()` rebuilds a running one from its own angle.
+- `void applyCookedArraysToActiveNotes()` *(private)* — copies the fresh arrays into every sounding voice, re-deriving that voice's roll from its stored draw at the current depth, and retunes it. A volume change is free; a ratio change costs a `retuneHarmonics()`. It is also the only setter of `phasesNeedReseed`, which is what makes a phase change audible on a harmonic that is already running.
 - `struct BasicsParameterPointers { phase, randomize, count }` *(private)* — the locked slot's cached atomics.
 - `struct ChainInputs` *(private)* / `lastSeenChainInputs` — the dirty check's snapshot. Compared with a defaulted `operator==`.
 - `std::array<float, Constants::harmonicAmount> cookedVolumes / cookedPhases / cookedRatios` *(private)* — the arrays after the shared half of the chain. Private and staying private: nothing outside may observe an intermediate stage of a chain that later work inserts stages into.

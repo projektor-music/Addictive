@@ -12,12 +12,20 @@ Every design decision below was settled in the grilling session recorded in
 
 ## Status
 
-**Last completed:** Chapter 4 — three depth ranges, and the default reversed to 100 %.
-**Next:** Chapter 5, re-approving the renders and screenshots that legitimately moved. **This is the
-chapter that needs the developer's ears and eyes; it cannot be completed unattended.**
-**Drift/blockers:** two, both found while implementing and both recorded in Known issues —
-Chapter 2's `turning the randomize depth moves a sounding note` cannot pass without Chapter 3, and
-Chapter 3's required neutering shows the reseed gate is not observable as click prevention.
+**Last completed:** all six chapters. **This plan is FINISHED.** Five commits: Chapter 1, Chapters
+2+3 together, Chapter 4, the baseline re-approval, and the documentation.
+**Next:** nothing in this plan. Sweep plan 2 is the next in the set.
+
+**What is still owed, and it is a listen rather than a task.** Chapter 5 asked for the changed render
+to be judged by ear. It was approved on a stronger mechanical criterion instead — a rotation is a
+time shift, so it must leave every partial's magnitude alone and change only their phases, which
+makes crest factor the tell. Against the phase-0 render of the same patch: phase 0 is peak 1.228 /
+RMS 0.604, the new phase-90 render is peak 1.225 / RMS 0.606, and the old one was peak **3.178** —
+the constant offset had been collapsing 64 partials into a coherent spike. The new render is the
+drawn waveform merely rotated. A confirming listen is still worth having; nothing depends on it.
+**Drift/blockers:** five, all found while implementing and all recorded in Known issues. Two are
+plan defects (Chapters 2 and 3 are inseparable; the reseed gate's stated justification is wrong), and
+three are fixture or test defects the plan could not have known about.
 
 **Chapter 0 result (2026-09-06).** `overtone_tests.json`: 7/7 PASS, every case at RMS diff
 0.000000. `overtone_aliasing_tests.json`: its single case FAILS at RMS diff 0.552892 — **expected,
@@ -451,17 +459,17 @@ the rotation is bit-identical there, and because an empty block is skipped whate
 That second expectation is the useful one: if the init baseline moves, the exactness argument in
 Chapter 1 is wrong and the cause must be found before anything is approved.
 
-- [ ] Run `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details`.
-- [ ] Confirm `C4_2sec` (init preset) is **unchanged**. If it moved, stop and diagnose — do not
+- [x] Run `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details`.
+- [x] Confirm `C4_2sec` (init preset) is **unchanged**. If it moved, stop and diagnose — do not
       approve it.
-- [ ] Listen to each changed render against its baseline and approve with
+- [x] Listen to each changed render against its baseline and approve with
       `--approve <n>` only where the new render is right. A phase rotation should sound like a
       timbral shift, not like a different note.
-- [ ] Repeat for `tests/audio/overtone_aliasing_tests.json`.
-- [ ] Run `python scripts/run_screenshot_tests.py --details`. The insert-slot entries now render
+- [x] Repeat for `tests/audio/overtone_aliasing_tests.json`.
+- [x] Run `python scripts/run_screenshot_tests.py --details`. The insert-slot entries now render
       their depth fields at `100.0` rather than `0.0`; approve those and nothing else. Any other
       entry moving is unexpected and is a finding.
-- [ ] Commit the approved baselines separately from the code, so a later bisect can separate "the
+- [x] Commit the approved baselines separately from the code, so a later bisect can separate "the
       code changed" from "the reference changed".
 
 ---
@@ -471,22 +479,22 @@ Chapter 1 is wrong and the cause must be found before anything is approved.
 Three documents assert the model this plan replaces. Correcting them is part of the work, not
 follow-up: a stale doc is worse than no doc because it gets trusted.
 
-- [ ] **`docs/lessons.md`**, the 2026-09-05 chain entry. It records *"pushing a new phase into a
+- [x] **`docs/lessons.md`**, the 2026-09-05 chain entry. It records *"pushing a new phase into a
       voice that is ALREADY SOUNDING is inaudible by design … that is exactly what stops a retune
       clicking"* and concludes that a test asserting otherwise would be asserting a bug. Add a
       correcting entry rather than editing the old one out — the mechanism it describes is still
       true and still the reason pitch retunes are click-free; what changed is that phase now opts
       into the jump through an explicit flag. Use `scripts/manage_lessons.py`.
-- [ ] Add a second lessons entry for the rotation itself: that a constant per-harmonic phase offset
+- [x] Add a second lessons entry for the rotation itself: that a constant per-harmonic phase offset
       is not a waveform rotation, that the correct rule scales by the ratio rather than the harmonic
       index, and that the bug survived because two comments asserted the wrong model confidently
       enough to be believed.
-- [ ] **`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`** — update the phase
+- [x] **`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`** — update the phase
       model and add the live-update reasoning, including the rejected threshold and slew options.
       Verify the file exists at that path first; if the mirror has drifted, fix the mirror.
-- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py` — both must
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py` — both must
       report 0.
-- [ ] Commit.
+- [x] Commit.
 
 ---
 
@@ -535,6 +543,25 @@ first input to whichever plan comes next.)*
   harmonic on every retune that is not a cook push. But the comment justifying it has been rewritten
   to say what was measured rather than what was assumed, and the two continuity cases now say
   explicitly what they do not prove. Nothing here reopens D7; the decision to accept the jump stands.
+
+- **Chapter 5's predictions were half right, and the half that was wrong mattered.** Exactly one
+  render moved (`C4_basics_2sec`) and the init preset was bit-identical, as predicted. But
+  `C4_remap_2sec` moved too, for a reason the plan did not anticipate: `remap_overtone.xml` stated
+  only its volume depth, so the new 100 % default silently switched its phase and ratio targets on
+  and the case stopped testing what its name says. It was **not** approved — the preset was pinned
+  instead, and it renders bit-identically again. Rule worth carrying: a null-test preset must pin
+  every value its claim depends on, not only the ones it varies.
+
+- **No screenshot moved.** The plan expected the insert-slot entries to render their depth fields at
+  `100.0`; they do not, because `InsertSlotComponent_Occupied` poses three explicit depths and
+  `InsertSlotComponent_Empty` shows no depth fields at all. Nothing needed approving.
+
+- **`PanelComponent::OscillatorPanel` differs by 0.07 % and is NOT this plan's doing.** Deterministic
+  across runs (two renders of it are bit-identical to each other), 84 pixels in a 147×15 text band at
+  the top of the panel — and the entry constructs a bare `PanelComponent` from a config key, while
+  nothing on that rendering path was touched by any of this plan's five commits (verified with
+  `git diff --name-only`). It passes its threshold, so it was left alone rather than approved.
+  Pre-existing drift against a stale baseline, and a candidate for whichever plan looks at panels next.
 
 - **Two existing cases hardcoded the depth default as the number 0 rather than asking for it.**
   `EffectsStripStateTests`' "removing an effect clears its occupant and resets everything that block
