@@ -214,6 +214,36 @@ public:
     [[nodiscard]] static float cookedHarmonicVolume(float drawnVolume, int harmonicIndex, int harmonicCount) noexcept;
 
     /**
+        computeActiveHarmonicCount()'s rule, as arithmetic over a ratio array.
+
+        Pure and static for the same reason wrappedPhaseCycles() is: it is a rule, so it can be
+        checked directly instead of being inferred from wherever rendered audio happens to be
+        sensitive to it -- and the voice it would otherwise have to be read out of is private.
+
+        Returns the index of the HIGHEST harmonic below Nyquist, plus one. It scans the whole array
+        rather than stopping at the first miss, so it is correct for a ratio array that is not
+        monotonic in h -- which the remap insert's ratio target is the first thing able to produce.
+        The result is therefore an upper bound with gaps allowed below it, not a run of audible
+        harmonics; retuneHarmonics() zeroes each harmonic inside the bound that does not sound.
+
+        Returns 0 when nothing fits, which is what a fundamental above Nyquist produces.
+
+        An upper bound in the other sense too. The test is `< sampleRate / 2`, which every negative
+        frequency passes, so a counted harmonic is not guaranteed to have a positive frequency. What
+        keeps the magnitude below Nyquist at the bottom end is ParameterConfigs::frequencyOffsetMin,
+        not anything here -- retuneHarmonics() relies on that when it recovers a sine's sign.
+
+        @param ratios            the per-harmonic frequency ratios, in element order.
+        @param frequency         the fundamental those ratios multiply.
+        @param offsetRatio       the frequency offset expressed as a multiple of that fundamental.
+        @param fundamentalLocked whether element 0 is exempt from the offset.
+        @param sampleRate        the rate whose half is Nyquist.
+    */
+    [[nodiscard]] static int audibleHarmonicCount(const std::array<float, Constants::harmonicAmount>& ratios,
+                                                  double frequency, double offsetRatio,
+                                                  bool fundamentalLocked, double sampleRate) noexcept;
+
+    /**
         Runs the whole shared cook over `arrays`: every insert in chain order, then the locked slot.
 
         A pure static for the same reason wrappedPhaseCycles() and cookedHarmonicVolume() are ones:
@@ -511,22 +541,16 @@ private:
     [[nodiscard]] bool locksFundamentalToScale() const;
 
     /**
-        How many harmonics of `frequency` stay below Nyquist, counted from the first.
+        How many harmonics this voice's ratios put below Nyquist at `frequency`, counted from the
+        first.
 
-        Stops at the first harmonic that does not fit and returns the count, **which is valid only
-        while the ratio array is non-decreasing in h.** A constant additive offset preserves that,
-        and the default ratios are the harmonic series, so it holds for every voice today. It stops
-        holding the moment anything can write a ratio out of order -- the remap insert is exactly
-        that thing, and this early exit has to be revisited before it lands. Nothing here enforces
-        or detects the assumption.
+        The engine-side wrapper around audibleHarmonicCount(): it reads the frequency-offset
+        parameter and this engine's sample rate, and the rule itself lives there. See that
+        declaration for what the count does and does not promise.
 
-        An upper bound only. The test is `< sampleRate / 2`, which every negative frequency
-        passes, so a counted harmonic is not guaranteed to have a positive frequency. What keeps
-        |f| below Nyquist at the bottom end is ParameterConfigs::frequencyOffsetMin, not anything
-        here -- retuneHarmonics() relies on that when it recovers a sine's sign.
-
-        @param note      the voice whose ratios decide where each harmonic sits.
-        @param frequency the fundamental those ratios multiply.
+        @param note              the voice whose ratios decide where each harmonic sits.
+        @param frequency         the fundamental those ratios multiply.
+        @param fundamentalLocked whether element 0 is exempt from the offset.
     */
     int computeActiveHarmonicCount(const ActiveNote& note, double frequency, bool fundamentalLocked) const;
 

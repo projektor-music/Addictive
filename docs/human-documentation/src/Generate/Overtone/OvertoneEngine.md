@@ -18,7 +18,7 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 **The recurrence relation is the whole performance story.** Each harmonic is a two-pole resonator: `y[n] = 2·cos(θ)·y[n−1] − y[n−2]`. The cost that matters is what happens *per sample* — one multiply and one subtract, no trigonometry at all. Trig is paid **only at note-on and at retunes**, where each harmonic needs one `cos()` and two `sin()` to establish its coefficient and its two seed samples. That is the difference between this and every approach that preceded it: the alternatives were constant-factor improvements on per-sample trig, and this removes per-sample trig entirely.
 
-**`activeHarmonicCount` gates the inner loop instead of a per-sample Nyquist test.** `computeActiveHarmonicCount()` walks harmonics until one exceeds Nyquist and stops — valid because harmonic frequency is **monotonic in `h`**, which a constant additive offset does not change (the code says so at the `break`). `readSample()` then simply loops to that count. Worth knowing: this monotonicity is exactly what a future per-harmonic frequency array would destroy.
+**`activeHarmonicCount` gates the inner loop instead of a per-sample Nyquist test.** `readSample()` loops to that count and tests nothing. Until 2026-09-06 the count was produced by walking harmonics until one exceeded Nyquist and stopping — valid only because harmonic frequency was **monotonic in `h`**, which a constant additive offset does not change. The remap insert's ratio target is the first thing that can break that ordering, so the walk is now a **full scan returning the highest audible index plus one**. The bound is therefore an upper bound with gaps allowed below it, not a run.
 
 **Voices are a fixed pool, allocated once.** `prepareToPlay()` sizes `activeNotes` to `maxNotes` and nothing resizes it afterwards — no allocation ever happens on the audio thread. `allocateNote()` takes the first free slot, or steals the **oldest-triggered** note (tracked by a monotonically increasing `noteOnSequence`) when full.
 
@@ -81,7 +81,7 @@ What survives from the original reasoning, and still holds: keeping the envelope
 
 **The already-running branch recovers the outgoing sine's *sign*, not just its magnitude (2026-08-20).** `sinOld` was `sqrt(max(0, 1 - cosOld^2))`, which is always non-negative — correct only while the angle is in `(0, pi)`. A harmonic driven to **negative** frequency has a negative angular frequency and therefore a negative sine, so the recovered value took the wrong sign and the rebuilt `secondLastSample` was wrong for that harmonic on every retune. The fix is `std::copysign` against the outgoing harmonic frequency, recomputed in the loop from the two fields `retuneHarmonics()` has not overwritten yet.
 - **No new state was needed.** The sign source is `note.frequency * (h + 1) + note.frequencyOffsetAtLastRetune` — the same expression that produced the coefficient `cosOld` is read back out of, so it names exactly that angle. It is only valid because those two fields still hold the **outgoing** values at that point; the function overwrites them after the loop, which its own contract already required of callers.
-- **`sign(sin θ) == sign(f)` needs `|f| < Nyquist`, and nothing in the engine enforces the lower half of that.** `computeActiveHarmonicCount()` tests only `< sampleRate / 2`, which every negative number passes. What actually bounds it is `ParameterConfigs::frequencyOffsetMin` being `-10000`: no harmonic falls below −10 kHz, so none can wrap past −π at any real sample rate. Widening that parameter range would break the sign recovery silently, so the dependency is now written into `computeActiveHarmonicCount()`'s own contract rather than left implicit.
+- **`sign(sin θ) == sign(f)` needs `|f| < Nyquist`, and nothing in the engine enforces the lower half of that.** The count tests only `< sampleRate / 2`, which every negative number passes. What actually bounds it is `ParameterConfigs::frequencyOffsetMin` being `-10000`: no harmonic falls below −10 kHz, so none can wrap past −π at any real sample rate. Widening that parameter range would break the sign recovery silently, so the dependency is now written into `computeActiveHarmonicCount()`'s own contract rather than left implicit.
 - **The symptom mimicked a bug that was already documented as fixed.** Wrong-signed state recovery makes a harmonic's amplitude misbehave across retunes — which is what `8cbc7dd` is recorded as having *solved*. Anyone enabling the fold-back would have hit what looked like a regression of a closed bug.
 - **How wrong it actually was, measured.** The error is not a small offset. `sinNew` comes from a correctly-signed `std::sin`, while `sinOld` did not, so the rebuilt sample became `sin(p + a)` where it should have been `sin(p − a)` — the harmonic mirrored rather than continuing. Reverting the `copysign` and re-rendering the aliasing fixture fails at **RMS diff 1.105820**. This was worth measuring: a first reading of the code predicted the same-angle retune would be an exact algebraic identity in which the sign cancels, and that prediction was wrong precisely because only *one* of the two sines was mis-signed.
 
@@ -272,6 +272,34 @@ Three details make it correct rather than merely plausible. The exemption is a h
 
 **Each voice keeps its own roll** (`ActiveNote::phaseRoll`) rather than discarding it once applied. A re-cook re-derives every harmonic's phase from the cooked array, so without the stored roll a note would silently snap back onto the phase setting the first time anything else in the chain moved.
 
+### The Nyquist count stops early-exiting (2026-09-06)
+
+The remap insert's ratio target is the first thing in the plugin that can write a ratio array which is
+not monotonic in `h`. A drawn curve can push harmonic 5 above Nyquist while leaving harmonic 6 below
+it, and the early exit would then have silenced a partial that sounds — with nothing anywhere to
+report the mistake. The exit's own comment had named this exact moment in advance.
+
+**The fix is not "scan all 512 and return 512".** That count is `readSample()`'s per-sample loop bound.
+Returning the array's length would be equally correct and would make every high note pay for hundreds
+of silent harmonics on every sample — a real per-sample regression traded for a retune-time
+correctness problem. The scan runs at retune time and returns the **highest audible index plus one**,
+so the bound stays exactly as tight as it was in the common case.
+
+**The plan for this change contained a claim that turned out to be false, and it mattered.** It said
+gaps in the middle were already handled, because `retuneHarmonics()`'s `isAudibleNow` zeroes a
+silenced harmonic's state. `isAudibleNow` tested `frequencyOffsetAliasingEnabled || frequency > 0` —
+which is about **negative** frequencies, not Nyquist. While the count stopped at the first miss,
+everything below it was below Nyquist by construction, so the Nyquist half had never needed to exist.
+With gaps allowed, a harmonic above Nyquist would have been left running: aliasing loudly, and worse,
+breaking the sine-sign recovery in the already-running branch, whose entire premise is that
+`|f| < Nyquist` puts the angle inside (−π, π).
+
+So `isAudibleNow` gained the Nyquist test, and **both it and the count now call one shared
+`isBelowNyquist()`**. That is the load-bearing part rather than a tidy-up: if the two predicates could
+disagree, a harmonic could be inside the bound and not zeroed, which is the failure the scan would
+otherwise have introduced. With monotonic ratios the added condition is always true, which is why
+every recorded null baseline stayed bit-identical.
+
 **Harmonic count truncates by zeroing a volume rather than by shortening a loop.** A zero-volume harmonic already costs nothing meaningful downstream and the retune path already has a zeroed-state branch, where a loop bound would have to agree with `computeActiveHarmonicCount()` — a second place to get it wrong.
 
 **Three rules were extracted as pure statics** — `wrappedPhaseCycles()`, `cookedHarmonicVolume()`, `phaseRollCycles()` — for the same reason `tunedSemitoneOffset()` was. The cooked arrays are private and stay private, because nothing outside the engine may observe an intermediate stage of a chain that later work will insert stages into; so without the statics the only observable surface is rendered audio, and a rule can only be checked where the audio happens to be sensitive to it. `phaseRollCycles()` takes the random draw rather than making one, which is what lets the mapping be tested without a seeded generator.
@@ -381,7 +409,8 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 - `double computeTunedFrequency(int midiNote) const` — MIDI note to Hz, then `2^(totalSemitones/12)`, where the offset comes from `tunedSemitoneOffset()`. Reads the four tuning parameters and the four scale entries and defers the whole ordering rule, so the rule is stated in one place rather than here.
 - `MusicalScale::Choice currentScaleChoice() const` *(private)* — the key, collection and rotation the three handles currently hold. Rounds rather than casts: the entries hold whole numbers but are stored as floats like every other domain-state value, and a truncating cast would turn a value a hair below an integer into the index beneath it.
 - `bool snapConsumesCoarsePitch() const` *(private)* — the coarse toggle, read with the same `>= 0.5f` test every boolean domain-state entry uses.
-- `int computeActiveHarmonicCount(const ActiveNote&, double) const` — counts harmonics below Nyquist, breaking on the first that is not. Takes the voice since 2026-08-28, because where a harmonic sits is now a property of that voice's ratio snapshot rather than of its index. The early break is valid only while those ratios are non-decreasing in `h`; the offset does not bear on that either way, being one constant added to every ratio.
+- `static int audibleHarmonicCount(const std::array<float, 512>&, double, double, double bool, double)` — the rule, as arithmetic: the highest harmonic below Nyquist, plus one, scanning the whole array. Public and pure for the same reason `wrappedPhaseCycles()` is, and because the voice it would otherwise be read out of is private.
+- `int computeActiveHarmonicCount(const ActiveNote&, double, bool) const` — the engine-side wrapper: reads the frequency-offset parameter and this engine's sample rate, and calls the rule. Takes the voice since 2026-08-28, because where a harmonic sits is a property of that voice's ratio snapshot rather than of its index.
 - `void retuneHarmonics(ActiveNote&, double newFrequency)` — advances all phase accumulators over the elapsed interval at the *old* frequency, then rebuilds each active harmonic's state via the silenced / newly-active / already-running branches described above. Hoists two offset-to-ratio conversions, one per fundamental it works with: the outgoing pair serves both reads of the outgoing frequency, the incoming pair serves the rebuild loop.
 - `double offsetAsRatio(double offsetHz, double fundamentalFrequency)` *(file-local)* — the offset expressed as a multiple of the fundamental, answering 0 when there is no fundamental to divide by.
 - `bool tuningParametersChanged()` — compares the five current values against `lastSeenTuningValues`, updating it.

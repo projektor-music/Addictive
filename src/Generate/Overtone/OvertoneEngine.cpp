@@ -268,37 +268,69 @@ namespace
     {
         return (fundamentalLocked && element == 0) ? 0.0 : offsetRatio;
     }
+
+    /**
+        Whether a harmonic sitting at `harmonicFrequency` is inside the band at `sampleRate`.
+
+        One function rather than the same comparison written in two places, and that is the whole
+        point of it: the count uses it to decide the loop bound and the retune uses it to decide
+        whether to zero a harmonic's state. If those two could disagree, a harmonic could be inside
+        the bound and left running above Nyquist -- which is exactly the failure a full scan would
+        otherwise introduce.
+
+        An upper bound only. Every negative frequency passes, which is deliberate: what keeps the
+        magnitude below Nyquist at the bottom end is ParameterConfigs::frequencyOffsetMin, and the
+        retune's sign recovery relies on that rather than on anything here.
+
+        @param harmonicFrequency the harmonic's frequency in Hz, offset included.
+        @param sampleRate        the rate whose half is Nyquist.
+    */
+    bool isBelowNyquist(const double harmonicFrequency, const double sampleRate)
+    {
+        return harmonicFrequency < sampleRate / 2.0;
+    }
+}
+
+int OvertoneEngine::audibleHarmonicCount(const std::array<float, Constants::harmonicAmount>& ratios,
+                                         const double fundamentalFrequency, const double offsetRatio,
+                                         const bool fundamentalLocked, const double sampleRate) noexcept
+{
+    int highestAudible = -1;
+
+    // Every harmonic, rather than a walk that stops at the first miss. The early exit this replaced
+    // was correct only while the ratios were non-decreasing in h -- which the defaults are, and
+    // which the remap insert's ratio target is the first thing able to break. A curve that pushes
+    // harmonic 5 above Nyquist while leaving harmonic 6 below it would have silenced a partial that
+    // sounds, with nothing anywhere to report the mistake.
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
+    {
+        const double harmonicFrequency = fundamentalFrequency
+                                             * ((double) ratios[(size_t) h]
+                                                + offsetFor(h, offsetRatio, fundamentalLocked));
+
+        if (isBelowNyquist(harmonicFrequency, sampleRate))
+            highestAudible = h;
+    }
+
+    // The HIGHEST audible plus one, not the array's length. This count is readSample()'s per-sample
+    // loop bound, so returning the whole array would be equally correct and would make every high
+    // note pay for hundreds of silent harmonics on every sample -- a per-sample regression traded
+    // for a retune-time correctness problem. A gap below the bound costs nothing: retuneHarmonics()
+    // zeroes an inaudible harmonic's state, and zero is a fixed point of the recurrence.
+    //
+    // `highestAudible + 1` is a COUNT here, not a harmonic number standing in for a ratio. It stays
+    // an integer for the same reason the loop bound does.
+    return highestAudible + 1;
 }
 
 int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fundamentalFrequency,
                                                const bool fundamentalLocked) const
 {
     const int frequencyOffset = roundToInt(tuningParams.frequencyOffset->load());
-    const double offsetRatio = offsetAsRatio(frequencyOffset, fundamentalFrequency);
 
-    int count = 0;
-    for (int h = 0; h < Constants::harmonicAmount; ++h)
-    {
-        const double harmonicFrequency = fundamentalFrequency
-                                             * (note.ratios[h] + offsetFor(h, offsetRatio, fundamentalLocked));
-
-        if (harmonicFrequency < sampleRate / 2.0)
-            // `h + 1` is a COUNT here, not a harmonic number standing in for a ratio. It stays an
-            // integer for the same reason the loop bound does.
-            count = h + 1;
-        else
-            // Safe to stop at the first miss rather than scanning the rest only while the ratios
-            // are non-decreasing in h -- which the defaults are, and which nothing can yet break.
-            // See the declaration: the remap insert is what ends this assumption.
-            //
-            // The offset used to be one constant added to every ratio, which preserved that order
-            // trivially. Locking the fundamental breaks it at exactly one place, between elements 0
-            // and 1, and the early exit survives anyway: element 0 exempt sits at the fundamental
-            // itself, so a break at h == 0 means the played note is above Nyquist and there is
-            // genuinely nothing to sound. From element 1 upward the offset is uniform again.
-            break;
-    }
-    return count;
+    return audibleHarmonicCount(note.ratios, fundamentalFrequency,
+                                offsetAsRatio(frequencyOffset, fundamentalFrequency),
+                                fundamentalLocked, sampleRate);
 }
 
 void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFrequency)
@@ -343,7 +375,16 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     {
         const double harmonicFrequency = newFundamentalFrequency
                                               * (note.ratios[h] + offsetFor(h, newOffsetRatio, fundamentalLocked));
-        const bool isAudibleNow = ParameterConfigs::frequencyOffsetAliasingEnabled || harmonicFrequency > 0.0;
+        // BOTH halves, and the Nyquist half is what the full scan made necessary. While the count
+        // stopped at the first miss, everything below it was below Nyquist by construction and this
+        // could not have been anything else. It can now: a ratio curve puts gaps in the middle, and
+        // a harmonic left running above Nyquist would not merely alias -- it would break the sign
+        // recovery further down, whose whole premise is that a magnitude below Nyquist puts the
+        // angle inside (-pi, pi). The test is the same function the count uses, so the two cannot
+        // drift into disagreeing about which harmonics are inside the bound.
+        const bool isAudibleNow = isBelowNyquist(harmonicFrequency, sampleRate)
+                                      && (ParameterConfigs::frequencyOffsetAliasingEnabled
+                                          || harmonicFrequency > 0.0);
 
         const double angularFrequency = juce::MathConstants<double>::twoPi * harmonicFrequency / sampleRate;
         const double cosNew = std::cos(angularFrequency);
@@ -352,9 +393,11 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
 
         if (!isAudibleNow)
         {
-            // Silenced (frequencyOffsetAliasingEnabled == false, frequency <= 0): zero state so
+            // Silenced -- above Nyquist, or at or below zero with fold-back disabled: zero state so
             // it contributes nothing -- a fixed point of the recurrence (2cos(theta)*0 - 0 == 0),
             // so this costs nothing extra in readSample() and needs no per-sample branch there.
+            // This is also what makes a GAP in the middle of the count free rather than merely
+            // correct, which is the whole reason the count may now contain one.
             note.lastSample[h] = 0.0;
             note.secondLastSample[h] = 0.0;
         }

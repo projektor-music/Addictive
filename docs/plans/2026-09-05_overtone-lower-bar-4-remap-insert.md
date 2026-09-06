@@ -14,7 +14,9 @@ archiving.
   cases. The registry gained `EntryDeclaration::defaultActiveCount` along the way; see that chapter.
 - **Chapter 2 — the insert: DONE.** `RemapInsert`, registered as `Type::Remap = 1`; eight unit cases;
   a seventh null case (`remap_overtone.xml`) with the other six bit-identical.
-- **Next:** Chapter 3 — the engine's Nyquist fix.
+- **Chapter 3 — the engine's Nyquist fix: DONE.** The early exit is a full scan; `isAudibleNow`
+  gained the Nyquist half it never needed before. Six unit cases; all seven null cases bit-identical.
+- **Next:** Chapter 4 — the editor.
 - **The X-axis decision is answered: LOGARITHMIC**, `t = log2(h) / log2(512)`, confirmed by the
   developer 2026-09-06. Half the editor's width covers harmonics 1..22.
 - **No drift found** against the codebase as the plan describes it, with one correction recorded in
@@ -244,17 +246,37 @@ assumption that no longer holds and an early exit that no longer exists.
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/OvertoneNyquistTests.cpp`:
-  - [ ] With monotonic default ratios, the returned count is identical to the old early-exit result —
-        the no-regression case, and the one that protects existing null baselines.
-  - [ ] With a ratio curve putting harmonic 5 above Nyquist and harmonic 6 below it, harmonic 6 still
+- [x] **Tests first.** `src/Tests/UnitTests/OvertoneNyquistTests.cpp`:
+  - [x] With monotonic default ratios, the returned count is identical to the old early-exit result —
+        the no-regression case, and the one that protects existing null baselines. The old
+        implementation is kept in the test file, because the assertion cannot be made against code
+        that no longer exists.
+  - [x] *Added:* the same, under a constant offset and a locked fundamental — the one place the old
+        order assumption was already broken.
+  - [x] With a ratio curve putting harmonic 5 above Nyquist and harmonic 6 below it, harmonic 6 still
         sounds and harmonic 5 is silent.
-  - [ ] The returned count equals highest-audible + 1, not 512, for a high note.
-  - [ ] A note whose fundamental is itself above Nyquist produces silence, not undefined behaviour.
-- [ ] Rewrite `computeActiveHarmonicCount()` and its comment.
-- [ ] Confirm **every existing null case is still bit-identical** — with monotonic ratios this change
-      must be a pure refactor.
-- [ ] Commit.
+  - [x] The returned count equals highest-audible + 1, not 512, for a high note.
+  - [x] A note whose fundamental is itself above Nyquist produces silence, not undefined behaviour.
+- [x] Rewrite `computeActiveHarmonicCount()` and its comment.
+- [x] Confirm **every existing null case is still bit-identical** — with monotonic ratios this change
+      must be a pure refactor. All seven pass at RMS diff 0.000000.
+- [x] Commit.
+
+**This chapter's premise above was wrong on one point, and it was the load-bearing one.** The text
+says the per-harmonic `isAudibleNow` path "already exists" so gaps in the middle are already handled.
+It does not handle them: `isAudibleNow` tested `frequencyOffsetAliasingEnabled || frequency > 0`,
+which is about **negative** frequencies. The Nyquist half had never needed to exist, because the early
+exit made everything below the count below Nyquist by construction. Allowing gaps without extending it
+would have left harmonics running above Nyquist — aliasing, and breaking the sine-sign recovery in
+`retuneHarmonics()`, whose premise is that a magnitude below Nyquist puts the angle inside (-pi, pi).
+
+`isAudibleNow` therefore gained the Nyquist test, and **it and the count now call one shared
+`isBelowNyquist()`** — that sharing is the load-bearing part, not a tidy-up: two predicates that could
+disagree would put a harmonic inside the bound and leave it unzeroed.
+
+**The rule was also split out as a public pure static, `audibleHarmonicCount()`**, the way
+`wrappedPhaseCycles()` and `cookedHarmonicVolume()` already are. The count is otherwise unreachable
+from a test: it is private and takes a private nested type.
 
 ---
 
