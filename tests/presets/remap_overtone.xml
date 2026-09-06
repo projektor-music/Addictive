@@ -2,6 +2,8 @@
 
 <PARAMETERS>
   <PARAM id="osc1_ins1_depthVol" value="100.0"/>
+  <PARAM id="osc1_ins1_depthPhs" value="0.0"/>
+  <PARAM id="osc1_ins1_depthRat" value="0.0"/>
   <DOMAINSTATE version="1">
     <ENTRY id="osc1_chain_occupant" count="5" active="5" data="20....f+......................"/>
     <ENTRY id="osc1_ins1_curve" count="16" active="3" data="192..........9C...vO....+....5C...vO...f+.........vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
