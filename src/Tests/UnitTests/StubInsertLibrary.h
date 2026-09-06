@@ -76,9 +76,19 @@ public:
     /** @see InsertLibrary::availableTypes */
     [[nodiscard]] std::vector<int> availableTypes() const override { return order; }
 
-    /** @param type an occupant value; only a type declaring an expanded editor gets one. */
-    [[nodiscard]] std::unique_ptr<juce::Component> createEditor(const int type) const override
+    /**
+        @param type        an occupant value; only a type declaring an expanded editor gets one.
+        @param domainState ignored: a stub editor has no state of its own to edit.
+        @param watcher     ignored, for the same reason.
+        @param block       ignored, for the same reason.
+    */
+    [[nodiscard]] std::unique_ptr<juce::Component> createEditor(const int type,
+                                                                DomainStateRegistry& domainState,
+                                                                DomainStateWatcher& watcher,
+                                                                const int block) const override
     {
+        juce::ignoreUnused(domainState, watcher, block);
+
         if (! describe(type).hasExpandedEditor)
             return nullptr;
 

@@ -8,7 +8,9 @@ archiving.
 
 ## Status
 
-**IN PROGRESS.** Started 2026-09-06.
+**FINISHED 2026-09-06.** All four chapters implemented, tested and committed in one session, on the
+developer's instruction to run the whole plan unattended. Left in `docs/plans/` for their own manual
+review and archiving.
 
 - **Chapter 1 — the curve model: DONE.** `RemapCurve`, five per-block domain-state entries, ten unit
   cases. The registry gained `EntryDeclaration::defaultActiveCount` along the way; see that chapter.
@@ -16,7 +18,14 @@ archiving.
   a seventh null case (`remap_overtone.xml`) with the other six bit-identical.
 - **Chapter 3 — the engine's Nyquist fix: DONE.** The early exit is a full scan; `isAudibleNow`
   gained the Nyquist half it never needed before. Six unit cases; all seven null cases bit-identical.
-- **Next:** Chapter 4 — the editor.
+- **Chapter 4 — the editor: DONE.** `RemapEditorComponent` + config + config keys, `createEditor()`
+  wired through the library, eight unit cases, three screenshot baselines,
+  `WaveformReconstruction.h`'s clause rewritten and §22.8 marked accepted.
+- **Suites at the close:** unit all pass, screenshots all pass, all seven null cases bit-identical.
+  `tests/audio/overtone_aliasing_tests.json` still fails by design -- it needs a hand-flipped
+  `frequencyOffsetAliasingEnabled`, unchanged by this plan.
+- **Owed: a manual look and listen.** Nothing here has been heard or seen outside the test harness.
+  See Known issues for the two specific things a headless pass cannot answer.
 - **The X-axis decision is answered: LOGARITHMIC**, `t = log2(h) / log2(512)`, confirmed by the
   developer 2026-09-06. Half the editor's width covers harmonics 1..22.
 - **No drift found** against the codebase as the plan describes it, with one correction recorded in
@@ -314,26 +323,62 @@ someone forgot and "fixes" a thing that was chosen.
 
 ### Checkboxes
 
-- [ ] **Tests first.**
-  - [ ] Dragging a point updates domain state and the curve redraws from it (not from a local copy).
-  - [ ] Double-click adds a point at the clicked position; right-click removes it; the endpoints
+- [x] **Tests first.**
+  - [x] Dragging a point updates domain state and the curve redraws from it (not from a local copy).
+  - [x] Double-click adds a point at the clicked position; right-click removes it; the endpoints
         cannot be removed.
-  - [ ] The editor reflects a curve changed underneath it (preset load), not just its own edits.
-  - [ ] The bend gesture produces the same shape values as `AhdsrGraphComponent`'s for the same drag.
-- [ ] Build `RemapEditorComponent` and its config; wire `createExpandedEditor()`.
-- [ ] Screenshot baselines: default curve, an edited curve, a curve mid-bend.
-- [ ] Rewrite `WaveformReconstruction.h`'s "deliberately not handled" clause.
-- [ ] Update §22.8: the known limitation is now **accepted**, not pending.
-- [ ] Update `docs/structure.md`, both mirrored docs, `docs/glossary.md` (**remap insert** vs **remap
+  - [x] The editor reflects a curve changed underneath it (preset load), not just its own edits.
+  - [x] The bend gesture produces the same shape values as `AhdsrGraphComponent`'s for the same drag.
+  - [x] *Added:* a double-click on an existing handle adds nothing; a drag on empty space moves
+        nothing; an anchor round-trips a stored shape.
+- [x] Build `RemapEditorComponent` and its config; wire the editor factory. **Not
+      `createExpandedEditor()`** — that seam never existed, as plan 3 already recorded. It is
+      `InsertLibrary::createEditor()`, which gained a registry, a watcher and a BLOCK index: an
+      effect's bulk state is per block, and handing the editor only a type would have left all five
+      slots editing one curve.
+- [x] Screenshot baselines: default curve, an edited curve, a bent curve. **Not "mid-bend"** — a
+      bend is a stored shape rather than a drag state, so the pose is a bent curve rather than a
+      photograph taken during a gesture, which is not takeable.
+- [x] Rewrite `WaveformReconstruction.h`'s "deliberately not handled" clause.
+- [x] Update §22.8: the known limitation is now **accepted**, not pending.
+- [x] Update `docs/structure.md`, both mirrored docs, `docs/glossary.md` (**remap insert** vs **remap
       modulator** — the collision needs a glossary entry precisely because the words are identical).
-- [ ] `check_comments.py` and `check_doc_links.py` at 0.
-- [ ] Commit.
+- [x] `check_comments.py` and `check_doc_links.py` at 0.
+- [x] Commit.
+
+**The first screenshot baseline caught a real bug before it was approved, and no test would have.**
+The border was stroked LAST, over everything. Both endpoints are pinned to x = 0 and x = 1 and the
+default curve is flat at y = 1, so the curve and two of its three handles land exactly on the plotting
+rectangle — and a freshly opened editor rendered as an empty blue box with no curve in it at all.
+Every value was correct; only looking at the picture found it. The border now paints first.
+
+**`ShippingInsertLibrary::createEditor()` had to move out of its header.** It constructs a real UI
+component, and `OvertoneEngine` includes that header, so an inline definition would have put the whole
+widget library behind the audio engine. That is what `HarmonicInsertType.cpp` now exists for.
 
 ---
 
 ## Known issues
 
 *(Append anything found during implementation.)*
+
+- **Two things a headless pass cannot answer, both owed a manual look.** Whether the curve editor
+  READS — handle contrast against the curve, whether the grid competes with the line, whether the
+  fill at 0.18 is too strong — and whether the drag *feels* right, particularly the bend, which
+  inherits the envelope graph's response curve without that response having been tuned against a
+  harmonic axis. The screenshot baselines pin that the picture has not changed, never that it was
+  right to begin with.
+- **The default pose is a flat line along the very top edge**, because volume's neutral is 1. It is
+  correct and it is not much to look at. The alternative was making a fresh remap non-neutral on the
+  target most users reach for first, which was the worse trade — but if the empty-looking default
+  turns out to read as broken, the neutral-level lines are the place to fix it, not the default.
+- **Nothing in the editor says which target a curve is driving.** With three depths and one curve, a
+  user can draw a shape that happens to be neutral for the target they are actually using and not
+  notice. The three neutral-level lines are the mitigation; whether that is enough belongs to the
+  interface-approval gate.
+- **`EffectsStripConfig.h` has no mirrored doc**, where every other file under `src/` does. Found
+  while adding `RemapEditorConfig.md` next to it; pre-dates this plan and was left alone rather than
+  folded into it.
 
 - The computed waveform view is knowingly wrong under ratio remapping, with no indicator. Recorded here
   and in `WaveformReconstruction.h` so it reads as a decision. Direct recurrence summation is the

@@ -34,6 +34,7 @@
 #include "Generate/Overtone/Units/EffectsStripConfig.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsConfig.h"
 #include "Generate/Overtone/Units/InsertSlotConfig.h"
+#include "Generate/Overtone/Units/RemapEditorConfig.h"
 #include "Graphics/Configs/Components/FloatingWindowConfig.h"
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
@@ -87,6 +88,8 @@ public:
     [[nodiscard]] const AhdsrConfig&               getAhdsrConfig(ConfigKeys::AhdsrType key);
     /** The AhdsrGraphConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const AhdsrGraphConfig&          getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key);
+    /** The RemapEditorConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const RemapEditorConfig&         getRemapEditorConfig(ConfigKeys::RemapEditorType key);
     /** The BoxSliderHorizontalConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const BoxSliderHorizontalConfig& getBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key);
     /** The BoxSliderVerticalConfig registered for `key`. Throws if that key was never populated. */
@@ -160,6 +163,8 @@ public:
     void setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig& config);
     /** Registers or replaces `key`'s AhdsrGraphConfig. Existing references to it see the new value. */
     void setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config);
+    /** Registers or replaces `key`'s RemapEditorConfig. Existing references to it see the new value. */
+    void setRemapEditorConfig(ConfigKeys::RemapEditorType key, const RemapEditorConfig& config);
     /** Registers or replaces `key`'s BoxSliderHorizontalConfig. Existing references to it see the new value. */
     void setBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key, const BoxSliderHorizontalConfig& config);
     /** Registers or replaces `key`'s BoxSliderVerticalConfig. Existing references to it see the new value. */
@@ -241,6 +246,7 @@ private:
 
     std::map<ConfigKeys::AhdsrType,               AhdsrConfig>               ahdsrConfigs;
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
+    std::map<ConfigKeys::RemapEditorType,         RemapEditorConfig>         remapEditorConfigs;
     std::map<ConfigKeys::BoxSliderHorizontalType, BoxSliderHorizontalConfig> boxSliderHorizontalConfigs;
     std::map<ConfigKeys::BoxSliderVerticalType,   BoxSliderVerticalConfig>   boxSliderVerticalConfigs;
     std::map<ConfigKeys::ButtonIconType,          ButtonIconConfig>          buttonIconConfigs;

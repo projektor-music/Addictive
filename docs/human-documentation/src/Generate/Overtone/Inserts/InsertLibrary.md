@@ -37,6 +37,12 @@ have it".
 occupant entry stores and what the picker has to write back. It never contains zero: zero is the
 absence of an effect, not one of them.
 
+**`createEditor()` takes a registry, a watcher and a BLOCK, not just a type.** An effect's bulk state
+-- a curve, a table -- lives in a per-block domain-state entry, and an editor edits the entry belonging
+to the block it was opened from. Handing it the type alone would have left all five slots editing one
+curve. The block is on the library rather than on a placed instance for the same reason everything else
+here is: there is no instance the UI can legally reach.
+
 **`hasExpandedEditor` is on the description rather than inferred from `parameterNames` being
 non-empty.** An effect could have generic parameters that fit on the compact face, or an editor that
 draws something other than parameters — a curve, for instance, which is exactly what the remap needs.
@@ -63,8 +69,9 @@ about which library they came from, where one object cannot.
 
 ## Open questions / friction with Plugin-vision
 
-- **Nothing enumerates types yet**, because the shipping library is empty. `availableTypes()` returning
-  an empty vector is what makes an empty slot's picker empty rather than absent.
+- **The shipping library enumerated nothing until 2026-09-06**, when the remap became its first type.
+  `availableTypes()` returning an empty vector is still what would make an empty slot's picker empty
+  rather than absent, which is the honest rendering of a build with no effects in it.
 - **`§4.3`'s patcher will want the same shape for its own effect catalogue**, over an unbounded set;
   the interface generalises, the enum-backed implementation does not.
 
@@ -79,6 +86,8 @@ about which library they came from, where one object cannot.
 `InsertLibrary`
 - `~InsertLibrary()` — virtual; a slot holds a library through this base.
 - `availableTypes()` — the occupant values a picker may offer. Never contains zero.
+- `createEditor(int, DomainStateRegistry&, DomainStateWatcher&, int)` — one block's expanded editor,
+  or nullptr for a type that has none. Returns nullptr exactly when `hasExpandedEditor` is false.
 - `describe(int)` — what a type is, or an empty description for one this library does not have.
 - `InsertLibrary()` — protected; only ever constructed as the base of a real library.
 

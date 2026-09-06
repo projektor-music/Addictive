@@ -40,9 +40,19 @@
 
     Deliberately not handled: the harmonic **ratio** array. A partial goes into the transform at
     the bin its index names, and a bin is an integer position, so a partial sitting at a
-    non-integer multiple of the fundamental has nowhere to go. Nothing in the plugin can currently
-    write a non-integer ratio, so the reconstruction is exact today; the first feature that can
-    write one has to revisit this.
+    non-integer multiple of the fundamental has nowhere to go.
+
+    **The remap insert's ratio target writes exactly such a ratio, so this picture is knowingly
+    wrong whenever one is placed and driven -- and there is deliberately no indicator saying so.**
+    That is a decision, not an oversight, and it is worth reading before "fixing" it: the
+    alternative was offered and declined. Replacing the inverse transform with direct recurrence
+    summation would be exact for any ratio and costs roughly 1.05 M multiply-adds per
+    reconstruction, which is why it was not taken for a display path.
+
+    What stays exact is the MEASURED waveform view, because it measures the engine's real output
+    rather than recomputing what the arrays describe. A user who wants the truth under ratio
+    remapping has it; this view is the cheap picture, and under an unremapped ratio array -- which
+    is every patch that has not placed a remap -- it remains exact.
 */
 class WaveformReconstruction
 {

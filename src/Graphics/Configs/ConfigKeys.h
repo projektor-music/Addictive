@@ -134,6 +134,7 @@ namespace ConfigKeys
         AhdsrTextLabelStatic_Margin,        // Spacing around each of the envelope's five stage-name labels
         AhdsrGraphButtonIcon_Margin,        // Spacing around the envelope graph's view-mode toggle button
         AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area, so edge handles are not clipped
+        RemapEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
@@ -290,6 +291,12 @@ namespace ConfigKeys
         InsertSlotTextLabelDraggable_ValueDisplay,     // Text color of an insert slot's three depth fields
         InsertSlot_Disabled,                           // Label color of a target the occupying effect cannot reach -- painted, since no widget has a disabled state
         InsertSlot_Dummy,                              // Color of the "+" an EMPTY insert slot draws
+        RemapEditor_Background,                        // The remap curve editor's plotting area fill color
+        RemapEditor_Outline,                           // The remap curve editor's plotting area border color
+        RemapEditor_Grid,                              // The remap curve editor's octave gridlines and its neutral-level line
+        RemapEditor_Curve,                             // The remap curve editor's drawn line, and the translucent fill beneath it
+        RemapEditor_Handle,                            // The remap curve editor's draggable control points
+        RemapEditor_BendHandle,                        // The remap curve editor's mid-segment bend handles -- smaller, a secondary control on the line itself
         HarmonicGlobalsHeader_Text,                    // The locked slot's title text color
         HarmonicGlobalsHeader_OutlineMain,             // The locked slot's title strip border color
         HarmonicGlobalsHeader_OutlineAccent,           // The locked slot's title strip accent color
@@ -502,6 +509,11 @@ namespace ConfigKeys
     enum InsertSlotType
     {
         InsertSlotComponent,            // One of the chain's five insert slots -- empty dummy or an effect's compact face
+    };
+
+    enum RemapEditorType
+    {
+        RemapEditor,                    // The remap insert's drawable curve, opened in a floating window
     };
 
     /** Which harmonic-chain locked slot to style. */

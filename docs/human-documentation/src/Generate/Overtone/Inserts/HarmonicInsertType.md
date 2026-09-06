@@ -76,9 +76,10 @@ verified against a test-only stub, and the first placeable effect appears later.
 
 ## Open questions / friction with Plugin-vision
 
-- **`createEditor()` still returns nullptr for every type**, including the remap, whose
-  `hasExpandedEditor` is already true. That mismatch is temporary — the editor is the last chapter of
-  the remap's own build-out — and the slot's pop-out button tolerates it by doing nothing.
+- **`createEditor()` is the one method defined out of line**, in `HarmonicInsertType.cpp`. It
+  constructs a real UI component, and `OvertoneEngine` includes this header — so an inline definition
+  would put the whole widget library behind the audio engine. Any future effect with an editor lands
+  in that `.cpp` rather than here.
 - **`create()` returns instances the engine holds one of per block.** If an effect ever wants to be
   shared across blocks — because it is stateless and large — that is a change here and in the engine's
   instance array, not in the interface.
@@ -101,10 +102,13 @@ verified against a test-only stub, and the first placeable effect appears later.
 ## Source files
 
 **Documents this file:**
-- [`src/Generate/Overtone/Inserts/HarmonicInsertType.h`](src/Generate/Overtone/Inserts/HarmonicInsertType.h) *(header-only; no `.cpp`)*
+- [`src/Generate/Overtone/Inserts/HarmonicInsertType.h`](src/Generate/Overtone/Inserts/HarmonicInsertType.h)
+- [`src/Generate/Overtone/Inserts/HarmonicInsertType.cpp`](src/Generate/Overtone/Inserts/HarmonicInsertType.cpp) *(one method: the editor factory, out of line so the engine does not pull in the widget library)*
 
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Inserts/HarmonicInsert.h`](src/Generate/Overtone/Inserts/HarmonicInsert.h)
 - [`src/Generate/Overtone/Inserts/InsertLibrary.h`](src/Generate/Overtone/Inserts/InsertLibrary.h)
 - [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
 - [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
+- [`src/Generate/Overtone/Inserts/RemapInsert.h`](src/Generate/Overtone/Inserts/RemapInsert.h)
+- [`src/Generate/Overtone/Units/RemapEditorComponent.h`](src/Generate/Overtone/Units/RemapEditorComponent.h)

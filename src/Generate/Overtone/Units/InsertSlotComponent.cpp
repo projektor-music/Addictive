@@ -287,7 +287,7 @@ void InsertSlotComponent::openExpandedEditor()
         return;
     }
 
-    auto editor = library.createEditor(occupant);
+    auto editor = library.createEditor(occupant, domainState, watcher, block);
 
     // Null exactly when the type declares no expanded editor, which is also when the button that
     // called this is hidden -- so this is a guard against the two disagreeing, not a normal path.

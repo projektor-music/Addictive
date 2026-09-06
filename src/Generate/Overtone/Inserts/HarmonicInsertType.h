@@ -167,6 +167,11 @@ public:
     Stateless, so one shared instance serves every slot. It exists as a separate class rather than
     as virtual methods on the info class because the info class is a named scope with no objects --
     it is deleted, not instantiable.
+
+    **createEditor() is defined out of line, and that is load-bearing rather than tidiness.** It
+    constructs a real UI component, so an inline definition would put the whole graphics stack --
+    BaseComponent, ConfigFactory, every config it reaches -- into this header. OvertoneEngine
+    includes this header, so the audio engine would then depend on the widget library.
 */
 class ShippingInsertLibrary  : public InsertLibrary
 {
@@ -185,18 +190,15 @@ public:
     /**
         Builds an effect's expanded editor, or nullptr for a type that has none.
 
-        Nullptr for every type today, the remap included: its editor is written last, so
-        `hasExpandedEditor` is true while this still returns nothing. The slot's pop-out button
-        tolerates that by doing nothing.
-
-        @param type an occupant value; anything outside the library has no editor.
+        @param type        an occupant value; anything outside the library has no editor.
+        @param domainState the registry the editor reads and writes its own entry in.
+        @param watcher     what the editor polls so a preset load redraws it.
+        @param block       the 0-based insert block whose state the editor edits.
     */
-    [[nodiscard]] std::unique_ptr<juce::Component> createEditor(const int type) const override
-    {
-        juce::ignoreUnused(type);
-
-        return nullptr;
-    }
+    [[nodiscard]] std::unique_ptr<juce::Component> createEditor(int type,
+                                                                DomainStateRegistry& domainState,
+                                                                DomainStateWatcher& watcher,
+                                                                int block) const override;
 
     /** @param type an occupant value; anything outside the library describes as nothing. */
     [[nodiscard]] InsertDescription describe(const int type) const override
@@ -207,10 +209,3 @@ public:
         return HarmonicInsertTypeInfo::describe((HarmonicInsertTypeInfo::Type) type);
     }
 };
-
-inline const InsertLibrary& HarmonicInsertTypeInfo::shipping()
-{
-    static const ShippingInsertLibrary library;
-
-    return library;
-}

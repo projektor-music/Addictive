@@ -42,6 +42,8 @@
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 
+#include "Generate/Overtone/Inserts/RemapCurve.h"
+#include "Generate/Overtone/Units/RemapEditorComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Units/TuningComponent.h"
 
@@ -72,6 +74,13 @@ namespace
     // because a screenshot entry has no generator to ask.
     constexpr int stripWidth = 1190;
     constexpr int stripHeight = 76;
+
+    // The remap curve editor's photographed size: roughly the content area a floating window opens
+    // to, and deliberately WIDE. The whole reason that window exists is that a 182px slot gives a
+    // 512-harmonic axis 0.36px per harmonic, so a baseline taken at a narrow size would photograph
+    // the problem rather than the fix.
+    constexpr int editorWidth = 520;
+    constexpr int editorHeight = 300;
 
     /**
         The width the chain strip derives for one of its six slots at `stripWidth`.
@@ -806,6 +815,70 @@ void ScreenshotTestRunner::registerEntries()
 
             return std::make_unique<InsertSlotComponent>(ConfigKeys::InsertSlotComponent, 2, chain,
                                                          registry, domainState, watcher, library);
+        } });
+
+    // The remap curve editor, at roughly the size its floating window opens to. Three poses, and
+    // each one exists for something the others cannot show.
+    //
+    // A curve is domain state, so posing one is writing the entry -- there is no parameter to pose
+    // and no mouse to drive. Each pose uses a different BLOCK so the three do not overwrite each
+    // other, which they would if they shared an entry: the entries here are lambdas run later, in
+    // an order this file does not control.
+    //
+    // What none of them can check is whether any of it READS -- whether a handle is easy to see
+    // against the curve, whether the grid competes with the line. A baseline pins that the picture
+    // has not changed, not that it was right to begin with.
+
+    // The default: two pinned endpoints, flat at the value that leaves volume alone. This is what a
+    // user meets on opening a freshly placed remap, so it is the one pose that has to look finished
+    // rather than merely correct.
+    entries.push_back({ "RemapEditorComponent", "RemapEditorComponent",
+        editorWidth, editorHeight,
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            domainState.resetToDefault(domainState.resolve(DomainStateConfigs::insertCurveID(0)));
+
+            return std::make_unique<RemapEditorComponent>(ConfigKeys::RemapEditor, domainState,
+                                                          watcher, 0);
+        } });
+
+    // A drawn curve: five points at five different heights, with the interior ones unevenly spaced.
+    // Even spacing would hide a paint that positioned handles by index rather than by their stored
+    // x, which is the mistake a logarithmic axis invites.
+    entries.push_back({ "RemapEditorComponent", "RemapEditorComponent_Edited",
+        editorWidth, editorHeight,
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            RemapCurve drawn;
+            drawn.movePoint(0, 0.0f, 1.0f);
+            drawn.movePoint(1, 1.0f, 0.1f);
+            drawn.addPoint(0.18f, 0.35f);
+            drawn.addPoint(0.42f, 0.9f);
+            drawn.addPoint(0.8f, 0.5f);
+            drawn.writeTo(domainState, domainState.resolve(DomainStateConfigs::insertCurveID(3)));
+
+            return std::make_unique<RemapEditorComponent>(ConfigKeys::RemapEditor, domainState,
+                                                          watcher, 3);
+        } });
+
+    // A bent segment, which is the only pose that shows a bend handle anywhere other than on a
+    // straight line. Two segments bent in opposite directions, because a handle that tracked the
+    // midpoint of the two LEVELS instead of the curve's own height would sit correctly on one of
+    // them and visibly off the other.
+    entries.push_back({ "RemapEditorComponent", "RemapEditorComponent_Bent",
+        editorWidth, editorHeight,
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            RemapCurve bent;
+            bent.movePoint(0, 0.0f, 0.05f);
+            bent.movePoint(1, 1.0f, 0.05f);
+            bent.addPoint(0.5f, 0.95f);
+            bent.setSegmentShape(0, 0.9f);
+            bent.setSegmentShape(1, 0.1f);
+            bent.writeTo(domainState, domainState.resolve(DomainStateConfigs::insertCurveID(4)));
+
+            return std::make_unique<RemapEditorComponent>(ConfigKeys::RemapEditor, domainState,
+                                                          watcher, 4);
         } });
 
     // The locked slot on its own, at exactly the width the strip above derives for it.

@@ -885,7 +885,7 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
   - **The display's three views are computed waveform, measured waveform and measured spectrum — and this line's "harmonic spectrum view" was wrong.** The design session settled the spectrum as a **fixed 20 Hz – 22.5 kHz analyser over the summed output**, not a harmonic-index view, because that view exists to be read against other scopes elsewhere in the signal chain — it is a measurement instrument rather than a picture of the generator's data. A harmonic-index axis cannot be compared with anything else in the plugin.
   - **There is no computed spectrum and there will not be one.** An Hz axis needs a fundamental; the arrays only say "harmonic *h* sits at ratio × f0", so with no note sounding there is no horizontal position to draw a partial at. Every candidate fix invented a reference-pitch concept existing for that one view alone.
   - ~~**The two measured views remain blocked** on the lock-free audio→UI snapshot path, which does not exist and has not been grilled.~~ **History as of 2026-08-29:** that path is `AudioTap` in `src/Core/Analysis/`, prerequisite **P2** is closed, and both measured views shipped on it. The chrome built "to absorb them" did exactly that — it needed a third menu folder and nothing else.
-  - **Known limitation:** the reconstruction places every partial at an integer FFT bin, so the **frequency-ratio array is not honoured**. Nothing can write a non-integer ratio today, so the picture is currently exact; the **remap insert below is what will end that**, and it has to choose between a direct-summation path, a much longer transform, or a stated limitation.
+  - **Known limitation — ACCEPTED 2026-09-06, not pending.** The reconstruction places every partial at an integer FFT bin, so the **frequency-ratio array is not honoured**. The remap insert shipped and can write a non-integer ratio, so this view is now knowingly wrong whenever a remap drives ratio. The choice was made: **a stated limitation, with no indicator**. Direct recurrence summation is the documented fix if it is ever wanted; the measured view stays exact meanwhile. See the ratio-remapping bullet below and `WaveformReconstruction.h`'s own comment, which says the same thing so a future session does not "fix" a thing that was chosen.
 - ✅ **The output module is BUILT (2026-08-27)** — `OutputSectionComponent`, replacing the grey placeholder that had stood in the generator row since 2026-07-12. It carries **volume, mute and invert**, and nothing else. Volume is an APVTS parameter (−60..0 dB, floor is silence, no boost); mute and invert are **domain state** under the tier rule, since they are booleans. **No pan** (§5's stereo/mono architecture is still open and the front-end is mono) and **no routing control or readout** (§4.1 I12 keeps routing editable only in the Mixer tab, and a second editor of one state is what this vision avoids).
   - **It is generator-owned for the demo, and §5's "Output / routing component" conflict is DEFERRED, not resolved.** §5 lists the output/routing component among the *shared lane* elements that persist across a type switch; the module built here belongs to the generator. That is a real disagreement and it is left standing deliberately — whether the carried-over parameters end up owned by the lane or by the generator is undecided until V1 planning, and the design session that specified this module says so explicitly. Nothing here should be read as settling it.
   - **The anchor AHDSR now defaults to this module's volume**, not to the mixer bus — which also makes it envelope the oscillator's FM/PM modulation index, since that level *is* the index once the matrix exists. See the glossary's *anchor AHDSR default target*.
@@ -894,9 +894,9 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
   the locked slot
   (`HarmonicGlobalsComponent`) plus five real `InsertSlotComponent`s, draws the flow, and takes the
   generator's lower row. Each insert slot picks an effect, carries three target toggles over three
-  draggable depths, and can be dragged or right-click-moved to a new position. **What is not built is
-  any EFFECT to put in one** — the library is empty until the remap insert
-  (`docs/plans/2026-09-05_overtone-lower-bar-4-remap-insert.md`), and floating windows come first. The
+  draggable depths, and can be dragged or right-click-moved to a new position. **The remap shipped
+  2026-09-06** and is the library's one effect — a drawable curve over the harmonic axis, opened in a
+  floating window from the slot's pop-out button. The
   bullets below replace the original sketch; where the two differ, this is the newer decision.
   - **Names differ from the planning session's proposals**, settled by the developer 2026-09-05: the
     bar is `EffectsStripComponent` — the `Harmonic` prefix dropped because *"we already know it will
@@ -976,16 +976,32 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
     hole while you edit it); **detach-in-place is not built**, so §22.3's promise for the Modulator
     Panel remains unmet. Many windows, cascading from centre, click-to-front; a slot-anchored spawn was
     offered and declined.
-  - **The computed waveform view is knowingly left WRONG under ratio remapping, with no indicator.**
+  - ✅ **The computed waveform view is knowingly left WRONG under ratio remapping, with no indicator
+    — SHIPPED 2026-09-06 and now ACCEPTED rather than pending.**
     `WaveformReconstruction` bins partials at integer positions, so a non-integer ratio is not honoured.
     The developer was shown the fix — direct recurrence summation, exact for any ratio, ~1.05 M
     multiply-adds per reconstruction — and chose to leave it. The measured view stays exact because it
-    measures real output. **This is a decision, not an oversight**; the header comment must say so, or a
-    future session will "fix" a thing that was chosen.
-  - **The Nyquist early-exit IS fixed.** `computeActiveHarmonicCount()` assumes non-decreasing ratios,
-    which a ratio curve breaks. It scans all 512 at retune time and returns highest-audible + 1, so
-    `readSample()`'s per-sample bound is unchanged — rather than inflating that bound to 512, which
-    would trade a correctness bug for a per-sample regression.
+    measures real output. **This is a decision, not an oversight**; the header comment now says so, so a
+    future session does not "fix" a thing that was chosen.
+  - ✅ **The Nyquist early-exit IS fixed — SHIPPED 2026-09-06.** `computeActiveHarmonicCount()` assumed
+    non-decreasing ratios, which a ratio curve breaks. It scans all 512 at retune time and returns
+    highest-audible + 1, so `readSample()`'s per-sample bound is unchanged — rather than inflating that
+    bound to 512, which would trade a correctness bug for a per-sample regression. One thing the design
+    had wrong and implementation found: `retuneHarmonics()`'s `isAudibleNow` tested only for NEGATIVE
+    frequencies, so allowing gaps in the count needed a Nyquist test added there too — and the count and
+    that test now share one predicate, or a harmonic could be inside the bound and left running above
+    Nyquist.
+  - ✅ **The X axis is LOGARITHMIC — decided 2026-09-06**, `t = log2(h) / log2(512)`, so harmonics 1..22
+    occupy the left half of the editor. *Rejected:* a linear axis, where the fundamental would get 0.2 %
+    of the width and a drawn low-pass shape would collapse into the leftmost pixel. The mapping is baked
+    into every saved curve — a stored point at x = 0.5 means "harmonic 22" — so it cannot be changed
+    later without reinterpreting every preset.
+  - ✅ **The ratio target's map is `exp2(2c - 1)` — an octave either way, with the curve's MIDDLE exactly
+    unity.** The three targets therefore have three different neutral values (volume 1, phase 0, ratio
+    0.5), which depth makes harmless: every target is untouched at depth 0 whatever the curve says.
+    *Rejected:* a map neutral at c = 1, which would have let one default curve be neutral for two
+    targets — but ratio remapping is bipolar, and in a curve editor the thing a user reads as "no
+    change" is the middle of the box, not its ceiling.
 - Candidate harmonic effects: filter, phaser, flanger, disperser, **remap**, frequency-shifter (with
   per-harmonic progressive width offset), combs, random (mute / S&H), formant filter.
 - **Cross-oscillator idea:** consider giving *every* oscillator type the same top/bottom structure with insertable harmonic-effects (wavetable, sample-based, spectral) — basic shape/noise oscillators may not need it.

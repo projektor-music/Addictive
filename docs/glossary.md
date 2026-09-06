@@ -523,7 +523,8 @@ get wrong if it cannot see it.
 zero is skipped outright, so placing an effect cannot change the sound until a depth is raised — which
 is what keeps recorded null baselines valid — and an effect cannot implement its own no-op incorrectly.
 
-**The library is empty until the remap insert.** Everything is exercised by `StubHarmonicInsert`, a
+**The library held nothing until the remap insert landed on 2026-09-06.** The chain walk is still
+exercised by `StubHarmonicInsert`, a
 test-only effect that is deliberately non-commutative so that an ordering bug cannot hide behind
 operations that commute.
 
@@ -714,10 +715,17 @@ add. See `docs/plugin-vision.md` §22.3 and §22.8.
 
 ### Remap insert vs. Remap modulator
 
-*(designed 2026-09-05, not yet built)* — **Same word, unrelated curves**, and the collision is why this
-entry exists. The **remap insert** (§22.8) is *index-domain*: X is the harmonic axis, Y is what that
-harmonic receives, and it multiplies volume, offsets phase or multiplies ratio. The **remap modulator**
-(§22.6) is a *transfer function*: X is an incoming modulation value, Y is the outgoing one. Neither is a
-generalisation of the other, and a session that assumes one shape while reading about the other will
-design the wrong component.
+*(insert built 2026-09-06; modulator not yet built)* — **Same word, unrelated curves**, and the collision
+is why this entry exists. The **remap insert** (§22.8) is *index-domain*: X is a position on the harmonic
+axis — logarithmically, so harmonics 1..22 occupy the left half — and Y is what the harmonic at that
+position receives. It multiplies volume, offsets phase or multiplies ratio, each at its own depth. The
+**remap modulator** (§22.6) is a *transfer function*: X is an incoming modulation value, Y is the outgoing
+one. Neither is a generalisation of the other, and a session that assumes one shape while reading about
+the other will design the wrong component.
+
+The insert's own three targets each have a **different neutral value** — volume is neutral at 1 because it
+multiplies, phase at 0 because it offsets, ratio at 0.5 because its map is `exp2(2c - 1)` and is centred
+on unity. That is not an inconsistency: depth lerps between untouched and fully applied, so every target
+is untouched at depth 0 whatever the curve says. The stored default sits at volume's neutral, because
+volume is the target a remap is reached for first.
 

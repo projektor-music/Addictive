@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 
 #include <memory>
@@ -75,7 +77,7 @@ public:
     [[nodiscard]] virtual std::vector<int> availableTypes() const = 0;
 
     /**
-        Builds `type`'s expanded editor, or nullptr when it has none.
+        Builds `type`'s expanded editor for one insert block, or nullptr when it has none.
 
         Here rather than on HarmonicInsert for the same reason every other piece of metadata is: the
         engine owns each insert instance privately and runs it on the audio thread, so nothing on
@@ -84,11 +86,23 @@ public:
         Returns nullptr exactly when `describe(type).hasExpandedEditor` is false -- the flag is what
         decides whether a slot even shows a pop-out button, so the two must agree.
 
+        **It takes the block for the same reason the engine's factory does**, and the two are not
+        the same object: an effect's bulk state lives in a per-block domain-state entry, and an
+        editor edits the entry belonging to the block it was opened from. Handing it the type alone
+        would leave five slots editing one curve.
+
         Allocates. Message thread only.
 
-        @param type an occupant value as stored in domain state.
+        @param type        an occupant value as stored in domain state.
+        @param domainState the registry an editor reads and writes its own per-block entry in. Must
+                           outlive the editor.
+        @param watcher     what an editor polls so a preset load redraws it. Must outlive the editor.
+        @param block       the 0-based insert block whose state the editor edits.
     */
-    [[nodiscard]] virtual std::unique_ptr<juce::Component> createEditor(int type) const = 0;
+    [[nodiscard]] virtual std::unique_ptr<juce::Component> createEditor(int type,
+                                                                        DomainStateRegistry& domainState,
+                                                                        DomainStateWatcher& watcher,
+                                                                        int block) const = 0;
 
     /**
         What `type` is, or a default-constructed description when this library has no such type.

@@ -58,6 +58,26 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(AhdsrGraph_TensionHandle,
         StateColorConfig(ColorManager::Color_1));
 
+    // The remap editor's palette deliberately mirrors the envelope graph's, role for role. The two
+    // are the same kind of object -- a bent curve with draggable points and mid-segment bend handles
+    // -- and a user who has learnt to read one should not have to relearn the other.
+    stateColorConfigs.emplace(RemapEditor_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(RemapEditor_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    // Dimmer than the outline, because the grid is a reading aid behind the curve rather than a
+    // boundary. Foreground_1 against Background_1 is legible without competing with the line.
+    stateColorConfigs.emplace(RemapEditor_Grid,
+        StateColorConfig(ColorManager::Foreground_1));
+    stateColorConfigs.emplace(RemapEditor_Curve,
+        StateColorConfig(ColorManager::Color_1));
+    // White for the same reason the envelope graph's node handles are: they sit directly on top of
+    // the curve and have to out-contrast it.
+    stateColorConfigs.emplace(RemapEditor_Handle,
+        StateColorConfig(ColorManager::White));
+    stateColorConfigs.emplace(RemapEditor_BendHandle,
+        StateColorConfig(ColorManager::Color_1));
+
     // The groove is the graph's own background, so the bar reads as a continuation of the plotting
     // area rather than as a separate strip laid under it. The thumb carries all three states: at
     // four pixels tall there is no room to change shape, so colour is the only feedback available.
@@ -587,6 +607,21 @@ ConfigFactory::ConfigFactory()
                          80, 2000.0f, 1.25f, 0.1f, 27,
                          std::nullopt, AhdsrGraph_Padding));
 
+    // Every stroke and radius here is the envelope graph's own number, deliberately. The two are the
+    // same kind of object and sit in the same plugin; a curve editor that drew its handles a pixel
+    // larger for no reason would read as a different control. The two numbers that are NOT shared
+    // are the ones the shapes genuinely differ on: 10px of padding rather than 8, because a remap's
+    // endpoints are pinned exactly to the axis ends where an envelope's first node is not, and 256
+    // samples of curve resolution, which has no envelope-graph counterpart at all -- that graph
+    // samples per stage where this one samples across one continuous axis. 256 is a count rather
+    // than a pixel step so a paint costs the same however wide the window is dragged.
+    remapEditorConfigs.emplace(RemapEditor,
+        RemapEditorConfig(RemapEditor_Background, RemapEditor_Outline, RemapEditor_Grid,
+                          RemapEditor_Curve, RemapEditor_Handle, RemapEditor_BendHandle,
+                          1.0f, 1.0f, 2.0f, 0.18f,
+                          4.0f, 3.0f, 9.0f, 256,
+                          std::nullopt, RemapEditor_Padding));
+
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
                                   ControlBoxSliderHorizontal_ValueDisplay, 1.0f, false, false, 150,
@@ -655,6 +690,7 @@ ConfigFactory::ConfigFactory()
     // area, so a handle sitting at time zero or at full level is drawn whole instead of being
     // clipped in half by the frame.
     edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8));
+    edgeConfigs.emplace(RemapEditor_Padding, EdgeConfig(10));
     edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(4));
 
     // The module's four bands. The toggles carry the widest margin of the group because they sit
@@ -1334,6 +1370,11 @@ const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGrap
     return ahdsrGraphConfigs.at(key);
 }
 
+const RemapEditorConfig& ConfigFactory::getRemapEditorConfig(ConfigKeys::RemapEditorType key)
+{
+    return remapEditorConfigs.at(key);
+}
+
 const BoxSliderHorizontalConfig& ConfigFactory::getBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key)
 {
     return boxSliderHorizontalConfigs.at(key);
@@ -1497,6 +1538,11 @@ void ConfigFactory::setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig&
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)
 {
     ahdsrGraphConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setRemapEditorConfig(ConfigKeys::RemapEditorType key, const RemapEditorConfig& config)
+{
+    remapEditorConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key, const BoxSliderHorizontalConfig& config)
