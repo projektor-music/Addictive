@@ -56,6 +56,107 @@ public:
 
     void runTest() override
     {
+        beginTest("a phase change is audible within one held note");
+        {
+            // retuneHarmonics() leaves a RUNNING harmonic's oscillator state alone so that a retune
+            // never jumps, which is exactly what made a pushed phase inaudible. Phase now opts into
+            // that jump through a flag: the discontinuity is deliberate, and a threshold and a
+            // per-block slew were both considered and rejected.
+            //
+            // Two engines rather than one, because the randomization generator is seeded in
+            // prepareToPlay() -- so both have to start from the same state and be driven with the
+            // same note for their outputs to be comparable at all.
+            AddictiveAudioProcessor processor;
+
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            prepare(engine);
+            prepare(reference);
+
+            juce::AudioBuffer<float> engineBlock, referenceBlock;
+
+            render(engine, engineBlock, midiWith({ noteOn(60) }));
+            render(reference, referenceBlock, midiWith({ noteOn(60) }));
+
+            // The reference's second block is rendered BEFORE the change and the engine's after it,
+            // so the two differ only if the change reached the engine.
+            render(reference, referenceBlock, {});
+            poseParameter(processor, ParameterConfigs::basicsPhaseID, 90.0f);
+            render(engine, engineBlock, {});
+
+            expect(peak(referenceBlock) > 0.0f, "The reference rendered silence");
+            expect(! matches(engineBlock, referenceBlock, 1.0f),
+                   "Moving the phase control left a sounding note unchanged");
+        }
+
+        beginTest("a pitch change does not reseed phases");
+        {
+            // A pitch change must not jump the output. One harmonic, so "continuous" has an exact
+            // meaning: the step across the block boundary is no larger than the steps the sine
+            // takes inside the block. Measured, the boundary step is 0.006 against 0.025 within,
+            // and breaking the running-harmonic branch's amplitude-and-phase reconstruction takes
+            // it to 1.25 -- so the case is a real guard on that path.
+            //
+            // What it does NOT guard, stated because the difference is easy to assume away: the
+            // reseed flag. Making the reseed unconditional leaves this case bit-identical, because
+            // with note.phases unchanged the reseed lands exactly where the recurrence already was.
+            // The flag decides when a jump is WANTED; it is not what prevents an unwanted one.
+            AddictiveAudioProcessor processor;
+
+            poseParameter(processor, ParameterConfigs::basicsCountID, 1.0f);
+            poseParameter(processor, ParameterConfigs::basicsPhaseID, 90.0f);
+
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            prepare(engine);
+
+            juce::AudioBuffer<float> first, second;
+
+            render(engine, first, midiWith({ noteOn(60) }));
+            poseParameter(processor, ParameterConfigs::centID, 40.0f);
+            render(engine, second, {});
+
+            expect(peak(first) > 0.0f, "The single-harmonic note rendered silence");
+            expect(boundaryStep(first, second) <= largestStepWithin(first) * 4.0f,
+                   "A pitch change jumped the output: " + juce::String(boundaryStep(first, second))
+                       + " across the boundary against " + juce::String(largestStepWithin(first))
+                       + " within the block");
+        }
+
+        beginTest("the reseed flag is cleared");
+        {
+            // Two consecutive retunes after one push must not both reseed, so the flag has to be
+            // cleared by the retune that consumed it. The second retune here is driven by a pitch
+            // change, and the boundary after it must stay continuous.
+            //
+            // Same limit as the case above, and for the same measured reason: a reseed with
+            // unchanged phases is indistinguishable from no reseed, so this pins the continuity
+            // rather than the clearing. The clearing is asserted by the comment at the assignment
+            // and by nothing here -- a gap worth knowing about rather than papering over.
+            AddictiveAudioProcessor processor;
+
+            poseParameter(processor, ParameterConfigs::basicsCountID, 1.0f);
+
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            prepare(engine);
+
+            juce::AudioBuffer<float> first, second, third;
+
+            render(engine, first, midiWith({ noteOn(60) }));
+
+            // The push. This boundary is allowed to jump; it is the control working.
+            poseParameter(processor, ParameterConfigs::basicsPhaseID, 90.0f);
+            render(engine, second, {});
+
+            poseParameter(processor, ParameterConfigs::centID, 40.0f);
+            render(engine, third, {});
+
+            expect(peak(second) > 0.0f, "The single-harmonic note rendered silence");
+            expect(boundaryStep(second, third) <= largestStepWithin(second) * 4.0f,
+                   "The reseed flag survived its own retune: " + juce::String(boundaryStep(second, third))
+                       + " across the boundary against " + juce::String(largestStepWithin(second))
+                       + " within the block");
+        }
+
         beginTest("a note-off begins a release rather than stopping the voice");
         {
             AddictiveAudioProcessor processor;
@@ -323,6 +424,42 @@ private:
 
         const auto& range = parameter->getNormalisableRange();
         parameter->setValueNotifyingHost(range.convertTo0to1(juce::jlimit(range.start, range.end, decibels)));
+    }
+
+    /** Sets a parameter the way a host would, so the value goes through its own range and step. */
+    static void poseParameter(AddictiveAudioProcessor& processor, const juce::String& id, float value)
+    {
+        auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+        auto* parameter = apvts.getParameter(id);
+
+        jassert(parameter != nullptr);
+
+        const auto& range = parameter->getNormalisableRange();
+        parameter->setValueNotifyingHost(range.convertTo0to1(juce::jlimit(range.start, range.end, value)));
+    }
+
+    /**
+        The largest step between neighbouring samples inside `block`.
+
+        The waveform's own slope, measured rather than derived, which is what gives the boundary
+        comparison below a scale that moves with the note instead of a hardcoded threshold.
+    */
+    static float largestStepWithin(const juce::AudioBuffer<float>& block)
+    {
+        const auto* samples = block.getReadPointer(0);
+        float largest = 0.0f;
+
+        for (int sample = 1; sample < block.getNumSamples(); ++sample)
+            largest = juce::jmax(largest, std::abs(samples[sample] - samples[sample - 1]));
+
+        return largest;
+    }
+
+    /** The step across the join between two consecutively rendered blocks. */
+    static float boundaryStep(const juce::AudioBuffer<float>& first,
+                              const juce::AudioBuffer<float>& second)
+    {
+        return std::abs(second.getSample(0, 0) - first.getSample(0, first.getNumSamples() - 1));
     }
 
     static juce::MidiMessage noteOn(int noteNumber)

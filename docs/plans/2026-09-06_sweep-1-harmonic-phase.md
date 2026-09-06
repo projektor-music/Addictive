@@ -12,10 +12,12 @@ Every design decision below was settled in the grilling session recorded in
 
 ## Status
 
-**Last completed:** Chapter 1 — `rotatedPhaseCycles()` exists, with its six cases green.
-**Next:** Chapter 2, applying the rotation in the three places phase is written.
-**Drift/blockers:** none known. Every claim in this plan was verified against the tree on
-2026-09-06; the line numbers are approximate and the symbol names are exact.
+**Last completed:** Chapters 2 and 3, committed together — see the drift note below for why they
+could not be separated.
+**Next:** Chapter 4, splitting the depth range per target.
+**Drift/blockers:** two, both found while implementing and both recorded in Known issues —
+Chapter 2's `turning the randomize depth moves a sounding note` cannot pass without Chapter 3, and
+Chapter 3's required neutering shows the reseed gate is not observable as click prevention.
 
 **Chapter 0 result (2026-09-06).** `overtone_tests.json`: 7/7 PASS, every case at RMS diff
 0.000000. `overtone_aliasing_tests.json`: its single case FAILS at RMS diff 0.552892 — **expected,
@@ -214,30 +216,30 @@ float randomizePercent = 0.0f;
 
 ### Steps
 
-- [ ] **Test first**, in `OvertoneCookTests.cpp`:
-    - [ ] `the locked slot's phase reaches every harmonic proportionally` — drive
+- [x] **Test first**, in `OvertoneCookTests.cpp`:
+    - [x] `the locked slot's phase reaches every harmonic proportionally` — drive
           `cookHarmonicArrays()` directly with a known ratio array and a non-zero
           `phaseOffsetCycles`, and assert each output phase against `rotatedPhaseCycles()`'s
           documented arithmetic stated as literals.
-    - [ ] `a phase offset of zero leaves the array bit-identical` — the baseline-preservation claim,
+    - [x] `a phase offset of zero leaves the array bit-identical` — the baseline-preservation claim,
           asserted rather than assumed.
-    - [ ] `turning the randomize depth moves a sounding note` — through `processBlock()` with a
+    - [x] `turning the randomize depth moves a sounding note` — through `processBlock()` with a
           constructed `MidiBuffer`: note on, render, change `basicsRandomizeID`, render again, and
           assert the output differs. This is the case that fails if `randomizePercent` is left out
           of `ChainInputs`.
-    - [ ] `two notes still roll different values` — the existing per-note independence must survive
+    - [x] `two notes still roll different values` — the existing per-note independence must survive
           the refactor. Take both note-ons from **one** engine with the first note's release run out
           in between; two freshly prepared engines draw the same first value, which is a fixed-seed
           property recorded in `docs/lessons.md` and not a bug.
-- [ ] Watch them fail.
-- [ ] In `cookHarmonicArrays()`, replace the locked slot's phase line:
+- [x] Watch them fail.
+- [x] In `cookHarmonicArrays()`, replace the locked slot's phase line:
       ```cpp
       arrays.phases[h] = rotatedPhaseCycles(arrays.phases[h], arrays.ratios[h], phaseOffsetCycles);
       ```
       The volume line above it is unchanged. `arrays.ratios[h]` is the FINAL ratio, because the
       locked slot runs after every insert — which is what makes a rotation correct after a ratio
       remap rather than merely plausible.
-- [ ] In `noteOn()`, store the draw and derive the roll from it:
+- [x] In `noteOn()`, store the draw and derive the roll from it:
       ```cpp
       note.randomUnit = harmonicRandom.nextFloat();
       note.phaseRoll  = phaseRollCycles(note.randomUnit, basicsParams.randomize->load());
@@ -246,13 +248,13 @@ float randomizePercent = 0.0f;
       ```cpp
       note.phases[h] = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll);
       ```
-- [ ] **Rewrite `noteOn()`'s comment.** It currently reads *"One draw per NOTE, applied equally to
+- [x] **Rewrite `noteOn()`'s comment.** It currently reads *"One draw per NOTE, applied equally to
       every harmonic below. Per-harmonic draws would scramble the spectrum rather than rotate the
       waveform"*. Applying it equally is exactly what fails to rotate the waveform. The corrected
       comment must distinguish three things the old one conflated: one draw per note (kept), applied
       **scaled by each harmonic's ratio** (new), and a per-harmonic **draw** (still rejected, and
       still for the stated reason).
-- [ ] In `applyCookedArraysToActiveNotes()`, re-derive the roll and set the reseed flag:
+- [x] In `applyCookedArraysToActiveNotes()`, re-derive the roll and set the reseed flag:
       ```cpp
       note.phaseRoll = phaseRollCycles(note.randomUnit, basicsParams.randomize->load());
 
@@ -265,10 +267,10 @@ float randomizePercent = 0.0f;
 
       note.phasesNeedReseed = true;
       ```
-- [ ] In `chainInputsChanged()`, add `current.randomizePercent = basicsParams.randomize->load();`
+- [x] In `chainInputsChanged()`, add `current.randomizePercent = basicsParams.randomize->load();`
       and update the `ChainInputs` doc comment that names randomization as deliberately absent.
-- [ ] Run the unit suite; the new cases pass and nothing else regresses.
-- [ ] Commit.
+- [x] Run the unit suite; the new cases pass and nothing else regresses.
+- [x] Commit.
 
 ---
 
@@ -291,22 +293,22 @@ prevent. So the reseed is conditional on `phasesNeedReseed`, which only
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/OvertoneEngineVoiceTests.cpp`:
-    - [ ] `a phase change is audible within one held note` — note on, render a block, change
+- [x] **Test first**, in `src/Tests/UnitTests/OvertoneEngineVoiceTests.cpp`:
+    - [x] `a phase change is audible within one held note` — note on, render a block, change
           `basicsPhaseID`, render a second block, and assert the second block differs from what the
           same engine renders when the phase is left alone. Two engines are needed for the
           comparison, both prepared identically and driven with the same note, since the draw is
           seeded per `prepareToPlay()`.
-    - [ ] `a pitch change does not reseed phases` — the regression guard, and the reason the flag
+    - [x] `a pitch change does not reseed phases` — the regression guard, and the reason the flag
           exists. Note on, render, change `centID` only, render again, and assert the output is
           continuous across the boundary: no sample-to-sample jump larger than what the waveform's
           own slope allows at that frequency. Neuter the gate (make the reseed unconditional) and
           confirm this case fails — a guard that passes against both implementations is not a guard.
-    - [ ] `the reseed flag is cleared` — two consecutive retunes after one push must not both
+    - [x] `the reseed flag is cleared` — two consecutive retunes after one push must not both
           reseed. Observable as the second retune leaving the output continuous.
-- [ ] Watch them fail.
-- [ ] Add the field to `ActiveNote` (declared in Chapter 2).
-- [ ] In `retuneHarmonics()`, widen the reseed branch's condition:
+- [x] Watch them fail.
+- [x] Add the field to `ActiveNote` (declared in Chapter 2).
+- [x] In `retuneHarmonics()`, widen the reseed branch's condition:
       ```cpp
       if (!isAudibleNow)
       {
@@ -321,22 +323,22 @@ prevent. So the reseed is conditional on `phasesNeedReseed`, which only
           // unchanged click-free path
       }
       ```
-- [ ] Clear the flag at the end of `retuneHarmonics()`, beside the other per-retune bookkeeping
+- [x] Clear the flag at the end of `retuneHarmonics()`, beside the other per-retune bookkeeping
       (`note.frequency`, `note.activeHarmonicCount`, `note.frequencyOffsetAtLastRetune`,
       `note.fundamentalLockedAtLastRetune`), so the two cannot get out of step.
-- [ ] Add a comment at the branch stating what it costs. It must say that the jump is deliberate,
+- [x] Add a comment at the branch stating what it costs. It must say that the jump is deliberate,
       that a threshold and a per-block slew were both considered and rejected (D7), and that the
       flag rather than the branch is what keeps pitch retunes click-free — that last part is the
       thing a future reader will otherwise "simplify" away.
-- [ ] **Correct `OvertoneCookTests`' class doc.** Its final paragraph currently states as a
+- [x] **Correct `OvertoneCookTests`' class doc.** Its final paragraph currently states as a
       deliberate non-claim that *"A phase change pushed into a voice that is already sounding does
       not move that voice's running harmonics … a case asserting otherwise would be asserting a
       bug."* That is now inverted: asserting it is exactly what Chapter 3 does. Rewrite the
       paragraph to say what is now true and why it changed, rather than deleting it — the reasoning
       about `retuneHarmonics()` rebuilding from amplitude and angle is still the mechanism, only its
       conclusion moved.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 
@@ -514,6 +516,36 @@ first input to whichever plan comes next.)*
 - ~~Every `tests/audio/baselines/*.wav` has a `.new.wav` sibling of unknown provenance.~~ Resolved in
   Chapter 0: the runner writes one on every run, pass or fail, and they are gitignored. Neither a red
   suite nor a leftover to clean up.
+- **Chapters 2 and 3 cannot be separated, and the plan orders one of Chapter 2's tests wrongly.**
+  `turning the randomize depth moves a sounding note` is listed under Chapter 2, but a re-derived
+  roll is inaudible until Chapter 3 makes `retuneHarmonics()` honour the reseed flag. Chapter 2's
+  code alone leaves that case red, so the two were implemented and committed together. Anything
+  reading this plan as three separable commits is reading it wrong.
+
+- **The reseed gate is not observable as click prevention, and the plan says it is.** Chapter 3
+  requires neutering the gate to prove it guards. Done, and it does not: with the reseed made
+  unconditional, `a pitch change does not reseed phases` produces **bit-identical** output — over a
+  fresh note and over one held for four seconds alike. The two branches agree because
+  `phaseAccumulator` is maintained along the voice's real frequency path, so
+  `sin(2*pi*phase + accumulator)` is exactly where the recurrence already was. What the case *does*
+  guard is the running-harmonic branch itself: breaking its amplitude-and-phase reconstruction takes
+  the boundary step from 0.006 to 1.25 against 0.025 within the block.
+
+  The gate was **kept** — it is what states when a jump is wanted, and it saves two `sin()` calls per
+  harmonic on every retune that is not a cook push. But the comment justifying it has been rewritten
+  to say what was measured rather than what was assumed, and the two continuity cases now say
+  explicitly what they do not prove. Nothing here reopens D7; the decision to accept the jump stands.
+
+- **The stub insert writes all three arrays by default**, which the existing case `the locked slot's
+  phase offset applies AFTER every insert` did not depend on until now. Its expected value moved
+  from 0.35 to 0.125, because the locked slot rotates by the ratio the chain *ended* on and the stub
+  had overwritten every ratio to 0.1. The case is stronger for it, but the number is not obvious from
+  reading the case alone.
+
+- **One existing case asserted the opposite of Chapter 2 and had to be inverted:** `moving
+  randomization does not disturb a note already sounding` is now `turning the randomize depth moves a
+  sounding note`. Its reasoning survived, its conclusion did not.
+
 - `tests/audio/overtone_aliasing_tests.json` cannot pass unattended — its one case needs
   `ParameterConfigs::frequencyOffsetAliasingEnabled` hand-edited to `true` before the build, and the
   fixture says so itself. Already recorded as blocked on moving the flag into the configurable-

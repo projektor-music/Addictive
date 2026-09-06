@@ -401,11 +401,33 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
             note.lastSample[h] = 0.0;
             note.secondLastSample[h] = 0.0;
         }
-        else if (!wasActiveLastRetune)
+        else if (!wasActiveLastRetune || note.phasesNeedReseed)
         {
+            // Two cases share this branch, and the second one COSTS something on purpose.
+            //
             // Newly active: read the live-tracked accumulator instead of guessing from elapsed
             // note-on time -- correct even though this harmonic may have been dormant, since it
             // was advanced above along its real frequency path.
+            //
+            // Or the cook pushed new phases into a voice that is already sounding, in which case
+            // the output DOES jump -- and that is the point. A phase that cannot be heard is not a
+            // control. A threshold below which the jump is suppressed, and a per-block slew towards
+            // the new phase, were both considered and rejected: during a drag the reseed happens at
+            // block rate with a small delta each time, which reads as a gritty sweep, and a large
+            // jump is meant to click.
+            //
+            // The flag confines the reseed to a cook push, which is what a pitch drag is not:
+            // retuneHarmonics() is what a drag calls too, and only
+            // applyCookedArraysToActiveNotes() ever sets phasesNeedReseed.
+            //
+            // It is NOT what keeps a pitch retune click-free, and an earlier version of this
+            // comment claimed it was. Measured 2026-09-06 by making the reseed unconditional: with
+            // note.phases unchanged the two branches produce BIT-IDENTICAL output, over a fresh
+            // note and over one held for four seconds alike. They agree because phaseAccumulator is
+            // maintained along the voice's real frequency path, so sin(2*pi*phase + accumulator) is
+            // where the recurrence already was. The click-free path below is what prevents the
+            // click; this flag decides only WHEN a jump is wanted, and saves the reseed's two sin()
+            // calls per harmonic the rest of the time.
             const double phaseRadians = juce::MathConstants<double>::twoPi * note.phases[h] + note.phaseAccumulator[h];
             note.lastSample[h]       = std::sin(phaseRadians);
             note.secondLastSample[h] = std::sin(phaseRadians - angularFrequency);
@@ -465,6 +487,11 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     note.frequencyOffsetAtLastRetune = (double) frequencyOffset;
     note.fundamentalLockedAtLastRetune = fundamentalLocked;
     note.samplesSinceLastRetune      = 0;
+
+    // Cleared beside the rest of the per-retune bookkeeping rather than at the branch, so the flag
+    // and the state it describes cannot get out of step: one push reseeds once, and the next retune
+    // -- a pitch drag, say -- finds it already false.
+    note.phasesNeedReseed            = false;
 }
 
 bool OvertoneEngine::tuningParametersChanged()
@@ -564,7 +591,8 @@ void OvertoneEngine::cookHarmonicArrays(CookedArrays& arrays,
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
         arrays.volumes[h] = cookedHarmonicVolume(arrays.volumes[h], h, harmonicCount);
-        arrays.phases[h]  = wrappedPhaseCycles(arrays.phases[h] + phaseOffsetCycles);
+        arrays.phases[h]  = rotatedPhaseCycles(arrays.phases[h], arrays.ratios[h],
+                                               phaseOffsetCycles);
     }
 }
 
@@ -584,6 +612,7 @@ bool OvertoneEngine::chainInputsChanged()
 
     current.phaseDegrees    = basicsParams.phase->load();
     current.harmonicCount   = basicsParams.count->load();
+    current.randomizePercent = basicsParams.randomize->load();
     current.volumeVersion   = domainState.getVersion(harmonicVolumeHandle);
     current.phaseVersion    = domainState.getVersion(harmonicPhaseHandle);
     current.ratioVersion    = domainState.getVersion(harmonicRatioHandle);
@@ -700,12 +729,22 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
         if (!note.isActive)
             continue;
 
+        // Re-derived rather than reused, which is what makes the randomize depth a live control:
+        // the DRAW is what belongs to this voice, and the roll is only that draw at whatever depth
+        // the knob currently reads.
+        note.phaseRoll = phaseRollCycles(note.randomUnit, basicsParams.randomize->load());
+
         for (int h = 0; h < Constants::harmonicAmount; ++h)
         {
             note.volumes[h] = cookedVolumes[h];
-            note.phases[h]  = wrappedPhaseCycles(cookedPhases[h] + note.phaseRoll);
+            note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll);
             note.ratios[h]  = cookedRatios[h];
         }
+
+        // The one place this is set, and the reason retuneHarmonics() can afford to honour it: a
+        // pitch drag calls that function too, and reseeding on every retune is exactly the click the
+        // running-harmonic branch exists to prevent.
+        note.phasesNeedReseed = true;
 
         // The ratios may have moved, so the coefficients have to be rebuilt even though the
         // fundamental has not. Passing the note's current frequency back in is what says "nothing
@@ -874,10 +913,20 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
     note.envelope.prepare(sampleRate);
     note.envelope.noteOn();
 
-    // One draw per NOTE, applied equally to every harmonic below. Per-harmonic draws would scramble
-    // the spectrum rather than rotate the waveform, which fights the harmonic editor instead of
-    // complementing it -- that is a separate effect's job, not this control's.
-    note.phaseRoll = phaseRollCycles(harmonicRandom.nextFloat(), basicsParams.randomize->load());
+    // Three separate claims, which an earlier version of this comment ran together as one.
+    //
+    // One DRAW per note: per-harmonic draws would scramble the spectrum rather than rotate the
+    // waveform, which fights the harmonic editor instead of complementing it -- that is a separate
+    // effect's job, not this control's. Still rejected, and still for that reason.
+    //
+    // The draw is KEPT, not just its scaled roll, so the depth can be re-derived later and reach a
+    // note that is already sounding.
+    //
+    // And it is applied SCALED BY EACH HARMONIC'S RATIO, not added equally. Adding it equally is
+    // what fails to rotate the waveform: it advances the fundamental by the whole roll and
+    // progressively less of every partial above it.
+    note.randomUnit = harmonicRandom.nextFloat();
+    note.phaseRoll  = phaseRollCycles(note.randomUnit, basicsParams.randomize->load());
 
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
@@ -885,7 +934,7 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
         // already been applied, and what is left for this loop is the one thing that cannot be
         // shared, because it is different for every note by definition.
         note.volumes[h] = cookedVolumes[h];
-        note.phases[h]  = wrappedPhaseCycles(cookedPhases[h] + note.phaseRoll);
+        note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll);
         note.ratios[h]  = cookedRatios[h];
     }
 

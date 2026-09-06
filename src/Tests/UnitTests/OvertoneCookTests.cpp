@@ -35,13 +35,20 @@
       voice already sounding -- is tested through processBlock() with a constructed MidiBuffer,
       because that is the path a host takes and no accessor exists to shortcut it.
 
-    One property is deliberately NOT claimed here. A phase change pushed into a voice that is
-    already sounding does not move that voice's running harmonics: retuneHarmonics() rebuilds a
-    running harmonic's state from its own current amplitude and angle rather than from note.phases,
-    which is what stops a retune clicking. So "a phase change retunes sounding notes" is true of the
-    call and inaudible in the output, and a case asserting otherwise would be asserting a bug.
-    Harmonic count is what proves the push happens at all, because a volume change IS audible on
-    the next sample.
+    One property was deliberately NOT claimed here until 2026-09-06, and the reversal is worth
+    keeping rather than deleting, because the mechanism it describes is still exactly right.
+
+    retuneHarmonics() rebuilds a RUNNING harmonic's state from its own current amplitude and angle
+    rather than from note.phases, which is what stops a retune clicking -- so a phase pushed into a
+    sounding voice used to be true of the call and inaudible in the output, and this suite said a
+    case asserting otherwise would be asserting a bug. That conclusion is now inverted: phase opts
+    into the jump through an explicit flag, set only by the cook's push and cleared by the retune
+    that consumes it, so a phase change IS audible within a held note. A phase that cannot be heard
+    is not a control. The audibility cases live in OvertoneEngineVoiceTests, next to the continuity
+    case that pins what the jump must not cost.
+
+    Harmonic count remains the cheapest proof that the push happens at all, because a volume change
+    is audible on the very next sample and needs no flag.
 */
 class OvertoneCookTests : public juce::UnitTest
 {
@@ -303,10 +310,16 @@ public:
                    "Full randomization left two note-ons identical");
         }
 
-        beginTest("moving randomization does not disturb a note already sounding");
+        beginTest("turning the randomize depth moves a sounding note");
         {
-            // A note has already rolled its value, and moving the control afterwards must not move
-            // that note -- which is why randomize is not one of the cook's inputs.
+            // A note still ROLLS once, at note-on -- re-rolling per block would scramble a sounding
+            // voice continuously. What changed on 2026-09-06 is that the note keeps its raw draw, so
+            // the roll can be re-derived at the depth the knob currently reads. Storing only the
+            // scaled roll froze the depth at whatever it was when the note started, which made the
+            // control dead for anything already sounding.
+            //
+            // This is the case that fails if randomizePercent is left out of ChainInputs: without it
+            // nothing marks the cook dirty, so nothing is ever pushed.
             AddictiveAudioProcessor processor;
 
             OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
@@ -319,15 +332,15 @@ public:
             render(engine, engineBlock, midiWith({ noteOn(60) }));
             render(reference, referenceBlock, midiWith({ noteOn(60) }));
 
-            // The reference's next block is rendered BEFORE the change and the engine's after it,
-            // so the two agree only if the change reached neither.
+            // The reference's next block is rendered BEFORE the change and the engine's after it, so
+            // the two differ only if the change reached the engine.
             render(reference, referenceBlock, {});
             poseParameter(processor, ParameterConfigs::basicsRandomizeID, 100.0f);
             render(engine, engineBlock, {});
 
             expect(peak(referenceBlock) > 0.0f, "The reference rendered silence");
-            expect(matches(engineBlock, referenceBlock, 1.0f),
-                   "Moving randomization disturbed a note that had already rolled");
+            expect(! matches(engineBlock, referenceBlock, 1.0f),
+                   "Raising randomization left a note that had already rolled untouched");
         }
 
         beginTest("moving harmonic count reaches a note already sounding");
@@ -398,12 +411,61 @@ public:
                 expectEquals(cooked.volumes[h],
                              OvertoneEngine::cookedHarmonicVolume(drawnVolume(h), h, 64),
                              "harmonic " + juce::String(h) + "'s volume moved with no effect placed");
+                // Rotated by the locked slot's offset scaled by this harmonic's own ratio, which
+                // IS what the locked slot alone does -- the identity being claimed is "no insert
+                // ran", not "no phase moved".
                 expectEquals(cooked.phases[h],
-                             OvertoneEngine::wrappedPhaseCycles(drawnPhase(h) + 0.25f),
+                             OvertoneEngine::rotatedPhaseCycles(drawnPhase(h), drawnRatio(h), 0.25f),
                              "harmonic " + juce::String(h) + "'s phase moved with no effect placed");
                 expectEquals(cooked.ratios[h], drawnRatio(h),
                              "harmonic " + juce::String(h) + "'s ratio moved with no effect placed");
             }
+        }
+
+        beginTest("the locked slot's phase reaches every harmonic proportionally");
+        {
+            // The locked slot's offset is a rotation of the whole waveform, so what each harmonic
+            // receives is the offset scaled by ITS OWN final ratio -- final, because the locked slot
+            // runs after every insert, which is what makes a rotation correct after a ratio remap
+            // rather than merely plausible.
+            auto arrays = drawnArrays();
+            auto cooked = cookedFrom(arrays, emptyChain(), identityOrder(), 0.25f,
+                                     Constants::harmonicAmount);
+
+            // Harmonic 0 by hand: phase 0, ratio 1.25, so a quarter-cycle rotation advances it by
+            // 0.3125 of its own cycle.
+            expectWithinAbsoluteError(cooked.phases[0], 0.3125f, 1.0e-6f);
+
+            for (int h = 0; h < Constants::harmonicAmount; ++h)
+            {
+                // The rule restated rather than re-invoked, so a wrong rule in the engine cannot
+                // agree with a wrong rule here.
+                const float advanced = drawnPhase(h) + 0.25f * drawnRatio(h);
+                const float expected = advanced - std::floor(advanced);
+
+                expectWithinAbsoluteError(cooked.phases[h], expected, 1.0e-5f,
+                                          "harmonic " + juce::String(h) + " did not rotate with its ratio");
+            }
+
+            // And the constant offset that came before is visibly not what happened, so the loop
+            // above is asserting the new rule rather than passing against either.
+            expect(std::abs(cooked.phases[3] - OvertoneEngine::wrappedPhaseCycles(drawnPhase(3) + 0.25f))
+                       > 1.0e-3f,
+                   "a constant per-harmonic offset would have produced the same array");
+        }
+
+        beginTest("a phase offset of zero leaves the array bit-identical");
+        {
+            // The baseline-preservation claim, asserted rather than assumed: at the default phase
+            // and with no randomization the cook has to be a pure copy, or every recorded null
+            // baseline moves for nothing.
+            auto arrays = drawnArrays();
+            auto cooked = cookedFrom(arrays, emptyChain(), identityOrder(), 0.0f,
+                                     Constants::harmonicAmount);
+
+            for (int h = 0; h < Constants::harmonicAmount; ++h)
+                expectEquals(cooked.phases[h], drawnPhase(h),
+                             "harmonic " + juce::String(h) + "'s phase moved at zero offset");
         }
 
         beginTest("a block whose depths are all zero is skipped, whatever the effect does");
@@ -475,7 +537,12 @@ public:
             auto arrays = drawnArrays();
             auto cooked = cookedFrom(arrays, blocks, identityOrder(), 0.25f, Constants::harmonicAmount);
 
-            expectWithinAbsoluteError(cooked.phases[7], 0.35f, 1.0e-6f);
+            // 0.1 from the stub, rotated by a quarter cycle scaled by the FINAL ratio -- which the
+            // stub also overwrote, to 0.1, since it writes all three arrays by default. That makes
+            // this case say something it did not say before: the rotation reads the ratio the chain
+            // ended on, not the one it started with, which is what makes a rotation correct after a
+            // ratio remap rather than merely plausible.
+            expectWithinAbsoluteError(cooked.phases[7], 0.1f + 0.25f * 0.1f, 1.0e-6f);
         }
 
         beginTest("the locked slot's harmonic count truncates AFTER every insert");

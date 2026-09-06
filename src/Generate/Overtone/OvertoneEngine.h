@@ -362,10 +362,14 @@ public:
         math, because a harmonic that only drops below Nyquist mid-note would otherwise keep a zero
         volume forever.
 
-        **This is the per-voice tail of the chain**, and the only place randomization is applied:
-        one roll per note, added equally to every harmonic, so the waveform rotates as a whole and
-        the phase relationships drawn in the harmonic editor survive. Everything else the chain does
-        was already computed once, for every voice, by the cook.
+        **This is the per-voice tail of the chain.** One randomization draw per note, scaled by each
+        harmonic's own ratio so the whole waveform rotates and the phase relationships drawn in the
+        harmonic editor survive. Everything else the chain does was already computed once, for every
+        voice, by the cook.
+
+        Not the only place the roll is applied: applyCookedArraysToActiveNotes() re-derives it from
+        the stored draw whenever the cook is pushed, which is what lets the depth reach a note that
+        is already sounding. This is the only place the draw is TAKEN.
 
         `velocity` is currently ignored. Allocates nothing, and advances the engine's random
         generator by exactly one draw.
@@ -485,7 +489,18 @@ private:
         bool fundamentalLockedAtLastRetune = false;
 
         /**
-            This voice's randomization roll, in cycles, drawn once at note-on.
+            This voice's raw randomization draw, in 0..1, taken once at note-on.
+
+            Kept ALONGSIDE phaseRoll rather than instead of it, because the two answer different
+            questions: the draw is what makes this voice's randomization its own, and the roll is
+            that draw scaled by whatever the depth currently reads. Storing only the roll would
+            freeze the depth at the value it had when the note started, so turning the knob would do
+            nothing to anything already sounding.
+        */
+        float randomUnit = 0.0f;
+
+        /**
+            This voice's randomization roll, in cycles: randomUnit at the depth last seen.
 
             Kept rather than discarded after it is applied, because a re-cook re-derives every
             harmonic's phase from the cooked array and would otherwise throw the roll away -- the
@@ -493,6 +508,16 @@ private:
             chain moved.
         */
         float phaseRoll = 0.0f;
+
+        /**
+            Set when the cooked phases have been pushed into this voice, cleared by the next retune.
+
+            What makes a phase change audible without making a PITCH change clicky.
+            retuneHarmonics() leaves a running harmonic's oscillator state alone precisely so a
+            retune does not jump; this flag is the one condition under which it must jump, because a
+            phase that cannot be heard is not a control.
+        */
+        bool phasesNeedReseed = false;
 
         std::array<float, Constants::harmonicAmount> volumes{};
         std::array<float, Constants::harmonicAmount> phases{};
@@ -609,9 +634,11 @@ private:
         Not a pure query, exactly like tuningParametersChanged(): it latches the current values, so
         a change is reported once and a second call returns false.
 
-        What is deliberately ABSENT from the tuple is randomization. A note rolls its value at
-        note-on, and moving the control afterwards must not move a note that is already sounding --
-        so randomization cannot be allowed to invalidate the cook.
+        Randomization was deliberately ABSENT from the tuple until 2026-09-06, on the reasoning
+        that a note rolls its value at note-on and randomization must therefore not invalidate the
+        cook. That reasoning no longer holds: the roll is re-derived from the note's stored draw
+        whenever the cook is pushed, so a depth change has to reach sounding voices, and this is the
+        tuple that decides whether anything is pushed at all.
     */
     bool chainInputsChanged();
 
@@ -868,6 +895,16 @@ private:
     {
         float phaseDegrees = 0.0f;
         float harmonicCount = 0.0f;
+
+        /**
+            The randomization depth.
+
+            In the tuple because a note's roll is now re-derived from its stored draw every time the
+            cook is pushed, so a depth change has to mark the cook dirty or it reaches nothing that
+            is already sounding.
+        */
+        float randomizePercent = 0.0f;
+
         std::uint32_t volumeVersion = 0;
         std::uint32_t phaseVersion = 0;
         std::uint32_t ratioVersion = 0;
