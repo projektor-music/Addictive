@@ -12,9 +12,9 @@ Every design decision below was settled in the grilling session recorded in
 
 ## Status
 
-**Last completed:** Chapters 2 and 3, committed together — see the drift note below for why they
-could not be separated.
-**Next:** Chapter 4, splitting the depth range per target.
+**Last completed:** Chapter 4 — three depth ranges, and the default reversed to 100 %.
+**Next:** Chapter 5, re-approving the renders and screenshots that legitimately moved. **This is the
+chapter that needs the developer's ears and eyes; it cannot be completed unattended.**
 **Drift/blockers:** two, both found while implementing and both recorded in Known issues —
 Chapter 2's `turning the randomize depth moves a sounding note` cannot pass without Chapter 3, and
 Chapter 3's required neutering shows the reseed gate is not observable as click prevention.
@@ -418,23 +418,23 @@ static inline float insertDepthDefault = 100.0f;
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/RemapInsertTests.cpp`:
-    - [ ] `phase depth above 100 % keeps wrapping` — `remappedPhase()` at depth 5.0 with curve
+- [x] **Test first**, in `src/Tests/UnitTests/RemapInsertTests.cpp`:
+    - [x] `phase depth above 100 % keeps wrapping` — `remappedPhase()` at depth 5.0 with curve
           values across 0..1 lands in 0..1 and is not constant, asserted against literals.
-    - [ ] `ratio depth above 200 % silences the lower half of the curve` — `remappedRatio()` returns
+    - [x] `ratio depth above 200 % silences the lower half of the curve` — `remappedRatio()` returns
           a value `<= 0` for `c` below the midline at depth 3.0. This is the accepted behaviour, so
           it is **pinned as a test** rather than left to be rediscovered as a bug.
-    - [ ] `ratio depth above 100 % keeps rising above the midline` — `r * 11` at depth 10, curve 1.
-    - [ ] `each target reports its own range` — the three parameters' `getNormalisableRange()`
+    - [x] `ratio depth above 100 % keeps rising above the midline` — `r * 11` at depth 10, curve 1.
+    - [x] `each target reports its own range` — the three parameters' `getNormalisableRange()`
           ends match the three constants. Guards against one range object being reused for all
           three, which is the current code and the mistake this chapter is undoing.
-- [ ] Watch them fail.
-- [ ] Split the constant in `ParameterConfigs.h` as above.
-- [ ] In `ParameterRegistry.cpp`'s insert-block loop, build **three** ranges rather than reusing one
+- [x] Watch them fail.
+- [x] Split the constant in `ParameterConfigs.h` as above.
+- [x] In `ParameterRegistry.cpp`'s insert-block loop, build **three** ranges rather than reusing one
       `insertDepthRange`, and pass each to its own parameter. The three `makeParameter` calls already
       exist and differ only in ID, self-ref and display name; they now also differ in range.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Commit.
 
 ---
 
@@ -535,6 +535,14 @@ first input to whichever plan comes next.)*
   harmonic on every retune that is not a cook push. But the comment justifying it has been rewritten
   to say what was measured rather than what was assumed, and the two continuity cases now say
   explicitly what they do not prove. Nothing here reopens D7; the decision to accept the jump stands.
+
+- **Two existing cases hardcoded the depth default as the number 0 rather than asking for it.**
+  `EffectsStripStateTests`' "removing an effect clears its occupant and resets everything that block
+  owned" and `InsertSlotTests`' remove case both asserted a reset to normalised 0, which was only ever
+  right because `insertDepthDefault` was 0 — `HarmonicChainState::remove()` has always reset to the
+  parameter's *default*. Both now read the default off the parameter. Worse, both had POSED the volume
+  depth to normalised 1.0, which became the new default, so the pose stopped being a pose; each case
+  now guards that its own pose differs from the default before asserting anything.
 
 - **The stub insert writes all three arrays by default**, which the existing case `the locked slot's
   phase offset applies AFTER every insert` did not depend on until now. Its expected value moved

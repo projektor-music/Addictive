@@ -478,15 +478,50 @@ public:
     // percentage because "how much of this effect" is a proportion rather than a quantity in any
     // unit of its own.
     //
-    // Zero by default, so a freshly placed effect is inert until its depth is raised. That is what
-    // lets an effect be placed and inspected without changing the sound, and it is what keeps every
-    // existing null-test baseline valid once the engine starts walking the chain.
-
-    /** The range every insert depth shares: nothing through everything, as a percentage. */
+    /** The floor every insert depth shares. Nothing, as a percentage. */
     static inline float insertDepthMin = 0.0f;
-    static inline float insertDepthMax = 100.0f;
+
+    /**
+        Volume's ceiling, and the one that stays at 100.
+
+        A curve value cannot exceed 1, so `v * (1 + d(c-1))` can only attenuate -- depth past 100 %
+        buys no boost and instead drives the volume NEGATIVE below c = 0.9, which is a polarity flip
+        rather than a level. The other two targets have somewhere to go; this one does not.
+    */
+    static inline float insertDepthVolumeMax = 100.0f;
+
+    /**
+        Phase's ceiling.
+
+        At 100 % a curve value of 1 is a whole cycle and therefore a no-op, so only the middle of the
+        axis does anything -- which is why the phase target read as soft. Ten cycles is enough for
+        the curve to wrap repeatedly across the harmonic axis.
+    */
+    static inline float insertDepthPhaseMax = 1000.0f;
+
+    /**
+        Ratio's ceiling.
+
+        ASYMMETRIC BY ACCEPTANCE, not by oversight. The depth is a linear blend, so past 100 % it
+        extrapolates: upward it keeps multiplying (1000 % at the top of the curve is about 3.5
+        octaves, until Nyquist), downward it crosses zero at depth 200 % and those harmonics are
+        silenced, since a negative frequency is not folded back. Exponential depth would be
+        symmetric and was rejected -- the dropout is wanted as an effect.
+    */
+    static inline float insertDepthRatioMax = 1000.0f;
+
     static inline float insertDepthStep = 0.1f;
-    static inline float insertDepthDefault = 0.0f;
+
+    /**
+        100, so a freshly placed effect is audible immediately.
+
+        Reverses the original 0. That default was chosen so an effect could be placed and inspected
+        without changing the sound, and because it kept every recorded null baseline valid once the
+        engine started walking the chain. The first reason lost to the second: an effect that does
+        nothing on placement makes a user engage with the idea of a no-op before they hear anything.
+        The baselines were re-approved on 2026-09-06 rather than protected.
+    */
+    static inline float insertDepthDefault = 100.0f;
 
     /**
         The range every generic insert parameter shares: normalised, continuous, zero by default.

@@ -187,8 +187,11 @@ public:
             auto& slot = fixture.buildSlot();
             auto& apvts = fixture.processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
+            // Not 1.0, which became the volume depth's own default when the default moved to
+            // 100 % -- a "pose" equal to the default would let this case pass against a remove()
+            // that did nothing.
             apvts.getParameter(ParameterConfigs::insertDepthVolumeID(blockUnderTest))
-                 ->setValueNotifyingHost(1.0f);
+                 ->setValueNotifyingHost(0.4f);
 
             auto* close = toggleLabelled(slot, "X");
 
@@ -203,9 +206,12 @@ public:
             expectEquals(fixture.chain.getOccupant(blockUnderTest), HarmonicChainState::emptyOccupant);
             expectEquals(countVisible<TextLabelDraggableComponent>(slot), 0,
                          "the emptied slot kept its depth fields");
-            expectWithinAbsoluteError(
-                apvts.getParameter(ParameterConfigs::insertDepthVolumeID(blockUnderTest))->getValue(),
-                0.0f, 1.0e-5f, "the removed effect's depth outlived it");
+            // Against the parameter's own default rather than against zero: remove() resets to
+            // the default, and the two stopped being the same number on 2026-09-06.
+            auto* removedDepth = apvts.getParameter(ParameterConfigs::insertDepthVolumeID(blockUnderTest));
+
+            expectWithinAbsoluteError(removedDepth->getValue(), removedDepth->getDefaultValue(),
+                                      1.0e-5f, "the removed effect's depth outlived it");
         }
     }
 

@@ -272,21 +272,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     // Every block is declared whether or not anything ever occupies it. A host fixes its parameter
     // count at instantiation, so a block allocated on placement is not a thing that can exist; the
     // cost of an unoccupied block is an inert lane in the automation list.
-    juce::NormalisableRange<float> insertDepthRange(ParameterConfigs::insertDepthMin, ParameterConfigs::insertDepthMax, ParameterConfigs::insertDepthStep);
+    // Three ranges rather than one shared object: the three targets have different ceilings, because
+    // depth past 100 % means something different to each of them. Volume can only attenuate, so it
+    // keeps 100; phase and ratio both have somewhere to go.
+    juce::NormalisableRange<float> insertDepthVolumeRange(ParameterConfigs::insertDepthMin, ParameterConfigs::insertDepthVolumeMax, ParameterConfigs::insertDepthStep);
+    juce::NormalisableRange<float> insertDepthPhaseRange(ParameterConfigs::insertDepthMin, ParameterConfigs::insertDepthPhaseMax, ParameterConfigs::insertDepthStep);
+    juce::NormalisableRange<float> insertDepthRatioRange(ParameterConfigs::insertDepthMin, ParameterConfigs::insertDepthRatioMax, ParameterConfigs::insertDepthStep);
     juce::NormalisableRange<float> insertParamRange(ParameterConfigs::insertParamMin, ParameterConfigs::insertParamMax);
 
     for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
     {
         auto depthVolumeSelfRef = ParameterFormats::makeSelfRef();
-        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthVolumeSelfRef, juce::ParameterID(ParameterConfigs::insertDepthVolumeID(block)), ParameterConfigs::insertDepthVolumeDisplayName(block), insertDepthRange, ParameterConfigs::insertDepthDefault,
+        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthVolumeSelfRef, juce::ParameterID(ParameterConfigs::insertDepthVolumeID(block)), ParameterConfigs::insertDepthVolumeDisplayName(block), insertDepthVolumeRange, ParameterConfigs::insertDepthDefault,
                                                                       ParameterFormats::percent(depthVolumeSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
 
         auto depthPhaseSelfRef = ParameterFormats::makeSelfRef();
-        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthPhaseSelfRef, juce::ParameterID(ParameterConfigs::insertDepthPhaseID(block)), ParameterConfigs::insertDepthPhaseDisplayName(block), insertDepthRange, ParameterConfigs::insertDepthDefault,
+        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthPhaseSelfRef, juce::ParameterID(ParameterConfigs::insertDepthPhaseID(block)), ParameterConfigs::insertDepthPhaseDisplayName(block), insertDepthPhaseRange, ParameterConfigs::insertDepthDefault,
                                                                       ParameterFormats::percent(depthPhaseSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
 
         auto depthRatioSelfRef = ParameterFormats::makeSelfRef();
-        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthRatioSelfRef, juce::ParameterID(ParameterConfigs::insertDepthRatioID(block)), ParameterConfigs::insertDepthRatioDisplayName(block), insertDepthRange, ParameterConfigs::insertDepthDefault,
+        parameters.push_back(makeParameter<juce::AudioParameterFloat>(depthRatioSelfRef, juce::ParameterID(ParameterConfigs::insertDepthRatioID(block)), ParameterConfigs::insertDepthRatioDisplayName(block), insertDepthRatioRange, ParameterConfigs::insertDepthDefault,
                                                                       ParameterFormats::percent(depthRatioSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
 
         // Normalised, which here means "no suffix", because the block genuinely does not know what

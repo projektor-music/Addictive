@@ -89,10 +89,21 @@ public:
 
             chain.place(block, 1);
 
-            setParameter(parameters, ParameterConfigs::insertDepthVolumeID(block), 1.0f);
+            // None of these four may BE the parameter's default, or the comparisons below would
+            // hold against a remove() that did nothing at all. The volume depth used to be posed to
+            // 1.0, which stopped being a pose the moment the depth default moved to 100 % -- the
+            // guard underneath is what would have caught that.
+            setParameter(parameters, ParameterConfigs::insertDepthVolumeID(block), 0.4f);
             setParameter(parameters, ParameterConfigs::insertDepthPhaseID(block), 0.5f);
             setParameter(parameters, ParameterConfigs::insertDepthRatioID(block), 0.25f);
             setParameter(parameters, ParameterConfigs::insertParamID(block, 0), 0.75f);
+
+            for (const auto& id : { ParameterConfigs::insertDepthVolumeID(block),
+                                    ParameterConfigs::insertDepthPhaseID(block),
+                                    ParameterConfigs::insertDepthRatioID(block),
+                                    ParameterConfigs::insertParamID(block, 0) })
+                expect(normalisedValue(parameters, id) != defaultNormalisedValue(parameters, id),
+                       id + " was posed to its own default, so this case proves nothing");
 
             chain.remove(block);
 
@@ -100,13 +111,22 @@ public:
 
             // The developer's rule, tested directly: a depth belongs to the effect, not to the slot,
             // so a depth surviving its effect would be an amount of nothing being applied.
-            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthVolumeID(block)), 0.0f,
+            //
+            // Against each parameter's own DEFAULT rather than against zero. remove() resets to the
+            // default and always did; the two were only the same number while every depth defaulted
+            // to 0, and hardcoding it here broke the moment the default moved to 100. Asking the
+            // parameter what its default is asserts the rule instead of the number.
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthVolumeID(block)),
+                         defaultNormalisedValue(parameters, ParameterConfigs::insertDepthVolumeID(block)),
                          "the volume depth outlived the effect that owned it");
-            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthPhaseID(block)), 0.0f,
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthPhaseID(block)),
+                         defaultNormalisedValue(parameters, ParameterConfigs::insertDepthPhaseID(block)),
                          "the phase depth outlived the effect that owned it");
-            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthRatioID(block)), 0.0f,
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertDepthRatioID(block)),
+                         defaultNormalisedValue(parameters, ParameterConfigs::insertDepthRatioID(block)),
                          "the ratio depth outlived the effect that owned it");
-            expectEquals(normalisedValue(parameters, ParameterConfigs::insertParamID(block, 0)), 0.0f,
+            expectEquals(normalisedValue(parameters, ParameterConfigs::insertParamID(block, 0)),
+                         defaultNormalisedValue(parameters, ParameterConfigs::insertParamID(block, 0)),
                          "a generic parameter outlived the effect that owned it");
         }
 
@@ -323,6 +343,20 @@ private:
     {
         if (auto* parameter = registry.getAudioProcessorValueTreeState().getParameter(id))
             return parameter->getValue();
+
+        return -1.0f;
+    }
+
+    /**
+        Reads a parameter's DEFAULT normalised 0..1 value; -1 if the ID does not exist at all.
+
+        What "reset" means is the parameter's own default, so asking it beats restating the number:
+        a default that moves then changes the expectation rather than breaking the case.
+    */
+    static float defaultNormalisedValue(ParameterRegistry& registry, const juce::String& id)
+    {
+        if (auto* parameter = registry.getAudioProcessorValueTreeState().getParameter(id))
+            return parameter->getDefaultValue();
 
         return -1.0f;
     }

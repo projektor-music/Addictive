@@ -16,6 +16,8 @@
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/Inserts/RemapCurve.h"
 #include "Generate/Overtone/Inserts/RemapInsert.h"
+#include "Core/Parameters/ParameterConfigs.h"
+#include "PluginProcessor.h"
 
 //==============================================================================
 
@@ -337,6 +339,106 @@ public:
                                                   midpoint(original.ratios[index],
                                                            applied.ratios[index]), 1.0e-4f);
                 }
+            }
+        }
+
+        beginTest("phase depth above 100 % keeps wrapping");
+        {
+            // At 100 % depth a curve value of 1 is a WHOLE CYCLE, i.e. a no-op, so only the middle
+            // of the axis did anything and the maximum effect sat at 0.5. That is why the phase
+            // target read as soft. Ten cycles is enough for the curve to wrap repeatedly across the
+            // harmonic axis, so neighbouring harmonics land far apart.
+            expectWithinAbsoluteError(RemapInsert::remappedPhase(0.0f, 0.1f, 5.0f), 0.5f, 1.0e-5f);
+            expectWithinAbsoluteError(RemapInsert::remappedPhase(0.0f, 0.2f, 5.0f), 0.0f, 1.0e-5f);
+            expectWithinAbsoluteError(RemapInsert::remappedPhase(0.0f, 0.25f, 5.0f), 0.25f, 1.0e-5f);
+            expectWithinAbsoluteError(RemapInsert::remappedPhase(0.5f, 0.15f, 5.0f), 0.25f, 1.0e-5f);
+
+            // Still a phase, and still not a constant -- a rule that clamped instead of wrapping
+            // would satisfy the range and destroy the effect.
+            float lowest = 1.0f, highest = 0.0f;
+
+            for (int step = 0; step <= 100; ++step)
+            {
+                const float wrapped = RemapInsert::remappedPhase(0.0f, (float) step / 100.0f, 5.0f);
+
+                expect(wrapped >= 0.0f && wrapped < 1.0f,
+                       "a curve value of " + juce::String(step) + "/100 left the 0..1 range");
+
+                lowest  = juce::jmin(lowest, wrapped);
+                highest = juce::jmax(highest, wrapped);
+            }
+
+            expect(highest - lowest > 0.9f, "the phase target collapsed to a constant at high depth");
+        }
+
+        beginTest("ratio depth above 200 % silences the lower half of the curve");
+        {
+            // ACCEPTED BEHAVIOUR, pinned here so nobody rediscovers it as a bug. The depth is a
+            // linear blend, so past 100 % it extrapolates: r * (1 + d(m - 1)) crosses zero at
+            // d = 1/(1 - m), which is worst at m = 0.5 and therefore at depth 200 %. A negative
+            // frequency is silenced outright rather than folded back, so more depth buys dropout
+            // downward where it buys pitch upward. Exponential depth would be symmetric and was
+            // costed and rejected -- the dropout is wanted as an effect.
+            //
+            // At depth 3 the crossing sits at m = 2/3, i.e. a curve value of about 0.2075.
+            expectWithinAbsoluteError(RemapInsert::remappedRatio(1.0f, 0.0f, 3.0f), -0.5f, 1.0e-5f);
+
+            expect(RemapInsert::remappedRatio(1.0f, 0.1f, 3.0f) <= 0.0f);
+            expect(RemapInsert::remappedRatio(1.0f, 0.2f, 3.0f) <= 0.0f);
+
+            // And the crossing is where the arithmetic says, not merely somewhere: just above it the
+            // ratio is positive again.
+            expect(RemapInsert::remappedRatio(1.0f, 0.25f, 3.0f) > 0.0f,
+                   "the whole lower half went silent, which is not what the blend does");
+
+            // The midline is untouched at every depth, because m is exactly 1 there. That is what
+            // stops the asymmetry from being a bias.
+            expectEquals(RemapInsert::remappedRatio(3.0f, 0.5f, 3.0f), 3.0f);
+        }
+
+        beginTest("ratio depth above 100 % keeps rising above the midline");
+        {
+            // The other half of the asymmetry. Upward there is no crossing to hit: the top of the
+            // curve doubles the ratio at 100 %, and depth simply keeps multiplying -- 1000 % is
+            // about three and a half octaves, until Nyquist silences it.
+            expectWithinAbsoluteError(RemapInsert::remappedRatio(1.0f, 1.0f, 10.0f), 11.0f, 1.0e-4f);
+            expectWithinAbsoluteError(RemapInsert::remappedRatio(2.0f, 1.0f, 10.0f), 22.0f, 1.0e-4f);
+            expectWithinAbsoluteError(RemapInsert::remappedRatio(1.0f, 1.0f, 3.0f), 4.0f, 1.0e-4f);
+        }
+
+        beginTest("each target reports its own depth range");
+        {
+            // Guards against one range object being reused for all three, which is what the code did
+            // until 2026-09-06 and is the mistake this splits. Volume keeps its ceiling because a
+            // curve value cannot exceed 1, so depth past 100 % buys no boost and instead drives the
+            // volume negative below 0.9 -- a polarity flip rather than a level.
+            AddictiveAudioProcessor processor;
+
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+            {
+                auto* volume = apvts.getParameter(ParameterConfigs::insertDepthVolumeID(block));
+                auto* phase  = apvts.getParameter(ParameterConfigs::insertDepthPhaseID(block));
+                auto* ratio  = apvts.getParameter(ParameterConfigs::insertDepthRatioID(block));
+
+                expect(volume != nullptr && phase != nullptr && ratio != nullptr,
+                       "block " + juce::String(block) + " is missing a depth parameter");
+
+                expectEquals(volume->getNormalisableRange().end,
+                             ParameterConfigs::insertDepthVolumeMax,
+                             "block " + juce::String(block) + "'s volume depth has the wrong ceiling");
+                expectEquals(phase->getNormalisableRange().end,
+                             ParameterConfigs::insertDepthPhaseMax,
+                             "block " + juce::String(block) + "'s phase depth has the wrong ceiling");
+                expectEquals(ratio->getNormalisableRange().end,
+                             ParameterConfigs::insertDepthRatioMax,
+                             "block " + juce::String(block) + "'s ratio depth has the wrong ceiling");
+
+                // The three cannot all be the same number, or this case would pass against the one
+                // shared range it exists to rule out.
+                expect(ParameterConfigs::insertDepthVolumeMax != ParameterConfigs::insertDepthPhaseMax,
+                       "the three ceilings are identical, so this case proves nothing");
             }
         }
 
