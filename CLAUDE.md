@@ -43,6 +43,19 @@ paid for once.
   of improvements, no offering to keep going. If something genuinely needs recording, it goes in the
   right doc — the active plan's Known issues, `lessons.md`, `docs/deferred.md` — silently, as part of
   the work, not as prose aimed at me at the end of a message.
+- **The closing observation is the same violation wearing a different hat, and it is the one that keeps
+  getting through.** "One thing I noticed…", "worth flagging…", "one thing I should mention rather than
+  leave buried…", a parting fact about how my own files or workflow behave. None of that is a
+  suggestion, a list of improvements or an offer to continue, which is exactly how it gets rationalised
+  past the bullet above — and it lands as though I am being managed. **The test is mechanical: if the
+  last paragraph of a message is not part of what I asked for, delete it before sending.** Not soften
+  it, not move it up, delete it. Applies with full force to observations about my own tooling, notes,
+  scratch files and process; I know how those work and did not ask.
+- **The bar for saying anything unasked is: the project breaks, or I lose work, if I do not know this
+  right now.** Not "useful", not "relevant", not "they would probably want to know". If it clears that
+  bar, one sentence, first — not a trailer at the end. If it does not, it goes in a doc silently or
+  nowhere. Recorded 2026-09-06, after a session ended by explaining to me how my own `TODO.txt`
+  scratch section works.
 - **I decide what is worked on next, alone.** You are the tool I use to do the work I have chosen. When
   I say what to work on, that is the scope; do not widen it, do not reroute it toward something you
   judge more valuable, and do not treat a finished step as an invitation to start the next one.
