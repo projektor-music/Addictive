@@ -15,37 +15,29 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** Chapter 4's documentation, its new minimum-height screenshot entry, and its two
-checker runs. **The plan is otherwise finished.**
-**Next: nothing that can be done unattended.** Six screenshot baselines are waiting on the
-developer's eye — the plan asks for exactly that and it is the one judgement no script makes.
+**Last completed:** Chapters 1–4. **Chapter 5 was added on 2026-09-06 evening and is not started.**
+**Next:** Chapter 5, which supersedes Chapter 4's approval step — every baseline that chapter left
+waiting moves again, so nothing should be approved until Chapter 5 is finished.
 
-**What is waiting, and what changed in each:**
+**Why there is a fifth chapter.** The developer looked at the built result and found two things. The
+exit arrow reads as clipping into the locked slot, and the slot's spacing looks wrong against the
+tuning column above it. Both were settled the same evening against two annotated mockups
+(`global + arrow tweaks option 1/2*.png`, project root — they were read pixel-by-pixel, and their
+measured difference is a single row: option 1 draws the globals' own top outline directly under the
+divider line, option 2 has no second line at all).
 
-| Entry | Why it moved |
-|---|---|
-| `HarmonicGlobalsComponent` | 176 → **200 wide**, header gone, top band reserved |
-| `HarmonicGlobalsComponent_WidestValues` | same |
-| `EffectsStripComponent` | locked slot fixed at 200, five inserts tile the rest, no up-turn |
-| `EffectsStripComponent_Narrow` | same, and the division bites hardest here |
-| `OvertoneComponent` | the strip below, plus the exit arrow this component now draws |
-| `OvertoneComponent_Minimum` | **new entry**, no baseline yet — the generator at 200px, where the tuning panel has zero slack |
+**Chapter 4's approvals are void.** Its six waiting baselines all move again under Chapter 5. Do not
+approve anything until Chapter 5's own baseline step.
 
-The three `InsertSlotComponent` entries moved and then came back to 0.00 % — see Known issues; that
-was a defect introduced and fixed inside this plan, not a change to approve.
-
-What to look at, from the plan's own list: the locked slot's left edge against the tuning column's
-(they are 2px apart by construction — see Known issues), the arrow sitting in open space touching no
-label, and the five insert slots reading as equal.
-**Drift/blockers:** none. Re-validated against the tree before starting: `slotBoundsIn()` still
-takes `(content, index, leftGutter, gutterWidth)` and divides six ways cumulatively
-(`EffectsStripComponent.cpp:95`), `EffectsStripConfig` still carries `leftGutter`
-(`EffectsStripConfig.h:103`), `HarmonicGlobalsPanel` still names `HarmonicGlobalsHeader` and
-declares no fixed width (`ConfigFactory.cpp:1052`), `HarmonicGlobalsConfig` still takes
-`(panelKey, valueKey, descriptorKey, labelHeight, valueHeight, columnGap, paddingKey)`,
-`OvertoneConfig` still takes only the panel key and the top-row fraction, and
-`ScreenshotTestRunner.cpp:96` still calls `slotBoundsIn()` with the left gutter. Every claim the
-plan makes about existing code is accurate.
+**Drift/blockers:** none. Every claim Chapter 5 makes about existing code was verified on 2026-09-06:
+`PanelComponent::paint()` draws all four outline edges with one `drawRect` and cannot suppress one
+(`PanelComponent.cpp`); JUCE clips a child to its parent's bounds via
+`g.reduceClipRegion(child.getBounds())` in `Component::paintComponentAndChildren()`
+(`lib/JUCE/modules/juce_gui_basics/components/juce_Component.cpp:1767`), which is what makes the
+clipped-outline trick work; `getBorderBounds()` and `getContentBounds()` are both **public** on
+`LayoutParticipant` and both resolve against current bounds, already scaled by
+`GlobalScaleManager`'s step; `HarmonicGlobalsComponent_Padding` has exactly two references
+(`ConfigFactory.cpp:711` and `:1256`) plus its key.
 
 ---
 
@@ -423,6 +415,432 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
 
 ---
 
+## Chapter 5 — The locked slot fills its square, and the arrow stays out of it (2026-09-06)
+
+Chapters 1–3 gave the locked slot a width that matches the tuning column and a band for the arrow to
+run through. Seen on screen, two things are wrong with that.
+
+**The arrow reads as clipping into the slot.** It ends inside the reserved band, a few pixels above
+the labels, and the eye reads a line entering a box rather than a signal leaving one. Both mockups
+show it stopping *above* the divider line entirely, in the tuning column's own slack.
+
+**And the slot's spacing fights the column above it.** It carries the chain strip's 2px padding on
+every side, so its outline sits 2px inside the box it occupies while the tuning column's units draw
+theirs *on* the panel outline. Two boxes that are meant to read as one column are inset differently.
+
+This chapter is the developer's design, settled in conversation on 2026-09-06 against the two
+mockups. **The insert slots are deliberately untouched** — they are being redesigned later, so the
+locked slot gets its own spacing rules rather than the strip's.
+
+### Files to be touched
+
+| File | What happens to it |
+|---|---|
+| `src/Generate/Overtone/Units/EffectsStripComponent.h` | New `LockedSlotOverhang`; `slotBoundsIn()` gains it; new `lockedSlotOverhang()`; `clippedOutlineRow` |
+| `src/Generate/Overtone/Units/EffectsStripComponent.cpp` | Slot 0 derived from the border box, one row higher |
+| `src/Generate/Overtone/Units/HarmonicGlobalsConfig.h` | `flowBandHeight` removed — field, getter, constructor parameter, doc |
+| `src/Generate/Overtone/Units/HarmonicGlobalsComponent.h` / `.cpp` | The reservation goes; class doc records why |
+| `src/Generate/Overtone/OvertoneConfig.h` | New `arrowGap` |
+| `src/Generate/Overtone/OvertoneComponent.h` / `.cpp` | New arrow geometry; `paintOverChildren()`'s reason changes |
+| `src/Graphics/Configs/ConfigFactory.cpp` | Globals padding key dropped; `HarmonicGlobalsComponent_Padding` deleted; `arrowGap` registered |
+| `src/Graphics/Configs/ConfigKeys.h` | `HarmonicGlobalsComponent_Padding` enumerator deleted |
+| `src/Tests/UnitTests/EffectsStripLayoutTests.cpp` | Overhang cases; every `slotBoundsIn()` call gains an argument |
+| `src/Tests/UnitTests/HarmonicGlobalsTests.cpp` | Band cases replaced by no-padding and centring cases |
+| `src/Tests/UnitTests/OvertoneExitArrowTests.cpp` | Rewritten around gaps and disappearance |
+| `src/Tests/UnitTests/InsertSlotTests.cpp`, `src/Tests/ScreenshotTestRunner.cpp` | `slotBoundsIn()` call sites |
+| `tests/screenshots/*` | Re-approved, superseding Chapter 4 |
+| `docs/human-documentation/src/Generate/Overtone/...` | Three mirrored docs |
+
+---
+
+### 5.1 — The locked slot escapes the strip's padding, and loses one row to the clip
+
+**The target, stated as coordinates**, using the mockups' own pixel numbers so the result is
+checkable rather than described. The generator's content starts at x = 6. The tuning panel occupies
+x = 6..206 and its bottom outline is the divider row at y = 363; the chain strip begins at y = 364.
+The locked slot must occupy **x = 6..206** and its background must begin at **y = 364**, with the
+divider row above it left exactly as the tuning panel drew it.
+
+**Three of its four sides come off the strip's *border* box rather than its content box.** The strip
+keeps its 2px padding for the five insert slots; the locked slot ignores it on left, top and bottom.
+That single change does all the alignment work at once, and the right edge is the part worth stating
+because it is not obvious: with the left edge moved out by the padding and the width unchanged at
+200, the right edge lands on `strip.x + 199` — and the strip's x *is* the generator's content x, the
+same origin the tuning panel starts from. So the two right outlines coincide with no second number
+authored anywhere. The developer's *"one pixel too far to the right"* is this padding; it is 2px.
+
+**The fourth side is a deliberate one-pixel overflow, and it is the whole trick.** The top outline
+must not be drawn at all: the divider row already carries a line, and a second line directly beneath
+it is what makes option 1 look heavier than option 2. `PanelComponent::paint()` draws all four edges
+with one `drawRect()` and has no way to omit one. So instead the slot is positioned **one row above
+the strip's border box**, and JUCE clips it away: `Component::paintComponentAndChildren()` wraps each
+child in `g.reduceClipRegion(child.getBounds())`, and the strip's own context is already clipped to
+the strip. The slot's top outline row therefore falls outside its parent and is never rasterised,
+while everything from the next row down draws normally.
+
+*This was the developer's own idea and it is better than both alternatives considered.* **Rejected: a
+per-edge outline field on `PanelConfig`** — it works, and it would be reusable, but it changes a
+config shared by every panel in the plugin to serve one slot. **Rejected: bridging the row division**,
+giving the strip a rectangle that overlaps the top row so the slot can draw its own outline on the
+divider row — that costs the generator's single-owner rule (*"the lower row is given whatever the
+upper one did not take"*) and makes `slotBoundsIn()` return a different height for slot 0 than for
+the rest.
+
+**What the trick costs, stated so nobody removes it as dead code.** The slot's `getY()` is one less
+than anything visible, so its height is one greater than its visible height, and *any* future code
+measuring the slot from its own bounds is off by one at the top. And the visible top line belongs to
+the tuning panel, not to this slot — if that panel ever stops sitting directly above with the same
+left and right edges, the locked slot loses its top edge with nothing to report it. The unit case
+`the locked slot's top row is outside the strip` is what states the first; the second is a real
+dependency and is recorded in Known issues rather than defended against.
+
+**The gutter after the locked slot becomes 2px wider than the others.** Slot 1 is still derived from
+the content band exactly as it is today, so moving slot 0's right edge 2px left widens the gap
+between them without touching the five insert slots' widths at all. That is the intended behaviour —
+the locked slot gets its own spacing rules — and it matches the mockups, where that gutter measures
+23px against the insert slots' 22.
+
+#### Interface
+
+`EffectsStripComponent`, public, beside `slotCount`:
+
+```cpp
+/**
+    How far the LOCKED slot escapes the strip's content band, in pixels, on each side it escapes.
+
+    Only three sides: the right edge is decided by the locked width and must not move, because it
+    is what lines the slot up with the tuning column above it.
+
+    A parameter rather than something slotBoundsIn() works out for itself, for the reason that
+    function is a pure static at all -- so the division can be swept across every width and every
+    overhang rather than sampled at whatever the strip happened to be given.
+*/
+struct LockedSlotOverhang
+{
+    int left = 0;
+    int top = 0;
+    int bottom = 0;
+
+    bool operator== (const LockedSlotOverhang&) const = default;
+};
+
+/**
+    The one row of the locked slot that is deliberately positioned outside the strip.
+
+    JUCE clips a child to its parent, so a slot placed one row high loses exactly its top outline --
+    which is the point: the row above it already carries the divider line the top row's panels draw,
+    and a second line directly beneath that is what makes the pair read as one thick rule instead of
+    one edge. PanelComponent draws all four outline edges with a single drawRect() and cannot omit
+    one, so this is how the edge is suppressed.
+*/
+static constexpr int clippedOutlineRow = 1;
+```
+
+`slotBoundsIn()` gains one parameter. Its `@param` block gains:
+
+```cpp
+    @param overhang    How far slot 0 escapes `content` on its left, top and bottom. Slots 1..5
+                       ignore it entirely.
+```
+
+and its signature becomes:
+
+```cpp
+[[nodiscard]] static juce::Rectangle<int> slotBoundsIn(juce::Rectangle<int> content, int index,
+                                                       int lockedWidth, int gutterWidth,
+                                                       LockedSlotOverhang overhang) noexcept;
+```
+
+with one new instance method beside `getSlotBounds()`:
+
+```cpp
+/**
+    The overhang getSlotBounds() feeds slotBoundsIn(), derived from this strip's own two box bands.
+
+    Derived rather than authored, and that matters twice over: it is exactly the padding the insert
+    slots keep, so the two can never disagree, and LayoutParticipant's bands are already scaled by
+    the editor-wide step -- an authored number would be a raw one and would drift at any scale but
+    1.0.
+
+    Empty on every side before the strip has been given bounds.
+*/
+[[nodiscard]] LockedSlotOverhang lockedSlotOverhang() const;
+```
+
+Implementation, in full:
+
+```cpp
+EffectsStripComponent::LockedSlotOverhang EffectsStripComponent::lockedSlotOverhang() const
+{
+    const auto border = getBorderBounds();
+    const auto content = getContentBounds();
+
+    return { content.getX() - border.getX(),
+             content.getY() - border.getY() + clippedOutlineRow,
+             border.getBottom() - content.getBottom() };
+}
+```
+
+and `slotBoundsIn()`'s locked branch:
+
+```cpp
+    if (index == lockedSlotIndex)
+        return { content.getX() - overhang.left,
+                 content.getY() - overhang.top,
+                 lockedWidth,
+                 content.getHeight() + overhang.top + overhang.bottom };
+```
+
+`getSlotBounds()` passes `lockedSlotOverhang()`. Everything below the locked branch is unchanged.
+
+#### Steps
+
+- [ ] **Test first**, in `src/Tests/UnitTests/EffectsStripLayoutTests.cpp`. Every existing call to
+      `slotBoundsIn()` gains an overhang argument; the sweeps below use a real one.
+    - [ ] `the locked slot escapes the content band on three sides` — swept: slot 0's left is
+          `content.x - overhang.left`, its top `content.y - overhang.top`, its bottom
+          `content.bottom + overhang.bottom`, and its width still exactly `lockedWidth`.
+    - [ ] `the overhang does not move the insert slots` — the same sweep run twice, once with a zero
+          overhang and once with a real one, asserting slots 1..5 are identical between them. This is
+          the guard that the locked slot's own spacing rules stay its own.
+    - [ ] `the locked slot's right edge does not move with the overhang` — the alignment claim, and
+          the one a reader will otherwise assume the left overhang broke.
+    - [ ] `a strip narrower than its locked slot still produces no negative slots` — the existing
+          case, re-run with an overhang, since the overhang adds to the height.
+    - [ ] Through the component: `the locked slot's outlines land on the strip's border box` —
+          `getSlotBounds(0)`'s left and bottom equal `getBorderBounds()`'s.
+    - [ ] Through the component: `the locked slot's top row is outside the strip` —
+          `getSlotBounds(0).getY() == getBorderBounds().getY() - clippedOutlineRow`. **Neuter
+          `clippedOutlineRow` to 0 and confirm this fails**; it is the only thing stating that the
+          overflow is deliberate.
+- [ ] Watch them fail.
+- [ ] Add `LockedSlotOverhang`, `clippedOutlineRow` and `lockedSlotOverhang()`; extend
+      `slotBoundsIn()`.
+- [ ] Update the two other call sites: `src/Tests/ScreenshotTestRunner.cpp`'s `slotWidthAt()` and
+      `src/Tests/UnitTests/InsertSlotTests.cpp`'s `realSlotWidth()`. Both ask about width only, so
+      both may pass a default-constructed overhang — say so in a comment, or a later reader will
+      assume they were missed.
+- [ ] Run `python scripts/run_unit_tests.py --filter "EffectsStripComponent layout"`.
+- [ ] Commit.
+
+---
+
+### 5.2 — No padding, and the band goes with the arrow
+
+The locked slot's own 5px padding is removed as well: it *"fills up the square it is deposited in"*.
+With three of the strip's four insets already gone, leaving the slot's own inset would put the gap
+back one level down.
+
+**And the 18px flow band is removed.** It was reserved for exactly one reason — the arrow needed a
+corridor that existed at every window height — and 5.3 takes the arrow out of the slot entirely. A
+reservation whose recorded reason is no longer true is worse than no reservation, because the next
+reader trusts it. Removing it also re-centres the three columns: with the band and no padding they
+would sit 9px below centre in a 76px slot, which is the asymmetry the developer chose against.
+
+*This reverses Chapter 2, and deliberately.* Chapter 2's reasoning was right about the mechanism —
+the columns are centred in whatever is left, so anything the arrow needs has to be reserved before
+they are placed — and wrong only in assuming the arrow would go there.
+
+#### Interface
+
+`HarmonicGlobalsConfig` loses `flowBandHeight`: the field, `getFlowBandHeight()`, the constructor
+parameter and its `@param` line. The constructor returns to:
+
+```cpp
+HarmonicGlobalsConfig(ConfigKeys::PanelType panelKey,
+                      ConfigKeys::TextLabelDraggableType valueKey,
+                      ConfigKeys::TextLabelStaticType descriptorKey,
+                      int labelHeight, int valueHeight, int columnGap,
+                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt);
+```
+
+The factory registration drops both the band and the padding key, taking the default `std::nullopt`:
+
+```cpp
+harmonicGlobalsConfigs.emplace(HarmonicGlobalsComponent,
+    HarmonicGlobalsConfig(HarmonicGlobalsPanel, HarmonicGlobalsTextLabelDraggable,
+                          HarmonicGlobalsTextLabelStatic, 14, 18, 4));
+```
+
+`HarmonicGlobalsComponent_Padding` then has no references left: delete its `EdgeConfig`
+(`ConfigFactory.cpp:711`) and its enumerator (`ConfigKeys.h:145`), per the convention that a config
+entry goes when its last reference does.
+
+`HarmonicGlobalsComponent::resized()` loses the `content.removeFromTop(...)` line. **Keep the
+`getContentTop()` clamp**, and keep its comment saying it is now defensive: with no header and no
+padding it is a no-op, and it is what would catch a header coming back.
+
+#### Steps
+
+- [ ] **Test first**, in `src/Tests/UnitTests/HarmonicGlobalsTests.cpp`:
+    - [ ] `the face has no padding` — `getContentBounds()` equals `getBorderBounds()`. Both are
+          public on `LayoutParticipant`, so this needs no accessor.
+    - [ ] `the three columns are centred in the full height` — the gap above the topmost child equals
+          the gap below the lowest, within one pixel, swept across heights. This is the case that
+          fails if any reservation survives, and it is the exact inverse of the case it replaces.
+    - [ ] Delete `the top band is clear of every child`, and delete the `bandHeight()` helper.
+    - [ ] `no header is built`, `every child is visible` and the fixed-width case are unchanged and
+          must still pass.
+- [ ] Watch the new ones fail.
+- [ ] Remove `flowBandHeight` from `HarmonicGlobalsConfig`; drop the padding key and the band from the
+      factory registration; delete `HarmonicGlobalsComponent_Padding` and its key.
+- [ ] Remove the reservation from `resized()`.
+- [ ] Rewrite `HarmonicGlobalsComponent`'s class doc: the reserved-band paragraph Chapter 2 added is
+      now wrong. Replace it with why the face carries no inset of its own — it fills the square the
+      strip gives it, its outline sits on that square's edge the way the tuning column's units sit on
+      their panel's, and its top edge is the divider line rather than an outline of its own.
+- [ ] Run the unit suite.
+- [ ] Commit.
+
+---
+
+### 5.3 — The arrow stops above the divider, and is allowed to disappear
+
+The arrow now lives entirely in the tuning column's slack. It stops a gap short of the divider line
+and starts a gap below the tuning unit, and it is drawn only while there is room for a real arrow.
+
+**It is allowed to vanish, and that is the developer's decision rather than a limitation.** *"I'm OK
+with the arrow being the first element to go if the height is such that that is required."* At the
+minimum window height the tuning column has no slack, so there is nowhere for it — and the
+alternative, letting it cross into the slot, is the thing this chapter exists to stop.
+
+**`paintOverChildren()` is still required, and for a different reason than before.** Chapter 3 used
+it because the locked slot fills its own background. The arrow no longer overlaps that slot at all —
+but it now sits entirely inside the *tuning panel*, which also fills its own background. The reason
+changes; the mechanism does not. That comment must be corrected rather than left, because it names
+the wrong component.
+
+**Why a minimum height rather than letting it shrink.** Below a head plus an equal stem the mark
+stops reading as an arrow and becomes a stray chevron pointing at nothing. Derived from
+`arrowLength` rather than authored as a second number, so the two cannot drift.
+
+#### Interface
+
+`OvertoneConfig` gains one field, placed after `arrowWidth`:
+
+```cpp
+/**
+    Clear pixels between the arrow and whatever it points from and towards.
+
+    The same gap at both ends deliberately: the arrow is one mark spanning one empty band, and an
+    asymmetric pair of gaps reads as the arrow belonging to whichever end it sits nearer.
+*/
+[[nodiscard]] int getArrowGap() const { return arrowGap; }
+```
+
+```cpp
+OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDenominator,
+               float arrowThickness, int arrowLength, int arrowWidth, int arrowGap,
+               ConfigKeys::StateColorType arrowKey);
+```
+
+Registered as **6**, a feel value meant to be retuned:
+
+```cpp
+overtoneConfigs.emplace(OvertoneComponent,
+    OvertoneConfig(OscillatorPanel, 3, 5, 1.5f, 5, 4, 6, Overtone_ExitArrow));
+```
+
+`getExitArrowBounds()`, in full — the geometry is the chapter:
+
+```cpp
+juce::Rectangle<int> OvertoneComponent::getExitArrowBounds() const
+{
+    if (effectsStrip == nullptr || tuningPanel == nullptr || getWidth() <= 0)
+        return {};
+
+    const auto lockedInStrip = effectsStrip->getSlotBounds(EffectsStripComponent::lockedSlotIndex);
+
+    if (lockedInStrip.isEmpty())
+        return {};
+
+    const auto locked = getLocalArea(effectsStrip.get(), lockedInStrip);
+    const int gap = config.getArrowGap();
+
+    // The divider is the row the top row's panels draw their bottom outline on, which is the row
+    // directly above the strip. The arrow stops short of it and never crosses it: a line entering a
+    // box reads as something going INTO the chain, which is the opposite of what this says.
+    const int dividerY = effectsStrip->getY() - 1;
+    const int bottom = dividerY - gap;
+    const int top = tuningPanel->getY() + tuningPanel->getContentBottom() + gap;
+
+    // Below a head plus an equal stem this stops being an arrow and becomes a chevron pointing at
+    // nothing, so it is not drawn at all. Losing it is accepted: it is the first thing to go as the
+    // window shortens, which is what letting it live only in the tuning column's slack costs.
+    if (bottom - top < config.getArrowLength() * 2)
+        return {};
+
+    const int spread = juce::jmax(1, config.getArrowWidth());
+
+    // Still centred on the locked slot, although it no longer touches it: what the arrow points
+    // away from is that slot, and the tuning column it points into is the same width.
+    return { locked.getCentreX() - spread, top, spread * 2, bottom - top };
+}
+```
+
+`paintOverChildren()`'s body is unchanged. Only its doc comment moves, from *"the arrow runs through
+the locked slot's reserved top band, and that slot fills its own background"* to the tuning panel.
+
+#### Steps
+
+- [ ] **Test first**, rewriting `src/Tests/UnitTests/OvertoneExitArrowTests.cpp`:
+    - [ ] `the arrow never enters the chain strip` — `arrow.getBottom() <= effectsStrip->getY()`,
+          swept across heights. Replaces `the arrow reaches the locked slot's reserved band`, which
+          asserted the opposite.
+    - [ ] `the arrow clears the divider by the configured gap` — its bottom is exactly `gap` rows
+          above the divider row.
+    - [ ] `the arrow clears the tuning unit by the same gap` — its top is exactly `gap` rows below
+          the tuning panel's `getContentBottom()`.
+    - [ ] `the arrow disappears rather than shrinking to a chevron` — empty at the minimum height,
+          and **not** empty at the composition height. Both halves are needed: an implementation
+          that never draws an arrow passes the first alone.
+    - [ ] `the arrow is horizontally centred on the locked slot` and `the arrow is empty before
+          layout` — unchanged.
+    - [ ] Delete `the arrow never overlaps a control`. It is now subsumed: an arrow that never
+          enters the strip cannot reach a control inside it, and keeping a case that passes for a
+          reason other than the one it names is worse than not having it.
+    - [ ] **Neuter both gap terms** (drop the `+ gap` and `- gap`) and confirm the two gap cases fail.
+- [ ] Watch them fail.
+- [ ] Add `arrowGap` to `OvertoneConfig` and to the factory registration.
+- [ ] Rewrite `getExitArrowBounds()` as above.
+- [ ] Correct `paintOverChildren()`'s doc comment — it names the wrong component now.
+- [ ] Update `OvertoneComponent`'s class doc, which states the arrow *"runs through the locked slot's
+      reserved top band"*.
+- [ ] Run the unit suite.
+- [ ] Commit.
+
+---
+
+### 5.4 — Baselines and documentation
+
+- [ ] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in everything Chapter 4
+      left waiting — `HarmonicGlobalsComponent`, `HarmonicGlobalsComponent_WidestValues`,
+      `EffectsStripComponent`, `EffectsStripComponent_Narrow`, `OvertoneComponent` — plus
+      `OvertoneComponent_Minimum`, which should now show **no arrow at all**.
+- [ ] Approve by eye against the mockups. What to check, in order: a **single** line on the divider
+      row rather than two; the locked slot's left, right and bottom outlines landing on the same
+      lines the tuning column's do; the three columns visibly centred; and the arrow clear of both
+      ends with no part of it below the divider.
+- [ ] If `OvertoneComponent_Minimum` still shows an arrow, the minimum-height rule is not firing —
+      stop and diagnose rather than approving.
+- [ ] Update the three mirrored docs under `docs/human-documentation/src/Generate/Overtone/`. All
+      three carry statements this chapter reverses, and each reversal is what the doc is for:
+      `HarmonicGlobalsComponent.md`'s reserved-band section, `EffectsStripComponent.md`'s division
+      section (the locked slot no longer sits inside the content band), and `OvertoneComponent.md`'s
+      *"spanning two empty bands is load-bearing"* paragraph, which is now false — the arrow spans
+      one band and is allowed to disappear.
+- [ ] Add a `docs/lessons.md` entry for the clipped-outline trick: a child positioned one row outside
+      its parent loses exactly that row to `reduceClipRegion`, which is a way to suppress one edge of
+      an outline that a shared config draws with a single `drawRect`. Record what it costs — the
+      component's own bounds no longer describe what is visible, and the visible edge belongs to a
+      neighbour.
+- [ ] Update `docs/structure.md` for the three changed test suites.
+- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both must
+      report 0.
+- [ ] Commit.
+
+---
+
 ## Conventions that apply
 
 - **`docs/conventions.md` → Code comments**, three surfaces. `slotBoundsIn()`'s tiling contract is a
@@ -441,6 +859,23 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
 ## Known issues
 
 *(Append anything found while implementing.)*
+
+- **The locked slot's visible top edge is drawn by the tuning panel, not by the slot.** Chapter 5
+  suppresses the slot's own top outline by letting it fall outside the parent and be clipped, and the
+  divider row above it is the four top-row panels' bottom outlines. If the tuning panel ever stops
+  sitting directly above the locked slot with the same left and right edges — a narrower tuning
+  column, a reordered top row, a gap between the two rows — the locked slot loses its top edge and
+  nothing reports it. Recorded rather than defended against: the alternative was a per-edge outline
+  field on the shared `PanelConfig`, which was rejected as too wide a change for one slot.
+
+- **`getSlotBounds(0)` is one pixel taller than what is visible.** Any future code measuring the
+  locked slot from its own bounds is off by one at the top. One unit case states it; nothing else
+  will.
+
+- **Chapter 2's reserved band and Chapter 5's removal of it are one commit's work apart in the same
+  plan.** Worth knowing before reading the history: the band was not a mistake, it was reserved for
+  an arrow whose route changed. If a future design puts the arrow back into the slot, the band is
+  what has to come back, and Chapter 2 has the reasoning intact.
 
 - **Chapters 1 and 3 are coupled, and the plan splits them in the wrong place.** The up-turn is drawn
   at `content.getX() + config.getLeftGutter() * 0.5f`, so deleting `leftGutter` in Chapter 1 deletes
