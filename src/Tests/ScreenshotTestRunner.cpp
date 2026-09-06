@@ -83,19 +83,25 @@ namespace
     constexpr int editorHeight = 300;
 
     /**
-        The width the chain strip derives for one of its six slots at `stripWidth`.
+        The width the chain strip gives its locked slot at `stripWidth`.
 
-        Asked of the strip rather than restated, so the locked slot is always photographed at the
-        width it will actually be given -- the two used to be separate numbers agreeing by hand.
+        Asked of the strip's own arithmetic rather than restated, so the locked slot is always
+        photographed at the width it will actually be given -- the two used to be separate numbers
+        agreeing by hand. Since 2026-09-06 that arithmetic simply hands the slot's own fixed width
+        back; the call still goes through slotBoundsIn() so this stays correct if the division moves
+        again, not because there is arithmetic to do today.
     */
     int lockedSlotWidth()
     {
         const auto& strip = ConfigFactory::getInstance()
                                 .getEffectsStripConfig(ConfigKeys::EffectsStripComponent);
+        const auto& panel = ConfigFactory::getInstance()
+                                .getPanelConfig(ConfigKeys::HarmonicGlobalsPanel);
 
         return EffectsStripComponent::slotBoundsIn({ 0, 0, stripWidth, stripHeight },
                                                    EffectsStripComponent::lockedSlotIndex,
-                                                   strip.getLeftGutter(), strip.getGutterWidth())
+                                                   panel.getFixedWidth().value_or(0),
+                                                   strip.getGutterWidth())
             .getWidth();
     }
 

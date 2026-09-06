@@ -1208,17 +1208,19 @@ ConfigFactory::ConfigFactory()
     // resizing the knob, and the layout holds only controlWidth >= the knob's width. toggleSpacing
     // 4 sits on top of the two 3px toggle margins already meeting, for ~10px of visible gap. All
     // four are feel values, picked inside the range the developer gave and meant to be retuned.
-    // Holds the locked slot as a child key, so the strip takes one key rather than two. leftGutter
-    // 24 against gutterWidth 22 because the left one holds a corner rather than a straight run, so
-    // it needs room for the radius on both sides of the turn. Slot width is deliberately NOT here:
-    // the strip divides whatever is left six ways, which is what keeps one owner for that number.
+    // Holds the locked slot as a child key, so the strip takes one key rather than two. There is no
+    // left gutter: one existed at 24px to hold the flow's up-turn, and the arrow moved out of the
+    // strip on 2026-09-06. Slot width is deliberately NOT here either -- the locked slot's width
+    // comes from its own panel config and the strip divides whatever is left five ways, which is
+    // what keeps one owner for each of those numbers.
     //
     // The path numbers are feel values. 1.5px of stroke matches the computed waveform's trace -- a
     // 2px line at this length reads as a rule rather than a signal path. A 5px arrow with 4px of
     // spread is the largest chevron that still clears a 22px gutter with the stroke's own width
-    // around it, and the 6px corner is the largest that fits inside half the left gutter.
+    // around it. The 6px corner radius currently draws nothing, the flow having lost its only corner
+    // with the up-turn; it is kept for the branching a slot will eventually need.
     effectsStripConfigs.emplace(EffectsStripComponent,
-        EffectsStripConfig(HarmonicGlobalsComponent, InsertSlotComponent, 24, 22,
+        EffectsStripConfig(HarmonicGlobalsComponent, InsertSlotComponent, 22,
                            1.5f, 6, 5, 4,
                            EffectsStrip_Path, EffectsStrip_PathInactive,
                            EffectsStripComponent_Padding));

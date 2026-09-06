@@ -94,33 +94,42 @@ int EffectsStripComponent::slotIndexForBlock(const int block) const
 
 juce::Rectangle<int> EffectsStripComponent::slotBoundsIn(const juce::Rectangle<int> content,
                                                          const int index,
-                                                         const int leftGutter,
+                                                         const int lockedWidth,
                                                          const int gutterWidth) noexcept
 {
     if (index < 0 || index >= slotCount)
         return {};
 
-    // What is left for the slots themselves once the left gutter and the five between them are
-    // taken. Clamped at zero rather than allowed negative: a layout pass runs before the first real
-    // setBounds(), and a negative width turns a small picture into an assertion inside JUCE.
-    const int usable = juce::jmax(0, content.getWidth() - leftGutter - (slotCount - 1) * gutterWidth);
+    // The locked slot first and separately: its width is not this function's to decide, so it comes
+    // back as given even where the strip is too narrow to hold it. Everything below divides only
+    // what is left over.
+    if (index == lockedSlotIndex)
+        return { content.getX(), content.getY(), lockedWidth, content.getHeight() };
 
-    // Cumulative rather than repeated. `(usable * i) / slotCount` derives each edge from the whole
-    // width, so the rounding error at every edge is bounded by one pixel and none of it carries
-    // forward -- where subtracting a rounded-down width six times puts the entire shortfall on the
-    // last slot. It is also what makes the six tile `content` exactly: the last edge is `usable`.
-    const int leftEdge  = (usable * index)       / slotCount;
-    const int rightEdge = (usable * (index + 1)) / slotCount;
+    const int usable = juce::jmax(0, content.getWidth() - lockedWidth - (slotCount - 1) * gutterWidth);
 
-    return { content.getX() + leftGutter + leftEdge + index * gutterWidth,
-             content.getY(),
-             rightEdge - leftEdge,
-             content.getHeight() };
+    // Cumulative rather than repeated. `(usable * i) / insertSlotCount` derives each edge from the
+    // whole remainder, so rounding error stays under a pixel everywhere; subtracting a rounded-down
+    // width five times instead puts the entire accumulated shortfall on the last slot, which is the
+    // ragged right edge this arrangement exists to rule out.
+    const int insert    = index - 1;
+    const int leftEdge  = (usable * insert)       / insertSlotCount;
+    const int rightEdge = (usable * (insert + 1)) / insertSlotCount;
+
+    const int origin = content.getX() + lockedWidth + index * gutterWidth;
+
+    return { origin + leftEdge, content.getY(), rightEdge - leftEdge, content.getHeight() };
 }
 
 juce::Rectangle<int> EffectsStripComponent::getSlotBounds(const int index) const
 {
-    return slotBoundsIn(getContentBounds(), index, config.getLeftGutter(), config.getGutterWidth());
+    // The locked slot's own fixed width, asked of the slot rather than authored on the strip. That
+    // number's job is to line the slot up with the tuning column above it, so it belongs to the slot;
+    // a copy here would be a second owner of a number whose whole point is agreement. value_or(0) is
+    // the honest answer for a slot declaring no fixed width -- it collapses rather than guessing.
+    const int lockedWidth = lockedSlot != nullptr ? lockedSlot->getFixedWidth().value_or(0) : 0;
+
+    return slotBoundsIn(getContentBounds(), index, lockedWidth, config.getGutterWidth());
 }
 
 juce::Rectangle<int> EffectsStripComponent::getFlowBounds() const
@@ -318,23 +327,10 @@ void EffectsStripComponent::rebuildFlowPaths()
         addArrowhead(path, { (from + to) * 0.5f, centreY }, false);
     }
 
-    // The up-turn, which is the whole reason this is one gesture rather than a row of arrows: it
-    // leaves the locked slot, runs into the left gutter, and turns up out of the bar towards the
-    // tuning panel and harmonic editor above. Always active, because slot 0 is never empty.
-    const auto firstSlot = getSlotBounds(lockedSlotIndex);
-    const float turnX = (float) content.getX() + (float) config.getLeftGutter() * 0.5f;
-    const float radius = (float) config.getPathCornerRadius();
-
-    activeFlow.startNewSubPath((float) firstSlot.getX(), centreY);
-    activeFlow.lineTo(turnX + radius, centreY);
-
-    if (radius > 0.0f)
-        activeFlow.quadraticTo(turnX, centreY, turnX, centreY - radius);
-
-    // To the component's own top edge rather than the content's: the flow is leaving the bar, so
-    // stopping inside the padding would read as an arrow that gives up short of the border.
-    activeFlow.lineTo(turnX, 0.0f);
-    addArrowhead(activeFlow, { turnX, 0.0f }, true);
+    // No up-turn here. It left the strip on 2026-09-06 along with the left gutter it was drawn in:
+    // it was STATIC -- it never dimmed and nothing in the chain could change it -- so it had no
+    // business among paths whose two colours exist entirely to express occupancy. OvertoneComponent
+    // draws it now, over both the children it spans.
 }
 
 void EffectsStripComponent::addArrowhead(juce::Path& path, const juce::Point<float> tip,

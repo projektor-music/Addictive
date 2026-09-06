@@ -257,14 +257,22 @@ private:
         std::unique_ptr<InsertSlotComponent> slot;
     };
 
-    /** The width the strip derives for one slot at the reference bar width. */
+    /**
+        The width the strip derives for one INSERT slot at the reference bar width.
+
+        Index 1, not 0: slot 0 is the locked slot and takes a fixed width off the left, so it is not
+        the width an insert slot is given.
+    */
     static int realSlotWidth()
     {
         const auto& strip = ConfigFactory::getInstance()
                                 .getEffectsStripConfig(ConfigKeys::EffectsStripComponent);
+        const auto& panel = ConfigFactory::getInstance()
+                                .getPanelConfig(ConfigKeys::HarmonicGlobalsPanel);
 
         return EffectsStripComponent::slotBoundsIn({ 0, 0, 1190, realSlotHeight() }, 1,
-                                                   strip.getLeftGutter(), strip.getGutterWidth())
+                                                   panel.getFixedWidth().value_or(0),
+                                                   strip.getGutterWidth())
             .getWidth();
     }
 

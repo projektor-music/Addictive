@@ -29,7 +29,13 @@
 //==============================================================================
 /**
     The generator's lower bar: six slots laid right to left, with the signal flow drawn through the
-    gaps between them and turning up at the left end into the tuning panel and harmonic editor.
+    gaps between them.
+
+    The flow used to turn up at the left end into the tuning panel and harmonic editor. It no longer
+    does: that up-turn was static -- it never dimmed and nothing in the chain could change it -- so
+    it did not belong among paths whose entire job is to express occupancy through colour.
+    OvertoneComponent draws it now, because that is the only component that knows where both the
+    tuning column and this bar are.
 
     Six is the FRAME, not the library. Only one or two harmonic effects will ship, but a bar that
     changes shape later is a layout re-decided after it has already been judged -- so all six slots
@@ -167,39 +173,49 @@ public:
     /**
         The rectangle the drawn flow occupies, in this component's coordinates.
 
-        Its top is the strip's top edge, because the flow leaves upward; its right is the rightmost
-        slot's right edge, where the signal enters. Exposed because those two are the claims worth
-        holding -- "the up-turn actually turns up" cannot be seen from slot bounds alone.
+        The gutter runs' own extent, and nothing more: a band a few pixels tall through the vertical
+        centre, from the last gutter on the right -- where the signal enters -- to the first one on
+        the left. It does NOT reach the strip's top edge, and it does not start left of the locked
+        slot; it did both until 2026-09-06, when the exit arrow moved to OvertoneComponent, which is
+        where a reader looking for the up-turn should go.
+
+        Exposed because the flow is a painted path and nothing about it can be seen from slot bounds
+        alone.
 
         Empty before the component has been given bounds.
     */
     [[nodiscard]] juce::Rectangle<int> getFlowBounds() const;
 
     /**
-        Slot `index`'s rectangle within an arbitrary `content` band, given the two authored gutters.
+        Slot `index`'s rectangle within an arbitrary `content` band.
+
+        Slot 0 is the LOCKED slot and takes `lockedWidth` off the left, flush with the content's own
+        left edge. Slots 1..5 are the insert slots and tile whatever is left after the five gutters
+        -- one between the locked slot and the first insert slot, four between the insert slots.
 
         Pure and static, so the division can be checked as arithmetic across every width the strip
         might be resized to rather than sampled at whatever width a component happened to be given
         -- the same split tunedSemitoneOffset() makes for the pitch rule.
 
-        The six slots TILE `content` exactly: the leftmost starts at `leftGutter` and the rightmost
-        ends on the content's right edge, at every width. What that costs is exact equality between
-        them -- six slots out of a width not divisible by six cannot both tile and match -- so widths
-        differ by at most ONE pixel and never accumulate: each slot's edges are derived from the
-        content width rather than by subtracting a rounded-down width repeatedly, which is what puts
-        the whole shortfall on the last slot.
+        The five INSERT slots tile the remainder exactly: the last one's right edge is the content's
+        right edge at every width. What that costs is exact equality between them -- five slots out
+        of a width not divisible by five cannot both tile and match -- so their widths differ by at
+        most ONE pixel and never accumulate: each edge is derived from the whole remainder rather
+        than by subtracting a rounded-down width repeatedly, which is what puts the entire shortfall
+        on the last slot.
 
-        Never returns a negative width. A strip too narrow for its own gutters collapses its slots to
-        zero rather than inverting them, which matters because a layout pass runs before the first
-        real setBounds().
+        Never returns a negative width. A strip too narrow for the locked slot and its gutters
+        collapses its insert slots to zero rather than inverting them, which matters because a layout
+        pass runs before the first real setBounds(). The LOCKED slot keeps its full width even then,
+        because it is the one slot whose width is not this function's to decide.
 
         @param content     The band the slots and gutters are laid out within.
         @param index       0 .. slotCount - 1. Out of range returns an empty rectangle.
-        @param leftGutter  Pixels reserved left of the first slot, for the flow's up-turn.
+        @param lockedWidth Pixels the locked slot occupies, from the content's own left edge.
         @param gutterWidth Pixels between two neighbouring slots.
     */
     [[nodiscard]] static juce::Rectangle<int> slotBoundsIn(juce::Rectangle<int> content, int index,
-                                                           int leftGutter, int gutterWidth) noexcept;
+                                                           int lockedWidth, int gutterWidth) noexcept;
 
 private:
     /**

@@ -17,7 +17,7 @@
 //==============================================================================
 
 /**
-    Layout and style data for an EffectsStripComponent: the two gutter widths its slot arithmetic is
+    Layout and style data for an EffectsStripComponent: the gutter width its slot arithmetic is
     derived from, the locked slot it builds, and the colours and dimensions of the flow path and the
     two kinds of slot it builds.
 
@@ -25,11 +25,20 @@
     component is specific to one generator -- the same reason HarmonicGlobalsConfig and
     HarmonicEditorConfig sit there.
 
-    **The slot width is deliberately absent, and that is the central decision.** Only leftGutter and
-    gutterWidth are authored; the component divides whatever is left six ways. Authoring a slot width
-    instead would mean either a ragged right edge whenever the strip is not exactly the width the
-    number assumed, or two owners for one number -- and the strip's whole job is to be the single
-    owner of that arithmetic. It is also why the locked slot's own config declares no fixed size.
+    **The INSERT slot width is deliberately absent, and that is the central decision.** Only
+    gutterWidth is authored; the component gives the locked slot its own fixed width and divides
+    whatever is left five ways. Authoring an insert slot width instead would mean either a ragged
+    right edge whenever the strip is not exactly the width the number assumed, or two owners for one
+    number -- and the strip's whole job is to be the single owner of that arithmetic.
+
+    **The locked slot's width is the exception, and it is not authored here either.** It comes from
+    that slot's own panel config, because the number's real job is to line the slot up with the
+    tuning column directly above it -- so it belongs to the slot, and the strip reads it back through
+    getFixedWidth(). A copy here would be a second owner of a number whose whole point is agreement.
+
+    There is no leftGutter. One existed until 2026-09-06, reserving space at the left for the flow's
+    up-turn; the arrow moved out of the strip entirely, and a field reserving space for something
+    that is no longer drawn here is worse than no field, because the next reader will preserve it.
 
     There is no panel key and no background or outline: the strip draws no box of its own. It sits
     inside the generator's panel and holds six slots that each draw their own border, so a seventh
@@ -37,8 +46,9 @@
 
     The two path colours are what makes an empty slot read as one. A gutter carries the OUTPUT of the
     slot to its right, so it is drawn in pathInactiveKey when that slot is empty -- signal passing
-    through untouched -- and in pathKey when something acts on it. The up-turn leaves the locked
-    slot, which is never empty, so it is always drawn active.
+    through untouched -- and in pathKey when something acts on it. Two colours is the whole reason
+    the flow lives here: it expresses occupancy. The generator's exit arrow expresses nothing, which
+    is why it is drawn by OvertoneComponent instead.
 */
 class EffectsStripConfig
 {
@@ -47,13 +57,12 @@ public:
         @param lockedSlotKey        Key for the locked slot the strip builds as its leftmost member.
         @param insertSlotKey        Key SHARED by all five insert slots. One key, because the five
                                     differ only in which block each shows, which is content.
-        @param leftGutter           Pixel width reserved at the left, before the first slot, for the
-                                    flow's up-turn. Wider than a gutter between slots because it
-                                    holds a corner rather than a straight run.
         @param gutterWidth          Pixel gap between two neighbouring slots. Five of them sit
                                     between the six slots, and each carries one arrowhead.
         @param pathThickness        Stroke width of the flow path, in pixels.
-        @param pathCornerRadius     Pixel radius of the flow's up-turn. 0 gives a square corner.
+        @param pathCornerRadius     Pixel radius of a corner in the flow. Unused since the up-turn
+                                    left the strip, and kept because the flow is expected to grow
+                                    corners again once a slot can branch.
         @param arrowLength          How far back from its tip an arrowhead's two strokes reach.
         @param arrowWidth           How far from the run's centre line those strokes spread.
         @param pathKey              Colour of a flow segment leaving a slot that acts on the signal.
@@ -63,13 +72,13 @@ public:
     */
     EffectsStripConfig(ConfigKeys::HarmonicGlobalsType lockedSlotKey,
                        ConfigKeys::InsertSlotType insertSlotKey,
-                       int leftGutter, int gutterWidth,
+                       int gutterWidth,
                        float pathThickness, int pathCornerRadius, int arrowLength, int arrowWidth,
                        ConfigKeys::StateColorType pathKey,
                        ConfigKeys::StateColorType pathInactiveKey,
                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : lockedSlotKey(lockedSlotKey), insertSlotKey(insertSlotKey),
-          leftGutter(leftGutter), gutterWidth(gutterWidth),
+          gutterWidth(gutterWidth),
           pathThickness(pathThickness), pathCornerRadius(pathCornerRadius),
           arrowLength(arrowLength), arrowWidth(arrowWidth),
           pathKey(pathKey), pathInactiveKey(pathInactiveKey),
@@ -79,7 +88,6 @@ public:
 
     [[nodiscard]] ConfigKeys::HarmonicGlobalsType getLockedSlotKey() const { return lockedSlotKey; }
     [[nodiscard]] ConfigKeys::InsertSlotType      getInsertSlotKey() const { return insertSlotKey; }
-    [[nodiscard]] int   getLeftGutter()       const { return leftGutter; }
     [[nodiscard]] int   getGutterWidth()      const { return gutterWidth; }
     [[nodiscard]] float getPathThickness()    const { return pathThickness; }
     [[nodiscard]] int   getPathCornerRadius() const { return pathCornerRadius; }
@@ -100,7 +108,6 @@ public:
 private:
     ConfigKeys::HarmonicGlobalsType lockedSlotKey;
     ConfigKeys::InsertSlotType insertSlotKey;
-    int leftGutter;
     int gutterWidth;
     float pathThickness;
     int pathCornerRadius;

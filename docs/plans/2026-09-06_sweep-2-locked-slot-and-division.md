@@ -1,10 +1,11 @@
 # Sweep plan 2 — The locked slot, the strip's division, and the exit arrow
 
-> ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **2 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
+> ✅ **THIS IS THE ACTIVE PLAN** as of 2026-09-06.
+> It is plan **2 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes.**
-> Finish [`2026-09-06_sweep-1-harmonic-phase.md`](docs/plans/2026-09-06_sweep-1-harmonic-phase.md) first.
+> [`2026-09-06_sweep-1-harmonic-phase.md`](docs/plans/2026-09-06_sweep-1-harmonic-phase.md) is
+> finished; plans 3 through 8 still carry their own ⛔ banners and must not be started.
 
 Design decisions settled in
 [`docs/overviews/2026-09-06_testing-sweep-triage.md`](docs/overviews/2026-09-06_testing-sweep-triage.md)
@@ -14,9 +15,18 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** nothing — blocked on plan 1.
-**Next:** Chapter 1.
-**Drift/blockers:** none known. Verified against the tree on 2026-09-06.
+**Last completed:** Chapter 1 — the division, with the up-turn removed alongside it (see Known
+issues; the two could not be separated).
+**Next:** Chapter 2, the locked slot's header and width.
+**Drift/blockers:** none. Re-validated against the tree before starting: `slotBoundsIn()` still
+takes `(content, index, leftGutter, gutterWidth)` and divides six ways cumulatively
+(`EffectsStripComponent.cpp:95`), `EffectsStripConfig` still carries `leftGutter`
+(`EffectsStripConfig.h:103`), `HarmonicGlobalsPanel` still names `HarmonicGlobalsHeader` and
+declares no fixed width (`ConfigFactory.cpp:1052`), `HarmonicGlobalsConfig` still takes
+`(panelKey, valueKey, descriptorKey, labelHeight, valueHeight, columnGap, paddingKey)`,
+`OvertoneConfig` still takes only the panel key and the top-row fraction, and
+`ScreenshotTestRunner.cpp:96` still calls `slotBoundsIn()` with the left gutter. Every claim the
+plan makes about existing code is accurate.
 
 ---
 
@@ -130,28 +140,28 @@ EffectsStripConfig(ConfigKeys::HarmonicGlobalsType lockedSlotKey,
 
 ### Steps
 
-- [ ] **Test first**, rewriting the sweep in `src/Tests/UnitTests/EffectsStripLayoutTests.cpp`:
-    - [ ] `the locked slot keeps its fixed width at every strip width` — sweep widths from 0 to 2000
+- [x] **Test first**, rewriting the sweep in `src/Tests/UnitTests/EffectsStripLayoutTests.cpp`:
+    - [x] `the locked slot keeps its fixed width at every strip width` — sweep widths from 0 to 2000
           and assert slot 0's width is exactly `lockedWidth`, including where the strip is too narrow
           to hold it.
-    - [ ] `the five insert slots tile the remainder exactly` — at every width in the sweep, slot 5's
+    - [x] `the five insert slots tile the remainder exactly` — at every width in the sweep, slot 5's
           right edge equals the content's right edge, and no two adjacent slots overlap or leave a
           gap other than `gutterWidth`.
-    - [ ] `insert slot widths differ by at most one pixel` — across the sweep. Neuter the cumulative
+    - [x] `insert slot widths differ by at most one pixel` — across the sweep. Neuter the cumulative
           arithmetic into repeated subtraction and confirm this case fails; a tiling test that passes
           against both implementations is not testing the thing it exists for.
-    - [ ] `a strip narrower than its own locked slot collapses rather than inverting` — no negative
+    - [x] `a strip narrower than its own locked slot collapses rather than inverting` — no negative
           widths anywhere in the sweep.
-    - [ ] `slot 0 starts flush at the content's left edge` — the removed left gutter, asserted so it
+    - [x] `slot 0 starts flush at the content's left edge` — the removed left gutter, asserted so it
           cannot quietly come back.
-- [ ] Watch them fail.
-- [ ] Change `slotBoundsIn()`'s signature and body.
-- [ ] Remove `leftGutter` from `EffectsStripConfig` and from its factory registration.
-- [ ] Update `getSlotBounds()` to read the locked slot's fixed width.
-- [ ] Update `src/Tests/ScreenshotTestRunner.cpp` (≈ L96), which calls `slotBoundsIn()` directly to
+- [x] Watch them fail.
+- [x] Change `slotBoundsIn()`'s signature and body.
+- [x] Remove `leftGutter` from `EffectsStripConfig` and from its factory registration.
+- [x] Update `getSlotBounds()` to read the locked slot's fixed width.
+- [x] Update `src/Tests/ScreenshotTestRunner.cpp` (≈ L96), which calls `slotBoundsIn()` directly to
       size the `HarmonicGlobalsComponent` entry.
-- [ ] Run `python scripts/run_unit_tests.py --filter "EffectsStrip layout"`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py --filter "EffectsStrip layout"`.
+- [x] Commit.
 
 ---
 
@@ -355,13 +365,11 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
           swept across heights. Depends on Chapter 2's reservation and is what pins the two together.
     - [ ] `the arrow is empty before layout` — before `setBounds()`, per the stated contract.
 - [ ] Watch them fail.
-- [ ] Remove the up-turn from `EffectsStripComponent::rebuildFlowPaths()` — everything after the
-      gutter loop. The gutter runs and their arrowheads are unchanged.
-- [ ] Update `getFlowBounds()`'s doc: its top is no longer "the strip's top edge, because the flow
-      leaves upward". It is now the gutter runs' own extent. Say where the exit arrow went, so a
-      reader looking for the up-turn finds it in one step.
-- [ ] Update `EffectsStripComponent`'s class doc, which currently describes the flow as *"turning up
-      at the left end into the tuning panel and harmonic editor"*.
+- [x] ~~Remove the up-turn from `EffectsStripComponent::rebuildFlowPaths()`~~ — **done in Chapter 1**,
+      because it could not be left behind: the up-turn was drawn at `content.x + leftGutter * 0.5`,
+      and Chapter 1 deletes `leftGutter`. The gutter runs and their arrowheads are unchanged.
+- [x] ~~Update `getFlowBounds()`'s doc~~ — **done in Chapter 1**, with the removal it describes.
+- [x] ~~Update `EffectsStripComponent`'s class doc~~ — **done in Chapter 1**, same reason.
 - [ ] Add the config fields, the factory registration and the new arrow colour key.
 - [ ] Implement `getExitArrowBounds()` and `paintOverChildren()`.
 - [ ] Run the unit suite.
@@ -414,3 +422,27 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
 ## Known issues
 
 *(Append anything found while implementing.)*
+
+- **Chapters 1 and 3 are coupled, and the plan splits them in the wrong place.** The up-turn is drawn
+  at `content.getX() + config.getLeftGutter() * 0.5f`, so deleting `leftGutter` in Chapter 1 deletes
+  the only number that positions it. Three of Chapter 3's steps — removing the up-turn, and the two
+  doc corrections that describe its removal — were therefore done in Chapter 1. Chapter 3 is now
+  purely *adding* the arrow to `OvertoneComponent`.
+
+- **There is no exit arrow at all between Chapter 1's commit and Chapter 3's.** Accepted rather than
+  worked around: the alternative is one very large commit, and the plan already decided the strip
+  should not own that arrow.
+
+- **The locked slot is zero pixels wide between Chapter 1's commit and Chapter 2's.** `getSlotBounds()`
+  reads `lockedSlot->getFixedWidth().value_or(0)` as the plan specifies, and `HarmonicGlobalsPanel`
+  does not declare a fixed width until Chapter 2. Every unit test passes throughout — the sweep reads
+  the same config the strip does, so it sweeps against 0 and still asserts the right property — but
+  the strip's screenshots are wrong until Chapter 2 and are not re-approved until Chapter 4.
+
+- **`EffectsStripConfig::pathCornerRadius` now draws nothing.** The up-turn was the flow's only
+  corner. Left in place rather than deleted, since a branching slot will want it, but it is currently
+  an authored number with no effect — worth knowing before it is trusted as evidence of anything.
+
+- **`InsertSlotTests::realSlotWidth()` also called `slotBoundsIn()`**, which the plan's "Files to be
+  touched" table does not list. It asked for slot index 1, so it was already asking about an insert
+  slot and only needed the new argument.
