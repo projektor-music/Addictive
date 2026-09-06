@@ -264,6 +264,7 @@ namespace ConfigKeys
         HarmonicBoxSliderVertical_Background,        // The harmonic grid's volume/phase sliders' box fill color
         HarmonicBoxSliderVertical_Outline,           // The harmonic grid's volume/phase sliders' box outline color
         HarmonicBoxSliderVertical_ValueDisplay,      // The harmonic grid's volume/phase sliders' value-bar fill color
+        Overtone_ExitArrow,                            // The generator's exit arrow, leaving the chain's locked slot upward into the tuning column -- static, so it has one tone and no states
         EffectsStrip_Path,                             // The chain's flow line where it leaves a slot that acts on the signal
         EffectsStrip_PathInactive,                     // The chain's flow line where it leaves an EMPTY slot -- dimmed, so 'passes through untouched' reads
         FloatingWindowHeader_Text,                     // A floating window's title text color

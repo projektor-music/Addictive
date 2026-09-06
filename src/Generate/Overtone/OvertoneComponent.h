@@ -50,6 +50,12 @@
     The lower row is given whatever the upper one did not take, rather than a size of its own. The
     chain strip flexes on both axes and derives its slots from the width it is handed, so a second
     number here would be a second owner of the same space.
+
+    **It draws exactly one thing of its own: the generator's exit arrow**, carrying the signal out of
+    the chain's locked slot and up into the tuning column. The chain strip drew that up-turn itself
+    until 2026-09-06. It moved here for two reasons. The arrow is STATIC -- it never dims and nothing
+    in the chain alters it -- so it did not belong among the strip's two occupancy colours; and it
+    spans two siblings, which only their parent can place.
 */
 class OvertoneComponent  : public PanelComponent
 {
@@ -74,7 +80,33 @@ public:
                       FloatingLayerComponent* floatingLayer = nullptr);
 
     void paint (juce::Graphics&) override;
+
+    /**
+        Draws the exit arrow, over both children it spans.
+
+        paintOverChildren() rather than paint(): the arrow runs through the locked slot's reserved
+        top band, and that slot fills its own background -- anything drawn beneath it would be
+        covered.
+    */
+    void paintOverChildren (juce::Graphics&) override;
+
     void resized() override;
+
+    /**
+        The arrow's rectangle in this component's coordinates: the corridor between the tuning
+        column's slack and the locked slot's reserved top band.
+
+        The full extent of what is drawn, arrowhead spread included, so "the arrow covers no control"
+        is a rectangle intersection rather than a guess about stroke width.
+
+        Public, and a function rather than something inlined into the painting, so the geometry can
+        be asserted without rendering -- the same reason the chain strip's own division is a pure
+        static.
+
+        Empty before the component has been given bounds, and empty if the strip has not built its
+        locked slot.
+    */
+    [[nodiscard]] juce::Rectangle<int> getExitArrowBounds() const;
 
 private:
     /**

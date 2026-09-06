@@ -27,6 +27,15 @@ TuningPanelComponent::TuningPanelComponent(ConfigKeys::PanelType key, ParameterR
     applyFixedSizeFromConfig();
 }
 
+int TuningPanelComponent::getContentBottom() const
+{
+    // The lower of the two units, named rather than scanned: resized() places the scale above the
+    // tuning unit, so the tuning unit's bottom IS the bottom of everything laid out here. A scan
+    // over getChildren() would also pick up the header strip and would keep answering plausibly
+    // after the stacking order changed.
+    return tuningComponent != nullptr ? tuningComponent->getBottom() : 0;
+}
+
 void TuningPanelComponent::resized()
 {
     auto bounds = getLocalBounds();

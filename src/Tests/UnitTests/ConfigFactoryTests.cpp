@@ -414,7 +414,11 @@ public:
                       [&](const int topRowNumerator)
                       {
                           return OvertoneConfig(original.getPanelKey(), topRowNumerator,
-                                                original.getTopRowDenominator());
+                                                original.getTopRowDenominator(),
+                                                original.getArrowThickness(),
+                                                original.getArrowLength(),
+                                                original.getArrowWidth(),
+                                                original.getArrowKey());
                       },
                       original.getTopRowNumerator(), original.getTopRowNumerator() + 1);
         }

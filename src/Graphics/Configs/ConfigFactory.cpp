@@ -236,6 +236,13 @@ ConfigFactory::ConfigFactory()
     // the one part of the picture that says where the signal finally goes.
     stateColorConfigs.emplace(EffectsStrip_Path,
         StateColorConfig(ColorManager::Color_1));
+
+    // The same accent the active flow uses, and deliberately so: the exit is the continuation of
+    // that line, so a second tone would read as a different signal rather than the same one leaving.
+    // It is a separate key rather than a reuse of EffectsStrip_Path because the two belong to
+    // different components -- sharing the key would mean retuning one could not leave the other.
+    stateColorConfigs.emplace(Overtone_ExitArrow,
+        StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(EffectsStrip_PathInactive,
         StateColorConfig(ColorManager::Foreground_2));
 
@@ -1308,8 +1315,12 @@ ConfigFactory::ConfigFactory()
                               { 20.0, 50.0, 100.0, 500.0, 1000.0 },
                               SpectrumMeasuredViewComponent));
 
+    // The arrow's three numbers match the chain strip's flow exactly -- 1.5px of stroke, a 5px
+    // arrowhead with 4px of spread -- so the exit reads as the same line leaving rather than as a
+    // second kind of mark. They are authored here rather than read from the strip because the two
+    // components own different pictures; the agreement is intentional, not structural.
     overtoneConfigs.emplace(OvertoneComponent,
-        OvertoneConfig(OscillatorPanel, 3, 5));
+        OvertoneConfig(OscillatorPanel, 3, 5, 1.5f, 5, 4, Overtone_ExitArrow));
 
     // Sized for the widest thing it has to hold, which is the range line rather than the name:
     // "0.10 - 16000.00" on an envelope time is longer than any parameter name in the plugin.

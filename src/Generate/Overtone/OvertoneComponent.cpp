@@ -55,6 +55,81 @@ void OvertoneComponent::paint (juce::Graphics& g)
     PanelComponent::paint(g);
 }
 
+juce::Rectangle<int> OvertoneComponent::getExitArrowBounds() const
+{
+    if (effectsStrip == nullptr || tuningPanel == nullptr || getWidth() <= 0)
+        return {};
+
+    // The locked slot is slot 0 by definition, and its rectangle is the strip's to decide -- asked
+    // for rather than derived here, so this stays correct through any change to the division.
+    const auto lockedInStrip = effectsStrip->getSlotBounds(EffectsStripComponent::lockedSlotIndex);
+
+    if (lockedInStrip.isEmpty())
+        return {};
+
+    const auto locked = getLocalArea(effectsStrip.get(), lockedInStrip);
+
+    const int band = ConfigFactory::getInstance()
+                         .getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsComponent)
+                         .getFlowBandHeight();
+
+    // Down to the reserved band's lower edge, measured from the slot's OWN top. The band is reserved
+    // below the slot's padding, so this lands inside it for any padding smaller than the band --
+    // which the band has to be anyway, or there would be no corridor to draw in.
+    const int bottom = locked.getY() + band;
+
+    // Up to where the tuning column stops laying anything out. That band is zero at the minimum
+    // window height, which is exactly why the arrow cannot live in it alone: the jmin keeps the top
+    // at or above the strip, so what is left at the minimum is the reserved band and nothing else.
+    //
+    // Deliberately NOT forced a further band's worth above the strip. Doing that would guarantee a
+    // minimum length, but with no slack to spend it in the arrowhead would land over the tuning
+    // unit's own bottom row -- a guaranteed length is not worth a guaranteed collision.
+    const int slackTop = tuningPanel->getY() + tuningPanel->getContentBottom();
+    const int top = juce::jmin(slackTop, effectsStrip->getY());
+
+    if (top >= bottom)
+        return {};
+
+    const int spread = juce::jmax(1, config.getArrowWidth());
+
+    return { locked.getCentreX() - spread, top, spread * 2, bottom - top };
+}
+
+void OvertoneComponent::paintOverChildren (juce::Graphics& g)
+{
+    const auto arrow = getExitArrowBounds();
+
+    if (arrow.isEmpty())
+        return;
+
+    auto& factory = ConfigFactory::getInstance();
+
+    g.setColour(ColorManager::getInstance().get(factory.getStateColorConfig(config.getArrowKey()).getBase()));
+
+    const float centreX = (float) arrow.getCentreX();
+    const float top = (float) arrow.getY();
+    const float length = (float) config.getArrowLength();
+    const float spread = (float) config.getArrowWidth();
+
+    // One stem and two head strokes rather than a filled triangle, so the arrow is the same kind of
+    // mark as the chain strip's flow: the strip strokes its arrowheads too, and a filled head here
+    // would read as a different vocabulary at the one place the two meet.
+    juce::Path path;
+
+    path.startNewSubPath(centreX, (float) arrow.getBottom());
+    path.lineTo(centreX, top);
+
+    path.startNewSubPath(centreX, top);
+    path.lineTo(centreX - spread, top + length);
+    path.startNewSubPath(centreX, top);
+    path.lineTo(centreX + spread, top + length);
+
+    g.strokePath(path, juce::PathStrokeType(config.getArrowThickness(),
+                                            juce::PathStrokeType::curved,
+                                            juce::PathStrokeType::rounded));
+}
+
 void OvertoneComponent::resized()
 {
     auto bounds = getLocalBounds();

@@ -76,6 +76,22 @@ public:
 
     void resized() override;
 
+    /**
+        The Y, in this panel's own coordinates, below which it lays out nothing.
+
+        Its two units are fixed-height and top-anchored, so whatever height is left below the pair
+        stays empty -- a known band rather than slack one unit silently absorbs. This reports where
+        that band starts, and it equals the panel's own height exactly when there is none, which is
+        what the minimum window height produces.
+
+        Exists because OvertoneComponent draws the generator's exit arrow up through that band and
+        must not guess at it. A parent measuring the panel's children itself would be a second owner
+        of a layout this panel already decided.
+
+        Answers 0 before the panel has been laid out.
+    */
+    [[nodiscard]] int getContentBottom() const;
+
 private:
     // Built in stacking order, which is also the order resized() places them in. A test reaching
     // them goes by type rather than by index, so this order is a readability choice rather than a

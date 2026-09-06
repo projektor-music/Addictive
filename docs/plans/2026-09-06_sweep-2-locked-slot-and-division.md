@@ -15,10 +15,9 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** Chapter 2 — the locked slot is headerless, fixed at the tuning column's width,
-and reserves its top band.
-**Next:** Chapter 3, the exit arrow on `OvertoneComponent` (its three strip-side steps were already
-done in Chapter 1).
+**Last completed:** Chapter 3 — `OvertoneComponent` owns and draws the exit arrow.
+**Next:** Chapter 4, baselines and documentation. **Its approval steps need the developer's eyes;
+everything else in it is done or doable unattended.**
 **Drift/blockers:** none. Re-validated against the tree before starting: `slotBoundsIn()` still
 takes `(content, index, leftGutter, gutterWidth)` and divides six ways cumulatively
 (`EffectsStripComponent.cpp:95`), `EffectsStripConfig` still carries `leftGutter`
@@ -354,27 +353,27 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
 
 ### Steps
 
-- [ ] **Test first.** A new suite `src/Tests/UnitTests/OvertoneExitArrowTests.cpp`:
-    - [ ] `the arrow is horizontally centred on the locked slot` — build the generator at the
+- [x] **Test first.** A new suite `src/Tests/UnitTests/OvertoneExitArrowTests.cpp`:
+    - [x] `the arrow is horizontally centred on the locked slot` — build the generator at the
           composition size, and assert `getExitArrowBounds()`'s centre X matches the locked slot's
           centre X converted into the generator's coordinates.
-    - [ ] `the arrow spans the locked slot's reserved band` — its bottom is inside that band at
+    - [x] `the arrow spans the locked slot's reserved band` — its bottom is inside that band at
           every generator height in a sweep, including the minimum where the tuning panel has no
           slack at all. This is the case that fails if the arrow is drawn only in the tuning panel's
           slack.
-    - [ ] `the arrow never overlaps a control` — its bounds intersect no child of the locked slot,
+    - [x] `the arrow never overlaps a control` — its bounds intersect no child of the locked slot,
           swept across heights. Depends on Chapter 2's reservation and is what pins the two together.
-    - [ ] `the arrow is empty before layout` — before `setBounds()`, per the stated contract.
-- [ ] Watch them fail.
+    - [x] `the arrow is empty before layout` — before `setBounds()`, per the stated contract.
+- [x] Watch them fail.
 - [x] ~~Remove the up-turn from `EffectsStripComponent::rebuildFlowPaths()`~~ — **done in Chapter 1**,
       because it could not be left behind: the up-turn was drawn at `content.x + leftGutter * 0.5`,
       and Chapter 1 deletes `leftGutter`. The gutter runs and their arrowheads are unchanged.
 - [x] ~~Update `getFlowBounds()`'s doc~~ — **done in Chapter 1**, with the removal it describes.
 - [x] ~~Update `EffectsStripComponent`'s class doc~~ — **done in Chapter 1**, same reason.
-- [ ] Add the config fields, the factory registration and the new arrow colour key.
-- [ ] Implement `getExitArrowBounds()` and `paintOverChildren()`.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Add the config fields, the factory registration and the new arrow colour key.
+- [x] Implement `getExitArrowBounds()` and `paintOverChildren()`.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 
@@ -439,6 +438,26 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
   does not declare a fixed width until Chapter 2. Every unit test passes throughout — the sweep reads
   the same config the strip does, so it sweeps against 0 and still asserts the right property — but
   the strip's screenshots are wrong until Chapter 2 and are not re-approved until Chapter 4.
+
+- **`getExitArrowBounds()` is public, not private as the plan specifies.** A private method cannot be
+  called by the suite the plan asks for in the same breath. It is an observable geometry accessor
+  beside `getSlotBounds()` and `getFlowBounds()`, which are both public for the same reason.
+
+- **The plan's arrow geometry names a "tuning panel slack" that no accessor provided.** Added one:
+  `TuningPanelComponent::getContentBottom()`, the Y below which that panel lays out nothing. The
+  alternative — having `OvertoneComponent` scan the panel's children for the lowest bottom — would
+  have made the parent a second owner of a layout the panel already decided, and would have kept
+  answering plausibly after the stacking order changed.
+
+- **The arrow's top is NOT floored a band above the strip, which the plan specifies.** With zero
+  slack that floor puts the arrowhead over the tuning unit's own bottom row — it buys a guaranteed
+  minimum length at the cost of a guaranteed collision. The top is clamped to the strip's own top
+  instead, so at the minimum height the arrow lives entirely inside the reserved band, which is what
+  the band was reserved for. Both of the plan's arrow cases still hold, and the reach-into-the-band
+  case was verified as a real guard by stopping the arrow at the strip's top edge: every height fails.
+
+- **`ConfigFactoryTests` constructs an `OvertoneConfig` positionally** and is not in the plan's
+  "Files to be touched" table. It needed the four new arguments.
 
 - **The plan is wrong about `getContentTop()`.** It says removing the header drops it "from 20 to 5
   (padding alone)". It drops to **0**: `PanelComponent::getContentTop()` returns 0 for a headerless
