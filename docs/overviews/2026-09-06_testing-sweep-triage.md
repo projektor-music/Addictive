@@ -2,15 +2,18 @@
 
 **What this is.** The intermediary document between the developer's 2026-09-06 manual testing sweep
 (recorded at the bottom of `TODO.txt`) and the implementation plans that will come out of it. It
-does three things and only three: it records each finding *verbatim*, it says what was **verified in
-the code** behind it, and it proposes how the findings group into plans.
+does four things: it records each finding *verbatim*, it says what was **verified in the code**
+behind it, it records the design decisions that were settled on top of that — each with the
+alternative that lost and why — and it fixes the plan set and its order.
+
+**Status:** §1 and §2 were written 2026-09-06 with eleven decisions left open. Those eleven were
+settled in a grilling session the same day, and §3 onward is that session's outcome. **There are no
+open questions left in this document**, which is what makes the eight plans in §4 writable.
 
 **What this is not.** It is not an implementation plan and must never be mistaken for one — it lives
 in `docs/overviews/` rather than `docs/plans/` precisely so the "most recently touched plan is
-active" rule cannot pick it up. It contains open questions on purpose, which a plan may never do
-(`CLAUDE.md` → "A plan must be implementable unattended"). Those questions are the agenda for the
-grilling session that comes next; the plans are written *after* that session, not from this file
-directly.
+active" rule cannot pick it up. Read it *before* writing any plan in the set: it holds the verified
+root causes, the settled decisions, and the reasoning that would otherwise have to be re-derived.
 
 **Why an intermediary step at all.** Fourteen findings arrived in one prose block, spanning the
 audio engine, the parameter tier, four component families and the editor's own layout arithmetic.
@@ -310,168 +313,361 @@ decision:** yes (see D11).
 
 ---
 
-## 3. Proposed plan split
+## 3. The settled decisions
 
-Grouped by **what has to be true at once**, not by where the findings appeared in the sweep. Sizes
-follow `CLAUDE.md`'s "implementations are deliberately small" rule; the ordering below is a proposal
-for the grilling session to confirm, not a fixed sequence.
+Every one of D1–D11 was answered in a grilling session on 2026-09-06. Recorded below with the
+**rejected alternative and why it lost**, because "we do A" is worth far less than "we do A because B
+broke on C" — the second survives a future session proposing B again.
 
-### Plan 1 — Harmonic phase: wavecycle rotation, live updates, deeper range
-**Findings:** F3, F8, and the depth-default half of F9.
-**Why together:** all four touch `OvertoneEngine`'s phase path and all four move recorded null
-baselines. Splitting them would mean re-approving the audio baselines two or three times over, and
-each approval is a judgment call the developer has to make by ear.
-**Blocked on:** D7, D8.
-**Testing:** the strongest candidate in the set for tests-first — `wrappedPhaseCycles`,
-`phaseRollCycles` and the proposed rotation rule are all pure statics, and the null suite covers the
-rendered result. A wavecycle rotation has a check no per-harmonic offset passes: rotating by Δ and
-rendering must equal the un-rotated render delayed by Δ of a cycle.
+### D1 — Locked slot: unnamed, keeps its border
 
-### Plan 2 — The strip's empty state and its picker
-**Findings:** F2.
-**Why alone:** the fixed-size dummy is settled and small; the picker redesign is not specified at
-all. If D2 produces a large answer this becomes two plans, which is the right outcome rather than
-one wide one.
-**Blocked on:** D2.
+**Settled:** the header goes. The slot keeps its panel outline, gains a **fixed width of 200 px**
+shared with the tuning column rather than authored twice, and `leftGutter` drops to **0** so it
+starts flush at the strip's left edge. `slotBoundsIn()` changes contract: the locked slot takes its
+fixed width off the left, and the five insert slots tile the remainder with gutters.
 
-### Plan 3 — The locked slot and the strip's division
-**Findings:** F1.
-**Why alone:** it changes `slotBoundsIn()`'s contract, which the strip's layout suite pins across a
-width sweep. That suite is the reason this is worth isolating — the change is small and the
-verification is not.
-**Blocked on:** D1.
+The freed 18 px band is where the flow's up-turn is drawn. It joins the empty band already sitting
+at the bottom of `TuningPanelComponent` (whose two units are top-anchored at 60 px each inside a
+flexible height) to form one open corridor above the phase controls.
 
-### Plan 4 — The remap insert's compact face
-**Findings:** F7.
-**Why alone:** the biggest single-component redesign in the sweep, and it may require extending
-`InsertDescription` — a change every future effect inherits.
-**Blocked on:** D6.
+**Constraint that cannot be designed around:** the strip paints inside its own bounds, and the
+corridor's upper half belongs to `TuningPanelComponent`, a sibling. `getFlowBounds()` already
+documents its top as the strip's top edge. So the arrow rises through the freed band and **stops at
+the strip's top edge, pointing up**; it cannot continue into the tuning column without a third
+component owning that paint.
 
-### Plan 5 — Editor vertical layout and the dock
-**Findings:** F10, F12, F13.
-**Why together:** all three rewrite the same arithmetic in `AddictiveAudioProcessorEditor::resized()`
-and in `Constants`. Doing them separately means writing that function three times.
-**Blocked on:** D9, D10.
-**Testing:** the composition screenshot entry added on 2026-09-05 is the existing surface; this plan
-should add entries at the **minimum** window height, which is the size the reported breakage appears
-at and which nothing currently renders.
+**Rejected — dropping the border too:** it would read as a continuation of the tuning column, which
+is cleaner as a column but stops the one permanently-present chain stage from looking like a chain
+stage while five bordered boxes sit beside it.
+**Rejected — keeping the name inside the face:** a static "Global" label spends the vertical band
+that removing the header existed to free, so the corridor shrinks back to roughly what it is now.
 
-### Plan 6 — Presentation pass: capitalisation and label/control alignment
-**Findings:** F4, F5, and the "count follows live" half of F6.
-**Why together:** three small, independent, low-risk changes across the same component families,
-each verifiable by a screenshot baseline. Grouping them keeps five near-trivial plans from
-accumulating against the 1–2 plan cap.
-**Blocked on:** D3, D4, D5 — all small.
-**Note:** F5's fix must not be a re-tuned magic number; see D4.
+### D2 — Picker anchors on the "+" square
 
-### Plan 7 — Scoped init preset
-**Findings:** F14, F11.
-**Why together:** both add an action to a menu that already exists, and both run through
-`PresetBrowserComponent`'s callback surface. F11 is trivial and fully specified; F14 is not, and
-pairing them means the trivial one ships even if the scoping question sends F14 back to design.
-**Blocked on:** D11.
+**Settled:** the picker anchors on the small fixed-size square F2 creates, not on the whole slot.
 
-**Against the plan cap.** Seven plans exceed the 1–2 active limit, so these would be written and run
-as a **sequenced set** under the 2026-08-19 exception: every plan but the active one opens with a ⛔
-banner naming the order, and the active one says so in its Status. Alternatively the developer picks
-a subset for now and the rest wait — that is their call, not this document's.
+**The cause of the complaint, precisely:** anchored on the slot, the anchor rectangle's width is a
+floor on the column width and the list opens flush with the slot's top edge at the slot's width —
+which *is* the geometry of a header expanding, because it is literally the same rectangle growing
+downward. Anchoring on a ~25 px square drops the floor, so the list sizes to its own labels and pops
+beside a small button.
+
+**Verified, and it corrected an assumption:** `MenuListComponent::showFor()` documents the anchor
+width as *"a **floor** on the column width, never the width itself"* and states that *"Anchoring a
+menu on a small icon button is supported"* (`MenuListComponent.h` L130–L132). The 2026-09-03 bug
+where every row rendered as `...` on a small anchor has been fixed. A small anchor is safe.
+
+**Rejected — a floating chooser window:** unmistakably a chooser, and it reuses
+`FloatingLayerComponent`, but it costs a window to dismiss for what is usually one click against a
+list that will be short for a long time. Kept as the escalation if the re-anchor still reads wrong.
+**Rejected — a centred list over the strip:** loses the visual tie to *which* slot is being filled,
+which matters with five of them.
+
+### D3 — Capitalisation: only conventionally-uppercase tokens
+
+**Settled, and this becomes a rule in `docs/conventions.md`:** every label is Title Case. All-caps
+is reserved for tokens that are uppercase in the world outside the plugin — **note names** (C, F#),
+**unit symbols** (Hz, dB, ms, ct) and **acronyms** (LFO, MIDI, AHDSR). No widget category is an
+exception.
+
+So: `Phase Random Count`, `Vol Phs Rat`, `Key Scale Lock`, `Coarse Freq`, `Volume Mute Invert`,
+`Generate Mix Effect Assign`.
+
+**Preserve when rewriting:** `HarmonicGlobalsComponent.cpp` L51–L55 justifies the *abbreviations*
+(`RANDOM` over `RANDOMIZE`) on width grounds — `drawText` clips with an ellipsis rather than
+shrinking, so a label that does not fit silently loses its end. That reasoning survives the case
+change; the abbreviations may need to stay even as the capitalisation goes.
+
+**Rejected — tab buttons stay all-caps as navigation chrome:** makes "is this navigation?" a
+judgment call every time a button is added, and turns a token-level exception into a category-level
+one.
+**Rejected — tabs and toggles both stay all-caps:** three registers to keep straight, re-decided per
+widget, and D6b's move of the target toggles into the header would have made "V P R" a fourth case.
+
+### D4 — MusicalScale adopts the tuning unit's ratio arithmetic
+
+**The measured delta, not the estimate.** Both units are 200 px wide with `EdgeConfig(1)` padding,
+so both have 198 px of content:
+
+```
+Tuning:        leftColumn = int(198 × 0.6) − 5 = 113
+               descriptor = int(113 × 0.5)     =  56   → split at x = 57
+MusicalScale:  labelWidth (authored)           =  48   → split at x = 49
+                                                        delta = 8 px
+```
+
+**Settled:** `MusicalScaleComponent` computes its label band the same way `TuningComponent` does,
+rather than from an authored `labelWidth`. **56 px is the target and the direction is forced** —
+`TuningComponent.cpp` records that `descriptorRatio` was *reduced* to 0.5 because the value field had
+to fit `"-100 ct"`, with `"Semitone"` the longest descriptor that still clears its narrower box. So
+56 is already near its floor, and moving the tuning unit down to 48 risks clipping `Semitone`.
+
+**Sub-decision taken without asking, and why:** the arithmetic is extracted as a **pure static shared
+by both**, not copied into a second `.cpp`. `RemapInsert.cpp` states the principle for this codebase
+— *"Two copies that merely ought to agree is the shape of bug this codebase keeps a single
+implementation of shared arithmetic to avoid"* — and a pure static is also sweepable across widths
+the way `slotBoundsIn()` is (see the 2026-09-05 tiling lesson).
+
+**Rejected — one constant in `ConfigFactory` feeding both configs:** provably identical and no
+cross-config dependency, but it moves `TuningComponent`'s interior proportions into config,
+reversing that file's "a ratio says how this unit DIVIDES, which is structure" note.
+**Rejected — just setting `labelWidth` to 56:** aligned today by coincidence; change either unit's
+padding, width or ratio and the delta returns with nothing to report it. That is how the 8 px got
+there.
+
+### D5 — Harmonic editor: a scrim over the truncated region
+
+**Settled:** `paintOverChildren()` draws a translucent wash across everything past the harmonic
+count. It lands on top of the sliders, needs no widget change and no new config state, the bars stay
+editable underneath — so harmonics 200–300 can be shaped before the count is raised to hear them —
+and the scroll range is unchanged, so lowering the count does not yank the view.
+
+**Sub-decision taken without asking, and why:** the editor does **not** gain a `ParameterRegistry`.
+Its class doc records as a deliberate 2026-08-28 outcome that *"It takes no ParameterRegistry … which
+is the whole point of the migration rather than an incidental tidy-up"*, and settled is settled.
+Instead it gains `setHarmonicCount(int)`, driven by `OvertoneComponent`, which already holds the
+registry. That keeps the editor parameter-free and makes the behaviour directly assertable without
+building a registry in the test.
+
+**Rejected — hiding the bars so the bank narrows:** the most literal reading of "show what is
+actually happening", but a harmonic cannot be edited until the count has been raised to include it,
+and the view jumps whenever the count changes.
+**Rejected — a real dim state on `BoxSliderVerticalComponent`:** visually the most correct, but it
+adds a state plus config colours to a shared widget that every other user inherits — the exact
+cross-cutting change the insert slot deliberately avoided on 2026-09-05 by painting instead.
+
+### D6 — The preview face becomes THE insert face
+
+**Settled:** one layout for every insert. `InsertDescription` gains a **preview painter** — a static
+function taking a `Graphics`, a rectangle, the domain state and the block index — plus the state
+entry IDs it depends on, so the slot knows what to watch and repaint. The remap is simply the first
+effect to fill the band; an effect with no painter yet shows an **empty band, not a different
+layout**.
+
+The decisive evidence is finding 7's own wording: *"a visual indicator of what the insert is doing,
+instead on having to rely purely on header title"* is a statement about **inserts**, not about the
+remap. A filter, a phaser and a comb each want that band for the same reason.
+
+The preview reads through `RemapCurve::readFrom(state, handle)` and `valueAt(position)`
+(`RemapCurve.h` L94–L115) — the same pair `RemapInsert::apply()` already uses.
+
+**Rejected — two layout modes chosen per effect:** every styling, spacing and screenshot decision
+would be made twice and the two would drift; one of them dies unused.
+**Rejected — a `RemapSlotComponent` subclass:** smallest change today and the worst at five effects.
+The strip builds its five slots **once and never rebuilds them** — a reorder moves them across the
+bar — so a per-occupant component type would break the invariant that makes reordering
+automation-safe.
+
+### D6b — Target toggles move into the header
+
+**Settled:** three narrow glyph toggles sit between the title and the remove/pop-out buttons, in the
+~90 px of free header width. An unsupported target becomes a dim glyph rather than today's dim
+painted column.
+
+**The budget that decided it.** At the reference generator width the strip's insert slots are
+≈ 176 px wide, and the face below the 18 px header has 67 px to divide. A toggle row costs 14 of it:
+in the header the preview gets **49 px**, in the face it gets **35 px**. With D9 applied, those
+become roughly **75 px** and 61 px at the default window size, and **30 px** at the minimum — which
+is exactly the 76 px slot the configs were authored against.
+
+**Rejected — toggles above their depths at the bottom:** keeps the toggle/depth pairing intact,
+which is what makes "off preserves the value" legible, but costs the preview 14 px it cannot spare
+at the minimum window height.
+**Rejected — folding the toggle into the depth field:** `TextLabelDraggableComponent` already spends
+click on drag, double-click on typing and right-click on the parameter popup. There is no free
+gesture left, so this needs one invented.
+
+### D7 — Live phase: reseed, no smoothing
+
+**Settled:** when the cooked phases have changed, a running harmonic's oscillator state is reseeded
+from `note.phases[h]` rather than taking the click-free path. During a drag this happens at block
+rate with a small delta each time, so it reads as a gritty sweep; a large jump does click, and that
+is accepted.
+
+**The machinery already exists, which is why this is small.** `note.phaseAccumulator[h]` is a
+trig-free running record of each harmonic's phase, advanced at every retune
+(`OvertoneEngine.cpp` L356–L364), and L409 already reconstructs a harmonic's state as
+`2π·note.phases[h] + accumulator`. The change is *taking that existing branch* for a running
+harmonic, not new DSP.
+
+**Two sub-decisions taken without asking, and why:**
+- **The reseed is gated on the cooked phases having changed**, not run on every retune.
+  `retuneHarmonics()` is also what a *pitch* drag calls, and reseeding there would make tuning
+  clicky — the exact regression the `wasActiveLastRetune` guard was written to prevent.
+- **The randomization roll stays drawn once per note.** Re-rolling per block would scramble the
+  voice continuously. But the note's raw random draw is stored so the *amount* knob rescales it
+  live — a dead knob is not worth defending when liveness is the point of the decision.
+
+**Rejected — a delta threshold:** introduces a tuned constant with no principled value, and inverts
+the desired feel: a slow careful drag would do nothing while only fast drags respond.
+**Rejected — slewing the phase across a block:** smears instead of clicking and is the least
+surprising, but the recurrence runs on a per-harmonic fixed coefficient, so it needs a per-sample
+detune ramp over up to 512 harmonics per voice — substantially more work and real DSP risk.
+
+### D8 — Depth ranges: volume 0–100, phase and ratio 0–1000, all linear
+
+**Settled:** `insertDepthMax` splits into three. Volume keeps **0–100 %**; phase and ratio go to
+**0–1000 %**. No formula changes. Default stays **100 %** for all three (F9).
+
+**Why volume keeps its ceiling.** `v·(1 + d(c−1))` with `c ≤ 1` can only attenuate, so depth above
+100 % buys no boost — it drives volume *negative*, which is a polarity flip, below `c = 0.9`.
+
+**Why phase was soft, and why raising it fixes that.** `wrap(p + d·c)` at 100 % depth means a curve
+value of 1 is a **whole cycle, i.e. a no-op**, so only the middle of the axis does anything and the
+maximum effect sits at `c = 0.5`. At 1000 % the offset reaches ten cycles and wraps repeatedly across
+the axis.
+
+**Why ratio's dropout is accepted rather than fixed.** `r·(1 + d(m−1))` with `m = 2^(2c−1) ∈ [0.5, 2]`
+is a straight line through (depth 0, `r`) and (depth 100 %, `r·m`); extended past 100 % it crosses
+zero, at `d = 1/(1−m)` — worst case **depth 200 %**. A negative frequency is silenced outright
+(`isAudibleNow`, `OvertoneEngine.cpp` L385–L387; `frequencyOffsetAliasingEnabled` is a fixed `false`
+in `ParameterConfigs.h` L548, so the fold-back is already off). The consequence is **asymmetric**:
+upward, depth keeps going (1000 % at the curve's top gives `r·11`, ≈ 3.5 octaves, until Nyquist);
+downward it never passes one octave, and more depth buys dropout instead of pitch.
+
+The developer accepted this deliberately, in their own words: *"accept as technical limitation (and
+with the negative reflection filter turned off, actually a cool creative trick)"*. So the ratio
+target's curve reads as **spread upward, thin out downward**, and no depth setting reaches a
+sub-octave detune.
+
+**Rejected — exponential ratio depth** (`r·2^(d·(2c−1))`): symmetric ±10 octaves, never crosses
+zero, and exact at *both* depth 0 and depth 100 % so today's sound would be unchanged at both ends.
+It lost because it removes the downward dropout, which the developer wants to keep as an effect.
+**Rejected — capping ratio below 200 %:** three different ceilings, one of them an arbitrary number
+chosen only to dodge a zero-crossing.
+
+### D9a — Dock to 270 by shrinking the AHDSR card
+
+**The blocker that had to be surfaced:** the dock is already **296 of its 300 px**.
+`layoutModulatorDock()` stacks header strip 20 + assign bar 28 + card offset 8 + AHDSR card 240.
+JUCE clips children to their parent, so cutting the dock to 270 without changing its contents clips
+**26 px off the bottom of the AHDSR card**.
+
+**Settled:** the AHDSR card goes **420 × 240 → 420 × 214**, in both `AhdsrConfig` and `AhdsrPanel`.
+`20 + 28 + 8 + 214 = 270`. The assign bar stays reserved. The card's 0.62 graph ratio means the graph
+absorbs most of the 26 px, so its screenshot baseline needs re-approval by eye.
+
+**Rejected — leaving the dock at 300 and funding the keyboard strip from the dead band:** nothing
+inside the dock would change and the generator would still gain ~65 px net, but it does not deliver
+the 10 % reduction that was asked for.
+**Rejected — dropping the 28 px assign bar:** reaches 268 with the card intact, but that bar is
+reserved precisely so that everything below it does not shift when the secondary modulation add-bar
+arrives — removing it re-creates the shift it exists to prevent.
+**Rejected — taking 270 literally and clipping the card:** ships a visibly broken component.
+
+### D9b/c — The tab area becomes vertically scrollable
+
+**Settled:** a vertical viewport is added, and **only the generate tab gets one**. The generator
+fills the available height but never drops below **223 px**; below that the area scrolls. The dock
+and the keyboard strip stay pinned outside the scrolled region.
+
+This was scoped *in* by the developer against a recommendation to defer it — the triage proposed
+raising `minHeight` to the generator's floor instead, and the developer chose the scroll system.
+Recorded as an explicit override, not a drift.
+
+**The 223 px floor is derived, not chosen.** `OscillatorHeader` is 20 px and `Panel_Padding` is
+`EdgeConfig(3,0,0,0)`, so content is height − 23. The top row must hold the tuning stack's two fixed
+60 px units and the strip must hold the **76 px slot** its own config comments are written against;
+at the 3/5 split those meet exactly at 200 px of content — top row 120, strip 80.
+
+For scale: at today's `minHeight` of 528 the tab area is 200 px, so the generator is `200 − 150` =
+**50 px tall with 125 px of nothing beneath it**. That is the reported breakage in one line.
+
+**Rejected — `minHeight` rising to 592 with no scrolling:** simple and honest, nothing ever draws
+broken, and the number derives itself if the dock or row heights change — but the window could not
+shrink as far as it does today.
+**Rejected — keeping `minHeight` at 528 with no scrolling:** the generator's rows start overlapping
+again below 223 px; a milder version of the bug being fixed, arriving at a smaller size but still
+arriving.
+**Rejected — a viewport per tab panel:** uniform, no tab special-cased, and exactly the shape the
+8-slot future needs, but three of the four tabs are empty today. The developer chose the smaller
+scope; the cost recorded is that the four tab panels stop being interchangeable, so whoever fills the
+mix tab has to repeat the work.
+**Rejected — one shared viewport holding all four panels:** least duplication, but one scroll
+position shared across tabs, so scrolling the generate tab lands you scrolled in the mix tab.
+
+**Two numbers decided without asking, both inside the developer's stated range or reasoning:**
+- **Keyboard strip = 60 px** — one fifth of the dock's current 300, the smaller end of *"1/4th or
+  even 1/5th"*. Reserved space for something unbuilt starts conservative; one constant grows it.
+- **`minTabAreaHeight` stays 200**, so `minHeight` goes 528 → **559**. The rise is purely the 60 px
+  reservation: the viewport now absorbs the generator's floor, so `minHeight` no longer has to.
+
+At the default 700 the scheme gives the generator **331 px** against today's 221.
+
+### D10 — `minimizeToBottom` on `PanelConfig`, honoured by the parent
+
+**Settled:** the flag lives on `PanelConfig`, as `TODO.txt` names it. The freed height goes to the
+tab area, so minimizing the dock gives the generator that space rather than leaving a hole.
+
+**Sub-decision taken without asking, and why:** the flag is **read by the editor when laying out**,
+not acted on by the panel writing its own Y. The panel-writes-Y form was presented and chosen, but
+it does not work: `PluginEditor::resized()` calls `modulatorPanel->setBounds(modulatorArea)` on every
+window resize, so the panel's own Y is overwritten and it jumps back. Two owners for one number. The
+flag stays exactly where it was chosen to live; only the component that already owns the position
+acts on it.
+
+**Rejected — no flag at all, direction implied by `removeFromBottom`:** minimize-to-bottom falls out
+for free from the parent's layout order, so the flag would solve a problem the layout already
+solves. Rejected by the developer in favour of the explicit declaration.
+
+### D11 — A scope tag on every declaration
+
+**Settled:** every APVTS parameter and every domain-state entry states its scope where it is
+declared, as a **required constructor argument** — so adding one without choosing a scope does not
+compile. Both registries gain `resetScopeToDefault(scope)`. Extends to the eight oscillator slots by
+adding enum values, and it is the same concept the local preset system will need for *saving*, not
+just resetting.
+
+**The split is unambiguous today:** everything belongs to the generator except `ampEnv*` (attack,
+hold, decay, sustain, release and the three tensions), which is the dock's global AHDSR.
+
+**Why not prefix-matching.** The ID space is three conventions deep — `octave`, `osc_scale_key`,
+`osc1_chain_order` — so scoping by prefix needs a rename pass first, and APVTS IDs are the
+persistence key for presets and host automation lanes. That is a now-or-never change, and hanging a
+scoping system on it was declined.
+
+**Rejected — each component declaring its own ID list:** no registry change at all, but the list
+lives away from the declarations, so adding a parameter and forgetting to list it is silent — the
+init button quietly stops resetting it.
+**Rejected — deferring scoping and having every entry reset the whole plugin:** F14 would shrink to
+a wiring change and F11 would ship with it, but the entry would have to be relabelled "Init all" to
+avoid lying, and the concept is needed for local presets regardless.
 
 ---
 
-## 4. Open decisions — the grilling agenda
+## 4. The plan set
 
-These are why this document exists rather than a plan. **None of them may be carried into a plan
-unanswered.** Each states what is being asked, what the codebase constrains, and — where there is
-one — the option this triage would lean toward, so the session can be a confirmation rather than an
-open-ended design exercise.
+Eight plans, run in this order. The developer confirmed the ordering on the one point where it
+matters: **the insert face is authored after the layout work**, so it is designed once against final
+pixel numbers rather than authored at a 30 px preview band and re-tuned at 75 px.
 
-**D1 — The locked slot's width and where its name goes.**
-Removing the header removes the only place the slot is named. Does it get a static label inside the
-face, does it go unnamed, or does the name move somewhere else entirely? And a fixed width means
-`slotBoundsIn()` stops dividing six ways evenly — does the locked slot take a fixed 200 px (matching
-tuning and scale) with the five insert slots dividing the remainder, or a different fixed number?
-Also: "positioned more left" — does the strip's `leftGutter` (24 px) go to zero for this slot so the
-arrow's up-turn happens over it rather than beside it?
+| # | Plan | Findings | Settled by |
+|---|---|---|---|
+| 1 | Phase: wavecycle rotation, live reseed, depth ranges and defaults | F3, F8, F9 | D7, D8 |
+| 2 | Locked slot and the strip's division | F1 | D1 |
+| 3 | Empty slot square and picker re-anchor | F2 | D2 |
+| 4 | `ViewportVerticalComponent` + `ScrollBarVerticalComponent` | — | D9c |
+| 5 | Editor vertical layout: dock 270, AHDSR 214, keyboard strip, minimize flag | F10, F12, F13 | D9a, D9b, D10 |
+| 6 | Insert face: preview band, header toggles, `InsertDescription` extension | F7 | D6, D6b |
+| 7 | Presentation: capitalisation, label split, editor count scrim | F4, F5, F6 | D3, D4, D5 |
+| 8 | Parameter scopes and init preset wiring | F14, F11 | D11 |
 
-**D2 — What replaces the picker.**
-The current shape reads as *"a header opening up"* because a `MenuListComponent` anchored on the slot
-drops from the slot's top edge with the slot's own width. What should a selection menu look like
-here — a centred modal list, a wider list anchored on the strip rather than the slot, a grid of
-effect names? This is a look question, so it is one to answer by describing rather than by measuring.
+**This is a sequenced set**, so the 2026-08-19 exception to the 1–2 plan cap applies: all eight are
+written up front, the active one says so in its Status, and **every other one opens with a ⛔ banner
+naming the order and saying not to start it**. Without both, "the most recently touched plan is
+active" picks the wrong one, because a set written in one session all carries the same date.
 
-**D3 — Which all-caps strings are the legitimate exception.**
-The rule is *"Capitalized Like This Is OK and some words will be all caps, but that should be the
-exception"*. The developer named key names (C, C#) as an exception. Of the strings in F4's table: the
-tab buttons (`GENERATE`/`MIX`/`EFFECT`/`ASSIGN`), the insert-slot target abbreviations
-(`VOL`/`PHS`/`RAT`), and the toggle labels (`MUTE`/`INVERT`/`COARSE`/`FREQ`) are each arguably an
-exception and arguably not. Settling them one by one here is cheaper than settling them again per
-component later, and the resulting rule goes into `docs/conventions.md`.
+**Ordering rationale, so it is not re-derived:** the engine bug is first because it is the only
+audible one. Plans 2–3 settle the strip's geometry. Plans 4–5 are the layout foundation and are what
+fix the slot's real height. Plan 6 is then authored against final numbers. Plans 7–8 are independent
+of all of it.
 
-**D4 — How the two units come to share one split.**
-Three mechanisms: (a) `MusicalScaleComponent` adopts Tuning's ratio arithmetic; (b) `TuningComponent`
-adopts an authored pixel label width and both read the same constant; (c) a shared value is derived
-once and both read it. Option (b) is the one that makes the two *provably* identical rather than
-identical at 200 px — and both units already declare the same 200 × 60 fixed size, so an authored
-pixel width is well defined for both. Leaning (b), but it changes Tuning's documented reasoning about
-the cent field's width, which was authored against the ratio.
-
-**D5 — What "shows what is actually happening" means in the harmonic editor.**
-Two readings: the editor draws **only** `count` bars, widening them to fill; or it draws all 512 and
-**dims** the ones above the count. The second shows the truncation as truncation and keeps a drawn
-spectrum visible when the count is lowered and raised again; the first is a bigger visual change and
-a clearer one at small counts. Also needed: the editor has no `ParameterRegistry` today, so this
-decision fixes a constructor signature that several call sites and a screenshot entry depend on.
-
-**D6 — Does the compact face stay generic?**
-The proposed remap face (toggles in the header, curve preview in the middle, depth at the bottom) is
-a *different layout*, not a restyle of the current one. Either `InsertSlotComponent` grows a second
-layout mode selected by the occupying effect, or `InsertDescription` gains a way for an effect to
-supply its own preview painter, or the remap gets its own slot subclass. The third is the smallest
-change now and the worst one at five effects; the second is the shape the rest of the insert system
-already uses (an effect declares facts, the generic face reads them). Leaning the second — but it
-needs the developer's read, since it is the decision every future harmonic effect inherits.
-Sub-question: does *every* effect eventually get a preview graphic in that middle band, or is a
-preview specifically a remap thing?
-
-**D7 — Live phase, and the click that comes with it.**
-Making a phase change audible mid-note means reseeding a running harmonic's recurrence state from
-`note.phases[h]`, which is a discontinuity — the exact thing the `wasActiveLastRetune` branch was
-written to prevent, and the thing `docs/lessons.md` records as intentional. Options: (a) accept the
-click, because a user dragging a phase curve expects to hear it move; (b) reseed only when the phase
-delta exceeds a threshold; (c) crossfade over a few milliseconds. (a) is simplest and most
-responsive; (c) is the most work and the least surprising. This also decides whether the *global*
-phase and randomize controls become live in the same way, or only the remap's phase target.
-
-**D8 — The new depth range, per target.**
-"1000 % maybe even more" applies to phase and ratio. Does volume keep 0–100, or share the new range?
-What is the top — 1000, or higher? And does the default (F9's 100 %) stay at 100 for all three once
-the ranges differ? Note the range is currently **one** shared constant, so this splits it; and a
-phase depth above 100 % means `remappedPhase`'s lerp extrapolates past the curve value, which is
-well defined (it wraps) but should be stated deliberately rather than discovered.
-
-**D9 — The vertical layout scheme.**
-The concrete asks are settled — dead space shrinks first, dock 10 % shorter, keyboard strip reserved.
-The scheme is not. Roughly: what is the priority order when height runs out (dead space first, then
-what?), does the dock become flexible with a floor or stay fixed at its new 270, how many pixels does
-the keyboard strip reserve (60–75 was the stated range), and what is the generator's own minimum
-height below which the window should simply refuse to shrink? The last one matters most: `minHeight`
-is currently derived from the dock alone, which is why the generator is what breaks.
-
-**D10 — Where minimize-to-bottom is decided.**
-A `minimizeToBottom` flag on `PanelConfig` is the shape `TODO.txt` already names. The wrinkle is
-ownership: the panel's Y belongs to the parent's `resized()`, so either the panel adjusts its own Y
-on minimize and the parent must not fight it on the next pass, or the parent asks the panel for its
-current minimized height. The second keeps one owner for the number and is the smaller change to
-reason about. Confirm which.
-
-**D11 — What a component-scoped "Init preset" resets.**
-Wiring the callback is trivial; deciding what it *does* is not. `resetToDefaultState()` resets the
-whole plugin. A scoped reset needs to know which APVTS parameters and which domain-state entries
-belong to the OvertoneComponent or to the modulation panel — and no such grouping exists in the
-parameter tier today. Options: (a) an explicit ID-prefix convention (`osc1_…` already looks like
-one); (b) each component declares its own list; (c) defer the scoping and have the sub-menu entries
-reset the whole plugin for now, clearly labelled. If (c), F14 shrinks to a wiring change and the
-scoping becomes a `docs/deferred.md` entry rather than a plan.
+**Rejected ordering — the whole strip finished first (1, 2, 3, 6, 4, 5, 7, 8):** the lower bar would
+be complete and reviewable in one run, but the face would be authored against a 30 px preview band
+and re-tuned once Plan 5 more than doubles it.
+**Rejected ordering — layout first (4, 5, 1, 2, 3, 6, 7, 8):** every later plan's screenshot
+baselines would be captured at the final geometry and none re-approved twice, but the audible phase
+bug would wait until third.
 
 ---
 
@@ -481,16 +677,32 @@ Things that are not findings but that the plans above must carry, so no plan has
 
 - **Null baselines.** F3, F8 and F9 each change rendered output. Every baseline under
   `tests/audio/baselines/` will need re-approval, and that is a listening judgment the developer
-  makes — a plan may not approve them on its own.
-- **Screenshot baselines.** F1, F2, F4, F5, F6, F7, F10 and F12 all change pixels. Per `CLAUDE.md`, a
-  fresh "before" baseline (`python scripts/run_screenshot_tests.py --details`) must be captured at
-  the start of each of those plans, not once at the start of the set.
+  makes — a plan may not approve them on its own. All three are in Plan 1 deliberately, so that
+  approval happens once rather than three times.
+- **Screenshot baselines.** F1, F2, F4, F5, F6, F7, F10 and F12 all change pixels, and D9a's AHDSR
+  card resize adds another. Per `CLAUDE.md`, a fresh "before" baseline
+  (`python scripts/run_screenshot_tests.py --details`) must be captured at the start of each of those
+  plans, not once at the start of the set.
+- **A composition entry at the minimum window height.** The 2026-09-05 lesson is that a suite made
+  entirely of single-component entries cannot see a composition. Plan 5 must add an entry at the new
+  `minHeight`, which is the size the reported breakage appears at and which nothing currently
+  renders.
 - **Wrong comments to correct, not just code.** F3's fix invalidates the reasoning comment in
-  `OvertoneEngine::noteOn()` and the one in `cookHarmonicArrays()`, and it partially invalidates a
-  `docs/lessons.md` entry. F9's fix invalidates the "zero by default" reasoning above
-  `insertDepthDefault`. F1 reverses a decision stated in `HarmonicGlobalsComponent`'s class doc and
-  in `docs/human-documentation/`. Correcting each is part of its own plan, in the same commit.
-- **A new convention.** F4 produces a capitalisation rule for `docs/conventions.md`, which is where
+  `OvertoneEngine::noteOn()` (*"applied equally to every harmonic below"*) and the one in
+  `cookHarmonicArrays()`, and it partially invalidates a `docs/lessons.md` entry that records the
+  same wrong model. D7 changes what that same lessons entry says about pushed phases being inaudible
+  by design. F9's fix invalidates the "zero by default" reasoning above `insertDepthDefault`. D1
+  reverses a decision stated in `HarmonicGlobalsComponent`'s class doc. D4 partially reverses
+  `TuningComponent.cpp`'s note about interior proportions staying local. D5 must NOT reverse
+  `HarmonicEditor`'s "takes no ParameterRegistry" note — that decision stands. Correcting each is
+  part of its own plan, in the same commit.
+- **A new convention.** D3 produces a capitalisation rule for `docs/conventions.md`, which is where
   it must live so it binds future components rather than being re-litigated per label.
 - **`docs/human-documentation/`.** F1, F2, F6, F7, F10 and F13 all change design *reasoning*, not
   just code, so each has a mirrored doc to update in the same session.
+- **Interfaces must be complete before a plan is called finished.** Plans 4, 6 and 8 each create or
+  extend a public interface — `ViewportVerticalComponent`, `InsertDescription`'s preview hook, and
+  the scope tag on both registries. Per `CLAUDE.md`, each of those plans carries the **complete
+  declaration**: every function with its full signature, every field with its type, and the internal
+  data structure chosen with the reason it beat the alternative. That is what makes the plan after it
+  writable against it.
