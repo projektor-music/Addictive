@@ -170,13 +170,37 @@ instead of trusting the plan.
   function. If a plan says "X already handles Y", the author has read X and confirmed it handles Y.
 - **Name the file and symbol** whenever a plan asserts current behaviour, so the claim is checkable
   in one step rather than re-derivable from scratch.
-- **A plan may not describe code that an earlier plan in the same set will create or change.** In a
-  sequenced set, every plan after the first is written against a codebase that does not exist yet.
-  Later plans state *contracts* ("the type library builds the editor") and never *signatures* — a
-  signature written a plan early is a signature that will be wrong by the time it is read.
-- **Re-validate a plan against the codebase immediately before starting it**, as its own first step,
-  and update the plan in place where the two disagree. For a single plan this is the light drift
-  check the resume loop already does; for a plan in a sequenced set it is mandatory and is not light.
+- **A plan must fully specify every API it creates. That is what makes the NEXT plan in a set
+  possible, and it is where the drift actually comes from.** The tempting diagnosis is that plans
+  after the first are written against a codebase that does not exist yet, so they cannot help being
+  wrong. That is false, and settled 2026-09-06: *"Given the content of plan 1, we know what the
+  codebase will look like after its implementation. If we cannot deduce that, that means our
+  implementation plans don't capture the right information."* A plan whose successor cannot be
+  written against it is an under-specified plan, not an unavoidable ordering problem.
+
+  The specific gap, in my own words: *"you can describe the creation of a new class, and discuss
+  some of its functionality with some code snippet examples, but you rarely discuss which functions
+  it exposes, which fields it has, which internal data structures it uses."* Technical prose and a
+  couple of illustrative snippets read as thorough and leave the actual interface undecided — so the
+  implementing session decides it, and every later plan referring to it is wrong through no fault of
+  its own.
+
+  This is not a new requirement. "Planning sessions" above has always demanded *complete class
+  declarations, all field names and types*. It was not being met, and nothing checked. So it is now
+  part of the ready sweep: **for every file a plan creates, the plan carries the complete public
+  declaration — every function with its full signature, every field with its type, the internal
+  data structures chosen and why.** A worked example of the hard part is worth more than three
+  snippets of the easy part.
+
+- **Re-validate a plan against the codebase immediately before starting it.** A safety net, not the
+  mechanism — with the rule above met it should routinely find nothing, and if it keeps finding
+  things then the specification rule is the one failing and the plans are what to fix. Update the
+  plan in place where the two disagree, and say so.
+
+- **A drift discovery updates every plan it affects, not only the one it was found in.** The
+  `createExpandedEditor()` seam is the case that proves this: plan 3's implementation found the name
+  was wrong and recorded it — in plan 3 — while plan 4 kept the same wrong name and hit it again a
+  day later. Finding drift means sweeping the rest of the set for it in the same session.
 
 #### Structuring a plan document
 
@@ -184,6 +208,7 @@ instead of trusting the plan.
 - **Open every chapter with a short reasoning paragraph** before its checkboxes/detail — why this section exists, what problem it solves, how it fits the rest of the plan. A reader (including a future context-reset session) should understand *why* before *what*.
 - **Every plan needs a "Files to be touched" chapter**, near the top alongside Status (below) — one list of every file the plan will create, modify, or delete, so the scope is visible at a glance without reading every section.
 - **Every implementation section should cover, where applicable:** the design pattern being used, which underlying system(s) it touches, the expected external behavior/interface (what the rest of the codebase can rely on once this section is done — its "contract"), and which entries in `docs/conventions.md` apply.
+- **"Interface" means the declaration, not a description of it.** For every type a section creates or changes, the plan states: every public function with its **full signature** (parameter types and names, return type, `const`/`noexcept`/`static`), every **field with its type**, the **internal data structure** chosen and the reason it was chosen over the alternative, and who **owns** the object and what it must outlive. Prose plus two illustrative snippets is the shape this keeps failing in — it reads as complete and leaves the interface for the implementing session to invent, which is exactly what makes the next plan in the set wrong. See "A plan must be implementable unattended".
 - **Use checkboxes (`- [ ] step`)** for every actionable step, indented for sub-steps. This is what makes progress visible at a glance and lets a session pick up exactly where an old one left off after I clear context, instead of re-deriving what's done from the diff.
 - **Every plan carries a short "Status" section near the top**, updated at every restpoint (see the resume loop below): what was last completed, what's next, and any drift/blockers noticed against the current codebase. This is the *first* thing to read when resuming — it's what makes "check the plan & continue" cheap instead of requiring a fresh full-codebase analysis every time.
 - **Favor smaller, more frequent commits.** Size sections/checkboxes so each is a sensible, independently-testable unit of work, not so large that finishing one means an enormous diff waiting to be committed — this came directly out of a session where a single commit grew too large to review comfortably, so the plan's own structure should prevent that recurring rather than relying on discipline in the moment.
