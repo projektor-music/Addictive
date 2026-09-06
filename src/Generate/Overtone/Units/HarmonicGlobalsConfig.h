@@ -30,15 +30,19 @@
     component takes one key rather than two: HarmonicGlobalsComponent derives PanelComponent and
     passes getPanelKey() straight up to its base.
 
-    **No fixed-size fields, and that is a contract rather than an omission.** Every slot in the chain
-    is sized by the strip, which divides what is left of the bar after its gutters -- so a slot
-    declaring its own width would put two owners on one number and leave whichever ran last to win.
-    The PanelConfig this key resolves declares neither axis for the same reason.
+    **The WIDTH is fixed and the height is not, which reverses half of an earlier contract.** Until
+    2026-09-06 no slot in the chain declared a size at all: the strip divided the bar evenly, so a
+    slot declaring its own width would have put two owners on one number. The locked slot is now the
+    exception, because its width has a job the strip cannot do -- lining up with the tuning column
+    directly above it. It lives on the PanelConfig this key resolves rather than here, so the strip
+    can read it back through the getFixedWidth() every panel already forwards. The height is still
+    the strip's: the bar is one row and every slot fills it.
 
     Two column heights and one gap, all in pixels. Type does not scale with a ratio -- a label and a
-    readout need the height their font needs -- and the two together imply the slot's MINIMUM
-    COMFORTABLE HEIGHT: header + padding * 2 + labelHeight + valueHeight. Below that the columns have
-    no slack left and the group stops being centred; above it, the extra goes evenly above and below.
+    readout need the height their font needs -- and with the flow band they imply the slot's MINIMUM
+    COMFORTABLE HEIGHT: flowBandHeight + padding * 2 + labelHeight + valueHeight. Below that the
+    columns have no slack left and the group stops being centred; above it, the extra goes evenly
+    above and below.
 
     columnGap is separation taken from the INSIDE of the columns' shared edges, so the three still
     tile the content exactly and the slot's outer inset stays its padding alone. It sits on top of
@@ -50,7 +54,8 @@ class HarmonicGlobalsConfig
 public:
     /**
         @param panelKey      Key for the PanelConfig this slot is drawn as, passed up to
-                             PanelComponent. Its header key is what draws the slot's name.
+                             PanelComponent. It declares no header and carries the slot's fixed
+                             width.
         @param valueKey      Key SHARED by all three value fields. One key, because the three differ
                              only in which parameter each is handed, which is per-instance content
                              rather than style.
@@ -59,17 +64,18 @@ public:
         @param valueHeight   Pixel height of a column's value row.
         @param columnGap     Pixel gap between neighbouring columns, taken from the inside of their
                              shared edges and on top of the two widget margins already meeting there.
+        @param flowBandHeight Pixels reserved across the top of the face, above the three columns.
         @param paddingKey    Key for the slot's padding -- the band inside its own border that the
                              columns are laid out within -- or std::nullopt for none.
     */
     HarmonicGlobalsConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::TextLabelDraggableType valueKey,
                           ConfigKeys::TextLabelStaticType descriptorKey,
-                          int labelHeight, int valueHeight, int columnGap,
+                          int labelHeight, int valueHeight, int columnGap, int flowBandHeight,
                           std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : panelKey(panelKey), valueKey(valueKey), descriptorKey(descriptorKey),
           labelHeight(labelHeight), valueHeight(valueHeight), columnGap(columnGap),
-          paddingKey(paddingKey)
+          flowBandHeight(flowBandHeight), paddingKey(paddingKey)
     {
     }
 
@@ -79,6 +85,20 @@ public:
     [[nodiscard]] int getLabelHeight() const { return labelHeight; }
     [[nodiscard]] int getValueHeight() const { return valueHeight; }
     [[nodiscard]] int getColumnGap()   const { return columnGap; }
+
+    /**
+        Pixels reserved across the top of the face, above the three columns.
+
+        The corridor the generator draws its exit arrow through. Reserved HERE rather than left as
+        incidental slack because the columns are vertically centred in whatever is left -- without an
+        explicit reservation they would drift up into it at every height, and the arrow would be
+        drawn over the labels at some sizes and not others.
+
+        Deliberately not called "headerHeight". This slot HAD an 18px header until 2026-09-06 and the
+        band happens to be a similar size; naming it after the thing it replaced would invite someone
+        to put a title back in it.
+    */
+    [[nodiscard]] int getFlowBandHeight() const { return flowBandHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /**
@@ -96,5 +116,6 @@ private:
     int labelHeight;
     int valueHeight;
     int columnGap;
+    int flowBandHeight;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

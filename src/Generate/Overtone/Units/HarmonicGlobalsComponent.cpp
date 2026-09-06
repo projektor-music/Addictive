@@ -67,10 +67,19 @@ void HarmonicGlobalsComponent::resized()
 {
     // getContentBounds() rather than getLocalBounds(), and starting below getContentTop(): anything
     // placed above that Y is treated by the base as sitting inside the header and is hidden,
-    // silently and with no error. This panel HAS a header, so the clamp is load-bearing here rather
-    // than defensive.
+    // silently and with no error.
+    //
+    // Kept although this panel lost its header on 2026-09-06, at which point the clamp became
+    // defensive rather than load-bearing -- getContentTop() answers 0 for a headerless panel
+    // whatever its padding says, so the jmax simply keeps the padded top. It stays because a header
+    // coming back would otherwise swallow the top row silently.
     auto content = getContentBounds();
     content.setTop(juce::jmax(content.getY(), getContentTop()));
+
+    // Taken BEFORE the columns are placed, not after: layoutColumn() centres each label-and-value
+    // pair in whatever height its column has, so removing the band afterwards would centre them
+    // across it and leave the generator's exit arrow drawn over the labels.
+    content.removeFromTop(config.getFlowBandHeight());
 
     layoutColumn(columnAt(content, 0), *phaseLabel, *phaseField);
     layoutColumn(columnAt(content, 1), *randomizeLabel, *randomizeField);

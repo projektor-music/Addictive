@@ -177,7 +177,6 @@ namespace ConfigKeys
     {
         FloatingWindowHeader,           // A floating window's title bar -- the strip it is dragged by, with a close button
         InsertSlotHeader,               // An insert slot's title strip -- the effect's name, its remove button and its pop-out button
-        HarmonicGlobalsHeader,          // The locked slot's title strip -- name only, since a locked slot has nothing to close or pop out
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
     };
@@ -297,9 +296,6 @@ namespace ConfigKeys
         RemapEditor_Curve,                             // The remap curve editor's drawn line, and the translucent fill beneath it
         RemapEditor_Handle,                            // The remap curve editor's draggable control points
         RemapEditor_BendHandle,                        // The remap curve editor's mid-segment bend handles -- smaller, a secondary control on the line itself
-        HarmonicGlobalsHeader_Text,                    // The locked slot's title text color
-        HarmonicGlobalsHeader_OutlineMain,             // The locked slot's title strip border color
-        HarmonicGlobalsHeader_OutlineAccent,           // The locked slot's title strip accent color
         HarmonicGlobalsPanel_Background,               // The locked slot's fill color
         HarmonicGlobalsPanel_OutlineMain,              // The locked slot's border color
         HarmonicGlobalsPanel_OutlineAccent,            // The locked slot's accent color

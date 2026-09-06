@@ -17,6 +17,8 @@
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Components/General/HeaderComponent.h"
+#include "Graphics/Configs/ConfigFactory.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
@@ -61,7 +63,7 @@ public:
         {
             HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
                                           processor.getParameterRegistry());
-            slot.setBounds(0, 0, slotWidth, slotHeight);
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
 
             expectEquals((int) fieldsOf(slot).size(), 3, "expected exactly three draggable fields");
             expectEquals((int) labelsOf(slot).size(), 3, "expected exactly three descriptor labels");
@@ -87,7 +89,7 @@ public:
 
             HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
                                           processor.getParameterRegistry());
-            slot.setBounds(0, 0, slotWidth, slotHeight);
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
 
             expectWithinAbsoluteError(plainValueOf(slot, ParameterConfigs::basicsPhaseID), 90.0f, 0.05f);
             expectWithinAbsoluteError(plainValueOf(slot, ParameterConfigs::basicsRandomizeID), 25.0f, 0.05f);
@@ -98,7 +100,7 @@ public:
         {
             HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
                                           processor.getParameterRegistry());
-            slot.setBounds(0, 0, slotWidth, slotHeight);
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
 
             // What a preset load or a host automation lane does. The component owns no state, so
             // this is the direction that has to work for it to be a view rather than a copy.
@@ -113,7 +115,7 @@ public:
         {
             HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
                                           processor.getParameterRegistry());
-            slot.setBounds(0, 0, slotWidth, slotHeight);
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
 
             // The degree sign is compared by code point rather than typed in, for the same reason
             // it is built from one: a literal here would depend on this file's encoding.
@@ -129,7 +131,7 @@ public:
         {
             HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
                                           processor.getParameterRegistry());
-            slot.setBounds(0, 0, slotWidth, slotHeight);
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
 
             // Ranges read off the fields rather than restated, so this asserts that each field
             // carries the range of the parameter it names -- which is the wiring claim -- rather
@@ -146,7 +148,7 @@ public:
         {
             HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
                                           processor.getParameterRegistry());
-            slot.setBounds(0, 0, slotWidth, slotHeight);
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
 
             auto fields = fieldsOf(slot);
             auto labels = labelsOf(slot);
@@ -180,40 +182,138 @@ public:
                 expect(field->getWidth() > 0 && field->getHeight() > 0, "a field was laid out empty");
         }
 
-        beginTest("nothing is laid out into the header");
+        beginTest("no header is built");
         {
+            // The header carried a name and nothing else -- no close button, no pop-out -- and
+            // removing it frees an 18px band and lets the slot read as part of the tuning column
+            // above it rather than as a sixth box in a row of six. The name is NOT relocated: the
+            // three column labels already say what the slot does, and the freed band is wanted for
+            // the generator's exit arrow.
             HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
                                           processor.getParameterRegistry());
-            slot.setBounds(0, 0, slotWidth, slotHeight);
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
 
-            // The panel hides a child sitting above its content top rather than complaining, so a
-            // face laid out from the wrong rectangle still passes every geometric check above.
-            for (const auto* field : fieldsOf(slot))
-                expect(field->isVisible(), "a value field was swallowed by the header");
+            int headers = 0;
 
-            for (const auto* label : labelsOf(slot))
-                expect(label->isVisible(), "a descriptor label was swallowed by the header");
+            for (const auto* child : slot.getChildren())
+                if (dynamic_cast<const HeaderComponent*>(child) != nullptr)
+                    ++headers;
+
+            expectEquals(headers, 0, "the locked slot still builds a header");
         }
 
-        beginTest("the slot claims no fixed size, so the strip decides its width");
+        beginTest("every child is visible");
         {
-            // The contract the chain frame depends on. A slot's width is derived by the strip
-            // dividing what is left after its gutters, so a fixed width here would put two owners
-            // on one number and leave whichever ran last to win.
+            // The panel hides a child sitting above its content top rather than complaining, so a
+            // face laid out from the wrong rectangle still passes every geometric check above.
+            //
+            // Still worth asserting with the header gone, and the reason is not the obvious one:
+            // getContentTop() returns 0 for a HEADERLESS panel regardless of its padding, so the
+            // clamp in resized() went from load-bearing to defensive. This case is what would
+            // notice if a header ever came back.
+            HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
+                                          processor.getParameterRegistry());
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
+
+            for (const auto* field : fieldsOf(slot))
+                expect(field->isVisible(), "a value field was hidden by the panel");
+
+            for (const auto* label : labelsOf(slot))
+                expect(label->isVisible(), "a descriptor label was hidden by the panel");
+        }
+
+        beginTest("the top band is clear of every child");
+        {
+            // The corridor the generator draws its exit arrow through, and the assertion the arrow
+            // depends on. Two claims, and the second is the one that catches the likely mistake.
+            //
+            // The columns are centred in whatever height is left, so reserving the band AFTER
+            // centring would centre them across it and leave labels under the arrow -- while still
+            // leaving some gap at the top, which is why "there is a gap" alone is not enough. The
+            // band is taken off the top BEFORE centring, so the top gap has to exceed the bottom gap
+            // by the band, and that is what is asserted.
+            const int band = ConfigFactory::getInstance()
+                                 .getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsComponent)
+                                 .getFlowBandHeight();
+
+            expect(band > 0, "the slot reserves no band at all");
+
+            for (const int height : { slotHeight, 60, 100, 140 })
+            {
+                HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
+                                              processor.getParameterRegistry());
+                slot.setBounds(0, 0, slotWidth(), height);
+
+                int highest = height;
+                int lowest = 0;
+
+                for (const auto* child : slot.getChildren())
+                {
+                    if (dynamic_cast<const HeaderComponent*>(child) != nullptr)
+                        continue;
+
+                    highest = juce::jmin(highest, child->getY());
+                    lowest = juce::jmax(lowest, child->getBottom());
+                }
+
+                const int topGap = highest;
+                const int bottomGap = height - lowest;
+
+                expect(topGap >= band,
+                       "a child sits inside the reserved band at height " + juce::String(height));
+
+                // One pixel of slack for an odd remainder, which the centring splits unevenly.
+                expect(topGap - bottomGap >= band - 1,
+                       "the band was reserved after centring rather than before, at height "
+                           + juce::String(height) + ": top gap " + juce::String(topGap)
+                           + " against bottom gap " + juce::String(bottomGap));
+            }
+        }
+
+        beginTest("the slot is fixed to the tuning column's width, and to no height");
+        {
+            // Reverses the old contract, which was that a slot declares no size at all and the strip
+            // divides the bar evenly. The locked slot is the exception now, and the number's job is
+            // alignment: it sits directly under the tuning column and has to line up with it.
+            //
+            // Asserted against the tuning panel's own width rather than against the literal 200,
+            // because agreeing with that column IS the requirement -- a test restating the number
+            // would pass while the two drifted apart.
             HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
                                           processor.getParameterRegistry());
 
-            expect(! slot.getFixedWidth().has_value(),
-                   "the locked slot must not declare a fixed width");
+            const auto tuningWidth = ConfigFactory::getInstance()
+                                         .getPanelConfig(ConfigKeys::TuningPanel)
+                                         .getFixedWidth();
+
+            expect(tuningWidth.has_value(), "the tuning column declares no width to line up with");
+            expect(slot.getFixedWidth().has_value(),
+                   "the locked slot declares no fixed width, so the strip cannot place it");
+            expectEquals(slot.getFixedWidth().value_or(-1), tuningWidth.value_or(-2),
+                         "the locked slot is not the tuning column's width");
+
+            // Height is still the strip's to decide: the bar is one row and every slot in it fills
+            // that row's height.
             expect(! slot.getFixedHeight().has_value(),
                    "the locked slot must not declare a fixed height");
         }
     }
 
 private:
-    // The slot size the chain frame will hand out. Restated here rather than read from a config,
-    // because the strip that owns the arithmetic does not exist yet -- point this at it once it does.
-    static constexpr int slotWidth = 175;
+    /**
+        The width the chain frame hands this slot, asked of the config that owns it.
+
+        It used to be a restated 175, because the strip that owned the arithmetic did not exist yet.
+        It does now, and the number is the slot's own fixed width rather than a share of the bar.
+    */
+    static int slotWidth()
+    {
+        return ConfigFactory::getInstance()
+            .getPanelConfig(ConfigKeys::HarmonicGlobalsPanel)
+            .getFixedWidth().value_or(0);
+    }
+
+    /** The height the generator's lower row gives the bar, and therefore this slot. */
     static constexpr int slotHeight = 76;
 
     /** Sets a parameter the way a host would, so the value goes through its own range and step. */

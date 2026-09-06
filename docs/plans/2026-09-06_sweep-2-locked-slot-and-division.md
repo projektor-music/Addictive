@@ -15,9 +15,10 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** Chapter 1 — the division, with the up-turn removed alongside it (see Known
-issues; the two could not be separated).
-**Next:** Chapter 2, the locked slot's header and width.
+**Last completed:** Chapter 2 — the locked slot is headerless, fixed at the tuning column's width,
+and reserves its top band.
+**Next:** Chapter 3, the exit arrow on `OvertoneComponent` (its three strip-side steps were already
+done in Chapter 1).
 **Drift/blockers:** none. Re-validated against the tree before starting: `slotBoundsIn()` still
 takes `(content, index, leftGutter, gutterWidth)` and divides six ways cumulatively
 (`EffectsStripComponent.cpp:95`), `EffectsStripConfig` still carries `leftGutter`
@@ -247,32 +248,32 @@ content.removeFromTop(config.getFlowBandHeight());
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/HarmonicGlobalsTests.cpp`:
-    - [ ] `no header is built` — the component has no `HeaderComponent` child. Count by type; there
+- [x] **Test first**, in `src/Tests/UnitTests/HarmonicGlobalsTests.cpp`:
+    - [x] `no header is built` — the component has no `HeaderComponent` child. Count by type; there
           is nothing else of that type under this component.
-    - [ ] `all six children are visible` — the base class hides any child sitting above
+    - [x] `all six children are visible` — the base class hides any child sitting above
           `getContentTop()`, silently. This is the assertion that catches a face laid out from
           `getLocalBounds()`, and it already exists in this suite; confirm it still passes with the
           header gone, since `getContentTop()` changes value.
-    - [ ] `the top band is clear of every child` — no child's `getY()` is less than
+    - [x] `the top band is clear of every child` — no child's `getY()` is less than
           `getContentTop() + flowBandHeight`. This is the assertion the arrow depends on, and it is
           the one that fails if the reservation is taken after centring instead of before.
-    - [ ] `the slot reports a fixed width of 200 and no fixed height` — `getFixedWidth()` and
+    - [x] `the slot reports a fixed width of 200 and no fixed height` — `getFixedWidth()` and
           `getFixedHeight()`, which is what the strip reads.
-    - [ ] Existing cases identifying fields by their parameter's name (not by child index) still
+    - [x] Existing cases identifying fields by their parameter's name (not by child index) still
           pass — that idiom is a 2026-09-05 lesson and must not regress.
-- [ ] Watch the new ones fail.
-- [ ] Add `flowBandHeight` to `HarmonicGlobalsConfig` (field, getter, constructor parameter, and it
+- [x] Watch the new ones fail.
+- [x] Add `flowBandHeight` to `HarmonicGlobalsConfig` (field, getter, constructor parameter, and it
       is covered by the defaulted `operator==` automatically).
-- [ ] Update the factory registrations; delete the header config, its colour entries and its key.
-- [ ] Reserve the band in `resized()`.
-- [ ] Update `HarmonicGlobalsComponent`'s class doc: it currently states *"Locked means exactly that:
+- [x] Update the factory registrations; delete the header config, its colour entries and its key.
+- [x] Reserve the band in `resized()`.
+- [x] Update `HarmonicGlobalsComponent`'s class doc: it currently states *"Locked means exactly that:
       it carries a header with its name and NO close or pop-out button"*. Replace with what is now
       true and why it changed — headerless, fixed at 200 to align with the tuning column, and the
       top band reserved for the generator's exit arrow. Keep the "three controls, not four" paragraph
       untouched; that decision is unaffected.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 
@@ -438,6 +439,20 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
   does not declare a fixed width until Chapter 2. Every unit test passes throughout — the sweep reads
   the same config the strip does, so it sweeps against 0 and still asserts the right property — but
   the strip's screenshots are wrong until Chapter 2 and are not re-approved until Chapter 4.
+
+- **The plan is wrong about `getContentTop()`.** It says removing the header drops it "from 20 to 5
+  (padding alone)". It drops to **0**: `PanelComponent::getContentTop()` returns 0 for a headerless
+  panel regardless of its padding, because the value means "clear of the header" rather than "inset
+  from my top edge". Nothing about the design changes — `resized()`'s `jmax(content.getY(), ...)`
+  keeps the padded top either way — but the clamp went from load-bearing to defensive, and its
+  comment said the opposite. Corrected in place.
+
+- **The plan's own "top band is clear" assertion is not sufficient, and neutering proved it.** With
+  the reservation removed, at the real slot height of 76 the columns still centre with a 22px top gap
+  — comfortably past an 18px band — so "no child's Y is less than the band" passes against the
+  mistake it exists to catch. The case therefore also asserts that the top gap EXCEEDS the bottom gap
+  by the band, which is what "reserved before centring" actually means. That half fails at every
+  height when neutered.
 
 - **`EffectsStripConfig::pathCornerRadius` now draws nothing.** The up-turn was the flow's only
   corner. Left in place rather than deleted, since a branching slot will want it, but it is currently

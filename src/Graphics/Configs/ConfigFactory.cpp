@@ -318,13 +318,6 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(HarmonicGlobalsPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_2));
 
-    stateColorConfigs.emplace(HarmonicGlobalsHeader_Text,
-        StateColorConfig(ColorManager::Text_header));
-    stateColorConfigs.emplace(HarmonicGlobalsHeader_OutlineMain,
-        StateColorConfig(ColorManager::Foreground_2));
-    stateColorConfigs.emplace(HarmonicGlobalsHeader_OutlineAccent,
-        StateColorConfig(ColorManager::Color_1));
-
     stateColorConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Background,
         StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Outline,
@@ -880,11 +873,6 @@ ConfigFactory::ConfigFactory()
                      "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
                      InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 18));
 
-    headerConfigs.emplace(HarmonicGlobalsHeader,
-        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
-                     "Global", HarmonicGlobalsHeader_Text, HarmonicGlobalsHeader_OutlineMain,
-                     HarmonicGlobalsHeader_OutlineAccent, false, 1.0f, 5, 18));
-
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent, std::nullopt,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
@@ -1049,11 +1037,16 @@ ConfigFactory::ConfigFactory()
                     InsertSlotPanel_OutlineAccent, InsertSlotPanel_Selected,
                     InsertSlotPanel_BackgroundHover, 1.0f));
 
+    // Headerless as of 2026-09-06, and 200 wide to match the TuningPanel directly above it -- the
+    // same number, and that agreement is the whole reason it is fixed at all. The width is the
+    // PANEL's rather than the component's because PanelComponent already forwards getFixedWidth()
+    // from here, and the chain strip reads it back through that same accessor: one owner.
     panelConfigs.emplace(HarmonicGlobalsPanel,
-        PanelConfig(HarmonicGlobalsHeader,
+        PanelConfig(std::nullopt,
                     HarmonicGlobalsPanel_Background, HarmonicGlobalsPanel_OutlineMain,
                     HarmonicGlobalsPanel_OutlineAccent, HarmonicGlobalsPanel_Selected,
-                    HarmonicGlobalsPanel_BackgroundHover, 1.0f));
+                    HarmonicGlobalsPanel_BackgroundHover, 1.0f,
+                    200, std::nullopt));
 
     panelConfigs.emplace(OscillatorPanel,
         PanelConfig(OscillatorHeader,
@@ -1243,14 +1236,16 @@ ConfigFactory::ConfigFactory()
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
     // 14 + 18 of rows is 32, which leaves roughly 12px of slack inside a 76px slot once the 18px
-    // header and 5px padding are taken -- enough for the group to read as centred rather than
-    // wedged. columnGap 4 sits on top of the two 2px widget margins already meeting between
-    // neighbours, for ~8px of visible separation. All four are feel values, meant to be retuned
-    // once the strip is on screen.
+    // flow band and 5px padding are taken -- enough for the group to read as centred rather than
+    // wedged. flowBandHeight 18 is the height the deleted header used to occupy, which is what makes
+    // this a redistribution of space rather than a loss of it; it is NOT a header and nothing may be
+    // laid out in it. columnGap 4 sits on top of the two 2px widget margins already meeting between
+    // neighbours, for ~8px of visible separation. All five are feel values, meant to be retuned once
+    // the strip is on screen.
     harmonicGlobalsConfigs.emplace(HarmonicGlobalsComponent,
         HarmonicGlobalsConfig(HarmonicGlobalsPanel, HarmonicGlobalsTextLabelDraggable,
                               HarmonicGlobalsTextLabelStatic,
-                              14, 18, 4, HarmonicGlobalsComponent_Padding));
+                              14, 18, 4, 18, HarmonicGlobalsComponent_Padding));
 
     outputSectionConfigs.emplace(OutputSectionComponent,
         OutputSectionConfig(OutputSectionPanel, OutputKnob, OutputTextLabelDraggable,

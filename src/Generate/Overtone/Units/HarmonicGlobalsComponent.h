@@ -33,9 +33,16 @@
     which it cannot. The accepted cost is that harmonic count truncates after the inserts, so a
     curve drawn over the harmonic axis spans the full axis even when few partials survive.
 
-    Locked means exactly that: it carries a header with its name and NO close or pop-out button,
-    because there is nothing to remove and nothing on its face needs more room than the face gives.
-    Every other slot in the strip has both.
+    Locked means exactly that: there is nothing to remove and nothing on its face needs more room
+    than the face gives, so it has neither a close button nor a pop-out. Every other slot in the
+    strip has both.
+
+    **It has no header either, as of 2026-09-06**, reversing this doc's own earlier statement that
+    one was deliberate. The header carried a name and nothing else, and removing it does two things:
+    it frees an 18px band, and it lets the slot read as part of the tuning column above rather than
+    as a sixth box in a row of six. The name is NOT relocated -- the three column labels already say
+    what the slot does, and the freed band is wanted for the generator's exit arrow, so putting a
+    title back into it would spend exactly the space that removing the header existed to free.
 
     It owns no state. All three values are APVTS parameters and each field is bound straight to one,
     so the slot never has to be told a parameter changed and reflects a preset load or a host
@@ -47,9 +54,15 @@
     columns are materially less cramped than four in the same width. Do not add a fourth without
     asking.
 
-    Fixed on neither axis, and that is a contract the strip depends on: a slot's size is derived by
-    the strip dividing what is left of the bar after its gutters, so a slot declaring its own width
-    would put two owners on one number.
+    **Fixed WIDTH, free height**, which reverses the other half of the same earlier contract. The
+    width is the tuning column's, because this slot sits directly beneath it and has to line up; that
+    is a job the strip's division cannot do, so the number lives on this slot's own panel config and
+    the strip reads it back through getFixedWidth(). The height is still the strip's to decide -- the
+    bar is one row and every slot fills it.
+
+    **The top of the face is reserved and belongs to nothing here.** HarmonicGlobalsConfig's flow
+    band is removed before the three columns are laid out, and OvertoneComponent draws the
+    generator's exit arrow through it. Anything added to this face goes below that band.
 
     `registry` is held by reference and must outlive this component.
 */
