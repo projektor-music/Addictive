@@ -12,7 +12,9 @@ archiving.
 
 - **Chapter 1 — the curve model: DONE.** `RemapCurve`, five per-block domain-state entries, ten unit
   cases. The registry gained `EntryDeclaration::defaultActiveCount` along the way; see that chapter.
-- **Next:** Chapter 2 — the insert itself.
+- **Chapter 2 — the insert: DONE.** `RemapInsert`, registered as `Type::Remap = 1`; eight unit cases;
+  a seventh null case (`remap_overtone.xml`) with the other six bit-identical.
+- **Next:** Chapter 3 — the engine's Nyquist fix.
 - **The X-axis decision is answered: LOGARITHMIC**, `t = log2(h) / log2(512)`, confirmed by the
   developer 2026-09-06. Half the editor's width covers harmonics 1..22.
 - **No drift found** against the codebase as the plan describes it, with one correction recorded in
@@ -177,19 +179,44 @@ later without invalidating saved presets. Answer it before Chapter 3.
 
 ### Checkboxes
 
-- [ ] Confirm the X-axis mapping above.
-- [ ] **Tests first.** `src/Tests/UnitTests/RemapInsertTests.cpp`:
-  - [ ] Depth 0 on all three targets is a bit-exact no-op.
-  - [ ] A flat curve at the neutral value is a no-op at **any** depth, per target.
-  - [ ] Volume: a curve falling to 0 at the top silences high harmonics and leaves low ones untouched.
-  - [ ] Phase: the offset is added per harmonic and wraps into 0..1.
-  - [ ] Ratio: a non-unity curve produces non-integer ratios (the thing nothing in the plugin could do
+- [x] Confirm the X-axis mapping above. **LOGARITHMIC**, confirmed 2026-09-06.
+- [x] **Tests first.** `src/Tests/UnitTests/RemapInsertTests.cpp`:
+  - [x] Depth 0 on all three targets is a bit-exact no-op.
+  - [x] A flat curve at the neutral value is a no-op at **any** depth, per target.
+  - [x] Volume: a curve falling to 0 at the top silences high harmonics and leaves low ones untouched.
+  - [x] Phase: the offset is added per harmonic and wraps into 0..1.
+  - [x] Ratio: a non-unity curve produces non-integer ratios (the thing nothing in the plugin could do
         before), and mid-curve is exactly unity.
-  - [ ] Depth 50 % lands exactly halfway between original and fully-applied, per target.
-- [ ] Build `RemapInsert`; register it in `HarmonicInsertType`.
-- [ ] `run_unit_tests.py` green; add a null case with remap on volume, and confirm existing cases
+  - [x] Depth 50 % lands exactly halfway between original and fully-applied, per target — volume and
+        ratio only. Phase is excluded and the case says why: its operation wraps, so half of a full
+        offset is genuinely not the midpoint of the wrapped result.
+  - [x] *Added:* the axis mapping itself, and the description the face reads.
+- [x] Build `RemapInsert`; register it in `HarmonicInsertType`.
+- [x] `run_unit_tests.py` green; add a null case with remap on volume, and confirm existing cases
       unchanged.
-- [ ] Commit.
+- [x] Commit.
+
+**The ratio target's neutral value: the plan contradicted itself, and the checkbox won.** The prose
+above says "a flat curve at `c = 1` is neutral for volume and ratio"; the paragraph after it specifies
+an exponential map "centred so that mid-curve is unity", and the test list says "mid-curve is exactly
+unity". The **centred** map was taken — `ratioMultiplier(c) = exp2(2c - 1)`, an octave either way —
+for a reason independent of which sentence came first: ratio remapping is bipolar, and in a curve
+editor the thing a user reads as "no change" is the middle of the box, not its ceiling. The
+consequence is accepted rather than hidden: the stored default curve sits at volume's neutral, so a
+fresh remap at full RATIO depth transposes up an octave. It is inaudible in practice, because all
+three depths default to zero.
+
+**`create()` now takes the registry and the block.** An effect with bulk state resolves its own
+per-block entry at construction, since `resolve()` hashes a string and can never run on the audio
+thread.
+
+**`ChainInputs` gained five curve version counters.** Nothing else in the cook's dirty check would
+notice a curve edit, so the editor would have moved a line and changed no sound.
+
+**The null fixture's domain-state blobs are hand-authored in JUCE's own base64**, which is not
+standard base64 — a `<byteCount>.` prefix and a bit-packed non-standard alphabet. Standard base64
+decodes to nothing, the entry silently defaults, and the render comes back identical to init with no
+error printed anywhere. Recorded in `lessons.md`.
 
 ---
 

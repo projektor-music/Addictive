@@ -783,6 +783,16 @@ private:
     std::array<InsertBlockPointers, ParameterConfigs::insertBlockCount> insertBlockParams {};
 
     /**
+        One handle per block's curve entry, resolved once in the constructor.
+
+        Held by the ENGINE rather than only by the insert that reads it, because the cook's
+        change detection has to notice a curve edit and it cannot ask an effect it may not be
+        holding -- an empty block has no instance at all. The insert resolves its own handle
+        separately; the two are the same entry reached for two different reasons.
+    */
+    std::array<DomainStateRegistry::Handle, ParameterConfigs::insertBlockCount> insertCurveHandles {};
+
+    /**
         Every effect instance this engine could ever need: one per library type, per block.
 
         Built once in the constructor and never touched again, which is what keeps an effect's
@@ -823,6 +833,11 @@ private:
         std::uint32_t targetEnableVersion = 0;
         std::array<float, ParameterConfigs::insertBlockCount
                           * (3 + ParameterConfigs::insertParamCount)> insertValues {};
+
+        // One per block, because an effect's own bulk state lives in its own domain-state entry and
+        // is read inside the cook. A curve edit must re-cook exactly as a depth change does; nothing
+        // else here would notice it.
+        std::array<std::uint32_t, ParameterConfigs::insertBlockCount> curveVersions {};
 
         bool operator== (const ChainInputs& other) const = default;
     };

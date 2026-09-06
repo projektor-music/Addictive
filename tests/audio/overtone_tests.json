@@ -59,6 +59,16 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/C4_basics_2sec.wav"
+    },
+    {
+      "name": "C4 with a remap in block 1 at full volume depth, a curve falling from 1 to 0",
+      "preset": "tests/presets/remap_overtone.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/C4_remap_2sec.wav"
     }
   ]
 }

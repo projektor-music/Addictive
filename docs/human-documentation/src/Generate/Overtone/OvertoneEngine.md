@@ -314,6 +314,13 @@ publishing the pointer*, which is the version that has a lifetime question at al
 stating plainly: touching any insert parameter re-cooks, and if phase or ratio moved it retunes every
 sounding voice. That is intended, and it is the same cost a tuning change already pays.
 
+**It grew five more version counters on 2026-09-06, one per block's remap curve.** An effect's own
+bulk state lives in its own domain-state entry and is read *inside* the cook, so nothing else in the
+tuple would notice a curve edit — the editor would move a line and the sound would not change until
+some unrelated parameter did, which reads as a broken control rather than as a caching bug. The engine
+holds those five handles itself rather than asking an effect for them, because an empty block has no
+instance to ask.
+
 **Depths are converted from percent to a 0..1 fraction at the parameter boundary**, in
 `readInsertBlocks()`, exactly as the locked slot's degrees become a cycle fraction in `recookArrays()`.
 An effect never sees a producer's unit.

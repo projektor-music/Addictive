@@ -25,9 +25,11 @@ sync with it. The consequence for the enum is that every real effect starts at 1
 reordering the enumerators silently reinterprets what a user placed. Stated in the header because it
 is the kind of thing a later tidy-up would do without noticing.
 
-**`libraryCount` is authored beside the enum rather than derived.** An enum with a single enumerator
-has nothing to count, and a sentinel `Count` member would have to be excluded from every switch. It is
-one line, and the `static_assert` below it is what keeps it honest.
+**`libraryCount` is authored beside the enum rather than derived.** An enum cannot be counted
+portably, and a sentinel `Count` member would have to be excluded from every switch. It is one line,
+and the `static_assert` below it is what keeps it honest. It is also the width of the engine's
+per-block instance array, so an enumerator added without bumping it would be constructed for no block
+and never selected — a silently absent effect rather than a compile error.
 
 **The `static_assert` against the occupant entry's declared range is load-bearing, not decorative.**
 The domain-state registry clamps every value to its entry's range, so a type above the ceiling would
@@ -49,11 +51,22 @@ because the info class is a named scope with no objects — it is deleted, not i
 need in its constructor and never calls this from the audio thread, which is what keeps an effect's
 lifetime out of the cook entirely.
 
+**`create()` takes the registry and the block, and that is not a convenience argument.** An effect
+whose state is too large for the automatable tier — a curve, a table — keeps it in a per-block
+domain-state entry, and an instance has to resolve its own handle at construction because `resolve()`
+hashes a string and can never run on the audio thread. An effect with no such state ignores both. The
+alternative, handing an insert the registry at `apply()` time, would have put the resolve on the audio
+thread or a second lookup table between the two.
+
 ## History & evolution
 
 **Created 2026-09-05**, alongside the insert interface. It has no prior form.
 
-**It ships empty, and that was a decision rather than an oversight.** The planning session proposed
+**The remap joined it on 2026-09-06**, as `Type::Remap = 1` — the first and, for now, only effect the
+plugin ships. `create()` gained the registry and block arguments in the same change, because the remap
+resolves its own per-block curve entry.
+
+**It shipped empty for a day, and that was a decision rather than an oversight.** The planning session proposed
 adding one small parameter-free effect (`Scatter`, per-harmonic phase randomization) so that a slot
 could be seen occupied a plan earlier than otherwise. The developer rejected it outright: **the remap
 insert is the effect that ships with the demo**, stated in the plugin vision twice and designed in
@@ -63,8 +76,9 @@ verified against a test-only stub, and the first placeable effect appears later.
 
 ## Open questions / friction with Plugin-vision
 
-- **`displayName()` has no case that returns anything yet**, and it stays that way until the first
-  effect lands.
+- **`createEditor()` still returns nullptr for every type**, including the remap, whose
+  `hasExpandedEditor` is already true. That mismatch is temporary — the editor is the last chapter of
+  the remap's own build-out — and the slot's pop-out button tolerates it by doing nothing.
 - **`create()` returns instances the engine holds one of per block.** If an effect ever wants to be
   shared across blocks — because it is stateless and large — that is a change here and in the engine's
   instance array, not in the interface.
@@ -73,11 +87,11 @@ verified against a test-only stub, and the first placeable effect appears later.
 
 - `HarmonicInsertTypeInfo()` — deleted; the class is a named scope, not an object.
 - `Type` — the enum stored in the occupant entry. `None = 0` means empty; effects start at 1.
-- `libraryCount` — how many real effects exist, `None` excluded. Zero today.
+- `libraryCount` — how many real effects exist, `None` excluded. One today: the remap.
 - `isInLibrary(int)` — whether an occupant value names a real effect in this build.
 - `displayName(Type)` — what an effect is called on the picker and on a slot header.
 - `describe(Type)` — the type's name, targets, editor flag and parameter names.
-- `create(Type)` — constructs one instance. Allocates; message thread only.
+- `create(Type, const DomainStateRegistry&, int)` — constructs one instance for one block, which is where an effect resolves its own per-block entries. Allocates; message thread only.
 - `shipping()` — the shipping library as an `InsertLibrary`. A shared, stateless function-local static.
 
 `ShippingInsertLibrary`

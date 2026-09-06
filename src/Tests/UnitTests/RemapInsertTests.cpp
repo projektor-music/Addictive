@@ -1,0 +1,397 @@
+/*
+  ==============================================================================
+
+    RemapInsertTests.cpp
+    Created: 6 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+
+#include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Util/Constants.h"
+#include "Generate/Overtone/Inserts/HarmonicInsert.h"
+#include "Generate/Overtone/Inserts/RemapCurve.h"
+#include "Generate/Overtone/Inserts/RemapInsert.h"
+
+//==============================================================================
+
+/**
+    Covers the three target operations, the depth lerp that fades each of them, and the axis mapping
+    that decides which harmonic reads which part of the curve.
+
+    Three claims here are asserted as EXACT rather than within a tolerance, and each is exact for a
+    structural reason rather than by luck. A depth of zero must be a bit-identical no-op, because the
+    chain walk only skips a block when ALL THREE depths are zero -- so a remap driving phase alone
+    still runs over the volume array, and anything but a bit-identical pass-through there would move
+    every null-test baseline. A flat curve at a target's neutral value must be exact for the same
+    reason. And mid-curve on the ratio target must be exactly one, because that is what makes a curve
+    drawn through the middle of the editor leave the harmonic series alone.
+
+    The neutral value is DIFFERENT for each target and that is deliberate, not an inconsistency:
+    volume multiplies (neutral at 1), phase offsets (neutral at 0) and ratio maps exponentially
+    (neutral at its middle, 0.5). Depth is what makes that safe -- at depth zero every target is
+    untouched whatever the curve says.
+
+    Deliberately not covered: whether the chain walk actually calls this, and in what order. That is
+    OvertoneEngine's cook, which has its own suite and its own stub effect.
+*/
+class RemapInsertTests : public juce::UnitTest
+{
+public:
+    RemapInsertTests() : juce::UnitTest("RemapInsert", "Generate") {}
+
+    void runTest() override
+    {
+        beginTest("the harmonic axis is logarithmic, pinned at both ends");
+        {
+            // Harmonic 1 is element 0 and sits at the very left; the topmost partial sits at the very
+            // right. Both are exact: 512 is a power of two, so its log is a whole number.
+            expectEquals(RemapInsert::harmonicToCurvePosition(0), 0.0f);
+            expectEquals(RemapInsert::harmonicToCurvePosition(Constants::harmonicAmount - 1), 1.0f);
+
+            // The property the mapping was chosen for: an octave of harmonics is a constant slice of
+            // the width, so the low partials that carry the timbre get room to draw in.
+            const float octave = 1.0f / 9.0f;
+
+            expectWithinAbsoluteError(RemapInsert::harmonicToCurvePosition(1), octave, 1.0e-6f);
+            expectWithinAbsoluteError(RemapInsert::harmonicToCurvePosition(3), 2.0f * octave, 1.0e-6f);
+            expectWithinAbsoluteError(RemapInsert::harmonicToCurvePosition(15), 4.0f * octave, 1.0e-6f);
+
+            // Half the width covers harmonics 1..22, which is the whole argument against a linear
+            // axis -- there, harmonic 1 would get 0.2 % of the editor.
+            expect(RemapInsert::harmonicToCurvePosition(21) <= 0.5f);
+            expect(RemapInsert::harmonicToCurvePosition(22) > 0.5f);
+
+            // Monotonic, so the axis never folds back on itself.
+            for (int element = 1; element < Constants::harmonicAmount; ++element)
+                expect(RemapInsert::harmonicToCurvePosition(element)
+                           > RemapInsert::harmonicToCurvePosition(element - 1));
+        }
+
+        beginTest("the ratio map is an octave either way, and its middle is exactly unity");
+        {
+            // Exact, and the whole reason the map is centred this way: a flat curve drawn through the
+            // middle of the editor has to leave the harmonic series precisely where it was.
+            expectEquals(RemapInsert::ratioMultiplier(0.5f), 1.0f);
+
+            expectWithinAbsoluteError(RemapInsert::ratioMultiplier(0.0f), 0.5f, 1.0e-6f);
+            expectWithinAbsoluteError(RemapInsert::ratioMultiplier(1.0f), 2.0f, 1.0e-6f);
+        }
+
+        beginTest("depth zero is a bit-exact no-op on all three targets");
+        {
+            // A curve that is as far from neutral as it gets on every target at once, so nothing here
+            // passes by accident.
+            DomainStateRegistry registry;
+            const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(0));
+
+            RemapCurve curve;
+            curve.movePoint(0, 0.0f, 0.0f);
+            curve.movePoint(1, 1.0f, 1.0f);
+            curve.writeTo(registry, handle);
+
+            const RemapInsert insert(registry, 0);
+
+            Arrays before;
+            fillWithDefaults(before);
+
+            Arrays after = before;
+            auto cooked = viewOf(after);
+
+            insert.apply(cooked, {}, {});
+
+            expectBitIdentical(after, before);
+
+            // And one target at a time, because the walk only skips a block when all three are zero.
+            // A remap driving phase alone still runs over the volume and ratio arrays.
+            for (const auto& depths : { InsertDepths { 1.0f, 0.0f, 0.0f },
+                                        InsertDepths { 0.0f, 1.0f, 0.0f },
+                                        InsertDepths { 0.0f, 0.0f, 1.0f } })
+            {
+                Arrays driven = before;
+                auto drivenView = viewOf(driven);
+
+                insert.apply(drivenView, depths, {});
+
+                if (depths.volume == 0.0f)
+                    expect(driven.volumes == before.volumes, "an undriven volume array must not move");
+
+                if (depths.phase == 0.0f)
+                    expect(driven.phases == before.phases, "an undriven phase array must not move");
+
+                if (depths.ratio == 0.0f)
+                    expect(driven.ratios == before.ratios, "an undriven ratio array must not move");
+            }
+        }
+
+        beginTest("a flat curve at a target's neutral value is exact at every depth");
+        {
+            DomainStateRegistry registry;
+
+            /** One target, the curve value that leaves it alone, and why that value is the neutral one. */
+            struct NeutralCase
+            {
+                float value;
+                InsertDepths depths;
+                const char* what;
+            };
+
+            const NeutralCase cases[] = {
+                { 1.0f, { 1.0f, 0.0f, 0.0f }, "volume multiplies, so one is its neutral" },
+                { 0.0f, { 0.0f, 1.0f, 0.0f }, "phase offsets, so zero is its neutral" },
+                { 0.5f, { 0.0f, 0.0f, 1.0f }, "ratio maps exponentially, so its middle is its neutral" }
+            };
+
+            for (const auto& testCase : cases)
+            {
+                const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(1));
+
+                RemapCurve curve;
+                curve.movePoint(0, 0.0f, testCase.value);
+                curve.movePoint(1, 1.0f, testCase.value);
+                curve.writeTo(registry, handle);
+
+                const RemapInsert insert(registry, 1);
+
+                Arrays before;
+                fillWithDefaults(before);
+
+                for (const float depth : { 0.25f, 0.5f, 1.0f })
+                {
+                    Arrays after = before;
+                    auto cooked = viewOf(after);
+
+                    InsertDepths depths;
+                    depths.volume = testCase.depths.volume * depth;
+                    depths.phase  = testCase.depths.phase * depth;
+                    depths.ratio  = testCase.depths.ratio * depth;
+
+                    insert.apply(cooked, depths, {});
+
+                    expectBitIdentical(after, before, testCase.what);
+                }
+            }
+        }
+
+        beginTest("volume: a curve falling to zero silences the top and leaves the bottom alone");
+        {
+            DomainStateRegistry registry;
+            const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(2));
+
+            // One at the left, zero at the right: neutral where the fundamental reads, silence where
+            // the topmost partial does.
+            RemapCurve curve;
+            curve.movePoint(0, 0.0f, 1.0f);
+            curve.movePoint(1, 1.0f, 0.0f);
+            curve.writeTo(registry, handle);
+
+            const RemapInsert insert(registry, 2);
+
+            Arrays before;
+            fillWithDefaults(before);
+
+            Arrays after = before;
+            auto cooked = viewOf(after);
+
+            insert.apply(cooked, { 1.0f, 0.0f, 0.0f }, {});
+
+            expectEquals(after.volumes[0], before.volumes[0], "the fundamental reads the curve at one");
+            expectWithinAbsoluteError(after.volumes[Constants::harmonicAmount - 1], 0.0f, 1.0e-7f);
+
+            // Monotonically quieter across the whole array, which is what a falling curve means and
+            // what a single spot check would not catch.
+            for (int element = 1; element < Constants::harmonicAmount; ++element)
+                expect(after.volumes[(size_t) element] <= before.volumes[(size_t) element],
+                       "harmonic " + juce::String(element + 1) + " got louder under a falling curve");
+        }
+
+        beginTest("phase: the curve is added per harmonic and wraps into 0..1");
+        {
+            DomainStateRegistry registry;
+            const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(3));
+
+            // Three quarters of a cycle everywhere. The default phases alternate 0.5 and 0.0, so the
+            // even elements land at 1.25 before wrapping -- which is the case that proves the wrap
+            // happens at all rather than the array simply holding a legal-looking number.
+            RemapCurve curve;
+            curve.movePoint(0, 0.0f, 0.75f);
+            curve.movePoint(1, 1.0f, 0.75f);
+            curve.writeTo(registry, handle);
+
+            const RemapInsert insert(registry, 3);
+
+            Arrays before;
+            fillWithDefaults(before);
+
+            Arrays after = before;
+            auto cooked = viewOf(after);
+
+            insert.apply(cooked, { 0.0f, 1.0f, 0.0f }, {});
+
+            expectWithinAbsoluteError(after.phases[0], 0.25f, 1.0e-6f);
+            expectWithinAbsoluteError(after.phases[1], 0.75f, 1.0e-6f);
+
+            for (const float phase : after.phases)
+                expect(phase >= 0.0f && phase < 1.0f, "a phase left the 0..1 cycle fraction");
+        }
+
+        beginTest("ratio: a non-unity curve produces the non-integer ratios nothing else could");
+        {
+            DomainStateRegistry registry;
+            const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(4));
+
+            // A rising curve: the low partials are pulled down towards the fundamental and the high
+            // ones are pushed up, which is a stretched, inharmonic series.
+            RemapCurve curve;
+            curve.movePoint(0, 0.0f, 0.25f);
+            curve.movePoint(1, 1.0f, 0.75f);
+            curve.writeTo(registry, handle);
+
+            const RemapInsert insert(registry, 4);
+
+            Arrays before;
+            fillWithDefaults(before);
+
+            Arrays after = before;
+            auto cooked = viewOf(after);
+
+            insert.apply(cooked, { 0.0f, 0.0f, 1.0f }, {});
+
+            // The fundamental is 1.0 and the curve reads 0.25 there, so it moves off its own number:
+            // the played note itself is detuned, which is exactly what "the ratio array is not the
+            // harmonic series any more" means.
+            expect(after.ratios[0] != before.ratios[0]);
+            expect(std::abs(after.ratios[0] - std::round(after.ratios[0])) > 1.0e-3f,
+                   "the fundamental itself must land off a whole number");
+
+            int nonIntegerCount = 0;
+
+            for (int element = 0; element < Constants::harmonicAmount; ++element)
+            {
+                const float ratio = after.ratios[(size_t) element];
+
+                expect(std::isfinite(ratio), "a remapped ratio must stay finite");
+
+                if (std::abs(ratio - std::round(ratio)) > 1.0e-3f)
+                    ++nonIntegerCount;
+            }
+
+            // A quarter is a deliberately loose floor. The claim being made is that the array is no
+            // longer the harmonic series -- where the default has exactly zero non-integer entries --
+            // not that some precise fraction of it lands between the integers.
+            expect(nonIntegerCount > Constants::harmonicAmount / 4,
+                   "a stretched series should be largely off the integers");
+        }
+
+        beginTest("depth one half lands halfway between untouched and fully applied");
+        {
+            DomainStateRegistry registry;
+            const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(0));
+
+            RemapCurve curve;
+            curve.movePoint(0, 0.0f, 0.2f);
+            curve.movePoint(1, 1.0f, 0.9f);
+            curve.writeTo(registry, handle);
+
+            const RemapInsert insert(registry, 0);
+
+            Arrays original;
+            fillWithDefaults(original);
+
+            for (const auto& full : { InsertDepths { 1.0f, 0.0f, 0.0f },
+                                      InsertDepths { 0.0f, 1.0f, 0.0f },
+                                      InsertDepths { 0.0f, 0.0f, 1.0f } })
+            {
+                Arrays applied = original;
+                auto appliedView = viewOf(applied);
+                insert.apply(appliedView, full, {});
+
+                InsertDepths half;
+                half.volume = full.volume * 0.5f;
+                half.phase  = full.phase * 0.5f;
+                half.ratio  = full.ratio * 0.5f;
+
+                Arrays halfway = original;
+                auto halfwayView = viewOf(halfway);
+                insert.apply(halfwayView, half, {});
+
+                // Phase is deliberately absent from this check. Its operation wraps, so half of a
+                // full offset is not the midpoint of the wrapped result -- a full offset landing at
+                // 0.25 after wrapping past 1.0 sits nowhere near halfway between 0.5 and 0.25. The
+                // lerp is still exactly the same arithmetic; it is the assertion that does not hold.
+                for (const int element : { 0, 1, 7, 63, 255, Constants::harmonicAmount - 1 })
+                {
+                    const auto index = (size_t) element;
+
+                    if (full.volume > 0.0f)
+                        expectWithinAbsoluteError(halfway.volumes[index],
+                                                  midpoint(original.volumes[index],
+                                                           applied.volumes[index]), 1.0e-6f);
+
+                    if (full.ratio > 0.0f)
+                        expectWithinAbsoluteError(halfway.ratios[index],
+                                                  midpoint(original.ratios[index],
+                                                           applied.ratios[index]), 1.0e-4f);
+                }
+            }
+        }
+
+        beginTest("the type describes itself as reaching all three targets, with an editor");
+        {
+            const auto description = RemapInsert::describe();
+
+            expect(description.name.isNotEmpty());
+            expect(description.targets.volume && description.targets.phase && description.targets.ratio,
+                   "no face toggle should be greyed on a remap");
+            expect(description.hasExpandedEditor, "a curve cannot be drawn on the compact face");
+            expect(description.parameterNames.isEmpty(),
+                   "the curve is the control; none of the five generic parameters is used");
+        }
+    }
+
+private:
+    /** The three harmonic arrays, owned by value so a case can keep a before and an after. */
+    struct Arrays
+    {
+        std::array<float, Constants::harmonicAmount> volumes {};
+        std::array<float, Constants::harmonicAmount> phases {};
+        std::array<float, Constants::harmonicAmount> ratios {};
+    };
+
+    /** The cook's own view onto one Arrays, which is what an insert is actually handed. */
+    static CookedArrays viewOf(Arrays& arrays)
+    {
+        return { arrays.volumes, arrays.phases, arrays.ratios };
+    }
+
+    /** The three declared defaults: the saw series, the alternating phases and the harmonic series. */
+    static void fillWithDefaults(Arrays& arrays)
+    {
+        for (int element = 0; element < Constants::harmonicAmount; ++element)
+        {
+            arrays.volumes[(size_t) element] = DomainStateConfigs::harmonicVolumeDefault(element);
+            arrays.phases[(size_t) element]  = DomainStateConfigs::harmonicPhaseDefault(element);
+            arrays.ratios[(size_t) element]  = DomainStateConfigs::harmonicRatioDefault(element);
+        }
+    }
+
+    /** Exactly halfway, written the way the lerp is so the two round the same way. */
+    static float midpoint(const float from, const float to)
+    {
+        return from + (to - from) * 0.5f;
+    }
+
+    /** Asserts all three arrays came back bit for bit, which several cases depend on rather than nearly. */
+    void expectBitIdentical(const Arrays& actual, const Arrays& expected, const juce::String& what = {})
+    {
+        expect(actual.volumes == expected.volumes, "volumes moved: " + what);
+        expect(actual.phases == expected.phases, "phases moved: " + what);
+        expect(actual.ratios == expected.ratios, "ratios moved: " + what);
+    }
+};
+
+static RemapInsertTests remapInsertTests;

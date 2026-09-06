@@ -107,7 +107,8 @@ to clear before they can add one of their own.
 - **Sixteen points is authored, not measured.** It is a starting point; the entry is allocated once at
   construction, so raising it costs every block the extra points whether or not they are used.
 - **The X axis's *meaning* is not here.** How a harmonic index becomes a position on this axis is the
-  insert's decision, not the curve's, and it arrives with the insert itself.
+  insert's decision, not the curve's — see
+  [`docs/human-documentation/src/Generate/Overtone/Inserts/RemapInsert.md`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapInsert.md).
 
 ## Reference
 

@@ -75,6 +75,9 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
     chainOrderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
     chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
 
+    for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+        insertCurveHandles[(size_t) block] = domainState.resolve(DomainStateConfigs::insertCurveID(block));
+
     // The five blocks' forty parameters, cached the same way every other parameter here is. Built
     // from the ID functions rather than from forty named constants, which is also how they were
     // declared -- one loop cannot paste the wrong ID beside the wrong slot.
@@ -94,10 +97,12 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainState
 
         // Every effect this engine could ever run, constructed once, here. The audio thread then
         // only ever SELECTS one, so placing or removing an effect never constructs, destroys or
-        // transfers ownership of anything while the cook might be running. The loop body does not
-        // run at all today: the library is empty until the remap insert arrives.
+        // transfers ownership of anything while the cook might be running. The block index goes in
+        // because an effect with per-block domain state resolves its own entry here, on the message
+        // thread, where resolve()'s string hash is free.
         for (int type = 1; type <= HarmonicInsertTypeInfo::libraryCount; ++type)
-            insertInstances[block][type - 1] = HarmonicInsertTypeInfo::create((HarmonicInsertTypeInfo::Type) type);
+            insertInstances[block][type - 1]
+                = HarmonicInsertTypeInfo::create((HarmonicInsertTypeInfo::Type) type, domainState, block);
     }
 
     jassert(outputVolumeParam != nullptr);
@@ -533,6 +538,12 @@ bool OvertoneEngine::chainInputsChanged()
     current.occupantVersion = domainState.getVersion(chainOccupantHandle);
     current.orderVersion    = domainState.getVersion(chainOrderHandle);
     current.targetEnableVersion = domainState.getVersion(chainTargetEnableHandle);
+
+    // The five curves, which are an effect's own state rather than the chain's -- but they are read
+    // inside the cook, so a curve edit has to trigger one exactly as a depth change does. Without
+    // this the editor would move a line and nothing would be heard until some other input changed.
+    for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+        current.curveVersions[(size_t) block] = domainState.getVersion(insertCurveHandles[(size_t) block]);
 
     // Written out flat rather than as a nested array, because the comparison this feeds is a single
     // defaulted operator== over the whole struct and a flat run of floats is what makes that cheap.

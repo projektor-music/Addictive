@@ -13,8 +13,10 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/DomainStateRegistry.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/Inserts/InsertLibrary.h"
+#include "Generate/Overtone/Inserts/RemapInsert.h"
 
 #include <memory>
 
@@ -26,9 +28,9 @@
     rather than a search for every switch that has to learn about it. The picker, the slot face and
     the engine all read this; none of them names a concrete effect type.
 
-    **The library is empty today, and that is deliberate rather than a gap.** The remap insert is the
-    one effect that ships, and it arrives with its own build-out; nothing else is being added to
-    shorten the wait. Until then every occupant resolves to nothing and every slot is empty.
+    **It holds exactly one effect, and that is deliberate rather than a gap.** The remap is the effect
+    the demo requires and the only one being written for it; nothing else is being added to make the
+    picker look fuller. Every other occupant value resolves to nothing and leaves its slot empty.
 */
 class HarmonicInsertTypeInfo
 {
@@ -46,16 +48,18 @@ public:
     */
     enum class Type
     {
-        None = 0
+        None = 0,
+        Remap = 1
     };
 
     /**
         How many real effects the library holds, `None` excluded.
 
-        Zero today. Derived nowhere -- an enum with a single enumerator has nothing to count -- so it
-        is authored beside the enum and moves with it.
+        Derived nowhere -- an enum cannot be counted portably -- so it is authored beside the enum and
+        moves with it. It is also the width of the engine's per-block instance array, so an effect
+        added to the enum without a bump here would be constructed for no block and never selected.
     */
-    static constexpr int libraryCount = 0;
+    static constexpr int libraryCount = 1;
 
     // The occupant entry's declared range has to be able to hold every type this library defines,
     // because the domain-state registry clamps to that range on load: a type above the ceiling would
@@ -90,7 +94,8 @@ public:
     {
         switch (type)
         {
-            case Type::None: return {};
+            case Type::None:  return {};
+            case Type::Remap: return RemapInsert::displayName();
         }
 
         return {};
@@ -109,26 +114,38 @@ public:
     {
         switch (type)
         {
-            case Type::None: return {};
+            case Type::None:  return {};
+            case Type::Remap: return RemapInsert::describe();
         }
 
         return {};
     }
 
     /**
-        Constructs one instance of `type`, or nullptr for `None`.
+        Constructs one instance of `type` for one insert block, or nullptr for `None`.
 
         Allocates, so message thread only. The engine builds every instance it will ever need up
         front and never calls this from the audio thread -- which is what keeps an effect's lifetime
         out of the cook entirely.
 
-        @param type the effect type to construct.
+        **It takes the block, and that is not a convenience.** An effect whose state is too large for
+        the automatable tier -- a curve, a table -- keeps it in a per-block domain-state entry, and an
+        instance has to resolve its own entry at construction because resolve() hashes a string and
+        can never run on the audio thread. An effect with no such state simply ignores both arguments.
+
+        @param type        the effect type to construct.
+        @param domainState the registry an effect resolves its own per-block entries out of. Must
+                           outlive every instance built here.
+        @param block       the 0-based insert block this instance will occupy.
     */
-    [[nodiscard]] static std::unique_ptr<HarmonicInsert> create(const Type type)
+    [[nodiscard]] static std::unique_ptr<HarmonicInsert> create(const Type type,
+                                                                const DomainStateRegistry& domainState,
+                                                                const int block)
     {
         switch (type)
         {
-            case Type::None: return nullptr;
+            case Type::None:  return nullptr;
+            case Type::Remap: return std::make_unique<RemapInsert>(domainState, block);
         }
 
         return nullptr;
@@ -166,7 +183,11 @@ public:
     }
 
     /**
-        Builds an effect's expanded editor. Always nullptr today: the library is empty.
+        Builds an effect's expanded editor, or nullptr for a type that has none.
+
+        Nullptr for every type today, the remap included: its editor is written last, so
+        `hasExpandedEditor` is true while this still returns nothing. The slot's pop-out button
+        tolerates that by doing nothing.
 
         @param type an occupant value; anything outside the library has no editor.
     */
