@@ -12,15 +12,22 @@ Every design decision below was settled in the grilling session recorded in
 
 ## Status
 
-**Last completed:** nothing — not started.
-**Next:** Chapter 0, establishing whether the null suite is green before anything changes.
+**Last completed:** Chapter 1 — `rotatedPhaseCycles()` exists, with its six cases green.
+**Next:** Chapter 2, applying the rotation in the three places phase is written.
 **Drift/blockers:** none known. Every claim in this plan was verified against the tree on
 2026-09-06; the line numbers are approximate and the symbol names are exact.
 
-**One thing to check first, and it is not rhetorical.** Every file in `tests/audio/baselines/` has a
-`.new.wav` sibling. The null runner writes those on a mismatch, so either the suite is currently red
-or they are stale leftovers from an approval. Chapter 0 settles which before any change is made,
-because a baseline re-approval is worthless if the starting point was already failing.
+**Chapter 0 result (2026-09-06).** `overtone_tests.json`: 7/7 PASS, every case at RMS diff
+0.000000. `overtone_aliasing_tests.json`: its single case FAILS at RMS diff 0.552892 — **expected,
+not a regression**: the fixture's own `_requires` field states it only passes against a build with
+`ParameterConfigs::frequencyOffsetAliasingEnabled` hand-edited to `true`, and that flag reads
+`false` at `ParameterConfigs.h:548`. `run_unit_tests.py`: all pass. `run_screenshot_tests.py`: all
+pass, every entry at 0.00 % differing.
+
+**The `.new.wav` question is settled, and the premise was wrong.** The null runner writes a
+`.new.wav` on **every** run, not only on a mismatch — the passing cases above each printed a "new
+render" path. They are also gitignored (`.gitignore:43`). So they were never evidence of a red
+suite, and deleting them is pointless because the next run recreates them.
 
 ---
 
@@ -50,14 +57,17 @@ A plan that re-approves audio baselines has to know the baselines were green whe
 Otherwise an approval silently blesses whatever was already broken, and the sweep's own finding
 disappears into it.
 
-- [ ] Run `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` and record the
+- [x] Run `python scripts/run_null_tests.py tests/audio/overtone_tests.json --details` and record the
       result in this Status section.
-- [ ] Run the same for `tests/audio/overtone_aliasing_tests.json`.
-- [ ] If any case fails, **stop and report** — that is a pre-existing regression and is not this
+- [x] Run the same for `tests/audio/overtone_aliasing_tests.json`.
+- [x] If any case fails, **stop and report** — that is a pre-existing regression and is not this
       plan's to absorb. If all pass, delete the stale `.new.wav` files so the next run's output is
       unambiguous, and note in Status that they were leftovers.
-- [ ] Run `python scripts/run_unit_tests.py` and record the result.
-- [ ] Run `python scripts/run_screenshot_tests.py --details` to capture a current "before" baseline,
+      *Done differently, because the premise was wrong: the aliasing case's failure is the fixture's
+      own documented flag requirement rather than a regression, and the `.new.wav` files are written
+      on every run rather than on a mismatch, so there is nothing stale to delete. See Status.*
+- [x] Run `python scripts/run_unit_tests.py` and record the result.
+- [x] Run `python scripts/run_screenshot_tests.py --details` to capture a current "before" baseline,
       per `CLAUDE.md`'s rule for any change that moves pixels.
 
 ---
@@ -126,29 +136,29 @@ float OvertoneEngine::rotatedPhaseCycles(const float phaseCycles, const float ra
 
 ### Steps
 
-- [ ] **Test first.** Add to `src/Tests/UnitTests/OvertoneCookTests.cpp`:
-    - [ ] `rotating by zero is bit-identical` — for a spread of phases and ratios (including
+- [x] **Test first.** Add to `src/Tests/UnitTests/OvertoneCookTests.cpp`:
+    - [x] `rotating by zero is bit-identical` — for a spread of phases and ratios (including
           non-integer ones), `rotatedPhaseCycles(p, r, 0.0f)` returns exactly `p`. Use
           `expectEquals`, not a tolerance: bit-identity is the claim.
-    - [ ] `the fundamental rotates by the whole amount` — at `ratio == 1.0f`, the result equals
+    - [x] `the fundamental rotates by the whole amount` — at `ratio == 1.0f`, the result equals
           `wrappedPhaseCycles(p + rotation)`, i.e. today's behaviour. This is what says the change is
           confined to the partials.
-    - [ ] `partial n rotates n times as far` — at `ratio == 2`, `3`, `7`, the advance is
+    - [x] `partial n rotates n times as far` — at `ratio == 2`, `3`, `7`, the advance is
           `rotation * ratio` before wrapping. Assert against literals, not against a second call to
           the function under test (see the 2026-09-05 `InsertReorderTests` lesson).
-    - [ ] `a non-integer ratio rotates proportionally` — `ratio == 1.5f` and `2.75f`, which is the
+    - [x] `a non-integer ratio rotates proportionally` — `ratio == 1.5f` and `2.75f`, which is the
           case `h + 1` would get wrong and the reason the parameter is a ratio.
-    - [ ] `rotation stays a 0..1 cycle fraction` — large rotations and large ratios still land in
+    - [x] `rotation stays a 0..1 cycle fraction` — large rotations and large ratios still land in
           range, including where the product exceeds 1 many times over.
-    - [ ] **The property case, which no per-harmonic offset passes.** Build a harmonic series,
+    - [x] **The property case, which no per-harmonic offset passes.** Build a harmonic series,
           reconstruct one cycle with `WaveformReconstruction::reconstruct()`, then reconstruct again
           with every phase rotated by Δ = 0.25, and assert the second cycle equals the first sampled
           `0.25 * cycleSamples` earlier, within a tolerance the FFT's own precision allows. Rotating
           equals delaying is the whole claim; assert it directly rather than inferring it.
-- [ ] Watch those fail.
-- [ ] Declare and implement `rotatedPhaseCycles()` as above.
-- [ ] Run `python scripts/run_unit_tests.py --filter "OvertoneEngine cook"` and see them pass.
-- [ ] Commit.
+- [x] Watch those fail.
+- [x] Declare and implement `rotatedPhaseCycles()` as above.
+- [x] Run `python scripts/run_unit_tests.py --filter "OvertoneEngine cook"` and see them pass.
+- [x] Commit.
 
 ---
 
@@ -501,5 +511,11 @@ follow-up: a stale doc is worse than no doc because it gets trusted.
 *(Append anything found while implementing that is out of scope for this plan. Entries here are the
 first input to whichever plan comes next.)*
 
-- Every `tests/audio/baselines/*.wav` has a `.new.wav` sibling of unknown provenance. Chapter 0
-  resolves whether they are a red suite or stale leftovers; record the answer here.
+- ~~Every `tests/audio/baselines/*.wav` has a `.new.wav` sibling of unknown provenance.~~ Resolved in
+  Chapter 0: the runner writes one on every run, pass or fail, and they are gitignored. Neither a red
+  suite nor a leftover to clean up.
+- `tests/audio/overtone_aliasing_tests.json` cannot pass unattended — its one case needs
+  `ParameterConfigs::frequencyOffsetAliasingEnabled` hand-edited to `true` before the build, and the
+  fixture says so itself. Already recorded as blocked on moving the flag into the configurable-
+  constants system (infrastructure P4); noted here only so a later run does not re-diagnose it as a
+  regression.

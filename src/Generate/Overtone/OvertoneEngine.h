@@ -199,6 +199,29 @@ public:
     [[nodiscard]] static float wrappedPhaseCycles(float cycles) noexcept;
 
     /**
+        `phaseCycles` rotated by `rotationCycles` of the WAVEFORM, for a harmonic at `ratio`.
+
+        Not an offset added to every harmonic equally -- that rotates the fundamental and
+        progressively less of each partial above it, which is audible as the control affecting only
+        the first harmonic. A rotation of the whole cycle is a TIME SHIFT, so harmonic h advances by
+        `rotationCycles * ratio`.
+
+        Takes the ratio rather than the harmonic index, because the remap insert can write a
+        non-integer ratio and `h + 1` is only equivalent while the series is perfectly harmonic.
+        Stated as a time shift the rule stays correct for an inharmonic series, where there is no
+        wavecycle to rotate but there is still a delay.
+
+        Exact at `rotationCycles == 0`: the result is `phaseCycles` bit for bit, which is what keeps
+        a patch at the default phase rendering the samples it always did.
+
+        @param phaseCycles    the harmonic's phase as a 0..1 cycle fraction.
+        @param ratio          the harmonic's frequency as a multiple of the fundamental.
+        @param rotationCycles how far the whole waveform moves, in cycles of the fundamental.
+    */
+    [[nodiscard]] static float rotatedPhaseCycles(float phaseCycles, float ratio,
+                                                  float rotationCycles) noexcept;
+
+    /**
         Harmonic `harmonicIndex`'s volume after the harmonic-count truncation: its drawn value below
         the count, zero at or above it.
 

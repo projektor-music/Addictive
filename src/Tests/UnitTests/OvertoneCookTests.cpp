@@ -14,6 +14,7 @@
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/OvertoneEngine.h"
+#include "Generate/Overtone/WaveformReconstruction.h"
 #include "StubHarmonicInsert.h"
 #include "PluginProcessor.h"
 
@@ -65,6 +66,155 @@ public:
             // gets wrong -- fmod(-0.25, 1.0) is -0.25, which is not a phase.
             expectEquals(OvertoneEngine::wrappedPhaseCycles(-0.25f), 0.75f);
             expectEquals(OvertoneEngine::wrappedPhaseCycles(-1.0f), 0.0f);
+        }
+
+        beginTest("rotating by zero is bit-identical");
+        {
+            // The claim every recorded null baseline rests on. A patch at the default phase with no
+            // randomization has to render the samples it always did, so the zero case has to be an
+            // exact copy rather than a value that merely rounds to the same place.
+            const float phases[] { 0.0f, 0.125f, 0.3333333f, 0.5f, 0.75f, 0.9999f };
+            const float ratios[] { 0.5f, 1.0f, 2.0f, 7.5f, 511.25f };
+
+            for (const float phase : phases)
+                for (const float ratio : ratios)
+                    expectEquals(OvertoneEngine::rotatedPhaseCycles(phase, ratio, 0.0f), phase,
+                                 "a rotation of zero moved a phase");
+        }
+
+        beginTest("the fundamental rotates by the whole amount");
+        {
+            // At ratio 1 the rule agrees exactly with the constant offset that came before it, which
+            // is what says the correction is confined to the partials rather than being a different
+            // control wearing the same name.
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.25f, 1.0f, 0.5f), 0.75f);
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.75f, 1.0f, 0.5f), 0.25f);
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.125f, 1.0f, 0.25f), 0.375f);
+
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.125f, 1.0f, 0.25f),
+                         OvertoneEngine::wrappedPhaseCycles(0.125f + 0.25f),
+                         "the fundamental stopped behaving the way a constant offset did");
+        }
+
+        beginTest("partial n rotates n times as far");
+        {
+            // The bug, as arithmetic. A constant offset advances the fundamental by the whole amount
+            // and progressively less of a cycle for every partial above it, which is what reads as
+            // the control only touching the first harmonic.
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.0f, 2.0f, 0.125f), 0.25f);
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.0f, 3.0f, 0.125f), 0.375f);
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.0f, 7.0f, 0.125f), 0.875f);
+
+            // Past a whole cycle for the upper partials, which is the ordinary case and not an edge
+            // one: any usable rotation takes harmonic 8 round more than once.
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.5f, 7.0f, 0.25f), 0.25f);
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.25f, 3.0f, 0.5f), 0.75f);
+        }
+
+        beginTest("a non-integer ratio rotates proportionally");
+        {
+            // The case an index rule gets wrong, and the reason the parameter is a ratio: the remap
+            // insert's ratio target can already write a non-integer ratio, and a rotation stated as
+            // a time shift stays correct there.
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.0f, 1.5f, 0.5f), 0.75f);
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.0f, 2.75f, 0.125f), 0.34375f);
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.125f, 1.5f, 0.25f), 0.5f);
+
+            // Harmonic 1 remapped to ratio 1.5 lands on 0.75, where an index rule would have used
+            // ratio 2 and landed on 0.0 -- a whole cycle, i.e. no rotation at all. Without this the
+            // two rules would be indistinguishable and the cases above would prove nothing.
+            expect(OvertoneEngine::rotatedPhaseCycles(0.0f, 1.5f, 0.5f)
+                       != OvertoneEngine::rotatedPhaseCycles(0.0f, 2.0f, 0.5f),
+                   "the ratio rule and an index rule agreed, so this case proves nothing");
+        }
+
+        beginTest("a rotation stays a 0..1 cycle fraction");
+        {
+            // The product runs away quickly: the topmost harmonic at ten cycles of rotation is over
+            // five thousand cycles, and the result still has to be a phase.
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.0f, 4.0f, 2.5f), 0.0f);
+            expectEquals(OvertoneEngine::rotatedPhaseCycles(0.5f, 8.0f, 1.75f), 0.5f);
+
+            // Negative, because that is what a symmetric randomization roll produces constantly --
+            // and it is the half a bare fmod() gets wrong.
+            for (int h = 0; h < Constants::harmonicAmount; ++h)
+            {
+                const float rotated = OvertoneEngine::rotatedPhaseCycles(drawnPhase(h), drawnRatio(h),
+                                                                         -9.75f);
+
+                expect(rotated >= 0.0f && rotated < 1.0f,
+                       "harmonic " + juce::String(h) + " left the 0..1 range");
+            }
+        }
+
+        beginTest("rotating every phase by its ratio is a time shift of the waveform");
+        {
+            // The claim the rule exists to make, asserted directly rather than inferred from the
+            // arithmetic that implements it: a waveform whose phases have all been rotated by delta
+            // is the same waveform sampled delta of a cycle further along. No constant per-harmonic
+            // offset satisfies this for more than one partial.
+            //
+            // A perfectly harmonic series, because WaveformReconstruction puts harmonic e in bin
+            // e + 1 and so has no way to represent a non-integer ratio. The rule is the same either
+            // way; this is simply the only series the reconstruction can draw.
+            WaveformReconstruction::HarmonicArray volumes {}, phases {}, rotated {};
+
+            constexpr int partials = 16;
+            constexpr float delta = 0.25f;
+
+            for (int e = 0; e < partials; ++e)
+            {
+                const float ratio = (float) (e + 1);
+
+                volumes[(size_t) e] = 1.0f / ratio;
+                phases[(size_t) e]  = drawnPhase(e);
+                rotated[(size_t) e] = OvertoneEngine::rotatedPhaseCycles(phases[(size_t) e], ratio,
+                                                                         delta);
+            }
+
+            auto original = std::make_unique<WaveformReconstruction::Cycle>();
+            auto shifted  = std::make_unique<WaveformReconstruction::Cycle>();
+
+            WaveformReconstruction::reconstruct(volumes, phases, partials, *original);
+            WaveformReconstruction::reconstruct(volumes, rotated, partials, *shifted);
+
+            const float peak = WaveformReconstruction::peakOf(*original);
+            expect(peak > 0.0f, "the fixture waveform was silent");
+
+            // Positive rotation ADVANCES the waveform, so the rotated cycle at n is the original at
+            // n + delta cycles. The direction is the reconstruction's own sine convention and is not
+            // what is being claimed here -- the claim is that ONE waveform moved, rather than each
+            // partial moving independently.
+            constexpr int offset = (int) (delta * (float) WaveformReconstruction::cycleSamples);
+
+            float worst = 0.0f;
+            int worstAt = 0;
+
+            for (int n = 0; n < WaveformReconstruction::cycleSamples; ++n)
+            {
+                const int source = (n + offset) % WaveformReconstruction::cycleSamples;
+                const float error = std::abs((*shifted)[(size_t) n] - (*original)[(size_t) source]);
+
+                if (error > worst)
+                {
+                    worst = error;
+                    worstAt = n;
+                }
+            }
+
+            expect(worst <= 1.0e-4f * peak,
+                   "sample " + juce::String(worstAt) + " is off by " + juce::String(worst)
+                       + ", so the rotation did not shift the waveform in time");
+
+            // And the cycle actually moved. Without this a rule that did nothing at all would pass
+            // the comparison above for any waveform whose period divides the offset.
+            float displacement = 0.0f;
+
+            for (int n = 0; n < WaveformReconstruction::cycleSamples; ++n)
+                displacement = juce::jmax(displacement,
+                                          std::abs((*shifted)[(size_t) n] - (*original)[(size_t) n]));
+
+            expect(displacement > 0.1f * peak, "the rotation left the waveform exactly where it was");
         }
 
         beginTest("harmonic count truncates by zeroing volume, from the count upwards");

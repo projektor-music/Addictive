@@ -504,6 +504,15 @@ float OvertoneEngine::wrappedPhaseCycles(const float cycles) noexcept
     return wrapped < 0.0f ? wrapped + 1.0f : wrapped;
 }
 
+float OvertoneEngine::rotatedPhaseCycles(const float phaseCycles, const float ratio,
+                                         const float rotationCycles) noexcept
+{
+    // Written as a multiply-then-add rather than through juce::jmap so the zero case is visible: at
+    // rotationCycles == 0 the second term is a literal zero and the sum is phaseCycles bit for bit,
+    // which wrappedPhaseCycles() then returns untouched by its own early-return contract.
+    return wrappedPhaseCycles(phaseCycles + rotationCycles * ratio);
+}
+
 float OvertoneEngine::cookedHarmonicVolume(const float drawnVolume, const int harmonicIndex,
                                            const int harmonicCount) noexcept
 {
