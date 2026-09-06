@@ -33,6 +33,52 @@ The harmonic chain's locked slot: three drag-to-edit fields for the controls tha
 
 **One widget key styles all three fields, and one styles all three labels.** They differ only in which parameter each is handed, which is per-instance content rather than style — the same argument that gives the output module's mute and invert toggles one shared key.
 
+### The header goes, and a reserved band replaces it (2026-09-06)
+
+This file previously recorded the header as a deliberate choice — *"locked means exactly that: it
+carries a header with its name and no close or pop-out button"*. That is reversed, and the reasoning
+is worth keeping rather than deleting, because it says what the reversal cost.
+
+**The header carried a name and nothing else.** No close button, no pop-out — there is nothing to
+remove and nothing on the face needs more room than the face gives. Removing it does two things at
+once: it frees an 18px band, and it lets the slot read as part of the tuning column above rather than
+as a sixth box in a row of six.
+
+**The name is not relocated, and that is the decision inside the decision.** The three column labels
+already say what the slot does, and the freed band is wanted for the generator's exit arrow — so
+putting a title back into it would spend exactly the space that removing the header existed to free.
+*Rejected: a title above the columns, and a title on the left.*
+
+**The band is reserved explicitly rather than left as slack**, and that is not a stylistic
+preference. `layoutColumn()` centres each label-and-value pair in whatever height its column has, so
+without a reservation the columns drift up into the free space at every height and the arrow would be
+drawn over the labels at some sizes and not others. The reservation is taken *before* the columns are
+placed. Taking it afterwards centres them across it, which is the mistake that looks correct at the
+real slot height: centred columns already leave a 22px gap against an 18px band, so "no child is
+inside the band" passes against the bug. The assertion that catches it is that the **top gap exceeds
+the bottom gap by the band**.
+
+**It is called `flowBandHeight`, not `headerHeight`.** The band happens to be the height the header
+was. Naming it after the thing it replaced would invite someone to put a title back in it.
+
+### The width becomes fixed, reversing half a contract (2026-09-06)
+
+This file also recorded that the slot is *"fixed on neither axis, and that is a contract the strip
+depends on"* — a slot declaring its own width would put two owners on one number. Half of that is
+now reversed and half still stands.
+
+**The width is fixed at 200, because it has a job the strip's division cannot do:** lining up with
+the tuning column directly above it. 200 is not a new number — `TuningPanel` already declared it — and
+the agreement *is* the requirement, which is why the test asserts against that panel's width rather
+than against the literal.
+
+**One owner is still the rule; the owner moved.** The number lives on this slot's own `PanelConfig`,
+and `EffectsStripComponent::getSlotBounds()` reads it back through the `getFixedWidth()` every panel
+already forwards. So there is still exactly one place it is written.
+
+**The height is still the strip's**, unchanged: the bar is one row and every slot in it fills that
+row's height.
+
 ## Open questions / friction with Plugin-vision
 
 - **The header's decorative bars were not chosen for this size.** `HeaderComponent` fills whatever a header's title does not use with its house bar pattern. On a full panel that is a thin strip beside a long name; on a 175 px slot it is most of the header. It is the plugin's own style applied consistently, and it has not yet been judged at slot scale — flagged for the visual pass rather than pre-emptively special-cased, since suppressing it would mean adding an option to a component every panel shares.

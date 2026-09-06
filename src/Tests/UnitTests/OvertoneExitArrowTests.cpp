@@ -90,7 +90,7 @@ public:
         {
             // Swept down to the minimum, where the tuning panel's slack is zero. This is the case
             // that fails if the arrow is drawn only in that slack.
-            for (const int height : { compositionHeight, 420, 340, 300, 260 })
+            for (const int height : { 520, 420, 340, compositionHeight, minimumHeight })
             {
                 Fixture fixture(processor);
                 fixture.generator->setBounds(0, 0, compositionWidth, height);
@@ -122,7 +122,7 @@ public:
         {
             // Depends entirely on the locked slot reserving its top band, and is what pins the two
             // together: the band exists so this can be true, and nothing else asserts that it is.
-            for (const int height : { compositionHeight, 420, 340, 300, 260 })
+            for (const int height : { 520, 420, 340, compositionHeight, minimumHeight })
             {
                 Fixture fixture(processor);
                 fixture.generator->setBounds(0, 0, compositionWidth, height);
@@ -159,10 +159,15 @@ public:
     }
 
 private:
-    // The generator's own composition size, and a height comfortably above the minimum so the
-    // tuning panel has visible slack to run through.
+    // What the editor hands the generator at the reference window size, restated the same way the
+    // screenshot runner restates it -- there is no editor here to ask.
     static constexpr int compositionWidth = 1200;
-    static constexpr int compositionHeight = 520;
+    static constexpr int compositionHeight = 221;
+
+    // The height at which the top row is exactly 120px and the tuning panel therefore has NO slack
+    // at all. The whole reason the locked slot reserves a band, and the one height where an arrow
+    // drawn only in that slack disappears.
+    static constexpr int minimumHeight = 200;
 
     // The locked slot's padding sits above its reserved band, so the band's lower edge is that much
     // further down than the band height alone suggests. Read as slack rather than resolved, because

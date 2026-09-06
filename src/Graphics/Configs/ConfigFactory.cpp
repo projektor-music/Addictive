@@ -700,9 +700,10 @@ ConfigFactory::ConfigFactory()
     // The strip's real spacing is its gutters, which are layout numbers rather than a box-model band.
     edgeConfigs.emplace(EffectsStripComponent_Padding, EdgeConfig(2));
 
-    // 5px of padding rather than the output module's 8: the slot is 76px tall with an 18px header
-    // on top of that, so every pixel the padding takes comes straight out of the one group of rows
-    // it contains. 2px margins match the fields the output module uses at a similar size.
+    // 5px of padding rather than the output module's 8: the slot is 76px tall and 18 of that is now
+    // the reserved flow band rather than a header, so every pixel the padding takes still comes
+    // straight out of the one group of rows it contains. 2px margins match the fields the output
+    // module uses at a similar size.
     edgeConfigs.emplace(FloatingWindowComponent_Padding, EdgeConfig(6));
     edgeConfigs.emplace(InsertSlotComponent_Padding, EdgeConfig(5));
     edgeConfigs.emplace(InsertSlotButtonText_Margin, EdgeConfig(2));

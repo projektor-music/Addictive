@@ -41,6 +41,47 @@ The additive generator's top-level panel: it owns the generator's five blocks an
 
 **Two pieces of the extraction's scaffolding outlived it and were removed on 2026-08-08.** When the 512 sliders lived here, this class was genuinely parameter-reactive: it derived `juce::AudioProcessorValueTreeState::Listener` and held `registry` where its slider code could reach it. The 2026-06-25 `HarmonicEditor` extraction moved the sliders — and the listener registration with them — but left both behind. What remained was an **empty interface implementation that falsely advertised the component as parameter-reactive** (`addParameterListener` appears only in [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md)) plus a public data member nothing outside the class read. The developer's rulings: the listener is "clearly remove, leftover code from old implementation"; the field is an oversight, and **"if future access is needed that should be provided through a get method, not by having the field public"** — so a later consumer (a lane system, preset or randomization enumeration) adds `getRegistry()` rather than reverting the field. `registry` is kept rather than deleted outright because the reference must outlive the children it was handed to, even though nothing reads it after construction.
 
+### It gains one drawn thing: the exit arrow (2026-09-06)
+
+This component positioned blocks and drew nothing of its own — `paint()` existed purely to delegate,
+so that "paints nothing" was stated rather than indistinguishable from a forgotten override. It now
+draws exactly one thing: the arrow carrying the signal out of the chain's locked slot and up into the
+tuning column.
+
+**Why it moved here from the chain strip.** Two independent reasons, and either alone would be
+enough. The arrow is **static** — it never dims and nothing in the chain alters it — so it did not
+belong among the strip's two occupancy colours. And it **spans two siblings**, which only their
+parent knows the positions of.
+
+**`paintOverChildren()`, not `paint()`.** The arrow runs through the locked slot's reserved top band,
+and that slot fills its own background — anything drawn beneath it would be covered, silently, with
+no error and nothing to debug.
+
+**Spanning two empty bands is load-bearing rather than decorative.** The arrow runs through the
+tuning panel's slack and the locked slot's reserved band. At the minimum generator height the top row
+is exactly 120px, the tuning panel's two fixed units fill it, and its slack is **zero** — so an arrow
+living only in that slack would vanish exactly when the window is smallest. The reserved band is the
+only space that exists at every size, which is why that reservation and this arrow are one design
+rather than two. A screenshot entry renders the generator at that minimum, because whether a short
+arrow still reads as an arrow is an eye judgement.
+
+**The top is not forced above the strip.** An earlier design floored it a band's height above the
+strip's top edge, guaranteeing a minimum length. Rejected: with no slack to spend, that puts the
+arrowhead over the tuning unit's own bottom row — a guaranteed length is not worth a guaranteed
+collision. The top is clamped to the strip's top instead, so at the minimum the arrow lives entirely
+inside the reserved band.
+
+**The tuning panel reports its own slack.** `TuningPanelComponent::getContentBottom()` says where it
+stops laying out. *Rejected: having this component scan the panel's children for the lowest bottom* —
+that makes the parent a second owner of a layout the panel already decided, and it keeps answering
+plausibly after the stacking order changes.
+
+**The arrow's numbers are authored in `OvertoneConfig`, not borrowed from `EffectsStripConfig`.** They
+are deliberately identical today — 1.5px of stroke, a 5px head with 4px of spread, the same accent —
+so the exit reads as the same line leaving. Reaching into the strip's config for them would look like
+reuse and would make either config un-retunable: the strip's numbers describe a flow *between* slots
+and these describe a single exit.
+
 ## Open questions / friction with Plugin-vision
 
 - **This class fuses the lane and the generator.** It owns [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) (type-specific) alongside [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md) and the output module — both of which §5 calls **shared lane components** that persist across a type switch. The developer's evaluation: `OvertoneComponent` **is the swappable content**, with lanes deferred to V1 and a dedicated lanes area expected in the future `Generate/` folder. So the lane-level responsibilities here are **transitional**. Whether the carried-over *parameters* end up owned by the lane (as §5 currently says) or by the generator (his lean, motivated by moving oscillators between lanes) is explicitly undecided until V1 planning.
@@ -52,6 +93,8 @@ The additive generator's top-level panel: it owns the generator's five blocks an
 
 - `OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry, DomainStateRegistry& domainState, DomainStateWatcher& watcher)` — resolves its own [`OvertoneConfig`](docs/human-documentation/src/Generate/Overtone/OvertoneConfig.md), passes that config's `getPanelKey()` up to the base class, and constructs all four children. **One key, not two** (see below).
 - `void paint(juce::Graphics&) override` — delegates to `PanelComponent::paint()` so the base draws its outline.
+- `void paintOverChildren(juce::Graphics&) override` — draws the exit arrow: one stem and two head strokes, stroked rather than filled so it is the same kind of mark as the chain strip's own arrowheads. **Over** the children rather than under them, because the locked slot fills its own background.
+- `juce::Rectangle<int> getExitArrowBounds() const` — the arrow's full extent, arrowhead spread included, in this component's coordinates. Public and separate from the painting so the geometry is assertable without rendering, the same split `slotBoundsIn()` makes. Empty before layout, and empty if the strip has not built its locked slot.
 - `void resized() override` — reserves `getContentTop()`, takes the top `(height / denominator) * numerator` — `⅗` as authored, divide-then-multiply so the integer truncation matches what the layout was eyeballed against — calls `layoutRow({ tuningPanel, harmonicEditor, waveformDisplay, outputSection }, top)`, gives the remainder whole to `effectsStrip`, then calls `PanelComponent::resized()` **last**. Adding a fifth child makes that ordering matter more, not less.
 - `ParameterRegistry& registry` / `DomainStateRegistry& domainState` / `DomainStateWatcher& watcher` *(private)* — passed to the children that need them at construction; **nothing reads them afterwards**, including this class. Add a getter rather than making one public again. `domainState` and `watcher` reach three children now: the harmonic bank, the output module and the waveform display.
 - `std::unique_ptr<HarmonicEditor> harmonicEditor` *(private)* — flexible on both axes.

@@ -83,26 +83,41 @@ namespace
     constexpr int editorHeight = 300;
 
     /**
-        The width the chain strip gives its locked slot at `stripWidth`.
+        The width the chain strip gives slot `index` at `stripWidth`.
 
-        Asked of the strip's own arithmetic rather than restated, so the locked slot is always
-        photographed at the width it will actually be given -- the two used to be separate numbers
-        agreeing by hand. Since 2026-09-06 that arithmetic simply hands the slot's own fixed width
-        back; the call still goes through slotBoundsIn() so this stays correct if the division moves
-        again, not because there is arithmetic to do today.
+        Asked of the strip's own arithmetic rather than restated, so a slot is always photographed at
+        the width it will actually be given -- the two used to be separate numbers agreeing by hand.
     */
-    int lockedSlotWidth()
+    int slotWidthAt(const int index)
     {
         const auto& strip = ConfigFactory::getInstance()
                                 .getEffectsStripConfig(ConfigKeys::EffectsStripComponent);
         const auto& panel = ConfigFactory::getInstance()
                                 .getPanelConfig(ConfigKeys::HarmonicGlobalsPanel);
 
-        return EffectsStripComponent::slotBoundsIn({ 0, 0, stripWidth, stripHeight },
-                                                   EffectsStripComponent::lockedSlotIndex,
+        return EffectsStripComponent::slotBoundsIn({ 0, 0, stripWidth, stripHeight }, index,
                                                    panel.getFixedWidth().value_or(0),
                                                    strip.getGutterWidth())
             .getWidth();
+    }
+
+    /** The width the chain strip gives its LOCKED slot, which is that slot's own fixed width. */
+    int lockedSlotWidth()
+    {
+        return slotWidthAt(EffectsStripComponent::lockedSlotIndex);
+    }
+
+    /**
+        The width the chain strip derives for one INSERT slot at `stripWidth`.
+
+        A second helper since 2026-09-06, and it has to be one: the locked slot takes a fixed width
+        off the left and the five insert slots divide what is left, so the two are no longer the same
+        number. They happen to agree at this particular strip width, which is exactly why sharing one
+        helper would have gone unnoticed.
+    */
+    int insertSlotWidth()
+    {
+        return slotWidthAt(EffectsStripComponent::lockedSlotIndex + 1);
     }
 
     /**
@@ -768,7 +783,7 @@ void ScreenshotTestRunner::registerEntries()
     // The chain, watcher and library are function-local statics rather than locals: the entries are
     // lambdas run later, and every reference the slot holds has to outlive the render.
     entries.push_back({ "InsertSlotComponent", "InsertSlotComponent_Empty",
-        lockedSlotWidth(), stripHeight,
+        insertSlotWidth(), stripHeight,
         [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
         {
             static HarmonicChainState chain(domainState, registry);
@@ -784,7 +799,7 @@ void ScreenshotTestRunner::registerEntries()
     // bound to the wrong parameter is visible as a number in the wrong place rather than as three
     // identical readouts that agree however they are wired.
     entries.push_back({ "InsertSlotComponent", "InsertSlotComponent_Occupied",
-        lockedSlotWidth(), stripHeight,
+        insertSlotWidth(), stripHeight,
         [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
         {
             static HarmonicChainState chain(domainState, registry);
@@ -805,7 +820,7 @@ void ScreenshotTestRunner::registerEntries()
     // with no toggle and no field beneath it -- and this is the only place that rendering is
     // checked, since no unit case can say how "greyed" reads.
     entries.push_back({ "InsertSlotComponent", "InsertSlotComponent_GreyedTargets",
-        lockedSlotWidth(), stripHeight,
+        insertSlotWidth(), stripHeight,
         [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
         {
             static HarmonicChainState chain(domainState, registry);
@@ -1279,6 +1294,25 @@ void ScreenshotTestRunner::registerEntries()
 
             // The waveform display inside it reads the tap, so it needs one that has been prepared
             // -- otherwise that block alone would render differently here than in its own entry.
+            poseSilentTap();
+
+            return std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, registry,
+                                                       domainState, watcher, screenshotTap);
+        } });
+
+    // The same generator at its MINIMUM height, which is the size the exit arrow is most likely to
+    // be wrong at and which nothing else renders. At 200 the top row is exactly 120px, so the
+    // tuning panel's two fixed units fill it and its slack is ZERO -- the arrow then has only the
+    // locked slot's reserved band to live in. A picture is the only thing that can say whether it
+    // still reads as an arrow rather than as a stub, which is a judgement no unit case can make.
+    entries.push_back({ "OvertoneComponent", "OvertoneComponent_Minimum", 1200, 200,
+        [&registry, &domainState, &watcher, &apvts, &poseSilentTap]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            poseParameter(apvts, ParameterConfigs::basicsPhaseID, ParameterConfigs::basicsPhaseDefault);
+            poseParameter(apvts, ParameterConfigs::basicsRandomizeID, ParameterConfigs::basicsRandomizeDefault);
+            poseParameter(apvts, ParameterConfigs::basicsCountID, (float) ParameterConfigs::basicsCountDefault);
+
             poseSilentTap();
 
             return std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, registry,

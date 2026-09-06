@@ -84,6 +84,50 @@ position, the untouched parameter snapshot, the cancelled drag, and the end-of-c
 stays unchecked is how it FEELS — whether the shuffle reads as the slots making room, and whether the
 face stays under the grabbed point.
 
+### The division stops being six equal slots (2026-09-06)
+
+`slotBoundsIn()` divided the content six equal ways after a left gutter. It now gives slot 0 a fixed
+width off the left and tiles the remainder five ways.
+
+**Why the locked width is a parameter rather than read inside.** The function is a pure static
+precisely so the division can be swept across every width rather than sampled at whatever width a
+component happened to be given — the ragged edge that motivated the cumulative arithmetic appeared at
+width 141, which no hand-picked width would have hit. Reading a config inside would end that.
+
+**The tiling argument is unchanged and now applies to five rather than six.** Each edge is derived
+from the whole remainder, not by subtracting a rounded-down width repeatedly. Repeated subtraction
+still *tiles* — the last slot absorbs the shortfall — so the case that catches it is the one asserting
+the five differ by at most one pixel, and it fails at width 117.
+
+**Slot 0 is excluded from that equality claim on purpose.** It is a fixed width and has no business
+matching the others; including it would make a correct implementation fail.
+
+**`leftGutter` is removed rather than set to zero.** Its only purpose was holding the flow's up-turn,
+and the arrow left the strip entirely — a config field reserving space for something no longer drawn
+here is worse than no field, because the next reader will preserve it.
+
+### The up-turn leaves, and the reason is ownership rather than geometry (2026-09-06)
+
+The strip drew the flow's up-turn: out of the locked slot, into the left gutter, and up towards the
+tuning panel. It no longer does.
+
+**The arrow is static.** It never dims, it never changes with occupancy, and nothing in the chain can
+alter it — so it does not belong in the `activeFlow`/`inactiveFlow` pair, which exists entirely to
+express occupancy through colour. That is the ownership question: *is this state, or is it furniture*,
+not *which component is it nearest*.
+
+**And it spans two siblings**, so only their parent can place it.
+[`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) draws it
+now, in `paintOverChildren()`.
+
+**What is left here is the gutter runs and nothing else.** `getFlowBounds()` no longer reaches the
+strip's top edge and no longer starts left of the locked slot; a case asserts both, so the up-turn
+cannot quietly come back.
+
+*Left behind deliberately:* `pathCornerRadius` is still authored and currently draws nothing, the
+up-turn having been the flow's only corner. It is kept for the branching a slot will eventually need,
+but it is an authored number with no effect and should not be read as evidence of anything.
+
 ## Open questions / friction with Plugin-vision
 
 - **The signal has no visible entry point at the right.** The authored arithmetic reserves a gutter on the *left* only, so the rightmost slot's right edge is the content's own edge and the flow's rightmost point is the last gutter, between slots 4 and 5. It reads fine, but "signal enters here" is stated by the arrow direction rather than shown. A right gutter would fix it and would change the slot width, so it is a geometry decision rather than a drawing one.

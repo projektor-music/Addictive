@@ -15,9 +15,28 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** Chapter 3 — `OvertoneComponent` owns and draws the exit arrow.
-**Next:** Chapter 4, baselines and documentation. **Its approval steps need the developer's eyes;
-everything else in it is done or doable unattended.**
+**Last completed:** Chapter 4's documentation, its new minimum-height screenshot entry, and its two
+checker runs. **The plan is otherwise finished.**
+**Next: nothing that can be done unattended.** Six screenshot baselines are waiting on the
+developer's eye — the plan asks for exactly that and it is the one judgement no script makes.
+
+**What is waiting, and what changed in each:**
+
+| Entry | Why it moved |
+|---|---|
+| `HarmonicGlobalsComponent` | 176 → **200 wide**, header gone, top band reserved |
+| `HarmonicGlobalsComponent_WidestValues` | same |
+| `EffectsStripComponent` | locked slot fixed at 200, five inserts tile the rest, no up-turn |
+| `EffectsStripComponent_Narrow` | same, and the division bites hardest here |
+| `OvertoneComponent` | the strip below, plus the exit arrow this component now draws |
+| `OvertoneComponent_Minimum` | **new entry**, no baseline yet — the generator at 200px, where the tuning panel has zero slack |
+
+The three `InsertSlotComponent` entries moved and then came back to 0.00 % — see Known issues; that
+was a defect introduced and fixed inside this plan, not a change to approve.
+
+What to look at, from the plan's own list: the locked slot's left edge against the tuning column's
+(they are 2px apart by construction — see Known issues), the arrow sitting in open space touching no
+label, and the five insert slots reading as equal.
 **Drift/blockers:** none. Re-validated against the tree before starting: `slotBoundsIn()` still
 takes `(content, index, leftGutter, gutterWidth)` and divides six ways cumulatively
 (`EffectsStripComponent.cpp:95`), `EffectsStripConfig` still carries `leftGutter`
@@ -379,7 +398,7 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
 
 ## Chapter 4 — Baselines and documentation
 
-- [ ] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in
+- [x] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in
       `HarmonicGlobalsComponent`, `HarmonicGlobalsComponent_WidestValues`, `EffectsStripComponent`,
       `EffectsStripComponent_Narrow` and the generator composition entry. The
       `HarmonicGlobalsComponent` entries' **sizes** change too, since the runner derives them from
@@ -387,18 +406,18 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
 - [ ] Approve each by eye. Specifically check: the locked slot's left edge lines up with the tuning
       column's; the arrow sits in open space and touches no label; the five insert slots are visibly
       equal.
-- [ ] Add a screenshot entry rendering the generator at its **minimum** height, where the tuning
+- [x] Add a screenshot entry rendering the generator at its **minimum** height, where the tuning
       panel has zero slack. That is the size the arrow is most likely to be wrong at and nothing
       currently renders it. (Plan 5 adds the editor-level minimum entry; this one is the generator
       alone, which is what this plan can verify.)
-- [ ] Update the mirrored docs for `HarmonicGlobalsComponent`, `EffectsStripComponent` and
+- [x] Update the mirrored docs for `HarmonicGlobalsComponent`, `EffectsStripComponent` and
       `OvertoneComponent` under `docs/human-documentation/src/Generate/Overtone/`. Each must record
       the reasoning, not just the change: why the header went, why the width is shared with the
       tuning column, and why the arrow moved out of the strip.
-- [ ] Add a `docs/lessons.md` entry: a static decoration spanning two sibling components belongs to
+- [x] Add a `docs/lessons.md` entry: a static decoration spanning two sibling components belongs to
       their parent and needs `paintOverChildren()`, because a sibling that fills its own background
       hides anything the parent drew beneath it.
-- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both must
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both must
       report 0.
 - [ ] Commit.
 
@@ -438,6 +457,20 @@ OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDe
   does not declare a fixed width until Chapter 2. Every unit test passes throughout — the sweep reads
   the same config the strip does, so it sweeps against 0 and still asserts the right property — but
   the strip's screenshots are wrong until Chapter 2 and are not re-approved until Chapter 4.
+
+- **The three `InsertSlotComponent` screenshot entries were briefly rendered at the wrong width, by
+  this plan.** `ScreenshotTestRunner` had one `lockedSlotWidth()` helper and used it for both slot
+  families, which was correct while all six slots were equal and stopped being correct the moment the
+  locked slot took a fixed width. The runner now has `slotWidthAt(index)` with a named helper per
+  family. The two widths **happen to agree at the reference strip width** — both 176 before, insert
+  still 176 after — which is exactly why sharing one helper would otherwise have gone unnoticed.
+
+- **The locked slot does not line up exactly with the tuning column: it is 2px right of it.** The
+  strip is given the generator's full content width and then insets its own 2px padding before
+  dividing, while the tuning panel starts at the content edge itself. The widths match, which is what
+  the 200 was for, but the left edges differ by the strip's padding. Left alone rather than
+  "corrected" — whether that reads as aligned is the developer's call, and the fix would be a change
+  to the strip's padding or to how the generator hands it the row.
 
 - **`getExitArrowBounds()` is public, not private as the plan specifies.** A private method cannot be
   called by the suite the plan asks for in the same breath. It is an observable geometry accessor
