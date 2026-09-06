@@ -18,7 +18,7 @@ General constraints:
 - Do not compile the project or run any scripts to compile the project, instead ask me to compile for you. Automated compile checks are not needed. Exception: the testing-system's own wrapper scripts (`run_pluginval.py`, `run_unit_tests.py`, `run_screenshot_tests.py`, `run_null_tests.py`) are themselves the deliverable of `docs/plans/2026-07-04_testing-system.md` — "agent invokable" is the whole point, so running those specifically (to verify they work, or as part of the screenshot-baseline workflow below) is in scope without asking first.
 - Before starting work on any UI/UX-related component code, run `python scripts/run_screenshot_tests.py --details` to capture a fresh "before" baseline for comparison, if one doesn't already look current — the screenshot regression system (`docs/plans/2026-07-04_testing-system.md` §6) won't catch bugs that predate its first-ever baseline for a given key.
 - Stay focused on the question at hand, don't leap forward. If you are missing key information for a task, prompt me instead of making an assumption. Prefer the structured clarifying-question tool over guessing — this applies to small uncertainties mid-task, not just at the start of one. Getting a quick answer beats reverse-engineering my intent from context that isn't there.
-- When you ask a clarifying question, wait for my actual answer — never treat a timeout as a signal to proceed with the recommended/default option. I may just be reading slowly or thinking it through. If a question genuinely goes unanswered for a long time, it's fine to pause other work rather than silently picking an option for me.
+- When you ask a clarifying question, wait for my actual answer — never treat a timeout as a signal to proceed with the recommended/default option. I may just be reading slowly or thinking it through. If a question genuinely goes unanswered for a long time, it's fine to pause other work rather than silently picking an option for me. **This governs the planning phase. It is not a licence to block during an unattended implementation run** — see "A plan must be implementable unattended", which is where questions are supposed to have been asked already, and which says what to do when one surfaces anyway.
 - For a genuinely large design decision or refactor plan, use the `grilling` skill (`/grill-me`) or `grill-with-docs` (same idea, streams the Q&A into a doc live) rather than a single round of questions — walk the decision tree one branch at a time.
 - I clear the context window manually and often (aiming to stay under ~120k tokens), so don't assume conversation history survives between asks. Treat the docs below — `CLAUDE.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/lessons.md`, `docs/structure.md`, `docs/plugin-vision.md` — as the actual persistent memory of this project, not our chat history. Keep them current (see "Documentation maintenance" below) rather than relying on me having explained something earlier in the conversation.
 - `docs_old/` holds superseded doc snapshots that have been moved out of `docs/`. Never read from or act on `docs_old/` content without asking me first — it can contain decisions that were later reversed, and using it unchecked risks "old doc poisoning" (confidently acting on a stale plan).
@@ -132,6 +132,52 @@ part that is still done by hand. **The cycle is expected to keep evolving** — 
 issues, and whatever else open-sourcing brings will each change it, so treat this as the current shape,
 not a fixed process.
 
+#### A plan must be implementable unattended (2026-09-06)
+
+**A finished plan contains no questions and no open ends.** I must be able to say "implement this
+plan" and walk away. This is not a quality aspiration — it is the plan's *definition of done*, and a
+plan that fails it is not finished no matter how complete its checkboxes look.
+
+This rule exists because of a specific, expensive failure. I left the machine running overnight with
+the instruction to finish `docs/plans/`. The plan carried one unanswered sub-decision — the remap
+curve's X-axis mapping — with its own `- [ ] Confirm the X-axis mapping` checkbox. The session asked
+me about it, correctly, and then **sat on a blocking question prompt until morning**. One open point
+cost an entire night of unattended work. The plan itself knew it was incomplete and shipped anyway.
+
+- **Every question belongs to the planning phase. Never to implementation.** Asking is *good* and I
+  want it — during grilling, during plan authoring, during review of a draft plan. By the time a
+  plan is written down, every one of those answers is in it. There is no such thing as a question a
+  plan may legitimately defer to the session implementing it.
+- **A plan is not finished while it contains any of these**, and the last checkbox before I am told
+  a plan is ready is a sweep for them: a question mark aimed at me, a "confirm before", a "decide
+  when we get there", a "TBD", a recommendation offered without a decision, an "open sub-decision",
+  or a checkbox whose action is *asking* rather than *doing*.
+- **If an implementation session hits a genuine blocker anyway, it must not block.** That is a plan
+  defect, and the response is: do every part of the plan that does not depend on the answer, record
+  the question in the plan's Status and Known issues, and report it when the run ends. Never sit on
+  a prompt, and never quietly pick the recommended option instead (see the clarifying-question rule
+  in "How we work together", which this does not weaken — it only says where to put the question
+  when nobody is there to answer it).
+
+**A plan must also match the codebase it will be implemented against.** Drift is the other way a
+plan stops being implementable unattended, and it has produced real defects rather than
+inconvenience — a plan asserting that an existing function already handled a case it did not handle
+led to code that would have aliased loudly, caught only because implementation read the function
+instead of trusting the plan.
+
+- **Every claim a plan makes about existing code must be verified against that code while the plan
+  is being written**, not inferred from a comment, a doc, or a neighbouring function's name. Read the
+  function. If a plan says "X already handles Y", the author has read X and confirmed it handles Y.
+- **Name the file and symbol** whenever a plan asserts current behaviour, so the claim is checkable
+  in one step rather than re-derivable from scratch.
+- **A plan may not describe code that an earlier plan in the same set will create or change.** In a
+  sequenced set, every plan after the first is written against a codebase that does not exist yet.
+  Later plans state *contracts* ("the type library builds the editor") and never *signatures* — a
+  signature written a plan early is a signature that will be wrong by the time it is read.
+- **Re-validate a plan against the codebase immediately before starting it**, as its own first step,
+  and update the plan in place where the two disagree. For a single plan this is the light drift
+  check the resume loop already does; for a plan in a sequenced set it is mandatory and is not light.
+
 #### Structuring a plan document
 
 - **Break large implementations into chapters and indented sub-points, not one long flat list.** Use `##`/`###` headings and indented sub-checkboxes to split a big implementation into smaller, independently-completable sections. A well-sized section is naturally one commit's worth of work — see the commit-size note below.
@@ -150,7 +196,7 @@ When asked to continue an existing plan — including right after a context rese
 2. **Check the plan still holds**: a light drift check against the current codebase (do the files/classes/signatures it references still look like the plan expects?), not a full re-analysis. If something's drifted, say so and ask how to proceed before continuing.
 3. **Check whether documentation the plan depends on, or will touch, is still current** — a spot-check, not an exhaustive audit.
 4. **Implement exactly one unchecked checkbox** (or one small indented group of sub-checkboxes forming one coherent unit) — don't sprawl into the next one in the same pass.
-5. **If anything is unclear or doesn't match expectations at any point in this loop** — not just during implementation — stop and ask rather than guessing.
+5. **If anything is unclear or doesn't match expectations at any point in this loop** — not just during implementation — stop and ask rather than guessing. **Unless the run is unattended**, in which case do everything that does not depend on the answer, write the question into the plan's Status and Known issues, and report it at the end — see "A plan must be implementable unattended". Either way, never guess.
 6. **Verify**: run whatever automated tests apply (once the testing system exists — see `docs/plans/2026-07-04_testing-system.md`) or check with me for any manually-agreed verification for this step.
 7. **Once verification passes**: commit (scoped to just this step), tick the checkbox and update the plan's Status section, update any other documentation this step's changes affect (per "Documentation maintenance" above), and flag anything noticed along the way (see below).
 8. **That's a natural restpoint** — report back and pause rather than continuing into the next checkbox unprompted, unless I've said to keep going.
