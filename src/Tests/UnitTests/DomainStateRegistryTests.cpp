@@ -55,9 +55,16 @@ public:
             expect(registry.resolve(DomainStateConfigs::chainOrderID).isValid());
             expect(registry.resolve(DomainStateConfigs::chainTargetEnableID).isValid());
 
+            // Looped rather than listed, because these five are declared in a loop -- a sixth block
+            // would then be covered here by the same change that declared it.
+            for (int block = 0; block < DomainStateConfigs::chainSlotCount; ++block)
+                expect(registry.resolve(DomainStateConfigs::insertCurveID(block)).isValid(),
+                       "block " + juce::String(block + 1) + " has no curve entry");
+
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
-            expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(), 13,
+            expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(),
+                         13 + DomainStateConfigs::chainSlotCount,
                          "an entry was added or removed without this case being updated");
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");

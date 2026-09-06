@@ -96,6 +96,13 @@ public:
 
         rangeMin/rangeMax are in plain units, not normalised, and every write is clamped to them. A
         Bool declares 0..1 like any other entry; nothing special-cases it.
+
+        defaultActiveCount is how many elements a fresh or reset entry counts as meaningful. It is
+        the shape a VARIABLE-LENGTH entry needs and a fixed-length one has no use for, so a negative
+        value -- the default -- means "all of them" and keeps every existing declaration unchanged.
+        Without it a curve declared with room for sixteen points would come back from a reset with
+        sixteen live points rather than the two it starts life with, since a reset has nothing else
+        to restore the count from.
     */
     struct EntryDeclaration
     {
@@ -106,6 +113,7 @@ public:
         float rangeMin = 0.0f;
         float rangeMax = 1.0f;
         DefaultGenerator defaultGenerator;
+        int defaultActiveCount = -1;
     };
 
     /**
@@ -494,6 +502,112 @@ public:
     static inline juce::String chainTargetEnableID = "osc1_chain_target_enable";
 
     /**
+        The largest number of control points one insert block's remap curve may hold.
+
+        An authored ceiling, not a limit anything derives: the entry is allocated once at
+        construction like every other, so the maximum has to be wide enough for the most detailed
+        curve anyone will draw and every block pays the sixteen points regardless of how many it
+        uses. Sixteen is a starting point rather than a measured number -- the freehand alternative
+        that would have needed 512 was rejected precisely so this could stay small.
+    */
+    static constexpr int insertCurveMaxPoints = 16;
+
+    /** How many floats one curve point is: its position, its value and the bend leaving it. */
+    static constexpr int insertCurveLaneCount = 3;
+
+    /** The lane holding a point's position along the curve's own 0..1 axis. */
+    static constexpr int insertCurveXLane = 0;
+
+    /** The lane holding what that position evaluates to, also 0..1. */
+    static constexpr int insertCurveYLane = 1;
+
+    /**
+        The lane holding the bend of the segment LEAVING this point, as an EnvelopeCurve shape.
+
+        A shape per point rather than a separate per-segment array, because a segment is identified
+        by the point it starts at and there is always exactly one fewer segment than points. The
+        last point's shape lane is therefore never read; it is stored, defaulted and ignored.
+    */
+    static constexpr int insertCurveShapeLane = 2;
+
+    /**
+        How many points a curve starts life with: the two pinned endpoints and nothing between them.
+
+        The minimum a curve can hold at all, so a fresh remap opens on a straight line the user adds
+        to rather than on fifteen handles they have to clear first.
+    */
+    static constexpr int insertCurveDefaultPoints = 2;
+
+    /**
+        What a fresh curve reads at every position.
+
+        One, because that is the value that leaves the VOLUME target untouched -- the curve
+        multiplies a harmonic's volume, so a flat curve at one is a multiplication by one. Volume is
+        the target a remap is reached for first, and the alternative neutral values cannot all be
+        satisfied at once: the phase target offsets rather than multiplies and is neutral at zero,
+        and the ratio target maps the curve exponentially and is neutral at its MIDDLE. Only one of
+        the three can own the default, and this is the one that does.
+
+        Nothing is broken by the other two disagreeing with it, because a freshly placed effect
+        holds all three depths at zero -- so the default curve is inert on every target until a
+        depth is raised, and the choice only decides which target stays inert once one is.
+    */
+    static inline float insertCurveDefaultValue = 1.0f;
+
+    /**
+        The bend a fresh curve's every segment carries: a straight line.
+
+        Authored as a literal rather than taken from EnvelopeCurve::linear, because this file is the
+        parameter tier and reaching into Modulation/ from here would be the first upward include in
+        Core/. The two must agree, and RemapCurve -- which includes both -- static_asserts that they
+        do, so the duplication cannot drift silently.
+    */
+    static constexpr float insertCurveDefaultShape = 0.5f;
+
+    /**
+        The ID of block `block`'s remap curve. Block is 0-based.
+
+        One entry per BLOCK, not one shared entry with a block lane, and the reason is the active
+        count: it is a per-entry number, so two blocks sharing an entry could not hold curves of
+        different lengths. Separate entries also give each block its own version counter, so editing
+        one block's curve does not tell the other four's editors to repaint -- the same argument that
+        keeps the harmonic volume and phase arrays apart.
+
+        Counts blocks from one in the ID where code counts from zero, exactly as the automatable
+        tier's own insert IDs do. Domain state rather than an automatable parameter because it is
+        array data: sixteen points of three lanes is 48 values a host has no use for as automation
+        lanes, and the per-target DEPTHS are the automatable surface a producer actually wants.
+
+        @param block The block's 0-based index.
+    */
+    static juce::String insertCurveID(const int block)
+    {
+        return "osc1_ins" + juce::String(block + 1) + "_curve";
+    }
+
+    /**
+        One lane of one point of a fresh curve.
+
+        Points past the first two are parked ON the last endpoint rather than spread across the
+        axis, so that if a count ever arrives claiming more points than a fresh curve has -- a preset
+        from a build with a different maximum -- what it names is still sorted, still flat and still
+        neutral rather than a shape nobody drew.
+
+        @param element The point's 0-based index.
+        @param lane    Which of the three lanes is being asked for.
+    */
+    static float insertCurveDefault(const int element, const int lane)
+    {
+        if (lane == insertCurveXLane)
+            return element == 0 ? 0.0f : 1.0f;
+
+        if (lane == insertCurveYLane)
+            return insertCurveDefaultValue;
+
+        return insertCurveDefaultShape;
+    }
+
+    /**
         The complete entry set, in the order the registry allocates it.
 
         This is the single place the layout exists. The registry calls it once from its constructor
@@ -545,7 +659,15 @@ public:
             widestRotation = std::max(widestRotation,
                                       (float) (MusicalScale::modeCount((MusicalScale::Scale) scale) - 1));
 
-        return {
+        // The one generator that reads its lane, because a curve point's three lanes hold three
+        // different kinds of number. Forwards rather than restating them, for the same reason the
+        // three harmonic generators above do.
+        const DefaultGenerator flatCurve = [](const int element, const int lane)
+        {
+            return insertCurveDefault(element, lane);
+        };
+
+        std::vector<EntryDeclaration> declarations {
             { oscMuteID,        Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { oscPolarityID,    Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { harmonicVolumeID, Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries },
@@ -560,5 +682,16 @@ public:
             { chainOrderID,     Kind::Int,   chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder },
             { chainTargetEnableID, Kind::Bool, chainSlotCount, chainTargetCount, 0.0f, 1.0f, alwaysTrue }
         };
+
+        // Appended in a loop rather than written out five times, because the only thing that varies
+        // between them is the block number in the ID -- the same call the automatable tier's forty
+        // insert parameters make, and for the same reason: one loop cannot paste the wrong ID beside
+        // the wrong block.
+        for (int block = 0; block < chainSlotCount; ++block)
+            declarations.push_back({ insertCurveID(block), Kind::Float, insertCurveMaxPoints,
+                                     insertCurveLaneCount, 0.0f, 1.0f, flatCurve,
+                                     insertCurveDefaultPoints });
+
+        return declarations;
     }
 };

@@ -157,6 +157,9 @@ public:
         Below getElementCount() only for a variable-length entry -- a curve using 8 of a possible 16
         points. A fixed-length entry leaves it at its element count for its whole life. Elements at or
         past this index still hold readable values; they simply do not count.
+
+        A fresh or reset entry holds whatever its declaration asked for; see EntryDeclaration's own
+        defaultActiveCount.
     */
     [[nodiscard]] int getActiveCount(Handle handle) const noexcept;
 
@@ -205,7 +208,8 @@ public:
 
         A copy of the array materialised at construction, not a re-evaluation of the generator, so it
         costs the same for a 512-element formula as for a scalar constant. Also restores the active
-        count to the entry's element count.
+        count to the entry's DECLARED default -- which is its element count for every entry that does
+        not say otherwise, and is fewer for a variable-length one such as a curve.
     */
     void resetToDefault(Handle handle);
 
@@ -291,6 +295,11 @@ private:
 
         std::vector<std::atomic<float>> values;
         std::vector<float> defaults;
+
+        // What activeCount is restored to, materialised at construction the same way defaults are.
+        // Equal to elementCount for every fixed-length entry, which is every entry that does not
+        // declare otherwise.
+        int defaultActiveCount = 1;
 
         // The one count that cannot disagree with itself: the whole reason a curve is one strided
         // entry rather than parallel position/value/tension arrays plus a length nothing enforces.

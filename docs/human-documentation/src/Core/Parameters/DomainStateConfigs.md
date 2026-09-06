@@ -226,6 +226,55 @@ zeroing a depth: the value survives the A/B. Exactly zero matters, not nearly ze
 skip is an equality test, so a block with all three targets off has to be indistinguishable from a
 block at zero depth.
 
+## The five curve entries (2026-09-06)
+
+`osc1_ins1_curve` .. `osc1_ins5_curve` are one drawable curve per insert block: sixteen points of
+three lanes -- position, value and the bend leaving that point -- of which only the first few are
+live. They are the remap insert's shape, and the layout's first VARIABLE-LENGTH entries.
+
+**One entry per block rather than one entry with a block lane**, and the deciding reason is the
+active count: it is a per-entry number, so two blocks sharing an entry could not hold curves of
+different lengths at all. Separate entries also give each block its own version counter, so editing
+one block's curve does not tell the other four's editors to repaint -- the same argument that keeps
+the harmonic volume and phase arrays apart.
+
+**They are declared in a loop rather than written out five times**, exactly as the automatable tier's
+forty insert parameters are, and for the same reason: the only thing that varies is the block number
+in the ID, and one loop cannot paste the wrong ID beside the wrong block.
+
+**`EntryDeclaration` gained `defaultActiveCount` for these**, and that is a change to every entry's
+declaration rather than a curve-specific hook. `resetToDefault()` had nothing else to restore an
+active count from, so it restored the element count -- correct for every fixed-length entry that
+existed, and wrong for the first variable-length one: a reset curve would have come back with sixteen
+live points rather than the two it starts life with. A negative value means "all of them", so every
+declaration written before this behaves exactly as it always did.
+
+**The rejected alternative was defaulting a curve to all sixteen points**, spread evenly across the
+axis and flat. It is a perfectly legal curve and it needs no registry change at all. It lost because
+a user opening a fresh editor would meet fifteen handles to clear before adding one of their own.
+
+**One range, 0..1, covers all three lanes**, because an entry declares one and the three happen to
+agree: a position is a fraction of the way across, a value is a 0..1 amount, and an `EnvelopeCurve`
+shape lives inside 0..1 with room to spare. The shape is therefore stored slightly wider than
+`EnvelopeCurve`'s own bounds and clamped where it is *read* rather than where it is written, which is
+what keeps a stored shape surviving a round trip unchanged.
+
+**`insertCurveDefaultShape` duplicates `EnvelopeCurve::linear` on purpose.** This file is the
+parameter tier; reaching into `Modulation/` from here would be the first upward include in `Core/`.
+The duplication cannot drift because
+[`docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md)
+includes both and `static_assert`s that they agree.
+
+**The default value is 1, which is neutral for the VOLUME target only.** The three targets cannot all
+be satisfied at once -- phase offsets and is neutral at zero, ratio maps exponentially and is neutral
+at its middle -- so one of them owns the default and volume is the one a remap is reached for first.
+Nothing is broken by the other two disagreeing, because a freshly placed effect holds all three depths
+at zero; the choice only decides which target stays inert once a depth is raised.
+
+**Points past the live count are parked ON the last endpoint rather than spread across the axis**, so
+that an active count arriving from a build with a different maximum names points that are still
+sorted, still flat and still neutral -- rather than a shape nobody drew.
+
 ## Source files
 
 **Documents this file:**

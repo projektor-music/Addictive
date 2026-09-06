@@ -64,7 +64,13 @@ void DomainStateRegistry::build(const std::vector<EntryDeclaration>& declaration
         for (size_t i = 0; i < floatCount; ++i)
             entry->values[i].store(entry->defaults[i], std::memory_order_relaxed);
 
-        entry->activeCount.store(entry->elementCount, std::memory_order_relaxed);
+        // A negative declaration means "all of them", which is what every fixed-length entry wants
+        // and what keeps a declaration that says nothing about it behaving exactly as it always did.
+        entry->defaultActiveCount = declaration.defaultActiveCount < 0
+                                        ? entry->elementCount
+                                        : juce::jlimit(0, entry->elementCount, declaration.defaultActiveCount);
+
+        entry->activeCount.store(entry->defaultActiveCount, std::memory_order_relaxed);
 
         // First ID wins. A duplicate stays in the entry vector so the layout's own indices are never
         // silently renumbered; it is simply unreachable, which a layout test would catch as a handle
@@ -200,7 +206,7 @@ void DomainStateRegistry::resetToDefault(Handle handle)
     for (size_t i = 0; i < entry->defaults.size(); ++i)
         entry->values[i].store(entry->defaults[i], std::memory_order_relaxed);
 
-    entry->activeCount.store(entry->elementCount, std::memory_order_relaxed);
+    entry->activeCount.store(entry->defaultActiveCount, std::memory_order_relaxed);
 
     // One bump for the whole entry, not one per element: a watcher compares a single counter, so a
     // per-element bump would cost 512 atomic RMWs to deliver exactly the one callback this does.

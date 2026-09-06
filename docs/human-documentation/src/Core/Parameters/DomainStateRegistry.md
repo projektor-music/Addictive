@@ -77,6 +77,15 @@ Its content comes from a design session held 2026-08-25 which established that n
 
 **The polling watcher that reads these version counters arrived 2026-08-27**, as [`DomainStateWatcher`](docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md) — the last source file of the layer. Nothing registers with it yet, since no UI control reads domain state.
 
+**The active count got a declared default on 2026-09-06**, when the first variable-length entry
+arrived: the remap insert's per-block curve. Until then `resetToDefault()` had nothing else to restore
+a count from, so it restored the *element count* -- correct for every entry that existed and wrong for
+a curve, which would have come back from a reset with sixteen live points rather than the two it
+starts life with. `EntryDeclaration::defaultActiveCount` is negative by default and means "all of
+them", so no declaration written before this changed behaviour. The bug it prevents is the quiet kind
+this layer keeps producing: nothing throws, nothing fails to compile, and the user simply finds
+handles they never drew.
+
 **Still deliberately absent, each for a stated reason:** undo (the shape permits it, nothing records a transaction), and any modulation write path (a router running at audio rate must not write base values at all, so `set()` is not intended to become real-time safe).
 
 ## Open questions / friction with Plugin-vision
@@ -85,7 +94,7 @@ Its content comes from a design session held 2026-08-25 which established that n
 - **Nothing yet reads a `Kind`.** It is stored and returned faithfully, but the façade that would interpret it — turning a `Bool` into a toggle and an `Enum` into a choice list for the typed-input popup — does not exist, because the popup is still hard-typed to `juce::RangedAudioParameter*`. Until that refactor lands, right-clicking a domain-state control does nothing.
 - **`LoadResult` is returned and dropped.** `setStateInformation()` ignores it, because nothing yet decides what a partial load should *do* — warn, refuse, or load anyway. It is information that exists rather than information that is used.
 - **Nothing reads a `Kind` still**, mute and polarity included. Both are `Kind::Bool` and both consumers hard-code a `>= 0.5f` threshold of their own rather than asking the registry what the value means.
-- **`getActiveCount()` has no writer outside tests.** Variable-length entries are a curve editor's requirement and no curve entry is declared yet, so the mechanism ships proven-but-unused. That is intended, not overlooked: it is part of the same shape decision as the stride, and adding it later would have meant revisiting every entry.
+- **`getActiveCount()` got its first real writer on 2026-09-06** -- [`RemapCurve`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md), which is also the layout's first strided *and* variable-length entry, and therefore the first thing to exercise the shape decision this class was built around. The mechanism shipped proven-but-unused for eleven days, which was intended rather than overlooked: adding it later would have meant revisiting every entry.
 
 ## Reference
 

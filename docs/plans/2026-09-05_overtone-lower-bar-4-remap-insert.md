@@ -1,24 +1,22 @@
 # Overtone lower bar — 4 of 4: the remap insert
 
-## ⛔ DO NOT START THIS PLAN YET
+## This is the active plan
 
-This is the **fourth and last** of a four-plan set written in one grilling session on 2026-09-05. The
-order is fixed:
-
-1. `2026-09-05_overtone-lower-bar-1-frame-and-locked-slot.md`
-2. `2026-09-05_overtone-lower-bar-2-insert-infrastructure.md`
-3. `2026-09-05_overtone-lower-bar-3-floating-windows.md`
-4. **this plan**
-
-All four share a date, so "the most recently touched plan is active" cannot distinguish them. Plan 1
-is active until its own Status section says otherwise.
+The **fourth and last** of a four-plan set written in one grilling session on 2026-09-05. Plans 1, 2
+and 3 are all finished; their files stay in `docs/plans/` awaiting the developer's own manual
+archiving.
 
 ## Status
 
-**NOT STARTED.** Written 2026-09-05.
+**IN PROGRESS.** Started 2026-09-06.
 
-- **Blocked on:** plans 2 and 3 — the insert abstraction and the window its editor lives in.
-- **One decision to confirm before Chapter 2** — the curve's X-axis mapping. See that chapter.
+- **Chapter 1 — the curve model: DONE.** `RemapCurve`, five per-block domain-state entries, ten unit
+  cases. The registry gained `EntryDeclaration::defaultActiveCount` along the way; see that chapter.
+- **Next:** Chapter 2 — the insert itself.
+- **The X-axis decision is answered: LOGARITHMIC**, `t = log2(h) / log2(512)`, confirmed by the
+  developer 2026-09-06. Half the editor's width covers harmonics 1..22.
+- **No drift found** against the codebase as the plan describes it, with one correction recorded in
+  Chapter 2 below (the ratio target's neutral value).
 
 ---
 
@@ -107,15 +105,30 @@ already exist from plan 2.
 
 ### Checkboxes
 
-- [ ] **Tests first.** `src/Tests/UnitTests/RemapCurveTests.cpp`:
-  - [ ] A two-point curve at shape `linear` interpolates linearly; endpoints are exact.
-  - [ ] `valueAt()` is total and finite for t in 0..1 at every shape in `EnvelopeCurve`'s range.
-  - [ ] Dragging a point past a neighbour clamps rather than reordering.
-  - [ ] Inserting and deleting points preserves sorted order and the pinned endpoints.
-  - [ ] The curve round-trips through serialization, including `activeCount`.
-- [ ] Declare the domain-state entry with three lanes and a variable active count.
-- [ ] Build `RemapCurve`.
-- [ ] Commit.
+- [x] **Tests first.** `src/Tests/UnitTests/RemapCurveTests.cpp`:
+  - [x] A two-point curve at shape `linear` interpolates linearly; endpoints are exact.
+  - [x] `valueAt()` is total and finite for t in 0..1 at every shape in `EnvelopeCurve`'s range.
+  - [x] Dragging a point past a neighbour clamps rather than reordering.
+  - [x] Inserting and deleting points preserves sorted order and the pinned endpoints.
+  - [x] The curve round-trips through serialization, including `activeCount`.
+  - [x] *Added:* a malformed entry — unsorted, unpinned, over-long — still reads as a total curve.
+- [x] Declare the domain-state entry with three lanes and a variable active count.
+- [x] Build `RemapCurve`.
+- [x] Commit.
+
+**Two things this chapter decided that the plan did not state.**
+
+**It is FIVE entries, one per block, not one.** The active count is a per-entry number, so two blocks
+sharing an entry could not hold curves of different lengths — which is required, since two remaps can
+be placed at once and a block's state belongs to the block. Separate entries also give each block its
+own version counter.
+
+**`EntryDeclaration` gained `defaultActiveCount`.** `resetToDefault()` had nothing else to restore a
+count from, so it restored the *element* count — right for every fixed-length entry and wrong for the
+first variable-length one, which would come back from a reset with sixteen live points instead of two.
+Negative means "all of them", so no existing declaration changed. The rejected alternative was
+defaulting the curve to a full sixteen evenly-spaced points, which needs no registry change and makes
+a fresh editor open on fifteen handles the user has to clear first.
 
 ---
 
