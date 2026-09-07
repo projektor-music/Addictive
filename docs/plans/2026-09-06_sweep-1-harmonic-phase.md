@@ -1,6 +1,6 @@
 # Sweep plan 1 — Harmonic phase: wavecycle rotation, live updates, deeper depth
 
-**This is plan 1 of a sequenced set of eight**, cut from the 2026-09-06 testing sweep. It is the
+**This is plan 1 of a sequenced set of nine**, cut from the 2026-09-06 testing sweep. It is the
 **ACTIVE** plan. The others open with a banner naming the order; do not start them before this one is
 finished.
 

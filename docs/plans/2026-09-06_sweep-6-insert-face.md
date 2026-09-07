@@ -1,9 +1,9 @@
 # Sweep plan 6 — The insert face: header toggles, a preview band, depths at the bottom
 
 > ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **6 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
+> This is plan **6 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes.**
+> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
 > Finish [`2026-09-06_sweep-5-editor-vertical-layout.md`](docs/plans/2026-09-06_sweep-5-editor-vertical-layout.md)
 > first. **This ordering is load-bearing**: plan 5 takes the slot's height from 76 px to about 121 px,
 > which takes this face's preview band from 30 px to about 75 px. Authoring the face first means

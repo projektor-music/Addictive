@@ -4,9 +4,9 @@
 > archiving.
 >
 > It was the active plan from 2026-09-06.
-> It is plan **2 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
+> It is plan **2 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes.**
+> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
 > [`2026-09-06_sweep-1-harmonic-phase.md`](docs/plans/2026-09-06_sweep-1-harmonic-phase.md) is
 > finished; plans 3 through 8 still carry their own ⛔ banners and must not be started.
 

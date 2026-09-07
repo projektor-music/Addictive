@@ -1,9 +1,9 @@
 # Sweep plan 4 — `ViewportVerticalComponent`
 
 > ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **4 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
+> This is plan **4 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes.**
+> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
 > Finish [`2026-09-06_sweep-3-empty-slot-and-picker.md`](docs/plans/2026-09-06_sweep-3-empty-slot-and-picker.md)
 > first.
 

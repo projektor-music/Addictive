@@ -1,9 +1,9 @@
 # Sweep plan 3 — The empty slot's square, and the picker it opens
 
 > ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **3 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
+> This is plan **3 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes.**
+> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
 > Finish [`2026-09-06_sweep-2-locked-slot-and-division.md`](docs/plans/2026-09-06_sweep-2-locked-slot-and-division.md)
 > first — this plan's screenshot baselines are captured after the strip's division changes.
 

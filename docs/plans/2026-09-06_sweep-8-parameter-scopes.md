@@ -1,11 +1,11 @@
 # Sweep plan 8 — Parameter scopes, a working Init preset, and Reset interface size
 
 > ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **8 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
+> This is plan **8 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes.**
+> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
 > Finish [`2026-09-06_sweep-7-presentation.md`](docs/plans/2026-09-06_sweep-7-presentation.md) first.
-> This is the last plan in the set.
+> Plan 9 is [`2026-09-07_sweep-9-testing-dialback.md`](docs/plans/2026-09-07_sweep-9-testing-dialback.md).
 
 Settled in
 [`docs/overviews/2026-09-06_testing-sweep-triage.md`](docs/overviews/2026-09-06_testing-sweep-triage.md)

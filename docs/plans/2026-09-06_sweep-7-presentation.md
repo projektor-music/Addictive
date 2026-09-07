@@ -1,9 +1,9 @@
 # Sweep plan 7 — Presentation: capitalisation, the shared label split, the count scrim
 
 > ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **7 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
+> This is plan **7 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes.**
+> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
 > Finish [`2026-09-06_sweep-6-insert-face.md`](docs/plans/2026-09-06_sweep-6-insert-face.md) first.
 
 Three small, independent changes across the same component families, grouped so that five nearly
