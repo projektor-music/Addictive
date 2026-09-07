@@ -111,16 +111,37 @@ juce::Rectangle<int> OvertoneComponent::getExitArrowBounds() const
     return { locked.getCentreX() - spread, top, spread * 2, bottom - top };
 }
 
+juce::Rectangle<int> OvertoneComponent::getRowDividerBounds() const
+{
+    if (effectsStrip == nullptr || getWidth() <= 0)
+        return {};
+
+    const auto content = getContentBounds();
+
+    // One row, unscaled: the panel outlines this continues are drawn at their authored width with no
+    // step applied, so a scaled divider would thicken relative to the boxes it joins.
+    return { content.getX(), effectsStrip->getY() - 1, content.getWidth(), 1 };
+}
+
 void OvertoneComponent::paintOverChildren (juce::Graphics& g)
 {
+    auto& factory = ConfigFactory::getInstance();
+    auto& colors = ColorManager::getInstance();
+
+    const auto divider = getRowDividerBounds();
+
+    if (! divider.isEmpty())
+    {
+        g.setColour(colors.get(factory.getStateColorConfig(config.getDividerKey()).getBase()));
+        g.fillRect(divider);
+    }
+
     const auto arrow = getExitArrowBounds();
 
     if (arrow.isEmpty())
         return;
 
-    auto& factory = ConfigFactory::getInstance();
-
-    g.setColour(ColorManager::getInstance().get(factory.getStateColorConfig(config.getArrowKey()).getBase()));
+    g.setColour(colors.get(factory.getStateColorConfig(config.getArrowKey()).getBase()));
 
     const float step = scaleStep();
 

@@ -51,7 +51,17 @@
     chain strip flexes on both axes and derives its slots from the width it is handed, so a second
     number here would be a second owner of the same space.
 
-    **It draws exactly one thing of its own: the generator's exit arrow**, carrying the signal out of
+    **It draws two things of its own, and both exist because they span siblings.** The first is the
+    rule between the two rows. It used to be whatever bottom outlines the top row's four panels
+    happened to draw, and only two of them draw one -- the tuning panel's outline colour is
+    transparent and the harmonic editor is not a panel at all -- so the line ran across the right
+    two-thirds and stopped exactly above the locked slot, which is the one place it was load-bearing:
+    that slot's own top outline is clipped away and this rule is its visible top edge. One owner and
+    one rectangle now, drawn across the full width including where a panel already draws its own edge
+    -- overdrawing there is idempotent, and drawing only the missing segments would put the line's
+    continuity at the mercy of four panels' colour keys.
+
+    **The second is the generator's exit arrow**, carrying the signal out of
     the chain's locked slot and up into the tuning column. The chain strip drew that up-turn itself
     until 2026-09-06. It moved here for two reasons. The arrow is STATIC -- it never dims and nothing
     in the chain alters it -- so it did not belong among the strip's two occupancy colours; and it
@@ -94,12 +104,15 @@ public:
     void paint (juce::Graphics&) override;
 
     /**
-        Draws the exit arrow, over both children it spans.
+        Draws the row divider and then the exit arrow, over the children both span.
 
-        paintOverChildren() rather than paint(): the arrow sits inside the tuning panel's bounds, and
-        that panel fills its own background -- anything drawn beneath it would be covered. It was the
-        locked slot's background that covered it until 2026-09-07; the component changed, the reason
+        paintOverChildren() rather than paint(): both marks cross siblings that fill their own
+        backgrounds, so anything drawn beneath them would be covered silently. It was the locked
+        slot's background that covered the arrow until 2026-09-07; the component changed, the reason
         did not.
+
+        The divider goes first. The arrow stops a gap short of that row and the two never touch, but
+        the divider is the surface and the arrow is the mark on it, so it is drawn in that order.
     */
     void paintOverChildren (juce::Graphics&) override;
 
@@ -130,6 +143,27 @@ public:
         locked slot.
     */
     [[nodiscard]] juce::Rectangle<int> getExitArrowBounds() const;
+
+    /**
+        The divider rule's rectangle in this component's coordinates: one row, the full content
+        width.
+
+        The row directly above the chain strip, which is where the top row's panels draw their own
+        bottom outlines -- two of the four actually do, and this rule is what makes the line
+        continuous across all four. It is also the LOCKED SLOT's visible top edge: that slot's own
+        top outline is clipped away by its parent, so if this stops being drawn the slot loses its
+        top edge with nothing else to report it.
+
+        One row at every scale, deliberately. The panel outlines this continues are drawn at their
+        authored width with no step applied, so a scaled rule would thicken relative to the boxes it
+        joins as the window shrinks.
+
+        Public and separate from the painting for the same reason getExitArrowBounds() is: the
+        geometry is assertable without rendering.
+
+        Empty before the component has been given bounds, and empty if the strip has not been built.
+    */
+    [[nodiscard]] juce::Rectangle<int> getRowDividerBounds() const;
 
 private:
     /**

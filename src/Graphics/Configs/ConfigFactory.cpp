@@ -243,6 +243,14 @@ ConfigFactory::ConfigFactory()
     // different components -- sharing the key would mean retuning one could not leave the other.
     stateColorConfigs.emplace(Overtone_ExitArrow,
         StateColorConfig(ColorManager::Color_1));
+
+    // The same tone the two top-row panels that DO draw a bottom outline use, because this rule is
+    // the continuation of those two edges across the two panels that draw none. A separate key
+    // rather than a reach into WaveformDisplayPanel_OutlineMain: sharing one would mean retuning the
+    // panel's box moved the generator's own rule with it, and it is turning a panel's outline
+    // transparent that broke this line in the first place.
+    stateColorConfigs.emplace(Overtone_RowDivider,
+        StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(EffectsStrip_PathInactive,
         StateColorConfig(ColorManager::Foreground_2));
 
@@ -1319,7 +1327,7 @@ ConfigFactory::ConfigFactory()
     // second kind of mark. They are authored here rather than read from the strip because the two
     // components own different pictures; the agreement is intentional, not structural.
     overtoneConfigs.emplace(OvertoneComponent,
-        OvertoneConfig(OscillatorPanel, 3, 5, 1.5f, 5, 4, 6, Overtone_ExitArrow));
+        OvertoneConfig(OscillatorPanel, 3, 5, 1.5f, 5, 4, 6, Overtone_ExitArrow, Overtone_RowDivider));
 
     // Sized for the widest thing it has to hold, which is the range line rather than the name:
     // "0.10 - 16000.00" on an envelope time is longer than any parameter name in the plugin.

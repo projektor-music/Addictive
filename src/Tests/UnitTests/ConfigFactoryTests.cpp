@@ -419,7 +419,8 @@ public:
                                                 original.getArrowLength(),
                                                 original.getArrowWidth(),
                                                 original.getArrowGap(),
-                                                original.getArrowKey());
+                                                original.getArrowKey(),
+                                                original.getDividerKey());
                       },
                       original.getTopRowNumerator(), original.getTopRowNumerator() + 1);
         }

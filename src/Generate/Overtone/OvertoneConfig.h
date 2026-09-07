@@ -27,12 +27,16 @@
     is shared by every panel in the plugin -- a topRow field added there would attach this
     generator's proportions to WaveformDisplayPanel, OutputSectionPanel and the rest.
 
-    **It does own one drawn thing, and its numbers are here rather than borrowed.** The generator's
+    **It owns two drawn things, and their numbers are here rather than borrowed.** The generator's
     exit arrow -- the stroke leaving the chain's locked slot upward into the tuning column -- is
     drawn by OvertoneComponent, so its thickness, arrowhead and colour are authored here. Reaching
     into EffectsStripConfig for them instead would look like reuse and would make either config
     un-retunable: the strip's numbers describe a flow BETWEEN slots and this one describes a single
     exit. They are deliberately given the same values today, so the two read as one system.
+
+    The second is the rule between the top row and the chain strip. It has a colour and no geometry
+    here, because its geometry is entirely derived -- one row, the content width, directly above the
+    strip -- and nothing about it is a tuning decision.
 
     No fixed size: the component's per-axis size comes from the PanelConfig that panelKey resolves.
 */
@@ -53,13 +57,14 @@ public:
         @param arrowKey           Colour of the exit arrow. One colour and no state: the arrow never
                                   dims, which is the whole reason it is drawn here rather than among
                                   the chain strip's occupancy-coloured flow paths.
+        @param dividerKey         Colour of the rule between the top row and the chain strip.
     */
     OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDenominator,
                    float arrowThickness, int arrowLength, int arrowWidth, int arrowGap,
-                   ConfigKeys::StateColorType arrowKey)
+                   ConfigKeys::StateColorType arrowKey, ConfigKeys::StateColorType dividerKey)
         : panelKey(panelKey), topRowNumerator(topRowNumerator), topRowDenominator(topRowDenominator),
           arrowThickness(arrowThickness), arrowLength(arrowLength), arrowWidth(arrowWidth),
-          arrowGap(arrowGap), arrowKey(arrowKey)
+          arrowGap(arrowGap), arrowKey(arrowKey), dividerKey(dividerKey)
     {
     }
 
@@ -80,6 +85,16 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getArrowKey() const { return arrowKey; }
 
     /**
+        Colour of the rule between the top row and the chain strip.
+
+        One colour and no state, like the arrow: the divider never dims and nothing selects it. Its
+        own key rather than a top-row panel's outline key, so retuning either cannot silently move
+        the other -- and so that the key survives a panel whose outline is turned transparent, which
+        is exactly how the line went missing above the tuning column in the first place.
+    */
+    [[nodiscard]] ConfigKeys::StateColorType getDividerKey() const { return dividerKey; }
+
+    /**
         Field-by-field equality, so a whole config can be compared in one expression.
 
         Exists for the round-trip tests: comparing getter by getter meant naming every
@@ -98,4 +113,5 @@ private:
     int arrowWidth;
     int arrowGap;
     ConfigKeys::StateColorType arrowKey;
+    ConfigKeys::StateColorType dividerKey;
 };
