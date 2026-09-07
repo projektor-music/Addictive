@@ -76,37 +76,39 @@ void BaseComponent::layoutRow(const std::vector<LayoutParticipant*>& children, j
     flexBox.performLayout(bounds);
 
     // Apply each child's chosen step. performLayout() just set every child's bounds to its
-    // footprint -- the on-screen rectangle it should occupy (deliberately requested smaller than
-    // the child's authored fixed size(s) above, for any step < 1.0). setTransform()'s semantics
-    // (verified against JUCE's own documentation) scale a component's logical bounds *and position*
-    // together, relative to its parent's origin -- so to land back on the same footprint, the
-    // logical bounds handed to setBounds() must be the footprint divided by `step` on all four
-    // components. Fixed axes then resolve to their authored constant (footprint / step ==
-    // fixed * step / step == fixed, exactly); a flexing axis is compensated the same way
-    // (footprint / step) so its transformed size still fills the footprint. A step of 1.0 clears
-    // any previous transform. Stateless -- recomputed fresh every pass, no hysteresis.
+    // footprint -- the on-screen rectangle it should occupy, deliberately requested smaller than
+    // the child's authored fixed size(s) above for any step < 1.0 -- so each child's current bounds
+    // ARE the footprint to hand over.
     for (size_t i = 0; i < children.size(); ++i)
+        applyScaledFootprint(*children[i], children[i]->asComponent().getBounds(), steps[i]);
+}
+
+void BaseComponent::applyScaledFootprint(LayoutParticipant& child, const juce::Rectangle<int> footprint,
+                                         const float step)
+{
+    // setTransform()'s semantics (verified against JUCE's own documentation) scale a component's
+    // logical bounds *and position* together, relative to its parent's origin -- so to land back on
+    // the same footprint, the logical bounds handed to setBounds() must be the footprint divided by
+    // `step` on all four components. A fixed axis is taken straight from its authored constant
+    // instead, which is that same number exactly (fixed * step / step) without the rounding a real
+    // division would introduce; a flexing axis is compensated the same way (footprint / step) so its
+    // transformed size still fills the footprint.
+    if (step >= 1.0f)
     {
-        auto* child = children[i];
-        const float step = steps[i];
-
-        if (step >= 1.0f)
-        {
-            child->asComponent().setTransform(juce::AffineTransform());
-            continue;
-        }
-
-        const auto footprint = child->asComponent().getBounds();
-        const std::optional<int> fixedWidth = child->getFixedWidth();
-        const std::optional<int> fixedHeight = child->getFixedHeight();
-
-        const float logicalWidth  = fixedWidth.has_value()  ? (float) *fixedWidth  : (float) footprint.getWidth()  / step;
-        const float logicalHeight = fixedHeight.has_value() ? (float) *fixedHeight : (float) footprint.getHeight() / step;
-        const float logicalX = (float) footprint.getX() / step;
-        const float logicalY = (float) footprint.getY() / step;
-
-        child->asComponent().setBounds((int) std::round(logicalX), (int) std::round(logicalY),
-                                       (int) std::round(logicalWidth), (int) std::round(logicalHeight));
-        child->asComponent().setTransform(juce::AffineTransform::scale(step));
+        child.asComponent().setTransform(juce::AffineTransform());
+        child.asComponent().setBounds(footprint);
+        return;
     }
+
+    const std::optional<int> fixedWidth = child.getFixedWidth();
+    const std::optional<int> fixedHeight = child.getFixedHeight();
+
+    const float logicalWidth  = fixedWidth.has_value()  ? (float) *fixedWidth  : (float) footprint.getWidth()  / step;
+    const float logicalHeight = fixedHeight.has_value() ? (float) *fixedHeight : (float) footprint.getHeight() / step;
+    const float logicalX = (float) footprint.getX() / step;
+    const float logicalY = (float) footprint.getY() / step;
+
+    child.asComponent().setBounds((int) std::round(logicalX), (int) std::round(logicalY),
+                                  (int) std::round(logicalWidth), (int) std::round(logicalHeight));
+    child.asComponent().setTransform(juce::AffineTransform::scale(step));
 }

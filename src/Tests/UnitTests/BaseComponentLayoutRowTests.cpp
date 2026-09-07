@@ -38,6 +38,11 @@ namespace
         [[nodiscard]] std::optional<int> getFixedWidth() const override { return fixedWidthValue; }
         [[nodiscard]] std::optional<int> getFixedHeight() const override { return fixedHeightValue; }
 
+        // The footprint rule is protected on BaseComponent -- only a component places another
+        // component -- so it is republished here rather than made public on the base class for one
+        // caller's convenience.
+        using BaseComponent::applyScaledFootprint;
+
     private:
         std::optional<int> fixedWidthValue;
         std::optional<int> fixedHeightValue;
@@ -90,8 +95,10 @@ namespace
 }
 
 /**
-    Covers BaseComponent::layoutRow() across every fixed/flex axis combination, and the global
-    downscale step's effect on each.
+    Covers BaseComponent::layoutRow() across every fixed/flex axis combination, the global
+    downscale step's effect on each, and applyScaledFootprint() -- the footprint-and-transform rule
+    that loop was extracted into on 2026-09-07 so the chain strip could place its locked slot by the
+    same rule rather than by a copy of it.
 
     The first group pins down the layout matrix itself: which axis freezes, which stretches, and how a
     cross-axis-fixed child is aligned rather than stretched. The second group covers the step -- that a
@@ -216,6 +223,71 @@ public:
             expectEquals(left.getX(), 0);
             expectEquals(middle.getX(), 250);
             expectEquals(right.getX(), 350);
+        }
+
+        beginTest("applyScaledFootprint(): a fixed-size child lands on its scaled footprint");
+        {
+            // The rule layoutRow() used to hold inline, called directly. It is extracted because the
+            // chain strip places its locked slot itself and needs the same rule -- and a second copy
+            // of THIS rule is the one that reintroduces the compounding double-scale bug the loop's
+            // own comment records.
+            //
+            // 0.75 is deliberately not a rung of the ladder: the step is a parameter here, not a
+            // reading of the global singleton, and a caller is free to hand it any factor.
+            for (const float step : { 1.0f, 0.75f, 0.5f })
+            {
+                TestRowComponent child(200, 60);
+
+                // Origin (0, 0) so the position arithmetic is exact at every step -- what this case
+                // is about is the SIZE rule, and a non-zero origin at 0.75 would fold a rounding
+                // artifact into the assertion. The origin gets its own case below.
+                const juce::Rectangle<int> footprint(0, 0, (int) std::round(200.0f * step),
+                                                     (int) std::round(60.0f * step));
+
+                TestRowComponent::applyScaledFootprint(child, footprint, step);
+
+                expectEquals(child.getBoundsInParent().toString(), footprint.toString(),
+                             "the child does not occupy its footprint at step " + juce::String(step));
+                expectEquals(child.getWidth(), 200,
+                             "the logical width left the authored constant at step " + juce::String(step));
+                expectEquals(child.getHeight(), 60,
+                             "the logical height left the authored constant at step " + juce::String(step));
+            }
+        }
+
+        beginTest("applyScaledFootprint(): the footprint's position is honoured, not just its size");
+        {
+            // A child placed by its own parent is rarely at the origin, and setTransform() scales a
+            // component's POSITION as well as its bounds -- so an implementation dividing only the
+            // size passes the case above and puts the child in the wrong place here. 0.5 exactly,
+            // so the division back out is exact and the assertion is about the rule rather than
+            // about rounding.
+            TestRowComponent child(200, 60);
+            const juce::Rectangle<int> footprint(10, 20, 100, 30);
+
+            TestRowComponent::applyScaledFootprint(child, footprint, 0.5f);
+
+            expectEquals(child.getBoundsInParent().toString(), footprint.toString(),
+                         "the child did not land on a footprint away from the origin");
+            expectEquals(child.getX(), 20, "the logical x is not the footprint's x divided by the step");
+            expectEquals(child.getY(), 40, "the logical y is not the footprint's y divided by the step");
+        }
+
+        beginTest("applyScaledFootprint(): a step of one clears a previous transform");
+        {
+            // Stateless, with no hysteresis: the same guarantee layoutRow() already makes for a
+            // child that stops being starved. Asserted through the extracted function directly,
+            // because the chain strip calls it outside any row and would otherwise inherit a
+            // transform from a narrower window it no longer sits in.
+            TestRowComponent child(200, 60);
+
+            TestRowComponent::applyScaledFootprint(child, { 0, 0, 100, 30 }, 0.5f);
+            expect(! child.getTransform().isIdentity(), "a step below 1.0 applied no transform");
+
+            TestRowComponent::applyScaledFootprint(child, { 0, 0, 200, 60 }, 1.0f);
+            expect(child.getTransform().isIdentity(), "a step of 1.0 left the previous transform in place");
+            expectEquals(child.getBounds().toString(), juce::Rectangle<int>(0, 0, 200, 60).toString(),
+                         "a step of 1.0 did not set the footprint directly");
         }
 
         beginTest("layoutRow(): a fixed child fits at the default global step (1.0) -- no transform");
