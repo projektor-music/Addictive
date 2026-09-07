@@ -12,9 +12,12 @@
 #include "EffectsStripComponent.h"
 
 #include "Core/Managers/ColorManager.h"
+#include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Graphics/Components/General/HeaderComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
+
+#include <cmath>
 
 //==============================================================================
 
@@ -140,7 +143,17 @@ juce::Rectangle<int> EffectsStripComponent::getSlotBounds(const int index) const
     // number's job is to line the slot up with the tuning column above it, so it belongs to the slot;
     // a copy here would be a second owner of a number whose whole point is agreement. value_or(0) is
     // the honest answer for a slot declaring no fixed width -- it collapses rather than guessing.
-    const int lockedWidth = lockedSlot != nullptr ? lockedSlot->getFixedWidth().value_or(0) : 0;
+    const int authored = lockedSlot != nullptr ? lockedSlot->getFixedWidth().value_or(0) : 0;
+
+    // The editor-wide step is applied HERE and not inside slotBoundsIn(). That function is a pure
+    // static so the division can be swept across every width rather than sampled at whatever width
+    // the strip happened to be given; reading global state inside it would end that. Every caller of
+    // this function therefore gets on-screen footprints without knowing the step exists.
+    //
+    // Rounded rather than truncated, so the slot's right edge tracks the tuning column's under the
+    // same rounding layoutRow() applies to that column.
+    const float step = GlobalScaleManager::getInstance().getScale();
+    const int lockedWidth = (int) std::round((float) authored * step);
 
     return slotBoundsIn(getContentBounds(), index, lockedWidth, config.getGutterWidth(),
                         lockedSlotOverhang());
@@ -178,7 +191,13 @@ bool EffectsStripComponent::isSlotOccupied(const int index) const
 
 void EffectsStripComponent::resized()
 {
-    lockedSlot->setBounds(getSlotBounds(lockedSlotIndex));
+    // Through the shared footprint rule rather than setBounds(), because the locked slot declares a
+    // fixed width: a plain setBounds() would leave its interior laying out at whatever the shrunken
+    // footprint is, where the tuning column above it keeps laying out at its authored 200 and lets a
+    // transform do the shrinking. The two have to agree, so they have to shrink the same way.
+    applyScaledFootprint(*lockedSlot, getSlotBounds(lockedSlotIndex),
+                         GlobalScaleManager::getInstance().getScale());
+
     layoutSlots();
 
     // Rebuilt here rather than in paint(), so a repaint costs a stroke and not a rebuild. The paths

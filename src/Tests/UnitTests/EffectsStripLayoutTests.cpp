@@ -17,6 +17,7 @@
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "PluginProcessor.h"
+#include "ScopedEditorScale.h"
 #include "StubInsertLibrary.h"
 
 //==============================================================================
@@ -44,6 +45,13 @@
     -- exact tiling, and widths differing by at most one pixel. What that rules out is accumulated
     drift, where repeated subtraction of a rounded-down width leaves the last slot several pixels
     short, which is the failure this whole arrangement exists to rule out.
+
+    **Slot 0's width follows the editor-wide step, as of 2026-09-07.** Its fixed width exists to
+    agree with the tuning column above it, and that column is scaled by layoutRow(); the slot is
+    placed by the strip itself and so was not, which held the agreement at the reference size and
+    broke it everywhere else. The step is applied where the width is READ -- in getSlotBounds() --
+    and not inside slotBoundsIn(), which stays a pure static about arithmetic so it can go on being
+    swept rather than sampled.
 
     **And slot 0 does not sit inside the content band at all, as of 2026-09-06.** It escapes on three
     sides -- left, top and bottom -- so its outlines land on the strip's BORDER box, the same lines
@@ -449,6 +457,78 @@ public:
                                  ? gutter + strip.lockedSlotOverhang().left
                                  : gutter,
                              "the gap after slot " + juce::String(index) + " survived the resize wrong");
+        }
+
+        beginTest("the locked slot's footprint follows the editor step");
+        {
+            // The reported defect. The locked slot's fixed width has exactly one job -- agreeing
+            // with the tuning column above it -- and that column goes through layoutRow(), which
+            // scales it. The slot did not, so the agreement held at the reference size and nowhere
+            // else: a 200px slot under a 100px column at the ladder's floor.
+            //
+            // Asserted through getSlotBounds() rather than through the component's own bounds,
+            // because what that function returns is the FOOTPRINT: below 1.0 the slot's logical
+            // bounds are larger and carry a transform.
+            for (const float requested : { 1.0f, 0.7f, 0.5f })
+            {
+                ScopedEditorScale scale(requested);
+
+                DomainStateWatcher watcher(processor.getDomainStateRegistry());
+                StubInsertLibrary library;
+                EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                            processor.getParameterRegistry(),
+                                            processor.getDomainStateRegistry(), watcher, library);
+                strip.setBounds(0, 0, 1190, 76);
+
+                const float step = ScopedEditorScale::current();
+                const int expected = (int) std::round((float) lockedWidth * step);
+
+                expectEquals(strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex).getWidth(),
+                             expected,
+                             "the locked slot ignored the editor step of " + juce::String(step));
+            }
+        }
+
+        beginTest("the insert slots absorb what the locked slot gives up");
+        {
+            // The consequence, and it is the correct one rather than a side effect to be corrected:
+            // the five insert slots tile whatever is left, so a narrower locked slot leaves more.
+            // The same thing the harmonic editor does above when the tuning panel shrinks.
+            //
+            // Tiling is re-asserted at every step, not just width growth -- an implementation that
+            // scaled the locked slot without telling the division about it would widen the insert
+            // slots and go ragged at the right edge, which is the failure a width check alone misses.
+            std::array<int, EffectsStripComponent::slotCount> widthAtReference {};
+
+            for (const float requested : { 1.0f, 0.7f, 0.5f })
+            {
+                ScopedEditorScale scale(requested);
+
+                DomainStateWatcher watcher(processor.getDomainStateRegistry());
+                StubInsertLibrary library;
+                EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                            processor.getParameterRegistry(),
+                                            processor.getDomainStateRegistry(), watcher, library);
+                strip.setBounds(0, 0, 1190, 76);
+
+                const float step = ScopedEditorScale::current();
+
+                expectEquals(strip.getSlotBounds(EffectsStripComponent::slotCount - 1).getRight(),
+                             strip.getContentBounds().getRight(),
+                             "the right edge went ragged at step " + juce::String(step));
+
+                for (int index = 1; index < EffectsStripComponent::slotCount; ++index)
+                {
+                    const int slotWidth = strip.getSlotBounds(index).getWidth();
+
+                    if (step >= 1.0f)
+                        widthAtReference[(size_t) index] = slotWidth;
+                    else
+                        expect(slotWidth > widthAtReference[(size_t) index],
+                               "insert slot " + juce::String(index) + " did not widen at step "
+                                   + juce::String(step));
+                }
+            }
         }
 
         beginTest("the locked slot's outlines land on the strip's border box");

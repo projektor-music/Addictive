@@ -13,6 +13,8 @@
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 #include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Parameters/DomainStateWatcher.h"
+#include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
@@ -20,6 +22,8 @@
 #include "Graphics/Components/General/HeaderComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "PluginProcessor.h"
+#include "ScopedEditorScale.h"
+#include "StubInsertLibrary.h"
 
 //==============================================================================
 
@@ -279,6 +283,40 @@ public:
             }
         }
 
+        beginTest("the slot's transformed bounds are its footprint under a downscale");
+        {
+            // The other half of the strip's own case, asserted from the slot's side. Below a step of
+            // 1.0 the slot's LOGICAL width stays the authored constant and a transform does the
+            // shrinking -- which is what keeps its own interior laying out at the size it was
+            // designed against, exactly as the tuning column above it does.
+            //
+            // Placed through a real strip rather than by hand: the claim is that the strip places it
+            // by the shared footprint rule, and a setBounds() here would be asserting against this
+            // test's own arithmetic instead.
+            ScopedEditorScale scale(0.5f);
+
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
+            strip.setBounds(0, 0, 1190, 76);
+
+            auto* placed = lockedSlotOf(strip);
+            expect(placed != nullptr, "the strip did not build a locked slot");
+
+            if (placed == nullptr)
+                return;
+
+            expectEquals(placed->getBoundsInParent().toString(),
+                         strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex).toString(),
+                         "the slot's on-screen rectangle is not the footprint the strip computed");
+            expectEquals(placed->getWidth(), slotWidth(),
+                         "the slot's logical width left the authored constant under a transform");
+            expect(! placed->getTransform().isIdentity(),
+                   "the slot carries no transform at half scale, so it was placed unscaled");
+        }
+
         beginTest("the slot is fixed to the tuning column's width, and to no height");
         {
             // Reverses the old contract, which was that a slot declares no size at all and the strip
@@ -324,6 +362,16 @@ private:
 
     /** The height the generator's lower row gives the bar, and therefore this slot. */
     static constexpr int slotHeight = 76;
+
+    /** The locked slot under a strip, found by type -- a strip builds exactly one. */
+    static HarmonicGlobalsComponent* lockedSlotOf(const juce::Component& parent)
+    {
+        for (auto* child : parent.getChildren())
+            if (auto* slot = dynamic_cast<HarmonicGlobalsComponent*>(child))
+                return slot;
+
+        return nullptr;
+    }
 
     /** Sets a parameter the way a host would, so the value goes through its own range and step. */
     static void poseParameter(juce::AudioProcessorValueTreeState& apvts,

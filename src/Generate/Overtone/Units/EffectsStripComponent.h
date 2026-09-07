@@ -46,6 +46,13 @@
     a reader is most likely to reverse, and it follows from where the locked slot has to sit: two of
     its controls are per-note and are therefore applied after everything the inserts do.
 
+    **The locked slot is the one child this component places itself, and it goes through the shared
+    footprint rule.** It declares a fixed width -- the tuning column's -- so it has to shrink with
+    the editor exactly as that column does, and BaseComponent::applyScaledFootprint() is the single
+    place that rule lives. A plain setBounds() here would opt the slot out of the downscale silently:
+    no compiler error, correct at the reference size, and a 200px slot under a 100px column at the
+    ladder's floor.
+
     **A slot component is a face onto a BLOCK, and a screen position is what the chain's order list
     decides.** So the five insert slots are built once, one per block, and never rebuilt -- a reorder
     moves them across the bar instead. That is the visible form of the same split that makes
@@ -195,6 +202,14 @@ public:
 
         The strip's whole outward surface. Valid once the component has been given bounds; before
         that it describes an empty content band rather than being undefined.
+
+        **These are on-screen FOOTPRINTS, not the slots' own bounds.** The locked slot's width is
+        multiplied by the editor-wide step here, and that slot is placed by the same footprint rule
+        layoutRow() uses -- so below a step of 1.0 its own getBounds() is LARGER than what this
+        returns and it carries a transform. Anything comparing the two must compare
+        getBoundsInParent(). The five insert slots declare no fixed size, carry no transform, and so
+        are unaffected; they simply tile whatever the locked slot leaves, which is more of it as the
+        editor shrinks.
 
         @param index 0 .. slotCount - 1. Out-of-range returns an empty rectangle.
     */
