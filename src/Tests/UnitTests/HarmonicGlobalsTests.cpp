@@ -311,10 +311,21 @@ public:
             expectEquals(placed->getBoundsInParent().toString(),
                          strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex).toString(),
                          "the slot's on-screen rectangle is not the footprint the strip computed");
-            expectEquals(placed->getWidth(), slotWidth(),
-                         "the slot's logical width left the authored constant under a transform");
             expect(! placed->getTransform().isIdentity(),
                    "the slot carries no transform at half scale, so it was placed unscaled");
+
+            // NOT the authored 200. The strip hands this slot a footprint one column wider than its
+            // fixed width -- an unscaled outline pixel, the same kind of number as the row divider's
+            // single row -- so the footprint is divided out on both axes rather than snapped to the
+            // authored constant. The slot therefore lays its three columns out across 202 logical
+            // pixels at half scale, which is the price of that column surviving the downscale.
+            const auto footprint = strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex);
+
+            expectEquals(placed->getWidth(), (int) std::round((float) footprint.getWidth() / 0.5f),
+                         "the slot's logical width is not its footprint divided by the step");
+            expect(placed->getWidth() != slotWidth(),
+                   "the logical width came out as the authored constant, so the extra column was "
+                   "snapped away");
         }
 
         beginTest("the slot is fixed to the tuning column's width, and to no height");

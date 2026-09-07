@@ -84,15 +84,15 @@ void BaseComponent::layoutRow(const std::vector<LayoutParticipant*>& children, j
 }
 
 void BaseComponent::applyScaledFootprint(LayoutParticipant& child, const juce::Rectangle<int> footprint,
-                                         const float step)
+                                         const float step, const FootprintFit fit)
 {
     // setTransform()'s semantics (verified against JUCE's own documentation) scale a component's
     // logical bounds *and position* together, relative to its parent's origin -- so to land back on
     // the same footprint, the logical bounds handed to setBounds() must be the footprint divided by
-    // `step` on all four components. A fixed axis is taken straight from its authored constant
-    // instead, which is that same number exactly (fixed * step / step) without the rounding a real
-    // division would introduce; a flexing axis is compensated the same way (footprint / step) so its
-    // transformed size still fills the footprint.
+    // `step` on all four components. Under FootprintFit::authoredFixedAxes a fixed axis is taken
+    // straight from its authored constant instead, which is that same number exactly
+    // (fixed * step / step) without the rounding a real division would introduce; a flexing axis is
+    // compensated the same way (footprint / step) so its transformed size still fills the footprint.
     if (step >= 1.0f)
     {
         child.asComponent().setTransform(juce::AffineTransform());
@@ -100,8 +100,11 @@ void BaseComponent::applyScaledFootprint(LayoutParticipant& child, const juce::R
         return;
     }
 
-    const std::optional<int> fixedWidth = child.getFixedWidth();
-    const std::optional<int> fixedHeight = child.getFixedHeight();
+    // Under `exact` the caller has said its footprint is not round(fixed * step) and means it, so
+    // neither axis is allowed to snap back to what the child declares about itself.
+    const bool snapFixedAxes = fit == FootprintFit::authoredFixedAxes;
+    const std::optional<int> fixedWidth = snapFixedAxes ? child.getFixedWidth() : std::nullopt;
+    const std::optional<int> fixedHeight = snapFixedAxes ? child.getFixedHeight() : std::nullopt;
 
     const float logicalWidth  = fixedWidth.has_value()  ? (float) *fixedWidth  : (float) footprint.getWidth()  / step;
     const float logicalHeight = fixedHeight.has_value() ? (float) *fixedHeight : (float) footprint.getHeight() / step;

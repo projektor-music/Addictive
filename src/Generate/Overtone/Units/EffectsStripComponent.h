@@ -127,6 +127,26 @@ public:
     static constexpr int clippedOutlineRow = 1;
 
     /**
+        One extra column on the LOCKED slot's right, past the width it shares with the tuning column.
+
+        Judged by eye against the running plugin rather than derived: at every scale the slot's right
+        outline already lands on the same column the tuning column's units draw theirs on, and it
+        still reads as one pixel short. So the slot draws one column wider than the width it is
+        given, and its right outline sits just outside that column's box rather than on its edge.
+
+        Named rather than folded into the width because the width has a different job -- it is the
+        number that has to AGREE with the tuning column, and a 201 authored there would break that
+        agreement everywhere it is asserted. It also takes the gutter after the locked slot from 24px
+        to the mockups' 23.
+
+        UNSCALED, like the row divider's single row and for the same reason: it is an outline pixel,
+        and outlines are drawn at their authored width at every step. That is why the slot is placed
+        with BaseComponent::FootprintFit::exact -- under the default its fixed width would snap back
+        to the authored constant and swallow this column at every step below 1.0.
+    */
+    static constexpr int sharedOutlineColumn = 1;
+
+    /**
         How many of the six slots are insert slots. The sixth is the locked one.
 
         Equal to the chain's own block count, and asserted so in the implementation -- the two
@@ -204,9 +224,9 @@ public:
         that it describes an empty content band rather than being undefined.
 
         **These are on-screen FOOTPRINTS, not the slots' own bounds.** The locked slot's width is
-        multiplied by the editor-wide step here, and that slot is placed by the same footprint rule
-        layoutRow() uses -- so below a step of 1.0 its own getBounds() is LARGER than what this
-        returns and it carries a transform. Anything comparing the two must compare
+        multiplied by the editor-wide step here, plus sharedOutlineColumn, and that slot is placed by
+        the same footprint rule layoutRow() uses -- so below a step of 1.0 its own getBounds() is
+        LARGER than what this returns and it carries a transform. Anything comparing the two must compare
         getBoundsInParent(). The five insert slots declare no fixed size, carry no transform, and so
         are unaffected; they simply tile whatever the locked slot leaves, which is more of it as the
         editor shrinks.

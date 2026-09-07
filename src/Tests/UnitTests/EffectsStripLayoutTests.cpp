@@ -46,6 +46,12 @@
     drift, where repeated subtraction of a rounded-down width leaves the last slot several pixels
     short, which is the failure this whole arrangement exists to rule out.
 
+    **Slot 0 draws one column past the width it shares with the tuning column, as of 2026-09-07.**
+    That column is an eye judgement rather than a derivation -- the two right outlines already landed
+    on the same column as arithmetic, and the slot still read as one pixel short -- so it is asserted
+    against `sharedOutlineColumn` by name. A reader who checks only the bounds will find the edges
+    agreeing without it and delete it.
+
     **Slot 0's width follows the editor-wide step, as of 2026-09-07.** Its fixed width exists to
     agree with the tuning column above it, and that column is scaled by layoutRow(); the slot is
     placed by the strip itself and so was not, which held the agreement at the reference size and
@@ -344,6 +350,70 @@ public:
             expect(true);
         }
 
+        beginTest("the locked slot draws one column past the tuning column");
+        {
+            // An EYE JUDGEMENT, and recorded as one. The arithmetic already agreed before this: the
+            // slot's right outline landed on the same column the tuning column's units draw theirs
+            // on, and the developer still read the slot as one pixel short on screen. So a reader
+            // who checks the bounds will find the two edges agreeing and be tempted to delete the
+            // constant -- which is exactly why this case names it rather than restating a number.
+            //
+            // Asserted against the tuning panel's own config, not against a literal 200: agreeing
+            // with that column is the requirement, so a test restating the number would pass while
+            // the two drifted apart.
+            const int tuningWidth = ConfigFactory::getInstance()
+                                        .getPanelConfig(ConfigKeys::TuningPanel)
+                                        .getFixedWidth().value_or(0);
+
+            expect(tuningWidth > 0, "the tuning column declares no width to sit one column past");
+
+            for (const float requested : { 1.0f, 0.5f })
+            {
+                ScopedEditorScale scale(requested);
+                const float step = ScopedEditorScale::current();
+
+                DomainStateWatcher watcher(processor.getDomainStateRegistry());
+                StubInsertLibrary library;
+                EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                            processor.getParameterRegistry(),
+                                            processor.getDomainStateRegistry(), watcher, library);
+                strip.setBounds(0, 0, 1190, 76);
+
+                // The strip's border box is where the slot's left outline lands, so the right edge
+                // is that plus the column's on-screen width plus the extra column.
+                const int expectedRight = strip.getBorderBounds().getX()
+                                              + (int) std::round((float) tuningWidth * step)
+                                              + EffectsStripComponent::sharedOutlineColumn;
+
+                expectEquals(strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex).getRight(),
+                             expectedRight,
+                             "the locked slot's right edge is not one column past the tuning column's, "
+                                 "at step " + juce::String(step));
+            }
+        }
+
+        beginTest("the gutter after the locked slot is one pixel narrower than the overhang alone");
+        {
+            // The other half of the same pixel, and the reason it was chosen rather than tolerated:
+            // the gap between the locked slot and the first insert slot was gutter + overhang = 24,
+            // and one pixel of the slot's own width takes it to the 23 the mockups measure against
+            // the insert slots' 22.
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
+            strip.setBounds(0, 0, 1190, 76);
+
+            const int gap = strip.getSlotBounds(1).getX()
+                                - strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex).getRight();
+
+            expectEquals(gap,
+                         gutterWidth + strip.lockedSlotOverhang().left
+                             - EffectsStripComponent::sharedOutlineColumn,
+                         "the extra column did not come out of the gutter after the locked slot");
+        }
+
         beginTest("the locked slot is the leftmost, and it is the strip's only child");
         {
             DomainStateWatcher watcher(processor.getDomainStateRegistry());
@@ -455,6 +525,7 @@ public:
                 expectEquals(strip.getSlotBounds(index + 1).getX() - strip.getSlotBounds(index).getRight(),
                              index == EffectsStripComponent::lockedSlotIndex
                                  ? gutter + strip.lockedSlotOverhang().left
+                                       - EffectsStripComponent::sharedOutlineColumn
                                  : gutter,
                              "the gap after slot " + juce::String(index) + " survived the resize wrong");
         }
@@ -481,7 +552,8 @@ public:
                 strip.setBounds(0, 0, 1190, 76);
 
                 const float step = ScopedEditorScale::current();
-                const int expected = (int) std::round((float) lockedWidth * step);
+                const int expected = (int) std::round((float) lockedWidth * step)
+                                         + EffectsStripComponent::sharedOutlineColumn;
 
                 expectEquals(strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex).getWidth(),
                              expected,

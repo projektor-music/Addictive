@@ -273,6 +273,32 @@ public:
             expectEquals(child.getY(), 40, "the logical y is not the footprint's y divided by the step");
         }
 
+        beginTest("applyScaledFootprint(): FootprintFit::exact honours a footprint the fixed axis disagrees with");
+        {
+            // The default snaps a fixed axis to its authored constant, on the grounds that the two
+            // are the same number -- true only while the caller built the footprint as
+            // round(fixed * step). The chain strip deliberately does not: it adds one unscaled
+            // outline column to the locked slot's footprint, and under the default that column
+            // vanishes at every step below 1.0 while getSlotBounds() goes on claiming it.
+            //
+            // Both modes are asserted side by side, because "exact" is only meaningful against what
+            // it opts out of.
+            TestRowComponent snapped(200, std::nullopt);
+            TestRowComponent exact(200, std::nullopt);
+            const juce::Rectangle<int> footprint(0, 0, 101, 40);
+
+            TestRowComponent::applyScaledFootprint(snapped, footprint, 0.5f);
+            TestRowComponent::applyScaledFootprint(exact, footprint, 0.5f,
+                                                   BaseComponent::FootprintFit::exact);
+
+            expectEquals(snapped.getBoundsInParent().getWidth(), 100,
+                         "the default did not snap the fixed axis to its authored constant");
+            expectEquals(exact.getBoundsInParent().getWidth(), 101,
+                         "exact did not honour the footprint it was given");
+            expectEquals(exact.getWidth(), 202,
+                         "exact's logical width is not the footprint divided by the step");
+        }
+
         beginTest("applyScaledFootprint(): a step of one clears a previous transform");
         {
             // Stateless, with no hysteresis: the same guarantee layoutRow() already makes for a

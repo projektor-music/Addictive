@@ -155,8 +155,19 @@ juce::Rectangle<int> EffectsStripComponent::getSlotBounds(const int index) const
     const float step = GlobalScaleManager::getInstance().getScale();
     const int lockedWidth = (int) std::round((float) authored * step);
 
-    return slotBoundsIn(getContentBounds(), index, lockedWidth, config.getGutterWidth(),
-                        lockedSlotOverhang());
+    auto bounds = slotBoundsIn(getContentBounds(), index, lockedWidth, config.getGutterWidth(),
+                               lockedSlotOverhang());
+
+    // Then one column that does NOT scale, added to the locked slot's rectangle AFTER the division
+    // rather than to the width handed into it. See sharedOutlineColumn: it is an outline pixel
+    // judged by eye, and the division uses the locked width to place the five insert slots as well
+    // -- passing it in would push all five right and leave the gutter after the locked slot at the
+    // 24px this column exists to take to 23. The slot draws one column wider than the width it is
+    // given; nothing else moves.
+    if (index == lockedSlotIndex)
+        bounds.setWidth(bounds.getWidth() + sharedOutlineColumn);
+
+    return bounds;
 }
 
 EffectsStripComponent::LockedSlotOverhang EffectsStripComponent::lockedSlotOverhang() const
@@ -195,8 +206,13 @@ void EffectsStripComponent::resized()
     // fixed width: a plain setBounds() would leave its interior laying out at whatever the shrunken
     // footprint is, where the tuning column above it keeps laying out at its authored 200 and lets a
     // transform do the shrinking. The two have to agree, so they have to shrink the same way.
+    // FootprintFit::exact, not the default: this footprint is deliberately one column wider than
+    // round(fixedWidth * step), and the default would snap the fixed axis back to the authored
+    // constant and swallow that column at every step below 1.0 while getSlotBounds() went on
+    // claiming it. The cost is that the slot lays its three columns out across one extra logical
+    // pixel below full scale, which is what the extra column is worth.
     applyScaledFootprint(*lockedSlot, getSlotBounds(lockedSlotIndex),
-                         GlobalScaleManager::getInstance().getScale());
+                         GlobalScaleManager::getInstance().getScale(), FootprintFit::exact);
 
     layoutSlots();
 
