@@ -15,9 +15,12 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** Chapters 1–4. **Chapter 5 was added on 2026-09-06 evening and is not started.**
-**Next:** Chapter 5, which supersedes Chapter 4's approval step — every baseline that chapter left
-waiting moves again, so nothing should be approved until Chapter 5 is finished.
+**Last completed:** Chapters 1–4, and **Chapter 5.1** (2026-09-07) — the locked slot now escapes the
+strip's content band on three sides and sits one row above its parent, where JUCE clips its top
+outline away. **Next:** Chapter 5.2, removing the slot's own padding and the 18px flow band.
+
+Chapter 5's approval step still supersedes Chapter 4's — every baseline that chapter left waiting
+moves again, so nothing should be approved until Chapter 5 is finished.
 
 **Why there is a fifth chapter.** The developer looked at the built result and found two things. The
 exit arrow reads as clipping into the locked slot, and the slot's spacing looks wrong against the
@@ -595,33 +598,33 @@ and `slotBoundsIn()`'s locked branch:
 
 #### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/EffectsStripLayoutTests.cpp`. Every existing call to
+- [x] **Test first**, in `src/Tests/UnitTests/EffectsStripLayoutTests.cpp`. Every existing call to
       `slotBoundsIn()` gains an overhang argument; the sweeps below use a real one.
-    - [ ] `the locked slot escapes the content band on three sides` — swept: slot 0's left is
+    - [x] `the locked slot escapes the content band on three sides` — swept: slot 0's left is
           `content.x - overhang.left`, its top `content.y - overhang.top`, its bottom
           `content.bottom + overhang.bottom`, and its width still exactly `lockedWidth`.
-    - [ ] `the overhang does not move the insert slots` — the same sweep run twice, once with a zero
+    - [x] `the overhang does not move the insert slots` — the same sweep run twice, once with a zero
           overhang and once with a real one, asserting slots 1..5 are identical between them. This is
           the guard that the locked slot's own spacing rules stay its own.
-    - [ ] `the locked slot's right edge does not move with the overhang` — the alignment claim, and
+    - [x] `the locked slot's right edge does not move with the overhang` — the alignment claim, and
           the one a reader will otherwise assume the left overhang broke.
-    - [ ] `a strip narrower than its locked slot still produces no negative slots` — the existing
+    - [x] `a strip narrower than its locked slot still produces no negative slots` — the existing
           case, re-run with an overhang, since the overhang adds to the height.
-    - [ ] Through the component: `the locked slot's outlines land on the strip's border box` —
+    - [x] Through the component: `the locked slot's outlines land on the strip's border box` —
           `getSlotBounds(0)`'s left and bottom equal `getBorderBounds()`'s.
-    - [ ] Through the component: `the locked slot's top row is outside the strip` —
+    - [x] Through the component: `the locked slot's top row is outside the strip` —
           `getSlotBounds(0).getY() == getBorderBounds().getY() - clippedOutlineRow`. **Neuter
           `clippedOutlineRow` to 0 and confirm this fails**; it is the only thing stating that the
           overflow is deliberate.
-- [ ] Watch them fail.
-- [ ] Add `LockedSlotOverhang`, `clippedOutlineRow` and `lockedSlotOverhang()`; extend
+- [x] Watch them fail.
+- [x] Add `LockedSlotOverhang`, `clippedOutlineRow` and `lockedSlotOverhang()`; extend
       `slotBoundsIn()`.
-- [ ] Update the two other call sites: `src/Tests/ScreenshotTestRunner.cpp`'s `slotWidthAt()` and
+- [x] Update the two other call sites: `src/Tests/ScreenshotTestRunner.cpp`'s `slotWidthAt()` and
       `src/Tests/UnitTests/InsertSlotTests.cpp`'s `realSlotWidth()`. Both ask about width only, so
       both may pass a default-constructed overhang — say so in a comment, or a later reader will
       assume they were missed.
-- [ ] Run `python scripts/run_unit_tests.py --filter "EffectsStripComponent layout"`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py --filter "EffectsStripComponent layout"`.
+- [x] Commit.
 
 ---
 
@@ -859,6 +862,21 @@ the locked slot's reserved top band, and that slot fills its own background"* to
 ## Known issues
 
 *(Append anything found while implementing.)*
+
+- **`the locked slot's top row is outside the strip` cannot be written the way the plan states it.**
+  The plan asks for `getSlotBounds(0).getY() == getBorderBounds().getY() - clippedOutlineRow`, and
+  that assertion is worthless: `getSlotBounds()` derives the slot's top from the same constant, so
+  both sides move together and neutering the constant to 0 leaves the case passing — confirmed by
+  actually neutering it. The case asserts `getSlotBounds(0).getY() < 0` instead, which is the claim
+  that makes the trick work at all, since JUCE clips a child against its parent's LOCAL bounds rather
+  than against a border box. That also quietly pins the strip to having no margin: give it one and
+  the escaped row lands back inside the parent and stops being clipped.
+
+- **The gap after the locked slot is no longer one gutter, and one existing case asserted it was.**
+  `slot bounds follow a resize` swept every gap through the component and expected `gutterWidth`
+  everywhere. It now expects `gutterWidth + lockedSlotOverhang().left` after slot 0. This is the
+  behaviour Chapter 5.1 describes — the mockups' 23px against the insert slots' 22 — but the case
+  is not in the chapter's "Files to be touched" list and it fails the moment the escape is applied.
 
 - **The locked slot's visible top edge is drawn by the tuning panel, not by the slot.** Chapter 5
   suppresses the slot's own top outline by letting it fall outside the parent and be clipped, and the

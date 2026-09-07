@@ -90,6 +90,36 @@ public:
     static constexpr int lockedSlotIndex = 0;
 
     /**
+        How far the LOCKED slot escapes the strip's content band, in pixels, on each side it escapes.
+
+        Only three sides: the right edge is decided by the locked width and must not move, because it
+        is what lines the slot up with the tuning column above it.
+
+        A parameter rather than something slotBoundsIn() works out for itself, for the same reason
+        that function is a pure static at all -- so the division can be swept across every width and
+        every overhang rather than sampled at whatever the strip happened to be given.
+    */
+    struct LockedSlotOverhang
+    {
+        int left = 0;
+        int top = 0;
+        int bottom = 0;
+
+        bool operator== (const LockedSlotOverhang&) const = default;
+    };
+
+    /**
+        The one row of the locked slot that is deliberately positioned outside the strip.
+
+        JUCE clips a child to its parent, so a slot placed one row high loses exactly its top outline
+        -- which is the point: the row above it already carries the divider line the top row's panels
+        draw, and a second line directly beneath that is what makes the pair read as one thick rule
+        instead of one edge. PanelComponent draws all four outline edges with a single drawRect() and
+        cannot omit one, so this is how that edge is suppressed.
+    */
+    static constexpr int clippedOutlineRow = 1;
+
+    /**
         How many of the six slots are insert slots. The sixth is the locked one.
 
         Equal to the chain's own block count, and asserted so in the implementation -- the two
@@ -171,6 +201,20 @@ public:
     [[nodiscard]] juce::Rectangle<int> getSlotBounds(int index) const;
 
     /**
+        The overhang getSlotBounds() feeds slotBoundsIn(), derived from this strip's own two box
+        bands.
+
+        Derived rather than authored, and that matters twice over: it is exactly the padding the
+        insert slots keep, so the two can never disagree, and LayoutParticipant's bands are already
+        scaled by the editor-wide step -- an authored number would be a raw one and would drift at
+        any scale but 1.0.
+
+        Empty on every side before the strip has been given bounds, apart from the clipped row, which
+        is a constant.
+    */
+    [[nodiscard]] LockedSlotOverhang lockedSlotOverhang() const;
+
+    /**
         The rectangle the drawn flow occupies, in this component's coordinates.
 
         The gutter runs' own extent, and nothing more: a band a few pixels tall through the vertical
@@ -189,9 +233,10 @@ public:
     /**
         Slot `index`'s rectangle within an arbitrary `content` band.
 
-        Slot 0 is the LOCKED slot and takes `lockedWidth` off the left, flush with the content's own
-        left edge. Slots 1..5 are the insert slots and tile whatever is left after the five gutters
-        -- one between the locked slot and the first insert slot, four between the insert slots.
+        Slot 0 is the LOCKED slot and takes `lockedWidth` off the left, ESCAPING `content` by
+        `overhang` on its left, top and bottom. Slots 1..5 are the insert slots, ignore the overhang
+        entirely, and tile whatever is left after the five gutters -- one between the locked slot and
+        the first insert slot, four between the insert slots.
 
         Pure and static, so the division can be checked as arithmetic across every width the strip
         might be resized to rather than sampled at whatever width a component happened to be given
@@ -211,11 +256,14 @@ public:
 
         @param content     The band the slots and gutters are laid out within.
         @param index       0 .. slotCount - 1. Out of range returns an empty rectangle.
-        @param lockedWidth Pixels the locked slot occupies, from the content's own left edge.
+        @param lockedWidth Pixels the locked slot occupies, measured from its own escaped left edge.
         @param gutterWidth Pixels between two neighbouring slots.
+        @param overhang    How far slot 0 escapes `content` on its left, top and bottom. Slots 1..5
+                           ignore it entirely.
     */
     [[nodiscard]] static juce::Rectangle<int> slotBoundsIn(juce::Rectangle<int> content, int index,
-                                                           int lockedWidth, int gutterWidth) noexcept;
+                                                           int lockedWidth, int gutterWidth,
+                                                           LockedSlotOverhang overhang) noexcept;
 
 private:
     /**

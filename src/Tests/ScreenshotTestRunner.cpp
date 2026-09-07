@@ -87,6 +87,10 @@ namespace
 
         Asked of the strip's own arithmetic rather than restated, so a slot is always photographed at
         the width it will actually be given -- the two used to be separate numbers agreeing by hand.
+
+        Passes no locked-slot overhang, and that is deliberate rather than an omission: the overhang
+        moves the locked slot's edges and adds to its height without changing any slot's width, and
+        width is the only thing asked for here.
     */
     int slotWidthAt(const int index)
     {
@@ -97,7 +101,7 @@ namespace
 
         return EffectsStripComponent::slotBoundsIn({ 0, 0, stripWidth, stripHeight }, index,
                                                    panel.getFixedWidth().value_or(0),
-                                                   strip.getGutterWidth())
+                                                   strip.getGutterWidth(), {})
             .getWidth();
     }
 

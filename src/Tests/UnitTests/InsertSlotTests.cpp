@@ -262,6 +262,9 @@ private:
 
         Index 1, not 0: slot 0 is the locked slot and takes a fixed width off the left, so it is not
         the width an insert slot is given.
+
+        No locked-slot overhang is passed, deliberately: the overhang only ever moves slot 0, and
+        this asks about slot 1.
     */
     static int realSlotWidth()
     {
@@ -272,7 +275,7 @@ private:
 
         return EffectsStripComponent::slotBoundsIn({ 0, 0, 1190, realSlotHeight() }, 1,
                                                    panel.getFixedWidth().value_or(0),
-                                                   strip.getGutterWidth())
+                                                   strip.getGutterWidth(), {})
             .getWidth();
     }
 

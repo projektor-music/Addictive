@@ -95,7 +95,8 @@ int EffectsStripComponent::slotIndexForBlock(const int block) const
 juce::Rectangle<int> EffectsStripComponent::slotBoundsIn(const juce::Rectangle<int> content,
                                                          const int index,
                                                          const int lockedWidth,
-                                                         const int gutterWidth) noexcept
+                                                         const int gutterWidth,
+                                                         const LockedSlotOverhang overhang) noexcept
 {
     if (index < 0 || index >= slotCount)
         return {};
@@ -103,8 +104,20 @@ juce::Rectangle<int> EffectsStripComponent::slotBoundsIn(const juce::Rectangle<i
     // The locked slot first and separately: its width is not this function's to decide, so it comes
     // back as given even where the strip is too narrow to hold it. Everything below divides only
     // what is left over.
+    //
+    // And it escapes `content` on three sides, so its outlines land on the strip's border box rather
+    // than inside its padding -- which is what lines them up with the tuning column's, since the
+    // strip's border box starts where that column does. The width is unchanged, so moving the left
+    // edge out moves the right edge with it, and no second number decides where that edge lands.
+    //
+    // The top escape is one row further out than the padding, and that row is meant to be lost: the
+    // strip clips its children, so the slot's top outline is never rasterised and the divider line
+    // the row above already draws serves as the slot's visible top edge. See clippedOutlineRow.
     if (index == lockedSlotIndex)
-        return { content.getX(), content.getY(), lockedWidth, content.getHeight() };
+        return { content.getX() - overhang.left,
+                 content.getY() - overhang.top,
+                 lockedWidth,
+                 content.getHeight() + overhang.top + overhang.bottom };
 
     const int usable = juce::jmax(0, content.getWidth() - lockedWidth - (slotCount - 1) * gutterWidth);
 
@@ -129,7 +142,18 @@ juce::Rectangle<int> EffectsStripComponent::getSlotBounds(const int index) const
     // the honest answer for a slot declaring no fixed width -- it collapses rather than guessing.
     const int lockedWidth = lockedSlot != nullptr ? lockedSlot->getFixedWidth().value_or(0) : 0;
 
-    return slotBoundsIn(getContentBounds(), index, lockedWidth, config.getGutterWidth());
+    return slotBoundsIn(getContentBounds(), index, lockedWidth, config.getGutterWidth(),
+                        lockedSlotOverhang());
+}
+
+EffectsStripComponent::LockedSlotOverhang EffectsStripComponent::lockedSlotOverhang() const
+{
+    const auto border = getBorderBounds();
+    const auto content = getContentBounds();
+
+    return { content.getX() - border.getX(),
+             content.getY() - border.getY() + clippedOutlineRow,
+             border.getBottom() - content.getBottom() };
 }
 
 juce::Rectangle<int> EffectsStripComponent::getFlowBounds() const

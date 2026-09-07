@@ -44,6 +44,13 @@
     -- exact tiling, and widths differing by at most one pixel. What that rules out is accumulated
     drift, where repeated subtraction of a rounded-down width leaves the last slot several pixels
     short, which is the failure this whole arrangement exists to rule out.
+
+    **And slot 0 does not sit inside the content band at all, as of 2026-09-06.** It escapes on three
+    sides -- left, top and bottom -- so its outlines land on the strip's BORDER box, the same lines
+    the tuning column above it draws its own on. The top escape is one row further still, deliberately
+    outside the parent so JUCE clips that outline row away rather than drawing a second line directly
+    under the divider. Both halves are asserted here, and so is the half a reader will assume they
+    broke: the five insert slots do not move with any of it.
 */
 class EffectsStripLayoutTests : public juce::UnitTest
 {
@@ -72,6 +79,8 @@ public:
                                     .getPanelConfig(ConfigKeys::HarmonicGlobalsPanel)
                                     .getFixedWidth().value_or(0);
 
+        const auto overhang = realOverhang();
+
         beginTest("the locked slot keeps its fixed width at every strip width");
         {
             // The one slot whose width is not this function's to decide. Swept including widths far
@@ -80,7 +89,8 @@ public:
             for (int width = 0; width <= 2000; ++width)
             {
                 const juce::Rectangle<int> content(0, 0, width, 76);
-                const auto locked = EffectsStripComponent::slotBoundsIn(content, 0, lockedWidth, gutterWidth);
+                const auto locked = EffectsStripComponent::slotBoundsIn(content, 0, lockedWidth,
+                                                                        gutterWidth, {});
 
                 if (locked.getWidth() != lockedWidth)
                 {
@@ -101,7 +111,8 @@ public:
             for (int width = 0; width <= 2000; ++width)
             {
                 const juce::Rectangle<int> content(13, 0, width, 76);
-                const auto locked = EffectsStripComponent::slotBoundsIn(content, 0, lockedWidth, gutterWidth);
+                const auto locked = EffectsStripComponent::slotBoundsIn(content, 0, lockedWidth,
+                                                                        gutterWidth, {});
 
                 if (locked.getX() != content.getX())
                 {
@@ -125,7 +136,7 @@ public:
 
                 const auto last = EffectsStripComponent::slotBoundsIn(content,
                                                                       EffectsStripComponent::slotCount - 1,
-                                                                      lockedWidth, gutterWidth);
+                                                                      lockedWidth, gutterWidth, {});
 
                 if (last.getRight() != content.getRight())
                 {
@@ -149,8 +160,10 @@ public:
 
                 for (int index = 0; index + 1 < EffectsStripComponent::slotCount; ++index)
                 {
-                    const auto left = EffectsStripComponent::slotBoundsIn(content, index, lockedWidth, gutterWidth);
-                    const auto right = EffectsStripComponent::slotBoundsIn(content, index + 1, lockedWidth, gutterWidth);
+                    const auto left = EffectsStripComponent::slotBoundsIn(content, index, lockedWidth,
+                                                                          gutterWidth, {});
+                    const auto right = EffectsStripComponent::slotBoundsIn(content, index + 1, lockedWidth,
+                                                                           gutterWidth, {});
 
                     if (right.getX() - left.getRight() != gutterWidth)
                         ok = false;
@@ -184,7 +197,8 @@ public:
                 for (int index = 1; index < EffectsStripComponent::slotCount; ++index)
                 {
                     const int slotWidth = EffectsStripComponent::slotBoundsIn(content, index,
-                                                                             lockedWidth, gutterWidth).getWidth();
+                                                                             lockedWidth, gutterWidth,
+                                                                             {}).getWidth();
                     narrowest = juce::jmin(narrowest, slotWidth);
                     widest = juce::jmax(widest, slotWidth);
                 }
@@ -200,25 +214,121 @@ public:
             expect(true);
         }
 
+        beginTest("the locked slot escapes the content band on three sides");
+        {
+            // Three sides, never four. Left, top and bottom come off the strip's border box so the
+            // slot's outlines land on the same lines the tuning column above it draws its own on;
+            // the right edge is the locked width's to decide and is asserted separately below.
+            //
+            // Swept over a content band with a non-zero origin, since an implementation subtracting
+            // the overhang from a width or a height rather than from an edge passes at (0, 0) and
+            // fails everywhere the strip actually sits.
+            for (int width = 0; width <= 2000; ++width)
+            {
+                const juce::Rectangle<int> content(13, 7, width, 76);
+                const auto locked = EffectsStripComponent::slotBoundsIn(content, 0, lockedWidth,
+                                                                        gutterWidth, overhang);
+
+                if (locked.getX() != content.getX() - overhang.left
+                    || locked.getY() != content.getY() - overhang.top
+                    || locked.getBottom() != content.getBottom() + overhang.bottom
+                    || locked.getWidth() != lockedWidth)
+                {
+                    expect(false, "the locked slot was " + locked.toString() + " against a content band of "
+                                      + content.toString() + " at width " + juce::String(width));
+                    break;
+                }
+            }
+
+            expect(true);
+        }
+
+        beginTest("the overhang does not move the insert slots");
+        {
+            // The guard that the locked slot's own spacing rules stay its own. The same sweep run
+            // twice, once with no overhang and once with the real one: an implementation expanding
+            // the whole content band before dividing it satisfies every other case here and fails
+            // only this one, and it fails it by moving five slots the developer deliberately left
+            // alone.
+            for (int width = 0; width <= 2000; ++width)
+            {
+                const juce::Rectangle<int> content(13, 7, width, 76);
+                bool ok = true;
+
+                for (int index = 1; index < EffectsStripComponent::slotCount; ++index)
+                    if (EffectsStripComponent::slotBoundsIn(content, index, lockedWidth, gutterWidth, {})
+                            != EffectsStripComponent::slotBoundsIn(content, index, lockedWidth, gutterWidth,
+                                                                   overhang))
+                        ok = false;
+
+                if (! ok)
+                {
+                    expect(false, "an insert slot moved with the overhang at width " + juce::String(width));
+                    break;
+                }
+            }
+
+            expect(true);
+        }
+
+        beginTest("the locked slot's right edge does not move with the overhang");
+        {
+            // Only the LEFT escape reaches the right edge, and it reaches it by moving the whole
+            // slot rather than by stretching it. That is the alignment claim: the left edge on the
+            // border box plus an unchanged locked width lands the right edge on the tuning column's
+            // own right edge, with no second number authored anywhere to say so.
+            //
+            // The vertical escapes are swept independently to state the other half. An
+            // implementation adding the top or bottom escape to the WIDTH is invisible in the
+            // three-sides case above, which asserts the width against `lockedWidth` and would agree
+            // with itself.
+            const juce::Rectangle<int> content(13, 7, 1190, 76);
+            const int expectedRight = content.getX() - overhang.left + lockedWidth;
+
+            for (int vertical = 0; vertical <= 40; ++vertical)
+            {
+                const EffectsStripComponent::LockedSlotOverhang swept { overhang.left, vertical, vertical };
+                const auto locked = EffectsStripComponent::slotBoundsIn(content, 0, lockedWidth,
+                                                                        gutterWidth, swept);
+
+                if (locked.getRight() != expectedRight)
+                {
+                    expect(false, "the locked slot's right edge was " + juce::String(locked.getRight())
+                                      + ", not " + juce::String(expectedRight)
+                                      + ", at a vertical overhang of " + juce::String(vertical));
+                    break;
+                }
+            }
+
+            expect(true);
+        }
+
         beginTest("a strip narrower than its own locked slot collapses rather than inverting");
         {
             // Not a width the plugin can actually reach, but a layout pass runs before the first
             // real setBounds() and a negative rectangle is how that turns into an assertion inside
             // JUCE rather than into a small picture. The locked slot alone is wider than most of
             // this range, so every insert slot here is being asked for a negative width.
-            for (int width = 0; width < 400; ++width)
+            // Run against the real overhang as well as against none, because the overhang is added
+            // to the locked slot's HEIGHT as well as moving its edges: a band already collapsed to
+            // nothing must not come back inverted, and the escaping slot is the only one that could.
+            for (const auto& sweptOverhang : { EffectsStripComponent::LockedSlotOverhang(), realOverhang() })
             {
-                const juce::Rectangle<int> content(0, 0, width, 76);
-
-                for (int index = 0; index < EffectsStripComponent::slotCount; ++index)
+                for (int width = 0; width < 400; ++width)
                 {
-                    const auto bounds = EffectsStripComponent::slotBoundsIn(content, index, lockedWidth, gutterWidth);
+                    const juce::Rectangle<int> content(0, 0, width, 76);
 
-                    if (bounds.getWidth() < 0 || bounds.getHeight() < 0)
+                    for (int index = 0; index < EffectsStripComponent::slotCount; ++index)
                     {
-                        expect(false, "slot " + juce::String(index) + " went negative at width "
-                                          + juce::String(width));
-                        return;
+                        const auto bounds = EffectsStripComponent::slotBoundsIn(content, index, lockedWidth,
+                                                                                gutterWidth, sweptOverhang);
+
+                        if (bounds.getWidth() < 0 || bounds.getHeight() < 0)
+                        {
+                            expect(false, "slot " + juce::String(index) + " went negative at width "
+                                              + juce::String(width));
+                            return;
+                        }
                     }
                 }
             }
@@ -324,11 +434,73 @@ public:
             // Slots absorbing the change rather than the right edge going ragged is the whole
             // argument for deriving the width instead of authoring it, so the tiling has to survive
             // the resize and not merely have held at the width the strip was first given.
+            //
+            // The gap after slot 0 is wider than the rest by the strip's left padding, and that is
+            // the intended shape rather than a tolerance: the locked slot escapes leftwards to the
+            // border box while slot 1 stays where the content band puts it, so the space between
+            // them grows by exactly what the locked slot moved. Asserting one uniform gutter here
+            // would be asserting that the escape had not happened.
+            const int gutter = ConfigFactory::getInstance()
+                                   .getEffectsStripConfig(ConfigKeys::EffectsStripComponent).getGutterWidth();
+
             for (int index = 0; index + 1 < EffectsStripComponent::slotCount; ++index)
                 expectEquals(strip.getSlotBounds(index + 1).getX() - strip.getSlotBounds(index).getRight(),
-                             ConfigFactory::getInstance()
-                                 .getEffectsStripConfig(ConfigKeys::EffectsStripComponent).getGutterWidth(),
+                             index == EffectsStripComponent::lockedSlotIndex
+                                 ? gutter + strip.lockedSlotOverhang().left
+                                 : gutter,
                              "the gap after slot " + juce::String(index) + " survived the resize wrong");
+        }
+
+        beginTest("the locked slot's outlines land on the strip's border box");
+        {
+            // The pure static is swept against an overhang a test chose; this is the claim that a
+            // real strip hands it the right one. Left and bottom only -- the top is one row further
+            // out and has its own case, and the right edge belongs to the locked width.
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
+            strip.setBounds(0, 0, 1190, 76);
+
+            const auto locked = strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex);
+            const auto border = strip.getBorderBounds();
+
+            expect(strip.getContentBounds() != border,
+                   "the strip carries no padding, so this case cannot tell its two boxes apart");
+
+            expectEquals(locked.getX(), border.getX(),
+                         "the locked slot's left outline is not on the strip's border box");
+            expectEquals(locked.getBottom(), border.getBottom(),
+                         "the locked slot's bottom outline is not on the strip's border box");
+        }
+
+        beginTest("the locked slot's top row is outside the strip");
+        {
+            // The clipped-outline trick, stated as arithmetic because nothing else states it. The
+            // slot is positioned one row above its parent's border box so JUCE's own
+            // reduceClipRegion() throws that row away, which is how a PanelComponent drawing all
+            // four outline edges with a single drawRect() ends up drawing three. Without this case
+            // the overflow reads as an off-by-one and gets "fixed".
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
+            strip.setBounds(0, 0, 1190, 76);
+
+            // Asserted as "above zero's own side of the origin", NOT as `getBorderBounds().getY()
+            // - clippedOutlineRow`. That form was written first and is worthless: getSlotBounds()
+            // derives the slot's top from the same constant, so both sides of the comparison move
+            // together and neutering the constant to 0 leaves it passing. Verified, not assumed.
+            //
+            // What actually has to be true is that the row falls outside the strip's OWN local
+            // bounds, because that is what JUCE clips a child against -- being outside the border
+            // box is not enough. So this also pins the strip to having no margin: give it one and
+            // the escaped row lands back inside the parent, nothing clips it, and the locked slot
+            // grows a second line under the divider with no other test to say so.
+            expect(strip.getSlotBounds(EffectsStripComponent::lockedSlotIndex).getY() < 0,
+                   "the locked slot's top row is inside the strip, so nothing clips it away");
         }
     }
 
@@ -341,6 +513,24 @@ private:
     {
         return lockedWidth + (EffectsStripComponent::slotCount - 1) * gutterWidth
                    + EffectsStripComponent::insertSlotCount;
+    }
+
+    /**
+        The overhang a real strip hands slotBoundsIn(): its own padding on three sides, plus the one
+        row the locked slot is deliberately pushed outside its parent by.
+
+        Derived from the same edge config the strip's content band is derived from rather than
+        authored here, so a padding change moves this with the implementation instead of leaving a
+        sweep asserting a number nothing uses any more.
+    */
+    static EffectsStripComponent::LockedSlotOverhang realOverhang()
+    {
+        const auto& padding = ConfigFactory::getInstance()
+                                  .getEdgeConfig(ConfigKeys::EffectsStripComponent_Padding);
+
+        return { padding.getLeft(),
+                 padding.getTop() + EffectsStripComponent::clippedOutlineRow,
+                 padding.getBottom() };
     }
 
     static HarmonicGlobalsComponent* lockedSlotOf(const juce::Component& parent)
