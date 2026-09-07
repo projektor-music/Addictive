@@ -18,7 +18,9 @@
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Generate/Overtone/Units/HarmonicEditor.h"
 #include "PluginProcessor.h"
+#include "ScopedEditorScale.h"
 
 //==============================================================================
 
@@ -31,6 +33,12 @@
     the chain alters it -- so it had no business among the strip's activeFlow/inactiveFlow pair,
     whose two colours exist entirely to express occupancy. And it spans two siblings, so only their
     parent can place it.
+
+    **Every one of the arrow's numbers is in SCALED pixels, as of 2026-09-07.** This component
+    flexes on both axes, so layoutRow() gives it no transform -- which means the four authored
+    numbers it draws by hand were the only thing in its painting that did not shrink with the editor.
+    The centring fixed itself once the locked slot's own footprint started scaling; the head, the
+    spread, the gaps and the stroke did not, and are multiplied here instead.
 
     **The geometry is a function, not a side effect of painting.** getExitArrowBounds() exists so
     every claim here can be made without rendering anything, the same reason the strip's own
@@ -173,6 +181,91 @@ public:
                          "the arrow does not start exactly one gap below the tuning column's slack");
         }
 
+        beginTest("the arrow stays over the locked slot at every step");
+        {
+            // The reported bug. The arrow is centred on the locked slot's footprint, so 6.2 fixes
+            // its POSITION for free -- but only if it really is reading a footprint, and only if the
+            // slot really is being scaled. Asserted across the ladder rather than at the reference
+            // size, since that is the one size at which it was never wrong.
+            for (const float requested : { 1.0f, 0.7f, 0.5f })
+            {
+                ScopedEditorScale scale(requested);
+                const float step = ScopedEditorScale::current();
+
+                Fixture fixture(processor);
+                fixture.generator->setBounds(0, 0, compositionWidth, arrowHeight);
+
+                const auto arrow = fixture.generator->getExitArrowBounds();
+                const auto locked = fixture.lockedSlotBounds();
+
+                expect(! arrow.isEmpty(), "the generator drew no arrow at step " + juce::String(step));
+
+                if (arrow.isEmpty())
+                    continue;
+
+                // Within a pixel, because both centres are integer divisions of widths that need not
+                // share a parity.
+                expect(std::abs(arrow.getCentreX() - locked.getCentreX()) <= 1,
+                       "at step " + juce::String(step) + " the arrow's centre is "
+                           + juce::String(arrow.getCentreX()) + " against the locked slot's "
+                           + juce::String(locked.getCentreX()));
+            }
+        }
+
+        beginTest("the arrow's gaps scale with the editor");
+        {
+            // The arrow's own four numbers are authored pixels drawn straight into this component's
+            // untransformed coordinates -- it flexes on both axes, so layoutRow() gives it no
+            // transform of its own. Nothing else would shrink them, so at the floor the arrow would
+            // be twice the size it should be relative to everything around it.
+            for (const float requested : { 1.0f, 0.7f, 0.5f })
+            {
+                ScopedEditorScale scale(requested);
+                const float step = ScopedEditorScale::current();
+
+                Fixture fixture(processor);
+                fixture.generator->setBounds(0, 0, compositionWidth, arrowHeight);
+
+                const auto arrow = fixture.generator->getExitArrowBounds();
+                auto* strip = fixture.strip();
+
+                expect(! arrow.isEmpty() && strip != nullptr,
+                       "there is no arrow to measure at step " + juce::String(step));
+
+                if (arrow.isEmpty() || strip == nullptr)
+                    continue;
+
+                expectEquals(arrow.getBottom(),
+                             strip->getY() - 1 - (int) std::round((float) arrowGap() * step),
+                             "the gap below the arrow is not the authored one scaled, at step "
+                                 + juce::String(step));
+            }
+        }
+
+        beginTest("the arrow never reaches the harmonic editor");
+        {
+            // The consequence the developer actually saw: an arrow centred on an unscaled 200px slot
+            // sitting under a 100px tuning column is drawn over the harmonic editor's left edge.
+            // Stated separately from the centring case because a future change could re-break this
+            // without moving the centre -- widening the head would do it.
+            ScopedEditorScale scale(0.5f);
+
+            Fixture fixture(processor);
+            fixture.generator->setBounds(0, 0, compositionWidth, arrowHeight);
+
+            const auto arrow = fixture.generator->getExitArrowBounds();
+            auto* editor = fixture.harmonicEditor();
+
+            expect(editor != nullptr, "the generator built no harmonic editor");
+
+            if (editor == nullptr || arrow.isEmpty())
+                return;
+
+            expect(! arrow.intersects(editor->getBoundsInParent()),
+                   "the arrow " + arrow.toString() + " reaches into the harmonic editor "
+                       + editor->getBoundsInParent().toString());
+        }
+
         beginTest("the arrow disappears rather than shrinking to a chevron");
         {
             // Both halves are required. The minimum height is where the tuning column has no slack
@@ -287,7 +380,24 @@ private:
             return nullptr;
         }
 
-        /** The locked slot's rectangle in the GENERATOR's coordinates, which is where the arrow is. */
+        /** The harmonic editor, found by type -- the generator holds exactly one. */
+        [[nodiscard]] HarmonicEditor* harmonicEditor() const
+        {
+            for (auto* child : generator->getChildren())
+                if (auto* found = dynamic_cast<HarmonicEditor*>(child))
+                    return found;
+
+            return nullptr;
+        }
+
+        /**
+            The locked slot's rectangle in the GENERATOR's coordinates, which is where the arrow is.
+
+            getBoundsInParent(), not getBounds(): the slot declares a fixed width, so below a step of
+            1.0 its logical bounds are larger than what it occupies and a transform does the
+            shrinking. getBounds() there is the size it lays its own interior out at, not the
+            rectangle on screen the arrow has to be centred on.
+        */
         [[nodiscard]] juce::Rectangle<int> lockedSlotBounds() const
         {
             auto* slot = lockedSlot();
@@ -295,7 +405,7 @@ private:
             if (slot == nullptr)
                 return {};
 
-            return generator->getLocalArea(slot->getParentComponent(), slot->getBounds());
+            return generator->getLocalArea(slot->getParentComponent(), slot->getBoundsInParent());
         }
 
         DomainStateWatcher watcher;

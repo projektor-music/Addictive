@@ -11,7 +11,10 @@
 #include <JuceHeader.h>
 #include "OvertoneComponent.h"
 
+#include "Core/Managers/GlobalScaleManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
+
+#include <cmath>
 
 //==============================================================================
 
@@ -55,6 +58,11 @@ void OvertoneComponent::paint (juce::Graphics& g)
     PanelComponent::paint(g);
 }
 
+float OvertoneComponent::scaleStep() const
+{
+    return GlobalScaleManager::getInstance().getScale();
+}
+
 juce::Rectangle<int> OvertoneComponent::getExitArrowBounds() const
 {
     if (effectsStrip == nullptr || tuningPanel == nullptr || getWidth() <= 0)
@@ -68,7 +76,12 @@ juce::Rectangle<int> OvertoneComponent::getExitArrowBounds() const
         return {};
 
     const auto locked = getLocalArea(effectsStrip.get(), lockedInStrip);
-    const int gap = config.getArrowGap();
+
+    // Every authored number below is multiplied by the editor-wide step. Nothing else would do it:
+    // this component flexes on both axes, so layoutRow() gives it no transform, and these marks are
+    // painted straight into its own untransformed coordinates.
+    const float step = scaleStep();
+    const int gap = (int) std::round((float) config.getArrowGap() * step);
 
     // The divider is the row the top row's panels draw their bottom outline on, which is the row
     // directly above the strip. The arrow stops short of it and never crosses it: a line entering a
@@ -86,10 +99,12 @@ juce::Rectangle<int> OvertoneComponent::getExitArrowBounds() const
     // first thing to go as the window shortens, which is what letting it live only in the tuning
     // column's slack costs. Derived from arrowLength rather than authored as a second number, so the
     // two cannot drift.
-    if (bottom - top < config.getArrowLength() * 2)
+    const int headLength = (int) std::round((float) config.getArrowLength() * step);
+
+    if (bottom - top < headLength * 2)
         return {};
 
-    const int spread = juce::jmax(1, config.getArrowWidth());
+    const int spread = juce::jmax(1, (int) std::round((float) config.getArrowWidth() * step));
 
     // Still centred on the locked slot, although it no longer touches it: what the arrow points away
     // from is that slot, and the tuning column it points into is the same width.
@@ -107,10 +122,16 @@ void OvertoneComponent::paintOverChildren (juce::Graphics& g)
 
     g.setColour(ColorManager::getInstance().get(factory.getStateColorConfig(config.getArrowKey()).getBase()));
 
+    const float step = scaleStep();
+
     const float centreX = (float) arrow.getCentreX();
     const float top = (float) arrow.getY();
-    const float length = (float) config.getArrowLength();
-    const float spread = (float) config.getArrowWidth();
+    const float length = std::round((float) config.getArrowLength() * step);
+
+    // Read back off the rectangle rather than scaled a second time from the config. The two would
+    // agree at every step the ladder can reach, and would stop agreeing the moment the rectangle
+    // grew a floor or a clamp the painting did not copy -- which it already has one of.
+    const float spread = (float) arrow.getWidth() * 0.5f;
 
     // One stem and two head strokes rather than a filled triangle, so the arrow is the same kind of
     // mark as the chain strip's flow: the strip strokes its arrowheads too, and a filled head here
@@ -125,7 +146,7 @@ void OvertoneComponent::paintOverChildren (juce::Graphics& g)
     path.startNewSubPath(centreX, top);
     path.lineTo(centreX + spread, top + length);
 
-    g.strokePath(path, juce::PathStrokeType(config.getArrowThickness(),
+    g.strokePath(path, juce::PathStrokeType(config.getArrowThickness() * step,
                                             juce::PathStrokeType::curved,
                                             juce::PathStrokeType::rounded));
 }
