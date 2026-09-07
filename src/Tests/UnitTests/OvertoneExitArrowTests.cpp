@@ -165,20 +165,73 @@ public:
         {
             // The same gap at both ends, which is the reason getArrowGap() is one number rather than
             // two: an asymmetric pair reads as the arrow belonging to whichever end it sits nearer.
-            Fixture fixture(processor);
-            fixture.generator->setBounds(0, 0, compositionWidth, arrowHeight);
+            //
+            // The column's content bottom is converted through getLocalArea() rather than added to
+            // the panel's getY(). Those two numbers live in DIFFERENT spaces once the panel carries
+            // a transform: getContentBottom() is in the panel's own logical coordinates and getY()
+            // is its pre-transform position in the generator's, so adding them is only correct at
+            // step 1.0. The case this replaces did exactly that -- it restated the implementation's
+            // own expression, so it agreed with the bug at every step and reported nothing.
+            for (const float requested : { 1.0f, 0.7f, 0.5f })
+            {
+                ScopedEditorScale scale(requested);
+                const float step = ScopedEditorScale::current();
 
-            const auto arrow = fixture.generator->getExitArrowBounds();
-            auto* tuning = fixture.tuningPanel();
+                Fixture fixture(processor);
+                fixture.generator->setBounds(0, 0, compositionWidth, arrowHeight);
 
-            expect(! arrow.isEmpty() && tuning != nullptr,
-                   "there is no arrow to measure at height " + juce::String(arrowHeight));
+                const auto arrow = fixture.generator->getExitArrowBounds();
+                auto* tuning = fixture.tuningPanel();
+
+                expect(! arrow.isEmpty() && tuning != nullptr,
+                       "there is no arrow to measure at step " + juce::String(step));
+
+                if (arrow.isEmpty() || tuning == nullptr)
+                    continue;
+
+                const int columnBottom = fixture.generator->getLocalArea(
+                    tuning, juce::Rectangle<int>(0, tuning->getContentBottom(), 1, 1)).getY();
+
+                expectEquals(arrow.getY(), columnBottom + (int) std::round((float) arrowGap() * step),
+                             "the arrow does not start one gap below the tuning column's on-screen "
+                             "slack, at step " + juce::String(step));
+            }
+        }
+
+        beginTest("a downscaled generator has an arrow where a full-scale one has none");
+        {
+            // The picture is what found this. At the composition height the tuning column has no
+            // slack at full scale, so there is no arrow -- but at half scale that column's two fixed
+            // units shrink and roughly sixty pixels of slack open up, and the arrow was still absent.
+            // Its top was being computed in the panel's un-transformed coordinates, which put it
+            // below the divider, so the band came out negative.
+            //
+            // Asserted as a PAIR, because "empty at 1.0" is satisfied by an arrow that is never
+            // drawn and "non-empty at 0.5" by one drawn in the wrong place.
+            {
+                Fixture full(processor);
+                full.generator->setBounds(0, 0, compositionWidth, compositionHeight);
+
+                expect(full.generator->getExitArrowBounds().isEmpty(),
+                       "the composition height grew slack it does not have");
+            }
+
+            ScopedEditorScale scale(0.5f);
+
+            Fixture downscaled(processor);
+            downscaled.generator->setBounds(0, 0, compositionWidth, compositionHeight);
+
+            const auto arrow = downscaled.generator->getExitArrowBounds();
+            auto* tuning = downscaled.tuningPanel();
+
+            expect(! arrow.isEmpty(),
+                   "no arrow at half scale, where the tuning column's units shrink and free real slack");
 
             if (arrow.isEmpty() || tuning == nullptr)
                 return;
 
-            expectEquals(arrow.getY(), tuning->getY() + tuning->getContentBottom() + arrowGap(),
-                         "the arrow does not start exactly one gap below the tuning column's slack");
+            expect(arrow.getY() > tuning->getBoundsInParent().getY(),
+                   "the arrow starts above the tuning column itself, so its top is in the wrong space");
         }
 
         beginTest("the arrow stays over the locked slot at every step");

@@ -122,9 +122,11 @@ public:
         The arrow's rectangle in this component's coordinates: the tuning column's slack, less one
         gap at each end.
 
-        In SCALED pixels. Every authored number the arrow is built from -- the two gaps, the head
-        length and the spread -- is multiplied by the editor-wide step, because this component
-        carries no transform to do it for them. The minimum-length rule scales with them, so
+        In SCALED pixels, and in THIS component's coordinate space throughout. Every authored number
+        the arrow is built from -- the two gaps, the head length and the spread -- is multiplied by
+        the editor-wide step, because this component carries no transform to do it for them; and the
+        tuning column's content bottom is converted out of that panel's own space rather than added
+        to its position, since a transformed panel reports the two in different scales. The minimum-length rule scales with them, so
         "shorter than a head plus an equal stem" stays the same statement at every step rather than
         becoming stricter as the window shrinks.
 

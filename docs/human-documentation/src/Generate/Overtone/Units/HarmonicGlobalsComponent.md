@@ -91,9 +91,22 @@ per the rule that a config entry goes when its last reference does. **`getPaddin
 stays**, answering `std::nullopt`: without the override the slot would silently inherit the shared
 panel padding, which is a different number owned by a different config.
 
-**The visible top edge is not the slot's own.** The strip positions it one row above its own bounds
-so that outline row is clipped away, leaving the divider line the top row's panels draw as the slot's
-top edge — see `EffectsStripComponent.md` for why, and for what it costs.
+**The visible top edge is not the slot's own.** The strip positions it one row above its own bounds so
+that outline row is clipped away, leaving
+[`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md)'s row
+divider as the slot's top edge — see
+[`EffectsStripComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/EffectsStripComponent.md)
+for why, and for what it costs.
+
+That edge was originally attributed to the *tuning panel*, which draws no outline at all — its
+outline colour is `Transparent` — so the slot had no visible top edge from the day the trick shipped
+until 2026-09-07. The divider became one rule with one owner in response.
+
+**The slot's on-screen width is not its declared width below full scale (2026-09-07).** It declares
+the tuning column's 200 and the strip hands it a footprint of `round(200 × step) + 1`, placed with
+`BaseComponent::FootprintFit::exact` — so its logical bounds stay larger and a transform does the
+shrinking, exactly as the tuning column above it does. Anything comparing this slot's size against
+the strip's `getSlotBounds(0)` has to read `getBoundsInParent()`, not `getBounds()`.
 
 ### The width becomes fixed, reversing half a contract (2026-09-06)
 

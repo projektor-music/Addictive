@@ -56,7 +56,68 @@ parent knows the positions of.
 **`paintOverChildren()`, not `paint()`.** The arrow sits inside a sibling that fills its own
 background — anything drawn beneath it would be covered, silently, with no error and nothing to
 debug. Which sibling changed on 2026-09-07, from the locked slot to the tuning panel; the mechanism
-did not.
+did not. The row divider below is drawn there for the same reason, and first: the divider is the
+surface and the arrow is the mark on it.
+
+### The row divider: one rule, one owner (2026-09-07)
+
+**The line between the two rows used to be whatever the top row's panels happened to draw, and only
+two of the four draw anything.** `TuningPanel_OutlineMain` resolves to `ColorManager::Transparent`,
+so `PanelComponent::paint()` skips its `drawRect()` entirely; `HarmonicEditor` derives
+`BaseComponent`, not `PanelComponent`, and draws no rectangle at all. Only the waveform display and
+the output section carry a bottom outline. So the line ran across the right two-thirds of the
+generator and stopped exactly above the locked slot — which is the one place it was load-bearing,
+because that slot's own top outline is deliberately clipped away on the stated premise that this line
+stands in for it. **The locked slot had no visible top edge from the day that premise shipped until
+this was found.**
+
+**This component draws it, for the same reason it draws the arrow:** the line spans four siblings and
+only their parent knows where all four are. *Rejected: having each panel widen its own bottom outline
+into its neighbours* — four owners of one line, and it still could not cover the tuning column, whose
+panel draws nothing. *Rejected: giving the five insert slots their top edge from it too*, the way the
+locked slot does — those slots are being redesigned later and keep their own complete boxes.
+
+**Drawn across the full width, including where an outline already exists.** Overdrawing the two
+panels that draw their own bottom edge is idempotent — same colour, same row. Drawing only the
+missing segments would put the line's continuity at the mercy of four panels' colour keys, which is
+precisely the failure mode that produced this section.
+
+**One row at every scale, and this is the one number in the whole downscale pass that deliberately
+does not scale.** `PanelComponent::getOutlineWidth()` returns its authored config value with no step
+applied, so panel outlines are one pixel at every scale; a rule continuing them has to be too, or it
+would visibly thicken relative to the boxes it joins as the window shrinks. Asserted rather than
+assumed, because it reads like an oversight.
+
+**`Overtone_RowDivider` is its own colour key** rather than a reach into a top-row panel's outline
+key, for the reason `Overtone_ExitArrow` was: retuning either would silently move the other, and a
+panel's outline being turned transparent is exactly what broke this line the first time.
+
+### Everything this component draws by hand is measured in scaled pixels (2026-09-07)
+
+**It flexes on both axes, so `layoutRow()` gives it no transform — correctly.** Only the marks it
+paints itself need the editor-wide step, so it reads the step through `scaleStep()` and multiplies,
+exactly as `layoutRow()` does for a fixed-size child. Read once in one place so the arrow's four
+numbers cannot end up measured in two different scales.
+
+**The arrow's *position* corrected itself for free** once the chain strip started scaling the locked
+slot's footprint, because the arrow is centred on that footprint. Its head, spread, gaps and stroke
+did not, and were authored pixels drawn straight into untransformed coordinates — at the ladder's
+floor the arrow was twice the size it should have been relative to everything around it. The
+minimum-length rule scales with them, so *"shorter than a head plus an equal stem"* stays the same
+statement at every step rather than getting stricter as the window shrinks.
+
+**The arrow's top was being computed in two different coordinate spaces, and the picture is what
+found it.** `tuningPanel->getY() + tuningPanel->getContentBottom()` adds a *pre-transform* position
+in this component's space to an offset in the *panel's own* logical space. Both are the same number
+at step 1.0 and neither is at any other step, so at half scale the arrow's top landed 82px too low —
+below the divider — the band came out negative, and the arrow silently disappeared exactly where the
+shrinking column had freed the most slack for it. It is converted through `getLocalArea()` now.
+
+*The unit case covering that gap did not catch it, and could not have.* It asserted
+`arrow.getY() == tuning->getY() + tuning->getContentBottom() + gap` — the implementation's own
+expression restated, so it agreed with the bug at every step. That is the failure mode `CLAUDE.md`
+calls testing the shape the implementation has rather than the shape the bug has, caught here by a
+downscaled screenshot entry added in the same pass.
 
 **Spanning two empty bands was load-bearing — until the arrow stopped spanning two (2026-09-07).**
 The original design ran the arrow through the tuning panel's slack *and* a band the locked slot
@@ -70,8 +131,9 @@ says. Both of the developer's mockups stop it above the divider line entirely.
 
 **So it now lives in the tuning column's slack alone, and is allowed to vanish.** *"I'm OK with the
 arrow being the first element to go if the height is such that that is required."* It stops one gap
-short of the divider row and starts one gap below the tuning panel's `getContentBottom()`, and below
-a head plus an equal stem it is not drawn at all — shorter than that it stops reading as an arrow and
+short of the divider row and starts one gap below the tuning panel's `getContentBottom()` — converted
+out of that panel's own coordinate space, see below — and below a head plus an equal stem it is not
+drawn at all — shorter than that it stops reading as an arrow and
 becomes a stray chevron pointing at nothing. The minimum is derived from `arrowLength` rather than
 authored as a second number, so the two cannot drift.
 
@@ -83,7 +145,9 @@ tuning column's units stop at y = 143 once the top row is tall enough to hold th
 sits at y = 139 at the 221px composition height — so the slack is negative there, let alone big
 enough for two gaps and a stem. The generator has to be roughly **280px** tall before an arrow is
 drawn. That follows directly from the decision above rather than contradicting it, but it means the
-arrow is absent at the reference window size and not only at the minimum.
+arrow is absent at the reference window size and not only at the minimum. It reappears there as soon
+as the editor is scaled down, because the column's two fixed units shrink while the row division does
+not — which is what the `OvertoneComponent_Downscaled` baseline photographs.
 
 *Rejected: flooring the top a band's height above the strip*, which guaranteed a minimum length. With
 no slack to spend that puts the arrowhead over the tuning unit's own bottom row — a guaranteed length
@@ -111,7 +175,9 @@ and these describe a single exit.
 
 - `OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry, DomainStateRegistry& domainState, DomainStateWatcher& watcher)` — resolves its own [`OvertoneConfig`](docs/human-documentation/src/Generate/Overtone/OvertoneConfig.md), passes that config's `getPanelKey()` up to the base class, and constructs all four children. **One key, not two** (see below).
 - `void paint(juce::Graphics&) override` — delegates to `PanelComponent::paint()` so the base draws its outline.
-- `void paintOverChildren(juce::Graphics&) override` — draws the exit arrow: one stem and two head strokes, stroked rather than filled so it is the same kind of mark as the chain strip's own arrowheads. **Over** the children rather than under them, because the tuning panel it sits inside fills its own background.
+- `void paintOverChildren(juce::Graphics&) override` — draws the row divider, then the exit arrow: one stem and two head strokes, stroked rather than filled so it is the same kind of mark as the chain strip's own arrowheads. **Over** the children rather than under them, because the siblings both marks cross fill their own backgrounds. The divider goes first — it is the surface, the arrow is the mark on it.
+- `juce::Rectangle<int> getRowDividerBounds() const` — one row, the full content width, on the row directly above the chain strip. Also the locked slot's visible top edge. Empty before layout and empty if the strip has not been built.
+- `float scaleStep() const` *(private)* — `GlobalScaleManager::getInstance().getScale()`. Read in one place so the arrow's four authored numbers cannot end up measured in two different scales.
 - `juce::Rectangle<int> getExitArrowBounds() const` — the arrow's full extent, arrowhead spread included, in this component's coordinates: the tuning column's slack less one `arrowGap` at each end. Public and separate from the painting so the geometry is assertable without rendering, the same split `slotBoundsIn()` makes. Empty before layout, empty if the strip has not built its locked slot, and **empty whenever the slack is shorter than a head plus an equal stem** — which callers must treat as a normal outcome rather than a failure.
 - `void resized() override` — reserves `getContentTop()`, takes the top `(height / denominator) * numerator` — `⅗` as authored, divide-then-multiply so the integer truncation matches what the layout was eyeballed against — calls `layoutRow({ tuningPanel, harmonicEditor, waveformDisplay, outputSection }, top)`, gives the remainder whole to `effectsStrip`, then calls `PanelComponent::resized()` **last**. Adding a fifth child makes that ordering matter more, not less.
 - `ParameterRegistry& registry` / `DomainStateRegistry& domainState` / `DomainStateWatcher& watcher` *(private)* — passed to the children that need them at construction; **nothing reads them afterwards**, including this class. Add a getter rather than making one public again. `domainState` and `watcher` reach three children now: the harmonic bank, the output module and the waveform display.

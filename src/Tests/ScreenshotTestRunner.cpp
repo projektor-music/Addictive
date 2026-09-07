@@ -1304,6 +1304,35 @@ void ScreenshotTestRunner::registerEntries()
                                                        domainState, watcher, screenshotTap);
         } });
 
+    // The same generator at a DOWNSCALED step, which is the one thing about it nothing else
+    // photographs. Every defect the 2026-09-07 round found below the top row was identical at step
+    // 1.0 and wrong at every step under it: the locked slot stayed 200 wide under a tuning column
+    // shrunk to 100, and the exit arrow -- centred on that slot and drawn at authored pixel sizes --
+    // ended up over the harmonic editor's left edge at twice the size it should have been.
+    //
+    // 715 is the editor width whose ratio against the 1300 reference snaps to the ladder's 0.5 floor,
+    // which is the step every one of those failures was largest at. The generator's own size is left
+    // at the composition height: what is being photographed is the SCALE, and changing two things at
+    // once would leave the picture unable to say which one moved something.
+    //
+    // renderEntry() resets the step to the reference before every entry, so this cannot leak into
+    // whatever runs next.
+    entries.push_back({ "OvertoneComponent", "OvertoneComponent_Downscaled", 1200, 221,
+        [&registry, &domainState, &watcher, &apvts, &poseSilentTap]() -> std::unique_ptr<juce::Component>
+        {
+            poseDomainStateDefaults(domainState);
+            poseParameter(apvts, ParameterConfigs::basicsPhaseID, ParameterConfigs::basicsPhaseDefault);
+            poseParameter(apvts, ParameterConfigs::basicsRandomizeID, ParameterConfigs::basicsRandomizeDefault);
+            poseParameter(apvts, ParameterConfigs::basicsCountID, (float) ParameterConfigs::basicsCountDefault);
+
+            poseSilentTap();
+
+            GlobalScaleManager::getInstance().updateFromEditorSize(715, Constants::height);
+
+            return std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, registry,
+                                                       domainState, watcher, screenshotTap);
+        } });
+
     // The same generator at its MINIMUM height, which is the size the exit arrow is most likely to
     // be wrong at and which nothing else renders. At 200 the top row is exactly 120px, so the
     // tuning panel's two fixed units fill it and its slack is ZERO -- the arrow then has only the

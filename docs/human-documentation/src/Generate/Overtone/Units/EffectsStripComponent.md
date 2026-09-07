@@ -8,7 +8,7 @@
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §22.8 "OvertoneGenerator — detailed design + per-oscillator harmonic-effects chain".
 
 ## Role
-The generator's lower bar: six slots laid right to left, with the signal flow drawn through the gaps between them and turning up at the left end into the tuning panel and harmonic editor.
+The generator's lower bar: six slots laid right to left, with the signal flow drawn through the gaps between them. The up-turn at the left end into the tuning panel left this component on 2026-09-06 — [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) draws it now.
 
 ## Design reasoning
 
@@ -138,9 +138,50 @@ take"*, and makes `slotBoundsIn()` return a different height for slot 0 than for
 
 **What the trick costs, stated so nobody removes it as dead code.** The slot's `getY()` is one less
 than anything visible, so its height is one greater than its visible height, and any future code
-measuring the slot from its own bounds is off by one at the top. And the visible top line belongs to
-the *tuning panel*, not to this slot — if that panel ever stops sitting directly above with the same
-left and right edges, the locked slot loses its top edge with nothing to report it.
+measuring the slot from its own bounds is off by one at the top. And the visible top line is not this
+slot's — it is [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md)'s
+row divider. If that rule ever stops being drawn on the row directly above the strip, the locked slot
+loses its top edge with nothing to report it.
+
+**That line was originally claimed to be the tuning panel's, and it was not — the slot had no top
+edge at all for a day (2026-09-07).** The premise this trick shipped on was *"the divider line the
+tuning panel already draws becomes the slot's visible top edge"*, and nobody checked it against the
+colour registration: `TuningPanel_OutlineMain` resolves to `ColorManager::Transparent`, and
+`PanelComponent::paint()` skips its `drawRect()` entirely for a transparent outline. The harmonic
+editor beside it derives `BaseComponent`, not `PanelComponent`, and draws no rectangle either. So the
+line existed across the right two-thirds of the generator and was missing at exactly the one place it
+was load-bearing. The fix moved ownership: one rule, drawn by the generator across its full content
+width. The lesson generalised — *a panel's type does not tell you whether it draws an outline; its
+colour key does* — is in `docs/lessons.md`.
+
+**The locked slot's width follows the editor-wide step, and did not until 2026-09-07.** That width's
+one job is agreeing with the tuning column above it, and that column goes through `layoutRow()`, which
+scales it — while this strip placed the slot itself with a plain `setBounds()` and so opted it out of
+the downscale silently. Correct at the reference size, a 200px slot under a 100px column at the
+ladder's floor, and an exit arrow centred on the wrong one and drawn over the harmonic editor. The
+step is applied in `getSlotBounds()`, where the width is *read*, rather than inside `slotBoundsIn()` —
+that function stays a pure static about arithmetic so the division can go on being swept across every
+width rather than sampled. The slot is then placed through
+`BaseComponent::applyScaledFootprint()`, which is the single application point of the step.
+
+**`sharedOutlineColumn`: one extra column, unscaled, added after the division.** The developer judged
+the slot as reading one pixel short against the tuning column even though the arithmetic already put
+both right outlines on the same column — so the slot draws one column wider than the width it is
+given. Two things about it are load-bearing and neither is obvious:
+
+- **It is added to slot 0's rectangle *after* `slotBoundsIn()` returns, not to the width handed in.**
+  That function uses the locked width to place the five insert slots too, so passing it in pushed all
+  five right and left the gutter after the locked slot at the 24px this column exists to take to 23.
+- **It does not scale, and that forced an opt-out on the shared footprint rule.**
+  `applyScaledFootprint()` normally resolves a fixed axis to its authored constant rather than
+  dividing the footprint out, on the grounds that the two are the same number — true only while the
+  footprint is `round(fixed * step)`, which this one deliberately is not. Under the default the extra
+  column vanished at every step below 1.0 while `getSlotBounds()` went on claiming it. The slot is
+  placed with `FootprintFit::exact` instead. *Rejected: letting the column exist only at step 1.0* —
+  the correction the developer judged by eye would be absent everywhere but the reference window.
+  *Rejected: authoring 201 on `HarmonicGlobalsPanel`* — that width is the number that has to AGREE
+  with the tuning column's 200, and several cases assert the agreement directly. The price paid is
+  that below full scale the slot lays its three columns out across one extra logical pixel.
 
 **The overhang is derived, never authored.** `lockedSlotOverhang()` reads it off the strip's own two
 box bands, which matters twice over: it is exactly the padding the insert slots keep, so the two
@@ -201,6 +242,7 @@ but it is an authored number with no effect and should not be read as evidence o
 - `static juce::Rectangle<int> slotBoundsIn(juce::Rectangle<int> content, int index, int lockedWidth, int gutterWidth, LockedSlotOverhang overhang)` — the division, pure and static so it can be checked as arithmetic across every width *and every overhang* rather than sampled at one. Slot 0 takes `lockedWidth` off the left and escapes `content` by `overhang` on three sides; slots 1..5 ignore the overhang and tile the remainder exactly, with widths differing by at most one pixel and never accumulating. Never returns a negative width, because a layout pass runs before the first real `setBounds()`.
 - `struct LockedSlotOverhang { int left, top, bottom; }` — how far slot 0 escapes the content band. Three sides only: the right edge is decided by the locked width and must not move, because it is what lines the slot up with the tuning column.
 - `static constexpr int clippedOutlineRow = 1` — the one row of the locked slot deliberately placed outside the strip, so JUCE clips its top outline away.
+- `static constexpr int sharedOutlineColumn = 1` — one extra column on the locked slot's right, past the width it shares with the tuning column. An eye judgement, not a derivation; unscaled; added to slot 0's rectangle after `slotBoundsIn()` returns, so the five insert slots do not move with it.
 - `LockedSlotOverhang lockedSlotOverhang() const` — the overhang `getSlotBounds()` feeds the static, derived from this strip's own border and content bands rather than authored.
 - `bool isSlotOccupied(int index) const` *(private)* — whether a slot acts on the signal. Decides both the placeholder painting and the gutter dimming.
 - `void rebuildFlowPaths()` *(private)* / `void addArrowhead(juce::Path&, juce::Point<float>, bool pointingUp) const` *(private)* / `void paintPlaceholder(juce::Graphics&, juce::Rectangle<int>) const` *(private)*.

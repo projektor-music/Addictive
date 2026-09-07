@@ -1,6 +1,9 @@
 # Sweep plan 2 — The locked slot, the strip's division, and the exit arrow
 
-> ✅ **THIS IS THE ACTIVE PLAN** as of 2026-09-06.
+> ✅ **FINISHED 2026-09-07.** Left in `docs/plans/` for the developer's own review and manual
+> archiving.
+>
+> It was the active plan from 2026-09-06.
 > It is plan **2 of a sequenced set of eight** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes.**
@@ -26,7 +29,43 @@ configured gap clear of both ends, drawn only where there is room for a real arr
 rewrites the geometry. Same coupling the Known issues already records between Chapters 1 and 3. The
 mirrored docs for all three files were done here rather than left to 5.4.
 
-**Next:** Chapter 5.4 — screenshot baselines, `docs/lessons.md`, `docs/structure.md`.
+**Chapter 6.1 is done (2026-09-07):** `applyScaledFootprint()` is extracted from `layoutRow()`'s
+loop onto `BaseComponent` as a protected static, so the editor-wide step has one named application
+point that a component placing a fixed-size child itself can reach. The full unit suite passes
+unchanged, which is what makes it an extraction. `BaseComponent.md` gained the reasoning.
+
+**Chapter 6.2 is done (2026-09-07):** `getSlotBounds()` scales the locked width by the editor step,
+and `resized()` places the slot through `applyScaledFootprint()`. The reported defect was reproduced
+first — the slot came back 200 wide against an expected 140 and 100 — and the fix closes it.
+
+**Chapter 6.3 is done (2026-09-07):** `scaleStep()` measures the arrow's four authored numbers in
+editor-scaled pixels at both use sites. Its position needed nothing — 6.2 corrected that for free,
+exactly as this chapter predicted, so two of the three new cases passed on arrival and stand as
+guards rather than as fixes.
+
+**Chapter 6.4 is done (2026-09-07):** `Overtone_RowDivider` is registered, `OvertoneConfig` carries
+`dividerKey`, and `getRowDividerBounds()` gives the generator one rule across its whole content
+width, drawn before the arrow in `paintOverChildren()`. The locked slot has a visible top edge again.
+
+**THIS PLAN IS FINISHED (2026-09-07).** All six chapters are implemented, tested and committed, plus
+an unplanned 6.7 that 6.6's own new baseline surfaced. The full unit suite passes, all seven moved
+screenshot baselines are approved, and `check_comments.py` and `check_doc_links.py` both report 0.
+
+What Chapter 6 changed: the editor-wide step has one named application point
+(`BaseComponent::applyScaledFootprint()`); the locked slot and the exit arrow both participate in it;
+the rule between the generator's two rows is one rectangle with one owner rather than four panels'
+partial outlines, which is what gives the locked slot a visible top edge again; and that slot draws
+one unscaled column past the width it shares with the tuning column.
+
+**Next:** nothing in this plan. Plan 3 of the sweep set carries its own ⛔ banner and is the
+developer's to start. The developer found four defects against the running plugin on 2026-09-07: the divider line
+above the locked slot is not drawn at all, the locked slot and the exit arrow both ignore the
+editor-wide downscale, and the slot's right edge reads one pixel short. 5.4's remaining work
+(baselines, `lessons.md`, `structure.md`) is folded into 6.6, since every baseline moves again.
+
+**The headline finding, and it invalidates a claim Chapter 5.1 was built on:** `TuningPanel`'s
+outline colour is `Transparent`, so the tuning panel draws no line for the clipped-outline trick to
+expose. The locked slot has had no visible top edge since 5.1 shipped.
 
 Chapter 5's approval step still supersedes Chapter 4's — every baseline that chapter left waiting
 moves again, so nothing should be approved until Chapter 5 is finished.
@@ -825,6 +864,12 @@ the locked slot's reserved top band, and that slot fills its own background"* to
 
 ### 5.4 — Baselines and documentation
 
+> ⛔ **Superseded by Chapter 6.6 (2026-09-07).** Every baseline this section was going to approve
+> moves again under Chapter 6, and two of its documentation steps describe a top edge that is not
+> being drawn. Do not run or approve anything here; 6.6 carries the same work against the finished
+> state. Its mirrored-doc step was already done in 5.2/5.3's commit and stays ticked.
+
+
 - [ ] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in everything Chapter 4
       left waiting — `HarmonicGlobalsComponent`, `HarmonicGlobalsComponent_WidestValues`,
       `EffectsStripComponent`, `EffectsStripComponent_Narrow`, `OvertoneComponent` — plus
@@ -851,6 +896,531 @@ the locked slot's reserved top band, and that slot fills its own background"* to
 - [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both must
       report 0.
 - [ ] Commit.
+
+---
+
+## Chapter 6 — The divider line, the scale step, and the slot's right edge (2026-09-07)
+
+Four defects found by the developer against the running plugin, after Chapters 5.1–5.3. Three of them
+are one defect wearing three hats — **nothing below the top row participates in the editor-wide
+downscale** — and the fourth is a line that was assumed to exist and does not.
+
+**The locked slot has no visible top edge at all, and Chapter 5.1's premise is why.** That chapter
+suppresses the slot's own top outline by letting it fall outside the strip and be clipped, on the
+stated grounds that *"the divider line the tuning panel already draws becomes the slot's visible top
+edge"*. That claim is false and was never checked: `TuningPanel_OutlineMain` resolves to
+`ColorManager::Transparent` (`ConfigFactory.cpp:463`), so the tuning panel draws **no outline at
+all**, and `PanelComponent::paint()` skips the `drawRect` entirely for a transparent outline. Nor is
+there one from the harmonic editor — `HarmonicEditor` derives `BaseComponent`, not `PanelComponent`,
+and draws no rectangle of its own. The only bottom outlines on that row belong to
+`WaveformDisplayComponent` and `OutputSectionComponent`. So the divider exists across the right
+two-thirds of the generator and is missing exactly where the locked slot needed it.
+
+The developer's fix, chosen against the two mockups: **one rule across the full width, drawn by
+`OvertoneComponent`.** *Rejected: having each panel widen its own bottom outline into its
+neighbours* — that leaves four owners of one line and cannot cover the tuning column, whose panel
+draws nothing. *Rejected: giving the five insert slots their top edge from it too*, the way the
+locked slot does — the insert slots are being redesigned later and keep their own complete boxes.
+
+**And nothing in the lower row downscales.** `BaseComponent::layoutRow()` is the *only* place the
+editor-wide step is applied: it multiplies a fixed-size child's footprint by
+`GlobalScaleManager::getInstance().getScale()` and then compensates with `setTransform()`
+(`BaseComponent.cpp:37` and the loop at `:88`). The top row goes through it, so the tuning panel and
+the output section shrink. The chain strip does not: `EffectsStripComponent::layoutSlots()` calls
+`lockedSlot->setBounds(getSlotBounds(lockedSlotIndex))` directly, and `getSlotBounds()` reads the
+authored `200` off the panel config with no step. The locked slot therefore stays 200px wide while
+the tuning column above it shrinks to 100 at the floor — and the exit arrow, whose centre is derived
+from that unscaled slot, ends up drawn over the harmonic editor's left edge. The arrow's own numbers
+(length, spread, gap) are authored pixels and never scale either.
+
+**Ordering matters here and is deliberate.** The scale fixes come first and the one-pixel right-edge
+correction comes last, because that correction is an eye judgement made against the running plugin
+and the slot it was judged on was the wrong width at any step below 1.0.
+
+---
+
+### Files to be touched
+
+| File | What happens to it |
+|---|---|
+| `src/Graphics/Components/BaseComponent.h` / `.cpp` | `applyScaledFootprint()` extracted from `layoutRow()` |
+| `src/Generate/Overtone/Units/EffectsStripComponent.h` | `sharedOutlineColumn`; `getSlotBounds()` contract gains the step |
+| `src/Generate/Overtone/Units/EffectsStripComponent.cpp` | Scales the locked width; places the slot through `applyScaledFootprint()` |
+| `src/Generate/Overtone/OvertoneConfig.h` | `dividerKey`; `scaleStep()`'s effect on the arrow numbers documented |
+| `src/Generate/Overtone/OvertoneComponent.h` / `.cpp` | `getRowDividerBounds()`; `scaleStep()`; arrow numbers scaled; `paintOverChildren()` draws both |
+| `src/Graphics/Configs/ConfigKeys.h` | `Overtone_RowDivider` |
+| `src/Graphics/Configs/ConfigFactory.cpp` | The divider colour, and `OvertoneConfig`'s new argument |
+| `src/Tests/UnitTests/EffectsStripLayoutTests.cpp` | Downscale cases; the right-edge case |
+| `src/Tests/UnitTests/HarmonicGlobalsTests.cpp` | The slot's footprint under a step |
+| `src/Tests/UnitTests/OvertoneExitArrowTests.cpp` | Arrow-under-a-step cases |
+| `src/Tests/UnitTests/OvertoneRowDividerTests.cpp` | **New** — the divider's geometry |
+| `src/Tests/UnitTests/ConfigFactoryTests.cpp` | `OvertoneConfig`'s new argument, for the third time |
+| `src/Tests/ScreenshotTestRunner.cpp` | A downscaled generator entry |
+| `tests/screenshots/*` | Re-approved, superseding 5.4 |
+| `docs/human-documentation/src/Generate/Overtone/...` | Three mirrored docs |
+| `docs/lessons.md`, `docs/structure.md` | The step's single application point; the new suite |
+
+**5.4's approvals are void, exactly as Chapter 4's were.** Every baseline it was going to approve
+moves again under this chapter. Approve nothing until 6.5.
+
+---
+
+### 6.1 — One owner for "how a fixed-size child downscales"
+
+`layoutRow()` holds the only correct implementation of the footprint-and-transform rule, and it holds
+it inline in a loop. The chain strip needs the same rule for one child it places itself, so the
+choice is between a second copy and an extraction. A second copy of *this* rule is the worst of the
+two by some distance: the comment above it records that an earlier version let two levels of the tree
+each apply a step and multiply them together, which is precisely the bug a copy invites back.
+
+**The extraction is behaviour-preserving and is checked that way.** `layoutRow()`'s loop body becomes
+one call, so every existing layout case is the regression test for it.
+
+#### Interface
+
+`BaseComponent`, `protected`, beside `layoutRow()`:
+
+```cpp
+/**
+    Places `child` so it occupies `footprint` on screen while its own layout still runs at its
+    authored, unscaled size.
+
+    The editor-wide downscale has exactly one application point and this is it. setTransform() scales
+    a component's logical bounds AND its position together, relative to its parent's origin, so to
+    land back on `footprint` the logical rectangle handed to setBounds() is `footprint` divided by
+    `step` on all four components. A fixed axis then resolves to its authored constant exactly
+    (fixed * step / step), and a flexing axis is compensated the same way so its transformed size
+    still fills the footprint.
+
+    A `step` of 1.0 or above clears any previous transform and sets `footprint` directly. Stateless:
+    recomputed fresh every pass, with no hysteresis.
+
+    @param child     The child to place. Its own getFixedWidth()/getFixedHeight() decide which axes
+                     resolve to an authored constant.
+    @param footprint The on-screen rectangle it should occupy, in its parent's coordinates.
+    @param step      The editor-wide scale, from GlobalScaleManager::getScale().
+*/
+static void applyScaledFootprint(LayoutParticipant& child, juce::Rectangle<int> footprint, float step);
+```
+
+`layoutRow()`'s trailing loop collapses to:
+
+```cpp
+    for (size_t i = 0; i < children.size(); ++i)
+        applyScaledFootprint(*children[i], children[i]->asComponent().getBounds(), steps[i]);
+```
+
+#### Steps
+
+- [x] **Test first**, in `src/Tests/UnitTests/BaseComponentLayoutRowTests.cpp` — that is where
+      `layoutRow`'s scaling is already covered, so no new suite:
+    - [x] `a fixed-size child lands on its scaled footprint` — through `applyScaledFootprint()`
+          directly, at steps 1.0, 0.75 and 0.5: the child's transformed bounds equal the footprint,
+          and its logical width equals the authored fixed width exactly.
+    - [x] `the footprint's position is honoured, not just its size` — added beyond the plan: the
+          size rule passes at the origin even if the position is never divided out, and the strip
+          places its slot away from the origin.
+    - [x] `a step of one clears a previous transform` — call it at 0.5, then at 1.0, and assert the
+          transform is the identity and the bounds are the footprint.
+- [x] Watch them fail.
+- [x] Extract `applyScaledFootprint()`; rewrite `layoutRow()`'s loop to call it.
+- [x] Run the full unit suite. Every existing layout case must still pass — that is what makes this
+      an extraction rather than a rewrite.
+- [x] Commit.
+
+---
+
+### 6.2 — The locked slot downscales with the tuning column
+
+The slot declares a fixed width whose entire job is agreeing with the tuning column above it. That
+agreement holds at step 1.0 and nowhere else today, because the column goes through `layoutRow()` and
+the slot does not.
+
+**The step is applied where the width is read, not inside `slotBoundsIn()`.** That function stays a
+pure static about arithmetic, swept across widths — giving it a scale would make it a function of
+global state and end the sweeping. So `getSlotBounds()` hands it an already-scaled locked width, and
+every caller of `getSlotBounds()` — the arrow, the screenshot runner, the tests — gets on-screen
+footprints without knowing the step exists.
+
+**The five insert slots widen as the locked slot narrows, and that is correct.** They tile whatever
+is left; a narrower locked slot leaves more. It is the same thing the harmonic editor does above when
+the tuning panel shrinks.
+
+**The gutters and the strip's padding are not scaled here.** The padding already is —
+`LayoutParticipant::resolveEdges()` applies the step itself unless the component is transformed
+(`LayoutParticipant.cpp:85`), and the strip is never transformed — so `lockedSlotOverhang()` is
+already correct at every step. The gutter is an authored constant that stays constant, matching the
+insert slots, which do not scale because they declare no fixed size.
+
+#### Interface
+
+`getSlotBounds()`'s doc gains, and its implementation becomes:
+
+```cpp
+juce::Rectangle<int> EffectsStripComponent::getSlotBounds(const int index) const
+{
+    // The locked slot's own fixed width, asked of the slot rather than authored on the strip, and
+    // multiplied by the editor-wide step here rather than inside slotBoundsIn(). That function is a
+    // pure static so the division can be swept; reading global state inside it would end that.
+    //
+    // Rounded rather than truncated, so the slot's right edge tracks the tuning column's under the
+    // same rounding layoutRow() applies to that column.
+    const float step = GlobalScaleManager::getInstance().getScale();
+    const int authored = lockedSlot != nullptr ? lockedSlot->getFixedWidth().value_or(0) : 0;
+    const int lockedWidth = (int) std::round((float) authored * step);
+
+    return slotBoundsIn(getContentBounds(), index, lockedWidth, config.getGutterWidth(),
+                        lockedSlotOverhang());
+}
+```
+
+and `layoutSlots()`'s locked line becomes:
+
+```cpp
+    applyScaledFootprint(*lockedSlot, getSlotBounds(lockedSlotIndex),
+                         GlobalScaleManager::getInstance().getScale());
+```
+
+**`getSlotBounds(0)` is the FOOTPRINT, not the slot's own `getBounds()`.** Below step 1.0 the slot's
+logical bounds are larger and carry a transform. Anything comparing the two must compare the
+transformed rectangle. The class doc says so, and one unit case states it.
+
+#### Steps
+
+- [x] **Test first.** These need a driven step, wrapped in an RAII helper —
+      `src/Tests/UnitTests/ScopedEditorScale.h`, a shared header rather than a per-suite class,
+      since 6.2 and 6.3 both need it across three suites.
+    - [x] In `EffectsStripLayoutTests`: `the locked slot's footprint follows the editor step` — at
+          steps 1.0, **0.7** and 0.5, `getSlotBounds(0).getWidth()` equals `round(authored * step)`.
+    - [x] `the insert slots absorb what the locked slot gives up` — the five still tile the content
+          exactly at every step, and each is wider at 0.5 than at 1.0.
+    - [x] In `HarmonicGlobalsTests`: `the slot's transformed bounds are its footprint` — place it
+          through a strip at step 0.5 and assert the on-screen rectangle matches
+          `getSlotBounds(0)`, while its logical width stays the authored 200.
+    - [x] Not needed as a separate neutering step: the cases were run against the unfixed code and
+          failed there, which is the same evidence. `200` against an expected `140` and `100`.
+- [x] Watch them fail.
+- [x] Scale the locked width in `getSlotBounds()`; place the slot through `applyScaledFootprint()`.
+- [x] Update `EffectsStripComponent`'s class doc and `getSlotBounds()`'s contract: what it returns is
+      a footprint, and the locked slot alone carries a transform.
+- [x] Run the full unit suite.
+- [x] Commit.
+
+---
+
+### 6.3 — The arrow downscales with everything else
+
+With 6.2 done the arrow's *position* corrects itself for free: it is centred on
+`getSlotBounds(lockedSlotIndex)`, which is now a scaled footprint. What is left is its own size — the
+head length, the spread, the two gaps and the stroke are authored pixels drawn straight into
+`OvertoneComponent`'s untransformed coordinates, so at the floor the arrow is twice the size it
+should be relative to everything around it.
+
+**The component reads the step itself rather than being transformed.** `OvertoneComponent` is the
+generator's whole content and flexes on both axes, so it has no fixed size and `layoutRow()` gives it
+no transform — correctly. Only the marks it draws by hand need the step, so it takes the step and
+multiplies, exactly as `layoutRow()` does for a fixed-size child.
+
+**The minimum-length rule scales with them and therefore keeps its meaning.** It compares the
+available band against `arrowLength * 2`; both sides scale, so "shorter than a head plus an equal
+stem" stays the same statement at every step rather than becoming stricter as the window shrinks.
+
+#### Interface
+
+`OvertoneComponent`, `private`:
+
+```cpp
+/**
+    The editor-wide scale the marks this component draws by hand are measured in.
+
+    This component carries no transform of its own -- it flexes on both axes, so layoutRow() gives it
+    none -- which means its authored pixel numbers are the only thing in its painting that would not
+    shrink with the editor. Read here rather than at each use site so the arrow's four numbers cannot
+    end up measured in two different scales.
+*/
+[[nodiscard]] float scaleStep() const;
+```
+
+Every authored arrow number is multiplied by it, at both use sites:
+
+| Number | Where it is used |
+|---|---|
+| `getArrowGap()` | `getExitArrowBounds()`, both ends |
+| `getArrowLength()` | `getExitArrowBounds()`'s minimum rule, and `paintOverChildren()`'s head |
+| `getArrowWidth()` | `getExitArrowBounds()`'s spread, and `paintOverChildren()` |
+| `getArrowThickness()` | `paintOverChildren()`'s stroke |
+
+Rounded to an `int` for the geometry, left as a `float` for the stroke.
+
+#### Steps
+
+- [x] **Test first**, in `OvertoneExitArrowTests`, using the same step helper 6.2 introduces:
+    - [x] `the arrow stays over the locked slot at every step` — at 1.0, **0.7** and 0.5, the arrow's
+          centre is within a pixel of `getSlotBounds(0)`'s. It **passes on arrival**, because 6.2
+          landed first and the centring corrects itself once the slot's footprint scales — which is
+          what that chapter predicted. It is kept as the guard against the correction being undone.
+    - [x] `the arrow's gaps scale with the editor` — its bottom is `round(gap * step)` above the
+          divider row at each step. **This is the case that failed**: 312 against an expected 314
+          and 315.
+    - [x] `the arrow never reaches the harmonic editor` — at step 0.5, the arrow's rectangle does not
+          intersect the harmonic editor's bounds. Also passes on arrival, for 6.2's reason.
+    - [x] `Fixture::lockedSlotBounds()` had to move to `getBoundsInParent()` — beyond the plan, and
+          required: after 6.2 the slot's `getBounds()` is its larger logical rectangle.
+- [x] Watch them fail.
+- [x] Add `scaleStep()`; multiply the four numbers at both use sites.
+- [x] Update `OvertoneComponent`'s class doc and `getExitArrowBounds()`'s contract to say the
+      geometry is in scaled pixels.
+- [x] Run the full unit suite.
+- [x] Commit.
+
+---
+
+### 6.4 — The row divider is one rule, drawn by the generator
+
+The line between the top row and the chain strip is currently drawn by whichever top-row panels
+happen to have a non-transparent outline, which is two of the four. It becomes one rule spanning the
+generator's content width, owned by the component that owns the row division.
+
+**`OvertoneComponent` draws it for the same reason it draws the arrow**: the line spans four
+siblings, and only their parent knows where all four are. It goes in `paintOverChildren()` alongside
+the arrow — every one of those siblings fills its own background, so anything drawn beneath them is
+covered silently.
+
+**It is drawn across the full width, including where an outline already exists.** Overdrawing the two
+panels that draw their own bottom edge is idempotent — same colour, same row — and the alternative,
+drawing only the missing segments, would put the divider's continuity at the mercy of four panels'
+colour keys. One owner, one rectangle.
+
+**One row, not a scaled thickness.** `PanelComponent::getOutlineWidth()` returns the authored config
+value with no step applied (`PanelComponent.h:116`), so panel outlines are 1px at every scale. A
+divider that continues them has to be too, or it would visibly thicken relative to the boxes it joins
+as the window shrinks. This is the one number in this chapter that deliberately does *not* scale.
+
+**The colour is its own key rather than borrowed.** `Overtone_RowDivider` resolves to
+`ColorManager::Foreground_2`, the same colour the two panel outlines it continues use. Registered
+separately for the reason `Overtone_ExitArrow` was: the divider is the generator's own mark, and
+reaching into `WaveformDisplayPanel_OutlineMain` for it would make either key un-retunable.
+
+#### Interface
+
+`ConfigKeys.h`, in `StateColorType`, beside `Overtone_ExitArrow`:
+
+```cpp
+        Overtone_RowDivider,                // The rule between the generator's top row and its chain strip
+```
+
+`OvertoneConfig` gains one field, after `arrowKey`:
+
+```cpp
+/**
+    Colour of the rule between the top row and the chain strip.
+
+    One colour and no state, like the arrow: the divider never dims and nothing selects it. Its own
+    key rather than a top-row panel's outline key, so retuning either cannot silently move the other.
+*/
+[[nodiscard]] ConfigKeys::StateColorType getDividerKey() const { return dividerKey; }
+```
+
+```cpp
+OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDenominator,
+               float arrowThickness, int arrowLength, int arrowWidth, int arrowGap,
+               ConfigKeys::StateColorType arrowKey, ConfigKeys::StateColorType dividerKey);
+```
+
+```cpp
+    stateColorConfigs.emplace(Overtone_RowDivider, StateColorConfig(ColorManager::Foreground_2));
+
+    overtoneConfigs.emplace(OvertoneComponent,
+        OvertoneConfig(OscillatorPanel, 3, 5, 1.5f, 5, 4, 6, Overtone_ExitArrow, Overtone_RowDivider));
+```
+
+`OvertoneComponent`, public, beside `getExitArrowBounds()`:
+
+```cpp
+/**
+    The divider rule's rectangle in this component's coordinates: one row, the full content width.
+
+    The row directly above the chain strip, which is where the top row's panels draw their own bottom
+    outlines -- two of the four actually do, and this rule is what makes the line continuous across
+    all four. It is also the locked slot's visible top edge: that slot's own top outline is clipped
+    away by its parent, so if this stops being drawn the slot loses its top edge with nothing else to
+    report it.
+
+    Public and separate from the painting for the same reason getExitArrowBounds() is: the geometry
+    is assertable without rendering.
+
+    Empty before the component has been given bounds, and empty if the strip has not been built.
+*/
+[[nodiscard]] juce::Rectangle<int> getRowDividerBounds() const;
+```
+
+```cpp
+juce::Rectangle<int> OvertoneComponent::getRowDividerBounds() const
+{
+    if (effectsStrip == nullptr || getWidth() <= 0)
+        return {};
+
+    const auto content = getContentBounds();
+
+    // One row, unscaled: the panel outlines this continues are drawn at their authored width with no
+    // step applied, so a scaled divider would thicken relative to the boxes it joins.
+    return { content.getX(), effectsStrip->getY() - 1, content.getWidth(), 1 };
+}
+```
+
+`paintOverChildren()` fills it before the arrow — the arrow stops a gap short of this row and the two
+never touch, but the divider is the surface and the arrow is the mark on it, so it is drawn in that
+order.
+
+#### Steps
+
+- [x] **Test first**, in a new `src/Tests/UnitTests/OvertoneRowDividerTests.cpp`:
+    - [x] `the divider spans the generator's whole content width` — its left and right equal
+          `getContentBounds()`'s at several widths.
+    - [x] `the divider sits directly above the chain strip` — its bottom equals the strip's `getY()`,
+          at several heights. That is the claim the locked slot's top edge depends on.
+    - [x] `the divider is one row at every scale` — height 1 at steps 1.0, **0.7** and 0.5. The one
+          number in this chapter that must not scale, so it is asserted rather than assumed.
+    - [x] `the divider covers the tuning column` — its rectangle contains the tuning panel's own
+          left and right edges. This is the actual defect: the line existed everywhere else.
+    - [x] `the divider is empty before layout`.
+- [x] Watch them fail.
+- [x] Add `Overtone_RowDivider`, its colour, and `dividerKey` on `OvertoneConfig`; update
+      `ConfigFactoryTests`' positional construction.
+- [x] Add `getRowDividerBounds()`; draw it in `paintOverChildren()`.
+- [x] Add the new suite to `docs/structure.md`.
+- [x] Run the full unit suite.
+- [x] Commit.
+
+---
+
+### 6.5 — The locked slot's right edge moves one pixel right
+
+Judged by eye against the running plugin, and **left until last on purpose**: the slot it was judged
+against was the wrong width at any step below 1.0, so this is the one step that has to be taken after
+6.2 rather than before it.
+
+**What was measured, so the correction is not re-derived or reverted.** At step 1.0, with the
+generator 1200 wide: the tuning panel occupies x 0..200 and both units inside it (`MusicalScaleComponent`,
+`TuningComponent`) occupy 0..200, so every right outline in that column is drawn on **column 199**.
+The locked slot occupies 0..200 as well and draws its right outline on column 199 too. The two
+already coincide as arithmetic. The developer nonetheless reads the slot as one pixel short on
+screen, and the correction is to move it right by one — so its right outline lands on **column 200**,
+the first column outside the tuning column's box.
+
+*This is an eye judgement, not a derivation, and the plan records it as one.* Nothing in the bounds
+explains it, so a future reader who checks the arithmetic will find the two edges agreeing and be
+tempted to remove the constant. The constant is named and documented for exactly that reason.
+
+**It also lands the first gutter on the mockups' number.** The gap between the locked slot and the
+first insert slot is currently `gutterWidth + overhang.left` = 24. One pixel of the slot's own width
+takes it to 23, which is what the mockups measure against the insert slots' 22.
+
+#### Interface
+
+`EffectsStripComponent`, public, beside `clippedOutlineRow`:
+
+```cpp
+/**
+    One extra column on the LOCKED slot's right, past the width it shares with the tuning column.
+
+    Judged by eye against the running plugin rather than derived: at every scale the slot's right
+    outline already lands on the same column the tuning column's units draw theirs on, and it still
+    reads as one pixel short. So the slot draws one column wider than the width it is given, and its
+    right outline sits just outside that column's box rather than on its edge.
+
+    Named rather than folded into the width because the width has a different job -- it is the number
+    that has to AGREE with the tuning column, and a 201 authored there would break that agreement
+    everywhere it is asserted. It also takes the gutter after the locked slot from 24px to the
+    mockups' 23.
+*/
+static constexpr int sharedOutlineColumn = 1;
+```
+
+`getSlotBounds()` passes `lockedWidth + sharedOutlineColumn` to `slotBoundsIn()`. Nothing in
+`slotBoundsIn()` changes: it already treats the locked width as given.
+
+#### Steps
+
+- [x] **Test first**, in `EffectsStripLayoutTests`:
+    - [x] `the locked slot draws one column past the tuning column` —
+          `getSlotBounds(0).getRight()` equals the tuning panel's width plus `sharedOutlineColumn`,
+          at steps 1.0 and 0.5. Read off the tuning panel's config rather than restated, the way the
+          existing width case does.
+    - [x] `the gutter after the locked slot is one pixel narrower than the overhang alone` — the gap
+          between slots 0 and 1 equals `gutterWidth + overhang.left - sharedOutlineColumn`. Updated
+          the existing `slot bounds follow a resize` case, which asserted the old number.
+    - [x] Not needed as a separate neutering step: both cases were run against the unfixed code and
+          failed there, and one of them then caught a wrong first implementation — see Known issues.
+- [x] Watch them fail.
+- [x] Add `sharedOutlineColumn`; add it to the locked slot's rectangle in `getSlotBounds()`, AFTER
+      `slotBoundsIn()` rather than into the width handed to it — see Known issues.
+- [x] Place the slot with `BaseComponent::FootprintFit::exact` — the developer's call, see Known
+      issues.
+- [x] Run the full unit suite.
+- [x] Commit.
+
+---
+
+### 6.6 — Baselines and documentation
+
+- [x] Add a screenshot entry rendering the generator at a **downscaled** step — the whole chapter is
+      about behaviour that is identical at 1.0 and wrong below it, and nothing currently photographs
+      that. `OvertoneComponent_Downscaled`, driven through
+      `GlobalScaleManager::updateFromEditorSize(715, Constants::height)` in the entry's own build
+      lambda; `renderEntry()` already restores the reference size before every entry.
+- [x] Run `python scripts/run_screenshot_tests.py --details`. Seven moved: the six 5.4 was waiting on
+      plus the new one.
+- [x] **The new entry immediately found a fourth defect of the same class** — see 6.7 below. Fixed
+      before approving anything, since the picture being approved was wrong.
+- [x] Approve by eye. In order: the divider is **one unbroken line** across the full width, including
+      over the tuning column; the locked slot has a visible top edge again; at the downscaled entry
+      the locked slot is the same width as the tuning column above it and the arrow is centred on
+      both; the slot's right outline sits one column outside the tuning column's box. All four
+      confirmed on the rendered PNGs.
+- [x] Update the three mirrored docs under `docs/human-documentation/src/Generate/Overtone/`.
+      `EffectsStripComponent.md` stated that the locked slot's visible top edge comes from the tuning
+      panel — corrected, along with the step and `sharedOutlineColumn`; `OvertoneComponent.md` gained
+      the divider, the step and the coordinate-space bug; `HarmonicGlobalsComponent.md`'s top-edge
+      paragraph named the wrong source too. `BaseComponent.md` was done in 6.1.
+- [x] Add a `docs/lessons.md` entry: **a transparent outline key means a panel draws no line at all**,
+      so "the panel above draws that edge" is a claim to verify against the colour registration and
+      not against the component's type.
+- [x] Add a second `docs/lessons.md` entry: the editor-wide step is applied in exactly one place, and
+      a component that positions a fixed-size child itself instead of through `layoutRow()` opts out
+      of it silently. Both corollaries 6.3 and 6.7 hit are folded into it.
+- [x] Update `docs/structure.md` for the new test suite — done in 6.4, and for `ScopedEditorScale.h`
+      in 6.2.
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both report 0.
+- [x] Commit.
+
+---
+
+### 6.7 — The arrow's top was in the wrong coordinate space (found by 6.6's own picture)
+
+Not planned. The downscaled baseline 6.6 added showed the tuning column with roughly sixty pixels of
+freed slack at half scale and **no arrow drawn in it** — the exact opposite of what shrinking that
+column should do.
+
+`getExitArrowBounds()` computed its top as `tuningPanel->getY() + tuningPanel->getContentBottom()`.
+Those two numbers are in different spaces the moment that panel carries a transform, which it does at
+every step below 1.0: `getY()` is the panel's **pre-transform** position in the generator's
+coordinates, and `getContentBottom()` is an offset in the panel's **own logical** space. They agree
+only at step 1.0. At half scale the arrow's top landed 82px too low — below the divider — so the band
+came out negative and the arrow was not drawn at all.
+
+**The existing unit case could not have caught it.** `the arrow clears the tuning unit by the same
+gap` asserted `arrow.getY() == tuning->getY() + tuning->getContentBottom() + arrowGap()` — the
+implementation's own expression restated, so it agreed with the bug at every step. That case was
+rewritten to convert through `getLocalArea()` and to sweep the step, and a second case was added
+asserting the pair that actually states the behaviour: no arrow at the composition height at full
+scale, an arrow at the same height at half scale.
+
+- [x] Rewrite the gap case to convert through `getLocalArea()` and sweep 1.0 / 0.7 / 0.5.
+- [x] Add `a downscaled generator has an arrow where a full-scale one has none`.
+- [x] Watch both fail — 155 and 167 against an expected 109 and 85, and an empty arrow at 0.5.
+- [x] Convert the top through `getLocalArea()`; update `getExitArrowBounds()`'s contract.
+- [x] Re-render, confirm the arrow is drawn and centred at half scale, and approve.
 
 ---
 
@@ -897,6 +1467,64 @@ the locked slot's reserved top band, and that slot fills its own background"* to
 
 - **`HarmonicGlobalsTests` has no `bandHeight()` helper to delete**, which 5.2 asks for. The band was
   read inline in the case being replaced.
+
+- **6.2's plan text names the wrong function for the locked slot's placement.** It says
+  `layoutSlots()` calls `lockedSlot->setBounds(getSlotBounds(lockedSlotIndex))`; that call is in
+  `resized()`, and `layoutSlots()` places only the five insert slots. The fix landed in `resized()`.
+
+- **0.75 is not a rung of the scale ladder.** `Constants::componentScaleSteps` is
+  `{ 0.5, 0.6, 0.7, 0.8, 0.9, 1.0 }` and `updateFromEditorSize()` snaps DOWN to a rung, so a case
+  driven through the manager cannot be at 0.75 — it lands on 0.7. 6.2 and 6.3 use 0.7 where the plan
+  says 0.75. 6.1 keeps 0.75, because `applyScaledFootprint()` takes the step as a parameter and a
+  caller may hand it any factor.
+
+- **`ScopedEditorScale` is a new shared test header the plan does not list.** Three suites need the
+  same driven-step scope, so it is `src/Tests/UnitTests/ScopedEditorScale.h` rather than a helper
+  repeated in each — added to `docs/structure.md` in 6.2's own commit.
+
+- **The arrow's top was computed in two coordinate spaces, and only a picture found it.** Recorded
+  in full as 6.7 above. The general shape is in `docs/lessons.md`: a transformed child reports its
+  position pre-transform and its own offsets in its own logical space, so adding the two is correct
+  only at step 1.0.
+
+- **`OvertoneExitArrowTests`' gap case had been asserting the implementation's own expression**, so
+  it agreed with that bug at every step and reported nothing. Exactly the failure mode `CLAUDE.md`
+  names under "Tests come first" — written against the implementation, after it, inheriting its blind
+  spot. Worth remembering that the fix was not a better unit case but a *picture*: the downscaled
+  screenshot entry is what made the absence visible.
+
+- **6.5's extra column could not be passed into `slotBoundsIn()`, which is what the plan says to do.**
+  That function uses the locked width to place the five insert slots as well —
+  `origin = content.getX() + lockedWidth + index * gutterWidth` — so a wider locked width pushes all
+  five right and the gutter after the locked slot stays at 24, which is the exact number the column
+  exists to take to 23. The column is added to slot 0's returned rectangle after the division
+  instead. Caught by the plan's own gutter case, which is why that case was worth writing.
+
+- **6.5's extra column and `applyScaledFootprint()`'s fixed-axis shortcut are mutually exclusive, and
+  the developer chose the column (2026-09-07).** That shortcut resolves a fixed axis to its authored
+  constant rather than dividing the footprint out, on the grounds that the two are the same number —
+  true only while the footprint is `round(fixed * step)`, which this one deliberately is not. Under
+  the default the extra column vanished at every step below 1.0 while `getSlotBounds()` went on
+  claiming it.
+
+  Decided: **the column is unscaled and always present**, the same kind of number as the row
+  divider's single row, and the slot is placed with a new `BaseComponent::FootprintFit::exact`.
+  *Rejected: keeping the authored constant and letting the column exist only at step 1.0* — the
+  correction the developer judged by eye would be absent everywhere but the reference window.
+  *Rejected: authoring 201 on `HarmonicGlobalsPanel`* — the slot's fixed width is the number that has
+  to AGREE with the tuning column's 200, and several cases assert that agreement directly. The price
+  paid is that below full scale the slot lays its three columns out across one extra logical pixel.
+
+- **Chapter 5.1's stated premise is false: the tuning panel draws no outline.**
+  `TuningPanel_OutlineMain` resolves to `ColorManager::Transparent` (`ConfigFactory.cpp:463`) and
+  `PanelComponent::paint()` skips the `drawRect` entirely for a transparent outline, so *"the divider
+  line the tuning panel already draws becomes the slot's visible top edge"* was never true. Nor does
+  the harmonic editor draw one — it derives `BaseComponent`, not `PanelComponent`. Only
+  `WaveformDisplayComponent` and `OutputSectionComponent` draw a bottom edge on that row. The locked
+  slot has therefore had **no top edge at all** since 5.1, and the clipped-outline trick has been
+  suppressing an outline with nothing behind it. Chapter 6.4 is the fix. The trick itself is still
+  right; what was wrong was the claim about what it exposes, which was inferred from the component's
+  type instead of read off its colour registration.
 
 - **`the locked slot's top row is outside the strip` cannot be written the way the plan states it.**
   The plan asks for `getSlotBounds(0).getY() == getBorderBounds().getY() - clippedOutlineRow`, and

@@ -92,7 +92,15 @@ juce::Rectangle<int> OvertoneComponent::getExitArrowBounds() const
     // And it starts a gap below the point the tuning column stops laying anything out, so the whole
     // mark lives in that column's own slack. The same gap at both ends: an asymmetric pair reads as
     // the arrow belonging to whichever end it sits nearer.
-    const int top = tuningPanel->getY() + tuningPanel->getContentBottom() + gap;
+    //
+    // Converted through getLocalArea() rather than added to the panel's getY(). Those two numbers
+    // are in DIFFERENT spaces the moment that panel carries a transform, which it does at every step
+    // below 1.0: getContentBottom() is in the panel's own logical coordinates, and getY() is its
+    // pre-transform position here. Adding them put the arrow's top below the divider at half scale,
+    // so the band came out negative and the arrow silently disappeared where it had the most room.
+    const int columnBottom = getLocalArea(tuningPanel.get(),
+                                          juce::Rectangle<int>(0, tuningPanel->getContentBottom(), 1, 1)).getY();
+    const int top = columnBottom + gap;
 
     // Below a head plus an equal stem this stops being an arrow and becomes a chevron pointing at
     // nothing, so it is not drawn at all. Losing it is accepted rather than worked around: it is the
