@@ -48,16 +48,18 @@ public:
         @param arrowThickness     Stroke width of the exit arrow, in pixels.
         @param arrowLength        How far back from its tip the arrowhead's two strokes reach.
         @param arrowWidth         How far from the stem's centre line those strokes spread.
+        @param arrowGap           Clear pixels between the arrow and each of the two things it runs
+                                  between.
         @param arrowKey           Colour of the exit arrow. One colour and no state: the arrow never
                                   dims, which is the whole reason it is drawn here rather than among
                                   the chain strip's occupancy-coloured flow paths.
     */
     OvertoneConfig(ConfigKeys::PanelType panelKey, int topRowNumerator, int topRowDenominator,
-                   float arrowThickness, int arrowLength, int arrowWidth,
+                   float arrowThickness, int arrowLength, int arrowWidth, int arrowGap,
                    ConfigKeys::StateColorType arrowKey)
         : panelKey(panelKey), topRowNumerator(topRowNumerator), topRowDenominator(topRowDenominator),
           arrowThickness(arrowThickness), arrowLength(arrowLength), arrowWidth(arrowWidth),
-          arrowKey(arrowKey)
+          arrowGap(arrowGap), arrowKey(arrowKey)
     {
     }
 
@@ -67,6 +69,14 @@ public:
     [[nodiscard]] float getArrowThickness()            const { return arrowThickness; }
     [[nodiscard]] int getArrowLength()                 const { return arrowLength; }
     [[nodiscard]] int getArrowWidth()                  const { return arrowWidth; }
+
+    /**
+        Clear pixels between the arrow and whatever it points from and towards.
+
+        The same gap at both ends deliberately: the arrow is one mark spanning one empty band, and an
+        asymmetric pair of gaps reads as the arrow belonging to whichever end it sits nearer.
+    */
+    [[nodiscard]] int getArrowGap()                    const { return arrowGap; }
     [[nodiscard]] ConfigKeys::StateColorType getArrowKey() const { return arrowKey; }
 
     /**
@@ -86,5 +96,6 @@ private:
     float arrowThickness;
     int arrowLength;
     int arrowWidth;
+    int arrowGap;
     ConfigKeys::StateColorType arrowKey;
 };

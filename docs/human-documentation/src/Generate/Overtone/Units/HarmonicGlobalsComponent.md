@@ -25,9 +25,9 @@ The harmonic chain's locked slot: three drag-to-edit fields for the controls tha
 
 **Its config is co-located rather than shared.** `HarmonicGlobalsConfig` sits beside the component in `Generate/Overtone/Units/`, under the rule for a config whose component is specific to one generator: only the Overtone chain can hold a locked slot. `OutputSectionConfig` moved the *other* way in 2026-09-03 for the mirror-image reason — its module stopped being generator-specific — so the two configs live in different folders on purpose rather than by accident.
 
-**Column edges are derived from the content width, not removed three times.** `(width * index) / 3` for each edge, rather than `removeFromLeft(width / 3)` three times: integer division would otherwise strand a pixel at the right and make the last column narrower than the first by one. The gap between neighbours is taken from the **inside** of their shared edges, so the three columns still tile the content exactly and the slot's outer inset stays its padding alone. That is the same shape `TuningComponent`'s row arithmetic uses, and for the same reason.
+**Column edges are derived from the content width, not removed three times.** `(width * index) / 3` for each edge, rather than `removeFromLeft(width / 3)` three times: integer division would otherwise strand a pixel at the right and make the last column narrower than the first by one. The gap between neighbours is taken from the **inside** of their shared edges, so the three columns still tile the content exactly and the slot's outer edges stay flush with its own border. That is the same shape `TuningComponent`'s row arithmetic uses, and for the same reason.
 
-**Each column's pair is one vertically centred group.** Both rows are authored in pixels — type does not scale with a ratio, since a label and a readout need the height their font needs — so the slot's slack is a known gap above and below rather than something the value row silently absorbs when the slot is taller than its minimum. The two heights together imply the slot's minimum comfortable height: header + padding × 2 + labelHeight + valueHeight.
+**Each column's pair is one vertically centred group.** Both rows are authored in pixels — type does not scale with a ratio, since a label and a readout need the height their font needs — so the slot's slack is a known gap above and below rather than something the value row silently absorbs when the slot is taller than its minimum. The two heights together imply the slot's minimum comfortable height, which since 2026-09-07 is just `labelHeight + valueHeight` — there is no header, no reserved band and no padding left to add.
 
 **Labels are abbreviated on purpose.** "RANDOM" rather than "RANDOMIZE", "COUNT" rather than "HARMONICS". `drawText` clips with an ellipsis rather than shrinking, so a label that does not fit is a label that silently loses its end — the same failure that cost the cent field its unit in 2026-08-24, which is why one of this component's two screenshot baselines poses every field at its widest string.
 
@@ -61,6 +61,40 @@ the bottom gap by the band**.
 **It is called `flowBandHeight`, not `headerHeight`.** The band happens to be the height the header
 was. Naming it after the thing it replaced would invite someone to put a title back in it.
 
+### The band goes too, and so does the padding (2026-09-07)
+
+The band above lasted one day. The developer looked at the built result and found the arrow reading as
+a line *entering* a box rather than a signal leaving one, and the slot's spacing fighting the tuning
+column above it. Both were settled against two annotated mockups. The reasoning above is kept rather
+than deleted, because it says what the reversal cost — and because if a future design puts the arrow
+back inside the slot, the band is what has to come back.
+
+**The band was reserved for exactly one thing, and that thing moved.** The arrow needed a corridor
+that existed at every window height. It now lives entirely in the tuning column's slack above the
+divider line, so a reservation whose recorded reason is no longer true is worse than none: the next
+reader trusts it. *Chapter 2's reasoning was right about the mechanism — the columns are centred in
+whatever is left, so anything the arrow needs has to be reserved before they are placed — and wrong
+only in assuming the arrow would go there.*
+
+**Removing it is also what re-centres the columns.** With an 18px band and no padding the group sat
+9px below centre in a 76px slot, which is the asymmetry the developer chose against. The unit case is
+the exact inverse of the one it replaces: that case asserted the top gap *exceeded* the bottom gap by
+the band; this one asserts the two are equal within a pixel of rounding.
+
+**The slot's own 5px padding goes with it:** it *"fills up the square it is deposited in"*. Three of
+the strip's four insets already stopped applying to this slot when it escaped to the border box, so
+leaving the slot's own inset would put the same gap back one level down — and its outline would sit
+inside the box the tuning column's units draw theirs *on*.
+
+`HarmonicGlobalsComponent_Padding` had no references left afterwards and was deleted with its key,
+per the rule that a config entry goes when its last reference does. **`getPaddingKey()` itself
+stays**, answering `std::nullopt`: without the override the slot would silently inherit the shared
+panel padding, which is a different number owned by a different config.
+
+**The visible top edge is not the slot's own.** The strip positions it one row above its own bounds
+so that outline row is clipped away, leaving the divider line the top row's panels draw as the slot's
+top edge — see `EffectsStripComponent.md` for why, and for what it costs.
+
 ### The width becomes fixed, reversing half a contract (2026-09-06)
 
 This file also recorded that the slot is *"fixed on neither axis, and that is a contract the strip
@@ -83,20 +117,20 @@ row's height.
 
 - **The header's decorative bars were not chosen for this size.** `HeaderComponent` fills whatever a header's title does not use with its house bar pattern. On a full panel that is a thin strip beside a long name; on a 175 px slot it is most of the header. It is the plugin's own style applied consistently, and it has not yet been judged at slot scale — flagged for the visual pass rather than pre-emptively special-cased, since suppressing it would mean adding an option to a component every panel shares.
 - **The header reads "Global" in title case**, matching the plugin's only two other headers (`"Overtone Generator"`, `"Modulation"`) rather than the all-caps its own field labels use. One string in `ConfigFactory` if that is the wrong call.
-- **Four feel values are authored and untuned**: `labelHeight` 14, `valueHeight` 18, `columnGap` 4, and the fields' font size 12. They were picked to fit a 76 px slot with an 18 px header and are meant to be retuned once the strip is on screen.
+- **Four feel values are authored and untuned**: `labelHeight` 14, `valueHeight` 18, `columnGap` 4, and the fields' font size 12. They were picked to fit a 76 px slot that still had an 18 px header, and have survived both the header and the reserved band being removed — so there is now 44 px of slack rather than the ~12 px they were sized against. Meant to be retuned once the strip is on screen.
 - **Whether the slot needs a hover or selected rendering at all** is undecided. It resolves both colour roles because `PanelConfig` requires them, and neither is reachable today: the slot is not selectable and nothing hovers it as a whole.
 
 ## Reference
 
 - `HarmonicGlobalsComponent(ConfigKeys::HarmonicGlobalsType key, ParameterRegistry& registry)` — resolves `key`'s config, passes its panel key up to `PanelComponent`, and builds three label-over-field columns bound to the three locked-slot parameters. Every parameter lookup is dereferenced immediately, so an unregistered ID fails here rather than drawing a slot wired to nothing. Throws if `key` was never registered.
-- `void resized()` — lays the three columns out inside `getContentBounds()`, clamped to `getContentTop()`, then chains `PanelComponent::resized()` **last**. The clamp is load-bearing rather than defensive here, because this panel has a header: a child placed above that Y is hidden silently, with no error.
-- `std::optional<ConfigKeys::EdgeType> getPaddingKey() const` — the slot's own padding, overriding the `PanelConfig`'s. A panel's padding is the gap below its header strip and is shared by every panel; this one is the slot's own layout number and lives beside its row heights.
+- `void resized()` — lays the three columns out inside `getContentBounds()`, clamped to `getContentTop()`, then chains `PanelComponent::resized()` **last**. The clamp is now **defensive**: `getContentTop()` returns 0 for a headerless panel whatever its padding says, so it is a no-op today and exists to catch a header coming back, which would otherwise swallow the top row silently.
+- `std::optional<ConfigKeys::EdgeType> getPaddingKey() const` — the slot's own padding, overriding the `PanelConfig`'s. Currently `std::nullopt`, so the content band *is* the border box. The override stays rather than being deleted with the key: without it the slot would inherit the shared panel padding.
 - `juce::Rectangle<int> columnAt(juce::Rectangle<int> content, int index) const` *(private)* — column 0, 1 or 2, with half the gap removed from each shared edge. Edges derived from the content width so no pixel is stranded.
 - `void layoutColumn(juce::Rectangle<int>, TextLabelStaticComponent&, TextLabelDraggableComponent&)` *(private)* — places one label-over-value pair as a vertically centred group.
 - `const HarmonicGlobalsConfig& config` / `ParameterRegistry& registry` *(private)* — the registry is held so it outlives the fields built from it, and is unread after construction.
 - Six children *(private)*: `phaseLabel` / `randomizeLabel` / `countLabel` and `phaseField` / `randomizeField` / `countField`.
 
-**Config** — `HarmonicGlobalsConfig`, in `src/Generate/Overtone/Units/HarmonicGlobalsConfig.h`: `panelKey`, `valueKey`, `descriptorKey`, `labelHeight`, `valueHeight`, `columnGap`, `paddingKey`. No fixed-size fields, deliberately.
+**Config** — `HarmonicGlobalsConfig`, in `src/Generate/Overtone/Units/HarmonicGlobalsConfig.h`: `panelKey`, `valueKey`, `descriptorKey`, `labelHeight`, `valueHeight`, `columnGap`, `paddingKey` (defaulted to `std::nullopt`, and that is what the shipping slot passes). The fixed **width** lives on the `PanelConfig` `panelKey` resolves, not here; there is no fixed height.
 
 ## Source files
 

@@ -56,6 +56,13 @@
     until 2026-09-06. It moved here for two reasons. The arrow is STATIC -- it never dims and nothing
     in the chain alters it -- so it did not belong among the strip's two occupancy colours; and it
     spans two siblings, which only their parent can place.
+
+    **The arrow lives entirely above the divider line, and is allowed to vanish.** It ran down into a
+    band the locked slot reserved for it for one day, and that read as a line entering a box rather
+    than a signal leaving one. It now stops a gap short of the divider and starts a gap below the
+    tuning column's last unit, so it occupies that column's slack and nothing else. At the minimum
+    window height there is no slack, and it is simply not drawn -- the arrow is the first element to
+    go, which is the accepted price of never letting it cross into the chain.
 */
 class OvertoneComponent  : public PanelComponent
 {
@@ -84,17 +91,22 @@ public:
     /**
         Draws the exit arrow, over both children it spans.
 
-        paintOverChildren() rather than paint(): the arrow runs through the locked slot's reserved
-        top band, and that slot fills its own background -- anything drawn beneath it would be
-        covered.
+        paintOverChildren() rather than paint(): the arrow sits inside the tuning panel's bounds, and
+        that panel fills its own background -- anything drawn beneath it would be covered. It was the
+        locked slot's background that covered it until 2026-09-07; the component changed, the reason
+        did not.
     */
     void paintOverChildren (juce::Graphics&) override;
 
     void resized() override;
 
     /**
-        The arrow's rectangle in this component's coordinates: the corridor between the tuning
-        column's slack and the locked slot's reserved top band.
+        The arrow's rectangle in this component's coordinates: the tuning column's slack, less one
+        gap at each end.
+
+        EMPTY whenever that slack is too short to hold a head plus an equal stem, which includes the
+        minimum window height -- callers must handle an empty arrow as a normal outcome rather than
+        as a failure.
 
         The full extent of what is drawn, arrowhead spread included, so "the arrow covers no control"
         is a rectangle intersection rather than a guess about stroke width.

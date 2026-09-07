@@ -60,9 +60,17 @@
     the strip reads it back through getFixedWidth(). The height is still the strip's to decide -- the
     bar is one row and every slot fills it.
 
-    **The top of the face is reserved and belongs to nothing here.** HarmonicGlobalsConfig's flow
-    band is removed before the three columns are laid out, and OvertoneComponent draws the
-    generator's exit arrow through it. Anything added to this face goes below that band.
+    **The face carries no inset of its own, and reserves nothing.** It fills the square the strip
+    deposits it in: its outline sits ON that square's edges, the way the tuning column's units sit on
+    their panel's, rather than 2px inside them -- two boxes meant to read as one column cannot be
+    inset differently. Its visible TOP edge is not its own at all; the strip positions it one row
+    above its own bounds so that outline row is clipped away, leaving the divider line the top row's
+    panels already draw as the slot's top edge.
+
+    It reserved an 18px band across its top between 2026-09-06 and 2026-09-07, for the generator's
+    exit arrow to run through. That went with the arrow, which now stays above the divider entirely:
+    a reservation whose recorded reason is no longer true is worse than none, and removing it is also
+    what re-centres the three columns -- with the band they sat 9px below centre.
 
     `registry` is held by reference and must outlive this component.
 */
@@ -86,12 +94,17 @@ public:
     void resized() override;
 
     /**
-        The slot's own padding, overriding the PanelConfig's.
+        The slot's own padding, overriding the PanelConfig's. Currently none.
 
         PanelComponent answers this from the panel config every panel shares, which is where a
         *panel's* padding belongs -- the gap below a header strip. This slot's padding is its own
         layout number and lives in HarmonicGlobalsConfig beside its row heights, so the override is
         what makes getContentBounds() the band the columns are actually laid out in.
+
+        The shipping slot declares no padding key at all, so this answers std::nullopt and the
+        content band is the border box. The override stays rather than being deleted with the key:
+        without it the slot would silently inherit the shared panel padding, which is a different
+        number owned by a different config.
     */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override
     {

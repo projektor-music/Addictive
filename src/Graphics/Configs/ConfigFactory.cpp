@@ -708,7 +708,6 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(InsertSlotComponent_Padding, EdgeConfig(5));
     edgeConfigs.emplace(InsertSlotButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
-    edgeConfigs.emplace(HarmonicGlobalsComponent_Padding, EdgeConfig(5));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2));
 
@@ -1243,17 +1242,16 @@ ConfigFactory::ConfigFactory()
                          14, 18, 4, 12, InsertSlotComponent_Padding));
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
-    // 14 + 18 of rows is 32, which leaves roughly 12px of slack inside a 76px slot once the 18px
-    // flow band and 5px padding are taken -- enough for the group to read as centred rather than
-    // wedged. flowBandHeight 18 is the height the deleted header used to occupy, which is what makes
-    // this a redistribution of space rather than a loss of it; it is NOT a header and nothing may be
-    // laid out in it. columnGap 4 sits on top of the two 2px widget margins already meeting between
-    // neighbours, for ~8px of visible separation. All five are feel values, meant to be retuned once
-    // the strip is on screen.
+    // 14 + 18 of rows is 32, which leaves 44px of slack inside a 76px slot, split evenly above and
+    // below -- the slot reserves nothing and insets nothing, so the group is centred in the whole
+    // square. No padding key is passed at all: this face fills the square the strip gives it, and an
+    // inset of its own would put back the gap the strip's three-sided escape exists to remove.
+    // columnGap 4 sits on top of the two 2px widget margins already meeting between neighbours, for
+    // ~8px of visible separation. All three are feel values, meant to be retuned once the strip is
+    // on screen.
     harmonicGlobalsConfigs.emplace(HarmonicGlobalsComponent,
         HarmonicGlobalsConfig(HarmonicGlobalsPanel, HarmonicGlobalsTextLabelDraggable,
-                              HarmonicGlobalsTextLabelStatic,
-                              14, 18, 4, 18, HarmonicGlobalsComponent_Padding));
+                              HarmonicGlobalsTextLabelStatic, 14, 18, 4));
 
     outputSectionConfigs.emplace(OutputSectionComponent,
         OutputSectionConfig(OutputSectionPanel, OutputKnob, OutputTextLabelDraggable,
@@ -1321,7 +1319,7 @@ ConfigFactory::ConfigFactory()
     // second kind of mark. They are authored here rather than read from the strip because the two
     // components own different pictures; the agreement is intentional, not structural.
     overtoneConfigs.emplace(OvertoneComponent,
-        OvertoneConfig(OscillatorPanel, 3, 5, 1.5f, 5, 4, Overtone_ExitArrow));
+        OvertoneConfig(OscillatorPanel, 3, 5, 1.5f, 5, 4, 6, Overtone_ExitArrow));
 
     // Sized for the widest thing it has to hold, which is the range line rather than the name:
     // "0.10 - 16000.00" on an envelope time is longer than any parameter name in the plugin.

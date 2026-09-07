@@ -418,6 +418,7 @@ public:
                                                 original.getArrowThickness(),
                                                 original.getArrowLength(),
                                                 original.getArrowWidth(),
+                                                original.getArrowGap(),
                                                 original.getArrowKey());
                       },
                       original.getTopRowNumerator(), original.getTopRowNumerator() + 1);

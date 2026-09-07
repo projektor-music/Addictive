@@ -68,31 +68,31 @@ juce::Rectangle<int> OvertoneComponent::getExitArrowBounds() const
         return {};
 
     const auto locked = getLocalArea(effectsStrip.get(), lockedInStrip);
+    const int gap = config.getArrowGap();
 
-    const int band = ConfigFactory::getInstance()
-                         .getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsComponent)
-                         .getFlowBandHeight();
+    // The divider is the row the top row's panels draw their bottom outline on, which is the row
+    // directly above the strip. The arrow stops short of it and never crosses it: a line entering a
+    // box reads as something going INTO the chain, which is the opposite of what this says.
+    const int dividerY = effectsStrip->getY() - 1;
+    const int bottom = dividerY - gap;
 
-    // Down to the reserved band's lower edge, measured from the slot's OWN top. The band is reserved
-    // below the slot's padding, so this lands inside it for any padding smaller than the band --
-    // which the band has to be anyway, or there would be no corridor to draw in.
-    const int bottom = locked.getY() + band;
+    // And it starts a gap below the point the tuning column stops laying anything out, so the whole
+    // mark lives in that column's own slack. The same gap at both ends: an asymmetric pair reads as
+    // the arrow belonging to whichever end it sits nearer.
+    const int top = tuningPanel->getY() + tuningPanel->getContentBottom() + gap;
 
-    // Up to where the tuning column stops laying anything out. That band is zero at the minimum
-    // window height, which is exactly why the arrow cannot live in it alone: the jmin keeps the top
-    // at or above the strip, so what is left at the minimum is the reserved band and nothing else.
-    //
-    // Deliberately NOT forced a further band's worth above the strip. Doing that would guarantee a
-    // minimum length, but with no slack to spend it in the arrowhead would land over the tuning
-    // unit's own bottom row -- a guaranteed length is not worth a guaranteed collision.
-    const int slackTop = tuningPanel->getY() + tuningPanel->getContentBottom();
-    const int top = juce::jmin(slackTop, effectsStrip->getY());
-
-    if (top >= bottom)
+    // Below a head plus an equal stem this stops being an arrow and becomes a chevron pointing at
+    // nothing, so it is not drawn at all. Losing it is accepted rather than worked around: it is the
+    // first thing to go as the window shortens, which is what letting it live only in the tuning
+    // column's slack costs. Derived from arrowLength rather than authored as a second number, so the
+    // two cannot drift.
+    if (bottom - top < config.getArrowLength() * 2)
         return {};
 
     const int spread = juce::jmax(1, config.getArrowWidth());
 
+    // Still centred on the locked slot, although it no longer touches it: what the arrow points away
+    // from is that slot, and the tuning column it points into is the same width.
     return { locked.getCentreX() - spread, top, spread * 2, bottom - top };
 }
 

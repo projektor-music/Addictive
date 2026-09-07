@@ -222,22 +222,36 @@ public:
                 expect(label->isVisible(), "a descriptor label was hidden by the panel");
         }
 
-        beginTest("the top band is clear of every child");
+        beginTest("the face has no padding");
         {
-            // The corridor the generator draws its exit arrow through, and the assertion the arrow
-            // depends on. Two claims, and the second is the one that catches the likely mistake.
+            // The slot fills the square the strip deposits it in. Three of the strip's own four
+            // insets already stop applying to this slot -- it escapes to the border box on left,
+            // top and bottom -- so an inset of its own would put the same gap back one level down,
+            // and its outline would sit inside the box the tuning column's units draw theirs ON.
             //
-            // The columns are centred in whatever height is left, so reserving the band AFTER
-            // centring would centre them across it and leave labels under the arrow -- while still
-            // leaving some gap at the top, which is why "there is a gap" alone is not enough. The
-            // band is taken off the top BEFORE centring, so the top gap has to exceed the bottom gap
-            // by the band, and that is what is asserted.
-            const int band = ConfigFactory::getInstance()
-                                 .getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsComponent)
-                                 .getFlowBandHeight();
+            // Asserted through the two public bands rather than through the config, because the
+            // claim is about the band the columns are laid out in, and a padding key resolving to
+            // zero would satisfy a config check while an override left over somewhere still inset
+            // the content.
+            HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
+                                          processor.getParameterRegistry());
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
 
-            expect(band > 0, "the slot reserves no band at all");
+            expectEquals(slot.getContentBounds().toString(), slot.getBorderBounds().toString(),
+                         "the locked slot still insets its own content");
+        }
 
+        beginTest("the three columns are centred in the full height");
+        {
+            // The exact inverse of the case this replaces, and deliberately so. That case asserted
+            // the top gap EXCEEDED the bottom gap by a reserved band; the band went with the arrow
+            // on 2026-09-06, and a reservation whose recorded reason is no longer true is worse
+            // than none, because the next reader trusts it.
+            //
+            // This is what fails if any reservation survives -- an 18px band in a 76px slot puts the
+            // group 9px below centre, which is the asymmetry the developer chose against. Swept
+            // across heights, since a reservation is a constant offset and vanishes into rounding
+            // at exactly one convenient size.
             for (const int height : { slotHeight, 60, 100, 140 })
             {
                 HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
@@ -249,9 +263,6 @@ public:
 
                 for (const auto* child : slot.getChildren())
                 {
-                    if (dynamic_cast<const HeaderComponent*>(child) != nullptr)
-                        continue;
-
                     highest = juce::jmin(highest, child->getY());
                     lowest = juce::jmax(lowest, child->getBottom());
                 }
@@ -259,13 +270,11 @@ public:
                 const int topGap = highest;
                 const int bottomGap = height - lowest;
 
-                expect(topGap >= band,
-                       "a child sits inside the reserved band at height " + juce::String(height));
-
-                // One pixel of slack for an odd remainder, which the centring splits unevenly.
-                expect(topGap - bottomGap >= band - 1,
-                       "the band was reserved after centring rather than before, at height "
-                           + juce::String(height) + ": top gap " + juce::String(topGap)
+                // One pixel of slack for an odd remainder, which the centring splits unevenly. That
+                // is the whole tolerance: anything larger is a reservation, not rounding.
+                expect(std::abs(topGap - bottomGap) <= 1,
+                       "the columns are not centred at height " + juce::String(height)
+                           + ": top gap " + juce::String(topGap)
                            + " against bottom gap " + juce::String(bottomGap));
             }
         }

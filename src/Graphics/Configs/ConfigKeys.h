@@ -142,7 +142,6 @@ namespace ConfigKeys
         InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
         InsertSlotButtonText_Margin,        // Spacing around each of an insert slot's three target toggles
         InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
-        HarmonicGlobalsComponent_Padding,   // Inset between the locked slot's own border and its three columns
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge

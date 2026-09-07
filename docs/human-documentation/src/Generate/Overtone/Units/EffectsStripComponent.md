@@ -106,6 +106,59 @@ matching the others; including it would make a correct implementation fail.
 and the arrow left the strip entirely — a config field reserving space for something no longer drawn
 here is worse than no field, because the next reader will preserve it.
 
+### Slot 0 leaves the content band, and loses a row on purpose (2026-09-07)
+
+Seen on screen, the locked slot's spacing fought the tuning column above it. It carried the strip's
+2px padding on every side, so its outline sat 2px inside the box it occupied while the tuning
+column's units draw theirs *on* the panel outline. Two boxes meant to read as one column were inset
+differently, and the developer's *"one pixel too far to the right"* was that padding.
+
+**Three of slot 0's four sides now come off the strip's *border* box, not its content box.** The
+strip keeps its padding for the five insert slots; the locked slot ignores it on left, top and
+bottom. That does all the alignment work at once, and the right edge is the part worth stating
+because it is not obvious: with the left edge moved out by the padding and the width unchanged, the
+right edge lands on the strip's own x plus the locked width — and the strip's x *is* the generator's
+content x, the same origin the tuning panel starts from. The two right outlines coincide with **no
+second number authored anywhere.**
+
+**The fourth side is a deliberate one-pixel overflow, and it is the whole trick.** The top outline
+must not be drawn at all: the divider row already carries a line, and a second line directly beneath
+it reads as one thick rule rather than one edge. `PanelComponent::paint()` draws all four edges with
+one `drawRect()` and has no way to omit one. So the slot is positioned **one row above** the strip's
+border box and JUCE clips it away — `Component::paintComponentAndChildren()` wraps each child in
+`g.reduceClipRegion(child.getBounds())`, so the slot's top outline row falls outside its parent and
+is never rasterised, while everything from the next row down draws normally.
+
+*This was the developer's own idea and it beat both alternatives.* **Rejected: a per-edge outline
+field on `PanelConfig`** — it works and would be reusable, but it changes a config shared by every
+panel in the plugin to serve one slot. **Rejected: bridging the row division**, giving the strip a
+rectangle overlapping the top row so the slot could draw its own outline on the divider row — that
+costs the generator's single-owner rule, *"the lower row is given whatever the upper one did not
+take"*, and makes `slotBoundsIn()` return a different height for slot 0 than for the rest.
+
+**What the trick costs, stated so nobody removes it as dead code.** The slot's `getY()` is one less
+than anything visible, so its height is one greater than its visible height, and any future code
+measuring the slot from its own bounds is off by one at the top. And the visible top line belongs to
+the *tuning panel*, not to this slot — if that panel ever stops sitting directly above with the same
+left and right edges, the locked slot loses its top edge with nothing to report it.
+
+**The overhang is derived, never authored.** `lockedSlotOverhang()` reads it off the strip's own two
+box bands, which matters twice over: it is exactly the padding the insert slots keep, so the two
+cannot disagree, and `LayoutParticipant`'s bands are already scaled by the editor-wide step — an
+authored number would be a raw one and would drift at any scale but 1.0.
+
+**The gutter after the locked slot is now 2px wider than the others**, and that is intended rather
+than tolerated. Slot 1 is still derived from the content band exactly as before, so moving slot 0's
+right edge left widens the gap without touching the five insert slots' widths at all. It matches the
+mockups, where that gutter measures 23px against the insert slots' 22.
+
+**The case asserting the overflow cannot be written the obvious way.** `getSlotBounds(0).getY() ==
+getBorderBounds().getY() - clippedOutlineRow` derives both sides from the same constant, so neutering
+the constant leaves it passing — verified, not assumed. What is asserted instead is that the slot's
+top is above the parent's own origin, which is the claim that makes the clip happen: JUCE clips
+against a parent's **local bounds**, not against a border box. That also quietly pins the strip to
+having no margin.
+
 ### The up-turn leaves, and the reason is ownership rather than geometry (2026-09-06)
 
 The strip drew the flow's up-turn: out of the locked slot, into the left gutter, and up towards the
@@ -145,7 +198,10 @@ but it is an authored number with no effect and should not be read as evidence o
 - `void resized()` — positions the locked slot and rebuilds both paths. Rebuilt here rather than in `paint()`, so a repaint costs a stroke and not a rebuild.
 - `juce::Rectangle<int> getSlotBounds(int index) const` — slot `index`'s rectangle, 0 (leftmost, locked) to 5 (rightmost, first in signal order). The strip's whole outward surface.
 - `juce::Rectangle<int> getFlowBounds() const` — the rectangle the drawn flow occupies. Its top is the strip's top edge, because the flow leaves upward; its right is the last gutter, where the signal enters.
-- `static juce::Rectangle<int> slotBoundsIn(juce::Rectangle<int> content, int index, int leftGutter, int gutterWidth)` — the division, pure and static so it can be checked as arithmetic across every width rather than sampled at one. Tiles `content` exactly; widths differ by at most one pixel and never accumulate. Never returns a negative width, because a layout pass runs before the first real `setBounds()`.
+- `static juce::Rectangle<int> slotBoundsIn(juce::Rectangle<int> content, int index, int lockedWidth, int gutterWidth, LockedSlotOverhang overhang)` — the division, pure and static so it can be checked as arithmetic across every width *and every overhang* rather than sampled at one. Slot 0 takes `lockedWidth` off the left and escapes `content` by `overhang` on three sides; slots 1..5 ignore the overhang and tile the remainder exactly, with widths differing by at most one pixel and never accumulating. Never returns a negative width, because a layout pass runs before the first real `setBounds()`.
+- `struct LockedSlotOverhang { int left, top, bottom; }` — how far slot 0 escapes the content band. Three sides only: the right edge is decided by the locked width and must not move, because it is what lines the slot up with the tuning column.
+- `static constexpr int clippedOutlineRow = 1` — the one row of the locked slot deliberately placed outside the strip, so JUCE clips its top outline away.
+- `LockedSlotOverhang lockedSlotOverhang() const` — the overhang `getSlotBounds()` feeds the static, derived from this strip's own border and content bands rather than authored.
 - `bool isSlotOccupied(int index) const` *(private)* — whether a slot acts on the signal. Decides both the placeholder painting and the gutter dimming.
 - `void rebuildFlowPaths()` *(private)* / `void addArrowhead(juce::Path&, juce::Point<float>, bool pointingUp) const` *(private)* / `void paintPlaceholder(juce::Graphics&, juce::Rectangle<int>) const` *(private)*.
 - `juce::Path activeFlow` / `inactiveFlow` *(private)* — the flow split by colour rather than by geometry.

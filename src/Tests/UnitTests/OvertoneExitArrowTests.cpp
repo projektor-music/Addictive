@@ -14,6 +14,7 @@
 #include "Core/Managers/FontManager.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/OvertoneComponent.h"
+#include "Generate/Overtone/TuningPanelComponent.h"
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
@@ -37,12 +38,16 @@
     the stroke weight reads as part of the same system as the chain's flow is an eye judgement, and
     the screenshot baselines are where that lives.
 
-    **The case that matters most is the minimum height.** The arrow spans two empty bands: the
-    tuning panel's slack, and the locked slot's reserved top band. At the minimum window height the
-    tuning panel has NO slack at all -- its two units are fixed and top-anchored -- so an arrow that
-    lived only in that slack would vanish exactly when the window is smallest. The reserved band is
-    the only space that exists at every size, which is why the slot's reservation and this arrow are
-    one design rather than two.
+    **The case that matters most is the minimum height, and what it asserts reversed on 2026-09-07.**
+    The arrow used to span two bands -- the tuning panel's slack and a band the locked slot reserved
+    -- so that it survived the minimum height, where that slack is zero. Seen on screen it read as a
+    line entering a box rather than a signal leaving one. It now lives in the tuning column's slack
+    alone and is simply NOT DRAWN when there is too little of it, which the developer chose
+    explicitly: the arrow is the first element to go as the window shortens.
+
+    So the minimum-height case asserts an EMPTY arrow, and it is paired with a non-empty one at a
+    taller size. Both halves are needed: an implementation that never draws an arrow at all passes
+    the first on its own.
 */
 class OvertoneExitArrowTests : public juce::UnitTest
 {
@@ -71,13 +76,17 @@ public:
 
         beginTest("the arrow is horizontally centred on the locked slot");
         {
+            // At arrowHeight rather than at the composition height, and that is not a convenience:
+            // there is NO arrow at the composition height, because the tuning column has no slack
+            // there. The generator has to be around 280 tall before one is drawn at all.
             Fixture fixture(processor);
-            fixture.generator->setBounds(0, 0, compositionWidth, compositionHeight);
+            fixture.generator->setBounds(0, 0, compositionWidth, arrowHeight);
 
             const auto arrow = fixture.generator->getExitArrowBounds();
             const auto locked = fixture.lockedSlotBounds();
 
-            expect(! arrow.isEmpty(), "the generator drew no arrow at the composition size");
+            expect(! arrow.isEmpty(), "the generator drew no arrow at height "
+                                          + juce::String(arrowHeight));
 
             // Within a pixel, because both centres are integer divisions of widths that need not
             // share a parity.
@@ -86,81 +95,118 @@ public:
                        + " against the locked slot's " + juce::String(locked.getCentreX()));
         }
 
-        beginTest("the arrow reaches the locked slot's reserved band at every height");
+        beginTest("the arrow never enters the chain strip");
         {
-            // Swept down to the minimum, where the tuning panel's slack is zero. This is the case
-            // that fails if the arrow is drawn only in that slack.
+            // The exact reversal of the case this replaces, which asserted the arrow reached INTO
+            // the locked slot's reserved band. Swept down to the minimum, and an empty arrow is a
+            // pass here rather than a skip -- not being drawn is one of the ways of not entering.
+            //
+            // This also subsumes the deleted "the arrow never overlaps a control": every control it
+            // could have covered is inside the strip, so an arrow that never reaches the strip
+            // cannot reach one. Keeping a case that passes for a reason other than the one it names
+            // is worse than not having it.
             for (const int height : { 520, 420, 340, compositionHeight, minimumHeight })
             {
                 Fixture fixture(processor);
                 fixture.generator->setBounds(0, 0, compositionWidth, height);
 
                 const auto arrow = fixture.generator->getExitArrowBounds();
-                const auto locked = fixture.lockedSlotBounds();
+                auto* strip = fixture.strip();
 
-                if (arrow.isEmpty())
+                if (strip == nullptr)
                 {
-                    expect(false, "the generator drew no arrow at height " + juce::String(height));
-                    continue;
-                }
-
-                expect(arrow.getBottom() > locked.getY(),
-                       "the arrow stops above the locked slot at height " + juce::String(height));
-
-                // Inside the reserved band, which is measured from the slot's own top. Anything
-                // lower would be over a control; anything higher would not reach the slot at all.
-                expect(arrow.getBottom() <= locked.getY() + bandHeight() + paddingSlack,
-                       "the arrow reaches past the reserved band at height " + juce::String(height)
-                           + ": bottom " + juce::String(arrow.getBottom()) + " against a band ending near "
-                           + juce::String(locked.getY() + bandHeight()));
-
-                expect(arrow.getHeight() > 0, "the arrow has no height at " + juce::String(height));
-            }
-        }
-
-        beginTest("the arrow never overlaps a control");
-        {
-            // Depends entirely on the locked slot reserving its top band, and is what pins the two
-            // together: the band exists so this can be true, and nothing else asserts that it is.
-            for (const int height : { 520, 420, 340, compositionHeight, minimumHeight })
-            {
-                Fixture fixture(processor);
-                fixture.generator->setBounds(0, 0, compositionWidth, height);
-
-                const auto arrow = fixture.generator->getExitArrowBounds();
-
-                if (arrow.isEmpty())
-                    continue;
-
-                auto* locked = fixture.lockedSlot();
-
-                if (locked == nullptr)
-                {
-                    expect(false, "the strip built no locked slot");
+                    expect(false, "the generator built no chain strip");
                     return;
                 }
 
-                for (const auto* child : locked->getChildren())
-                {
-                    const auto childBounds = fixture.generator->getLocalArea(locked, child->getBounds());
+                if (arrow.isEmpty())
+                    continue;
 
-                    if (arrow.intersects(childBounds))
-                    {
-                        expect(false, "the arrow covers a control at height " + juce::String(height)
-                                          + ": arrow " + arrow.toString() + " against child "
-                                          + childBounds.toString());
-                        return;
-                    }
-                }
+                expect(arrow.getBottom() <= strip->getY(),
+                       "the arrow crosses into the chain strip at height " + juce::String(height)
+                           + ": bottom " + juce::String(arrow.getBottom()) + " against a strip starting at "
+                           + juce::String(strip->getY()));
             }
 
             expect(true);
+        }
+
+        beginTest("the arrow clears the divider by the configured gap");
+        {
+            // The divider row is the one directly above the strip, carrying the top row's panels'
+            // bottom outlines. Asserted as an equality rather than as "at least a gap", because the
+            // developer's complaint was that the arrow read as clipping into what is below it --
+            // clearing it by an arbitrary amount is a different design from clearing it by this one.
+            Fixture fixture(processor);
+            fixture.generator->setBounds(0, 0, compositionWidth, arrowHeight);
+
+            const auto arrow = fixture.generator->getExitArrowBounds();
+            auto* strip = fixture.strip();
+
+            expect(! arrow.isEmpty() && strip != nullptr,
+                   "there is no arrow to measure at height " + juce::String(arrowHeight));
+
+            if (arrow.isEmpty() || strip == nullptr)
+                return;
+
+            expectEquals(arrow.getBottom(), strip->getY() - 1 - arrowGap(),
+                         "the arrow does not clear the divider by exactly one gap");
+        }
+
+        beginTest("the arrow clears the tuning unit by the same gap");
+        {
+            // The same gap at both ends, which is the reason getArrowGap() is one number rather than
+            // two: an asymmetric pair reads as the arrow belonging to whichever end it sits nearer.
+            Fixture fixture(processor);
+            fixture.generator->setBounds(0, 0, compositionWidth, arrowHeight);
+
+            const auto arrow = fixture.generator->getExitArrowBounds();
+            auto* tuning = fixture.tuningPanel();
+
+            expect(! arrow.isEmpty() && tuning != nullptr,
+                   "there is no arrow to measure at height " + juce::String(arrowHeight));
+
+            if (arrow.isEmpty() || tuning == nullptr)
+                return;
+
+            expectEquals(arrow.getY(), tuning->getY() + tuning->getContentBottom() + arrowGap(),
+                         "the arrow does not start exactly one gap below the tuning column's slack");
+        }
+
+        beginTest("the arrow disappears rather than shrinking to a chevron");
+        {
+            // Both halves are required. The minimum height is where the tuning column has no slack
+            // at all, and the developer chose an absent arrow over one crossing into the chain: "I'm
+            // OK with the arrow being the first element to go if the height is such that that is
+            // required." But an implementation that never draws an arrow satisfies that on its own,
+            // so the taller height is asserted alongside it.
+            Fixture minimum(processor);
+            minimum.generator->setBounds(0, 0, compositionWidth, minimumHeight);
+
+            expect(minimum.generator->getExitArrowBounds().isEmpty(),
+                   "the arrow survives the minimum height, so it is being drawn into the chain");
+
+            Fixture roomy(processor);
+            roomy.generator->setBounds(0, 0, compositionWidth, arrowHeight);
+
+            const auto arrow = roomy.generator->getExitArrowBounds();
+
+            expect(! arrow.isEmpty(),
+                   "no arrow is drawn even at height " + juce::String(arrowHeight));
+            expect(arrow.getHeight() >= arrowLength() * 2,
+                   "the arrow is shorter than a head plus an equal stem, so it reads as a chevron");
         }
     }
 
 private:
     // What the editor hands the generator at the reference window size, restated the same way the
     // screenshot runner restates it -- there is no editor here to ask.
+    //
+    // The arrow is EMPTY at this height. The tuning column's two units are fixed and top-anchored
+    // and stop at y = 143 once the top row is tall enough to hold them, while the divider at this
+    // height sits at y = 139 -- so there is no slack at all, let alone a gap at each end. The sweep
+    // below keeps this height precisely because an absent arrow is a valid outcome that still has to
+    // not cross into the chain.
     static constexpr int compositionWidth = 1200;
     static constexpr int compositionHeight = 221;
 
@@ -169,16 +215,22 @@ private:
     // drawn only in that slack disappears.
     static constexpr int minimumHeight = 200;
 
-    // The locked slot's padding sits above its reserved band, so the band's lower edge is that much
-    // further down than the band height alone suggests. Read as slack rather than resolved, because
-    // the padding is BaseComponent's own arithmetic and is not exposed.
-    static constexpr int paddingSlack = 8;
+    // A height with enough tuning-column slack to hold a real arrow. Stated separately from the
+    // composition height because the two answer different questions: the composition height is what
+    // the editor actually hands the generator, and this is a size at which there is something to
+    // measure. If they ever coincide this constant is still the honest one to assert against.
+    static constexpr int arrowHeight = 520;
 
-    static int bandHeight()
+    static int arrowGap()
     {
         return ConfigFactory::getInstance()
-            .getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsComponent)
-            .getFlowBandHeight();
+            .getOvertoneConfig(ConfigKeys::OvertoneComponent).getArrowGap();
+    }
+
+    static int arrowLength()
+    {
+        return ConfigFactory::getInstance()
+            .getOvertoneConfig(ConfigKeys::OvertoneComponent).getArrowLength();
     }
 
     /**
@@ -205,6 +257,16 @@ private:
         {
             for (auto* child : generator->getChildren())
                 if (auto* found = dynamic_cast<EffectsStripComponent*>(child))
+                    return found;
+
+            return nullptr;
+        }
+
+        /** The tuning column, found by type -- the generator holds exactly one. */
+        [[nodiscard]] TuningPanelComponent* tuningPanel() const
+        {
+            for (auto* child : generator->getChildren())
+                if (auto* found = dynamic_cast<TuningPanelComponent*>(child))
                     return found;
 
             return nullptr;

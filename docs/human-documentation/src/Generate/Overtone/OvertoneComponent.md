@@ -53,23 +53,41 @@ enough. The arrow is **static** — it never dims and nothing in the chain alter
 belong among the strip's two occupancy colours. And it **spans two siblings**, which only their
 parent knows the positions of.
 
-**`paintOverChildren()`, not `paint()`.** The arrow runs through the locked slot's reserved top band,
-and that slot fills its own background — anything drawn beneath it would be covered, silently, with
-no error and nothing to debug.
+**`paintOverChildren()`, not `paint()`.** The arrow sits inside a sibling that fills its own
+background — anything drawn beneath it would be covered, silently, with no error and nothing to
+debug. Which sibling changed on 2026-09-07, from the locked slot to the tuning panel; the mechanism
+did not.
 
-**Spanning two empty bands is load-bearing rather than decorative.** The arrow runs through the
-tuning panel's slack and the locked slot's reserved band. At the minimum generator height the top row
-is exactly 120px, the tuning panel's two fixed units fill it, and its slack is **zero** — so an arrow
-living only in that slack would vanish exactly when the window is smallest. The reserved band is the
-only space that exists at every size, which is why that reservation and this arrow are one design
-rather than two. A screenshot entry renders the generator at that minimum, because whether a short
-arrow still reads as an arrow is an eye judgement.
+**Spanning two empty bands was load-bearing — until the arrow stopped spanning two (2026-09-07).**
+The original design ran the arrow through the tuning panel's slack *and* a band the locked slot
+reserved, because at the minimum generator height the top row is exactly 120px, the tuning panel's
+two fixed units fill it, and its slack is **zero**. The reserved band was the only space that existed
+at every size, which is why the reservation and the arrow were one design rather than two.
 
-**The top is not forced above the strip.** An earlier design floored it a band's height above the
-strip's top edge, guaranteeing a minimum length. Rejected: with no slack to spend, that puts the
-arrowhead over the tuning unit's own bottom row — a guaranteed length is not worth a guaranteed
-collision. The top is clamped to the strip's top instead, so at the minimum the arrow lives entirely
-inside the reserved band.
+**Seen on screen, that read as a line entering a box.** The arrow ended a few pixels above the locked
+slot's labels, and the eye read something going *into* the chain — the opposite of what an exit arrow
+says. Both of the developer's mockups stop it above the divider line entirely.
+
+**So it now lives in the tuning column's slack alone, and is allowed to vanish.** *"I'm OK with the
+arrow being the first element to go if the height is such that that is required."* It stops one gap
+short of the divider row and starts one gap below the tuning panel's `getContentBottom()`, and below
+a head plus an equal stem it is not drawn at all — shorter than that it stops reading as an arrow and
+becomes a stray chevron pointing at nothing. The minimum is derived from `arrowLength` rather than
+authored as a second number, so the two cannot drift.
+
+**The same gap at both ends is deliberate.** The arrow is one mark spanning one empty band; an
+asymmetric pair of gaps reads as the arrow belonging to whichever end it sits nearer.
+
+**What that costs, measured rather than estimated: there is no arrow at the composition height.** The
+tuning column's units stop at y = 143 once the top row is tall enough to hold them, and the divider
+sits at y = 139 at the 221px composition height — so the slack is negative there, let alone big
+enough for two gaps and a stem. The generator has to be roughly **280px** tall before an arrow is
+drawn. That follows directly from the decision above rather than contradicting it, but it means the
+arrow is absent at the reference window size and not only at the minimum.
+
+*Rejected: flooring the top a band's height above the strip*, which guaranteed a minimum length. With
+no slack to spend that puts the arrowhead over the tuning unit's own bottom row — a guaranteed length
+is not worth a guaranteed collision.
 
 **The tuning panel reports its own slack.** `TuningPanelComponent::getContentBottom()` says where it
 stops laying out. *Rejected: having this component scan the panel's children for the lowest bottom* —
@@ -93,8 +111,8 @@ and these describe a single exit.
 
 - `OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry, DomainStateRegistry& domainState, DomainStateWatcher& watcher)` — resolves its own [`OvertoneConfig`](docs/human-documentation/src/Generate/Overtone/OvertoneConfig.md), passes that config's `getPanelKey()` up to the base class, and constructs all four children. **One key, not two** (see below).
 - `void paint(juce::Graphics&) override` — delegates to `PanelComponent::paint()` so the base draws its outline.
-- `void paintOverChildren(juce::Graphics&) override` — draws the exit arrow: one stem and two head strokes, stroked rather than filled so it is the same kind of mark as the chain strip's own arrowheads. **Over** the children rather than under them, because the locked slot fills its own background.
-- `juce::Rectangle<int> getExitArrowBounds() const` — the arrow's full extent, arrowhead spread included, in this component's coordinates. Public and separate from the painting so the geometry is assertable without rendering, the same split `slotBoundsIn()` makes. Empty before layout, and empty if the strip has not built its locked slot.
+- `void paintOverChildren(juce::Graphics&) override` — draws the exit arrow: one stem and two head strokes, stroked rather than filled so it is the same kind of mark as the chain strip's own arrowheads. **Over** the children rather than under them, because the tuning panel it sits inside fills its own background.
+- `juce::Rectangle<int> getExitArrowBounds() const` — the arrow's full extent, arrowhead spread included, in this component's coordinates: the tuning column's slack less one `arrowGap` at each end. Public and separate from the painting so the geometry is assertable without rendering, the same split `slotBoundsIn()` makes. Empty before layout, empty if the strip has not built its locked slot, and **empty whenever the slack is shorter than a head plus an equal stem** — which callers must treat as a normal outcome rather than a failure.
 - `void resized() override` — reserves `getContentTop()`, takes the top `(height / denominator) * numerator` — `⅗` as authored, divide-then-multiply so the integer truncation matches what the layout was eyeballed against — calls `layoutRow({ tuningPanel, harmonicEditor, waveformDisplay, outputSection }, top)`, gives the remainder whole to `effectsStrip`, then calls `PanelComponent::resized()` **last**. Adding a fifth child makes that ordering matter more, not less.
 - `ParameterRegistry& registry` / `DomainStateRegistry& domainState` / `DomainStateWatcher& watcher` *(private)* — passed to the children that need them at construction; **nothing reads them afterwards**, including this class. Add a getter rather than making one public again. `domainState` and `watcher` reach three children now: the harmonic bank, the output module and the waveform display.
 - `std::unique_ptr<HarmonicEditor> harmonicEditor` *(private)* — flexible on both axes.

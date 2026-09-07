@@ -15,9 +15,18 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** Chapters 1–4, and **Chapter 5.1** (2026-09-07) — the locked slot now escapes the
-strip's content band on three sides and sits one row above its parent, where JUCE clips its top
-outline away. **Next:** Chapter 5.2, removing the slot's own padding and the 18px flow band.
+**Last completed:** Chapters 1–4, and **Chapter 5.1, 5.2 and 5.3** (2026-09-07). The locked slot
+escapes the strip's content band on three sides and sits one row above its parent, where JUCE clips
+its top outline away; it now carries no padding and reserves no band, so its three columns are
+centred in the whole square; and the exit arrow lives entirely in the tuning column's slack, a
+configured gap clear of both ends, drawn only where there is room for a real arrow.
+
+**5.2 and 5.3 were committed together, and had to be** — `getExitArrowBounds()` read
+`getFlowBandHeight()` for the arrow's bottom edge, so deleting that field breaks the build until 5.3
+rewrites the geometry. Same coupling the Known issues already records between Chapters 1 and 3. The
+mirrored docs for all three files were done here rather than left to 5.4.
+
+**Next:** Chapter 5.4 — screenshot baselines, `docs/lessons.md`, `docs/structure.md`.
 
 Chapter 5's approval step still supersedes Chapter 4's — every baseline that chapter left waiting
 moves again, so nothing should be approved until Chapter 5 is finished.
@@ -675,25 +684,25 @@ padding it is a no-op, and it is what would catch a header coming back.
 
 #### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/HarmonicGlobalsTests.cpp`:
-    - [ ] `the face has no padding` — `getContentBounds()` equals `getBorderBounds()`. Both are
+- [x] **Test first**, in `src/Tests/UnitTests/HarmonicGlobalsTests.cpp`:
+    - [x] `the face has no padding` — `getContentBounds()` equals `getBorderBounds()`. Both are
           public on `LayoutParticipant`, so this needs no accessor.
-    - [ ] `the three columns are centred in the full height` — the gap above the topmost child equals
+    - [x] `the three columns are centred in the full height` — the gap above the topmost child equals
           the gap below the lowest, within one pixel, swept across heights. This is the case that
           fails if any reservation survives, and it is the exact inverse of the case it replaces.
-    - [ ] Delete `the top band is clear of every child`, and delete the `bandHeight()` helper.
-    - [ ] `no header is built`, `every child is visible` and the fixed-width case are unchanged and
+    - [x] Delete `the top band is clear of every child`, and delete the `bandHeight()` helper.
+    - [x] `no header is built`, `every child is visible` and the fixed-width case are unchanged and
           must still pass.
-- [ ] Watch the new ones fail.
-- [ ] Remove `flowBandHeight` from `HarmonicGlobalsConfig`; drop the padding key and the band from the
+- [x] Watch the new ones fail.
+- [x] Remove `flowBandHeight` from `HarmonicGlobalsConfig`; drop the padding key and the band from the
       factory registration; delete `HarmonicGlobalsComponent_Padding` and its key.
-- [ ] Remove the reservation from `resized()`.
-- [ ] Rewrite `HarmonicGlobalsComponent`'s class doc: the reserved-band paragraph Chapter 2 added is
+- [x] Remove the reservation from `resized()`.
+- [x] Rewrite `HarmonicGlobalsComponent`'s class doc: the reserved-band paragraph Chapter 2 added is
       now wrong. Replace it with why the face carries no inset of its own — it fills the square the
       strip gives it, its outline sits on that square's edge the way the tuning column's units sit on
       their panel's, and its top edge is the divider line rather than an outline of its own.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 
@@ -786,31 +795,31 @@ the locked slot's reserved top band, and that slot fills its own background"* to
 
 #### Steps
 
-- [ ] **Test first**, rewriting `src/Tests/UnitTests/OvertoneExitArrowTests.cpp`:
-    - [ ] `the arrow never enters the chain strip` — `arrow.getBottom() <= effectsStrip->getY()`,
+- [x] **Test first**, rewriting `src/Tests/UnitTests/OvertoneExitArrowTests.cpp`:
+    - [x] `the arrow never enters the chain strip` — `arrow.getBottom() <= effectsStrip->getY()`,
           swept across heights. Replaces `the arrow reaches the locked slot's reserved band`, which
           asserted the opposite.
-    - [ ] `the arrow clears the divider by the configured gap` — its bottom is exactly `gap` rows
+    - [x] `the arrow clears the divider by the configured gap` — its bottom is exactly `gap` rows
           above the divider row.
-    - [ ] `the arrow clears the tuning unit by the same gap` — its top is exactly `gap` rows below
+    - [x] `the arrow clears the tuning unit by the same gap` — its top is exactly `gap` rows below
           the tuning panel's `getContentBottom()`.
-    - [ ] `the arrow disappears rather than shrinking to a chevron` — empty at the minimum height,
+    - [x] `the arrow disappears rather than shrinking to a chevron` — empty at the minimum height,
           and **not** empty at the composition height. Both halves are needed: an implementation
           that never draws an arrow passes the first alone.
-    - [ ] `the arrow is horizontally centred on the locked slot` and `the arrow is empty before
+    - [x] `the arrow is horizontally centred on the locked slot` and `the arrow is empty before
           layout` — unchanged.
-    - [ ] Delete `the arrow never overlaps a control`. It is now subsumed: an arrow that never
+    - [x] Delete `the arrow never overlaps a control`. It is now subsumed: an arrow that never
           enters the strip cannot reach a control inside it, and keeping a case that passes for a
           reason other than the one it names is worse than not having it.
-    - [ ] **Neuter both gap terms** (drop the `+ gap` and `- gap`) and confirm the two gap cases fail.
-- [ ] Watch them fail.
-- [ ] Add `arrowGap` to `OvertoneConfig` and to the factory registration.
-- [ ] Rewrite `getExitArrowBounds()` as above.
-- [ ] Correct `paintOverChildren()`'s doc comment — it names the wrong component now.
-- [ ] Update `OvertoneComponent`'s class doc, which states the arrow *"runs through the locked slot's
+    - [x] **Neuter both gap terms** (drop the `+ gap` and `- gap`) and confirm the two gap cases fail.
+- [x] Watch them fail.
+- [x] Add `arrowGap` to `OvertoneConfig` and to the factory registration.
+- [x] Rewrite `getExitArrowBounds()` as above.
+- [x] Correct `paintOverChildren()`'s doc comment — it names the wrong component now.
+- [x] Update `OvertoneComponent`'s class doc, which states the arrow *"runs through the locked slot's
       reserved top band"*.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 
@@ -826,7 +835,8 @@ the locked slot's reserved top band, and that slot fills its own background"* to
       ends with no part of it below the divider.
 - [ ] If `OvertoneComponent_Minimum` still shows an arrow, the minimum-height rule is not firing —
       stop and diagnose rather than approving.
-- [ ] Update the three mirrored docs under `docs/human-documentation/src/Generate/Overtone/`. All
+- [x] Update the three mirrored docs under `docs/human-documentation/src/Generate/Overtone/` (done
+      in 5.2/5.3's own commit, per the same-session documentation rule). All
       three carry statements this chapter reverses, and each reversal is what the doc is for:
       `HarmonicGlobalsComponent.md`'s reserved-band section, `EffectsStripComponent.md`'s division
       section (the locked slot no longer sits inside the content band), and `OvertoneComponent.md`'s
@@ -862,6 +872,31 @@ the locked slot's reserved top band, and that slot fills its own background"* to
 ## Known issues
 
 *(Append anything found while implementing.)*
+
+- **There is NO exit arrow at the composition height, and that is measured rather than estimated.**
+  The plan's 5.4 expects the `OvertoneComponent` baseline to still show one and only
+  `OvertoneComponent_Minimum` to lose it. Both lose it. The tuning column's two units are fixed and
+  top-anchored and settle at y = 143 once the top row is tall enough to hold them, while the divider
+  row sits at y = 139 at the 221px composition height — so the slack is *negative* there, before any
+  gap is taken. The generator has to be roughly **280px** tall before an arrow is drawn at all
+  (measured at 200/221/240/260/280: empty, empty, empty, empty, 20px tall).
+
+  This follows directly from the settled decision — the arrow lives only in that slack and is the
+  first element to go — so it is recorded rather than re-opened. But it means the arrow is absent at
+  the reference window size, not only at the minimum, and 5.4's approval step should expect that.
+  `OvertoneExitArrowTests` asserts geometry at height 520 for the same reason.
+
+- **5.2 and 5.3 cannot be separate commits.** `OvertoneComponent::getExitArrowBounds()` read
+  `HarmonicGlobalsConfig::getFlowBandHeight()` for the arrow's bottom edge, and 5.2 deletes that
+  field while 5.3 is what stops reading it. 5.2's "Files to be touched" table lists neither
+  `OvertoneComponent` nor `OvertoneExitArrowTests`. Committed together rather than inventing a
+  throwaway intermediate geometry — the same coupling, and the same resolution, as Chapters 1 and 3.
+
+- **`ConfigFactoryTests` needed the new `arrowGap` argument** and is not in 5.3's "Files to be
+  touched" table, for the second time in this plan — it constructs an `OvertoneConfig` positionally.
+
+- **`HarmonicGlobalsTests` has no `bandHeight()` helper to delete**, which 5.2 asks for. The band was
+  read inline in the case being replaced.
 
 - **`the locked slot's top row is outside the strip` cannot be written the way the plan states it.**
   The plan asks for `getSlotBounds(0).getY() == getBorderBounds().getY() - clippedOutlineRow`, and

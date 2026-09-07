@@ -39,14 +39,20 @@
     the strip's: the bar is one row and every slot fills it.
 
     Two column heights and one gap, all in pixels. Type does not scale with a ratio -- a label and a
-    readout need the height their font needs -- and with the flow band they imply the slot's MINIMUM
-    COMFORTABLE HEIGHT: flowBandHeight + padding * 2 + labelHeight + valueHeight. Below that the
-    columns have no slack left and the group stops being centred; above it, the extra goes evenly
-    above and below.
+    readout need the height their font needs -- and together they imply the slot's MINIMUM
+    COMFORTABLE HEIGHT: labelHeight + valueHeight. Below that the columns have no slack left and the
+    group stops being centred; above it, the extra goes evenly above and below.
+
+    **There is no reserved band and no padding key, as of 2026-09-06**, and the two went for the same
+    reason. The band existed only so the generator's exit arrow had a corridor at every window
+    height; the arrow now lives entirely in the tuning column's slack above the divider, so a
+    reservation whose recorded reason is no longer true would be worse than none -- the next reader
+    trusts it. Removing it also re-centres the three columns, which is the point: with the band and
+    no padding they sat 9px below centre in a 76px slot.
 
     columnGap is separation taken from the INSIDE of the columns' shared edges, so the three still
-    tile the content exactly and the slot's outer inset stays its padding alone. It sits on top of
-    the two widget margins already meeting between neighbours, exactly as the output module's
+    tile the content exactly and the slot's outer edges stay flush with its own border. It sits on
+    top of the two widget margins already meeting between neighbours, exactly as the output module's
     toggleSpacing does.
 */
 class HarmonicGlobalsConfig
@@ -64,18 +70,18 @@ public:
         @param valueHeight   Pixel height of a column's value row.
         @param columnGap     Pixel gap between neighbouring columns, taken from the inside of their
                              shared edges and on top of the two widget margins already meeting there.
-        @param flowBandHeight Pixels reserved across the top of the face, above the three columns.
         @param paddingKey    Key for the slot's padding -- the band inside its own border that the
-                             columns are laid out within -- or std::nullopt for none.
+                             columns are laid out within -- or std::nullopt for none, which is what
+                             the shipping slot passes.
     */
     HarmonicGlobalsConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::TextLabelDraggableType valueKey,
                           ConfigKeys::TextLabelStaticType descriptorKey,
-                          int labelHeight, int valueHeight, int columnGap, int flowBandHeight,
+                          int labelHeight, int valueHeight, int columnGap,
                           std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : panelKey(panelKey), valueKey(valueKey), descriptorKey(descriptorKey),
           labelHeight(labelHeight), valueHeight(valueHeight), columnGap(columnGap),
-          flowBandHeight(flowBandHeight), paddingKey(paddingKey)
+          paddingKey(paddingKey)
     {
     }
 
@@ -86,19 +92,6 @@ public:
     [[nodiscard]] int getValueHeight() const { return valueHeight; }
     [[nodiscard]] int getColumnGap()   const { return columnGap; }
 
-    /**
-        Pixels reserved across the top of the face, above the three columns.
-
-        The corridor the generator draws its exit arrow through. Reserved HERE rather than left as
-        incidental slack because the columns are vertically centred in whatever is left -- without an
-        explicit reservation they would drift up into it at every height, and the arrow would be
-        drawn over the labels at some sizes and not others.
-
-        Deliberately not called "headerHeight". This slot HAD an 18px header until 2026-09-06 and the
-        band happens to be a similar size; naming it after the thing it replaced would invite someone
-        to put a title back in it.
-    */
-    [[nodiscard]] int getFlowBandHeight() const { return flowBandHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /**
@@ -116,6 +109,5 @@ private:
     int labelHeight;
     int valueHeight;
     int columnGap;
-    int flowBandHeight;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };
