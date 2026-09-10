@@ -566,3 +566,6 @@ An editor-level layout with no test ships breakage while every component baselin
 
 ### 2026-09-10 · #juce,editor,testing · src/PluginEditor.cpp,src/Tests/UnitTests/EditorLayoutTests.cpp
 The only resized() an editor is guaranteed is the one inside its own constructor's setSize(): the host then assigns that same restored size, which changes no bounds and fires nothing. Anything the layout reads must be wired BEFORE that call -- the tab viewport's viewed component was set after it, so layOutContent() had nothing to lay out and the whole generate tab rendered empty in the real plugin while every screenshot passed, because the harness forces a layout the host never does.
+
+### 2026-09-10 · #layout,scale,editor · src/Core/Managers/GlobalScaleManager.cpp
+Two mechanisms must not answer the same question: the global scale step took min(width/1300, height/700), so a window too short for its contents shrank every control -- and once the tab area became vertically scrollable, that window scrolled AND shrank. The step is width-only as of 2026-09-10; nothing outside the tab area flexes with the window's height, so there is nothing left for a height ratio to protect.

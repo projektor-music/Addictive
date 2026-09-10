@@ -40,7 +40,7 @@ public:
         // The global step multiplies every resolved edge, so it is pinned to the reference size --
         // 1.0 -- for the arithmetic below to be about the box model rather than about the scale.
         // That is also its default, so pinning it is the restore this suite owes the next one.
-        GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+        GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
 
         beginTest("the config's margin and padding keys are what the field lays text out inside");
         {

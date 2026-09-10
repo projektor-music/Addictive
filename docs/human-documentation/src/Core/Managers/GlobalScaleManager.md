@@ -37,6 +37,20 @@ Owns a single editor-wide downscale step, recomputed once per editor resize, tha
 
 **So the abandoned approach is "per-component local starvation measurement," and it lost because it was multiplicative in a tree.** The successor is not merely simpler; it removes the bug class rather than fixing an instance of it. The same commit rewrote `BaseComponentLayoutRowTests.cpp` and `TuningPanelComponentTests.cpp` to trigger through this class instead, and repurposed the `TuningComponent_Starved` screenshot baseline — which reproduced **byte-for-byte identical** to the already-approved image, confirming the replacement was behaviour-preserving where it mattered.
 
+**2026-09-10 — the height ratio went, and the method with it.** The step was
+`min(editorWidth / 1300, editorHeight / 700)`, so an editor that was wide and short shrank every
+control in the plugin. That was the right answer while nothing could scroll; once the tab area became
+a vertical viewport it stopped being one, because a window too short for its contents then both
+scrolled *and* shrank — two mechanisms answering the same question in two different ways.
+
+`updateFromEditorSize(int, int)` became `updateFromEditorWidth(int)` rather than keeping a parameter
+it ignores: an argument that does nothing is a claim the interface makes and the implementation does
+not honour, and every call site but one already passed the reference height.
+
+**Why height is not merely deprioritised but absent.** Nothing outside the tab area flexes with the
+window's height — the tab row, the separator, the dock and the keyboard strip are all authored pixel
+heights — so after the viewport there is nothing left for a height ratio to protect.
+
 ## Open questions / friction with Plugin-vision
 
 - **The developer doubts the singleton.** This was an **AI-suggested decision he accepted on trust**, and his current read is that it is "a bit much for 1 value" — it holds editor-lifetime state that [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) could simply own, and unlike [`ColorManager`](docs/human-documentation/src/Core/Managers/ColorManager.md)/[`FontManager`](docs/human-documentation/src/Core/Managers/FontManager.md) it has no day-one precedent behind it. → A genuine candidate to become editor-owned; see [`docs/human-documentation/src/Core/Managers/_module.md`](docs/human-documentation/src/Core/Managers/_module.md)'s Open questions.

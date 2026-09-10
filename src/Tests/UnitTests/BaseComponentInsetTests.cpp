@@ -184,7 +184,7 @@ public:
 
         beginTest("an UNtransformed component scales its own edges by the global step");
         {
-            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_5, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(editorWidthForStep0_5);
             factory.setEdgeConfig(marginSlot, EdgeConfig(8));
 
             TestInsetComponent component(marginSlot, std::nullopt);
@@ -196,12 +196,12 @@ public:
             expectEquals(border.getX(), 4, "8 * 0.5 == 4 -- edges must shrink with the interface");
             expectEquals(border.getWidth(), 92, "100 - 4 - 4");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
 
         beginTest("a TRANSFORMED component leaves its edges alone -- the cascading transform already scales them");
         {
-            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_5, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(editorWidthForStep0_5);
             factory.setEdgeConfig(marginSlot, EdgeConfig(8));
 
             TestInsetComponent component(marginSlot, std::nullopt);
@@ -214,7 +214,7 @@ public:
             expectEquals(border.getX(), 8, "the authored 8 stays 8 -- scaling here too would SQUARE the step");
             expectEquals(border.getWidth(), 84, "100 - 8 - 8");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
 
         beginTest("an identity transform is stored as no transform at all, so a cleared step reports untransformed");

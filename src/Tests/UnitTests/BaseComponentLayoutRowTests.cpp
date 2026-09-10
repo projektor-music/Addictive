@@ -329,7 +329,7 @@ public:
         beginTest("layoutRow(): a fully-flexible child is never touched by the global step");
         {
             // Far below the ladder's floor, so the step clamps at 0.5.
-            GlobalScaleManager::getInstance().updateFromEditorSize(100, 100);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(100);
 
             TestRowComponent onlyChild(std::nullopt, std::nullopt);
             const std::vector<LayoutParticipant*> children { &onlyChild };
@@ -339,12 +339,12 @@ public:
             expect(onlyChild.getTransform().isIdentity(), "no fixed axis -- never scaled, regardless of the global step");
             expectEquals(onlyChild.getWidth(), 300, "fills the whole row, same as any flex-only child would");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
 
         beginTest("layoutRow(): a fixed child is scaled down by the global step, logical bounds compensated");
         {
-            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(editorWidthForStep0_7);
 
             // Fixed on both axes, matching the real tuning component's authored size.
             TestRowComponent middle(200, 60);
@@ -362,7 +362,7 @@ public:
             expectEquals(footprint.getWidth(), 140, "on-screen footprint == authored width * global step (200 * 0.7)");
             expectEquals(footprint.getHeight(), 42, "on-screen footprint == authored height * global step (60 * 0.7)");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
 
         beginTest("layoutRow(): a previously-starved child recovers to identity once the global step returns to 1.0");
@@ -370,11 +370,11 @@ public:
             TestRowComponent middle(200, 60);
             const std::vector<LayoutParticipant*> children { &middle };
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(editorWidthForStep0_7);
             middle.layoutRow(children, { 0, 0, 1000, 1000 });
             expect(!middle.getTransform().isIdentity(), "starved on the first pass");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
             middle.layoutRow(children, { 0, 0, 1000, 1000 });
             expect(middle.getTransform().isIdentity(), "no hysteresis -- recomputed statelessly, fits again at 1.0");
             expectEquals(middle.getWidth(), 200);
@@ -388,7 +388,7 @@ public:
             // unrelated +/-1px rounding artifact from double-rounding a non-exact division, which
             // is expected/harmless in general but would make this assertion flaky to pick fixed
             // numbers for.
-            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(editorWidthForStep0_7);
 
             TestRowComponent middle(200, std::nullopt);
             const std::vector<LayoutParticipant*> children { &middle };
@@ -402,12 +402,12 @@ public:
             expectEquals(footprint.getWidth(), 140);
             expectEquals(footprint.getHeight(), 63, "flex axis footprint still fills the row's full cross extent");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
 
         beginTest("layoutRow(): a fixed sibling shrunk by the global step -- its flex neighbor absorbs exactly the freed space");
         {
-            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_7, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(editorWidthForStep0_7);
 
             TestRowComponent fixedChild(200, std::nullopt);
             TestRowComponent flexChild(std::nullopt, std::nullopt);
@@ -422,7 +422,7 @@ public:
                          "the flex sibling must start exactly where the shrunk fixed sibling's footprint ends");
             expectEquals(flexFootprint.getWidth(), 160, "flex sibling absorbs everything the shrunk fixed sibling freed up (300 - 140)");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
 
         beginTest("layoutRow(): multiple fixed-axis siblings all shrink by the exact same global step");
@@ -441,7 +441,7 @@ public:
             // every fixed sibling uses the same single global step, so FlexBox's own
             // remainder-distribution handles the rest exactly as it already does for a lone
             // fixed child.
-            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_5, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(editorWidthForStep0_5);
 
             TestRowComponent tuning(200, std::nullopt);
             TestRowComponent harmonic(std::nullopt, std::nullopt);
@@ -465,7 +465,7 @@ public:
             expectEquals(o.getRight(), 705, "the row must exactly fill its bounds, never overflow");
             expectEquals(h.getWidth(), w.getWidth(), "the two flex siblings split whatever's left evenly");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
 
         beginTest("layoutRow(): a slider is a row member, and its fixed axis is honoured");
@@ -515,7 +515,7 @@ public:
 
         beginTest("layoutRow(): the global step reaches a slider exactly as it reaches a panel");
         {
-            GlobalScaleManager::getInstance().updateFromEditorSize(editorWidthForStep0_5, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(editorWidthForStep0_5);
 
             TestRowComponent panel(200, std::nullopt);
             TestRowSlider slider(200, std::nullopt);
@@ -528,7 +528,7 @@ public:
             expectEquals(slider.getBoundsInParent().getWidth(), 100, "slider: the same step, not a different one");
             expectEquals(slider.getWidth(), 200, "its logical bounds stay at the authored constant");
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
     }
 };

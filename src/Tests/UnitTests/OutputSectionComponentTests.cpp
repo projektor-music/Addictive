@@ -337,7 +337,7 @@ public:
             // Guards the row's composition rather than the module's interior: a four-member row with
             // a mix of fixed and flexible children is what exercises layoutRow()'s hard cases, and
             // the module going flexible would remove that coverage without failing anything else.
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
 
             OvertoneComponent overtone(ConfigKeys::OvertoneComponent, processor.getParameterRegistry(),
                                        processor.getDomainStateRegistry(), watcher,

@@ -316,10 +316,14 @@ public:
 
     /**
         Downscale-only ladder for the single, editor-wide component scale. GlobalScaleManager
-        takes min(editorWidth / width, editorHeight / height) and snaps it DOWN to the largest
-        rung here that is <= that ratio (falling back to the floor rung if even that doesn't
-        fit); BaseComponent::layoutRow() then renders every fixed-axis child at that one step
-        via a uniform AffineTransform::scale().
+        takes editorWidth / width and snaps it DOWN to the largest rung here that is <= that
+        ratio (falling back to the floor rung if even that doesn't fit);
+        BaseComponent::layoutRow() then renders every fixed-axis child at that one step via a
+        uniform AffineTransform::scale().
+
+        WIDTH only, since 2026-09-10. It used to be the smaller of the width and height
+        ratios, so a wide short editor shrank every control; a window too short for its
+        contents now scrolls instead, and nothing outside the tab area flexes with height.
 
         Must stay sorted ascending -- the snap-down search walks it in reverse and takes the
         first rung that fits, and treats the first element as the floor.

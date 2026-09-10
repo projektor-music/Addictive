@@ -301,7 +301,7 @@ void AddictiveAudioProcessorEditor::resized()
     // to decide what each fixed-axis component renders at -- so the step has to already reflect
     // *this* pass's size. Moving this line down by even one statement gives that first cascade the
     // previous size's step.
-    GlobalScaleManager::getInstance().updateFromEditorSize(getWidth(), getHeight());
+    GlobalScaleManager::getInstance().updateFromEditorWidth(getWidth());
 
     juce::Rectangle bounds = getLocalBounds();
     mainPanel->setBounds(bounds);

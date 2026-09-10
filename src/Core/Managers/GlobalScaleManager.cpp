@@ -18,11 +18,9 @@ GlobalScaleManager& GlobalScaleManager::getInstance()
     return instance;
 }
 
-void GlobalScaleManager::updateFromEditorSize(int editorWidth, int editorHeight)
+void GlobalScaleManager::updateFromEditorWidth(int editorWidth)
 {
-    const float widthRatio = (float) editorWidth / (float) Constants::width;
-    const float heightRatio = (float) editorHeight / (float) Constants::height;
-    const float ratio = juce::jmin(widthRatio, heightRatio);
+    const float ratio = (float) editorWidth / (float) Constants::width;
 
     // Seed with the ladder floor so the search below can simply bail out: walking the rungs
     // from the top down and taking the first that fits means an unfitting ratio exits the loop

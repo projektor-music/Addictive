@@ -48,21 +48,19 @@ public:
     */
     explicit ScopedEditorScale(const float step)
     {
-        // The height is driven alongside the width because the manager takes the SMALLER of the two
-        // ratios: leaving the height at its reference would cap every step at 1.0 only for widths
-        // above the reference, but a caller asking for 0.5 with a reference height would still get
-        // 0.5 -- and a caller asking for 1.0 with a shrunken width would not. Driving both makes the
-        // requested step the binding one in every case.
+        // Width is the whole of the step's input as of 2026-09-10, so the requested ratio is simply
+        // multiplied back into a width. This used to drive the height alongside it, because the
+        // manager took the SMALLER of two ratios and a reference height would have capped every
+        // request at 1.0.
         const float clamped = juce::jlimit(Constants::componentScaleSteps.front(), 1.0f, step);
 
-        GlobalScaleManager::getInstance().updateFromEditorSize(
-            (int) std::lround((double) clamped * (double) Constants::width),
-            (int) std::lround((double) clamped * (double) Constants::height));
+        GlobalScaleManager::getInstance().updateFromEditorWidth(
+            (int) std::lround((double) clamped * (double) Constants::width));
     }
 
     ~ScopedEditorScale()
     {
-        GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+        GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
     }
 
     /** The step actually in force, which is the requested one snapped down to a ladder rung. */

@@ -1054,7 +1054,7 @@ void ScreenshotTestRunner::registerEntries()
         [&registry, &apvts]() -> std::unique_ptr<juce::Component>
         {
             poseTuningDefaults(apvts);
-            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(910);
             return std::make_unique<FixedSizeHarness>(std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry));
         } });
 
@@ -1385,7 +1385,7 @@ void ScreenshotTestRunner::registerEntries()
 
             poseSilentTap();
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(715, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(715);
 
             return std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, registry,
                                                        domainState, watcher, screenshotTap);
@@ -1456,7 +1456,7 @@ juce::Image ScreenshotTestRunner::renderEntry(const Entry& entry)
     // Reset to the 1300x700 reference (global step 1.0) before every entry, so a previous
     // entry's own build() lambda setting GlobalScaleManager to exercise the global downscale
     // step (e.g. TuningComponent_Starved below) can never leak into the next one.
-    GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+    GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
 
     auto component = entry.build();
     component->setSize(entry.width, entry.height);

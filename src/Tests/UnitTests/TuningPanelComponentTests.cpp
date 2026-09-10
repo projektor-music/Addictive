@@ -113,7 +113,7 @@ public:
             // component's transform to everything painted inside it. This is what closes off the
             // earlier double-scaling bug: there is exactly one transform application point.
             // 910/1300 is exactly 0.7, a real ladder rung.
-            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(910);
 
             TuningPanelComponent panel(ConfigKeys::TuningPanel, processor.getParameterRegistry(),
                                        processor.getDomainStateRegistry(), watcher);
@@ -135,7 +135,7 @@ public:
                 expectEquals(panelFootprint.getWidth(), 140, "panel footprint: 0.7 * 200 == 140 -- not compounded further");
             }
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
 
         beginTest("the scale unit sits above the tuning unit, both top-anchored");
@@ -189,7 +189,7 @@ public:
         beginTest("OvertoneComponent: harmonicEditor absorbs exactly the width tuningPanel's global-step shrink freed");
         {
             // 910/1300 is exactly 0.7, a real ladder rung.
-            GlobalScaleManager::getInstance().updateFromEditorSize(910, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(910);
 
             DomainStateWatcher watcher { processor.getDomainStateRegistry() };
             OvertoneComponent overtone(ConfigKeys::OvertoneComponent, processor.getParameterRegistry(),
@@ -220,7 +220,7 @@ public:
                              "harmonicEditor must start exactly where tuningPanel's shrunk footprint ends -- no dead zone");
             }
 
-            GlobalScaleManager::getInstance().updateFromEditorSize(Constants::width, Constants::height);
+            GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
     }
 
