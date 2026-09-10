@@ -41,6 +41,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     effectPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
     matrixPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
 
+    generateViewport = std::make_unique<ViewportVerticalComponent>(ConfigKeys::TabAreaViewportVertical);
+
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
@@ -69,7 +71,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     generateTabButton->onClick = [this]()
         {
-            generatePanel.get()->setVisible(true);
+            generateViewport.get()->setVisible(true);
             mixPanel.get()->setVisible(false);
             effectPanel.get()->setVisible(false);
             matrixPanel.get()->setVisible(false);
@@ -78,7 +80,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     mixTabButton->onClick = [this]()
         {
-            generatePanel.get()->setVisible(false);
+            generateViewport.get()->setVisible(false);
             mixPanel.get()->setVisible(true);
             effectPanel.get()->setVisible(false);
             matrixPanel.get()->setVisible(false);
@@ -87,7 +89,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     effectTabButton->onClick = [this]()
         {
-            generatePanel.get()->setVisible(false);
+            generateViewport.get()->setVisible(false);
             mixPanel.get()->setVisible(false);
             effectPanel.get()->setVisible(true);
             matrixPanel.get()->setVisible(false);
@@ -96,7 +98,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     matrixTabButton->onClick = [this]()
         {
-            generatePanel.get()->setVisible(false);
+            generateViewport.get()->setVisible(false);
             mixPanel.get()->setVisible(false);
             effectPanel.get()->setVisible(false);
             matrixPanel.get()->setVisible(true);
@@ -114,8 +116,19 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     setResizable(true, true);
     setResizeLimits(Constants::minWidth, Constants::minHeight, Constants::maxWidth, Constants::maxHeight);
 
+    // The panel is the viewport's viewed component, so it stays visible for the editor's whole
+    // life and the VIEWPORT is what the tab buttons show and hide. Hiding the panel instead would
+    // leave an empty viewport sitting over the tab area.
     generatePanel.get()->setVisible(true);
+    generateViewport.get()->setVisible(true);
     modulatorPanel.get()->setVisible(true);
+
+    // Not owning: the editor keeps generatePanel, so the viewport must not delete it.
+    generateViewport->setViewedComponent(generatePanel.get(), false);
+
+    // Re-runs the whole layout rather than moving the dock itself. The dock's Y belongs to resized(),
+    // so a panel that wrote its own would be overwritten on the next window resize and jump back.
+    modulatorPanel->onMinimizeChanged = [this] { resized(); };
 
     testGenerator.get()->setVisible(true);
     generatePanel->addChildComponent(testGenerator.get());
@@ -132,7 +145,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     matrixTabButton.get()->setVisible(true);
     presetBrowser.get()->setVisible(true);
 
-    mainPanel->addChildComponent(generatePanel.get());
+    // The viewport rather than the panel: generatePanel is inside it now.
+    mainPanel->addChildComponent(generateViewport.get());
     mainPanel->addChildComponent(mixPanel.get());
     mainPanel->addChildComponent(effectPanel.get());
     mainPanel->addChildComponent(matrixPanel.get());
@@ -164,6 +178,58 @@ AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
 void AddictiveAudioProcessorEditor::paint(juce::Graphics& g)
 {
     juce::ignoreUnused(g);
+}
+
+AddictiveAudioProcessorEditor::VerticalRegions
+AddictiveAudioProcessorEditor::verticalRegionsFor(const int editorHeight,
+                                                  const int dockEffectiveHeight) noexcept
+{
+    VerticalRegions regions {};
+
+    regions.tabRow        = Constants::headerHeight;
+    regions.keyboardStrip = Constants::keyboardStripHeight;
+    regions.separator     = Constants::editorSeparatorHeight;
+    regions.dock          = dockEffectiveHeight;
+
+    // Last and by subtraction, which is what makes the four above incompressible: the tab area is
+    // defined as the remainder rather than competing for space with them.
+    regions.tabArea = editorHeight - regions.tabRow - regions.keyboardStrip
+                    - regions.separator - regions.dock;
+
+    return regions;
+}
+
+juce::Rectangle<int> AddictiveAudioProcessorEditor::generatorBoundsIn(juce::Rectangle<int> panelBounds) noexcept
+{
+    panelBounds.removeFromTop(Constants::generatorMargin);
+    panelBounds.removeFromBottom(Constants::generatorMargin);
+    panelBounds.removeFromLeft(Constants::generatorOffsetX);
+
+    // The horizontal pair is an offset and a total reduction rather than two insets, so the right
+    // edge gives up what the reduction has left over after the left offset.
+    panelBounds.removeFromRight(Constants::generatorWidthReduction - Constants::generatorOffsetX);
+
+    return panelBounds;
+}
+
+void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> area)
+{
+    // All four tab regions occupy the same rectangle and are shown one at a time, so they share the
+    // header offset rather than each computing it.
+    const auto tabBounds = juce::Rectangle<int>(0, Constants::headerHeight,
+                                                area.getWidth(), area.getHeight());
+
+    mixPanel->setBounds(tabBounds);
+    effectPanel->setBounds(tabBounds);
+    matrixPanel->setBounds(tabBounds);
+
+    generateViewport->setBounds(tabBounds);
+
+    // The floor is the generator's own plus its two margins, because what the viewport holds is the
+    // PANEL and the generator sits inside it.
+    generateViewport->layOutContent(Constants::generatorMinHeight + 2 * Constants::generatorMargin);
+
+    testGenerator->setBounds(generatorBoundsIn(generatePanel->getLocalBounds()));
 }
 
 void AddictiveAudioProcessorEditor::layoutModulatorDock()
@@ -240,33 +306,35 @@ void AddictiveAudioProcessorEditor::resized()
     const auto& presetBrowserConfig = ConfigFactory::getInstance().getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent);
     presetBrowser->setBounds(tabrow.removeFromRight(*presetBrowserConfig.getFixedWidth()));
 
-    bounds.removeFromBottom(1);
+    // Every region but the tab area comes off first, in the order verticalRegionsFor() states, and
+    // the tab area is whatever is left. That order is the priority the layout encodes: the dock is
+    // incompressible except by minimizing, and a shrinking window costs the tab area alone -- which
+    // is safe because the tab viewport holds the generator at its floor and scrolls below it.
+    //
+    // It replaces a percentage split that was subtly wrong -- the old code computed one number as a
+    // HEIGHT (bounds.getHeight() x 0.6) and then used it as the modulator panel's absolute Y without
+    // adding headerHeight, so the two panels overlapped by 26px and left a 30px dead strip along the
+    // bottom of the editor. Nothing tested it, because every screenshot entry renders one component
+    // in isolation; EditorLayoutTests exists for exactly that gap.
+    const auto regions = verticalRegionsFor(getHeight(), modulatorPanel->getEffectiveHeight());
 
-    // The dock takes its height off the bottom first, and the tab panels take the whole of what is
-    // left. That order is what makes the dock incompressible: a resize can only ever move the
-    // boundary between the tab area and the tab row, never shrink the dock. It also replaces a
-    // percentage split that was subtly wrong -- the old code computed one number as a HEIGHT
-    // (bounds.getHeight() x 0.6) and then used it as the modulator panel's absolute Y without
-    // adding headerHeight, so the two panels overlapped by 26px and left a 30px dead strip along
-    // the bottom of the editor. Nothing tested it, because every screenshot entry renders one
-    // component in isolation and the editor's own arithmetic is never exercised.
-    const auto modulatorArea = bounds.removeFromBottom(Constants::modulatorPanelHeight);
+    // Reserved and then discarded, exactly as the dock's own assign bar is: taking its height now is
+    // what stops everything above it shifting when the keyboard arrives.
+    bounds.removeFromBottom(regions.keyboardStrip);
+    bounds.removeFromBottom(regions.separator);
 
-    // All four tab panels occupy the same rectangle and are shown one at a time, so they share the
-    // header offset rather than each computing it.
-    generatePanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
-    mixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
-    effectPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
-    matrixPanel->setBounds(0, Constants::headerHeight, bounds.getWidth(), bounds.getHeight());
+    // The dock's EFFECTIVE height, so minimizing it hands the space to the tab area rather than
+    // leaving a hole. Off the BOTTOM, which is also what keeps its bottom edge pinned as it
+    // minimizes -- the direction its config declares, arrived at by the layout rather than by a
+    // second rule.
+    const auto modulatorArea = bounds.removeFromBottom(regions.dock);
+
+    layoutTabArea(bounds);
 
     // The whole editor, and re-raised on every pass. It is mouse-transparent where it has no window,
     // so covering the tab row and the dock costs nothing and means a window may be dragged over them.
     floatingLayer->setBounds(getLocalBounds());
     floatingLayer->toFront(false);
-
-    testGenerator->setBounds(Constants::generatorOffsetX, Constants::generatorMargin,
-                             generatePanel->getBounds().getWidth() - Constants::generatorWidthReduction,
-                             generatePanel->getBounds().getHeight() - 2 * Constants::generatorMargin);
 
     modulatorPanel->setBounds(modulatorArea);
 

@@ -16,6 +16,7 @@
 #include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Core/Parameters/DomainStateWatcher.h"
@@ -81,6 +82,58 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
 
+    /**
+        The editor's five stacked vertical regions, top to bottom, as heights.
+
+        Heights rather than rectangles: every region is full-width and the stack order is fixed, so
+        each one's Y follows from the heights above it -- storing both would be two copies that can
+        disagree.
+    */
+    struct VerticalRegions
+    {
+        int tabRow;
+        int tabArea;
+        int separator;
+        int dock;
+        int keyboardStrip;
+
+        bool operator==(const VerticalRegions&) const = default;
+    };
+
+    /**
+        Divides an editor of `editorHeight` into those regions, in the order resized() removes them.
+
+        The order is the design: everything else is taken first and the tab area is whatever is left,
+        so a shrinking window can only ever cost the tab area -- and below the generator's floor the
+        tab viewport scrolls rather than compressing what it holds. Taking the dock off the BOTTOM is
+        also what keeps its bottom edge pinned when it minimizes, so the direction its config declares
+        falls out of the layout rather than out of a second rule.
+
+        Pure and static so the division can be swept across every height the window allows without an
+        editor, a processor or a message thread. The editor's own arithmetic was reachable no other
+        way, which is how it once shipped a 26px panel overlap and a constant 125px dead band with
+        every component baseline green.
+
+        @param editorHeight        the editor's full height.
+        @param dockEffectiveHeight what the dock asks to be given, which is its header strip alone
+                                   while it is minimized.
+    */
+    [[nodiscard]] static VerticalRegions verticalRegionsFor(int editorHeight, int dockEffectiveHeight) noexcept;
+
+    /**
+        The generator's bounds inside a tab panel of `panelBounds`.
+
+        Pure and static for the same reason as verticalRegionsFor(): the inset is a rule, and a rule
+        sampled at whatever size a test happened to pick is a rule half tested.
+
+        Uniform on the vertical axis and deliberately asymmetric on the horizontal one -- the dead
+        band this replaced was a height problem, and the space on the generator's right may yet be
+        wanted.
+
+        @param panelBounds the tab panel's own bounds, in the panel's coordinates.
+    */
+    [[nodiscard]] static juce::Rectangle<int> generatorBoundsIn(juce::Rectangle<int> panelBounds) noexcept;
+
 private:
     /**
         Lays out the modulator dock's three zones inside modulatorPanel: the reserved assignment
@@ -94,6 +147,17 @@ private:
     */
     void layoutModulatorDock();
 
+    /**
+        Lays out the tab area: the viewport, the panel inside it, and the generator inside that.
+
+        Split out of resized() because it is the one part carrying a rule rather than a sequence of
+        removals -- the panel is held at generatorMinHeight and the area scrolls below that.
+
+        @param area the rectangle left after the tab row, the keyboard strip, the separator and the
+                    dock are taken.
+    */
+    void layoutTabArea(juce::Rectangle<int> area);
+
     AddictiveAudioProcessor& audioProcessor;
 
     // The one domain-state poller in the plugin, held by value so it starts with the window and stops
@@ -106,6 +170,16 @@ private:
     // Every panel resolves its own config from the ConfigFactory singleton, which outlives this
     // editor -- so there are deliberately no config members here to keep in sync with the panels.
     std::unique_ptr<PanelComponent>  mainPanel;
+
+    /**
+        The tab area's viewport. Only the generate tab has one.
+
+        The other three tabs hold nothing that can outgrow the window yet, so they keep their
+        existing structure. That makes the four tab panels no longer interchangeable, which is a real
+        cost and a deliberate one: whoever fills the mix tab has to add its viewport then. Recorded
+        here so it is found at that moment rather than rediscovered.
+    */
+    std::unique_ptr<ViewportVerticalComponent> generateViewport;
 
     std::unique_ptr<PanelComponent>  generatePanel;
     std::unique_ptr<PanelComponent>  mixPanel;

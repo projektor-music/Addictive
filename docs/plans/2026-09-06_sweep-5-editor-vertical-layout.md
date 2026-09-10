@@ -14,8 +14,12 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 2 — the minimize direction, `getEffectiveHeight()` and the callback.
-**Next:** Chapter 3.
+**Last completed:** Chapter 3 — `resized()` rewritten, the viewport wired, the dead band gone.
+**Next:** Chapter 4.
+**Chapter 3 addition:** the region split and the generator's inset became two pure statics on
+`AddictiveAudioProcessorEditor`, `verticalRegionsFor()` and `generatorBoundsIn()`, because the plan's
+swept cases had no seam to run against and constructing a real editor reads the developer's saved
+window size off disk.
 **Drift/blockers:** none; every claim Chapter 1 makes was re-verified against the tree on 2026-09-10.
 Deleting the two constants forced their call sites in the same commit, so `resized()` already insets
 the generator by `generatorMargin` and `ModulatorDockLayoutTests` already subtracts the new regions.
@@ -432,34 +436,34 @@ is wired beside the other callbacks.
 
 ### Steps
 
-- [ ] **Test first**, extending `src/Tests/UnitTests/EditorLayoutTests.cpp`. The editor is
+- [x] **Test first**, extending `src/Tests/UnitTests/EditorLayoutTests.cpp`. The editor is
       constructible headlessly (`InitPresetTests` already builds a processor), so its arithmetic can
       be driven directly:
-    - [ ] `there is no dead band at any height` — sweep the editor's height from `minHeight` to
+    - [x] `there is no dead band at any height` — sweep the editor's height from `minHeight` to
           `maxHeight` and assert the generator's bottom is within `generatorMargin` of its panel's
           bottom. **This is the finding, pinned.** It fails against today's code at every height.
-    - [ ] `the generator grows with the window` — at two heights 200 px apart, the generator's height
+    - [x] `the generator grows with the window` — at two heights 200 px apart, the generator's height
           differs by 200.
-    - [ ] `the generator never renders below its floor` — swept, including below `minHeight` (the
+    - [x] `the generator never renders below its floor` — swept, including below `minHeight` (the
           viewport is asked to lay out at heights the constrainer would refuse, because a
           programmatic `setSize()` bypasses the constrainer and this is what makes that safe).
-    - [ ] `the keyboard strip is reserved and empty` — nothing is laid out in the bottom
+    - [x] `the keyboard strip is reserved and empty` — nothing is laid out in the bottom
           `keyboardStripHeight`.
-    - [ ] `the dock keeps its bottom edge when minimized` — minimize the dock, re-run `resized()`,
+    - [x] `the dock keeps its bottom edge when minimized` — minimize the dock, re-run `resized()`,
           and assert its bottom is still the editor's bottom minus the keyboard strip, and that the
           tab area grew by the difference.
-    - [ ] `no two regions overlap` — tab row, tab area, dock and keyboard strip tile the editor
+    - [x] `no two regions overlap` — tab row, tab area, dock and keyboard strip tile the editor
           exactly, at every height in the sweep. The 2026-09-05 lesson is that a suite of
           single-component entries cannot see a composition; this is the arithmetic version of the
           same guard.
-- [ ] Watch them fail.
-- [ ] Rewrite `resized()`, add `layoutTabArea()`, build and wire the viewport.
-- [ ] Wire `onMinimizeChanged`.
-- [ ] Update `resized()`'s long comment about the dock being incompressible — it is now compressible
+- [x] Watch them fail.
+- [x] Rewrite `resized()`, add `layoutTabArea()`, build and wire the viewport.
+- [x] Wire `onMinimizeChanged`.
+- [x] Update `resized()`'s long comment about the dock being incompressible — it is now compressible
       by minimizing, and the reason the dock is taken off the bottom is no longer only about
       ordering. Keep the historical note about the 26 px overlap; that is why the test suite exists.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 
