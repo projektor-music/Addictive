@@ -28,6 +28,7 @@
 #include "Graphics/Configs/Components/TextLabelDraggableConfig.h"
 #include "Graphics/Configs/Components/TextLabelStaticConfig.h"
 #include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
+#include "Graphics/Configs/Components/ViewportVerticalConfig.h"
 #include "Graphics/Configs/Shared/EdgeConfig.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 #include "Graphics/Configs/Units/MusicalScaleConfig.h"
@@ -121,6 +122,8 @@ public:
     [[nodiscard]] const TextLabelStaticConfig&     getTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key);
     /** The ViewportHorizontalConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ViewportHorizontalConfig&  getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key);
+    /** The ViewportVerticalConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ViewportVerticalConfig&    getViewportVerticalConfig(ConfigKeys::ViewportVerticalType key);
     /** The HarmonicEditorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HarmonicEditorConfig&      getHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key);
     /** The MusicalScaleConfig registered for `key`. Throws if that key was never populated. */
@@ -196,6 +199,8 @@ public:
     void setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key, const TextLabelStaticConfig& config);
     /** Registers or replaces `key`'s ViewportHorizontalConfig. Existing references to it see the new value. */
     void setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config);
+    /** Registers or replaces `key`'s ViewportVerticalConfig. Existing references to it see the new value. */
+    void setViewportVerticalConfig(ConfigKeys::ViewportVerticalType key, const ViewportVerticalConfig& config);
     /** Registers or replaces `key`'s HarmonicEditorConfig. Existing references to it see the new value. */
     void setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config);
     /** Registers or replaces `key`'s MusicalScaleConfig. Existing references to it see the new value. */
@@ -262,6 +267,7 @@ private:
     std::map<ConfigKeys::TextLabelDraggableType,  TextLabelDraggableConfig>  textLabelDraggableConfigs;
     std::map<ConfigKeys::TextLabelStaticType,     TextLabelStaticConfig>     textLabelStaticConfigs;
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
+    std::map<ConfigKeys::ViewportVerticalType,    ViewportVerticalConfig>    viewportVerticalConfigs;
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;
     std::map<ConfigKeys::MusicalScaleType,        MusicalScaleConfig>        musicalScaleConfigs;
     std::map<ConfigKeys::EffectsStripType,        EffectsStripConfig>        effectsStripConfigs;

@@ -352,6 +352,21 @@ public:
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
+        beginTest("ViewportVerticalConfig");
+        {
+            const auto key = ConfigKeys::TabAreaViewportVertical;
+            const auto original = factory.getViewportVerticalConfig(key);
+            roundTrip([&] { return factory.getViewportVerticalConfig(key); },
+                      [&](const ViewportVerticalConfig& config) { factory.setViewportVerticalConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return ViewportVerticalConfig(original.getScrollAmount(),
+                                                        fixedWidth, original.getFixedHeight(),
+                                                        original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
         beginTest("HarmonicEditorConfig");
         {
             const auto key = ConfigKeys::HarmonicEditor;

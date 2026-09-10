@@ -1,11 +1,10 @@
 # Sweep plan 4 — `ViewportVerticalComponent`
 
-> ⛔ **DO NOT START THIS PLAN YET.**
+> ▶ **ACTIVE.**
 > This is plan **4 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
-> Finish [`2026-09-06_sweep-3-empty-slot-and-picker.md`](docs/plans/2026-09-06_sweep-3-empty-slot-and-picker.md)
-> first.
+> Plans 1, 2 and 3 are finished.
 
 This plan builds the component; **plan 5 wires it into the editor.** They are split because this one
 is a widget with its own config, its own screenshot entry and its own suite, and that is a sensible
@@ -20,9 +19,9 @@ Settled in
 
 ## Status
 
-**Last completed:** nothing — blocked on plan 3.
-**Next:** Chapter 1.
-**Drift/blockers:** none known. Verified against the tree on 2026-09-06.
+**Last completed:** Chapter 2 — the config, its key, its factory entry and its round-trip case.
+**Next:** Chapter 3.
+**Drift/blockers:** none. Re-validated against the tree on 2026-09-10.
 
 ---
 
@@ -129,29 +128,29 @@ private:
 };
 ```
 
-- [ ] Write the file.
-- [ ] Add to `ConfigKeys.h`, beside `ViewportHorizontalType`:
+- [x] Write the file.
+- [x] Add to `ConfigKeys.h`, beside `ViewportHorizontalType`:
       ```cpp
       enum ViewportVerticalType
       {
           TabAreaViewportVertical,    // The vertical viewport wrapping the generate tab's panel
       };
       ```
-- [ ] Add to `ConfigFactory.h`: the include, `getViewportVerticalConfig()`,
+- [x] Add to `ConfigFactory.h`: the include, `getViewportVerticalConfig()`,
       `setViewportVerticalConfig()`, and
       `std::map<ConfigKeys::ViewportVerticalType, ViewportVerticalConfig> viewportVerticalConfigs;`
       — matching the horizontal one's placement in all four lists.
-- [ ] Register it in `ConfigFactory.cpp` beside the horizontal entry:
+- [x] Register it in `ConfigFactory.cpp` beside the horizontal entry:
       ```cpp
       // The same 150 the harmonic editor's horizontal viewport uses. One number for both axes is
       // what makes a wheel gesture feel the same wherever it lands.
       viewportVerticalConfigs.emplace(TabAreaViewportVertical,
           ViewportVerticalConfig(150.0f));
       ```
-- [ ] Add the round-trip case to `src/Tests/UnitTests/ConfigFactoryTests.cpp`, copying the
+- [x] Add the round-trip case to `src/Tests/UnitTests/ConfigFactoryTests.cpp`, copying the
       `ViewportHorizontalConfig` case at ≈ L340.
-- [ ] Run `python scripts/run_unit_tests.py --filter "ConfigFactory"`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py --filter "ConfigFactory"`.
+- [x] Commit.
 
 ---
 

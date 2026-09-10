@@ -1203,6 +1203,11 @@ ConfigFactory::ConfigFactory()
     viewportHorizontalConfigs.emplace(HarmonicViewportHorizontal,
         ViewportHorizontalConfig(150.0f));
 
+    // The same 150 the harmonic editor's horizontal viewport uses. One number for both axes is what
+    // makes a wheel gesture feel the same wherever it lands.
+    viewportVerticalConfigs.emplace(TabAreaViewportVertical,
+        ViewportVerticalConfig(150.0f));
+
     harmonicEditorConfigs.emplace(HarmonicEditor,
         HarmonicEditorConfig(5, 40, 15, 0.01, 0.0, 0.03f));
 
@@ -1461,6 +1466,11 @@ const ViewportHorizontalConfig& ConfigFactory::getViewportHorizontalConfig(Confi
     return viewportHorizontalConfigs.at(key);
 }
 
+const ViewportVerticalConfig& ConfigFactory::getViewportVerticalConfig(ConfigKeys::ViewportVerticalType key)
+{
+    return viewportVerticalConfigs.at(key);
+}
+
 const HarmonicEditorConfig& ConfigFactory::getHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key)
 {
     return harmonicEditorConfigs.at(key);
@@ -1629,6 +1639,11 @@ void ConfigFactory::setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key
 void ConfigFactory::setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config)
 {
     viewportHorizontalConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setViewportVerticalConfig(ConfigKeys::ViewportVerticalType key, const ViewportVerticalConfig& config)
+{
+    viewportVerticalConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setHarmonicEditorConfig(ConfigKeys::HarmonicEditorType key, const HarmonicEditorConfig& config)

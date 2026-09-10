@@ -477,6 +477,11 @@ namespace ConfigKeys
         HarmonicViewportHorizontal,     // The horizontal viewport inside the harmonic editor
     };
 
+    enum ViewportVerticalType
+    {
+        TabAreaViewportVertical,        // The vertical viewport wrapping the generate tab's panel
+    };
+
     //==============================================================================
 
     /** Which harmonic editor instance to tune. */
