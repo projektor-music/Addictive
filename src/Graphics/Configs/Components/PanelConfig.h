@@ -57,16 +57,20 @@ public:
                                    edge is read today, as the gap below the header strip, so this is
                                    authored on panels that have a header and left std::nullopt on those
                                    that do not.
+        @param minimizeToBottom   Which edge a minimized panel keeps. Defaults to the top, which is
+                                   what every panel did before 2026-09-06.
     */
     PanelConfig(const std::optional<ConfigKeys::HeaderType> headerKey,
                 ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineMainKey,
                 ConfigKeys::StateColorType outlineAccentKey, ConfigKeys::StateColorType selectedKey,
                 ConfigKeys::StateColorType backgroundHoverKey, float outlineWidth,
                 std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
-                std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+                std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
+                bool minimizeToBottom = false)
         : headerKey(headerKey), backgroundKey(backgroundKey), outlineMainKey(outlineMainKey),
           outlineAccentKey(outlineAccentKey), selectedKey(selectedKey), backgroundHoverKey(backgroundHoverKey),
-          outlineWidth(outlineWidth), fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
+          outlineWidth(outlineWidth), fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey),
+          minimizeToBottom(minimizeToBottom)
     {
     }
 
@@ -81,6 +85,20 @@ public:
     [[nodiscard]] std::optional<int>         getFixedWidth()         const { return fixedWidth; }
     [[nodiscard]] std::optional<int>         getFixedHeight()        const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
+
+    /**
+        Which edge a minimized panel keeps.
+
+        false -- the default and what every panel did before 2026-09-06 -- keeps the TOP edge, so the
+        panel collapses upward and its header stays where the panel's top was. true keeps the BOTTOM
+        edge, which is what a dock pinned to the bottom of the window needs: its header should end up
+        at the bottom, not float up to where its top used to be.
+
+        Read in two places, and they cannot disagree because they read this same field: the panel
+        honours it when nothing lays the panel out, and an owner honours it by anchoring its own
+        layout to the same edge.
+    */
+    [[nodiscard]] bool minimizesToBottom() const { return minimizeToBottom; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -103,4 +121,5 @@ private:
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> paddingKey;
+    bool minimizeToBottom;
 };

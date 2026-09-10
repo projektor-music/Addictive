@@ -94,13 +94,38 @@ public:
     void close();
 
     /**
-        Toggles between full height and header-only height.
+        Toggles between full height and header-only height, keeping the edge its config names.
 
         Restoring returns to the height captured at the moment of minimizing rather than to a
-        configured one, so a resize while minimized is discarded on restore. Assumes a header
-        exists, since the minimize button lives on it.
+        configured one, so a resize while minimized is discarded on restore -- and, for a
+        bottom-anchored panel, to the position captured with it.
+
+        Which edge survives comes from PanelConfig::minimizesToBottom(): the top by default, the
+        bottom for a panel pinned to the bottom of the window. Both branches are computed here rather
+        than left to an owner, so a panel nobody lays out still minimizes in the declared direction.
+
+        Fires onMinimizeChanged() last, after the bounds and the visibility pass have settled.
     */
     void minimize();
+
+    /**
+        The height this panel should be given by whatever lays it out: header-only when minimized,
+        its full height otherwise.
+
+        Exists so an owner can size a minimized panel without either of them writing the other's
+        numbers -- the panel owns whether it is minimized, the owner owns where it sits. Before the
+        first minimize() the full height is simply whatever the panel currently has.
+    */
+    [[nodiscard]] int getEffectiveHeight() const;
+
+    /**
+        Fired after minimize() has toggled, so an owner can re-run its own layout.
+
+        The owner's layout is authoritative for position: a panel that moved its own Y would be
+        overwritten by the next resize and would visibly jump back. Left unwired on every panel
+        nobody lays out, in which case minimize()'s own bounds are the final word.
+    */
+    std::function<void()> onMinimizeChanged;
 
     /**
         The outline's width in whole pixels -- exactly what paint() strokes with.

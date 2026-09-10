@@ -14,8 +14,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 1 — the constants, the AHDSR card's 214, and the new suite.
-**Next:** Chapter 2.
+**Last completed:** Chapter 2 — the minimize direction, `getEffectiveHeight()` and the callback.
+**Next:** Chapter 3.
 **Drift/blockers:** none; every claim Chapter 1 makes was re-verified against the tree on 2026-09-10.
 Deleting the two constants forced their call sites in the same commit, so `resized()` already insets
 the generator by `generatorMargin` and `ModulatorDockLayoutTests` already subtracts the new regions.
@@ -289,30 +289,30 @@ void PanelComponent::minimize()
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/PanelComponentTests.cpp`:
-    - [ ] `a top-minimizing panel keeps its top edge` — the existing default, asserted so the change
+- [x] **Test first**, in `src/Tests/UnitTests/PanelComponentTests.cpp`:
+    - [x] `a top-minimizing panel keeps its top edge` — the existing default, asserted so the change
           cannot silently invert it.
-    - [ ] `a bottom-minimizing panel keeps its bottom edge` — `getBottom()` unchanged across
+    - [x] `a bottom-minimizing panel keeps its bottom edge` — `getBottom()` unchanged across
           `minimize()`, `getY()` increased.
-    - [ ] `restoring returns to the captured height` — both directions, and the bottom-anchored one
+    - [x] `restoring returns to the captured height` — both directions, and the bottom-anchored one
           returns to its original Y as well.
-    - [ ] `getEffectiveHeight reports the header strip when minimized` — and the full height
+    - [x] `getEffectiveHeight reports the header strip when minimized` — and the full height
           otherwise.
-    - [ ] `onMinimizeChanged fires after the bounds are settled` — the callback observes the new
+    - [x] `onMinimizeChanged fires after the bounds are settled` — the callback observes the new
           `getEffectiveHeight()`, not the old one. Ordering bugs here are invisible until an owner
           lays out from a stale number.
-    - [ ] `a headerless panel is unaffected` — `minimize()` is only reachable from a header's button,
+    - [x] `a headerless panel is unaffected` — `minimize()` is only reachable from a header's button,
           but the method handles a headerless panel today and must keep doing so.
-- [ ] Watch them fail.
-- [ ] Add the config field, getter and factory flag on `ModulationPanel` only.
-- [ ] Implement `getEffectiveHeight()`, `onMinimizeChanged` and the new `minimize()`.
-- [ ] Replace the "Needs attention" comment at the top of `minimize()` — it currently flags that the
+- [x] Watch them fail.
+- [x] Add the config field, getter and factory flag on `ModulationPanel` only.
+- [x] Implement `getEffectiveHeight()`, `onMinimizeChanged` and the new `minimize()`.
+- [x] Replace the "Needs attention" comment at the top of `minimize()` — it currently flags that the
       method handles a headerless panel it believes it can never be called on. Either the concern is
       real, in which case state it as a contract, or it is not, in which case delete it. Decide by
       reading the call path, not by preserving the note.
-- [ ] Update `PanelComponent`'s `minimize()` doc comment for the direction.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Update `PanelComponent`'s `minimize()` doc comment for the direction.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 

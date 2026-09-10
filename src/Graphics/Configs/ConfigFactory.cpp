@@ -1022,11 +1022,13 @@ ConfigFactory::ConfigFactory()
     // runtime cannot feed a constexpr. A fixed height here as well would be a second copy of one
     // value, which is the drift the single-source rule exists to prevent -- and an inert one, since
     // PluginEditor positions this panel by hand rather than through layoutRow().
+    // The only panel that minimizes downward: it is pinned to the bottom of the editor, so keeping
+    // its top edge would send its header up into the tab area instead of collapsing it out of the way.
     panelConfigs.emplace(ModulationPanel,
         PanelConfig(ModulationHeader,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
                     ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
-                    std::nullopt, std::nullopt, Panel_Padding));
+                    std::nullopt, std::nullopt, Panel_Padding, true));
 
     // Headerless and flexible on both axes: it is a container the modulator cards will size
     // themselves inside, so it takes whatever width the docked anchor card leaves.

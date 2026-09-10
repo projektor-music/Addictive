@@ -148,24 +148,40 @@ void PanelComponent::setFloating(bool shouldFloat)
         header->setFloating(floating);
 }
 
+int PanelComponent::getEffectiveHeight() const
+{
+    return minimized ? getContentTop() : getHeight();
+}
+
 void PanelComponent::minimize()
 {
-    // Find the header display (Needs attention: This function will only be called when a header is there, as the
-    // minimize button is on the header, but it currently handles a state with no header, same with Resized())
-    const int lowerY = getContentTop();
-    if (minimized) {
-        // Set the size back to the old height
-        this->setSize(this->getWidth(), oldHeight);
+    if (minimized)
+    {
         minimized = false;
     }
-    else {
-        // Save the old height & calculate the new height based on the height of the header, as that is the only
-        // part we wish to display when a panel is minimized.
-        oldHeight = this->getHeight();
-        this->setSize(this->getWidth(), lowerY);
+    else
+    {
+        // Captured rather than re-derived from the config, so a panel resized since it was built
+        // returns to the size it actually had.
+        oldHeight = getHeight();
         minimized = true;
     }
-    // run through the child components to decide which elements should be displayed (only header).
+
+    const int height = minimized ? getContentTop() : oldHeight;
+
+    // setSize() keeps the top-left corner, so it moves the BOTTOM edge -- the wrong end for a panel
+    // pinned to the bottom of the window, whose header would float up to where its top used to be.
+    if (config.minimizesToBottom())
+        setBounds(getX(), getBottom() - height, getWidth(), height);
+    else
+        setSize(getWidth(), height);
+
     // Force, so restoring from minimized re-shows content that the minimize step hid.
     updateChildVisibility(true);
+
+    // Last, after the bounds and the visibility pass have settled, so an owner re-laying out reads
+    // settled state. That owner's layout is authoritative for position and will overwrite the bounds
+    // set above -- which is correct, and is why the two derive from the same config field.
+    if (onMinimizeChanged)
+        onMinimizeChanged();
 }
