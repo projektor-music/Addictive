@@ -569,3 +569,6 @@ The only resized() an editor is guaranteed is the one inside its own constructor
 
 ### 2026-09-10 · #layout,scale,editor · src/Core/Managers/GlobalScaleManager.cpp
 Two mechanisms must not answer the same question: the global scale step took min(width/1300, height/700), so a window too short for its contents shrank every control -- and once the tab area became vertically scrollable, that window scrolled AND shrank. The step is width-only as of 2026-09-10; nothing outside the tab area flexes with the window's height, so there is nothing left for a height ratio to protect.
+
+### 2026-09-10 · #tooling,comments · scripts/check_comments.py
+check_comments.py read every @param on a function-pointer alias as a ghost: an alias's first parenthesised group is (*), not its parameter list, so the checker extracted "*" as the parameters.

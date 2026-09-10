@@ -306,7 +306,14 @@ def scan(rel_path, text, wanted):
         if not documented:
             continue
         params = m.group('decl')
-        params = params[params.index('(') + 1:params.rindex(')')]
+        # A function-pointer alias's first parenthesised group is `(*)`, not its parameter list, so
+        # the list is the one FOLLOWING the match rather than anything inside it. Without this every
+        # name on `using Painter = void (*)(Graphics& g, ...)` reads as a ghost.
+        if re.search(r'\(\s*\*\s*\)$', params.strip()):
+            following = re.match(r'\s*\((?P<params>[^;{}]*?)\)', text[m.end('decl'):], re.S)
+            params = following.group('params') if following else ''
+        else:
+            params = params[params.index('(') + 1:params.rindex(')')]
         actual = set(re.findall(r'(\w+)\s*(?:=[^,]*?)?\s*(?:,|$)', params))
         ghost = [p for p in documented if p not in actual]
         if ghost:
