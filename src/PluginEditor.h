@@ -134,6 +134,19 @@ public:
     */
     [[nodiscard]] static juce::Rectangle<int> generatorBoundsIn(juce::Rectangle<int> panelBounds) noexcept;
 
+    /**
+        Where user-scoped settings live on disk.
+
+        Exists so the constructor's load and resized()'s save cannot disagree about the path. Static
+        because it depends on nothing but the OS's application-data location, and is needed before any
+        editor state is set up.
+
+        Public so a harness that builds an editor can put back what resized() persisted: every resize
+        pass saves, so photographing the editor at two sizes would otherwise leave the developer's own
+        window at whichever size ran last.
+    */
+    static juce::File getSettingsFile();
+
 private:
     /**
         Lays out the modulator dock's three zones inside modulatorPanel: the reserved assignment
@@ -215,15 +228,6 @@ private:
     std::unique_ptr<PresetBrowserComponent> presetBrowser;
 
     std::unique_ptr<OvertoneComponent>  testGenerator;
-
-    /**
-        Where user-scoped settings live on disk.
-
-        Exists so the constructor's load and resized()'s save cannot disagree about the path. Static
-        because it depends on nothing but the OS's application-data location, and is needed before any
-        editor state is set up.
-    */
-    static juce::File getSettingsFile();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)
 };

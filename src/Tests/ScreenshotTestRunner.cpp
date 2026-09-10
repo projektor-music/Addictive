@@ -41,6 +41,9 @@
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
+
+#include "Core/Managers/UserSettingsManager.h"
+#include "PluginEditor.h"
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 
 #include "Generate/Overtone/Inserts/RemapCurve.h"
@@ -338,6 +341,56 @@ namespace
         static constexpr int triggerWidth = 180;
         static constexpr int triggerHeight = 28;
         std::unique_ptr<MenuDropdownComponent> dropdown;
+    };
+
+    //==============================================================================
+    /**
+        Holds a real editor for a composition entry and puts the user's saved window size back after.
+
+        AddictiveAudioProcessorEditor::resized() persists the editor's size on every pass -- a
+        deliberate choice, since JUCE has no "resize gesture ended" callback -- so an entry that sizes
+        one would otherwise leave the developer's own window at whatever the last entry rendered at.
+
+        A holder rather than the editor itself because the restore has to happen on destruction, and
+        the editor is not this harness's to change.
+    */
+    class EditorHolder  : public juce::Component
+    {
+    public:
+        explicit EditorHolder(AddictiveAudioProcessor& processor)
+            : savedWidth(UserSettingsManager::getInstance().getEditorWidth()),
+              savedHeight(UserSettingsManager::getInstance().getEditorHeight()),
+              editor(processor)
+        {
+            addAndMakeVisible(editor);
+        }
+
+        ~EditorHolder() override
+        {
+            auto& settings = UserSettingsManager::getInstance();
+
+            settings.setEditorWidth(savedWidth);
+            settings.setEditorHeight(savedHeight);
+            settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
+        }
+
+        void resized() override
+        {
+            editor.setBounds(getLocalBounds());
+
+            // Forced rather than left to setBounds(): the editor sizes itself from the developer's
+            // saved window size in its constructor, so an entry rendering at exactly that size would
+            // assign identical bounds, fire no resized(), and photograph the half-built layout from
+            // construction time -- an empty tab area, and a baseline that depends on whatever size
+            // the developer last dragged to.
+            editor.resized();
+        }
+
+    private:
+        const int savedWidth;
+        const int savedHeight;
+
+        AddictiveAudioProcessorEditor editor;
     };
 
     // Any single channel differing by more than this (out of 255) counts the pixel as
@@ -1355,6 +1408,44 @@ void ScreenshotTestRunner::registerEntries()
 
             return std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, registry,
                                                        domainState, watcher, screenshotTap);
+        } });
+
+    // The whole editor, which nothing rendered until 2026-09-06. Every other entry photographs one
+    // component, and the editor's own arithmetic is the one thing that cannot be seen that way -- it
+    // shipped two panels overlapping by 26px, a 30px dead strip and a 125px band of nothing beneath
+    // the generator, all with every component baseline green.
+    //
+    // 1300 x 559 restates Constants::width and Constants::minHeight as literals, per the 2026-09-05
+    // lesson: the harness has no editor to ask, and a half-derived size reads as authoritative while
+    // being neither. minHeight is headerHeight(28) + editorSeparatorHeight(1) + minTabAreaHeight(200)
+    // + modulatorPanelHeight(270) + keyboardStripHeight(60).
+    //
+    // The minimum is the size the breakage appeared at: it is where the tab area is tightest, and so
+    // the only entry that shows the generator being held at its floor and the viewport scrolling
+    // rather than the controls vanishing.
+    entries.push_back({ "PluginEditor", "PluginEditor_Minimum", 1300, 559,
+        [this, &poseSilentTap]() -> std::unique_ptr<juce::Component>
+        {
+            // The whole default state, not a handful of posed parameters: this entry renders every
+            // block at once, so anything an earlier entry posed and did not restore -- the widest
+            // envelope times, a moved harmonic -- would otherwise show up here and make the baseline
+            // depend on which entries ran before it.
+            processor->resetToDefaultState();
+            poseSilentTap();
+
+            return std::make_unique<EditorHolder>(*processor);
+        } });
+
+    // The same composition at the reference window size, which is what the developer actually opens
+    // the plugin at. The pair is the point: one shows the layout under pressure, the other shows it
+    // at rest, and a change that moves only one of them is saying something specific.
+    entries.push_back({ "PluginEditor", "PluginEditor", 1300, 700,
+        [this, &poseSilentTap]() -> std::unique_ptr<juce::Component>
+        {
+            processor->resetToDefaultState();
+            poseSilentTap();
+
+            return std::make_unique<EditorHolder>(*processor);
         } });
 }
 
