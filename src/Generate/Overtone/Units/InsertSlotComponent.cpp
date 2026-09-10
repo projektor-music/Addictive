@@ -384,14 +384,18 @@ bool InsertSlotComponent::supportsTarget(const int index) const
     }
 }
 
-juce::Rectangle<int> InsertSlotComponent::getDummyBounds() const
+juce::Rectangle<int> InsertSlotComponent::dummyBoundsIn(const juce::Rectangle<int> slotBounds,
+                                                        const int squareSize)
 {
-    const int side = config.getDummySquareSize();
-
     // withSizeKeepingCentre rather than arithmetic on the centre point: it rounds the same way on
     // both axes, where centre-minus-half rounds toward zero and puts the square a pixel high in a
     // slot of odd height.
-    return getLocalBounds().withSizeKeepingCentre(side, side);
+    return slotBounds.withSizeKeepingCentre(squareSize, squareSize);
+}
+
+juce::Rectangle<int> InsertSlotComponent::getDummyBounds() const
+{
+    return dummyBoundsIn(getLocalBounds(), config.getDummySquareSize());
 }
 
 juce::Rectangle<int> InsertSlotComponent::contentBand() const

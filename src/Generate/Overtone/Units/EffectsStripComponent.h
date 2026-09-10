@@ -253,10 +253,11 @@ public:
         The rectangle the drawn flow occupies, in this component's coordinates.
 
         The gutter runs' own extent, and nothing more: a band a few pixels tall through the vertical
-        centre, from the last gutter on the right -- where the signal enters -- to the first one on
-        the left. It does NOT reach the strip's top edge, and it does not start left of the locked
-        slot; it did both until 2026-09-06, when the exit arrow moved to OvertoneComponent, which is
-        where a reader looking for the up-turn should go.
+        centre, from what the entry slot draws on the right -- where the signal enters -- to the
+        locked slot's right edge. It reaches INTO an empty slot as far as the square that slot draws,
+        so it is wider than the gutters alone. It does NOT reach the strip's top edge, and it does
+        not start left of the locked slot; it did both until 2026-09-06, when the exit arrow moved to
+        OvertoneComponent, which is where a reader looking for the up-turn should go.
 
         Exposed because the flow is a painted path and nothing about it can be seen from slot bounds
         alone.
@@ -330,6 +331,15 @@ private:
 
     /** Rebuilds both flow paths from the current slot bounds. Called from resized(), not paint(). */
     void rebuildFlowPaths();
+
+    /**
+        What slot `index` actually DRAWS, which is its whole rectangle unless it is an empty insert
+        slot -- an empty slot draws only a fixed square in the middle of that rectangle.
+
+        Exists because the flow has to meet the thing the user sees rather than the box the division
+        handed it. Never the component's live position, so a dragged slot does not drag the flow.
+    */
+    [[nodiscard]] juce::Rectangle<int> drawnSlotBounds(int index) const;
 
     /**
         Adds a leftward arrowhead to `path`, tip at `tip`.

@@ -352,6 +352,20 @@ void EffectsStripComponent::endDrag(const bool commit)
     repaint();
 }
 
+juce::Rectangle<int> EffectsStripComponent::drawnSlotBounds(const int index) const
+{
+    const auto bounds = getSlotBounds(index);
+
+    // The locked slot reports itself occupied, so it needs no case of its own here: it always fills
+    // its rectangle.
+    if (isSlotOccupied(index))
+        return bounds;
+
+    return InsertSlotComponent::dummyBoundsIn(
+        bounds,
+        ConfigFactory::getInstance().getInsertSlotConfig(config.getInsertSlotKey()).getDummySquareSize());
+}
+
 void EffectsStripComponent::rebuildFlowPaths()
 {
     activeFlow.clear();
@@ -369,8 +383,11 @@ void EffectsStripComponent::rebuildFlowPaths()
     // and an empty slot shows as an unbroken dim run passing straight through it.
     for (int index = 0; index + 1 < slotCount; ++index)
     {
-        const auto leftSlot = getSlotBounds(index);
-        const auto rightSlot = getSlotBounds(index + 1);
+        // What each slot DRAWS, not the rectangle the division gave it: an empty slot draws a small
+        // square in the middle of its rectangle, so a run ending at that rectangle stops half a slot
+        // short of the square it points at.
+        const auto leftSlot = drawnSlotBounds(index);
+        const auto rightSlot = drawnSlotBounds(index + 1);
 
         auto& path = isSlotOccupied(index + 1) ? activeFlow : inactiveFlow;
 

@@ -223,3 +223,11 @@ its reason.
 
 Rejected: a floating chooser and a centred list, both of which would have moved the menu away from
 the object the user just clicked.
+
+## 2026-09-10 — `dummyBoundsIn()` is where the square is centred
+
+The strip has to know where a slot's square lands to run the chain arrows up to it, so the centring
+rule became a pure static that takes a rectangle and a size.
+
+`getDummyBounds()` is that static fed the slot's own bounds and its own configured size, which keeps
+one owner for the rule while letting the strip ask about a slot it has not laid out yet.

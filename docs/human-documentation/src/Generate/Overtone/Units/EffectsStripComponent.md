@@ -261,3 +261,24 @@ but it is an authored number with no effect and should not be read as evidence o
 - [`src/Generate/Overtone/Units/HarmonicGlobalsComponent.h`](src/Generate/Overtone/Units/HarmonicGlobalsComponent.h)
 - [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
 - [`src/Tests/UnitTests/EffectsStripLayoutTests.cpp`](src/Tests/UnitTests/EffectsStripLayoutTests.cpp)
+
+## 2026-09-10 — The flow runs meet what a slot draws, not the box it was given
+
+The gutter runs ended at the slot rectangles, which was the same thing until an empty slot stopped
+filling its own rectangle.
+
+They now end at `drawnSlotBounds()`, which is the slot's rectangle when it is occupied and the 24 px
+square when it is empty, so a run reaches the thing it points at rather than stopping half a slot
+short of it.
+
+An occupied slot is unchanged deliberately: a run reaching into it would be drawn underneath its
+face.
+
+`drawnSlotBounds()` is derived from `getSlotBounds()` rather than from the slot component's live
+position, so a dragged slot does not drag the flow with it.
+
+The square's geometry has one owner — `InsertSlotComponent::dummyBoundsIn()`, a pure static the slot
+itself feeds its own bounds to — rather than the centring rule being written out twice.
+
+Rejected: moving the arrowheads without lengthening the runs, which would have left the same gap and
+merely put the head in the middle of it.

@@ -146,6 +146,18 @@ public:
     */
     [[nodiscard]] juce::Rectangle<int> getDummyBounds() const;
 
+    /**
+        The square a slot occupying `slotBounds` would draw, of side `squareSize`.
+
+        Pure and static so the strip can ask where a slot's square lands without reaching into the
+        slot's own transform or waiting for it to be laid out -- the flow runs are rebuilt from the
+        same rectangles the slots are placed from, and a dragged slot must not drag the flow with it.
+
+        @param slotBounds The slot's whole rectangle, in whatever space the caller works in.
+        @param squareSize The side of the square, from InsertSlotConfig::getDummySquareSize().
+    */
+    [[nodiscard]] static juce::Rectangle<int> dummyBoundsIn(juce::Rectangle<int> slotBounds, int squareSize);
+
 private:
     /**
         Rebuilds the whole face from the block's current occupant.

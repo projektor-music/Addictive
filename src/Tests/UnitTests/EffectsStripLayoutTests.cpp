@@ -15,6 +15,7 @@
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
+#include "Generate/Overtone/Units/InsertSlotComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "PluginProcessor.h"
 #include "ScopedEditorScale.h"
@@ -485,11 +486,54 @@ public:
             expect(flow.getX() >= lockedBounds.getRight(),
                    "the flow starts left of the locked slot, so it is still turning up in a gutter");
 
-            // And it still runs the whole way to the last gutter, where the signal enters. Not to
-            // the rightmost slot's RIGHT edge: the strip reserves no gutter there -- that edge is
-            // the content's own -- so the entry gutter is as far right as anything can be drawn.
-            expectEquals(flow.getRight(), strip.getSlotBounds(EffectsStripComponent::slotCount - 1).getX(),
-                         "the flow does not reach the entry gutter");
+            // And it still runs the whole way in, past the entry slot's left edge and up to the
+            // square that slot draws. Not to the rightmost slot's RIGHT edge: the strip reserves no
+            // gutter there -- that edge is the content's own.
+            expect(flow.getRight() >= strip.getSlotBounds(EffectsStripComponent::slotCount - 1).getX(),
+                   "the flow does not reach the entry gutter");
+        }
+
+        beginTest("a run reaches what a slot DRAWS, which is its square when the slot is empty");
+        {
+            // The gutter runs used to end at the slot rectangles, which was the same thing until the
+            // empty slot stopped filling its own rectangle on 2026-09-10. Ending there now leaves the
+            // arrow stopping in open space, a whole slot-half short of the square it points at.
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            library.addSimple(1, "Remap");
+
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
+            strip.setBounds(0, 0, 1190, 76);
+
+            const auto entryBounds = strip.getSlotBounds(EffectsStripComponent::slotCount - 1);
+            auto* entrySlot = entryInsertSlotOf(strip);
+
+            expect(entrySlot != nullptr, "the strip built no insert slots");
+
+            if (entrySlot != nullptr)
+            {
+                // Asked of the slot rather than recomputed here: the claim is that the run reaches
+                // the rectangle that slot actually draws, not that two components agree on one
+                // expression.
+                const int squareLeft = entrySlot->getX() + entrySlot->getDummyBounds().getX();
+
+                expect(squareLeft > entryBounds.getX(),
+                       "the square is not inside the slot, so this case proves nothing");
+                expectEquals(strip.getFlowBounds().getRight(), squareLeft,
+                             "the run stops at the empty slot's rectangle, short of the square it draws");
+
+                // Occupied, the slot fills its rectangle again, so the run has to stop where it
+                // always did -- otherwise it would be drawn underneath the face.
+                chain.place(chain.getBlockAtPosition(0), 1);
+                strip.resized();
+
+                expectEquals(strip.getFlowBounds().getRight(), entryBounds.getX(),
+                             "the run reaches into an OCCUPIED slot, where its face covers it");
+            }
         }
 
         beginTest("slot bounds follow a resize");
@@ -692,6 +736,19 @@ private:
                 return slot;
 
         return nullptr;
+    }
+
+    /** The rightmost insert slot, which is the one the signal enters through. */
+    static InsertSlotComponent* entryInsertSlotOf(const juce::Component& parent)
+    {
+        InsertSlotComponent* found = nullptr;
+
+        for (auto* child : parent.getChildren())
+            if (auto* slot = dynamic_cast<InsertSlotComponent*>(child))
+                if (found == nullptr || slot->getX() > found->getX())
+                    found = slot;
+
+        return found;
     }
 };
 
