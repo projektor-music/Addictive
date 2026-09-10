@@ -533,7 +533,46 @@ public:
 
                 expectEquals(strip.getFlowBounds().getRight(), entryBounds.getX(),
                              "the run reaches into an OCCUPIED slot, where its face covers it");
+
+                // Put back. One processor is shared by every case in this suite, so an effect left
+                // in the chain here is an effect the next case starts with.
+                chain.remove(chain.getBlockAtPosition(0));
             }
+        }
+
+        beginTest("every run left of an effect is lit, not only the one beside it");
+        {
+            // The signal runs right to left, so an effect anywhere upstream means every run left of
+            // it carries a processed signal all the way to the globals. Lighting only the neighbour
+            // says the effect's output stops one gutter later, which is the reading being fixed.
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            StubInsertLibrary library;
+            library.addSimple(1, "Remap");
+
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            EffectsStripComponent strip(ConfigKeys::EffectsStripComponent,
+                                        processor.getParameterRegistry(),
+                                        processor.getDomainStateRegistry(), watcher, library);
+            strip.setBounds(0, 0, 1190, 76);
+
+            for (int run = 0; run + 1 < EffectsStripComponent::slotCount; ++run)
+                expect(! strip.isFlowRunActive(run),
+                       "run " + juce::String(run) + " is lit with an empty chain");
+
+            // The third slot from the right, so there are two runs on each side of it to tell apart.
+            // Position counts from the RIGHT, slot index from the left, so position 2 is slot 3.
+            chain.place(chain.getBlockAtPosition(2), 1);
+
+            const int occupiedSlot = EffectsStripComponent::slotCount - 1 - 2;
+
+
+            for (int run = 0; run + 1 < EffectsStripComponent::slotCount; ++run)
+                expect(strip.isFlowRunActive(run) == (run < occupiedSlot),
+                       "run " + juce::String(run) + " is drawn the wrong way round for an effect in slot "
+                           + juce::String(occupiedSlot));
+
+            chain.remove(chain.getBlockAtPosition(2));
         }
 
         beginTest("slot bounds follow a resize");

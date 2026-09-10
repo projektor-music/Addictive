@@ -301,13 +301,28 @@ public:
                                                            int lockedWidth, int gutterWidth,
                                                            LockedSlotOverhang overhang) noexcept;
 
+    /**
+        Whether the run between slot `index` and slot `index + 1` is drawn lit rather than dimmed.
+
+        Lit when ANY slot right of it holds an effect, not only its immediate neighbour: the signal
+        runs right to left, so once it has passed through one effect every run left of that effect
+        carries a processed signal, all the way to the globals at the left end. Only the runs
+        upstream of the rightmost effect are dim.
+
+        Exposed because colour belongs to a painted path and nothing about it can be read off slot
+        bounds.
+
+        @param index 0 .. slotCount - 2. Out of range answers false.
+    */
+    [[nodiscard]] bool isFlowRunActive(int index) const;
+
 private:
     /**
         Whether slot `index` does anything to the signal passing through it.
 
         The locked slot always does. An insert slot does when the block currently drawn there holds
-        an effect. It decides whether the gutter carrying that slot's OUTPUT is drawn dimmed, so an
-        empty slot shows as an unbroken dim run passing straight through it.
+        an effect. Which runs are lit is asked of isFlowRunActive() rather than of this directly,
+        because a run is lit by anything upstream of it and not only by its neighbour.
     */
     [[nodiscard]] bool isSlotOccupied(int index) const;
 
@@ -398,8 +413,8 @@ private:
     /**
         The flow, split in two by colour rather than by geometry.
 
-        A gutter's segment is dimmed when the slot feeding it is empty, so the run cannot be one
-        stroked path -- a path carries no colour. The two are still collinear and meet at slot edges,
+        A gutter's segment is dimmed while nothing upstream of it holds an effect, so the run cannot
+        be one stroked path -- a path carries no colour. The two are still collinear and meet at slot edges,
         so what is drawn reads as one gesture; the up-turn stays part of the active path rather than
         becoming a second glyph type, which was the reason for a single path in the first place.
 

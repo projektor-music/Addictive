@@ -282,3 +282,19 @@ itself feeds its own bounds to — rather than the centring rule being written o
 
 Rejected: moving the arrowheads without lengthening the runs, which would have left the same gap and
 merely put the head in the middle of it.
+
+## 2026-09-10 — A run is lit by anything upstream of it, not by its neighbour
+
+A gutter was drawn lit only when the slot immediately to its right held an effect, so an effect in
+the third slot lit one run and left the rest of the chain dim.
+
+The signal runs right to left, so every run left of an effect carries that effect's output all the
+way to the globals — `isFlowRunActive()` now answers true when ANY slot right of the run is
+occupied, and only the runs upstream of the rightmost effect stay dim.
+
+That keeps the dim colour meaning "nothing has happened to this signal yet", which is the only
+reading under which an empty chain being entirely dim and a full one being entirely lit are the same
+rule.
+
+Rejected: lighting a run per effect it has passed, which would have needed more than two colours to
+say anything the single lit colour does not already say.

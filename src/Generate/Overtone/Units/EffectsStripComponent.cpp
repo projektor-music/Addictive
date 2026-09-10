@@ -200,6 +200,20 @@ bool EffectsStripComponent::isSlotOccupied(const int index) const
     return chain.getOccupant(chain.getBlockAtPosition(position)) != HarmonicChainState::emptyOccupant;
 }
 
+bool EffectsStripComponent::isFlowRunActive(const int index) const
+{
+    // Every slot to the RIGHT of the run, not just the one beside it. The signal enters at the right
+    // and leaves at the left, so a run is carrying a processed signal as soon as ANYTHING upstream
+    // of it has done something -- lighting only the neighbour reads as the effect's output stopping
+    // one gutter later. The locked slot is index 0 and is never right of a run, so its
+    // always-occupied answer cannot reach this loop.
+    for (int slot = index + 1; slot < slotCount; ++slot)
+        if (isSlotOccupied(slot))
+            return true;
+
+    return false;
+}
+
 void EffectsStripComponent::resized()
 {
     // Through the shared footprint rule rather than setBounds(), because the locked slot declares a
@@ -378,9 +392,9 @@ void EffectsStripComponent::rebuildFlowPaths()
 
     const float centreY = (float) content.getCentreY();
 
-    // The five gutters between the six slots. A gutter carries the OUTPUT of the slot to its RIGHT,
-    // because the signal runs right to left -- so its colour is decided by that slot's occupancy,
-    // and an empty slot shows as an unbroken dim run passing straight through it.
+    // The five gutters between the six slots. A gutter carries the output of everything to its
+    // RIGHT, because the signal runs right to left -- so an empty slot shows as an unbroken run
+    // passing straight through it, in whichever colour the slots beyond it have already earned.
     for (int index = 0; index + 1 < slotCount; ++index)
     {
         // What each slot DRAWS, not the rectangle the division gave it: an empty slot draws a small
@@ -389,7 +403,7 @@ void EffectsStripComponent::rebuildFlowPaths()
         const auto leftSlot = drawnSlotBounds(index);
         const auto rightSlot = drawnSlotBounds(index + 1);
 
-        auto& path = isSlotOccupied(index + 1) ? activeFlow : inactiveFlow;
+        auto& path = isFlowRunActive(index) ? activeFlow : inactiveFlow;
 
         const float from = (float) rightSlot.getX();
         const float to   = (float) leftSlot.getRight();
