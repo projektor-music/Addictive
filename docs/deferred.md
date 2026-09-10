@@ -115,3 +115,40 @@ evidence, and the evidence is the interface existing — which plan 1 of the low
 - **The clutter question is the gating one.** If the answer is that a fourth column does not fit, the
   honest options are a different home for it (the pop-out editor the locked slot does not currently
   have) or dropping it — not shrinking every column to make room.
+
+---
+
+## The global scale step has no way to express "reacts to height"
+
+**Status:** deferred 2026-09-10 — *"IDK how the implementation is done and if we will be in trouble if in
+the future we do need a component that reacts to height or even only to height and never width, maybe
+this means a redesign is needed later."*
+
+`GlobalScaleManager` holds **one float**, derived from `editorWidth / Constants::width` alone since
+2026-09-10, and `BaseComponent::layoutRow()` applies it as a single uniform `AffineTransform::scale()`
+to every fixed-axis child. There is no per-axis step and no second step, so a component that wants to
+respond to the window's height has nothing to read — `updateFromEditorWidth()` is not handed one.
+
+**Why the height ratio was dropped rather than kept as a fallback.** The tab area became vertically
+scrollable in the same session, so a window too short for its contents already had an answer; leaving
+the old `min(widthRatio, heightRatio)` in place meant such a window both scrolled *and* shrank, which is
+one question answered twice. Nothing outside the tab area flexes with the window's height today — the
+tab row, the separator, the dock and the keyboard strip are all authored pixel heights — so there is
+currently nothing for a height ratio to protect.
+
+**What a fix has to survive.** Three constraints, and the third is the one that makes this a redesign
+rather than a parameter:
+
+- **One application point.** A uniform scale cascades to children for free, so two levels of the tree
+  each computing a step would multiply their factors. That is why there is one number and one
+  `layoutRow()` (settled 2026-07-12), and any per-axis scheme has to keep that property.
+- **A non-uniform scale is not the answer.** Scaling x and y by different factors distorts type, circles
+  and stroke widths — knobs stop being round. Whatever "reacts to height" means, it is not
+  `AffineTransform::scale(sx, sy)` with `sx != sy`.
+- **It must not re-create the double answer.** A height-driven step and a vertical viewport over the
+  same region will disagree; whichever arrives has to say which region it governs, rather than being
+  editor-wide the way this one is.
+
+**The likely shape, not a decision:** the step becomes *per region* rather than editor-wide — a scrolled
+region takes its step from width, and a region that must fit without scrolling takes its own from
+whichever of its axes binds. That keeps one factor per component while letting two regions differ.
