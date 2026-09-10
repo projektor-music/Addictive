@@ -137,7 +137,9 @@ public:
         The square an empty slot draws, centred in the slot's own rectangle.
 
         Its size is fixed and its position is the slot's centre, so this is the one place the
-        "invisible positioning box" idea is expressed.
+        "invisible positioning box" idea is expressed. Also the picker's anchor, which is what makes
+        the menu open beside a small button rather than flush with the slot's top edge at the slot's
+        width.
 
         Meaningful whether or not the slot is empty -- an occupied slot simply does not draw it.
         Empty before the component has been given bounds.
@@ -157,7 +159,7 @@ private:
     /** Pushes the three toggles' visual state back to what the chain currently holds. */
     void refreshTogglesFromState();
 
-    /** Opens the effect list, anchored on the whole slot so its rows have the slot's full width. */
+    /** Opens the effect list, anchored on the dummy square so it opens beside it rather than over it. */
     void openPicker();
 
     /**

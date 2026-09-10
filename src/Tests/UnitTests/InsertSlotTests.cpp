@@ -41,10 +41,9 @@
     **The empty state's square is fixed and the slot's rectangle is not**, so the geometry cases
     sweep the slot across sizes and shapes rather than asserting once at a comfortable one.
 
-    **The picker is opened against the slot's own width**, which is the specific failure the
-    2026-09-03 menu round found: `MenuListComponent` sizes its columns from its anchor, and an anchor
-    a few pixels wide collapsed every row to "...". A slot is a wide anchor, and the case here
-    asserts against the width a slot actually gets from the strip rather than a comfortable test one.
+    **The picker is anchored on the square, not on the slot**, so the case here asserts where it
+    opens rather than how wide it is. That an anchor's width is only a floor is `MenuListComponent`'s
+    own property and is pinned in its own suite, where a regression in it belongs.
 
     Deliberately not covered: the drag gesture on a depth field, which is
     `TextLabelDraggableComponent`'s contract, and how any of this looks -- the screenshot baselines
@@ -242,15 +241,16 @@ public:
             expect(toggleLabelled(slot, "RAT") == nullptr, "an unreachable target kept its toggle");
         }
 
-        beginTest("the picker's rows are laid out against the slot's real width, not a roomy one");
+        beginTest("the picker is anchored on the dummy square, not on the whole slot");
         {
             Fixture fixture;
-
-            // A name long enough that a narrow anchor would have to elide it. This is the shape of
-            // the 2026-09-03 defect, where every row of a menu hung off a ~14px button read "...".
             fixture.library.addSimple(1, "Harmonic Ratio Remap");
 
             auto& slot = fixture.buildSlot();
+
+            // Sized here so the square's position can be written out rather than asked of the
+            // component under test: (176 - 24) / 2 across, (76 - 24) / 2 down.
+            slot.setBounds(0, 0, 176, 76);
 
             clickCentre(slot);
 
@@ -260,12 +260,10 @@ public:
 
             if (picker != nullptr)
             {
-                const auto& menuConfig = ConfigFactory::getInstance().getMenuDropdownConfig(
-                    ConfigFactory::getInstance().getInsertSlotConfig(ConfigKeys::InsertSlotComponent)
-                        .getPickerKey());
-
-                expect(picker->getWidth() >= juce::jmin(slot.getWidth(), menuConfig.getMaxColumnWidth()),
-                       "the picker is narrower than its anchor, which is what collapses rows to '...'");
+                // A list covers its anchor rather than hanging below it, so both coordinates are the
+                // square's own top-left. Anchored on the slot they would be 0 and 0.
+                expectEquals(picker->getX(), 76, "the picker opened from the slot's left edge, not the square's");
+                expectEquals(picker->getY(), 26, "the picker opened from the slot's top edge, not the square's");
             }
         }
 

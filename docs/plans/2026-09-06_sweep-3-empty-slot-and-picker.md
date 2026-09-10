@@ -14,8 +14,8 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** Chapter 1 — the fixed square.
-**Next:** Chapter 2.
+**Last completed:** Chapter 2 — the picker anchored on the square.
+**Next:** Chapter 3.
 **Drift/blockers:** re-validated against the tree on 2026-09-10 and it matched.
 
 ---
@@ -197,24 +197,24 @@ because it reads as a reason not to make this change.
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/MenuListPlacementTests.cpp` (or
+- [x] **Test first**, in `src/Tests/UnitTests/MenuListPlacementTests.cpp` (or
       `MenuListWidthTests.cpp`, whichever already owns width behaviour — check before adding):
-    - [ ] `a small anchor does not narrow the list` — show a list of long labels against a 24 px
-          anchor and assert its width is driven by the measured labels, not by the anchor. This is
-          the property the whole chapter rests on, and pinning it here means a future regression in
-          `MenuListComponent` fails in the widget's own suite rather than showing up as an
-          unreadable effect picker.
-- [ ] In `src/Tests/UnitTests/InsertSlotTests.cpp`:
-    - [ ] `the picker is anchored on the dummy square` — assert the picker's bounds relate to
+    - [x] `a small anchor does not narrow the list` — already pinned: `MenuListWidthTests.cpp` owns
+          width behaviour and its `a list anchored on a tiny button still fits its labels` asserts
+          exactly this against a real 18 px anchor, so no case was added.
+- [x] In `src/Tests/UnitTests/InsertSlotTests.cpp`:
+    - [x] `the picker is anchored on the dummy square` — assert the picker's bounds relate to
           `getDummyBounds()` rather than to the slot. Assert against the square's geometry stated as
           literals, not by calling the same accessor the implementation uses.
-- [ ] Watch them fail.
-- [ ] Change `openPicker()`'s last line to `picker->showFor(*this, getDummyBounds());`.
-- [ ] Replace the anchor comment. It must say: anchored on the square because the slot's own width
+    - [x] The old `the picker's rows are laid out against the slot's real width` case asserted the
+          anchoring this chapter removes, so it was replaced rather than kept.
+- [x] Watch them fail.
+- [x] Change `openPicker()`'s last line to `picker->showFor(*this, getDummyBounds());`.
+- [x] Replace the anchor comment. It must say: anchored on the square because the slot's own width
       made the list open as a header does, and the anchor width is only a floor so a small anchor
       does not narrow the rows. Name the floor behaviour, since that is the fact that makes it safe.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 

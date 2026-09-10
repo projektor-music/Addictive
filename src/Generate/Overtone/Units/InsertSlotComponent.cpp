@@ -236,10 +236,11 @@ void InsertSlotComponent::openPicker()
         rebuildFace();
     });
 
-    // Anchored on the WHOLE SLOT rather than on a small button, which is the point: MenuListComponent
-    // measures its rows against its anchor's width, and a narrow anchor is what once collapsed every
-    // row of a menu to "...". A slot is the widest anchor available here.
-    picker->showFor(*this, getLocalBounds());
+    // Anchored on the SQUARE rather than on the slot. Anchored on the slot the list opened flush
+    // with the slot's top edge at the slot's width, which is the geometry of a header expanding
+    // rather than a menu appearing. An anchor's width is only a FLOOR on the column width -- see
+    // MenuListComponent::showFor() -- so the narrow anchor costs the rows nothing.
+    picker->showFor(*this, getDummyBounds());
 }
 
 void InsertSlotComponent::openMoveMenu()
