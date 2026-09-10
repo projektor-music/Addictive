@@ -563,3 +563,6 @@ A fixed-height container whose contents already sum to its height cannot be shor
 
 ### 2026-09-10 · #testing,layout,editor · src/Tests/UnitTests/EditorLayoutTests.cpp,src/PluginEditor.cpp
 An editor-level layout with no test ships breakage while every component baseline stays green: PluginEditor::resized() carried a constant 125px dead band and a 49px generator at the minimum window size, and a suite of single-component renders cannot see a composition. The fix that generalises is to expose the layout as pure statics -- verticalRegionsFor(), generatorBoundsIn() -- and sweep them across every height the window allows, rather than sampling at whatever size a test happened to pick.
+
+### 2026-09-10 · #juce,editor,testing · src/PluginEditor.cpp,src/Tests/UnitTests/EditorLayoutTests.cpp
+The only resized() an editor is guaranteed is the one inside its own constructor's setSize(): the host then assigns that same restored size, which changes no bounds and fires nothing. Anything the layout reads must be wired BEFORE that call -- the tab viewport's viewed component was set after it, so layOutContent() had nothing to lay out and the whole generate tab rendered empty in the real plugin while every screenshot passed, because the harness forces a layout the host never does.

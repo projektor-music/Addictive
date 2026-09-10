@@ -43,6 +43,15 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     generateViewport = std::make_unique<ViewportVerticalComponent>(ConfigKeys::TabAreaViewportVertical);
 
+    // Wired here rather than beside the visibility calls below, and the placement is load-bearing:
+    // setSize() further down fires the ONLY resized() this editor may ever get -- the host then
+    // assigns the same restored size, which changes no bounds and fires nothing. A viewport with no
+    // viewed component at that moment lays out nothing, and the generator is handed the bounds of a
+    // 0x0 panel, so the whole generate tab renders empty for the editor's entire life.
+    //
+    // Not owning: the editor keeps generatePanel, so the viewport must not delete it.
+    generateViewport->setViewedComponent(generatePanel.get(), false);
+
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
@@ -122,9 +131,6 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     generatePanel.get()->setVisible(true);
     generateViewport.get()->setVisible(true);
     modulatorPanel.get()->setVisible(true);
-
-    // Not owning: the editor keeps generatePanel, so the viewport must not delete it.
-    generateViewport->setViewedComponent(generatePanel.get(), false);
 
     // Re-runs the whole layout rather than moving the dock itself. The dock's Y belongs to resized(),
     // so a panel that wrote its own would be overwritten on the next window resize and jump back.

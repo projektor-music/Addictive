@@ -11,9 +11,11 @@
 #include "Core/Util/Constants.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Generate/Overtone/OvertoneConfig.h"
+#include "Core/Managers/UserSettingsManager.h"
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "PluginEditor.h"
+#include "PluginProcessor.h"
 
 //==============================================================================
 
@@ -35,6 +37,11 @@
     The region cases run against AddictiveAudioProcessorEditor's own pure statics rather than a live
     editor: constructing one loads the developer's saved window size off disk, which would make a
     layout assertion depend on whatever size they last dragged to.
+
+    The last case is the exception, and has to be: what it pins is that CONSTRUCTION alone leaves the
+    generate tab laid out. That is unobservable from the arithmetic, because the arithmetic was right
+    the whole time -- what was wrong was when it ran. It restores the saved size afterwards, since
+    every resize pass persists it.
 
     Not covered: whether the resulting proportions look right -- that is feel, and only the developer
     can judge it.
@@ -212,10 +219,66 @@ public:
                              editorHeight);
             }
         }
+
+        beginTest("construction alone leaves the generate tab laid out");
+        {
+            // The editor's constructor calls setSize() once, and the host then assigns that same
+            // restored size -- which changes no bounds and fires no second resized(). So the one
+            // layout pass an editor is guaranteed is the one inside its own constructor, and
+            // anything wired after it is wired too late.
+            //
+            // Until 2026-09-10 the tab viewport's viewed component was set after that setSize(), so
+            // layOutContent() had nothing to lay out, the generate panel stayed 0x0, and the whole
+            // generate tab rendered empty in the real plugin. Every screenshot passed, because the
+            // harness forces a layout.
+            auto& settings = UserSettingsManager::getInstance();
+            settings.load(AddictiveAudioProcessorEditor::getSettingsFile());
+
+            const int savedWidth = settings.getEditorWidth();
+            const int savedHeight = settings.getEditorHeight();
+
+            {
+                AddictiveAudioProcessor processor;
+                AddictiveAudioProcessorEditor editor(processor);
+
+                auto* generator = findGeneratorIn(editor);
+
+                expect(generator != nullptr, "no OvertoneComponent in the editor's tree");
+
+                if (generator != nullptr)
+                {
+                    expect(generator->getWidth() > 0 && generator->getHeight() > 0,
+                           "generator is " + generator->getBounds().toString()
+                               + " after construction");
+                    expect(generator->getHeight() >= Constants::generatorMinHeight,
+                           "generator is " + juce::String(generator->getHeight())
+                               + "px, below its floor");
+                }
+            }
+
+            settings.setEditorWidth(savedWidth);
+            settings.setEditorHeight(savedHeight);
+            settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
+        }
     }
 
 private:
     using Editor = AddictiveAudioProcessorEditor;
+
+    /** The first OvertoneComponent anywhere under `root`, or nullptr. The editor exposes none. */
+    static OvertoneComponent* findGeneratorIn(juce::Component& root)
+    {
+        for (auto* child : root.getChildren())
+        {
+            if (auto* generator = dynamic_cast<OvertoneComponent*>(child))
+                return generator;
+
+            if (auto* found = findGeneratorIn(*child))
+                return found;
+        }
+
+        return nullptr;
+    }
 
     /** The height the tab viewport gives its panel at `editorHeight`, dock unminimized. */
     static int tabPanelHeightAt(const int editorHeight)

@@ -174,6 +174,14 @@ editor screenshot entry added the same day is what showed it -- the arithmetic s
 the number it swept was the one being asked for. `getEffectiveHeight()` now takes the height its
 owner intends to give it and overrides that only while minimized.
 
+**2026-09-10 — the generate tab that rendered empty.** The tab viewport's viewed component was set
+after the constructor's `setSize()`, and that `setSize()` is the only `resized()` an editor is
+guaranteed: the host then assigns the same restored size, which changes no bounds and fires nothing.
+So `layOutContent()` ran once with nothing to lay out, the generate panel stayed 0x0, and the
+generator was handed that panel's bounds. Every screenshot passed throughout, because the harness
+forces a layout the host never does. The wiring moved to the moment the viewport is created, and a
+unit case now builds a real editor and asserts the generator has a size from construction alone.
+
 ## Open questions / friction with Plugin-vision
 
 - ~~**`settingsPanel` is orphaned, and the reason is a decision that hasn't been reached yet.**~~ **Resolved
