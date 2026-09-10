@@ -41,6 +41,7 @@
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
+#include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 
 #include "Generate/Overtone/Inserts/RemapCurve.h"
 #include "Generate/Overtone/Units/RemapEditorComponent.h"
@@ -634,6 +635,10 @@ void ScreenshotTestRunner::registerEntries()
     entries.push_back({ "ViewportHorizontalComponent", "HarmonicViewportHorizontal", 300, 150,
         []() -> std::unique_ptr<juce::Component>
         { return std::make_unique<ViewportHorizontalComponent>(ConfigKeys::HarmonicViewportHorizontal); } });
+
+    entries.push_back({ "ViewportVerticalComponent", "TabAreaViewportVertical", 150, 300,
+        []() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<ViewportVerticalComponent>(ConfigKeys::TabAreaViewportVertical); } });
 
     entries.push_back({ "PresetBrowserComponent", "PresetBrowserComponent", *factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedWidth(), *factory.getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedHeight(),
         []() -> std::unique_ptr<juce::Component>

@@ -19,9 +19,12 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 2 — the config, its key, its factory entry and its round-trip case.
-**Next:** Chapter 3.
-**Drift/blockers:** none. Re-validated against the tree on 2026-09-10.
+**Last completed:** Chapter 3 — the component, its suite and its screenshot entry.
+**Next:** Chapter 4.
+**Drift/blockers:** `new_file.py --type component` would have scaffolded a second config over
+Chapter 2's, so the pair came from `--type cpp` instead; `layOutContent` sizes the content in two
+steps because the vertical bar's presence decides the visible width; the scroll amount reaches
+`setSingleStepSizes` divided by JUCE's own 14× wheel factor.
 
 ---
 
@@ -283,22 +286,22 @@ void ViewportVerticalComponent::layOutContent(const int minimumContentHeight)
 
 ### Steps
 
-- [ ] **Test first.** New suite `src/Tests/UnitTests/ViewportVerticalTests.cpp`:
-    - [ ] `content fills the viewport when there is room` — `contentHeightFor(400, 223) == 400`.
-    - [ ] `content stops at the floor` — `contentHeightFor(100, 223) == 223`.
-    - [ ] `the floor is inclusive` — `contentHeightFor(223, 223) == 223`.
-    - [ ] `swept across heights, content is never below the floor and never below the viewport` —
+- [x] **Test first.** New suite `src/Tests/UnitTests/ViewportVerticalTests.cpp`:
+    - [x] `content fills the viewport when there is room` — `contentHeightFor(400, 223) == 400`.
+    - [x] `content stops at the floor` — `contentHeightFor(100, 223) == 223`.
+    - [x] `the floor is inclusive` — `contentHeightFor(223, 223) == 223`.
+    - [x] `swept across heights, content is never below the floor and never below the viewport` —
           a loop from 0 to 1000, asserting both properties at every height. The sweep is what catches
           an off-by-one at the boundary that two hand-picked cases miss.
-    - [ ] `layOutContent does nothing without a viewed component` — no crash, no side effect.
-    - [ ] `the viewed component is sized to the visible width` — pose a viewport with a child taller
+    - [x] `layOutContent does nothing without a viewed component` — no crash, no side effect.
+    - [x] `the viewed component is sized to the visible width` — pose a viewport with a child taller
           than itself so the bar shows, and assert the child's width excludes the bar. This is the
           case that fails if `getWidth()` is used instead of `getMaximumVisibleWidth()`.
-    - [ ] `only the vertical scrollbar is shown` — `isHorizontalScrollBarShown()` is false with wide
+    - [x] `only the vertical scrollbar is shown` — `isHorizontalScrollBarShown()` is false with wide
           content.
-- [ ] Watch them fail.
-- [ ] Create the source pair via `scripts/new_file.py` and implement.
-- [ ] Add a screenshot entry beside the horizontal one (≈ L609 in `ScreenshotTestRunner.cpp`):
+- [x] Watch them fail.
+- [x] Create the source pair via `scripts/new_file.py` and implement.
+- [x] Add a screenshot entry beside the horizontal one (≈ L609 in `ScreenshotTestRunner.cpp`):
       ```cpp
       entries.push_back({ "ViewportVerticalComponent", "TabAreaViewportVertical", 150, 300,
           []() -> std::unique_ptr<juce::Component>
@@ -306,9 +309,9 @@ void ViewportVerticalComponent::layOutContent(const int minimumContentHeight)
       ```
       An empty viewport renders as nothing, exactly as the horizontal entry does; the entry exists so
       that a later styling change to the scrollbar has a baseline to move.
-- [ ] Run `python scripts/run_unit_tests.py` and `python scripts/run_screenshot_tests.py --details`,
+- [x] Run `python scripts/run_unit_tests.py` and `python scripts/run_screenshot_tests.py --details`,
       approving the one new entry.
-- [ ] Commit.
+- [x] Commit.
 
 ---
 
