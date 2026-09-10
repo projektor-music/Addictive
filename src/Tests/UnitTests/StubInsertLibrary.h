@@ -12,11 +12,57 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Generate/Overtone/Inserts/InsertLibrary.h"
 
 #include <functional>
 #include <map>
 #include <vector>
+
+//==============================================================================
+/**
+    A preview painter a case can point a description at, and what the last call recorded.
+
+    Everything here is static because InsertDescription::PreviewPainter is a plain function pointer
+    -- deliberately, so a description cannot carry per-instance state. That makes the recording
+    global too, which is why reset() exists and why a case that reads it calls that first.
+
+    It watches the same entry a real effect's preview does, so a slot pointed at this registers a
+    real watch on a real entry rather than on an ID nothing else uses.
+*/
+struct StubPreview
+{
+    /** Records the call and fills the band, so a screenshot of one is visibly not blank. */
+    static void paint(juce::Graphics& g, const juce::Rectangle<int> area,
+                      const DomainStateRegistry& state, const int block)
+    {
+        juce::ignoreUnused(state);
+
+        ++paintCount;
+        lastArea = area;
+        lastBlock = block;
+
+        g.fillRect(area);
+    }
+
+    /** The block's curve entry, which is what a real preview reads. */
+    static juce::StringArray watchIds(const int block)
+    {
+        return { DomainStateConfigs::insertCurveID(block) };
+    }
+
+    /** Forgets every recorded call. Called by each case before it drives one. */
+    static void reset()
+    {
+        paintCount = 0;
+        lastArea = {};
+        lastBlock = -1;
+    }
+
+    static inline int paintCount = 0;
+    static inline juce::Rectangle<int> lastArea {};
+    static inline int lastBlock = -1;
+};
 
 //==============================================================================
 /**
@@ -61,6 +107,27 @@ public:
 
         description.name = name;
         description.targets = { true, true, true };
+
+        add(type, description);
+    }
+
+    /**
+        Adds a type that reaches all three targets and draws StubPreview's picture.
+
+        The counterpart of addSimple(), which deliberately declares NO painter -- both shapes are
+        needed, since an effect with nothing to draw still has to get a band and a click target.
+
+        @param type The occupant value, as stored in domain state. Never 0.
+        @param name What the type is called.
+    */
+    void addWithPreview(const int type, const juce::String& name)
+    {
+        InsertDescription description;
+
+        description.name = name;
+        description.targets = { true, true, true };
+        description.paintPreview = &StubPreview::paint;
+        description.previewWatchIds = &StubPreview::watchIds;
 
         add(type, description);
     }

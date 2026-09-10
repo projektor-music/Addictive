@@ -16,6 +16,8 @@
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
 #include "Generate/Overtone/Units/InsertSlotComponent.h"
+#include "Graphics/Components/General/FloatingLayerComponent.h"
+#include "Graphics/Components/General/HeaderComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
@@ -45,9 +47,20 @@
     opens rather than how wide it is. That an anchor's width is only a floor is `MenuListComponent`'s
     own property and is pinned in its own suite, where a regression in it belongs.
 
+    **The occupied face is three bands and the preview takes the slack**, so the layout cases sweep
+    the slot's HEIGHT rather than asserting at one. A face that divided its height evenly would pass
+    at any single size and be wrong at every other.
+
+    **The toggles are the header's accessories, not the slot's children.** That is asserted by
+    parentage rather than by count, because it is the claim a reader is most likely to undo -- adding
+    them to the slot draws them under the header and looks almost right.
+
     Deliberately not covered: the drag gesture on a depth field, which is
-    `TextLabelDraggableComponent`'s contract, and how any of this looks -- the screenshot baselines
-    carry that.
+    `TextLabelDraggableComponent`'s contract; how any of this looks, which the screenshot baselines
+    carry; and whether a changed curve triggers a REPAINT, which cannot be observed here at all --
+    JUCE only calls paint() through a window peer, and a test hierarchy has none. What is held
+    instead is that the painter is called with the band, and with the block whose state it must
+    read.
 */
 class InsertSlotTests : public juce::UnitTest
 {
@@ -302,6 +315,235 @@ public:
             expectWithinAbsoluteError(removedDepth->getValue(), removedDepth->getDefaultValue(),
                                       1.0e-5f, "the removed effect's depth outlived it");
         }
+
+        beginTest("the preview and the depth row tile the content band at every slot height");
+        {
+            Fixture fixture;
+            fixture.library.addSimple(1, "Remap");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildSlot();
+
+            for (int height = 76; height <= 200; ++height)
+            {
+                slot.setBounds(0, 0, realSlotWidth(), height);
+
+                const auto preview = slot.getPreviewBounds();
+                const auto depthRow = slot.getDepthRowBounds();
+                const auto content = slot.getContentBounds();
+
+                const juce::String at = " at height " + juce::String(height);
+
+                expect(preview.getBottom() == depthRow.getY(),
+                       "the two bands overlap or leave a gap" + at);
+                expect(depthRow.getBottom() == content.getBottom(),
+                       "the depth row does not reach the bottom of the padding" + at);
+                expect(preview.getY() >= headerHeight(),
+                       "the preview runs under the header, which hides anything above it" + at);
+                expect(preview.getHeight() > 0, "the preview vanished" + at);
+            }
+        }
+
+        beginTest("the preview absorbs the slack, and the depth row does not");
+        {
+            Fixture fixture;
+            fixture.library.addSimple(1, "Remap");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildSlot();
+
+            slot.setBounds(0, 0, realSlotWidth(), 100);
+
+            const int shortPreview = slot.getPreviewBounds().getHeight();
+            const int shortRow = slot.getDepthRowBounds().getHeight();
+
+            slot.setBounds(0, 0, realSlotWidth(), 140);
+
+            expectEquals(slot.getPreviewBounds().getHeight() - shortPreview, 40,
+                         "the preview did not take the whole 40px the slot grew by");
+            expectEquals(slot.getDepthRowBounds().getHeight(), shortRow,
+                         "the depth row grew with the slot, which is what the preview is for");
+        }
+
+        beginTest("the depth row holds one field per supported target, named for that target");
+        {
+            Fixture fixture;
+            fixture.library.addSimple(1, "Remap");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildSlot();
+
+            // By the bound parameter's own display name, never by index: three fields built from one
+            // shared config differ only in which parameter each was handed, so a swapped pair is
+            // invisible to any count.
+            for (const auto& name : { ParameterConfigs::insertDepthVolumeDisplayName(blockUnderTest),
+                                      ParameterConfigs::insertDepthPhaseDisplayName(blockUnderTest),
+                                      ParameterConfigs::insertDepthRatioDisplayName(blockUnderTest) })
+            {
+                auto* field = depthNamed(slot, name);
+
+                expect(field != nullptr, "no depth field bound to " + name);
+
+                if (field != nullptr)
+                    expect(slot.getDepthRowBounds().contains(field->getBounds()),
+                           name + " was laid out outside the depth row");
+            }
+        }
+
+        beginTest("the toggles are the header's accessories, not the slot's own children");
+        {
+            Fixture fixture;
+            fixture.library.addSimple(1, "Remap");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildSlot();
+
+            expectEquals(countTargetToggles(slot), 3, "three targets, three toggles");
+
+            auto* strip = headerOf(slot);
+
+            expect(strip != nullptr, "an occupied slot has no header");
+
+            for (const auto& label : { "VOL", "PHS", "RAT" })
+            {
+                auto* toggle = toggleLabelled(slot, label);
+
+                expect(toggle != nullptr, juce::String("no toggle labelled ") + label);
+
+                if (toggle != nullptr)
+                    expect(toggle->getParentComponent() == strip,
+                           juce::String(label) + " was added to the slot, so it draws under the header");
+            }
+        }
+
+        beginTest("an unsupported target loses its controls but keeps its column");
+        {
+            Fixture reachesAll;
+            reachesAll.library.addSimple(1, "Remap");
+            reachesAll.chain.place(blockUnderTest, 1);
+
+            const auto volumeColumn =
+                depthNamed(reachesAll.buildSlot(),
+                           ParameterConfigs::insertDepthVolumeDisplayName(blockUnderTest))->getBounds();
+
+            Fixture volumeOnly;
+
+            InsertDescription description;
+            description.name = "Volume Only";
+            description.targets = { true, false, false };
+            volumeOnly.library.add(1, description);
+            volumeOnly.chain.place(blockUnderTest, 1);
+
+            auto& slot = volumeOnly.buildSlot();
+
+            expect(toggleLabelled(slot, "PHS") == nullptr, "an unreachable target kept its toggle");
+            expect(depthNamed(slot, ParameterConfigs::insertDepthPhaseDisplayName(blockUnderTest)) == nullptr,
+                   "an unreachable target kept its depth field");
+
+            // The reserved column is the point: the reachable target must not slide left into the
+            // space the other two would have taken.
+            auto* volume = depthNamed(slot, ParameterConfigs::insertDepthVolumeDisplayName(blockUnderTest));
+
+            expect(volume != nullptr, "the reachable target lost its field");
+
+            if (volume != nullptr)
+                expect(volume->getBounds() == volumeColumn,
+                       "the reachable target moved when the others became unreachable");
+        }
+
+        beginTest("a click in the preview band opens the expanded editor");
+        {
+            Fixture fixture;
+
+            InsertDescription description;
+            description.name = "Remap";
+            description.targets = { true, true, true };
+            description.hasExpandedEditor = true;
+            fixture.library.add(1, description);
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildWithLayer();
+
+            // Driven as a real mouseUp rather than by calling the opener: the 2026-09-03 lesson is
+            // that a path no test ever drives is a path that crashes the first time a user takes it.
+            clickAt(slot, slot.getPreviewBounds().getCentre());
+
+            expectEquals(fixture.layer.getWindowCount(), 1,
+                         "a click in the preview band opened no editor");
+        }
+
+        beginTest("a click in the preview band does nothing for an effect with no editor");
+        {
+            Fixture fixture;
+            fixture.library.addSimple(1, "Remap");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildWithLayer();
+
+            clickAt(slot, slot.getPreviewBounds().getCentre());
+
+            expectEquals(fixture.layer.getWindowCount(), 0,
+                         "an effect with nothing to open opened something anyway");
+        }
+
+        beginTest("an effect with no painter still gets the band and the click target");
+        {
+            Fixture fixture;
+            fixture.library.addSimple(1, "No Picture");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildSlot();
+
+            // The band is not a second layout: it is there, the same size, and still what a click
+            // would open an editor from -- there is simply nothing drawn in it.
+            expect(! slot.getPreviewBounds().isEmpty(),
+                   "an effect with no painter lost its band, which is a second layout");
+            expect(slot.getPreviewBounds().getHeight() > slot.getDepthRowBounds().getHeight(),
+                   "the empty band is not the same band a drawn one would get");
+        }
+
+        beginTest("the occupant's painter is called with the band and with this slot's block");
+        {
+            Fixture fixture;
+            fixture.library.addWithPreview(1, "Remap");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildSlot();
+
+            StubPreview::reset();
+
+            renderOnce(slot);
+
+            expectEquals(StubPreview::paintCount, 1, "the occupant's painter was never called");
+            expect(StubPreview::lastArea == slot.getPreviewBounds(),
+                   "the painter was handed something other than the preview band");
+            expectEquals(StubPreview::lastBlock, blockUnderTest,
+                         "the painter was handed the wrong block, so it would read another slot's state");
+        }
+
+        beginTest("an emptied slot paints no preview at all");
+        {
+            Fixture fixture;
+            fixture.library.addWithPreview(1, "Remap");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildSlot();
+
+            fixture.chain.remove(blockUnderTest);
+
+            // Through the watch, which is the path a preset load takes -- and the one that used to
+            // rebuild the face from inside the poll the watcher was walking.
+            for (int tick = 0; tick < 8; ++tick)
+                fixture.watcher.timerCallback();
+
+            expect(slot.isEmpty(), "the slot did not return to its dummy state");
+
+            StubPreview::reset();
+
+            renderOnce(slot);
+
+            expectEquals(StubPreview::paintCount, 0, "an empty slot painted the old occupant's picture");
+        }
     }
 
 private:
@@ -338,13 +580,106 @@ private:
             return *slot;
         }
 
+        /** The same slot, given somewhere to open an expanded editor. */
+        InsertSlotComponent& buildWithLayer()
+        {
+            parent.addAndMakeVisible(layer);
+            layer.setBounds(parent.getLocalBounds());
+
+            slot = std::make_unique<InsertSlotComponent>(ConfigKeys::InsertSlotComponent,
+                                                         blockUnderTest, chain,
+                                                         processor.getParameterRegistry(),
+                                                         processor.getDomainStateRegistry(),
+                                                         watcher, library, &layer);
+
+            parent.addAndMakeVisible(slot.get());
+            slot->setBounds(0, 0, realSlotWidth(), realSlotHeight());
+
+            return *slot;
+        }
+
         AddictiveAudioProcessor processor;
         DomainStateWatcher watcher;
         HarmonicChainState chain;
         StubInsertLibrary library;
         juce::Component parent;
+        FloatingLayerComponent layer;
         std::unique_ptr<InsertSlotComponent> slot;
     };
+
+    /** The insert slot header's configured strip height, which the preview must stay below. */
+    static int headerHeight()
+    {
+        const auto& panel = ConfigFactory::getInstance().getPanelConfig(ConfigKeys::InsertSlotPanel);
+
+        return ConfigFactory::getInstance()
+                   .getHeaderConfig(panel.getHeaderKey())
+                   .getHeight();
+    }
+
+    /**
+        The slot's own header strip, or nullptr.
+
+        By type rather than by label, which is safe here and nowhere else in this suite: a slot has
+        exactly one HeaderComponent, where its toggles share a type with the header's own buttons.
+    */
+    static HeaderComponent* headerOf(juce::Component& slot)
+    {
+        for (auto* child : slot.getChildren())
+            if (auto* strip = dynamic_cast<HeaderComponent*>(child))
+                return strip;
+
+        return nullptr;
+    }
+
+    /** Paints `slot` into a throwaway image, which is the only way to reach paint() headlessly. */
+    static void renderOnce(juce::Component& slot)
+    {
+        juce::Image image(juce::Image::ARGB, juce::jmax(1, slot.getWidth()),
+                          juce::jmax(1, slot.getHeight()), true);
+        juce::Graphics g(image);
+
+        slot.paintEntireComponent(g, false);
+    }
+
+    /** Clicks `position` in `component`'s own coordinates, the way a pointer would. */
+    static void clickAt(juce::Component& component, const juce::Point<int> position)
+    {
+        const auto point = position.toFloat();
+
+        const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),
+                                     point, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                     &component, &component, juce::Time::getCurrentTime(),
+                                     point, juce::Time::getCurrentTime(), 1, false);
+
+        component.mouseUp(event);
+    }
+
+    /**
+        The visible depth field whose bound parameter is called `name`, at any depth under `parent`.
+
+        By the parameter's own display name, because three fields built from one shared config differ
+        only in which parameter each was handed -- a swapped pair compiles, draws, drags and reads
+        back perfectly, and is wrong.
+    */
+    static TextLabelDraggableComponent* depthNamed(juce::Component& parent, const juce::String& name)
+    {
+        for (auto* child : parent.getChildren())
+        {
+            if (! child->isVisible())
+                continue;
+
+            if (auto* field = dynamic_cast<TextLabelDraggableComponent*>(child))
+                if (auto* editable = field->getEditableParameter())
+                    if (editable->getName(name.length()) == name)
+                        return field;
+
+            if (auto* found = depthNamed(*child, name))
+                return found;
+        }
+
+        return nullptr;
+    }
 
     /**
         The width the strip derives for one INSERT slot at the reference bar width.

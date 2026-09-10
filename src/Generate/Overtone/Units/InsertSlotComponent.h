@@ -49,16 +49,30 @@
     24px target inside a 176px slot would be worse to hit than what the square replaced, and an empty
     slot has nothing else to click for the surrounding area to collide with.
 
-    **A target the occupying effect cannot reach is painted too**, as a dim label with no toggle and
-    no depth field beneath it. That is what "greyed and non-interactive" means here, and it is
-    stronger than disabling a widget would be: there is no component, so there is nothing to click.
-    It is also the only shape available -- nothing in the widget library has a disabled state, and
-    adding one for three labels would be a cross-cutting change to every config that has colours.
+    **The occupied face is three bands: header, preview, depth row.** The header carries the effect's
+    name, its three target toggles, its remove button and its pop-out button; the preview is the
+    effect's own picture of what it is doing; the depth row is one draggable per supported target,
+    across the bottom. The preview absorbs every pixel of slack, because it is the only band whose
+    usefulness grows with height.
 
-    **The face's controls are one latching toggle over one draggable depth, per supported target.**
-    The toggle earns its place over simply setting a depth to zero because it PRESERVES the depth: an
-    A/B on a target returns the exact value the user set. The depth is an APVTS parameter and binds
-    straight to its field; the toggle is domain state and is therefore polled through a watch.
+    **The toggles live in the HEADER rather than over their depths**, which is what buys the preview
+    its band: a toggle row of its own cost 14px, and at the generator's minimum height the preview
+    only has 30 to begin with. The header strip is already there and already half empty.
+
+    **A target the occupying effect cannot reach is painted too**, as a dim label in the depth row
+    with no toggle in the header and no field beneath it. That is what "greyed and non-interactive"
+    means here, and it is stronger than disabling a widget would be: there is no component, so there
+    is nothing to click. It is also the only shape available -- nothing in the widget library has a
+    disabled state, and adding one for three labels would be a cross-cutting change to every config
+    that has colours.
+
+    **A toggle earns its place over simply setting a depth to zero because it PRESERVES the depth**:
+    an A/B on a target returns the exact value the user set. The depth is an APVTS parameter and
+    binds straight to its field; the toggle is domain state and is therefore polled through a watch.
+
+    **The preview band is the click target, not a button.** There is no component in it, which keeps
+    "empty is painted, not built" true of both states and means an effect whose type supplies no
+    painter still has a click target rather than a hole.
 
     **The header's close button REMOVES THE EFFECT, it does not close the panel.** PanelComponent
     wires the header's close to its own close(), which under a non-editor parent detaches and deletes
@@ -113,7 +127,10 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
 
-    /** Opens the picker when the slot is empty; does nothing when it is occupied. */
+    /**
+        Opens the picker when the slot is empty, or the occupant's expanded editor from a click in
+        the preview band.
+    */
     void mouseUp(const juce::MouseEvent& event) override;
 
     /**
@@ -157,6 +174,29 @@ public:
         @param squareSize The side of the square, from InsertSlotConfig::getDummySquareSize().
     */
     [[nodiscard]] static juce::Rectangle<int> dummyBoundsIn(juce::Rectangle<int> slotBounds, int squareSize);
+
+    /**
+        The band the occupying effect's preview is drawn in, and the rectangle a click opens the
+        expanded editor from.
+
+        Between the header and the depth row, inside the slot's padding. Empty when the slot is
+        empty, and empty before the component has been given bounds.
+
+        Exposed because it is the slot's whole outward surface now: what a test can assert about the
+        face is where this band is, and whether a click inside it opens an editor.
+    */
+    [[nodiscard]] juce::Rectangle<int> getPreviewBounds() const;
+
+    /**
+        The row the depth fields sit in, across the bottom of the face.
+
+        Its height is the config's depthHeight; it is taken off the BOTTOM of the content band so
+        the preview absorbs every pixel of slack rather than the row growing with the slot. It
+        shortens only where the band is too short to leave the preview its configured minimum.
+
+        Empty when the slot is empty, and empty before the component has been given bounds.
+    */
+    [[nodiscard]] juce::Rectangle<int> getDepthRowBounds() const;
 
 private:
     /**
@@ -202,24 +242,37 @@ private:
     void closeExpandedEditor();
 
     /**
-        Column `index` of three, taken out of `content` with the gap removed from its inner edges.
+        Column `index` of three within `row`, with the gap removed from its inner edges.
 
         Same derivation as the locked slot's, and for the same reason: removing a fixed width three
         times strands a pixel at the right and makes the last column narrower than the first.
 
-        @param content The band all three columns are laid out within.
-        @param index   0, 1 or 2, left to right.
-    */
-    [[nodiscard]] juce::Rectangle<int> columnAt(juce::Rectangle<int> content, int index) const;
+        A column is reserved for every target whether or not this effect reaches it, so the
+        supported ones do not shift when a different effect is placed.
 
-    /** The band the three columns are laid out within, clamped clear of the header. */
+        @param row   The band the three columns are laid out within.
+        @param index 0, 1 or 2, left to right.
+    */
+    [[nodiscard]] juce::Rectangle<int> columnAt(juce::Rectangle<int> row, int index) const;
+
+    /** The band the preview and the depth row are laid out within, clamped clear of the header. */
     [[nodiscard]] juce::Rectangle<int> contentBand() const;
 
     /** Draws the empty state's square, with its "+" centred inside it. */
     void paintDummy(juce::Graphics& g) const;
 
-    /** Draws the dim label of a target the occupying effect cannot reach. */
+    /** Draws the dim label of a target the occupying effect cannot reach, in its depth column. */
     void paintDisabledTarget(juce::Graphics& g, juce::Rectangle<int> column, int index) const;
+
+    /**
+        Registers a repaint watch on every entry any of the library's previews reads.
+
+        The whole library rather than only the current occupant's, and registered ONCE at
+        construction rather than per rebuild, because DomainStateWatcher forbids a callback from
+        calling watch() or unwatchAll() -- and a rebuild triggered by the occupant watch would do
+        exactly that, mutating the vector the poll is walking.
+    */
+    void watchPreviewEntries();
 
     /** Whether the effect occupying this slot can reach target `index`. False when empty. */
     [[nodiscard]] bool supportsTarget(int index) const;
@@ -251,6 +304,9 @@ private:
     // Null for a target this effect cannot reach, which is what makes that column painted rather
     // than built. Indexed by target, not by column position -- the two agree, and saying so here is
     // what stops a later reordering of the columns silently rebinding the toggles.
+    //
+    // Owned here but PARENTED to the header, which positions them as accessories. The header never
+    // deletes one, which is the whole reason it takes raw pointers.
     std::array<std::unique_ptr<ButtonTextComponent>, HarmonicChainState::targetCount> toggles;
     std::array<std::unique_ptr<TextLabelDraggableComponent>, HarmonicChainState::targetCount> depths;
 

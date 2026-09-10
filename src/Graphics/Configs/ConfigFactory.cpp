@@ -1270,7 +1270,7 @@ ConfigFactory::ConfigFactory()
     insertSlotConfigs.emplace(InsertSlotComponent,
         InsertSlotConfig(InsertSlotPanel, InsertSlotMenuDropdown, InsertSlotToggleButton,
                          InsertSlotTextLabelDraggable, InsertSlot_Disabled, InsertSlot_Dummy,
-                         14, 18, 4, 12, 24, InsertSlotComponent_Padding));
+                         28, 18, 24, 4, 12, 24, InsertSlotComponent_Padding));
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
     // 14 + 18 of rows is 32, which leaves 44px of slack inside a 76px slot, split evenly above and

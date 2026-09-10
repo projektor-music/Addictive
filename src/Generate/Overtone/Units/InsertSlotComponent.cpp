@@ -114,6 +114,24 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     });
 
     watcher.watch(this, targetEnableHandle, watchRateDivisor, [this] { refreshTogglesFromState(); });
+
+    watchPreviewEntries();
+}
+
+void InsertSlotComponent::watchPreviewEntries()
+{
+    // Deduplicated, because two effect types may well read the same entry and a second watch on it
+    // would only cost a second repaint for one change.
+    juce::StringArray entries;
+
+    for (const int type : library.availableTypes())
+        if (const auto ids = library.describe(type).previewWatchIds)
+            entries.addArray(ids(block));
+
+    entries.removeDuplicates(false);
+
+    for (const auto& id : entries)
+        watcher.watch(this, domainState.resolve(id), watchRateDivisor, [this] { repaint(); });
 }
 
 InsertSlotComponent::~InsertSlotComponent()
@@ -134,16 +152,21 @@ void InsertSlotComponent::rebuildFace()
     occupant = chain.getOccupant(block);
     description = library.describe(occupant);
 
+    // An empty slot has NO children at all, header included. That is what makes the dummy a drawing
+    // rather than a state some control has to be put into, and it is why a click anywhere on an
+    // empty slot reaches this component's own mouseUp().
+    auto* strip = getHeader();
+
+    // Released BEFORE the toggles are destroyed, in that order and not the other one: the header
+    // holds them as raw pointers, so clearing afterwards would walk a list of dead objects.
+    if (strip != nullptr)
+        strip->setAccessories({}, config.getAccessoryWidth());
+
     for (int index = 0; index < columnCount; ++index)
     {
         toggles[(size_t) index].reset();
         depths[(size_t) index].reset();
     }
-
-    // An empty slot has NO children at all, header included. That is what makes the dummy a drawing
-    // rather than a state some control has to be put into, and it is why a click anywhere on an
-    // empty slot reaches this component's own mouseUp().
-    auto* strip = getHeader();
 
     if (strip != nullptr)
         strip->setVisible(! isEmpty());
@@ -183,11 +206,25 @@ void InsertSlotComponent::rebuildFace()
             // parser whatever the tempo says.
             auto depth = std::make_unique<TextLabelDraggableComponent>(config.getDepthKey(), *parameter);
 
-            addAndMakeVisible(toggle.get());
+            // The toggle is NOT added here. It goes to the header as an accessory below, which is
+            // what buys the preview the 14px a toggle row of its own would have cost.
             addAndMakeVisible(depth.get());
 
             toggles[(size_t) index] = std::move(toggle);
             depths[(size_t) index] = std::move(depth);
+        }
+
+        if (strip != nullptr)
+        {
+            // In target order, skipping the ones this effect cannot reach, so the toggles read
+            // VOL PHS RAT left to right on an effect that reaches all three.
+            std::vector<juce::Component*> accessories;
+
+            for (auto& toggle : toggles)
+                if (toggle != nullptr)
+                    accessories.push_back(toggle.get());
+
+            strip->setAccessories(accessories, config.getAccessoryWidth());
         }
 
         refreshTogglesFromState();
@@ -310,10 +347,20 @@ void InsertSlotComponent::closeExpandedEditor()
 
 void InsertSlotComponent::mouseUp(const juce::MouseEvent& event)
 {
-    juce::ignoreUnused(event);
-
     if (isEmpty())
+    {
         openPicker();
+        return;
+    }
+
+    // The preview band opens the expanded editor. Gated on the effect declaring one, so a click on
+    // an effect with nothing to open does nothing rather than opening an empty window -- the same
+    // rule that decides whether the header shows a pop-out button, read from the same field.
+    if (description.hasExpandedEditor && layer != nullptr
+        && getPreviewBounds().contains(event.getPosition()))
+    {
+        openExpandedEditor();
+    }
 }
 
 void InsertSlotComponent::paint(juce::Graphics& g)
@@ -329,11 +376,16 @@ void InsertSlotComponent::paint(juce::Graphics& g)
 
     PanelComponent::paint(g);
 
-    const auto content = contentBand();
+    // Null for an effect with nothing to draw yet, which leaves the band empty rather than switching
+    // to a second layout -- it is still there and still the click target.
+    if (description.paintPreview != nullptr)
+        description.paintPreview(g, getPreviewBounds(), domainState, block);
+
+    const auto depthRow = getDepthRowBounds();
 
     for (int index = 0; index < columnCount; ++index)
         if (! supportsTarget(index))
-            paintDisabledTarget(g, columnAt(content, index), index);
+            paintDisabledTarget(g, columnAt(depthRow, index), index);
 }
 
 void InsertSlotComponent::paintDummy(juce::Graphics& g) const
@@ -362,13 +414,9 @@ void InsertSlotComponent::paintDisabledTarget(juce::Graphics& g, const juce::Rec
     g.setFont(FontManager::getInstance().get(toggleConfig.getFont())
                                         .withHeight((float) toggleConfig.getTextHeight()));
 
-    // Drawn in the row the toggle would have occupied, so an unsupported target reads as the same
-    // column with its control missing rather than as a differently laid out column.
-    auto row = column;
-    row.reduce(0, juce::jmax(0, (row.getHeight() - config.getToggleHeight() - config.getDepthHeight()) / 2));
-
-    g.drawText(targetLabels[(size_t) index], row.removeFromTop(config.getToggleHeight()),
-               juce::Justification::centred, false);
+    // Drawn in the depth column itself, so an unsupported target reads as the same column with its
+    // field missing rather than as a differently laid out one.
+    g.drawText(targetLabels[(size_t) index], column, juce::Justification::centred, false);
 }
 
 bool InsertSlotComponent::supportsTarget(const int index) const
@@ -409,13 +457,39 @@ juce::Rectangle<int> InsertSlotComponent::contentBand() const
     return content;
 }
 
-juce::Rectangle<int> InsertSlotComponent::columnAt(const juce::Rectangle<int> content, const int index) const
+juce::Rectangle<int> InsertSlotComponent::getDepthRowBounds() const
 {
-    const int left  = (content.getWidth() * index)       / columnCount;
-    const int right = (content.getWidth() * (index + 1)) / columnCount;
+    if (isEmpty())
+        return {};
 
-    auto column = juce::Rectangle<int>(content.getX() + left, content.getY(),
-                                       right - left, content.getHeight());
+    const auto band = contentBand();
+
+    // The row gives way rather than the preview, but only once the band is too short to leave the
+    // preview its floor -- which is below anything the strip actually produces, so this is a guard
+    // against a transient rather than a normal path.
+    const int height = juce::jlimit(0, config.getDepthHeight(),
+                                    band.getHeight() - config.getPreviewMinHeight());
+
+    return band.withTop(band.getBottom() - height);
+}
+
+juce::Rectangle<int> InsertSlotComponent::getPreviewBounds() const
+{
+    if (isEmpty())
+        return {};
+
+    const auto band = contentBand();
+
+    return band.withTrimmedBottom(getDepthRowBounds().getHeight());
+}
+
+juce::Rectangle<int> InsertSlotComponent::columnAt(const juce::Rectangle<int> row, const int index) const
+{
+    const int left  = (row.getWidth() * index)       / columnCount;
+    const int right = (row.getWidth() * (index + 1)) / columnCount;
+
+    auto column = juce::Rectangle<int>(row.getX() + left, row.getY(),
+                                       right - left, row.getHeight());
 
     // Half the gap off each shared edge, so a neighbouring pair ends up separated by the whole of it
     // and the two outermost edges keep the slot's padding as their only inset.
@@ -432,31 +506,20 @@ juce::Rectangle<int> InsertSlotComponent::columnAt(const juce::Rectangle<int> co
 
 void InsertSlotComponent::resized()
 {
-    const auto content = contentBand();
+    const auto row = getDepthRowBounds();
 
     for (int index = 0; index < columnCount; ++index)
     {
-        auto* toggle = toggles[(size_t) index].get();
         auto* depth = depths[(size_t) index].get();
 
-        if (toggle == nullptr || depth == nullptr)
+        if (depth == nullptr)
             continue;
 
-        auto column = columnAt(content, index);
+        // A column is taken for every target, reachable or not, so the supported ones keep their
+        // positions when a different effect is placed.
+        std::vector<LayoutParticipant*> field { depth };
 
-        // The pair is one group, centred in whatever height the column has -- the same arrangement
-        // the locked slot's label-over-value pairs use, so the two slots' rows line up across the bar.
-        const int groupHeight = config.getToggleHeight() + config.getDepthHeight();
-        column.reduce(0, juce::jmax(0, (column.getHeight() - groupHeight) / 2));
-
-        const auto toggleArea = column.removeFromTop(config.getToggleHeight());
-        const auto depthArea = column.removeFromTop(config.getDepthHeight());
-
-        std::vector<LayoutParticipant*> toggleRow { toggle };
-        std::vector<LayoutParticipant*> depthRow { depth };
-
-        layoutRow(toggleRow, toggleArea);
-        layoutRow(depthRow, depthArea);
+        layoutRow(field, columnAt(row, index));
     }
 
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this

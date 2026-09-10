@@ -14,8 +14,17 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 2 — the header carries accessories.
-**Next:** Chapter 3.
+**Last completed:** Chapter 3 — the face itself.
+**Next:** Chapter 4.
+**Chapter 3 decision:** the preview watches are registered ONCE at construction, over every entry any
+of the library's previews reads, rather than churned per occupant — `DomainStateWatcher` forbids a
+callback from calling `watch()` or `unwatchAll()`, and a rebuild driven by the occupant watch would do
+exactly that to the vector the poll is walking.
+**Chapter 3 drift:** the two watch cases the chapter listed are unobservable headlessly, since JUCE
+only calls `paint()` through a window peer; what is asserted instead is that the painter is handed the
+band and this slot's block, and that an emptied slot paints none.
+**Chapter 3 addition:** `StubHarmonicInsert` needed no change — a preview is declared on
+`InsertDescription`, so only `StubInsertLibrary` grew one.
 **Chapter 2 decision:** the accessory list reads LEFT TO RIGHT, so `{ volume, phase, ratio }` lands in
 that order on screen; the chapter's interface said "leftmost last" and its own test said "first element
 ends up leftmost", and the caller-facing reading won.
@@ -349,45 +358,45 @@ unwatches the previous occupant's preview entries and watches the new one's.
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/InsertSlotTests.cpp`:
-    - [ ] `the three bands tile the slot` — header, preview and depth row do not overlap and leave no
+- [x] **Test first**, in `src/Tests/UnitTests/InsertSlotTests.cpp`:
+    - [x] `the three bands tile the slot` — header, preview and depth row do not overlap and leave no
           gap other than the padding, swept across slot heights from 76 to 200.
-    - [ ] `the preview absorbs the slack` — at two slot heights 40 px apart, the preview's height
+    - [x] `the preview absorbs the slack` — at two slot heights 40 px apart, the preview's height
           differs by 40 and the depth row's does not.
-    - [ ] `the depth row holds one field per supported target` — with a stub declaring only volume,
+    - [x] `the depth row holds one field per supported target` — with a stub declaring only volume,
           one field; with all three, three. Count by the bound parameter's name, never by index or by
           bare type (2026-09-05 lesson: a slot's toggles and its header's buttons share a type).
-    - [ ] `the toggles are the header's accessories, not the slot's children` — they are children of
+    - [x] `the toggles are the header's accessories, not the slot's children` — they are children of
           the header. This is the assertion that catches them being added to the slot and drawn
           under it.
-    - [ ] `an unsupported target has neither toggle nor depth` — and its column is still reserved, so
+    - [x] `an unsupported target has neither toggle nor depth` — and its column is still reserved, so
           the supported ones do not shift position when a different effect is placed.
-    - [ ] `a click in the preview opens the editor` — with a stub declaring `hasExpandedEditor`, and
+    - [x] `a click in the preview opens the editor` — with a stub declaring `hasExpandedEditor`, and
           a layer posed. Drive an actual `mouseUp` on a point inside `getPreviewBounds()`. **The
           2026-09-03 lesson applies directly here**: the options menu crashed on leaf selection
           because no test ever drove a selection. Drive the click.
-    - [ ] `a click in the preview does nothing without an editor` — stub with
+    - [x] `a click in the preview does nothing without an editor` — stub with
           `hasExpandedEditor == false`; no window opens.
-    - [ ] `an effect with no painter still has a click target` — the band exists and is the right
+    - [x] `an effect with no painter still has a click target` — the band exists and is the right
           size; nothing is drawn in it.
-    - [ ] `changing the curve repaints` — bump the watched entry's version and assert the slot
+    - [x] `changing the curve repaints` — bump the watched entry's version and assert the slot
           repaints. Without this the preview is a snapshot of whatever the curve held when the face
           was built.
-    - [ ] `replacing the occupant re-registers the watches` — the old effect's entries are no longer
+    - [x] `replacing the occupant re-registers the watches` — the old effect's entries are no longer
           watched. A leaked watch is what calls into a destroyed object later.
-- [ ] Watch them fail.
-- [ ] Extend `StubHarmonicInsert.h` / `StubInsertLibrary.h` so a stub can declare a painter and watch
+- [x] Watch them fail.
+- [x] Extend `StubHarmonicInsert.h` / `StubInsertLibrary.h` so a stub can declare a painter and watch
       IDs, and so one stub deliberately declares neither. Both cases are needed above.
-- [ ] Rename `toggleHeight` to `accessoryWidth`, add `previewMinHeight`, update the registration.
-- [ ] Implement `getPreviewBounds()`, `getDepthRowBounds()`, the new `columnAt()`, `resized()`,
+- [x] Rename `toggleHeight` to `accessoryWidth`, add `previewMinHeight`, update the registration.
+- [x] Implement `getPreviewBounds()`, `getDepthRowBounds()`, the new `columnAt()`, `resized()`,
       `paint()`, `mouseUp()` and `rebuildFace()`.
-- [ ] Update `InsertSlotComponent`'s class doc. The "one latching toggle over one draggable depth, per
+- [x] Update `InsertSlotComponent`'s class doc. The "one latching toggle over one draggable depth, per
       supported target" paragraph is no longer the layout; rewrite it to describe the three bands and
       say why the toggles moved to the header (the preview's 14 px). Keep the paragraph explaining
       why a toggle beats setting a depth to zero — that reasoning is unchanged and is the one a
       future reader is most likely to undo.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 

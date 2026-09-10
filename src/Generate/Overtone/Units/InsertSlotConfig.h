@@ -16,9 +16,8 @@
 
 //==============================================================================
 /**
-    Layout data for an InsertSlotComponent: the panel it is drawn as, the widget keys its three
-    columns are built from, the picker its empty state opens, and the sizes both states are drawn
-    with.
+    Layout data for an InsertSlotComponent: the panel it is drawn as, the widget keys its face is
+    built from, the picker its empty state opens, and the sizes both states are drawn with.
 
     Lives beside its component in Generate/Overtone/Units/ for the same reason HarmonicGlobalsConfig
     does: an insert slot belongs to the Overtone chain and no other oscillator type can hold one.
@@ -29,9 +28,9 @@
     slot's config states. Every slot in the chain is sized by the strip, which divides what is left of
     the bar after its gutters, so a slot declaring its own width would put two owners on one number.
 
-    The three column heights and the gap are authored in pixels, like the locked slot's, because type
-    does not scale with a ratio. The two together imply the slot's minimum comfortable height:
-    header + padding * 2 + toggleHeight + depthHeight.
+    The row heights and the gap are authored in pixels, like the locked slot's, because type does not
+    scale with a ratio. Together they imply the slot's minimum comfortable height:
+    header + padding * 2 + previewMinHeight + depthHeight.
 
     dummySquareSize and dummyPlusSize are the empty state's two authored dimensions. Both are drawn
     rather than built, which is the same call the strip made for its painted placeholders -- an empty
@@ -55,10 +54,11 @@ public:
                              widget style -- there is no disabled state anywhere in the widget
                              library, and adding one for three labels would be a cross-cutting change.
         @param dummyKey      Colour of the empty state's "+" glyph.
-        @param toggleHeight  Pixel height of a column's toggle row.
-        @param depthHeight   Pixel height of a column's depth row.
-        @param columnGap     Pixel gap between neighbouring columns, taken from the inside of their
-                             shared edges, exactly as the locked slot's is.
+        @param accessoryWidth Pixel width each target toggle occupies in the header strip.
+        @param depthHeight   Pixel height of the depth row across the bottom of the face.
+        @param previewMinHeight Shortest the preview band may be before the depth row gives way.
+        @param columnGap     Pixel gap between neighbouring columns of the depth row, taken from the
+                             inside of their shared edges, exactly as the locked slot's is.
         @param dummyPlusSize Pixel length of each arm of the empty state's "+".
         @param dummySquareSize Side of the square an empty slot draws, in pixels.
         @param paddingKey    Key for the slot's padding -- the band inside its own border that the
@@ -70,12 +70,13 @@ public:
                      ConfigKeys::TextLabelDraggableType depthKey,
                      ConfigKeys::StateColorType disabledKey,
                      ConfigKeys::StateColorType dummyKey,
-                     int toggleHeight, int depthHeight, int columnGap,
+                     int accessoryWidth, int depthHeight, int previewMinHeight, int columnGap,
                      int dummyPlusSize, int dummySquareSize,
                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : panelKey(panelKey), pickerKey(pickerKey), toggleKey(toggleKey), depthKey(depthKey),
           disabledKey(disabledKey), dummyKey(dummyKey),
-          toggleHeight(toggleHeight), depthHeight(depthHeight), columnGap(columnGap),
+          accessoryWidth(accessoryWidth), depthHeight(depthHeight),
+          previewMinHeight(previewMinHeight), columnGap(columnGap),
           dummyPlusSize(dummyPlusSize), dummySquareSize(dummySquareSize), paddingKey(paddingKey)
     {
     }
@@ -86,10 +87,29 @@ public:
     [[nodiscard]] ConfigKeys::TextLabelDraggableType   getDepthKey()    const { return depthKey; }
     [[nodiscard]] ConfigKeys::StateColorType           getDisabledKey() const { return disabledKey; }
     [[nodiscard]] ConfigKeys::StateColorType           getDummyKey()    const { return dummyKey; }
-    [[nodiscard]] int getToggleHeight()  const { return toggleHeight; }
     [[nodiscard]] int getDepthHeight()   const { return depthHeight; }
     [[nodiscard]] int getColumnGap()     const { return columnGap; }
     [[nodiscard]] int getDummyPlusSize() const { return dummyPlusSize; }
+
+    /**
+        Pixels each target toggle occupies in the header strip.
+
+        Wider than the strip is tall, unlike the header's own buttons: a button carries a glyph and a
+        toggle carries a word. 28 fits "VOL" at the toggle font with room to read.
+    */
+    [[nodiscard]] int getAccessoryWidth() const { return accessoryWidth; }
+
+    /**
+        The shortest the preview band is allowed to be before the depth row gives way.
+
+        A floor rather than a height: the band takes whatever is left between the header and the
+        depth row, and this is the point below which showing a squashed picture is worse than
+        showing none. At the generator's minimum height the band is 30px, so this sits below that
+        and does not bind at any size the layout permits.
+
+        A feel constant, not a derived one. Retune it by eye; nothing computes from it.
+    */
+    [[nodiscard]] int getPreviewMinHeight() const { return previewMinHeight; }
 
     /**
         The side of the square an empty slot draws, in pixels.
@@ -121,8 +141,9 @@ private:
     ConfigKeys::TextLabelDraggableType depthKey;
     ConfigKeys::StateColorType         disabledKey;
     ConfigKeys::StateColorType         dummyKey;
-    int toggleHeight;
+    int accessoryWidth;
     int depthHeight;
+    int previewMinHeight;
     int columnGap;
     int dummyPlusSize;
     int dummySquareSize;
