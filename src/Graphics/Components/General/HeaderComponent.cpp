@@ -60,6 +60,30 @@ void HeaderComponent::setTitle(juce::String title)
     repaint();
 }
 
+void HeaderComponent::setAccessories(const std::vector<juce::Component*>& components, const int width)
+{
+    for (auto* existing : accessories)
+        removeChildComponent(existing);
+
+    accessories.clear();
+
+    for (auto* component : components)
+        if (component != nullptr)
+        {
+            accessories.push_back(component);
+            addAndMakeVisible(component);
+        }
+
+    // Left at zero when the list is empty, so an emptied strip reserves nothing rather than
+    // reserving a width for a count of none.
+    accessoryWidth = accessories.empty() ? 0 : width;
+
+    // The reserved width is part of what the title and the bars are held clear of, so a change here
+    // moves them too -- the same pair setPopOutButtonVisible() has to run.
+    resized();
+    repaint();
+}
+
 void HeaderComponent::setPopOutButtonVisible(const bool shouldBeVisible)
 {
     if (! config.hasPopOutButton() || popOutVisible == shouldBeVisible)
@@ -163,15 +187,24 @@ void HeaderComponent::resized()
         x -= *presetConfig.getFixedWidth();
         presetBrowser->setBounds(x, 0, *presetConfig.getFixedWidth(), sz);
     }
+
+    // The same right-to-left walk, but the LIST is walked backwards so its first element lands
+    // leftmost -- a caller passing { volume, phase, ratio } gets them in that order on screen rather
+    // than mirrored.
+    for (auto accessory = accessories.rbegin(); accessory != accessories.rend(); ++accessory)
+    {
+        x -= accessoryWidth;
+        (*accessory)->setBounds(x, 0, accessoryWidth, sz);
+    }
 }
 
 int HeaderComponent::rightReservedWidth() const
 {
     // Deliberately wider than the strip resized() actually lays out. resized() places each button
-    // flush against the next (x -= sz, no gap), and that is correct: the buttons are meant to read
-    // as one strip. The clearance added per button here is what keeps the title text and the header
-    // bars from running into that strip -- so the two methods disagreeing by this amount is the
-    // intent, not a drift between them.
+    // and each accessory flush against the next (x -= width, no gap), and that is correct: they are
+    // meant to read as one strip. The clearance added per child here is what keeps the title text
+    // and the header bars from running into that strip -- so the two methods disagreeing by this
+    // amount is the intent, not a drift between them.
     const int sz = getHeaderHeight();
     const int clearance = config.getButtonStripClearance();
 
@@ -182,6 +215,9 @@ int HeaderComponent::rightReservedWidth() const
     if (config.hasPresetBrowser())
         width += *ConfigFactory::getInstance().getPresetBrowserConfig(config.getPresetBrowserKey()).getFixedWidth()
                + clearance;
+
+    width += (int) accessories.size() * (accessoryWidth + clearance);
+
     return width;
 }
 

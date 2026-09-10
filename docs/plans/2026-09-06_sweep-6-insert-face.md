@@ -14,8 +14,13 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 1 — `InsertDescription` describes a preview and `RemapInsert` supplies one.
-**Next:** Chapter 2.
+**Last completed:** Chapter 2 — the header carries accessories.
+**Next:** Chapter 3.
+**Chapter 2 decision:** the accessory list reads LEFT TO RIGHT, so `{ volume, phase, ratio }` lands in
+that order on screen; the chapter's interface said "leftmost last" and its own test said "first element
+ends up leftmost", and the caller-facing reading won.
+**Chapter 2 addition:** `HeaderComponent::rightReservedWidth()` is public, because the chapter's test
+asserts against it.
 **Found while implementing:** `check_comments.py` read every `@param` on a function-pointer alias as
 a ghost, because an alias's first parenthesised group is `(*)` rather than its parameter list.
 
@@ -218,21 +223,20 @@ Internally: `std::vector<juce::Component*> accessories;` and `int accessoryWidth
 `resized()` continues the same right-to-left `x -=` walk after the existing children;
 `rightReservedWidth()` adds `accessories.size() * (accessoryWidth + clearance)`.
 
-- [ ] **Test first**, in `src/Tests/UnitTests/PanelComponentTests.cpp` or a new
-      `HeaderAccessoryTests.cpp` (check first which suite already owns header layout):
-    - [ ] `accessories are placed left of the header's own buttons` — with a close and a pop-out
+- [x] **Test first**, in a new `HeaderAccessoryTests.cpp` — no suite owned header strip layout:
+    - [x] `accessories are placed left of the header's own buttons` — with a close and a pop-out
           button present, the accessories' right edge is left of the leftmost button.
-    - [ ] `accessories are laid out in the order given, left to right` — the list's first element
+    - [x] `accessories are laid out in the order given, left to right` — the list's first element
           ends up leftmost. Assert by identity, not by index into the header's children.
-    - [ ] `reserved width grows with the accessories` — `rightReservedWidth()` before and after.
-    - [ ] `an empty list clears them` — the reserved width returns to its original value and the
+    - [x] `reserved width grows with the accessories` — `rightReservedWidth()` before and after.
+    - [x] `an empty list clears them` — the reserved width returns to its original value and the
           components are no longer children.
-    - [ ] `accessories are not owned` — destroying the header does not destroy them. This is what a
+    - [x] `accessories are not owned` — destroying the header does not destroy them. This is what a
           reader will most likely get wrong, so it is pinned.
-- [ ] Watch them fail.
-- [ ] Implement.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Watch them fail.
+- [x] Implement.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 
