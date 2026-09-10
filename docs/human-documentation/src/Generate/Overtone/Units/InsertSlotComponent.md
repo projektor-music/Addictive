@@ -183,3 +183,43 @@ added with this work — the layout's first strided entry.
 - [`src/Graphics/Components/Interactive/MenuListComponent.h`](src/Graphics/Components/Interactive/MenuListComponent.h)
 - [`src/Tests/UnitTests/InsertSlotTests.cpp`](src/Tests/UnitTests/InsertSlotTests.cpp)
 - [`src/Tests/UnitTests/StubInsertLibrary.h`](src/Tests/UnitTests/StubInsertLibrary.h)
+
+## 2026-09-10 — The empty slot became a fixed square
+
+The dummy used to be drawn into the slot's whole rectangle, which the strip derives by dividing the
+bar, so it changed aspect ratio with the window.
+
+It is now a fixed 24 px square centred in that rectangle, which turns the rectangle into an invisible
+positioning box rather than a thing that is drawn.
+
+24 px is a feel constant, not a derived one: it is the middle cell of a 3 × 3 division of the
+shortest slot the layout permits, and nothing computes from it.
+
+The slot's own panel background and outline are not painted when empty, because a small square inside
+a full-slot outline is a box inside a box.
+
+That is safe only because an empty slot has no children at all — `rebuildFace()` hides even the
+header — so skipping the panel's paint leaves nothing unframed.
+
+The whole slot stays clickable rather than only the square, because a 24 px target inside a 176 px
+slot would be worse to hit and an empty slot has no other gesture to collide with.
+
+Rejected: shrinking the slot's own rectangle to a square, which would have put a second owner on a
+width the strip alone derives.
+
+## 2026-09-10 — The picker is anchored on the square
+
+Anchored on the whole slot, `MenuListComponent` took the slot's width as its column floor and opened
+flush with the slot's top edge, so the picker read as the header unfolding rather than as a menu.
+
+Anchoring on the square drops that floor to 24 px and the list measures its own labels instead.
+
+That is safe because an anchor's width is only a floor on the column width, which
+`MenuListComponent::showFor()` states as its own contract.
+
+The comment that argued for the whole-slot anchor cited the 2026-09-03 bug where a narrow anchor
+collapsed every row to "..." — a bug that had already been fixed, so the justification had outlived
+its reason.
+
+Rejected: a floating chooser and a centred list, both of which would have moved the menu away from
+the object the user just clicked.

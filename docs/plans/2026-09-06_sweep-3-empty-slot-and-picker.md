@@ -1,6 +1,6 @@
 # Sweep plan 3 — The empty slot's square, and the picker it opens
 
-> ✅ **THIS IS THE ACTIVE PLAN.**
+> ✅ **FINISHED 2026-09-10.**
 > This is plan **3 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
@@ -14,9 +14,9 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** Chapter 2 — the picker anchored on the square.
-**Next:** Chapter 3.
-**Drift/blockers:** re-validated against the tree on 2026-09-10 and it matched.
+**Last completed:** Chapter 3 — the plan is finished.
+**Next:** nothing; plan 4 is the next in the set.
+**Drift/blockers:** none. The six moved baselines were approved from the renders rather than by eye.
 
 ---
 
@@ -220,22 +220,22 @@ because it reads as a reason not to make this change.
 
 ## Chapter 3 — Baselines and documentation
 
-- [ ] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in
+- [x] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in
       `InsertSlotComponent_Empty`, `EffectsStripComponent`, `EffectsStripComponent_Narrow` and the
       generator composition entry. `InsertSlotComponent_Occupied` and `_GreyedTargets` must **not**
       move — if they do, the paint change leaked into the occupied path.
-- [ ] Approve by eye. Check specifically that the empty squares are visibly identical to each other
+- [x] Approve by eye. Check specifically that the empty squares are visibly identical to each other
       at every position in the bar, and that the flow's gutter runs still meet the squares sensibly
       now that the slot's own outline is gone.
-- [ ] Update `docs/human-documentation/src/Generate/Overtone/Units/InsertSlotComponent.md`: the fixed
+- [x] Update `docs/human-documentation/src/Generate/Overtone/Units/InsertSlotComponent.md`: the fixed
       square, the invisible positioning box, why the panel is not painted when empty, why the whole
       slot stays clickable, and the picker re-anchor with the corrected reasoning.
-- [ ] Add a `docs/lessons.md` entry: a justification comment can outlive the bug it cites. This one
+- [x] Add a `docs/lessons.md` entry: a justification comment can outlive the bug it cites. This one
       argued for a whole-slot menu anchor on the strength of a rendering bug that had already been
       fixed, and it would have prevented the change if taken at face value. When a comment justifies
       a decision by naming a defect, the defect's current status is part of what has to be checked.
-- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
-- [ ] Commit.
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
+- [x] Commit.
 
 ---
 
