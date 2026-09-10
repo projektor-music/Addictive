@@ -1,6 +1,6 @@
 # Sweep plan 4 — `ViewportVerticalComponent`
 
-> ▶ **ACTIVE.**
+> ✅ **FINISHED 2026-09-10.**
 > This is plan **4 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
@@ -19,8 +19,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 3 — the component, its suite and its screenshot entry.
-**Next:** Chapter 4.
+**Last completed:** Chapter 4 — the plan is finished.
+**Next:** nothing; plan 5 is the next in the set.
 **Drift/blockers:** `new_file.py --type component` would have scaffolded a second config over
 Chapter 2's, so the pair came from `--type cpp` instead; `layOutContent` sizes the content in two
 steps because the vertical bar's presence decides the visible width; the scroll amount reaches
@@ -317,18 +317,18 @@ void ViewportVerticalComponent::layOutContent(const int minimumContentHeight)
 
 ## Chapter 4 — Documentation
 
-- [ ] Update `docs/structure.md` for the three new files. This is required by the "Project structure"
+- [x] Update `docs/structure.md` for the three new files. This is required by the "Project structure"
       rule and is the step most often forgotten when a plan adds files.
-- [ ] Write `docs/human-documentation/src/Graphics/Components/Viewport/ViewportVerticalComponent.md`
+- [x] Write `docs/human-documentation/src/Graphics/Components/Viewport/ViewportVerticalComponent.md`
       and `.../Configs/Components/ViewportVerticalConfig.md`, following
       `docs/human-documentation/_process.md`'s current template. The reasoning to capture: why this
       exists rather than a bare `juce::Viewport` (the box model), why it is thinner than its
       horizontal sibling (no axis remap), why `ScrollBarHorizontalComponent` is not its model, and
       why the content-height rule is a pure static.
-- [ ] Run `python scripts/check_doc_links.py` — the two new docs must resolve, and adding files under
+- [x] Run `python scripts/check_doc_links.py` — the two new docs must resolve, and adding files under
       `human-documentation/` is exactly the case that script exists for.
-- [ ] Run `python scripts/check_comments.py`; must report 0.
-- [ ] Commit.
+- [x] Run `python scripts/check_comments.py`; must report 0.
+- [x] Commit.
 
 ---
 

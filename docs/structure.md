@@ -172,7 +172,8 @@ Addictive/
 │   │   │   ├── TextEditor/              # : BaseTextEditorComponent
 │   │   │   │   └── TextEntryComponent    # The plugin's only editable text field, and the first component in it that accepts a keystroke. Single-line, config-driven; takes keyboard focus on becoming visible and returns it on becoming invisible. Feeds JUCE's own text inset margin+padding together, because juce::TextEditor insets from the full bounds
 │   │   │   └── Viewport/                # : BaseViewportComponent
-│   │   │       └── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
+│   │   │       ├── ViewportHorizontalComponent # juce::Viewport that remaps vertical scroll-wheel to horizontal
+│   │   │       └── ViewportVerticalComponent # juce::Viewport that scrolls vertically without remapping anything. Exists rather than a bare juce::Viewport because BaseViewportComponent gives it the box model; its one added behaviour is layOutContent(), which fills the space but never lays content out below a floor -- below that the viewport scrolls instead. ScrollBarHorizontalComponent is NOT its model: that is a standalone bar with nothing to scroll
 │   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
 │   │   │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys, plus the cross-cutting StateColorType and EdgeType enums; configs hold child keys, breaking the ConfigFactory cycle
 │   │   │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root
@@ -191,7 +192,8 @@ Addictive/
 │   │   │   │   ├── TextEntryConfig      # Style data for TextEntryComponent. Five colour roles rather than the usual three -- a caret and a text selection are states no other widget here has
 │   │   │   │   ├── TextLabelDraggableConfig # Style data for TextLabelDraggableComponent; bound parameter is a ctor arg
 │   │   │   │   ├── TextLabelStaticConfig # Style data for TextLabelStaticComponent (colour, font, height, italic, justification)
-│   │   │   │   └── ViewportHorizontalConfig # Behaviour data for ViewportHorizontalComponent (carries the resizes flag)
+│   │   │   │   ├── ViewportHorizontalConfig # Behaviour data for ViewportHorizontalComponent (carries the resizes flag)
+│   │   │   │   └── ViewportVerticalConfig # Behaviour data for ViewportVerticalComponent. Field-for-field identical to ViewportHorizontalConfig on purpose -- two configs differing only in an axis should not also differ in shape
 │   │   │   ├── Units/                  # Configs for the composite Graphics/Units panels. Generator-specific Unit configs live next to their component instead — see HarmonicEditorConfig above. A Unit that moves INTO Graphics/ brings its config here, since the exception is about plugin-specific data rather than about proximity: OutputSectionConfig did exactly that on 2026-09-03
 │   │   │   │   ├── MusicalScaleConfig   # Layout and style data for MusicalScaleComponent. Deliberately authors NO row height: the three rows are equal thirds of the padded content, which is how TuningComponent divides its own left column, so the two stacked units share a pitch by construction rather than by two numbers kept equal by hand. Its only authored layout number is labelWidth, the descriptor column
 │   │   │   │   ├── OutputSectionConfig  # Child keys and the four authored row heights for OutputSectionComponent. Every height is a pixel count including the knob's -- giving the knob the leftover instead left it pinned to the top of a tall module with the readout stranded above the toggles
@@ -288,7 +290,8 @@ Addictive/
 │           ├── TempoSourceTests         # What TempoSource accepts from a stub playhead and what it refuses: a null playhead, an absent position, a position without tempo, and a non-positive BPM all leave the cached value where it was
 │           ├── OutputSectionComponentTests # The output module's interior, the row shape it presents, and its domain-state binding: toggles stacked full width and pinned to the bottom, the three level rows staying one centred group, the fixed-width/flexing-height declaration the generator row depends on, a click reaching the registry and only its own entry, an outside write reaching the toggle after four driven polls, a module built over engaged state opening in step with it, and a destroyed module leaving no watch behind
 │           ├── TuningPanelComponentTests # No local starvation logic of its own -- confirms the global step cascades from a real layoutRow() transform down to TuningComponent, via real TuningPanelComponent/OvertoneComponent instances
-│           └── UserSettingsManagerTests # Missing-file default behaviour and valid-file override
+│           ├── UserSettingsManagerTests # Missing-file default behaviour and valid-file override
+│           └── ViewportVerticalTests    # ViewportVerticalComponent's one added rule: content fills the viewport but never lays out below the floor. Swept across a thousand heights rather than sampled at two, since an off-by-one at the boundary survives hand-picked cases. Two posed cases cover what a pure static cannot see -- that the content stops where the scrollbar starts, and that the horizontal bar never appears
 │
 └── tests/                                # Fixtures + Addictive_Tests.exe build output (docs/plans/2026-07-04_testing-system.md)
     ├── bin/                              # Addictive_Tests.exe build output (RUNTIME_OUTPUT_DIRECTORY, gitignored; lands flat or under a <Config>/ subfolder depending on the build dir's generator -- see docs/lessons.md)
