@@ -11,8 +11,15 @@
 #include <JuceHeader.h>
 #include "RemapInsert.h"
 
+#include "Core/Managers/ColorManager.h"
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Util/Constants.h"
+
+// Reached for the preview's colour, thickness and fill opacity, so the compact picture and the
+// expanded editor are styled from ONE registration rather than from two that merely ought to match.
+// Only paintPreview() uses it, and it is a message-thread function -- nothing on the audio path here
+// touches a config.
+#include "Graphics/Configs/ConfigFactory.h"
 
 // Reached for exactly one thing: wrappedPhaseCycles(). An effect otherwise knows nothing about the
 // engine, and this include sits in the .cpp so the interface still does not. Duplicating four lines
@@ -78,7 +85,71 @@ InsertDescription RemapInsert::describe()
     // that drives nothing.
     description.parameterNames = {};
 
+    description.paintPreview    = &paintPreview;
+    description.previewWatchIds = &previewWatchIds;
+
     return description;
+}
+
+juce::StringArray RemapInsert::previewWatchIds(const int block)
+{
+    return { DomainStateConfigs::insertCurveID(block) };
+}
+
+juce::Point<float> RemapInsert::previewPointFor(const juce::Rectangle<int> area,
+                                                const RemapCurve& curve, const int x) noexcept
+{
+    // Guarded rather than assumed. A band one pixel wide has no span to divide by, and the slot's own
+    // minimum height does not protect this -- a mid-resize pass can hand over any rectangle at all.
+    const float span = (float) juce::jmax(1, area.getWidth() - 1);
+    const float rise = (float) juce::jmax(1, area.getHeight() - 1);
+
+    const float position = juce::jlimit(0.0f, 1.0f, (float) (x - area.getX()) / span);
+
+    return { (float) x, (float) area.getY() + (1.0f - curve.valueAt(position)) * rise };
+}
+
+void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> area,
+                               const DomainStateRegistry& state, const int block)
+{
+    if (area.isEmpty())
+        return;
+
+    // Read on every paint rather than cached, for the same reason apply() reads on every cook: the
+    // curve is live state an editor and a preset load both rewrite underneath this.
+    RemapCurve curve;
+    curve.readFrom(state, state.resolve(DomainStateConfigs::insertCurveID(block)));
+
+    const auto& config = ConfigFactory::getInstance().getRemapEditorConfig(ConfigKeys::RemapEditor);
+
+    juce::Path line;
+
+    for (int x = area.getX(); x < area.getRight(); ++x)
+    {
+        const auto point = previewPointFor(area, curve, x);
+
+        if (x == area.getX())
+            line.startNewSubPath(point);
+        else
+            line.lineTo(point);
+    }
+
+    // Filled down to the band's floor before the line is stroked, the way the expanded editor reads.
+    // At 30px a hairline alone is hard to follow, and the fill is what makes the shape legible at the
+    // generator's minimum height without a second, smaller style to tune.
+    juce::Path fill(line);
+    fill.lineTo((float) (area.getRight() - 1), (float) area.getBottom());
+    fill.lineTo((float) area.getX(), (float) area.getBottom());
+    fill.closeSubPath();
+
+    const auto& role = ConfigFactory::getInstance().getStateColorConfig(config.getCurveKey());
+    const auto curveColour = ColorManager::getInstance().get(role.getBase());
+
+    g.setColour(curveColour.withAlpha(config.getCurveFillOpacity()));
+    g.fillPath(fill);
+
+    g.setColour(curveColour);
+    g.strokePath(line, juce::PathStrokeType(config.getCurveThickness()));
 }
 
 float RemapInsert::harmonicToCurvePosition(const int element) noexcept

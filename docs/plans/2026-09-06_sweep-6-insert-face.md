@@ -1,13 +1,10 @@
 # Sweep plan 6 — The insert face: header toggles, a preview band, depths at the bottom
 
-> ⛔ **DO NOT START THIS PLAN YET.**
+> ▶ **ACTIVE.**
 > This is plan **6 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
-> Finish [`2026-09-06_sweep-5-editor-vertical-layout.md`](docs/plans/2026-09-06_sweep-5-editor-vertical-layout.md)
-> first. **This ordering is load-bearing**: plan 5 takes the slot's height from 76 px to about 121 px,
-> which takes this face's preview band from 30 px to about 75 px. Authoring the face first means
-> authoring it against numbers that are about to triple.
+> Plans 1 to 5 are finished.
 
 Settled in
 [`docs/overviews/2026-09-06_testing-sweep-triage.md`](docs/overviews/2026-09-06_testing-sweep-triage.md)
@@ -17,9 +14,10 @@ Settled in
 
 ## Status
 
-**Last completed:** nothing — blocked on plan 5.
-**Next:** Chapter 1.
-**Drift/blockers:** none known. Verified against the tree on 2026-09-06.
+**Last completed:** Chapter 1 — `InsertDescription` describes a preview and `RemapInsert` supplies one.
+**Next:** Chapter 2.
+**Found while implementing:** `check_comments.py` read every `@param` on a function-pointer alias as
+a ghost, because an alias's first parenthesised group is `(*)` rather than its parameter list.
 
 ---
 
@@ -159,20 +157,20 @@ static void paintPreview(juce::Graphics& g, juce::Rectangle<int> area,
 static juce::StringArray previewWatchIds(int block);
 ```
 
-- [ ] **Test first**, in `src/Tests/UnitTests/RemapInsertTests.cpp`:
-    - [ ] `describe() supplies a painter and watch IDs` — both non-null, and the watch IDs contain
+- [x] **Test first**, in `src/Tests/UnitTests/RemapInsertTests.cpp`:
+    - [x] `describe() supplies a painter and watch IDs` — both non-null, and the watch IDs contain
           exactly `DomainStateConfigs::insertCurveID(block)` for a couple of block values.
-    - [ ] `the preview samples the same curve the effect applies` — for a curve with a known shape,
+    - [x] `the preview samples the same curve the effect applies` — for a curve with a known shape,
           the Y the painter would place at a given X matches `RemapCurve::valueAt()` at the matching
           position. Extract the per-column sampling as a pure static
           (`previewPointFor(area, curve, x)`) so this is assertable without a `Graphics`, following
           the same split every other testable rule in this codebase makes.
-- [ ] Watch them fail.
-- [ ] Add the two aliases and two fields to `InsertDescription`.
-- [ ] Implement `RemapInsert::paintPreview()` and `previewWatchIds()`, and fill them in `describe()`.
-- [ ] Update `InsertDescription`'s class doc — it currently says "All four fields"; there are six.
-- [ ] Run `python scripts/run_unit_tests.py --filter "RemapInsert"`.
-- [ ] Commit.
+- [x] Watch them fail.
+- [x] Add the two aliases and two fields to `InsertDescription`.
+- [x] Implement `RemapInsert::paintPreview()` and `previewWatchIds()`, and fill them in `describe()`.
+- [x] Update `InsertDescription`'s class doc — it currently says "All four fields"; there are six.
+- [x] Run `python scripts/run_unit_tests.py --filter "RemapInsert"`.
+- [x] Commit.
 
 ---
 

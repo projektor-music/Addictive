@@ -45,7 +45,8 @@
     bin. Both are handled where they live rather than here; the measured view remains exact, because
     it measures real output.
 
-    Threading & real-time: apply() runs on the AUDIO THREAD and allocates nothing. It reads its
+    Threading & real-time: paintPreview() is message thread only, and every other static here is
+    pure. apply() runs on the AUDIO THREAD and allocates nothing. It reads its
     curve straight out of domain state on every call, which is a run of relaxed atomic loads and no
     more; the registry's reads are documented safe from any thread. The handle is resolved once at
     construction, on the message thread.
@@ -93,6 +94,52 @@ public:
         there is an expanded editor because a curve cannot be drawn on a 182 px compact face.
     */
     [[nodiscard]] static InsertDescription describe();
+
+    /**
+        Draws the curve as a polyline across `area`, sampled at one point per pixel column.
+
+        Non-interactive and deliberately not a shrunken copy of RemapEditorComponent: that component
+        owns handles, hit testing and a grid, none of which mean anything at 176x75. What the two
+        must agree on is the SHAPE, and they do because both read the same curve through
+        RemapCurve::valueAt().
+
+        Sampled per pixel column rather than per control point, so a curve with two points and a
+        curve with sixteen are drawn by the same code path and neither is a special case.
+
+        Message thread only: it reads the shared config registries. Reads `state`, never writes it.
+
+        @param g     the graphics context, already clipped to the slot.
+        @param area  the band to paint into. An empty one paints nothing.
+        @param state the registry holding this block's curve entry.
+        @param block the 0-based insert block whose curve is being shown.
+    */
+    static void paintPreview(juce::Graphics& g, juce::Rectangle<int> area,
+                             const DomainStateRegistry& state, int block);
+
+    /**
+        This effect's preview depends on its own curve entry and nothing else.
+
+        @param block the 0-based insert block whose entries are wanted.
+    */
+    [[nodiscard]] static juce::StringArray previewWatchIds(int block);
+
+    /**
+        Where the preview's polyline passes through pixel column `x`.
+
+        Split out of the painter so the mapping is assertable without a Graphics, the same way every
+        other rule with a right answer in this codebase is reachable on its own.
+
+        The span runs from the band's FIRST pixel column to its LAST, not between its geometric
+        edges, so the drawn curve's two ends sit inside the band rather than being half-clipped by
+        their own stroke. Vertically it is flipped, because a curve value of 1 belongs at the top.
+
+        @param area  the band being painted into.
+        @param curve the curve to sample.
+        @param x     a pixel column in the band's own coordinates; one outside the band is clamped
+                     onto the nearer end of the curve.
+    */
+    [[nodiscard]] static juce::Point<float> previewPointFor(juce::Rectangle<int> area,
+                                                            const RemapCurve& curve, int x) noexcept;
 
     /**
         Where harmonic `element` reads the curve, as a 0..1 position.

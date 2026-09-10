@@ -453,6 +453,84 @@ public:
             expect(description.parameterNames.isEmpty(),
                    "the curve is the control; none of the five generic parameters is used");
         }
+
+        beginTest("the type supplies a preview painter and names the entries it depends on");
+        {
+            const auto description = RemapInsert::describe();
+
+            expect(description.paintPreview != nullptr,
+                   "the compact face has nothing to draw without a painter");
+            expect(description.previewWatchIds != nullptr,
+                   "a preview nothing watches is a snapshot of whatever the curve held when it was built");
+
+            // Per block, because describe() is type-level while the entry a preview reads is not.
+            for (const int block : { 0, 3 })
+            {
+                const auto ids = description.previewWatchIds(block);
+
+                expectEquals(ids.size(), 1);
+                expectEquals(ids[0], DomainStateConfigs::insertCurveID(block));
+            }
+        }
+
+        beginTest("the preview samples the same curve the effect applies");
+        {
+            DomainStateRegistry registry;
+            const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(0));
+
+            // A shape with a corner in it, so a painter that ignored the interior point would differ
+            // from valueAt() somewhere rather than nowhere.
+            RemapCurve curve;
+            curve.movePoint(0, 0.0f, 0.2f);
+            curve.movePoint(1, 1.0f, 0.9f);
+            curve.addPoint(0.5f, 0.05f);
+            curve.writeTo(registry, handle);
+
+            RemapCurve stored;
+            stored.readFrom(registry, handle);
+
+            // The band an occupied slot gives the preview at the default window, so this runs on the
+            // size the face actually produces.
+            const juce::Rectangle<int> band { 8, 4, 176, 75 };
+
+            expectEquals(RemapInsert::previewPointFor(band, stored, band.getX()).x, (float) band.getX());
+            expectEquals(RemapInsert::previewPointFor(band, stored, band.getRight() - 1).x,
+                         (float) (band.getRight() - 1));
+
+            // The first and last pixel column read the curve's two ends exactly, so the drawn shape
+            // spans the band rather than stopping short of it.
+            expectWithinAbsoluteError(curveValueOf(band, RemapInsert::previewPointFor(band, stored, band.getX())),
+                                      stored.valueAt(0.0f), 1.0e-5f);
+            expectWithinAbsoluteError(curveValueOf(band, RemapInsert::previewPointFor(band, stored, band.getRight() - 1)),
+                                      stored.valueAt(1.0f), 1.0e-5f);
+
+            // Every column in between: what the picture places is what the cook would apply.
+            for (int x = band.getX(); x < band.getRight(); ++x)
+            {
+                const float position = (float) (x - band.getX()) / (float) (band.getWidth() - 1);
+
+                expectWithinAbsoluteError(curveValueOf(band, RemapInsert::previewPointFor(band, stored, x)),
+                                          stored.valueAt(position), 1.0e-5f);
+            }
+        }
+
+        beginTest("the preview is flipped, and a flat curve fills the band's own rows");
+        {
+            const juce::Rectangle<int> band { 0, 0, 40, 30 };
+
+            RemapCurve top;
+            top.movePoint(0, 0.0f, 1.0f);
+            top.movePoint(1, 1.0f, 1.0f);
+
+            RemapCurve bottom;
+            bottom.movePoint(0, 0.0f, 0.0f);
+            bottom.movePoint(1, 1.0f, 0.0f);
+
+            // A value of 1 is drawn on the band's first row and a value of 0 on its last, rather than
+            // on its geometric edges -- a stroke centred on the edge would be half outside the slot.
+            expectEquals(RemapInsert::previewPointFor(band, top, 10).y, (float) band.getY());
+            expectEquals(RemapInsert::previewPointFor(band, bottom, 10).y, (float) (band.getBottom() - 1));
+        }
     }
 
 private:
@@ -479,6 +557,12 @@ private:
             arrays.phases[(size_t) element]  = DomainStateConfigs::harmonicPhaseDefault(element);
             arrays.ratios[(size_t) element]  = DomainStateConfigs::harmonicRatioDefault(element);
         }
+    }
+
+    /** The curve value a preview point stands for, recovered from where the painter placed it. */
+    static float curveValueOf(const juce::Rectangle<int> band, const juce::Point<float> point)
+    {
+        return 1.0f - (point.y - (float) band.getY()) / (float) (band.getHeight() - 1);
     }
 
     /** Exactly halfway, written the way the lerp is so the two round the same way. */

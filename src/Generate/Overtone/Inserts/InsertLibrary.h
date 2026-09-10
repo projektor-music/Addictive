@@ -23,13 +23,50 @@
 /**
     Everything the UI needs to know about one effect type, without holding an instance of it.
 
-    All four fields are properties of the TYPE rather than of a placed instance, which is what makes
-    this reachable from the message thread at all: the engine owns every insert instance privately
-    and runs them on the audio thread, so a face that had to ask an instance what it supports could
-    not be written.
+    Every field is a property of the TYPE rather than of a placed instance, which is what makes this
+    reachable from the message thread at all: the engine owns every insert instance privately and
+    runs them on the audio thread, so a face that had to ask an instance what it supports could not
+    be written.
 */
 struct InsertDescription
 {
+    /**
+        Paints this effect's compact preview into `area`.
+
+        The band an occupied slot shows between its header and its depth row. Non-interactive: it is
+        a picture of what the effect is doing, and clicking it opens the expanded editor rather than
+        editing anything in place.
+
+        A raw function pointer rather than std::function, deliberately: everything else in this
+        struct is a type-level fact, and std::function would admit a capturing lambda -- which would
+        imply per-instance state that this struct's whole design says does not exist.
+
+        Null for an effect with nothing to draw yet, in which case the slot leaves the band empty.
+        That is not a second layout: the band is still there and still the click target.
+
+        Message thread only. Reads `state` for the given block; must not write it.
+
+        @param g     the graphics context, already clipped to the slot.
+        @param area  the band to paint into, in the slot's own coordinates.
+        @param state the domain-state registry holding this effect's own entries.
+        @param block the 0-based insert block this face is showing.
+    */
+    using PreviewPainter = void (*)(juce::Graphics& g, juce::Rectangle<int> area,
+                                    const DomainStateRegistry& state, int block);
+
+    /**
+        The domain-state entry IDs the preview depends on, for block `block`.
+
+        A function of the block rather than a plain list, because describe() is static and
+        type-level while the entries an effect reads are per-block. The slot registers one watch per
+        returned ID and repaints when any of them changes.
+
+        Null for an effect with no painter, or one whose picture depends on nothing that can change.
+
+        @param block the 0-based insert block whose entries are wanted.
+    */
+    using PreviewWatchIds = juce::StringArray (*)(int block);
+
     /** What the effect is called, on the picker and on an occupied slot's header. */
     juce::String name;
 
@@ -46,6 +83,12 @@ struct InsertDescription
 
     /** Display names for whichever of the block's five generic parameters the effect uses. */
     juce::StringArray parameterNames;
+
+    /** How this effect draws itself on the compact face, or null for an empty band. */
+    PreviewPainter paintPreview = nullptr;
+
+    /** What the slot watches to know the preview is stale, or null for a static picture. */
+    PreviewWatchIds previewWatchIds = nullptr;
 };
 
 //==============================================================================
