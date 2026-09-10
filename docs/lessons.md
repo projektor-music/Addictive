@@ -572,3 +572,6 @@ Two mechanisms must not answer the same question: the global scale step took min
 
 ### 2026-09-10 · #tooling,comments · scripts/check_comments.py
 check_comments.py read every @param on a function-pointer alias as a ghost: an alias's first parenthesised group is (*), not its parameter list, so the checker extracted "*" as the parameters.
+
+### 2026-09-10 · #ui,domain-state,inserts · src/Generate/Overtone/Inserts/InsertLibrary.h,src/Generate/Overtone/Units/InsertSlotComponent.cpp
+When a generic face needs an effect-specific picture, the effect declares a painter function pointer PLUS a function returning its watch IDs -- describe() is static and type-level while the state it reads is per-block, so a plain list of IDs cannot express it. Register those watches once at construction rather than per occupant: DomainStateWatcher forbids a callback from calling watch() or unwatchAll(), and a face rebuild driven by the occupant watch would do exactly that to the vector its poll is walking.

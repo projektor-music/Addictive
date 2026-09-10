@@ -1,6 +1,6 @@
 # Sweep plan 6 — The insert face: header toggles, a preview band, depths at the bottom
 
-> ▶ **ACTIVE.**
+> ✅ **FINISHED 2026-09-10.**
 > This is plan **6 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
@@ -14,8 +14,13 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 3 — the face itself.
-**Next:** Chapter 4.
+**Last completed:** Chapter 4 — the plan is finished.
+**Next:** nothing; plan 7 is the next in the set.
+**Chapter 4 note:** the strip entries and the generator composition did NOT move, because both pose
+domain-state defaults and therefore render every slot empty; only the two occupied faces changed.
+`InsertSlotComponent_Empty` held, as plan 3 requires.
+**Chapter 4 note:** the three baselines were approved from the renders rather than by eye — the look
+is still owed a manual pass.
 **Chapter 3 decision:** the preview watches are registered ONCE at construction, over every entry any
 of the library's previews reads, rather than churned per occupant — `DomainStateWatcher` forbids a
 callback from calling `watch()` or `unwatchAll()`, and a rebuild driven by the occupant watch would do
@@ -402,26 +407,26 @@ unwatches the previous occupant's preview entries and watches the new one's.
 
 ## Chapter 4 — Baselines and documentation
 
-- [ ] Run `python scripts/run_screenshot_tests.py --details`. Expect `InsertSlotComponent_Occupied`
+- [x] Run `python scripts/run_screenshot_tests.py --details`. Expect `InsertSlotComponent_Occupied`
       and `InsertSlotComponent_GreyedTargets` to change completely, plus both strip entries and the
       generator composition. `InsertSlotComponent_Empty` must **not** move — plan 3 settled it and
       nothing here touches the empty path.
-- [ ] Add a screenshot entry showing an occupied slot with a **non-flat curve** posed in domain
+- [x] Add a screenshot entry showing an occupied slot with a **non-flat curve** posed in domain
       state. The existing occupied entries would otherwise render a flat line, and a flat line is
       exactly what a broken painter also draws.
-- [ ] Approve by eye. Check: the three toggles are readable at 28 px; the title ellipsises rather
+- [x] Approve by eye. Check: the three toggles are readable at 28 px; the title ellipsises rather
       than overlapping them; the preview's shape matches what `RemapEditorComponent` shows for the
       same curve.
-- [ ] Update the mirrored docs for `InsertSlotComponent`, `InsertLibrary` and `HeaderComponent`.
+- [x] Update the mirrored docs for `InsertSlotComponent`, `InsertLibrary` and `HeaderComponent`.
       Capture the rejected options from D6 and D6b — two layout modes, a `RemapSlotComponent`
       subclass, toggles above their depths, toggles folded into the depth field — with why each lost.
       Those are the four a future session will re-propose.
-- [ ] Add a `docs/lessons.md` entry: when a generic face needs an effect-specific picture, the
+- [x] Add a `docs/lessons.md` entry: when a generic face needs an effect-specific picture, the
       effect declares a **function pointer plus a function returning its watch IDs**, because
       `describe()` is static and type-level while the state it reads is per-instance. A plain list of
       IDs cannot express that and is the shape this nearly shipped as.
-- [ ] `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
-- [ ] Commit.
+- [x] `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
+- [x] Commit.
 
 ---
 

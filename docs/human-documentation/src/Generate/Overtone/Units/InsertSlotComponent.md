@@ -11,7 +11,8 @@
 
 ## Role
 One of the chain's five insert slots: either an empty "+" dummy that opens the effect picker, or an
-occupying effect's compact face — a header, three target toggles and three draggable depths.
+occupying effect's compact face — a header carrying the three target toggles, a preview band showing
+what the effect is doing, and a row of draggable depths across the bottom.
 
 ## Design reasoning
 
@@ -20,15 +21,15 @@ looks: a slot holding an invisible control would still take the click meant to o
 there would be something to destroy every time an effect is placed. It also matches the call the strip
 already made for its placeholders before real slots existed.
 
-**A target the occupying effect cannot reach is painted too** — a dim label where the toggle would be,
-nothing beneath it. "Greyed and non-interactive" is implemented as *absent* rather than as *disabled*,
+**A target the occupying effect cannot reach is painted too** — a dim label in its depth column, with
+no toggle in the header and no field beneath it. "Greyed and non-interactive" is implemented as *absent* rather than as *disabled*,
 for two reasons. Nothing in the widget library has a disabled state, and adding one would mean a fourth
 `StateColorConfig` state on every config that has colours — a cross-cutting change for three labels.
 And a control that exists but ignores clicks is a control some later change can re-enable by accident,
 where a control that was never built cannot be.
 
-**Each column is a latching toggle over a draggable depth.** The toggle earns its place over simply
-setting the depth to zero because it *preserves* the depth: an A/B on a target returns the exact value
+**A target's controls are a latching toggle in the header and a draggable depth at the bottom.**
+The toggle earns its place over simply setting the depth to zero because it *preserves* the depth: an A/B on a target returns the exact value
 the user set. The depth is an APVTS parameter and binds straight to its field, so a preset load or an
 automation lane reaches it with no refresh path; the toggle is domain state and is therefore polled
 through a watch.
@@ -231,3 +232,65 @@ rule became a pure static that takes a rectangle and a size.
 
 `getDummyBounds()` is that static fed the slot's own bounds and its own configured size, which keeps
 one owner for the rule while letting the strip ask about a slot it has not laid out yet.
+
+## 2026-09-10 — The face became three bands, and the toggles moved into the header
+
+The compact face used to be three columns, each a target toggle over that target's depth field. The
+reported problem was that an occupied slot said nothing about what the effect was actually doing —
+the header title was the only clue that a remap was bending anything, and a remap's whole content is
+a shape.
+
+The face is now header, preview band, depth row. The preview is the effect's own picture and it
+absorbs every pixel of vertical slack, because it is the only band whose usefulness grows with
+height; the depth row keeps its configured height at every slot size.
+
+The toggles moved into the header strip as accessories, and that move is what paid for the preview.
+A toggle row of its own cost 14 px, and at the generator's minimum height the band only has 30 px to
+begin with — so leaving the toggles where they were would have halved the one thing being added. The
+header strip was already there and already half empty.
+
+The title now ellipsises on a narrow slot, which is accepted rather than worked around: the preview
+identifies the effect, which was the stated purpose of adding it, so the title is the right thing to
+sacrifice first.
+
+A target this effect cannot reach keeps its COLUMN in the depth row even though it has no field, so
+the reachable ones do not slide sideways when a different effect is placed.
+
+Four options were rejected, and each is one a later session is likely to re-propose:
+
+- **Two layout modes on one slot**, one with a preview and one without. The preview face simply
+  became the face instead, because an effect with no painter still gets the band — an empty band and
+  a click target, not a different arrangement.
+- **A `RemapSlotComponent` subclass.** The demand is not the remap's: a filter, a phaser and a comb
+  each want a picture for exactly the same reason, so the generic face had to learn it once.
+- **Toggles left above their depths**, with the preview taking whatever remained. That is the 14 px
+  above, and it is most of the band at the sizes that matter.
+- **The toggle folded into the depth field** — a click on the number to mute the target. That
+  overloads the field that already owns click, drag and typed entry, and it removes the one visible
+  answer to "is this target engaged".
+
+## 2026-09-10 — The preview band is the click target rather than a button
+
+There is no component in the band. `mouseUp()` tests the point against `getPreviewBounds()` and
+opens the expanded editor from there, gated on the same `hasExpandedEditor` flag that decides
+whether the header shows a pop-out button — so the two can never disagree.
+
+Keeping it painted rather than built holds the empty state's own rule true of both faces, and it
+means an effect whose type supplies no painter still has a click target rather than a hole where one
+would be.
+
+## 2026-09-10 — The preview watches are registered once, over the whole library
+
+The obvious shape was to register the current occupant's watch entries in `rebuildFace()` and
+release them when the occupant changed. That is wrong here, and not subtly: `DomainStateWatcher`
+forbids a callback from calling `watch()` or `unwatchAll()`, because `timerCallback()` walks the
+vector both mutate — and `rebuildFace()` is itself called from the occupant watch's callback, which
+is the path a preset load takes.
+
+So every entry any of the library's previews reads is watched once, at construction, with a repaint
+callback. The library is fixed for the slot's lifetime, the entries are all this block's own, and
+the destructor's existing `unwatchAll(this)` already covers them.
+
+The cost is a spurious repaint when an entry belonging to a type that is not currently placed
+changes. That is a version compare and a repaint, against a re-entrant mutation of a live iteration.
+

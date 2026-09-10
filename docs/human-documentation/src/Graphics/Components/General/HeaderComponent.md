@@ -143,3 +143,25 @@ Every member of `HeaderComponent`, one line each, grouped by role.
 - [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+
+## 2026-09-10 — The strip carries accessories its owner supplies
+
+An insert slot's three target toggles needed to live in the header, and the header must not know
+what an insert target is.
+
+`setAccessories()` is the split that keeps that true: the owner builds the components and keeps
+owning them, and the header only reserves their width and places them. They are raw pointers for
+exactly that reason — a `unique_ptr` here would delete a slot's toggles out from under it, which is
+the mistake the `addAndMakeVisible()` inside invites.
+
+They read LEFT TO RIGHT in the order given, so a caller passing `{ volume, phase, ratio }` sees them
+in that order. The header's own buttons are laid out right-to-left from the config, so the list is
+walked backwards to place them — the caller's order is the screen's order, not the walk's.
+
+`rightReservedWidth()` became public in the same change, because what the accessories cost is now a
+thing a caller and a test both need to see.
+
+Rejected: the header building the toggles from its own config. It would have had to learn what a
+target is, what the chain is, and which block the slot shows — all to position three components it
+has no other reason to know about.
+

@@ -124,3 +124,26 @@ the two.
 - [`src/Generate/Overtone/Inserts/RemapCurve.h`](src/Generate/Overtone/Inserts/RemapCurve.h)
 - [`src/Generate/Overtone/Inserts/HarmonicInsertType.h`](src/Generate/Overtone/Inserts/HarmonicInsertType.h)
 - [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
+
+## 2026-09-10 — The effect draws its own compact preview
+
+`paintPreview()` and `previewWatchIds()` are what the slot's preview band shows for a placed remap,
+and `describe()` hands both to the face.
+
+It is deliberately **not** a shrunken `RemapEditorComponent`: that component owns handles, hit
+testing and a grid, none of which mean anything at 176 × 75. What the two must agree on is the
+SHAPE, and they do because both sample `RemapCurve::valueAt()`.
+
+Sampled once per pixel column rather than once per control point, so a curve with two points and one
+with sixteen are drawn by the same code path and neither is a special case.
+
+`previewPointFor()` is split out of the painter so the mapping is assertable without a `Graphics`,
+the same split every other rule with a right answer in this codebase makes. It spans the band's
+first and last pixel COLUMN rather than its geometric edges, so the curve's two ends sit inside the
+band instead of being half-clipped by their own stroke.
+
+The colour, thickness and fill opacity are read from the same `RemapEditorConfig` the expanded
+editor uses, so the compact picture and the big one are styled from one registration rather than
+from two that merely ought to match. That is the only reason a graphics include appears in this
+effect's `.cpp` — nothing on its audio path touches a config.
+

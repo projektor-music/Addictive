@@ -99,3 +99,20 @@ about which library they came from, where one object cannot.
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Inserts/HarmonicInsert.h`](src/Generate/Overtone/Inserts/HarmonicInsert.h)
 - [`src/Generate/Overtone/Inserts/HarmonicInsertType.h`](src/Generate/Overtone/Inserts/HarmonicInsertType.h)
+
+## 2026-09-10 — A description carries a painter and a function returning its watch IDs
+
+The compact face is generic and a preview is effect-specific, so the effect had to supply the
+drawing. `InsertDescription` gained two fields for it.
+
+They are raw function pointers rather than `std::function`, and the narrower type is the point:
+every other field here is a fact about the TYPE, and `std::function` would admit a capturing lambda
+— which would imply per-instance state that this struct's whole design says does not exist.
+
+The watch IDs are a **function of the block**, not a list. `describe()` is static and type-level
+while the entries an effect reads are per-block, so a plain `StringArray` field could not express
+which entry a given slot should watch. That is the shape this nearly shipped as.
+
+An effect with no painter shows an empty band rather than a different layout, which is what keeps
+one face rather than two.
+

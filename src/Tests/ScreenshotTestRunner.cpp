@@ -79,6 +79,15 @@ namespace
     constexpr int stripWidth = 1190;
     constexpr int stripHeight = 76;
 
+    // The slot height at the DEFAULT window rather than at the generator's minimum, which is what
+    // stripHeight is. Derived: the generator's authored 400, less OscillatorHeader's 20 and
+    // Panel_Padding's 3, leaves 377 of content; (377 / 5) * 3 goes to the top row and the strip
+    // takes the remaining 152; its 2px of padding each side leaves 148.
+    //
+    // Only the preview entry uses it. Photographing the preview at 76 would photograph its 30px
+    // worst case, which is the one size the band cannot say anything at.
+    constexpr int defaultSlotHeight = 148;
+
     // The remap curve editor's photographed size: roughly the content area a floating window opens
     // to, and deliberately WIDE. The whole reason that window exists is that a 182px slot gives a
     // 512-harmonic axis 0.36px per harmonic, so a baseline taken at a narrow size would photograph
@@ -898,6 +907,38 @@ void ScreenshotTestRunner::registerEntries()
 
             return std::make_unique<InsertSlotComponent>(ConfigKeys::InsertSlotComponent, 2, chain,
                                                          registry, domainState, watcher, library);
+        } });
+
+    // The same face at the height it actually has at the default window, occupied by the SHIPPING
+    // remap and posed with a drawn curve -- so what is photographed is the real painter rather than
+    // a stub's rectangle. A flat curve would not do: a broken painter draws a flat line too.
+    //
+    // Block 1 and the same three depths as the entry above, deliberately. The entries are lambdas
+    // run in an order this file does not control, and both write the same occupant and the same
+    // parameters -- so the two agree whichever runs last. Block 1's CURVE is written here and
+    // nowhere else, which is why it is the block this can use at all.
+    entries.push_back({ "InsertSlotComponent", "InsertSlotComponent_Preview",
+        insertSlotWidth(), defaultSlotHeight,
+        [&registry, &domainState, &watcher, &apvts]() -> std::unique_ptr<juce::Component>
+        {
+            static HarmonicChainState chain(domainState, registry);
+
+            chain.place(1, (int) HarmonicInsertTypeInfo::Type::Remap);
+
+            poseParameter(apvts, ParameterConfigs::insertDepthVolumeID(1), 100.0f);
+            poseParameter(apvts, ParameterConfigs::insertDepthPhaseID(1), 45.0f);
+            poseParameter(apvts, ParameterConfigs::insertDepthRatioID(1), 0.0f);
+
+            RemapCurve drawn;
+            drawn.movePoint(0, 0.0f, 0.95f);
+            drawn.movePoint(1, 1.0f, 0.15f);
+            drawn.addPoint(0.3f, 0.4f);
+            drawn.addPoint(0.65f, 0.8f);
+            drawn.writeTo(domainState, domainState.resolve(DomainStateConfigs::insertCurveID(1)));
+
+            return std::make_unique<InsertSlotComponent>(ConfigKeys::InsertSlotComponent, 1, chain,
+                                                         registry, domainState, watcher,
+                                                         HarmonicInsertTypeInfo::shipping());
         } });
 
     // The remap curve editor, at roughly the size its floating window opens to. Three poses, and

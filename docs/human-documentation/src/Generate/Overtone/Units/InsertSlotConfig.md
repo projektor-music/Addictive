@@ -7,7 +7,7 @@
 - [`docs/conventions.md`](docs/conventions.md) — the config-per-component rule and the co-location rule
 
 ## Role
-Layout data for an insert slot: the panel it is drawn as, the widget keys its three columns are built
+Layout data for an insert slot: the panel it is drawn as, the widget keys its face is built
 from, the picker its empty state opens, and the sizes both of its states are drawn with.
 
 ## Design reasoning
@@ -49,24 +49,27 @@ values authored before anything was on screen, so retuning one means retuning bo
 
 ## Open questions / friction with Plugin-vision
 
-- **Four feel values, untuned**: `toggleHeight` 14, `depthHeight` 18, `columnGap` 4 and
-  `dummyPlusSize` 12. The first three are the locked slot's; the fourth matches the placeholder glyph
-  the strip drew before real slots existed.
+- **Five feel values, untuned**: `accessoryWidth` 28, `depthHeight` 18, `previewMinHeight` 24,
+  `columnGap` 4 and `dummyPlusSize` 12. `depthHeight` and `columnGap` are the locked slot's;
+  `dummyPlusSize` matches the placeholder glyph the strip drew before real slots existed;
+  `accessoryWidth` and `previewMinHeight` arrived with the preview band on 2026-09-10.
 - **No round-trip test covers this config**, matching `HarmonicGlobalsConfig`, which has none either.
   `operator==` exists for one, so adding it later needs no change here.
 
 ## Reference
 
-- `InsertSlotConfig(panelKey, pickerKey, toggleKey, depthKey, disabledKey, dummyKey, toggleHeight,
-  depthHeight, columnGap, dummyPlusSize, paddingKey)` — every field, with padding optional.
+- `InsertSlotConfig(panelKey, pickerKey, toggleKey, depthKey, disabledKey, dummyKey,
+  accessoryWidth, depthHeight, previewMinHeight, columnGap, dummyPlusSize, dummySquareSize,
+  paddingKey)` — every field, with padding optional.
 - `getPanelKey()` — the PanelConfig the slot is drawn as; its header key draws the effect's name.
 - `getPickerKey()` — the menu an empty slot opens.
 - `getToggleKey()` — shared style for all three target toggles.
 - `getDepthKey()` — shared style for all three depth fields.
 - `getDisabledKey()` — colour of a target the occupying effect cannot reach.
 - `getDummyKey()` — colour of the empty state's "+".
-- `getToggleHeight()`, `getDepthHeight()`, `getColumnGap()`, `getDummyPlusSize()` — pixels.
-- `getPaddingKey()` — the band inside the slot's border that the columns are laid out within.
+- `getAccessoryWidth()`, `getDepthHeight()`, `getPreviewMinHeight()`, `getColumnGap()`,
+  `getDummyPlusSize()` — pixels.
+- `getPaddingKey()` — the band inside the slot's border that the face is laid out within.
 - `operator==` — field-by-field, so a whole config compares in one expression.
 
 ## Source files
@@ -79,3 +82,16 @@ values authored before anything was on screen, so retuning one means retuning bo
 - [`src/Generate/Overtone/Units/HarmonicGlobalsConfig.h`](src/Generate/Overtone/Units/HarmonicGlobalsConfig.h)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
+
+## 2026-09-10 — `toggleHeight` became `accessoryWidth`, and a preview floor arrived
+
+The toggles moved into the header strip, where what matters about one is how WIDE it is rather than
+how tall — the strip's height decides that. So the field was renamed rather than reused: it now says
+28, and it is wider than the strip is tall because a toggle carries a word where the header's own
+buttons carry a glyph.
+
+`previewMinHeight` is a floor, not a height. The band takes whatever is left between the header and
+the depth row, and this is the point below which a squashed picture is worse than none — below it,
+the depth row is what gives way. At 24 it sits under the 30 px the band gets at the generator's
+minimum height, so it does not bind at any size the layout actually produces.
+
