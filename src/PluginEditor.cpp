@@ -205,17 +205,21 @@ AddictiveAudioProcessorEditor::verticalRegionsFor(const int editorHeight,
     return regions;
 }
 
-juce::Rectangle<int> AddictiveAudioProcessorEditor::generatorBoundsIn(juce::Rectangle<int> panelBounds) noexcept
+juce::Rectangle<int> AddictiveAudioProcessorEditor::generatorBoundsIn(juce::Rectangle<int> panelBounds,
+                                                                      const int generatorHeight) noexcept
 {
     panelBounds.removeFromTop(Constants::generatorMargin);
-    panelBounds.removeFromBottom(Constants::generatorMargin);
     panelBounds.removeFromLeft(Constants::generatorOffsetX);
 
     // The horizontal pair is an offset and a total reduction rather than two insets, so the right
     // edge gives up what the reduction has left over after the left offset.
     panelBounds.removeFromRight(Constants::generatorWidthReduction - Constants::generatorOffsetX);
 
-    return panelBounds;
+    // The authored height wins over whatever the panel has. At the viewport's floor the panel is
+    // exactly this plus both margins, so the bottom margin falls out rather than being taken; above
+    // it the surplus is left empty, which is the accepted cost of a fixed height until the tab area
+    // stacks more than one generator.
+    return panelBounds.withHeight(generatorHeight);
 }
 
 void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> area)
@@ -231,11 +235,17 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
 
     generateViewport->setBounds(tabBounds);
 
-    // The floor is the generator's own plus its two margins, because what the viewport holds is the
-    // PANEL and the generator sits inside it.
-    generateViewport->layOutContent(Constants::generatorMinHeight + 2 * Constants::generatorMargin);
+    // Resolved rather than held: the generator's size is its config's to state, the same way the
+    // preset browser's fixed width is above. Constants carries where the generator sits, not how big
+    // it is.
+    const int generatorHeight = ConfigFactory::getInstance()
+        .getPanelConfig(ConfigKeys::OscillatorPanel).getFixedHeight().value_or(Constants::generatorMinHeight);
 
-    testGenerator->setBounds(generatorBoundsIn(generatePanel->getLocalBounds()));
+    // The floor is the generator's own height plus its two margins, because what the viewport holds
+    // is the PANEL and the generator sits inside it.
+    generateViewport->layOutContent(generatorHeight + 2 * Constants::generatorMargin);
+
+    testGenerator->setBounds(generatorBoundsIn(generatePanel->getLocalBounds(), generatorHeight));
 }
 
 void AddictiveAudioProcessorEditor::layoutModulatorDock()

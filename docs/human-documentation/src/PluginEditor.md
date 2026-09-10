@@ -182,6 +182,25 @@ generator was handed that panel's bounds. Every screenshot passed throughout, be
 forces a layout the host never does. The wiring moved to the moment the viewport is created, and a
 unit case now builds a real editor and asserts the generator has a size from construction alone.
 
+**2026-09-10 — the generator went fixed-height, and the viewport started earning its place.** As
+shipped, the generator filled whatever height the tab area had, so the viewport only scrolled in the
+33 px band between an editor of 528 and one of 559 -- correct, tested, and invisible. The developer
+asked for the generator to be fixed size so the scrolling could actually be used.
+
+`OscillatorPanel`'s `PanelConfig` gained a fixed height of **400**, and the editor lays out against
+that rather than against `Constants::generatorMinHeight`. 400 is authored, not derived: 223 is the
+height below which the generator's rows stop fitting, where this is the height it is meant to be read
+at, and it is deliberately above the 341 px the tab area gets at the 1300×700 reference so the
+viewport scrolls at the size the plugin is normally opened at.
+
+**The cost, accepted rather than overlooked:** above 410 px of tab area the space below the generator
+is empty, and unlike the 125 px band this replaces it *grows* with the window. That stops being empty
+when the tab area holds a stack of generators, which is the eight-slot allocation system this
+fixedness is the first half of.
+
+**Only the height is fixed.** A fixed width would strand horizontal space with no horizontal viewport
+over the tab area able to scroll it back.
+
 ## Open questions / friction with Plugin-vision
 
 - ~~**`settingsPanel` is orphaned, and the reason is a decision that hasn't been reached yet.**~~ **Resolved

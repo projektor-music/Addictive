@@ -1068,11 +1068,23 @@ ConfigFactory::ConfigFactory()
                     HarmonicGlobalsPanel_BackgroundHover, 1.0f,
                     200, std::nullopt));
 
+    // Fixed-height as of 2026-09-10, flexible width. 400 is authored rather than derived: it is the
+    // height the generator is meant to be READ at, where Constants::generatorMinHeight's 223 is only
+    // the height below which its rows stop fitting. The tab viewport scrolls whenever the window
+    // cannot give it 410 -- which includes the 1300x700 reference, deliberately, since a viewport
+    // that fires only in a 33px band between two window sizes is one nobody ever sees.
+    //
+    // The space left below it at a tall window is accepted and temporary: it stops being empty when
+    // the tab area holds a STACK of generators, which is the eight-slot allocation system this
+    // fixedness is the first half of.
+    //
+    // The width stays flexible on purpose. There is no horizontal viewport over the tab area, so a
+    // fixed width would strand space with nothing able to scroll it back.
     panelConfigs.emplace(OscillatorPanel,
         PanelConfig(OscillatorHeader,
                     OscillatorPanel_Background, OscillatorPanel_OutlineMain, OscillatorPanel_OutlineAccent,
                     OscillatorPanel_Selected, OscillatorPanel_BackgroundHover, 1.0f,
-                    std::nullopt, std::nullopt, Panel_Padding));
+                    std::nullopt, 400, Panel_Padding));
 
     // Fixed-width, flexible-height: it keeps its 150px in the generator row and stretches to fill
     // the row's cross axis. Both numbers are inherited unchanged from the placeholder this replaced

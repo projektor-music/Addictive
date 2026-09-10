@@ -94,7 +94,12 @@ public:
     static constexpr int minTabAreaHeight = 200;
 
     /**
-        The shortest the generator may be laid out at, below which the tab area scrolls.
+        The shortest the generator may be laid out at without its rows stopping fitting.
+
+        No longer what the editor lays out against: as of 2026-09-10 the generator has an authored
+        fixed height on its own PanelConfig, and the tab viewport's floor comes from there. This
+        stayed because it is still true -- it is the number that authored height must never be set
+        below, which EditorLayoutTests asserts.
 
         DERIVED, and re-derived by a test rather than by the compiler. The generator's content is its
         height minus OscillatorHeader's 20 and Panel_Padding's 3. That content splits 3/5 : 2/5, and

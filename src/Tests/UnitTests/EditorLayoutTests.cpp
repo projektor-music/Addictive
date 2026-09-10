@@ -133,47 +133,60 @@ public:
                        + juce::String(Constants::modulatorPanelHeight) + "px");
         }
 
-        beginTest("there is no dead band at any height");
+        beginTest("the authored generator height clears its derived floor");
         {
-            // The finding, pinned. Until 2026-09-06 the generator was offset 25 from its panel's top
-            // and 150 shorter than it, leaving a CONSTANT 125px of nothing beneath it at every window
-            // height. What is asserted is that the space below the generator is one margin and stays
-            // one margin, whatever the window does.
-            for (int editorHeight = Constants::minHeight; editorHeight <= Constants::maxHeight; ++editorHeight)
-            {
-                const auto panelHeight = tabPanelHeightAt(editorHeight);
-                const auto generator = Editor::generatorBoundsIn({ 0, 0, 1200, panelHeight });
+            // generatorMinHeight stopped being what the editor lays out against when the generator
+            // went fixed-height, but it did not stop being true: below it the top row cannot hold the
+            // tuning stack and the strip cannot hold a slot. This is what stops the authored number
+            // being lowered past the point where the generator breaks.
+            expect(generatorHeight() >= Constants::generatorMinHeight,
+                   "authored generator height " + juce::String(generatorHeight())
+                       + "px is below its derived floor of "
+                       + juce::String(Constants::generatorMinHeight) + "px");
+        }
 
-                expectEquals(panelHeight - generator.getBottom(), Constants::generatorMargin);
+        beginTest("the generator is the same height at every window size");
+        {
+            // The point of it being fixed. Swept below minHeight too: a programmatic setSize()
+            // bypasses the resize constrainer, which governs user drags alone.
+            for (int editorHeight = 0; editorHeight <= Constants::maxHeight; ++editorHeight)
+            {
+                const auto generator = Editor::generatorBoundsIn({ 0, 0, 1200, tabPanelHeightAt(editorHeight) },
+                                                                  generatorHeight());
+
+                expectEquals(generator.getHeight(), generatorHeight());
                 expectEquals(generator.getY(), Constants::generatorMargin);
             }
         }
 
-        beginTest("the generator grows with the window");
+        beginTest("the tab area scrolls rather than cropping the generator");
         {
-            // Well above the floor at both heights, so the viewport is filling rather than scrolling
-            // and every pixel the window gains reaches the generator.
-            const int shorter = Constants::height;
-            const int taller  = Constants::height + 200;
+            // Below the threshold the panel is taller than the viewport, which is the viewport doing
+            // its job; at and above it the panel is exactly the tab area. The generator's own height
+            // never changes across that boundary -- only whether all of it is on screen.
+            const int floorHeight = generatorHeight() + 2 * Constants::generatorMargin;
 
-            const int shortGenerator = Editor::generatorBoundsIn({ 0, 0, 1200, tabPanelHeightAt(shorter) }).getHeight();
-            const int tallGenerator  = Editor::generatorBoundsIn({ 0, 0, 1200, tabPanelHeightAt(taller) }).getHeight();
+            for (int editorHeight = Constants::minHeight; editorHeight <= Constants::maxHeight; ++editorHeight)
+            {
+                const auto regions = Editor::verticalRegionsFor(editorHeight, Constants::modulatorPanelHeight);
+                const auto panelHeight = tabPanelHeightAt(editorHeight);
 
-            expectEquals(tallGenerator - shortGenerator, 200);
+                if (regions.tabArea < floorHeight)
+                    expectEquals(panelHeight, floorHeight);
+                else
+                    expectEquals(panelHeight, regions.tabArea);
+            }
         }
 
-        beginTest("the generator never renders below its floor");
+        beginTest("at the reference window size the tab area scrolls");
         {
-            // Swept below minHeight too: a programmatic setSize() bypasses the resize constrainer,
-            // which governs user drags alone, and this is what makes that safe.
-            for (int editorHeight = 0; editorHeight <= Constants::maxHeight; ++editorHeight)
-            {
-                const auto generator = Editor::generatorBoundsIn({ 0, 0, 1200, tabPanelHeightAt(editorHeight) });
+            // The reason the height was authored above the tab area it gets at 1300x700: a viewport
+            // that only ever fires in a 33px band between two window sizes is a viewport nobody sees.
+            const auto regions = Editor::verticalRegionsFor(Constants::height, Constants::modulatorPanelHeight);
 
-                expect(generator.getHeight() >= Constants::generatorMinHeight,
-                       "generator is " + juce::String(generator.getHeight()) + "px at editor height "
-                           + juce::String(editorHeight));
-            }
+            expect(regions.tabArea < generatorHeight() + 2 * Constants::generatorMargin,
+                   "tab area is " + juce::String(regions.tabArea)
+                       + "px at the reference height, which the generator already fits inside");
         }
 
         beginTest("the keyboard strip is reserved and empty");
@@ -250,9 +263,7 @@ public:
                     expect(generator->getWidth() > 0 && generator->getHeight() > 0,
                            "generator is " + generator->getBounds().toString()
                                + " after construction");
-                    expect(generator->getHeight() >= Constants::generatorMinHeight,
-                           "generator is " + juce::String(generator->getHeight())
-                               + "px, below its floor");
+                    expectEquals(generator->getHeight(), generatorHeight());
                 }
             }
 
@@ -280,14 +291,20 @@ private:
         return nullptr;
     }
 
+    /** The generator's authored height, read from the panel config the editor reads. */
+    static int generatorHeight()
+    {
+        return ConfigFactory::getInstance()
+            .getPanelConfig(ConfigKeys::OscillatorPanel).getFixedHeight().value_or(0);
+    }
+
     /** The height the tab viewport gives its panel at `editorHeight`, dock unminimized. */
     static int tabPanelHeightAt(const int editorHeight)
     {
         const auto regions = Editor::verticalRegionsFor(editorHeight, Constants::modulatorPanelHeight);
 
         return ViewportVerticalComponent::contentHeightFor(regions.tabArea,
-                                                           Constants::generatorMinHeight
-                                                               + 2 * Constants::generatorMargin);
+                                                           generatorHeight() + 2 * Constants::generatorMargin);
     }
 };
 

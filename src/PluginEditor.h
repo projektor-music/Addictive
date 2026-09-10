@@ -121,18 +121,24 @@ public:
     [[nodiscard]] static VerticalRegions verticalRegionsFor(int editorHeight, int dockEffectiveHeight) noexcept;
 
     /**
-        The generator's bounds inside a tab panel of `panelBounds`.
+        The generator's bounds inside a tab panel of `panelBounds`, at its authored `generatorHeight`.
 
         Pure and static for the same reason as verticalRegionsFor(): the inset is a rule, and a rule
         sampled at whatever size a test happened to pick is a rule half tested.
 
-        Uniform on the vertical axis and deliberately asymmetric on the horizontal one -- the dead
-        band this replaced was a height problem, and the space on the generator's right may yet be
-        wanted.
+        The height is the generator's own rather than the panel's: the panel is as tall as the
+        viewport gives it, and whatever is left below the generator stays empty until the tab area
+        holds a stack of them.
 
-        @param panelBounds the tab panel's own bounds, in the panel's coordinates.
+        Inset uniformly on the vertical axis and deliberately asymmetric on the horizontal one -- the
+        dead band this replaced was a height problem, and the space on the generator's right may yet
+        be wanted.
+
+        @param panelBounds     the tab panel's own bounds, in the panel's coordinates.
+        @param generatorHeight the generator's authored height, from its panel config.
     */
-    [[nodiscard]] static juce::Rectangle<int> generatorBoundsIn(juce::Rectangle<int> panelBounds) noexcept;
+    [[nodiscard]] static juce::Rectangle<int> generatorBoundsIn(juce::Rectangle<int> panelBounds,
+                                                                int generatorHeight) noexcept;
 
     /**
         Where user-scoped settings live on disk.
