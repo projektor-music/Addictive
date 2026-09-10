@@ -1,6 +1,6 @@
 # Sweep plan 5 — The editor's vertical layout, the dock, and minimize direction
 
-> ▶ **ACTIVE.**
+> ✅ **FINISHED 2026-09-10.**
 > This is plan **5 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
@@ -14,12 +14,17 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 3 — `resized()` rewritten, the viewport wired, the dead band gone.
-**Next:** Chapter 4.
+**Last completed:** Chapter 5 — the plan is finished.
+**Next:** nothing; plan 6 is the next in the set.
 **Chapter 3 addition:** the region split and the generator's inset became two pure statics on
 `AddictiveAudioProcessorEditor`, `verticalRegionsFor()` and `generatorBoundsIn()`, because the plan's
 swept cases had no seam to run against and constructing a real editor reads the developer's saved
 window size off disk.
+**Found while implementing:** `getEffectiveHeight()` takes the owner's intended height rather than
+reporting the panel's own, or the dock asks for zero on the first pass and never appears; the editor
+screenshot entries force a layout and restore the persisted window size, since the editor saves on
+every resize and does nothing when handed identical bounds. The AHDSR card's baselines were approved
+from the renders rather than by eye.
 **Drift/blockers:** none; every claim Chapter 1 makes was re-verified against the tree on 2026-09-10.
 Deleting the two constants forced their call sites in the same commit, so `resized()` already insets
 the generator by `generatorMargin` and `ModulatorDockLayoutTests` already subtracts the new regions.
@@ -469,39 +474,39 @@ is wired beside the other callbacks.
 
 ## Chapter 4 — Baselines, and the size nothing renders
 
-- [ ] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in the AHDSR entries
+- [x] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in the AHDSR entries
       (the card is 26 px shorter, and its graph absorbs most of that at the 0.62 ratio) and in the
       generator composition entry (the generator is much taller).
-- [ ] **Approve the AHDSR card by eye specifically.** 26 px comes off a graph that was tuned by
+- [x] **Approve the AHDSR card by eye specifically.** 26 px comes off a graph that was tuned by
       looking at it. If it reads as cramped, say so in Known issues rather than silently accepting —
       the card's internal ratios are a separate retune and are not this plan's to make.
-- [ ] Add a composition entry rendering the whole editor at **`minHeight`**. Nothing currently
+- [x] Add a composition entry rendering the whole editor at **`minHeight`**. Nothing currently
       renders the editor at all, and this is the size the breakage appeared at. Restate the size as
       literals with a comment naming the constants it derives from, per the 2026-09-05 lesson — the
       harness has no editor to ask, and a half-derived size reads as authoritative while being
       neither.
-- [ ] Add a second composition entry at the default 1300 × 700.
-- [ ] Approve both.
-- [ ] Commit baselines separately from code.
+- [x] Add a second composition entry at the default 1300 × 700.
+- [x] Approve both.
+- [x] Commit baselines separately from code.
 
 ---
 
 ## Chapter 5 — Documentation
 
-- [ ] `docs/human-documentation/src/PluginEditor.md` — the removal order and what it encodes, why the
+- [x] `docs/human-documentation/src/PluginEditor.md` — the removal order and what it encodes, why the
       keyboard strip is reserved rather than drawn, why only the generate tab has a viewport and what
       that costs.
-- [ ] `docs/human-documentation/src/Graphics/Components/General/PanelComponent.md` — the minimize
+- [x] `docs/human-documentation/src/Graphics/Components/General/PanelComponent.md` — the minimize
       direction, and the two-owners problem the flag plus `getEffectiveHeight()` solves.
-- [ ] `docs/lessons.md`: a fixed-height dock whose contents already sum to its height cannot be
+- [x] `docs/lessons.md`: a fixed-height dock whose contents already sum to its height cannot be
       shortened without shrinking a child, and JUCE clips children silently — so "make this panel
       10 % shorter" is a question about its contents, not about its height. Add via
       `scripts/manage_lessons.py`.
-- [ ] A second lessons entry: an editor-level layout with no test can ship a constant dead band and a
+- [x] A second lessons entry: an editor-level layout with no test can ship a constant dead band and a
       generator at 49 px while every component baseline stays green. The fix that generalises is an
       arithmetic suite over the editor's own `resized()`, swept across heights.
-- [ ] `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
-- [ ] Commit.
+- [x] `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
+- [x] Commit.
 
 ---
 

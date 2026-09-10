@@ -557,3 +557,9 @@ THE EDITOR-WIDE SCALE STEP IS APPLIED IN EXACTLY ONE PLACE, and a component that
 
 ### 2026-09-10 · #comments,menus,ui · src/Generate/Overtone/Units/InsertSlotComponent.cpp
 A justification comment can outlive the bug it cites: the insert slot's picker was anchored on the whole slot on the strength of a narrow-anchor rendering bug that had already been fixed, and taken at face value the comment would have prevented the change -- when a comment justifies a decision by naming a defect, the defect's current status is part of what has to be checked.
+
+### 2026-09-10 · #layout,juce,editor · src/Core/Util/Constants.h,src/Graphics/Configs/ConfigFactory.cpp
+A fixed-height container whose contents already sum to its height cannot be shortened without shrinking a child: JUCE clips children to their parent and reports nothing, so the modulator dock going 300 to 270 silently cut 26px off a 240px AHDSR card until the card went to 214 too. "Make this panel 10% shorter" is a question about its contents, not about its height.
+
+### 2026-09-10 · #testing,layout,editor · src/Tests/UnitTests/EditorLayoutTests.cpp,src/PluginEditor.cpp
+An editor-level layout with no test ships breakage while every component baseline stays green: PluginEditor::resized() carried a constant 125px dead band and a 49px generator at the minimum window size, and a suite of single-component renders cannot see a composition. The fix that generalises is to expose the layout as pure statics -- verticalRegionsFor(), generatorBoundsIn() -- and sweep them across every height the window allows, rather than sampling at whatever size a test happened to pick.

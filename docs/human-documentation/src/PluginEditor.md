@@ -64,6 +64,29 @@ toggle. Constructor injection all the way down means there is still exactly one 
 
 **It wires the preset browser's Init preset row to the processor (2026-09-03).** One line, and the only place the two halves of that feature meet: [`PresetBrowserComponent`](docs/human-documentation/src/Graphics/Units/PresetBrowserComponent.md) knows a row was chosen and nothing about what resetting means, while [`AddictiveAudioProcessor`](docs/human-documentation/src/PluginProcessor.md) knows what a default is and nothing about menus. Capturing the processor by reference is safe by construction — it outlives its editor.
 
+**The vertical layout is an order of removals, and the order is the design.** The tab row comes off
+the top; the keyboard strip, the separator and the dock come off the bottom; the tab area is whatever
+is left. Defining the tab area as the remainder is what makes everything else incompressible -- a
+shrinking window can only ever cost the tab area, and never has to negotiate with a fixed-height
+dock. Taking the dock off the *bottom* is also what pins its bottom edge when it minimizes, so the
+direction its config declares falls out of the layout rather than out of a second rule agreeing with
+it.
+
+**The keyboard strip is reserved and draws nothing**, exactly as the dock's own assign bar is. Taking
+its height now is what stops everything above it shifting when the keyboard arrives; adding it later
+would move every boundary in the editor at once.
+
+**Only the generate tab has a viewport.** The other three hold nothing that can outgrow the window
+yet, so they keep their existing structure. That makes the four tab panels no longer interchangeable,
+which is a real cost and a deliberate one: whoever fills the mix tab has to add its viewport then.
+
+**The layout is two pure statics, `verticalRegionsFor()` and `generatorBoundsIn()`**, called by
+`resized()` rather than inlined into it. Nothing could reach this arithmetic before -- every
+screenshot entry renders one component in isolation -- so it shipped a 26 px panel overlap, a 30 px
+dead strip and a 125 px dead band with every baseline green. A static can be swept across every
+height the window allows without an editor, a processor or a message thread; constructing a real
+editor for a test would instead read the developer's saved window size off disk.
+
 ## History & evolution
 
 **Its layout has been rewritten repeatedly as the config system matured.** The tab panels once took long
@@ -123,6 +146,33 @@ named in `Constants.h` on 2026-07-26** (`generatorOffsetX`/`OffsetY`/`WidthReduc
 which makes the geometry readable but changes nothing about it — including its asymmetry: the generator is
 offset `5`/`25` from the top-left yet gives up `100`/`150` of the panel's size, so the space left on its
 right and bottom is much the larger share. Naming a value is not endorsing it.
+
+**2026-09-06 — the dead band, and the window that could not shrink.** The generator was offset 25 px
+from its tab panel's top and laid out 150 px shorter than it, so the difference -- a constant 125 px
+of nothing beneath it -- did not shrink when the window did. At the old minimum height of 528 the tab
+area was 199 px and the generator got 49 of it, with 125 px of empty panel below; `PanelComponent`
+hides a child pushed above its content top silently, so the controls vanished rather than merely
+crowded.
+
+Three things replaced it, and the alternative each one beat is worth keeping:
+
+- **The generator's inset became one `generatorMargin`.** Raising the editor's minimum height instead
+  would have fixed the symptom by taking the choice of window size away from the user.
+- **The tab area became a `ViewportVerticalComponent`,** holding the generate panel at
+  `generatorMinHeight` and scrolling below it. That is what let `minTabAreaHeight` stop being a
+  correctness floor and become a usability one -- how much is worth showing, rather than what renders
+  without breaking.
+- **The dock shrank from 300 to 270 and gained a reserved keyboard strip below it,** which is the
+  whole of the minimum height's rise from 528 to 559. The dock's contents had to shrink with it: 20
+  of header strip, 28 of assign bar, 8 of card offset and the AHDSR card summed to 296 of the old
+  300, so the card went from 240 to 214 in the same commit or JUCE would have clipped it silently.
+
+**2026-09-10 — the dock that never appeared.** `resized()` first asked the dock how tall it wanted to
+be, and the panel answered with its own current height. On the editor's first layout pass that is
+zero: it asked for zero, was given zero, and stayed at zero for the editor's whole life. The whole-
+editor screenshot entry added the same day is what showed it -- the arithmetic suite could not, since
+the number it swept was the one being asked for. `getEffectiveHeight()` now takes the height its
+owner intends to give it and overrides that only while minimized.
 
 ## Open questions / friction with Plugin-vision
 

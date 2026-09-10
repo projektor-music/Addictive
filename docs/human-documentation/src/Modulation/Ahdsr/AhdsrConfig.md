@@ -30,6 +30,15 @@ Layout data for the anchor envelope card: its panel key, its five children's key
 
 **Its one authored entry, `Ahdsr`, is a first draft in every number**: a 420×240 card, 0.62 of the content height to the graph, 14 px stage names, 18 px value readouts, a 6 px card padding. All of it exists to be reacted to at the interface-approval gate rather than defended.
 
+**2026-09-06 — the card lost 26 px, because the dock did.** Its registered height went from 240 to
+214 when `Constants::modulatorPanelHeight` went from 300 to 270. Not a styling decision: the dock's
+stack of 20 header strip + 28 assign bar + 8 card offset + card summed to 296 of the old 300, so
+shortening the dock without shortening the card here would have clipped the card's bottom 26 px away
+with nothing to report it -- JUCE clips children to their parent silently. `AhdsrPanel`'s registered
+`PanelConfig` moved in the same commit, or the panel and the card would disagree about one object's
+size. The graph absorbs most of the loss at the 0.62 ratio; the card's internal ratios were not
+retuned.
+
 ## Open questions / friction with Plugin-vision
 
 - **`fixedWidth`/`fixedHeight` are set, so the card does not flex.** That is right while it is placed by hand into `modulatorPanel`, and wrong once the two-tier modulator strip owns card sizing — at which point these two probably become `std::nullopt` and the strip decides.

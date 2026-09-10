@@ -32,6 +32,23 @@ since it would still not follow the outline when the outline changed.
 
 **`updateChildVisibility()`'s routine-resize guard used to be a permanent one-way hide (fixed 2026-07-10, resizes plan §4.1).** The original guard (`if (!force && !child->isVisible()) continue;`) couldn't distinguish "hidden by external logic" (an inactive tab — must stay hidden through a routine resize) from "hidden by this panel's own previous pass" (a child transiently starved above `getContentTop()` — should come back once its bounds are valid again). Both looked identical from `isVisible()` alone, so a transient starvation permanently swallowed the child: it never returned even after later resizes made its bounds valid again. Fixed by tracking the distinction directly rather than inferring it — `childrenHiddenBySelf` (a `std::set<juce::Component*>`) records which children *this panel* set invisible; those are always re-evaluated on the next pass regardless of the `force` guard, while children never in that set (externally hidden) still get skipped exactly as before.
 
+**A minimized panel keeps the edge its config names.** `setSize()` keeps the top-left corner, so it
+moves the *bottom* edge -- correct for a panel hanging from the top of its parent, backwards for a
+dock pinned to the bottom of the window, whose header floated up to where its top used to be.
+`PanelConfig::minimizesToBottom()` is the one field both paths read.
+
+**Both paths, because there are two owners of a panel's bounds and they must not disagree.** The
+panel owns *whether* it is minimized; whatever lays it out owns *where it sits*. A panel that wrote
+its own Y would be overwritten by the next window resize and would visibly jump back. So the panel
+honours the flag directly -- which is what a panel nobody lays out needs -- and an owner honours it by
+anchoring its own layout to the same edge, sizing from `getEffectiveHeight()`. They agree by
+construction rather than by two rules kept in step.
+
+**`getEffectiveHeight()` takes the owner's intended height rather than reporting the panel's own.**
+Reporting `getHeight()` looks equivalent and is not: a panel laid out by its owner has no independent
+full height, and on the first layout pass it has no bounds at all. The modulator dock asked for zero,
+was given zero, and never appeared -- fixed 2026-09-10, one commit after the callback landed.
+
 ## History & evolution
 
 **`lowerOffset` became `Panel_Padding` on 2026-08-07.** It had been a private `int lowerOffset = 3` with no accessor, zeroed in the constructor when the panel was headerless. Converting it was the box-model rollout's highest-leverage entry — `PanelComponent` backs seven screenshot keys — and it landed at 0.00% across all of them.
