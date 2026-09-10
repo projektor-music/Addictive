@@ -109,14 +109,20 @@ public:
     void minimize();
 
     /**
-        The height this panel should be given by whatever lays it out: header-only when minimized,
-        its full height otherwise.
+        The height this panel should be given out of the `fullHeight` its owner would otherwise
+        assign: header-only when minimized, `fullHeight` unchanged otherwise.
 
         Exists so an owner can size a minimized panel without either of them writing the other's
-        numbers -- the panel owns whether it is minimized, the owner owns where it sits. Before the
-        first minimize() the full height is simply whatever the panel currently has.
+        numbers -- the panel owns whether it is minimized, the owner owns how much space there is.
+
+        The full height is a parameter rather than the panel's own getHeight() because a panel laid
+        out by its owner has no independent full height to report: on the first layout pass it has no
+        bounds at all, so reporting its own height would ask for zero, be given zero, and stay at zero
+        for the editor's whole life.
+
+        @param fullHeight the height the owner intends to give it while it is not minimized.
     */
-    [[nodiscard]] int getEffectiveHeight() const;
+    [[nodiscard]] int getEffectiveHeight(int fullHeight) const;
 
     /**
         Fired after minimize() has toggled, so an owner can re-run its own layout.

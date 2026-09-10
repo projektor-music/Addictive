@@ -148,9 +148,9 @@ void PanelComponent::setFloating(bool shouldFloat)
         header->setFloating(floating);
 }
 
-int PanelComponent::getEffectiveHeight() const
+int PanelComponent::getEffectiveHeight(const int fullHeight) const
 {
-    return minimized ? getContentTop() : getHeight();
+    return minimized ? getContentTop() : fullHeight;
 }
 
 void PanelComponent::minimize()

@@ -316,7 +316,8 @@ void AddictiveAudioProcessorEditor::resized()
     // adding headerHeight, so the two panels overlapped by 26px and left a 30px dead strip along the
     // bottom of the editor. Nothing tested it, because every screenshot entry renders one component
     // in isolation; EditorLayoutTests exists for exactly that gap.
-    const auto regions = verticalRegionsFor(getHeight(), modulatorPanel->getEffectiveHeight());
+    const auto regions = verticalRegionsFor(getHeight(),
+                                            modulatorPanel->getEffectiveHeight(Constants::modulatorPanelHeight));
 
     // Reserved and then discarded, exactly as the dock's own assign bar is: taking its height now is
     // what stops everything above it shifting when the keyboard arrives.

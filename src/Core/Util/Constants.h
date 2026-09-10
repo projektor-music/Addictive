@@ -61,7 +61,8 @@ public:
         editor size, and the tab area above it absorbs the whole of any resize. That is the point of
         it rather than a simplification -- modulator cards are themselves fixed size, so a container
         that also cannot change height means the two never have to negotiate. Minimizing the dock is
-        the one thing that shortens it, and the editor reads that through getEffectiveHeight().
+        the one thing that shortens it, and the editor asks getEffectiveHeight() to override this
+        number rather than replacing it.
 
         The dock's contents are what fixes 270 rather than the other way round: 20 of header strip,
         28 of assign bar, 8 of card offset and a 214-tall AHDSR card sum to exactly it. It is not

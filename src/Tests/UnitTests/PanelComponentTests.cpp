@@ -136,13 +136,23 @@ public:
             PanelComponent panel(key);
             panel.setBounds(0, 0, 300, 300);
 
-            expectEquals(panel.getEffectiveHeight(), 300);
+            expectEquals(panel.getEffectiveHeight(400), 400);
 
             panel.minimize();
-            expectEquals(panel.getEffectiveHeight(), lowerY);
+            expectEquals(panel.getEffectiveHeight(400), lowerY);
 
             panel.minimize();
-            expectEquals(panel.getEffectiveHeight(), 300);
+            expectEquals(panel.getEffectiveHeight(400), 400);
+        }
+
+        beginTest("getEffectiveHeight answers before the panel has any bounds");
+        {
+            // The case a real owner hits on its FIRST layout pass. Reporting the panel's own height
+            // there asked for zero, was given zero, and stayed at zero for the editor's whole life --
+            // the modulator dock simply never appeared.
+            PanelComponent panel(key);
+
+            expectEquals(panel.getEffectiveHeight(270), 270);
         }
 
         beginTest("onMinimizeChanged fires after the bounds are settled");
@@ -154,12 +164,12 @@ public:
 
             int calls = 0;
             int seenHeight = 0;
-            panel.onMinimizeChanged = [&] { ++calls; seenHeight = panel.getEffectiveHeight(); };
+            panel.onMinimizeChanged = [&] { ++calls; seenHeight = panel.getEffectiveHeight(300); };
 
             panel.minimize();
 
             expectEquals(calls, 1);
-            expectEquals(seenHeight, panel.getEffectiveHeight());
+            expectEquals(seenHeight, panel.getEffectiveHeight(300));
         }
 
         beginTest("a headerless panel is unaffected");
@@ -171,7 +181,7 @@ public:
 
             panel.minimize();
 
-            expectEquals(panel.getEffectiveHeight(), 0);
+            expectEquals(panel.getEffectiveHeight(300), 0);
             expectEquals(panel.getY(), 40);
 
             panel.minimize();
