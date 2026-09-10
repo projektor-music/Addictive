@@ -317,13 +317,16 @@ void InsertSlotComponent::mouseUp(const juce::MouseEvent& event)
 
 void InsertSlotComponent::paint(juce::Graphics& g)
 {
-    PanelComponent::paint(g);
-
+    // The panel is NOT painted when empty. An empty slot's object is the square; drawing the slot's
+    // own background and outline around it would be a box inside a box, and the slot's rectangle is
+    // meant to be an invisible positioning box rather than a thing.
     if (isEmpty())
     {
         paintDummy(g);
         return;
     }
+
+    PanelComponent::paint(g);
 
     const auto content = contentBand();
 
@@ -337,7 +340,11 @@ void InsertSlotComponent::paintDummy(juce::Graphics& g) const
     const auto& dummy = ConfigFactory::getInstance().getStateColorConfig(config.getDummyKey());
     g.setColour(ColorManager::getInstance().get(dummy.getBase()));
 
-    const auto centre = getLocalBounds().getCentre();
+    const auto square = getDummyBounds();
+
+    g.drawRect(square, 1);
+
+    const auto centre = square.getCentre();
     const int arm = config.getDummyPlusSize() / 2;
 
     g.drawLine((float) (centre.x - arm), (float) centre.y, (float) (centre.x + arm), (float) centre.y, 1.0f);
@@ -374,6 +381,16 @@ bool InsertSlotComponent::supportsTarget(const int index) const
         case 1:  return description.targets.phase;
         default: return description.targets.ratio;
     }
+}
+
+juce::Rectangle<int> InsertSlotComponent::getDummyBounds() const
+{
+    const int side = config.getDummySquareSize();
+
+    // withSizeKeepingCentre rather than arithmetic on the centre point: it rounds the same way on
+    // both axes, where centre-minus-half rounds toward zero and puts the square a pixel high in a
+    // slot of odd height.
+    return getLocalBounds().withSizeKeepingCentre(side, side);
 }
 
 juce::Rectangle<int> InsertSlotComponent::contentBand() const

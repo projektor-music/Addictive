@@ -1235,7 +1235,8 @@ ConfigFactory::ConfigFactory()
 
     // The same row heights and gap as the locked slot's, deliberately: the two kinds of slot sit
     // side by side in one bar, so their rows have to line up across it. The plus is 12px, matching
-    // the placeholder glyph the strip drew before real slots existed.
+    // the placeholder glyph the strip drew before real slots existed, and the square around it is
+    // 24px -- the middle cell of a 3x3 division of the shortest slot the layout permits.
     // 520x300 is a remap curve's worth of room -- roughly 1 px per harmonic across a 512-point
     // axis, against the 0.36 px a compact slot gives, which is the whole reason this system exists.
     // The minimum is half of that on each axis; below it the axes stop being readable. cascadeStep
@@ -1247,7 +1248,7 @@ ConfigFactory::ConfigFactory()
     insertSlotConfigs.emplace(InsertSlotComponent,
         InsertSlotConfig(InsertSlotPanel, InsertSlotMenuDropdown, InsertSlotToggleButton,
                          InsertSlotTextLabelDraggable, InsertSlot_Disabled, InsertSlot_Dummy,
-                         14, 18, 4, 12, InsertSlotComponent_Padding));
+                         14, 18, 4, 12, 24, InsertSlotComponent_Padding));
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
     // 14 + 18 of rows is 32, which leaves 44px of slack inside a 76px slot, split evenly above and

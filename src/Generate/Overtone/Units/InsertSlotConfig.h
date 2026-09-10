@@ -33,9 +33,9 @@
     does not scale with a ratio. The two together imply the slot's minimum comfortable height:
     header + padding * 2 + toggleHeight + depthHeight.
 
-    dummyPlusSize is the empty state's only authored dimension. The "+" is drawn rather than built,
-    which is the same call the strip made for its painted placeholders -- an empty slot with no
-    children has nothing to destroy when an effect is placed in it.
+    dummySquareSize and dummyPlusSize are the empty state's two authored dimensions. Both are drawn
+    rather than built, which is the same call the strip made for its painted placeholders -- an empty
+    slot with no children has nothing to destroy when an effect is placed in it.
 */
 class InsertSlotConfig
 {
@@ -60,6 +60,7 @@ public:
         @param columnGap     Pixel gap between neighbouring columns, taken from the inside of their
                              shared edges, exactly as the locked slot's is.
         @param dummyPlusSize Pixel length of each arm of the empty state's "+".
+        @param dummySquareSize Side of the square an empty slot draws, in pixels.
         @param paddingKey    Key for the slot's padding -- the band inside its own border that the
                              columns are laid out within -- or std::nullopt for none.
     */
@@ -69,12 +70,13 @@ public:
                      ConfigKeys::TextLabelDraggableType depthKey,
                      ConfigKeys::StateColorType disabledKey,
                      ConfigKeys::StateColorType dummyKey,
-                     int toggleHeight, int depthHeight, int columnGap, int dummyPlusSize,
+                     int toggleHeight, int depthHeight, int columnGap,
+                     int dummyPlusSize, int dummySquareSize,
                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : panelKey(panelKey), pickerKey(pickerKey), toggleKey(toggleKey), depthKey(depthKey),
           disabledKey(disabledKey), dummyKey(dummyKey),
           toggleHeight(toggleHeight), depthHeight(depthHeight), columnGap(columnGap),
-          dummyPlusSize(dummyPlusSize), paddingKey(paddingKey)
+          dummyPlusSize(dummyPlusSize), dummySquareSize(dummySquareSize), paddingKey(paddingKey)
     {
     }
 
@@ -88,6 +90,20 @@ public:
     [[nodiscard]] int getDepthHeight()   const { return depthHeight; }
     [[nodiscard]] int getColumnGap()     const { return columnGap; }
     [[nodiscard]] int getDummyPlusSize() const { return dummyPlusSize; }
+
+    /**
+        The side of the square an empty slot draws, in pixels.
+
+        FIXED, which is the whole point: the slot's own rectangle is whatever the strip's division
+        hands it and therefore changes aspect ratio with the window, so a dummy drawn to fill it
+        changes shape. Drawing a fixed square inside that rectangle turns the rectangle into an
+        invisible positioning box.
+
+        A feel constant, not a derived one. 24 comes from wanting the square inside the middle cell
+        of a 3x3 division of the slot at the SMALLEST slot the layout permits -- 76px tall, so a
+        middle cell about 25px tall. Retune it by eye; nothing computes from it.
+    */
+    [[nodiscard]] int getDummySquareSize() const { return dummySquareSize; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /**
@@ -109,5 +125,6 @@ private:
     int depthHeight;
     int columnGap;
     int dummyPlusSize;
+    int dummySquareSize;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

@@ -34,10 +34,20 @@
 /**
     One of the chain's five insert slots: either an empty "+" dummy, or an effect's compact face.
 
-    **Empty is PAINTED, not built.** An empty slot has no child components at all -- it draws a "+"
-    and opens the effect picker when clicked. That is the same call the strip made for its
-    placeholders, and it earns its place twice over here: there is nothing to destroy when an effect
-    is placed, and there is no invisible control for a click to land on.
+    **Empty is PAINTED, not built.** An empty slot has no child components at all -- it draws a
+    fixed-size square with a "+" in it, and opens the effect picker when clicked. That is the same
+    call the strip made for its placeholders, and it earns its place twice over here: there is
+    nothing to destroy when an effect is placed, and there is no invisible control for a click to
+    land on.
+
+    **An empty slot does not paint its own panel either**, so the square is the object and the slot's
+    rectangle is an invisible positioning box. Drawing the panel's background and outline around a
+    small square would be a box inside a box, and the rectangle changes aspect ratio with the window
+    where the square does not.
+
+    **The whole slot stays clickable regardless**, which is deliberate rather than an oversight: a
+    24px target inside a 176px slot would be worse to hit than what the square replaced, and an empty
+    slot has nothing else to click for the surrounding area to collide with.
 
     **A target the occupying effect cannot reach is painted too**, as a dim label with no toggle and
     no depth field beneath it. That is what "greyed and non-interactive" means here, and it is
@@ -123,6 +133,17 @@ public:
     /** Whether the slot currently draws its dummy rather than an effect's face. */
     [[nodiscard]] bool isEmpty() const noexcept { return occupant == HarmonicChainState::emptyOccupant; }
 
+    /**
+        The square an empty slot draws, centred in the slot's own rectangle.
+
+        Its size is fixed and its position is the slot's centre, so this is the one place the
+        "invisible positioning box" idea is expressed.
+
+        Meaningful whether or not the slot is empty -- an occupied slot simply does not draw it.
+        Empty before the component has been given bounds.
+    */
+    [[nodiscard]] juce::Rectangle<int> getDummyBounds() const;
+
 private:
     /**
         Rebuilds the whole face from the block's current occupant.
@@ -180,7 +201,7 @@ private:
     /** The band the three columns are laid out within, clamped clear of the header. */
     [[nodiscard]] juce::Rectangle<int> contentBand() const;
 
-    /** Draws the empty state's "+" centred in the slot. */
+    /** Draws the empty state's square, with its "+" centred inside it. */
     void paintDummy(juce::Graphics& g) const;
 
     /** Draws the dim label of a target the occupying effect cannot reach. */

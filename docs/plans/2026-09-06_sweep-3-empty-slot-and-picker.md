@@ -1,11 +1,10 @@
 # Sweep plan 3 — The empty slot's square, and the picker it opens
 
-> ⛔ **DO NOT START THIS PLAN YET.**
+> ✅ **THIS IS THE ACTIVE PLAN.**
 > This is plan **3 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
-> Finish [`2026-09-06_sweep-2-locked-slot-and-division.md`](docs/plans/2026-09-06_sweep-2-locked-slot-and-division.md)
-> first — this plan's screenshot baselines are captured after the strip's division changes.
+> Plans 1 and 2 are finished.
 
 Design decisions settled in
 [`docs/overviews/2026-09-06_testing-sweep-triage.md`](docs/overviews/2026-09-06_testing-sweep-triage.md)
@@ -15,9 +14,9 @@ Design decisions settled in
 
 ## Status
 
-**Last completed:** nothing — blocked on plan 2.
-**Next:** Chapter 1.
-**Drift/blockers:** none known. Verified against the tree on 2026-09-06.
+**Last completed:** Chapter 1 — the fixed square.
+**Next:** Chapter 2.
+**Drift/blockers:** re-validated against the tree on 2026-09-10 and it matched.
 
 ---
 
@@ -154,27 +153,27 @@ void InsertSlotComponent::paint(juce::Graphics& g)
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/InsertSlotTests.cpp`:
-    - [ ] `the dummy square keeps its size at every slot size` — sweep the slot's bounds across a
+- [x] **Test first**, in `src/Tests/UnitTests/InsertSlotTests.cpp`:
+    - [x] `the dummy square keeps its size at every slot size` — sweep the slot's bounds across a
           wide range of widths and heights and assert `getDummyBounds()` is always
           `dummySquareSize` × `dummySquareSize`. This is the "changes shape when resized" finding,
           pinned.
-    - [ ] `the dummy square is centred` — its centre equals the slot's centre, at both odd and even
+    - [x] `the dummy square is centred` — its centre equals the slot's centre, at both odd and even
           widths and heights. The odd cases are the ones that catch centre-minus-half rounding.
-    - [ ] `the square fits inside a minimum-height slot` — at 76 px tall, the square plus a margin is
+    - [x] `the square fits inside a minimum-height slot` — at 76 px tall, the square plus a margin is
           inside the slot's bounds. Guards the number against a later slot-height change.
-    - [ ] `an empty slot has no children` — already true, asserted here because the paint change
+    - [x] `an empty slot has no children` — already true, asserted here because the paint change
           depends on it and nothing else states it.
-    - [ ] `an occupied slot does not draw the dummy` — `isEmpty()` false, and the occupied path is
+    - [x] `an occupied slot does not draw the dummy` — `isEmpty()` false, and the occupied path is
           unchanged.
-- [ ] Watch them fail.
-- [ ] Add `dummySquareSize` to `InsertSlotConfig` and its factory registration (24).
-- [ ] Implement `getDummyBounds()`, rewrite `paint()` and `paintDummy()`.
-- [ ] Update `InsertSlotComponent`'s class doc: the "Empty is PAINTED, not built" paragraph stays and
+- [x] Watch them fail.
+- [x] Add `dummySquareSize` to `InsertSlotConfig` and its factory registration (24).
+- [x] Implement `getDummyBounds()`, rewrite `paint()` and `paintDummy()`.
+- [x] Update `InsertSlotComponent`'s class doc: the "Empty is PAINTED, not built" paragraph stays and
       gains the square. Add why the slot's own panel is skipped when empty, and why the whole slot
       nevertheless stays clickable.
-- [ ] Run `python scripts/run_unit_tests.py --filter "InsertSlot"`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py --filter "InsertSlot"`.
+- [x] Commit.
 
 ---
 

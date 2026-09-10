@@ -38,6 +38,9 @@
     an invisible control in it would still take the click that is supposed to open the picker. So the
     empty cases assert the absence of children rather than their invisibility.
 
+    **The empty state's square is fixed and the slot's rectangle is not**, so the geometry cases
+    sweep the slot across sizes and shapes rather than asserting once at a comfortable one.
+
     **The picker is opened against the slot's own width**, which is the specific failure the
     2026-09-03 menu round found: `MenuListComponent` sizes its columns from its anchor, and an anchor
     a few pixels wide collapsed every row to "...". A slot is a wide anchor, and the case here
@@ -75,6 +78,94 @@ public:
             auto* picker = findMenu(fixture.parent);
 
             expect(picker != nullptr, "clicking an empty slot did not open the picker");
+        }
+
+        beginTest("the dummy square keeps its size at every slot size");
+        {
+            Fixture fixture;
+
+            auto& slot = fixture.buildSlot();
+
+            const int side = squareSize();
+
+            for (const int width : { 60, 97, 176, 300, 641 })
+            {
+                for (const int height : { 76, 99, 140, 301 })
+                {
+                    slot.setBounds(0, 0, width, height);
+
+                    const auto square = slot.getDummyBounds();
+
+                    expectEquals(square.getWidth(), side,
+                                 "the dummy changed width with the slot, which is the shape it must not do");
+                    expectEquals(square.getHeight(), side,
+                                 "the dummy changed height with the slot, which is the shape it must not do");
+                }
+            }
+        }
+
+        beginTest("the dummy square is centred in the slot");
+        {
+            Fixture fixture;
+
+            auto& slot = fixture.buildSlot();
+
+            // Odd sizes are the ones that catch centre-minus-half rounding toward zero, which puts
+            // the square a pixel high.
+            for (const int width : { 100, 101, 176, 177 })
+            {
+                for (const int height : { 76, 77, 140, 141 })
+                {
+                    slot.setBounds(0, 0, width, height);
+
+                    expect(slot.getDummyBounds().getCentre() == slot.getLocalBounds().getCentre(),
+                           "the dummy square is off the slot's centre at " + juce::String(width)
+                               + "x" + juce::String(height));
+                }
+            }
+        }
+
+        beginTest("the dummy square fits the middle cell of a minimum-height slot");
+        {
+            Fixture fixture;
+
+            auto& slot = fixture.buildSlot();
+
+            slot.setBounds(0, 0, realSlotWidth(), realSlotHeight());
+
+            expect(middleCellOf(slot.getLocalBounds()).contains(slot.getDummyBounds()),
+                   "the square left the middle cell of a 3x3 division, which is where its size came from");
+        }
+
+        beginTest("an empty slot has no children for the square to be drawn over");
+        {
+            Fixture fixture;
+
+            auto& slot = fixture.buildSlot();
+
+            // Asserted here as well as at the click case, because skipping the panel's own paint is
+            // only safe while nothing else is left in the slot to be framed by it.
+            expect(slot.isEmpty(), "a fresh block is not empty");
+            expectEquals(countVisible<juce::Component>(slot), 0,
+                         "an empty slot built a child, so its panel outline is still load-bearing");
+        }
+
+        beginTest("an occupied slot does not draw the dummy");
+        {
+            Fixture fixture;
+            fixture.library.addSimple(1, "Remap");
+            fixture.chain.place(blockUnderTest, 1);
+
+            auto& slot = fixture.buildSlot();
+
+            expect(! slot.isEmpty(), "the occupied face is what decides the dummy is not drawn");
+            expectEquals(countTargetToggles(slot), 3,
+                         "the occupied path changed, which is what the paint split must not touch");
+
+            // Still meaningful when occupied -- it is the picker's anchor as well as the dummy's
+            // rectangle -- so it is asserted rather than left undefined.
+            expectEquals(slot.getDummyBounds().getWidth(), squareSize(),
+                         "the square stopped being measurable on an occupied slot");
         }
 
         beginTest("picking an effect writes the occupant and the face switches to occupied");
@@ -281,6 +372,23 @@ private:
 
     /** The height the generator's lower row gives the bar, and therefore each slot. */
     static int realSlotHeight() { return 76; }
+
+    /** The authored side of the empty state's square. Read, not hardcoded: it is a feel constant. */
+    static int squareSize()
+    {
+        return ConfigFactory::getInstance()
+                   .getInsertSlotConfig(ConfigKeys::InsertSlotComponent)
+                   .getDummySquareSize();
+    }
+
+    /** The centre cell of a 3x3 division of `bounds`, which is where the square's size came from. */
+    static juce::Rectangle<int> middleCellOf(const juce::Rectangle<int> bounds)
+    {
+        return { bounds.getX() + bounds.getWidth() / 3,
+                 bounds.getY() + bounds.getHeight() / 3,
+                 bounds.getWidth() * 2 / 3 - bounds.getWidth() / 3,
+                 bounds.getHeight() * 2 / 3 - bounds.getHeight() / 3 };
+    }
 
     /** Clicks the centre of `component`, the way a pointer would. */
     static void clickCentre(juce::Component& component)
