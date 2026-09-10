@@ -595,7 +595,7 @@ ConfigFactory::ConfigFactory()
                     AhdsrTextLabelDraggable, AhdsrTextLabelDraggable_Sustain, AhdsrTextLabelStatic,
                     AhdsrScrollBarHorizontal,
                     0.62f, 14, 18, 10,
-                    420, 240, AhdsrCard_Padding));
+                    420, 214, AhdsrCard_Padding));
 
     // Most numbers here are still first drafts for the interface-approval gate rather than settled
     // values. The two describing the horizontal axis are the ones worth understanding, and they are
@@ -1006,13 +1006,16 @@ ConfigFactory::ConfigFactory()
     // Headerless, and that is the same argument again rather than a saving: a title strip labels
     // something that could be confused with something else, and this card is the only global
     // modulator, is always in the same place, and cannot be closed, removed or reordered. The 20px
-    // its header used to cost goes back to the graph and the knob row, since the card keeps its
-    // 240px height.
+    // its header used to cost goes back to the graph and the knob row.
+    //
+    // 214 rather than the 240 it carried until 2026-09-06: the dock's stack of header strip, assign
+    // bar, card offset and card summed to 296 of a 300px dock, so shortening the dock to 270 without
+    // shortening the card here would have clipped 26px off the card's bottom with nothing to say so.
     panelConfigs.emplace(AhdsrPanel,
         PanelConfig(std::nullopt,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
                     ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
-                    420, 240, Panel_Padding));
+                    420, 214, Panel_Padding));
 
     // No fixed height here even though the dock has one. Constants::modulatorPanelHeight owns that
     // number, because Constants::minHeight is derived from it at compile time and a config read at

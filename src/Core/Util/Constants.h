@@ -54,52 +54,94 @@ public:
     static constexpr int tabButtonGap = 2;
 
     /**
-        The modulator dock along the bottom of the editor, and the strip reserved at its top.
+        The modulator dock along the bottom of the editor, the strip reserved at its top, and the
+        keyboard strip reserved BELOW it.
 
         modulatorPanelHeight does NOT flex with the window: the dock keeps this height at every
-        editor size, and the tab panels above it absorb the whole of any resize. That is the point
-        of it rather than a simplification -- modulator cards are themselves fixed size, so a
-        container that also cannot change height means the two never have to negotiate.
+        editor size, and the tab area above it absorbs the whole of any resize. That is the point of
+        it rather than a simplification -- modulator cards are themselves fixed size, so a container
+        that also cannot change height means the two never have to negotiate. Minimizing the dock is
+        the one thing that shortens it, and the editor reads that through getEffectiveHeight().
+
+        The dock's contents are what fixes 270 rather than the other way round: 20 of header strip,
+        28 of assign bar, 8 of card offset and a 214-tall AHDSR card sum to exactly it. It is not
+        free space -- taking any of it without shrinking the card clips the card, because JUCE clips
+        children to their parent and reports nothing.
 
         modulatorAssignBarHeight is the strip across the top of the dock, reserved for the secondary
         modulation add-bar. It is laid out but left empty; expect to revisit the number once the bar
         is real.
+
+        keyboardStripHeight is reserved the same way and currently draws nothing. One fifth of the
+        dock's former 300, the smaller end of the range the interface pass asked for: reserved space
+        for something unbuilt starts conservative, and one constant grows it.
     */
-    static constexpr int modulatorPanelHeight = 300;
+    static constexpr int modulatorPanelHeight = 270;
     static constexpr int modulatorAssignBarHeight = 28;
+    static constexpr int keyboardStripHeight = 60;
+
+    /** The one-pixel separator between the tab area and the dock. Named so minHeight can include it. */
+    static constexpr int editorSeparatorHeight = 1;
 
     /**
-        The shortest the tab area is allowed to become, which is what sets minHeight.
+        The shortest the tab area is allowed to become. Unchanged at 200.
 
-        A fixed-height dock turns the editor's minimum height into arithmetic rather than a choice:
-        the dock and the tab row are both incompressible, so whatever is left has to still be worth
-        showing. 200 px is a little more than the tab area got at the old minimum, so no size that
-        used to be usable stops being so.
+        It is no longer what stops the generator rendering broken -- the tab viewport does that, by
+        holding the generator at generatorMinHeight and scrolling instead. This is now a usability
+        floor: how much of the tab area is worth showing at all.
     */
     static constexpr int minTabAreaHeight = 200;
 
-    // Derived rather than authored, and declared here rather than beside minWidth because it must
-    // follow the three values it is made of. An authored minimum would silently stop holding the
-    // moment the dock's height changed -- the exact drift this whole family is arranged to prevent.
-    static constexpr int minHeight = headerHeight + modulatorPanelHeight + minTabAreaHeight;
+    /**
+        The shortest the generator may be laid out at, below which the tab area scrolls.
+
+        DERIVED, and re-derived by a test rather than by the compiler. The generator's content is its
+        height minus OscillatorHeader's 20 and Panel_Padding's 3. That content splits 3/5 : 2/5, and
+        both halves have a floor -- the top row must hold the tuning column's two fixed 60px units,
+        and the strip must hold a 76px slot plus 2px of padding each side. 120 and 80 meet at exactly
+        200 of content, so 223 of height.
+
+        Authored rather than computed because the four numbers live in a runtime config singleton and
+        no constexpr path reaches them. EditorLayoutTests re-derives it from the factory and fails if
+        any of them moves, which is what keeps an authored number honest -- retune the split or
+        either unit's fixed height and that test says this constant is stale.
+    */
+    static constexpr int generatorMinHeight = 223;
 
     /**
-        Where the generator sits inside its tab panel: an offset from the panel's top-left, and how
-        much narrower and shorter than the panel it is.
+        Derived rather than authored, and declared after everything it is made of. An authored
+        minimum would silently stop holding the moment the dock's height changed -- the exact drift
+        this whole family is arranged to prevent.
+
+        The generator no longer contributes to it: the tab viewport holds the generator at
+        generatorMinHeight and scrolls below that, so the window's minimum is about how much is worth
+        showing rather than about what renders correctly.
+    */
+    static constexpr int minHeight = headerHeight + editorSeparatorHeight + minTabAreaHeight
+                                         + modulatorPanelHeight + keyboardStripHeight;
+
+    /**
+        Where the generator sits inside its tab panel: its inset on the vertical axis, and the
+        asymmetric pair still governing the horizontal one.
 
         These are here for the same reason the tab-row values above are: PluginEditor resolves no
         config of its own, so its chrome has nowhere else to go. That is a stated exception rather
         than a pattern to copy -- a component that does resolve a config puts values like these on it.
 
-        Deliberately not symmetric insets. The generator is offset by 5/25 from the top-left but
-        gives up 100/150 of the panel's size, so the space left on its right and bottom is the
-        larger share. That asymmetry is the existing layout, preserved verbatim here; naming it does
-        not endorse it, and it is the kind of thing the interface pass is expected to revisit.
+        generatorMargin replaced an offset of 25 and a height reduction of 150, whose difference was
+        a CONSTANT 125px of nothing below the generator at every window height. Dead space that did
+        not shrink when the window did is what made the generator unusable at small sizes while
+        nothing above it gave way, and PanelComponent hides a child pushed above its content top
+        silently, so the controls vanished rather than merely crowded.
+
+        The horizontal pair is deliberately untouched and still asymmetric: the generator is offset
+        by 5 on the left and gives up 100 of the panel's width, so 95px of the space on its right is
+        the larger share. The finding this replaces was about height, and the space on the right may
+        yet be wanted -- naming the asymmetry does not endorse it.
     */
     static constexpr int generatorOffsetX = 5;
-    static constexpr int generatorOffsetY = 25;
     static constexpr int generatorWidthReduction = 100;
-    static constexpr int generatorHeightReduction = 150;
+    static constexpr int generatorMargin = 5;
 
     static constexpr int harmonicAmount = 512;
 

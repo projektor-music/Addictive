@@ -36,6 +36,13 @@ class ModulatorDockLayoutTests : public juce::UnitTest
 public:
     ModulatorDockLayoutTests() : juce::UnitTest("ModulatorDockLayout", "Graphics") {}
 
+    /** What PluginEditor::resized() has left for the tab area at `editorHeight`, in one place. */
+    static int tabAreaAt(const int editorHeight)
+    {
+        return editorHeight - Constants::headerHeight - Constants::keyboardStripHeight
+             - Constants::editorSeparatorHeight - Constants::modulatorPanelHeight;
+    }
+
     void runTest() override
     {
         auto& factory = ConfigFactory::getInstance();
@@ -78,43 +85,38 @@ public:
 
         beginTest("minHeight leaves the tab area its stated minimum");
         {
-            // The dock and the tab row are both incompressible, so this subtraction *is* the tab
-            // area at the smallest window the user can drag to.
-            const int tabArea = Constants::minHeight
-                              - Constants::headerHeight
-                              - Constants::modulatorPanelHeight;
-
-            expect(tabArea >= Constants::minTabAreaHeight,
-                   "tab area is " + juce::String(tabArea) + "px at minHeight, below the stated "
+            // Every region but the tab area is incompressible, so this subtraction *is* the tab area
+            // at the smallest window the user can drag to.
+            expect(tabAreaAt(Constants::minHeight) >= Constants::minTabAreaHeight,
+                   "tab area is " + juce::String(tabAreaAt(Constants::minHeight))
+                       + "px at minHeight, below the stated "
                        + juce::String(Constants::minTabAreaHeight) + "px");
         }
 
         beginTest("the generator still has height at the narrowest editor");
         {
-            // The tab area being non-zero is not enough on its own: the generator insets itself by
-            // a fixed amount, so a tab area smaller than that reduction gives it a negative size.
-            const int tabArea = Constants::minHeight
-                              - Constants::headerHeight
-                              - Constants::modulatorPanelHeight;
+            // The tab area being non-zero is not enough on its own: the generator insets itself on
+            // both edges, so a tab area smaller than the two margins gives it a negative size.
+            const int generator = tabAreaAt(Constants::minHeight) - 2 * Constants::generatorMargin;
 
-            expect(tabArea - Constants::generatorHeightReduction > 0,
-                   "generator height is " + juce::String(tabArea - Constants::generatorHeightReduction)
-                       + "px at minHeight");
+            expect(generator > 0,
+                   "generator height is " + juce::String(generator) + "px at minHeight");
             expect(Constants::minWidth - Constants::generatorWidthReduction > 0);
         }
 
         beginTest("the tab area and the dock tile the editor exactly, at every size");
         {
-            // The regression this suite was written for. The two regions are derived from one
-            // subtraction in PluginEditor::resized(), so the identity below is what says they
+            // The regression this suite was written for. Every region is derived from one chain of
+            // subtractions in PluginEditor::resized(), so the identity below is what says they
             // neither overlap nor leave a gap -- which the percentage split they replaced did both
             // of, invisibly.
             for (const int editorHeight : { Constants::minHeight, Constants::height, Constants::maxHeight })
             {
-                const int tabArea = editorHeight - Constants::headerHeight - Constants::modulatorPanelHeight;
+                const int tabArea = tabAreaAt(editorHeight);
 
                 expect(tabArea > 0, "no tab area at editor height " + juce::String(editorHeight));
-                expectEquals(Constants::headerHeight + tabArea + Constants::modulatorPanelHeight,
+                expectEquals(Constants::headerHeight + tabArea + Constants::keyboardStripHeight
+                                 + Constants::editorSeparatorHeight + Constants::modulatorPanelHeight,
                              editorHeight);
             }
         }

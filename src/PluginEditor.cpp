@@ -264,9 +264,9 @@ void AddictiveAudioProcessorEditor::resized()
     floatingLayer->setBounds(getLocalBounds());
     floatingLayer->toFront(false);
 
-    testGenerator->setBounds(Constants::generatorOffsetX, Constants::generatorOffsetY,
+    testGenerator->setBounds(Constants::generatorOffsetX, Constants::generatorMargin,
                              generatePanel->getBounds().getWidth() - Constants::generatorWidthReduction,
-                             generatePanel->getBounds().getHeight() - Constants::generatorHeightReduction);
+                             generatePanel->getBounds().getHeight() - 2 * Constants::generatorMargin);
 
     modulatorPanel->setBounds(modulatorArea);
 

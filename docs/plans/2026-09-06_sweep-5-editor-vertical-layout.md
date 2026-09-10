@@ -1,11 +1,10 @@
 # Sweep plan 5 — The editor's vertical layout, the dock, and minimize direction
 
-> ⛔ **DO NOT START THIS PLAN YET.**
+> ▶ **ACTIVE.**
 > This is plan **5 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
 > fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
 > 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
-> Finish [`2026-09-06_sweep-4-vertical-viewport.md`](docs/plans/2026-09-06_sweep-4-vertical-viewport.md) first —
-> this plan consumes the component that one builds.
+> Plans 1 to 4 are finished.
 
 Settled in
 [`docs/overviews/2026-09-06_testing-sweep-triage.md`](docs/overviews/2026-09-06_testing-sweep-triage.md)
@@ -15,9 +14,11 @@ Settled in
 
 ## Status
 
-**Last completed:** nothing — blocked on plan 4.
-**Next:** Chapter 1.
-**Drift/blockers:** none known. Verified against the tree on 2026-09-06.
+**Last completed:** Chapter 1 — the constants, the AHDSR card's 214, and the new suite.
+**Next:** Chapter 2.
+**Drift/blockers:** none; every claim Chapter 1 makes was re-verified against the tree on 2026-09-10.
+Deleting the two constants forced their call sites in the same commit, so `resized()` already insets
+the generator by `generatorMargin` and `ModulatorDockLayoutTests` already subtracts the new regions.
 
 ---
 
@@ -155,26 +156,26 @@ only purpose was to create the dead band should not survive the band.
 
 ### Steps
 
-- [ ] **Test first.** New suite `src/Tests/UnitTests/EditorLayoutTests.cpp` — the editor's own
+- [x] **Test first.** New suite `src/Tests/UnitTests/EditorLayoutTests.cpp` — the editor's own
       arithmetic has never been tested, which is precisely how it once shipped a 26 px panel overlap
       and a 30 px dead strip with every component baseline green.
-    - [ ] `generatorMinHeight matches its derivation` — re-derive from `ConfigFactory`:
+    - [x] `generatorMinHeight matches its derivation` — re-derive from `ConfigFactory`:
           `OscillatorHeader` height + `Panel_Padding` top + a content height whose 2/5 share is at
           least (76 + 2 × `EffectsStripComponent_Padding`) and whose 3/5 share is at least
           (`MusicalScaleConfig` fixed height + `TuningConfig` fixed height). Assert it equals
           `Constants::generatorMinHeight`. **This is the guard that makes the authored constant
           honest** — if someone retunes the 3/5 split or a unit's fixed height, this fails.
-    - [ ] `minHeight leaves exactly minTabAreaHeight for the tab area` — at `H == minHeight`, the
+    - [x] `minHeight leaves exactly minTabAreaHeight for the tab area` — at `H == minHeight`, the
           computed tab area equals 200. The current formula omits the 1 px separator and yields 199;
           this pins the fix.
-    - [ ] `the dock's contents fit its height` — 20 + 28 + 8 + card height ≤ `modulatorPanelHeight`.
+    - [x] `the dock's contents fit its height` — 20 + 28 + 8 + card height ≤ `modulatorPanelHeight`.
           The case that would have caught the clipped card before it shipped.
-- [ ] Watch them fail.
-- [ ] Edit `Constants.h` as above; delete the two dead constants.
-- [ ] Change `AhdsrConfig`'s registration to `420, 214` and `AhdsrPanel`'s to `420, 214`. Both, or
+- [x] Watch them fail.
+- [x] Edit `Constants.h` as above; delete the two dead constants.
+- [x] Change `AhdsrConfig`'s registration to `420, 214` and `AhdsrPanel`'s to `420, 214`. Both, or
       the panel and the card disagree about the same object's size.
-- [ ] Run `python scripts/run_unit_tests.py --filter "Editor layout"`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py --filter "Editor layout"`.
+- [x] Commit.
 
 ---
 

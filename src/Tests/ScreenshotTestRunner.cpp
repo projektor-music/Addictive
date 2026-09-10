@@ -1285,10 +1285,10 @@ void ScreenshotTestRunner::registerEntries()
     // the editor's own arithmetic went untested long enough to leave two panels overlapping by 26px
     // -- a lane made of correct blocks is not a correct lane.
     //
-    // 1200 x 221 is what the editor hands the generator at the reference window size: the tab area
-    // less the modulator dock, less generatorWidthReduction and generatorHeightReduction. Restated
-    // rather than computed, because there is no editor here to ask, and the two constants it is
-    // derived from are the ones the geometry was frozen against.
+    // 1200 x 221 is the size the geometry below was frozen against, restated rather than computed
+    // because there is no editor here to ask. It is no longer what the editor hands the generator at
+    // the reference window size -- generatorMargin replaced the offset-and-reduction pair on
+    // 2026-09-06, and the generator now fills its panel bar one margin on each edge.
     //
     // What it guards is the vertical split. The upper row takes 3/5 of the content and the chain
     // strip takes the remainder, so a change to either the row proportion or the panel's own header
