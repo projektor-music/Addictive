@@ -111,7 +111,6 @@ namespace ConfigKeys
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
         FloatingWindowCloseButton,      // A floating window's close (X) button
         InsertSlotCloseButton,          // The insert slot's remove (X) button -- removes the effect, it does not close the panel
-        InsertSlotPopOutButton,         // The insert slot's pop-out (^) button, built only when its effect declares an expanded editor
         InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
         OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
         TabButton,                      // The GENERATE/MIX/EFFECT/ASSIGN tab buttons

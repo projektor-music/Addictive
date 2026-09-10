@@ -46,7 +46,7 @@ Every member of `HeaderConfig`, one line each, grouped by role.
 - `hasCloseButton() const` — whether `closeButtonKey` has a value.
 - `hasMinimizeButton() const` — whether `minimizeButtonKey` has a value.
 - `hasPresetBrowser() const` — whether `presetBrowserKey` has a value.
-- `hasPopOutButton() const` — whether `popOutButtonKey` has a value. A header that HAS one may still hide it per instance; see `HeaderComponent::setPopOutButtonVisible()`.
+- `hasPopOutButton() const` — whether `popOutButtonKey` has a value; false for every registered header since 2026-09-10. A header that HAS one may still hide it per instance; see `HeaderComponent::setPopOutButtonVisible()`.
 - `getPopOutButtonKey() const` — the pop-out button style. Only valid when `hasPopOutButton()`.
 
 **Child-key getters** — each dereferences its optional, so guard with the matching `has…()` first.

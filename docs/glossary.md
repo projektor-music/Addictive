@@ -621,9 +621,12 @@ Two states, and **both are painted rather than built where nothing needs to be i
 - **Empty** — a "+" glyph and *no child components at all*, header included. A slot holding an
   invisible control would still take the click meant to open the picker, and there would be something
   to destroy every time an effect is placed.
-- **Occupied** — a header carrying the effect's name, its remove button and (only when the effect
-  declares an expanded editor) a pop-out button, over three columns of
-  [target toggle](#target-toggle) above draggable depth.
+- **Occupied** — three bands: a header carrying the effect's name, its three
+  [target toggles](#target-toggle) and its remove button; a preview band showing the effect's own
+  picture of what it is doing; and a depth row of one draggable per reachable target. The preview
+  absorbs every pixel of vertical slack and is the click target that opens the
+  [pop-out editor](#pop-out-editor--detach-in-place); the header carried a caret for that until
+  2026-09-10, when two controls for one action stopped being worth 18px of an 18px strip.
 
 **A target the effect cannot reach is painted, not disabled.** Nothing in the widget library has a
 disabled state, and adding one would mean a fourth state on every config that has colours; a control

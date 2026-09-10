@@ -165,3 +165,17 @@ Rejected: the header building the toggles from its own config. It would have had
 target is, what the chain is, and which block the slot shows — all to position three components it
 has no other reason to know about.
 
+## 2026-09-10 — No config declares a pop-out button any more
+
+The insert slot was the only header that had one, and its expanded editor is now opened by clicking
+the slot's preview band instead — two controls for one action, in an 18px strip three target toggles
+had just moved into.
+
+`ConfigKeys::InsertSlotPopOutButton` and its `ButtonTextConfig` were deleted along with the
+declaration.
+
+The mechanism here stayed: `popOutButton`, `onPopOut`, `setPopOutButtonVisible()` and
+`popOutButtonShowing()` are all still built and still correct. It is one of four optional children
+built only when the config names one, and a header going without is the normal state for three of
+them already. Deleting a working, config-driven capability because today's four headers happen not
+to use it would be a bet against the next panel that wants one.

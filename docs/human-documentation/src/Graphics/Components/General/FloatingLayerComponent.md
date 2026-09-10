@@ -95,7 +95,7 @@ as a later, conditional step — *"only if JUCE supports it cleanly (no hacks)"*
 
 ## Open questions / friction with Plugin-vision
 
-- **Nothing places an effect with an editor yet.** The shipping library is empty, so the pop-out path
+- **Nothing places an effect with an editor yet.** The shipping library is empty, so the preview-band path
   is exercised only by tests until the remap insert lands.
 - **The keyboard model is built and only half-verified.** `toggleWindowFocus()` reports whether it had
   anywhere to go, a window is a keyboard focus container, and Escape closes one. Whether focus

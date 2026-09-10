@@ -853,10 +853,6 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Small, 11, 1.0f, 3.0f));
 
-    buttonTextConfigs.emplace(InsertSlotPopOutButton,
-        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 11, 1.0f, 3.0f));
-
     // Latching, which is the whole point of it: a target that is switched off keeps its depth, so
     // the button has to carry the state rather than the depth carrying it.
     buttonTextConfigs.emplace(InsertSlotToggleButton,
@@ -884,7 +880,7 @@ ConfigFactory::ConfigFactory()
                      FloatingWindowHeader_OutlineAccent, false, 1.0f, 6, 22));
 
     headerConfigs.emplace(InsertSlotHeader,
-        HeaderConfig(InsertSlotCloseButton, std::nullopt, std::nullopt, InsertSlotPopOutButton,
+        HeaderConfig(InsertSlotCloseButton, std::nullopt, std::nullopt, std::nullopt,
                      "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
                      InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 18));
 

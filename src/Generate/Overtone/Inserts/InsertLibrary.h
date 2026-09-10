@@ -76,8 +76,8 @@ struct InsertDescription
     /**
         Whether the effect has controls that need more room than the compact face gives.
 
-        What decides whether a slot's header carries a pop-out button at all. An effect with nothing
-        to open gets no button rather than a dead one.
+        What decides whether a click in a slot's preview band opens anything. An effect with nothing
+        to open ignores the click rather than opening an empty window.
     */
     bool hasExpandedEditor = false;
 
@@ -127,7 +127,7 @@ public:
         screen can hold one to ask. An editor is a property of the TYPE.
 
         Returns nullptr exactly when `describe(type).hasExpandedEditor` is false -- the flag is what
-        decides whether a slot even shows a pop-out button, so the two must agree.
+        decides whether a slot's preview band opens anything, so the two must agree.
 
         **It takes the block for the same reason the engine's factory does**, and the two are not
         the same object: an effect's bulk state lives in a per-block domain-state entry, and an

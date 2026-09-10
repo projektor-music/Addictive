@@ -42,7 +42,7 @@ public:
     /**
         @param panelKey      Key for the PanelConfig this slot is drawn as, passed up to
                              PanelComponent. Its header key is what draws the effect's name, its
-                             remove button and its pop-out button.
+                             remove button.
         @param pickerKey     Key for the menu an EMPTY slot opens to choose an effect. A
                              MenuDropdownType because that is the config MenuListComponent reads;
                              only its list half is used, since the slot itself is the trigger.

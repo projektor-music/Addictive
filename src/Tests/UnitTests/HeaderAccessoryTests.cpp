@@ -55,23 +55,24 @@ public:
 
         beginTest("accessories are placed left of the header's own buttons");
         {
-            // InsertSlotHeader is the one config with both a close and a pop-out button, so this runs
-            // against the strip the face actually produces rather than an emptier one.
-            HeaderComponent header(ConfigKeys::InsertSlotHeader);
+            // OscillatorHeader rather than the insert slot's, deliberately: it is the config with the
+            // most optional children -- close, minimize and a preset browser -- so the accessories
+            // have to clear a whole strip rather than one button.
+            HeaderComponent header(ConfigKeys::OscillatorHeader);
 
             juce::Component first, second, third;
             header.setAccessories({ &first, &second, &third }, accessoryWidth);
             header.setBounds(0, 0, 400, header.getHeaderHeight());
 
-            auto* close  = buttonLabelled(header, "X");
-            auto* popOut = buttonLabelled(header, "^");
+            auto* close    = buttonLabelled(header, "X");
+            auto* minimize = buttonLabelled(header, "-");
 
-            expect(close != nullptr && popOut != nullptr, "the strip is missing one of its buttons");
+            expect(close != nullptr && minimize != nullptr, "the strip is missing one of its buttons");
 
-            if (close == nullptr || popOut == nullptr)
+            if (close == nullptr || minimize == nullptr)
                 return;
 
-            const int leftmostButton = juce::jmin(close->getX(), popOut->getX());
+            const int leftmostButton = juce::jmin(close->getX(), minimize->getX());
 
             for (auto* accessory : { &first, &second, &third })
                 expect(accessory->getRight() <= leftmostButton,

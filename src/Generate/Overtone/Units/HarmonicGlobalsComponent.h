@@ -34,8 +34,8 @@
     curve drawn over the harmonic axis spans the full axis even when few partials survive.
 
     Locked means exactly that: there is nothing to remove and nothing on its face needs more room
-    than the face gives, so it has neither a close button nor a pop-out. Every other slot in the
-    strip has both.
+    than the face gives, so it has no remove button and no way into an expanded editor. Every
+    other slot in the strip has both.
 
     **It has no header either, as of 2026-09-06**, reversing this doc's own earlier statement that
     one was deliberate. The header carried a name and nothing else, and removing it does two things:

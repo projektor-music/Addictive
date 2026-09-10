@@ -25,9 +25,15 @@
 //==============================================================================
 
 /**
-    Covers the seam between an insert slot and the floating layer: that the pop-out button opens one
-    editor and only one, that the editor dies with the effect it edits, and that a window can be
-    reached and left from the keyboard.
+    Covers the seam between an insert slot and the floating layer: that a click in the preview band
+    opens one editor and only one, that the editor dies with the effect it edits, and that a window
+    can be reached and left from the keyboard.
+
+    **The gesture is the preview band, and it is driven as a real mouseUp.** The header carried a
+    pop-out caret until 2026-09-10, and these cases used to press it; the band replaced it because
+    two controls for one action was one too many in an 18px strip. Driving the click rather than
+    calling openExpandedEditor() is the 2026-09-03 lesson -- a path no test takes is the path that
+    crashes the first time a user takes it.
 
     **"One editor, not two" is the case with the most ways to go wrong.** A slot keeps no pointer to
     its window on purpose -- its face is rebuilt whenever its occupant changes, and the user can
@@ -60,66 +66,60 @@ public:
         ColorManager::getInstance().loadFromString(
             juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
 
-        beginTest("the pop-out button opens one editor, and pressing it again raises that one");
+        beginTest("the preview band opens one editor, and clicking it again raises that one");
         {
             Fixture fixture;
             fixture.placeEffectWithEditor();
 
             auto& slot = fixture.buildSlot();
-            auto* popOut = popOutButtonOf(slot);
 
-            expect(popOut != nullptr, "an effect declaring an editor got no pop-out button");
-
-            if (popOut == nullptr || popOut->onClick == nullptr)
-                return;
-
-            popOut->onClick();
-            expectEquals(fixture.layer.getWindowCount(), 1, "the pop-out button opened nothing");
+            clickPreview(slot);
+            expectEquals(fixture.layer.getWindowCount(), 1, "the preview band opened nothing");
 
             const auto id = fixture.layer.findWindowForOwner(&slot);
             expect(id != FloatingLayerComponent::invalidWindowId, "the window has no owner");
 
-            // Pressed again. A slot that remembered its window rather than asking the layer would
+            // Clicked again. A slot that remembered its window rather than asking the layer would
             // open a second one here, or raise a pointer the user had already closed.
-            popOut->onClick();
-            expectEquals(fixture.layer.getWindowCount(), 1, "pressing pop-out twice opened two editors");
+            clickPreview(slot);
+            expectEquals(fixture.layer.getWindowCount(), 1, "clicking the band twice opened two editors");
             expectEquals(fixture.layer.findWindowForOwner(&slot), id, "the window was replaced, not raised");
         }
 
-        beginTest("an effect with no expanded editor gets no pop-out button at all");
+        beginTest("an effect with no expanded editor opens nothing from its band");
         {
             Fixture fixture;
 
-            // Absent rather than present-and-dead, which is the rule the header's per-instance
-            // visibility exists for.
+            // The band is still there and still the right size -- what an effect with nothing to
+            // open loses is the ACTION, not the layout.
             fixture.library.addSimple(1, "Plain");
             fixture.chain.place(blockUnderTest, 1);
 
             auto& slot = fixture.buildSlot();
 
-            expect(popOutButtonOf(slot) == nullptr, "an effect with no editor got a pop-out button");
+            expect(! slot.getPreviewBounds().isEmpty(), "the band vanished, which is a second layout");
+
+            clickPreview(slot);
+
+            expectEquals(fixture.layer.getWindowCount(), 0, "an effect with no editor opened one");
         }
 
-        beginTest("closing the editor and pressing again opens a fresh one");
+        beginTest("closing the editor and clicking again opens a fresh one");
         {
             Fixture fixture;
             fixture.placeEffectWithEditor();
 
             auto& slot = fixture.buildSlot();
-            auto* popOut = popOutButtonOf(slot);
 
-            if (popOut == nullptr || popOut->onClick == nullptr)
-                return;
-
-            popOut->onClick();
+            clickPreview(slot);
             const auto first = fixture.layer.findWindowForOwner(&slot);
 
             fixture.layer.close(first);
             expectEquals(fixture.layer.getWindowCount(), 0);
 
-            popOut->onClick();
+            clickPreview(slot);
 
-            expectEquals(fixture.layer.getWindowCount(), 1, "the button stopped working after a close");
+            expectEquals(fixture.layer.getWindowCount(), 1, "the band stopped working after a close");
             expect(fixture.layer.findWindowForOwner(&slot) != first,
                    "a closed window's id came back, so ids are being reused");
         }
@@ -130,12 +130,8 @@ public:
             fixture.placeEffectWithEditor();
 
             auto& slot = fixture.buildSlot();
-            auto* popOut = popOutButtonOf(slot);
 
-            if (popOut == nullptr || popOut->onClick == nullptr)
-                return;
-
-            popOut->onClick();
+            clickPreview(slot);
             expectEquals(fixture.layer.getWindowCount(), 1);
 
             // The slot is still perfectly visible, so the layer's owner sweep would not touch this
@@ -159,12 +155,8 @@ public:
             fixture.placeEffectWithEditor();
 
             auto& slot = fixture.buildSlot();
-            auto* popOut = popOutButtonOf(slot);
 
-            if (popOut == nullptr || popOut->onClick == nullptr)
-                return;
-
-            popOut->onClick();
+            clickPreview(slot);
             expectEquals(fixture.layer.getWindowCount(), 1);
 
             // Placed over, rather than removed first. The editor belongs to the effect that was
@@ -275,7 +267,7 @@ private:
             layer.setBounds(parent.getLocalBounds());
         }
 
-        /** Places an effect that declares an expanded editor, so a pop-out button exists. */
+        /** Places an effect that declares an expanded editor, so its band has something to open. */
         void placeEffectWithEditor()
         {
             InsertDescription remap;
@@ -331,10 +323,17 @@ private:
         return nullptr;
     }
 
-    /** The slot's pop-out button, or nullptr when its occupant declares no editor. */
-    static ButtonTextComponent* popOutButtonOf(juce::Component& slot)
+    /** Clicks the centre of the slot's preview band, which is what opens an expanded editor. */
+    static void clickPreview(InsertSlotComponent& slot)
     {
-        return buttonLabelled(slot, "^");
+        const auto centre = slot.getPreviewBounds().getCentre().toFloat();
+
+        const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),
+                                     centre, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                     &slot, &slot, juce::Time::getCurrentTime(),
+                                     centre, juce::Time::getCurrentTime(), 1, false);
+
+        slot.mouseUp(event);
     }
 
     /** The slot's remove button. */

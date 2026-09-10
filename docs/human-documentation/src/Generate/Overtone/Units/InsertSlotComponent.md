@@ -40,11 +40,10 @@ panel and calls `delete` on itself — which would destroy this slot rather than
 constructor rewires that callback, and the rewiring is load-bearing rather than tidy. It is also the
 only reason `PanelComponent` needed a `getHeader()` accessor at all.
 
-**The pop-out button is declared in the header's config and hidden per instance.** Whether an effect
-has an expanded editor is a property of whatever currently occupies the slot, and a config key cannot
-change at runtime — so the config says the button *may* exist and the slot says whether it *does*. An
-effect with nothing to open therefore gets no button rather than a dead one, and the width the button
-reserved is released so the title and the header bars run through it.
+**Whether an effect has an expanded editor is read from `hasExpandedEditor`, and it gates a
+gesture rather than a control.** A click in the preview band opens the editor; an effect with
+nothing to open simply does nothing when its band is clicked. The header carried a pop-out caret for
+this until 2026-09-10 — see the history below.
 
 **The header's title is overridden per instance for the same reason.** A header's name is a config
 value; an insert slot's name is its occupant's.
@@ -77,7 +76,7 @@ change position by position is harder to learn than one that is always the same 
 raises the position index. That is the single easiest thing to get backwards here, and getting it
 wrong would be invisible until someone listened to the result.
 
-**The pop-out button opens an editor through the layer, and the slot keeps no pointer to it.** It
+**The preview band opens an editor through the layer, and the slot keeps no pointer to it.** It
 asks `findWindowForOwner(this)` every time instead. A remembered pointer would be wrong after any of
 three ordinary things: the face being rebuilt, the user closing the window, or the layer closing it
 because the tab was hidden. Asking makes "press it again" raise the one editor rather than open a
@@ -124,9 +123,9 @@ added with this work — the layout's first strided entry.
 - **The move menu is the non-drag path, but it is not yet a KEYBOARD path.** §10's keyboard
   navigation does not exist, so what shipped is a pointer-driven menu that will become
   keyboard-reachable when it does. Calling it the accessible path today would overclaim.
-- **Nothing is placeable yet**, so the pop-out button has never been pressed outside a test: the
+- **Nothing is placeable yet**, so the preview band has never been clicked outside a test: the
   shipping library is empty until the remap insert, and only an effect declaring an expanded editor
-  gets the button at all.
+  responds to the click at all.
 - **The panel's hover colour is still unreachable**, though the selected one now has a use in sight:
   a slot is grabbed during a drag, and marking the grabbed one is the obvious thing to spend it on.
 - **The panel resolves a hover and a selected colour that nothing reaches** — the same dead-key shape
@@ -163,7 +162,7 @@ added with this work — the layout's first strided entry.
 - `occupantHandle`, `targetEnableHandle` *(private)* — the two watched entries.
 - `occupant`, `description` *(private)* — what the face was last built for.
 - `toggles`, `depths` *(private)* — one per target, null for a target the effect cannot reach.
-- `layer` *(private)* — where an editor is opened. Nullable; a slot without one shows no pop-out.
+- `layer` *(private)* — where an editor is opened. Nullable; a slot without one opens nothing.
 - `picker` *(private)* — the effect list, built once and shown on demand.
 - `moveMenu` *(private)* — the move menu, built once and shown on demand. Shares the picker's style.
 
@@ -273,7 +272,7 @@ Four options were rejected, and each is one a later session is likely to re-prop
 
 There is no component in the band. `mouseUp()` tests the point against `getPreviewBounds()` and
 opens the expanded editor from there, gated on the same `hasExpandedEditor` flag that decides
-whether the header shows a pop-out button — so the two can never disagree.
+whether an effect declares an editor at all — so the gesture and the capability cannot disagree.
 
 Keeping it painted rather than built holds the empty state's own rule true of both faces, and it
 means an effect whose type supplies no painter still has a click target rather than a hole where one
@@ -294,3 +293,18 @@ the destructor's existing `unwatchAll(this)` already covers them.
 The cost is a spurious repaint when an entry belonging to a type that is not currently placed
 changes. That is a version compare and a repaint, against a re-entrant mutation of a live iteration.
 
+## 2026-09-10 — The header's pop-out caret was removed
+
+Once the preview band opened the expanded editor, the caret was a second control for one action.
+
+It cost 18px of an 18px-tall strip that three target toggles and a remove button were already
+competing for, and the band is the larger and more obvious target of the two.
+
+`InsertSlotHeader` no longer declares a pop-out button and `ConfigKeys::InsertSlotPopOutButton` was
+deleted with it, so the slot's constructor wires no `onPopOut` and `rebuildFace()` no longer decides
+the button's visibility. `hasExpandedEditor` still gates the band's click, which is where the flag's
+whole job now lives.
+
+`HeaderComponent` keeps the capability. No config declares one as of this change, but it is one of
+four optional children built only when named — the same shape as the minimize button, which most
+headers also go without.

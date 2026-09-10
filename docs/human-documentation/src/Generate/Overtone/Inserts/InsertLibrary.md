@@ -80,7 +80,7 @@ about which library they came from, where one object cannot.
 `InsertDescription`
 - `name` — what the effect is called on the picker and a slot header.
 - `targets` — which of the three targets it can reach; the rest grey out.
-- `hasExpandedEditor` — whether the slot header carries a pop-out button at all.
+- `hasExpandedEditor` — whether a click in the slot's preview band opens anything at all.
 - `parameterNames` — display names for whichever generic parameters the effect uses.
 
 `InsertLibrary`

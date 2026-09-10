@@ -50,9 +50,8 @@
     slot has nothing else to click for the surrounding area to collide with.
 
     **The occupied face is three bands: header, preview, depth row.** The header carries the effect's
-    name, its three target toggles, its remove button and its pop-out button; the preview is the
-    effect's own picture of what it is doing; the depth row is one draggable per supported target,
-    across the bottom. The preview absorbs every pixel of slack, because it is the only band whose
+    name, its three target toggles and its remove button; the preview is the effect's own picture of
+    what it is doing; the depth row is one draggable per supported target, across the bottom. The preview absorbs every pixel of slack, because it is the only band whose
     usefulness grows with height.
 
     **The toggles live in the HEADER rather than over their depths**, which is what buys the preview
@@ -74,14 +73,15 @@
     "empty is painted, not built" true of both states and means an effect whose type supplies no
     painter still has a click target rather than a hole.
 
+    **It is also the ONLY way into the expanded editor.** The header carried a pop-out caret for it
+    until 2026-09-10; once the band opened the same window, the caret was a second control for one
+    action, spending 18px of an 18px-tall strip that three target toggles were already competing
+    for.
+
     **The header's close button REMOVES THE EFFECT, it does not close the panel.** PanelComponent
     wires the header's close to its own close(), which under a non-editor parent detaches and deletes
     the panel -- which would destroy this slot rather than empty it. The constructor rewires it, and
     that rewiring is load-bearing rather than tidy.
-
-    **The pop-out button exists only when the occupying effect declares an expanded editor**, and is
-    inert until floating windows exist. An effect with nothing to open gets no button rather than a
-    dead one.
 
     Fixed on neither axis, and that is a contract the strip depends on: a slot's size is derived by
     the strip dividing what is left of the bar after its gutters.
@@ -110,8 +110,8 @@ public:
         @param library     What the picker offers and how an occupant is described. Held by
                            reference, so a caller may pass the shipping library or a test one.
         @param floatingLayer Where an expanded editor is opened, or nullptr for a slot with nowhere
-                           to open one -- a screenshot entry, or a case that is not testing pop-out.
-                           A slot with no layer simply never shows its pop-out button.
+                           to open one -- a screenshot entry, or a case that is not testing the
+                           expanded editor. A click in such a slot's preview band does nothing.
     */
     InsertSlotComponent(ConfigKeys::InsertSlotType key,
                         int blockIndex,
@@ -290,7 +290,7 @@ private:
     const InsertLibrary& library;
 
     // Nullable on purpose: a slot rendered by the screenshot harness, or built by a case that is not
-    // testing pop-out, has nowhere to open an editor and simply shows no pop-out button.
+    // testing the expanded editor, has nowhere to open one and ignores a click in its preview band.
     FloatingLayerComponent* layer = nullptr;
 
     DomainStateRegistry::Handle occupantHandle;
