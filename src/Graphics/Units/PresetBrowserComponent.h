@@ -32,8 +32,10 @@
     dropdown's items.
 
     The one thing it owns rather than reports is the menu button's own list, because a menu is
-    presentation: what its rows MEAN still leaves through a callback. It holds one entry today, and
-    is sized for the Save / Save as / Reveal entries that will join it.
+    presentation: what its rows MEAN still leaves through a callback. Its entries follow what the
+    owner has WIRED -- a row whose callback is unassigned is not drawn at all -- so the same class
+    serves the interface's own bar and a component's header without either offering the other's
+    actions. It is sized for the Save / Save as / Reveal entries that will join it.
 
     Fixed on both axes: it forwards its config's sizes, which is what lets a header reserve exactly
     its width before laying it out.
@@ -74,6 +76,15 @@ public:
     std::function<void()> onInitPreset;
 
     /**
+        Fired when the menu's Reset Interface Size entry is chosen.
+
+        The entry appears only when this is wired, which is what keeps it off the generator's and the
+        modulation dock's own menus -- an interface-wide action does not belong on a component-scoped
+        one. That is why the menu is rebuilt on open rather than built once in the constructor.
+    */
+    std::function<void()> onResetInterfaceSize;
+
+    /**
         Fired with the chosen row's index when a preset is picked from the dropdown.
 
         The id is whatever the dropdown's current content carries, which is placeholder today -- so
@@ -96,6 +107,15 @@ public:
 private:
     /** Opens the menu under the button, or closes it if it is already open. */
     void toggleMenu();
+
+    /**
+        Fills the menu with the entries this instance's wired callbacks earn it.
+
+        Called on every open rather than once in the constructor, because an owner wires its
+        callbacks AFTER construction -- a menu built in the constructor would always be the menu of a
+        browser nothing had been wired to yet.
+    */
+    void rebuildMenu();
 
     const PresetBrowserConfig& config;
 

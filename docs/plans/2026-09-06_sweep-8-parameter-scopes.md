@@ -12,10 +12,11 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 4 — the processor’s scoped reset.
-**Next:** Chapter 5.
+**Last completed:** Chapter 5 — reaching the dead menu entries.
+**Next:** Chapter 6.
 **Drift/blockers:** none. Re-validated on 2026-09-11; the main browser's `onInitPreset` is now
-`PluginEditor.cpp` L79, not L68.
+`PluginEditor.cpp` L79, not L68. The existing `Init preset` label became `Init Preset` under the
+label convention plan 7 settled, since chapter 5 rewrites that node list anyway.
 
 ---
 
@@ -52,6 +53,7 @@ scoping system on it was declined.
 | `src/Graphics/Units/PresetBrowserComponent.h` / `.cpp` | Menu rebuilt on open; `onResetInterfaceSize` |
 | `src/PluginEditor.cpp` | Wires three init callbacks and the size reset |
 | `src/Tests/UnitTests/InitPresetTests.cpp` | Scope partition and per-scope reset |
+| `src/Tests/UnitTests/PresetBrowserMenuTests.cpp` | **New** — the menu’s entry set |
 | `src/Tests/UnitTests/ParameterRegistryTests.cpp`, `DomainStateRegistryTests.cpp` | Scope lookups |
 | `docs/structure.md` | One new file |
 | `docs/human-documentation/src/Core/Parameters/ParameterScope.md` | **New** |
@@ -374,23 +376,23 @@ modulatorPanel->onInitPreset = [this]()
 };
 ```
 
-- [ ] **Test first**:
-    - [ ] In `src/Tests/UnitTests/PanelComponentTests.cpp`: `a panel forwards its header's init
+- [x] **Test first**:
+    - [x] In `src/Tests/UnitTests/PanelComponentTests.cpp`: `a panel forwards its header's init
           callback` — build a panel whose config declares a preset browser, raise the entry, and
           assert the panel's `onInitPreset` fired. **Drive the selection**, do not call the callback
           directly; the 2026-09-03 lesson is that selecting a leaf crashed the plugin while no test
           ever drove a leaf selection at all.
-    - [ ] `a panel with no header does not crash` — `onInitPreset` simply never fires.
-    - [ ] In `src/Tests/UnitTests/ParameterPopupComponentTests.cpp` or a browser suite:
+    - [x] `a panel with no header does not crash` — `onInitPreset` simply never fires.
+    - [x] In a browser suite — written as `src/Tests/UnitTests/PresetBrowserMenuTests.cpp`:
           `the interface-size entry appears only when wired` — with and without
           `onResetInterfaceSize` set, assert the node count.
-    - [ ] `the menu is rebuilt on each open` — wire the callback after the first open and confirm the
+    - [x] `the menu is rebuilt on each open` — wire the callback after the first open and confirm the
           entry appears on the second. This is the behaviour the lazy build exists for.
-- [ ] Watch them fail.
-- [ ] Implement the two forwards, the lazy menu build and the `onResetInterfaceSize` entry.
-- [ ] Wire all four callbacks in `PluginEditor`.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Watch them fail.
+- [x] Implement the two forwards, the lazy menu build and the `onResetInterfaceSize` entry.
+- [x] Wire all four callbacks in `PluginEditor`.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 

@@ -134,6 +134,15 @@ public:
     std::function<void()> onMinimizeChanged;
 
     /**
+        Fired when this panel's header's preset browser selects Init Preset.
+
+        Forwarded rather than exposed through getHeader(), which is protected: a panel's owner has no
+        access to its header and should not need one to wire a callback its own menu raises. Never
+        fired by a panel whose config declares no header, or whose header declares no preset browser.
+    */
+    std::function<void()> onInitPreset;
+
+    /**
         The outline's width in whole pixels -- exactly what paint() strokes with.
 
         Units: pixels, already truncated from the config's float, so a caller inseting content off

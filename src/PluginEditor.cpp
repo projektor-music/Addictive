@@ -9,6 +9,8 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include "Core/Parameters/ParameterScope.h"
+
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Core/Managers/GlobalScaleManager.h"
@@ -77,6 +79,28 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // The browser reports the choice; the processor owns what resetting means. Safe to capture the
     // processor by reference: it outlives its editor by construction.
     presetBrowser->onInitPreset = [this]() { audioProcessor.resetToDefaultState(); };
+
+    // The interface's own size, so it belongs to the interface's own menu and to no component's.
+    presetBrowser->onResetInterfaceSize = [this]()
+    {
+        // setSize() rather than setBounds(): the host owns where the editor sits, and only its size
+        // is ours. A programmatic setSize() bypasses the resize constrainer, which is exactly why
+        // the restored size is clamped further down -- these two literals are inside the limits by
+        // construction, being the reference the limits are written around.
+        setSize(Constants::width, Constants::height);
+    };
+
+    // Each component header's own Init entry, reaching the half of the plugin that header owns. The
+    // browser reports the choice; the processor owns what resetting one scope means.
+    testGenerator->onInitPreset = [this]()
+    {
+        audioProcessor.resetScopeToDefaultState(ParameterScope::Oscillator1);
+    };
+
+    modulatorPanel->onInitPreset = [this]()
+    {
+        audioProcessor.resetScopeToDefaultState(ParameterScope::Modulation);
+    };
 
     generateTabButton->onClick = [this]()
         {

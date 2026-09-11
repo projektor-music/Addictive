@@ -33,10 +33,11 @@ namespace
         return leaves;
     }
 
-    // The one entry the hamburger menu holds today. An id rather than a bare label match, for the
-    // same reason the waveform display uses ids: adding an entry above this one must not silently
-    // reassign what it does.
+    // The hamburger menu's entry ids. Ids rather than bare label matches, for the same reason the
+    // waveform display uses them: adding an entry above one of these must not silently reassign what
+    // it does.
     const juce::String initPresetId = "init-preset";
+    const juce::String resetInterfaceSizeId = "reset-interface-size";
 
     /**
         Placeholder menu content, replacing an earlier hardcoded flat list of three names.
@@ -102,23 +103,34 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
     menu = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuDropdownKey()));
 
-    menu->setNodes({ { "Init preset", initPresetId, {} } },
-                   [this](const juce::String& id, bool)
-    {
-        // Closed before the callback rather than after: the handler resets the whole plugin, and a
-        // menu left open over a UI that has just been rebuilt underneath it reads as a hang.
-        menu->hide();
-
-        if (id == initPresetId && onInitPreset)
-            onInitPreset();
-    });
-
     presetDropdown = std::make_unique<MenuDropdownComponent>(config.getMenuDropdownKey(),
         makeStubPresetMenu(), "default");
     addAndMakeVisible(presetDropdown.get());
     presetDropdown->onSelect = [this](const juce::String& id) { if (onPresetSelected) onPresetSelected(id); };
 
     applyFixedSizeFromConfig();
+}
+
+void PresetBrowserComponent::rebuildMenu()
+{
+    std::vector<MenuNode> nodes { { "Init Preset", initPresetId, {} } };
+
+    // Only the browser whose owner wired it, which today is the interface's own bar and neither
+    // component header. Nothing branches on which browser this is -- the wiring IS the answer.
+    if (onResetInterfaceSize)
+        nodes.push_back({ "Reset Interface Size", resetInterfaceSizeId, {} });
+
+    menu->setNodes(nodes, [this](const juce::String& id, bool)
+    {
+        // Closed before the callback rather than after: a handler resets the whole plugin, and a
+        // menu left open over a UI that has just been rebuilt underneath it reads as a hang.
+        menu->hide();
+
+        if (id == initPresetId && onInitPreset)
+            onInitPreset();
+        else if (id == resetInterfaceSizeId && onResetInterfaceSize)
+            onResetInterfaceSize();
+    });
 }
 
 void PresetBrowserComponent::toggleMenu()
@@ -128,6 +140,10 @@ void PresetBrowserComponent::toggleMenu()
         menu->hide();
         return;
     }
+
+    // Before every open, not once at construction: an owner wires its callbacks after building this,
+    // so the entry set is only knowable here.
+    rebuildMenu();
 
     // Anchored on the BUTTON rather than on the strip, so the list opens beneath the thing that was
     // clicked. showFor() handles reparenting, positioning and outside-click dismissal, and refuses

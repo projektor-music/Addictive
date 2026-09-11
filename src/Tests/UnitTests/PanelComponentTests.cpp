@@ -10,6 +10,11 @@
 
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Components/Interactive/ButtonIconComponent.h"
+#include "Graphics/Components/Interactive/MenuItemComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
+#include "Graphics/Components/General/HeaderComponent.h"
+#include "Graphics/Units/PresetBrowserComponent.h"
 
 //==============================================================================
 /**
@@ -186,7 +191,123 @@ public:
 
             panel.minimize();
             expectEquals(panel.getHeight(), 300);
+    
+        beginTest("a panel forwards its header's init callback");
+        {
+            // Driven through the menu row rather than by calling the callback, because a selection
+            // is where the menu destroys the objects the click is still running inside of -- and the
+            // forward this case exists for sits on the far side of that.
+            juce::Component parent;
+            parent.setSize(800, 600);
+
+            PanelComponent panel(key);
+            parent.addAndMakeVisible(panel);
+            panel.setBounds(0, 0, 600, 400);
+
+            int fired = 0;
+            panel.onInitPreset = [&fired] { ++fired; };
+
+            openBrowserMenu(panel);
+            chooseRow(parent, 0);
+
+            expectEquals(fired, 1, "the panel did not hear its own header's menu");
         }
+
+        beginTest("a panel with no header does not crash");
+        {
+            // AhdsrPanel is headerless, so the forward has nothing to wire -- and a panel whose
+            // owner wires onInitPreset anyway must simply never fire it.
+            PanelComponent panel(ConfigKeys::AhdsrPanel);
+            panel.setBounds(0, 0, 300, 200);
+
+            int fired = 0;
+            panel.onInitPreset = [&fired] { ++fired; };
+
+            expect(findOfType<HeaderComponent>(panel) == nullptr,
+                   "this case needs a headerless panel to mean anything");
+
+            panel.resized();
+
+            expectEquals(fired, 0, "a headerless panel raised an entry it has no menu for");
+        }
+    }
+    }
+private:
+    /** Clicks the menu button of the preset browser under `panel`, if it has one. */
+    static void openBrowserMenu(juce::Component& panel)
+    {
+        auto* browser = findOfType<PresetBrowserComponent>(panel);
+
+        if (browser == nullptr)
+            return;
+
+        // The rightmost of the browser's three icon buttons, which its resized() states outright:
+        // the two arrows are carved off the left and the menu button off the right.
+        ButtonIconComponent* rightmost = nullptr;
+
+        for (auto* child : browser->getChildren())
+            if (auto* button = dynamic_cast<ButtonIconComponent*>(child))
+                if (rightmost == nullptr || button->getX() > rightmost->getX())
+                    rightmost = button;
+
+        if (rightmost != nullptr && rightmost->onClick)
+            rightmost->onClick();
+    }
+
+    /** The first component of `ComponentType` at any depth under `parent`, or nullptr. */
+    template <typename ComponentType>
+    static ComponentType* findOfType(juce::Component& parent)
+    {
+        for (auto* child : parent.getChildren())
+        {
+            if (auto* match = dynamic_cast<ComponentType*>(child))
+                return match;
+
+            if (auto* found = findOfType<ComponentType>(*child))
+                return found;
+        }
+
+        return nullptr;
+    }
+
+    /** The open menu list somewhere under `parent`, or nullptr if none is showing. */
+    static MenuListComponent* findMenu(juce::Component& parent)
+    {
+        for (auto* child : parent.getChildren())
+        {
+            if (auto* menu = dynamic_cast<MenuListComponent*>(child))
+                if (menu->isShowing())
+                    return menu;
+
+            if (auto* found = findMenu(*child))
+                return found;
+        }
+
+        return nullptr;
+    }
+
+    /** Presses and releases row `index` of whatever menu is open, with synthetic mouse events. */
+    static void chooseRow(juce::Component& parent, int index)
+    {
+        auto* menu = findMenu(parent);
+
+        if (menu == nullptr)
+            return;
+
+        auto* row = dynamic_cast<MenuItemComponent*>(menu->rowAt(index));
+
+        if (row == nullptr)
+            return;
+
+        const auto centre = row->getLocalBounds().getCentre().toFloat();
+
+        const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),
+                                     centre, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                     row, row, juce::Time::getCurrentTime(),
+                                     centre, juce::Time::getCurrentTime(), 1, false);
+
+        row->mouseDown(event);
+        row->mouseUp(event);
     }
 };
 

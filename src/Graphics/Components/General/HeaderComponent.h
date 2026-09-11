@@ -94,6 +94,15 @@ public:
     std::function<void()> onMinimize;
 
     /**
+        Fired when this header's preset browser selects Init Preset.
+
+        Never fired if the config declares no preset browser -- the header only wires what it built,
+        the same way onClose and onMinimize are wired unconditionally and simply never fire without
+        their buttons.
+    */
+    std::function<void()> onInitPreset;
+
+    /**
         Components the OWNER wants laid out inside this strip, left of the header's own buttons.
 
         The header does NOT own them and does not create them: it only reserves their space and
