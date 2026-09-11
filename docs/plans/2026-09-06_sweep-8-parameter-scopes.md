@@ -1,11 +1,8 @@
 # Sweep plan 8 — Parameter scopes, a working Init preset, and Reset interface size
 
-> ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **8 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
-> fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
-> Finish [`2026-09-06_sweep-7-presentation.md`](docs/plans/2026-09-06_sweep-7-presentation.md) first.
-> Plan 9 is [`2026-09-07_sweep-9-testing-dialback.md`](docs/plans/2026-09-07_sweep-9-testing-dialback.md).
+> ✅ **ACTIVE.** Plan **8 of a sequenced set of nine** cut from the 2026-09-06 testing sweep;
+> plans 1–7 are finished. Plan 9 is
+> [`2026-09-07_sweep-9-testing-dialback.md`](docs/plans/2026-09-07_sweep-9-testing-dialback.md).
 
 Settled in
 [`docs/overviews/2026-09-06_testing-sweep-triage.md`](docs/overviews/2026-09-06_testing-sweep-triage.md)
@@ -15,9 +12,10 @@ Settled in
 
 ## Status
 
-**Last completed:** nothing — blocked on plan 7.
-**Next:** Chapter 1.
-**Drift/blockers:** none known. Verified against the tree on 2026-09-06.
+**Last completed:** Chapter 1 — `ParameterScope`.
+**Next:** Chapter 2.
+**Drift/blockers:** none. Re-validated on 2026-09-11; the main browser's `onInitPreset` is now
+`PluginEditor.cpp` L79, not L68.
 
 ---
 
@@ -106,10 +104,10 @@ enum class ParameterScope
 };
 ```
 
-- [ ] Create `src/Core/Parameters/ParameterScope.h` via
+- [x] Create `src/Core/Parameters/ParameterScope.h` via
       `python scripts/new_file.py --name ParameterScope --type header --dest src/Core/Parameters`.
-- [ ] Update `docs/structure.md`.
-- [ ] Commit.
+- [x] Update `docs/structure.md`.
+- [x] Commit.
 
 ---
 
