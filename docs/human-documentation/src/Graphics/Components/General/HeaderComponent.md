@@ -84,6 +84,19 @@ that a colour decision defended on paper is not verified until it is seen** — 
 was a judgement made by reading two hex ramps side by side, and it did not survive the pointer moving
 across the real widget.
 
+### 2026-09-11 — The preset browser's Init entry reaches the owner
+
+The header built a [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
+whenever its config declared one and then wired nothing to it, so every header-hosted **Init preset**
+row was dead by construction — the callback existed on the browser and had no route out of the
+header. `onInitPreset` is that route, wired unconditionally inside the same `hasPresetBrowser()`
+branch that builds the browser, exactly as `onClose` and `onMinimize` are wired unconditionally and
+simply never fire without their buttons.
+
+`onResetInterfaceSize` is deliberately **not** forwarded. The interface's own size is not a
+header-hosted browser's to offer, and the browser draws that entry only where it is wired — so
+declining to forward it is the whole of the mechanism that keeps the row off a component's menu.
+
 ## Open questions / friction with Plugin-vision
 
 - **Migrate close/minimize buttons from `ButtonTextComponent` to `ButtonIconComponent`** once icon assets for them exist, to match the rest of the header's icon-button-driven controls (randomize, manual, etc. per `docs/overviews/2026-07-04_future-architecture-snapshot.md`'s header component list) instead of staying the pre-icon-system leftover.
@@ -120,6 +133,9 @@ Every member of `HeaderComponent`, one line each, grouped by role.
 - `std::unique_ptr<ButtonTextComponent> popOutButton` — built only if `popOutButtonKey` is present; shown or hidden per instance on top of that.
 - `bool popOutVisible` — instance state, not config: whether this header currently shows its pop-out.
 - `juce::String titleOverride` — empty means "use the config's name".
+
+- `onInitPreset` — fired when this header's preset browser selects Init Preset. Never fired if the
+  config declares no preset browser.
 
 ## Source files
 

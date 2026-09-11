@@ -60,6 +60,17 @@ It writes through `setValueNotifyingHost()` rather than into the tree, so a host
 
 **A detail whose lineage is suggestive but unconfirmed** (the value now lives in `ParameterConfigs.h` as `harmonicVolumeStep`/`harmonicPhaseStep`, but its origin is unchanged)**:** the harmonic range's step is `0.0000001f`, and the 2025 issue doc records the developer trying exactly `setRange(0.0, 1.0, 0.0000001f)` **on the sliders** as an attempted fix for the slope-snapping problem (which did not work, and was solved differently — see [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md)). The same magnitude now lives on the *parameter* instead. Whether that is the same value carried over or an independent choice is **not recorded** — noted as an observation, not a causal claim.
 
+### 2026-09-11 — Every parameter states which component it belongs to
+
+A scope cannot live on a `juce::RangedAudioParameter`, so the registry keeps its own table alongside
+the layout, filled by a `push()` helper every parameter now goes through — the same shape of
+guarantee `makeParameter()` gives one call inward, and for the same reason: what is easy to forget has
+to be impossible to forget. The table is declared **before** `apvts`, which is a correctness
+requirement rather than tidiness, since `createParameterLayout()` fills it from `apvts`'s own
+initialiser and members are constructed in declaration order.
+
+Why a scope exists at all, and why it is not matched off ID prefixes, is in [`docs/human-documentation/src/Core/Parameters/ParameterScope.md`](docs/human-documentation/src/Core/Parameters/ParameterScope.md).
+
 ## Open questions / friction with Plugin-vision
 
 - **The `UndoManager` constructor is never used.** `PluginProcessor` constructs the registry with the single-argument form, so the undo path is groundwork with no current caller. Harmless, but it means the undo behaviour has never been exercised.
@@ -83,6 +94,14 @@ It writes through `setValueNotifyingHost()` rather than into the tree, so a host
 - `int decimalsForStep(float step)` *(file-local, anonymous namespace)* — `roundToInt(-log10(step))`, clamped to 0..7, with a non-positive step answering 0. Assumes a power-of-ten step, which every parameter here uses.
 - `template <typename ParamType, typename... Args> std::unique_ptr<ParamType> makeParameter(const ParameterFormats::SelfRef&, Args&&...)` *(file-local, anonymous namespace)* — constructs a parameter and publishes its address into its own cell in one step. Every one of the 15 construction sites goes through it.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
+
+- `resetScopeToDefault(scope)` — returns every parameter in one scope to its default, through
+  `setValueNotifyingHost()` exactly as `resetAllToDefault()` does.
+- `getScope(parameterName)` — which component a parameter belongs to, or `std::nullopt`. Exposed for
+  the exhaustiveness test; nothing in the plugin asks a parameter what it belongs to.
+- `parameterScopes` — private; every parameter's scope in registration order, as a vector of pairs.
+  A map would cost a custom hasher (`juce::String` has no `std::hash`) to buy nothing at twenty-one
+  entries walked whole.
 
 ## Source files
 

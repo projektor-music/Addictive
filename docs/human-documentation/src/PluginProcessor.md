@@ -120,6 +120,17 @@ not persist anything before [`PresetSerializer`](docs/human-documentation/src/Co
 vector unboundedly via `push_back` and reallocated on the audio thread; bounding the pool required the
 processor to state a ceiling, so the constant landed here.
 
+### 2026-09-11 — A reset can be narrowed to one component
+
+`resetToDefaultState()` returns the whole plugin, which is what the bar at the top of the window
+offers. `resetScopeToDefaultState(scope)` is its narrowed form, reached from the Init entry on a
+component's own header, and it makes the same two calls in the same order — domain state first,
+parameters second — because what only this class knows is that the plugin has two halves and which
+order they go back in.
+
+Which parameters are a component's is answered by the registries themselves; why that question is
+answerable at all is in [`docs/human-documentation/src/Core/Parameters/ParameterScope.md`](docs/human-documentation/src/Core/Parameters/ParameterScope.md).
+
 ## Open questions / friction with Plugin-vision
 
 - **`maxNotes` was two conformance gaps against a locked chapter; one is closed.** ~~It is in the wrong
@@ -184,6 +195,9 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 - `OvertoneEngine overtoneEngine`
 - `DomainStateRegistry domainState` — declaration order carries no meaning here, unlike the three above. Vended by `getDomainStateRegistry()`; written and read by the two state functions.
 - `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR`.
+
+- `resetScopeToDefaultState(scope)` — restores one component's parameters and domain-state entries,
+  in the same order `resetToDefaultState()` uses.
 
 ## Source files
 

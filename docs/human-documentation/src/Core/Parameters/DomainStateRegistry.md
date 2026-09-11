@@ -88,6 +88,20 @@ handles they never drew.
 
 **Still deliberately absent, each for a stated reason:** undo (the shape permits it, nothing records a transaction), and any modulation write path (a router running at audio rate must not write base values at all, so `set()` is not intended to become real-time safe).
 
+### 2026-09-11 — Every entry states which component it belongs to
+
+`EntryDeclaration` gained a `scope` as its **first** member, which is the enforcement and not a
+stylistic choice: aggregate initialisation lets trailing members be omitted, so a scope at the end
+would silently default on a declaration that forgot it, and a forgotten scope is invisible — the
+entry simply stops being reset by its own component's Init.
+
+`resetScopeToDefault()` restores exactly what `resetAllToDefault()` would for the entries it covers,
+values **and** active counts. That second half is not a detail: a curve declares sixteen elements and
+two live points, so a reset restoring only values leaves a curve with sixteen live points where a
+fresh one has two.
+
+Why a scope exists at all is in [`docs/human-documentation/src/Core/Parameters/ParameterScope.md`](docs/human-documentation/src/Core/Parameters/ParameterScope.md).
+
 ## Open questions / friction with Plugin-vision
 
 - **The eight-slot pre-allocation is not reflected here**, because it is not reflected in the layout this reads. Both files become slot-aware in one coordinated change or neither does.
@@ -137,6 +151,11 @@ handles they never drew.
 - `readEntry(Handle, const juce::ValueTree&, LoadResult&)` — restores one entry and counts the outcome. Split out of `readFrom()` so the tolerance rules read as early returns rather than as nesting.
 - `entries` — `std::vector<std::unique_ptr<Entry>>`; handles index into it.
 - `idToIndex` — `std::unordered_map<juce::String, int>`; the only thing that touches strings after construction.
+
+- `resetScopeToDefault(scope)` — `resetToDefault()` for every entry in one scope, each bumping its
+  own version. The filtered form of `resetAllToDefault()`.
+- `Entry::scope` — private; copied from the declaration at construction and compared for equality by
+  the reset walk, so no index is ever derived from an enumerator's value.
 
 ## Source files
 

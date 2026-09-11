@@ -73,6 +73,16 @@ rather than groundwork before deletion.
 
 **Per-axis fixed-size forwarding replaced the `bool resizes` flag (2026-07-10, resizes §4.2).** `PanelComponent` now overrides `getFixedWidth()`/`getFixedHeight()` to forward `PanelConfig`'s per-axis `std::optional<int>` fields verbatim, dropping the old whole-component resizable bool. `TuningPanel`'s entry (`fixedWidth = 200`, `fixedHeight = std::nullopt`) is the concrete case this exists for — a single bool couldn't express "fixed width, flexible height." The `updateChildVisibility()` `childrenHiddenBySelf` fix (Design reasoning above) is from the same resizes work (§4.1).
 
+### 2026-09-11 — The header's Init entry is forwarded, not reached through
+
+A panel's owner has no access to its header: `getHeader()` is protected, for subclasses that restyle
+their own strip. So the Init entry a header-hosted preset browser raises needed a second forward to
+reach the editor, which is what wires it to the scoped reset for that panel's half of the plugin.
+
+*Rejected — promoting `getHeader()` to public so an owner could wire the browser itself:* it hands
+every owner the ability to reposition and restyle a header this class is the sole owner of, to buy
+one callback. The forward is the shape already used for every other header callback.
+
 ## Open questions / friction with Plugin-vision
 
 - **`close()`'s "avoid the host's window chrome" branch may be obsolete.** Needs revisiting once it's confirmed which hosts actually require a native host window around the plugin editor — if none can be avoided, the `DocumentWindow`/standalone-quit special-casing in `close()` may be simplifiable to a plain `removeChildComponent` + delete path.
@@ -118,6 +128,9 @@ Every member of `PanelComponent`, one line each, grouped by role.
 - `bool floating` — current floating state; the source of truth pushed to the header.
 - `std::unique_ptr<HeaderComponent> header` — built only if `config.hasHeader()`.
 - `std::set<juce::Component*> childrenHiddenBySelf` — children this panel's own `updateChildVisibility()` pass hid, kept in sync (`erase` on show, `insert` on hide) so a transient starvation doesn't hide a child forever.
+
+- `onInitPreset` — fired when this panel's header's preset browser selects Init Preset. Never fired
+  by a panel with no header, or whose header declares no preset browser.
 
 ## Source files
 

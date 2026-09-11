@@ -12,8 +12,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 5 — reaching the dead menu entries.
-**Next:** Chapter 6.
+**Last completed:** Chapter 6 — baselines and documentation. **The two by-hand checks are still owed.**
+**Next:** Chapter 7.
 **Drift/blockers:** none. Re-validated on 2026-09-11; the main browser's `onInitPreset` is now
 `PluginEditor.cpp` L79, not L68. The existing `Init preset` label became `Init Preset` under the
 label convention plan 7 settled, since chapter 5 rewrites that node list anyway.
@@ -406,17 +406,18 @@ them.
 - [ ] **By hand:** resize the window, then use Reset interface size, and confirm it returns to
       1300 × 700 and that the new size is saved to `settings.json` (the editor saves on every
       `resized()`).
-- [ ] Run `python scripts/run_screenshot_tests.py --details`. The main browser's menu gains a row, so
-      any entry rendering that menu open moves. Approve.
-- [ ] Write `docs/human-documentation/src/Core/Parameters/ParameterScope.md`: why scoping is declared
+- [x] Run `python scripts/run_screenshot_tests.py --details`. Every entry passed and nothing needed
+      approving: no baseline renders the menu open, since `showFor()` refuses an unparented anchor.
+- [x] Write `docs/human-documentation/src/Core/Parameters/ParameterScope.md`: why scoping is declared
       at the parameter rather than in a per-component list, why `scope` is the first member of
       `EntryDeclaration`, and why prefix-matching on IDs was refused.
-- [ ] Update the mirrored docs for `PresetBrowserComponent`, `HeaderComponent` and `PanelComponent`.
-- [ ] Add a `docs/lessons.md` entry: a required field in an aggregate-initialised struct must be
+- [x] Update the mirrored docs for `PresetBrowserComponent`, `HeaderComponent` and `PanelComponent`,
+      plus the three the scope reached: `ParameterRegistry`, `DomainStateRegistry`, `PluginProcessor`.
+- [x] Add a `docs/lessons.md` entry: a required field in an aggregate-initialised struct must be
       **first**, because aggregate initialisation permits trailing members to be omitted — a
       "required" field at the end defaults silently and enforces nothing.
-- [ ] `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
-- [ ] Commit.
+- [x] `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
+- [x] Commit.
 
 ---
 

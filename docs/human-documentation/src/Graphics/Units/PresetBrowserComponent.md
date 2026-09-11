@@ -39,6 +39,28 @@ The removal was less trivial than the plan expected: it had recorded that no cal
 
 **Fixed-size migration + `BaseComponent` (2026-07-09, resizes plan Chapter 1).** Like `TuningComponent`, the browser's size authority moved into its config (`PresetBrowserConfig` gained `fixedWidth`/`fixedHeight`; the `28` height was the value the screenshot harness had been hardcoding per entry) and it derived `BaseComponent` for the shared fixed-size contract — see the Design reasoning above and [`docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/PresetBrowserConfig.md)'s History.
 
+### 2026-09-11 — The menu's entries follow what the owner wired
+
+The hamburger menu was built once, in the constructor, and held one hardcoded row. That was fine
+while there was one browser; it stopped being fine the moment a second action existed that belongs to
+only one of them. **Reset Interface Size** resizes the editor, which is the interface's own property
+and not a component's, so it must appear on the bar at the top of the window and on neither the
+generator's nor the modulation dock's header.
+
+The rule chosen is that an entry is drawn **only when its callback is wired**, and nothing here
+branches on which browser it is. That is what forces the menu to be rebuilt on every open: an owner
+assigns its callbacks after constructing the browser, so a menu built in the constructor is always
+the menu of a browser nothing has been wired to yet.
+
+*Rejected — a config flag, or a constructor argument, saying which entries this instance offers:* it
+states the same fact twice, once in the config and once in the wiring, and the two are then free to
+disagree — a browser offering an entry whose callback is unassigned is a row that does nothing, which
+is exactly the defect this change exists to remove.
+
+The `Init preset` label became `Init Preset` in the same edit, under the Title Case rule settled on
+2026-09-06 in [`docs/conventions.md`](docs/conventions.md); it was missed when that rule was applied
+across the tree because this string lives in a menu node rather than on a widget.
+
 ## Reference
 
 Every member of `PresetBrowserComponent`, one line each:
@@ -56,6 +78,11 @@ Every member of `PresetBrowserComponent`, one line each:
 - `const PresetBrowserConfig& config` *(private)* — resolved style data.
 - `std::unique_ptr<ButtonIconComponent> backButton`, `forwardButton`, `menuButton` *(private)* — the three icon buttons; back/forward/menu glyphs (`0xE138`, `0xE13A`, `0xE2F0`) are hardcoded Phosphor codepoint literals at construction — the `IconManager` candidate fix applies here too.
 - `std::unique_ptr<MenuDropdownComponent> presetDropdown` *(private)* — the preset-name dropdown.
+
+- `onResetInterfaceSize` — fired when the Reset Interface Size entry is chosen. Wiring it is what
+  makes the entry appear at all.
+- `rebuildMenu()` — private; fills the menu with the entries this instance's wired callbacks earn it.
+  Called from `toggleMenu()` on every open rather than once at construction.
 
 ## Source files
 
