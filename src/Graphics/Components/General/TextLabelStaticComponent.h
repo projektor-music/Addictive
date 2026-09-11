@@ -45,6 +45,9 @@ public:
     /** Replaces the displayed text and repaints. Styling is unaffected. */
     void setText(const juce::String& newText);
 
+    /** The text currently displayed. */
+    [[nodiscard]] juce::String getText() const { return text; }
+
     void paint (juce::Graphics&) override;
     void resized() override;
 

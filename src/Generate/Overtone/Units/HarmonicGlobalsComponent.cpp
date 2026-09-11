@@ -47,12 +47,12 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
     randomizeField = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *randomize);
     countField     = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *count);
 
-    // "RANDOM" rather than "RANDOMIZE", and "COUNT" rather than "HARMONICS": the column is ~55px
+    // "Random" rather than "Randomize", and "Count" rather than "Harmonics": the column is ~55px
     // wide and drawText clips with an ellipsis rather than shrinking, so a label that does not fit
     // is a label that silently loses its end.
-    phaseLabel     = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "PHASE");
-    randomizeLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "RANDOM");
-    countLabel     = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "COUNT");
+    phaseLabel     = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Phase");
+    randomizeLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Random");
+    countLabel     = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Count");
 
     addAndMakeVisible(phaseLabel.get());
     addAndMakeVisible(randomizeLabel.get());

@@ -67,10 +67,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry());
 
-    generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "GENERATE");
-    mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "MIX");
-    effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "EFFECT");
-    matrixTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "ASSIGN");
+    generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate");
+    mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Mix");
+    effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Effect");
+    matrixTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Assign");
 
     presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain);
 

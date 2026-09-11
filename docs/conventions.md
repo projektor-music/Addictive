@@ -574,6 +574,18 @@ How the interface should behave, so interactions stay consistent as the plugin g
 
 **Logging (planned — `TODO.txt`).** A logging system tracks plugin activity and errors to aid debugging, especially inside a DAW. A small in-plugin window displays the log output and may double as a command input (e.g. for setting the configurable constants above).
 
+### Labels are Title Case (settled 2026-09-06)
+
+Every user-facing label is Title Case, and all-caps is reserved for tokens that are written uppercase in the world outside the plugin: note names (`C`, `F#`, `Bb`), unit symbols (`Hz`, `dB`, `ms`, `ct`, `%`) and acronyms (`LFO`, `MIDI`, `AHDSR`, `FFT`).
+
+The exception is a property of the **token**, not of the widget it sits on, so a tab button, a latching toggle and a descriptor label all follow the same rule.
+
+*Rejected — tab buttons stay all-caps as navigation chrome:* it makes "is this navigation?" a judgment call every time a button is added, and turns a token-level exception into a category-level one.
+
+*Rejected — tabs and toggles both stay all-caps:* three registers to keep straight, re-decided per widget, and moving the insert target toggles into the header would have made `V P R` a fourth case.
+
+Changing the case never licenses changing the word: `RANDOM` became `Random` and not `Randomize`, because the abbreviation was chosen on width grounds and `drawText` clips with an ellipsis rather than shrinking.
+
 ---
 
 ## Parameter, modulation & serialization architecture (planned — agreed direction to build toward)

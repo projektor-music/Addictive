@@ -355,6 +355,28 @@ public:
             expect(! slot.getFixedHeight().has_value(),
                    "the locked slot must not declare a fixed height");
         }
+
+        beginTest("the three descriptors are Title Case, abbreviations intact");
+        {
+            HarmonicGlobalsComponent slot(ConfigKeys::HarmonicGlobalsComponent,
+                                          processor.getParameterRegistry());
+            slot.setBounds(0, 0, slotWidth(), slotHeight);
+
+            // Literal strings rather than a case predicate: a predicate passes on "Randomize" as
+            // readily as on "Random", and the abbreviation is as much of the contract as the case
+            // -- the column is ~55px and drawText clips with an ellipsis rather than shrinking.
+            auto labels = labelsOf(slot);
+            sortByX(labels);
+
+            expectEquals((int) labels.size(), 3, "expected three descriptors");
+
+            if (labels.size() == 3)
+            {
+                expectEquals(labels[0]->getText(), juce::String("Phase"));
+                expectEquals(labels[1]->getText(), juce::String("Random"));
+                expectEquals(labels[2]->getText(), juce::String("Count"));
+            }
+        }
     }
 
 private:

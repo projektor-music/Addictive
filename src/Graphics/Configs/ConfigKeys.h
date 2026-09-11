@@ -113,7 +113,7 @@ namespace ConfigKeys
         InsertSlotCloseButton,          // The insert slot's remove (X) button -- removes the effect, it does not close the panel
         InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
         OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
-        TabButton,                      // The GENERATE/MIX/EFFECT/ASSIGN tab buttons
+        TabButton,                      // The Generate/Mix/Effect/Assign tab buttons
     };
 
     //==============================================================================
@@ -153,7 +153,7 @@ namespace ConfigKeys
         OutputKnob_Margin,                  // Spacing around the oscillator output module's volume knob
         OutputSectionComponent_Padding,     // Inset between the output module's own border and its stacked controls
         OutputTextLabelDraggable_Margin,    // Spacing around the output module's level readout
-        OutputTextLabelStatic_Margin,       // Spacing around the output module's VOLUME label
+        OutputTextLabelStatic_Margin,       // Spacing around the output module's Volume label
         OutputToggleButton_Margin,          // Spacing around each of the output module's two toggles
         Panel_Padding,                      // Gap between a panel's header strip and its content, on panels that have a header
         ParameterPopup_Padding,             // Inset between the parameter popup's border and its three rows
@@ -219,7 +219,7 @@ namespace ConfigKeys
         ModulatorRackPanel,             // The darker area of the modulation panel where non-anchor modulators spawn
         OscillatorPanel,                // The panel for the overtone component
         OutputSectionPanel,             // Dummy placeholder for the future oscillator output section -- fixed-width, outline-only
-        TabPanel,                       // The GENERATE/MIX/EFFECT/ASSIGN tab panels
+        TabPanel,                       // The Generate/Mix/Effect/Assign tab panels
         TuningPanel,                    // The headerless fixed-size panel wrapping TuningComponent + the future scale/key-lock slot
         WaveformDisplayPanel,           // The generator row's waveform display -- fully resizable, both axes flex
     };
@@ -344,7 +344,7 @@ namespace ConfigKeys
         MusicalScaleMenu_Text,                           // Shared text color for both triggers and their row lists
         MusicalScaleMenuDropdown_ListBackground,         // Fill behind a whole open scale-unit list panel
         MusicalScaleMenuDropdown_ListOutline,            // Border around a whole open scale-unit list panel
-        MusicalScaleTextLabelStatic_Text,                // Text color for the scale unit's KEY and SCALE labels
+        MusicalScaleTextLabelStatic_Text,                // Text color for the scale unit's Key and Scale labels
         MusicalScaleToggleButton_Background,             // The coarse-pitch toggle's fill color -- its Select state is what the latched toggle paints
         MusicalScaleToggleButton_Outline,                // The coarse-pitch toggle's border color
         MusicalScaleToggleButton_Text,                   // The coarse-pitch toggle's label color
@@ -371,7 +371,7 @@ namespace ConfigKeys
         OutputTextLabelDraggable_Background,            // The output module's level readout fill color
         OutputTextLabelDraggable_Outline,               // The output module's level readout border color
         OutputTextLabelDraggable_ValueDisplay,          // The output module's level readout text color
-        OutputTextLabelStatic_Text,                     // The output module's VOLUME label text color
+        OutputTextLabelStatic_Text,                     // The output module's Volume label text color
         // One key per role across both toggles, not per toggle: mute and invert sit side by side in
         // one row, are created from one config key, and are the rule-7 case of owners that are
         // co-located by design rather than by coincidence.
@@ -396,12 +396,12 @@ namespace ConfigKeys
         PresetBrowserMenu_Text,                       // Shared text color for the dropdown trigger and its row list
         PresetBrowserMenuDropdown_ListBackground,     // Fill color behind the dropdown's opened row list panel
         PresetBrowserMenuDropdown_ListOutline,        // Border color around the dropdown's opened row list panel
-        TabButton_Background,                       // The GENERATE/MIX/EFFECT/ASSIGN tab buttons background color
-        TabButton_Outline,                          // The GENERATE/MIX/EFFECT/ASSIGN tab buttons outline color
-        TabButton_Text,                             // The GENERATE/MIX/EFFECT/ASSIGN tab buttons text color
-        TabPanel_Background,                          // The GENERATE/MIX/EFFECT/ASSIGN tab panels' fill color
-        TabPanel_OutlineMain,                          // The GENERATE/MIX/EFFECT/ASSIGN tab panels' border color
-        TabPanel_OutlineAccent,                        // The GENERATE/MIX/EFFECT/ASSIGN tab panels' accent color
+        TabButton_Background,                       // The Generate/Mix/Effect/Assign tab buttons background color
+        TabButton_Outline,                          // The Generate/Mix/Effect/Assign tab buttons outline color
+        TabButton_Text,                             // The Generate/Mix/Effect/Assign tab buttons text color
+        TabPanel_Background,                          // The Generate/Mix/Effect/Assign tab panels' fill color
+        TabPanel_OutlineMain,                          // The Generate/Mix/Effect/Assign tab panels' border color
+        TabPanel_OutlineAccent,                        // The Generate/Mix/Effect/Assign tab panels' accent color
         TabPanel_Selected,                             // Selected-state color passed down to the tab panels' children
         TabPanel_BackgroundHover,                      // Hover background color passed down to the tab panels' children
         TextEntry_Background,                          // Editable text field fill color

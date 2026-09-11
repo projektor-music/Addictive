@@ -38,7 +38,7 @@
 
     labelWidth is the horizontal counterpart of that division: the rows decide how much height a
     control gets, this decides how much of the row goes to its descriptor. It is a pixel width rather
-    than a ratio because the descriptors are words -- "KEY" and "SCALE" need the width their font
+    than a ratio because the descriptors are words -- "Key" and "Scale" need the width their font
     needs, and a ratio would resize the text's box without resizing the text.
 */
 class MusicalScaleConfig

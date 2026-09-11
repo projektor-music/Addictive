@@ -37,18 +37,18 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     // runtime condition -- it fails here instead of drawing a module wired to nothing.
     jassert(volume != nullptr);
 
-    levelLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "VOLUME");
+    levelLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Volume");
 
     // No tempo passed to either: the level is measured in decibels, and a typed note value means
     // nothing on a unit that is not a duration -- the parser refuses one regardless of the tempo.
     levelKnob = std::make_unique<KnobComponent>(config.getKnobKey(), *volume);
     levelValue = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *volume);
 
-    // "INVERT" rather than "POLARITY" or a phase glyph: the word is what the toggle does, not what
-    // the state is called. It was abbreviated to "INV" while the two toggles shared a row and each
+    // "Invert" rather than "Polarity" or a phase glyph: the word is what the toggle does, not what
+    // the state is called. It was abbreviated to "Inv" while the two toggles shared a row and each
     // had half the module's 150px; stacking gave them the full width back.
-    muteToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "MUTE");
-    invertToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "INVERT");
+    muteToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Mute");
+    invertToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Invert");
 
     addAndMakeVisible(levelLabel.get());
     addAndMakeVisible(levelKnob.get());
@@ -106,9 +106,9 @@ void OutputSectionComponent::resized()
     // The toggles come off the BOTTOM first, so they stay pinned to the module's lower edge however
     // tall the row it is given turns out to be. Two bands rather than one halved horizontally:
     // stacked, each gets the module's whole control width instead of half of it, which is what lets
-    // the lower one read "INVERT" rather than "INV".
+    // the lower one read "Invert" rather than "Inv".
     //
-    // Invert is taken first, so MUTE ends up the upper of the two -- removeFromBottom() works upward,
+    // Invert is taken first, so "Mute" ends up the upper of the two -- removeFromBottom() works upward,
     // so the first band taken is the lowest. That order matches the one they are constructed and
     // bound in, which is the only thing making a positional lookup for them mean anything.
     const auto invertArea = content.removeFromBottom(config.getToggleHeight());

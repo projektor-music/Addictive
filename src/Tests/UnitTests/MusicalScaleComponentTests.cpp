@@ -425,6 +425,32 @@ public:
             // a destroyed object, which is a crash rather than a wrong value.
             expect(true, "polling after the unit was destroyed must not reach it");
         }
+
+        beginTest("the descriptor labels and the two locks are Title Case");
+        {
+            MusicalScaleComponent unit(ConfigKeys::MusicalScaleComponent, domainState, watcher);
+            unit.setBounds(0, 0, *config.getFixedWidth(), *config.getFixedHeight());
+
+            // Literal strings rather than a case predicate: a predicate passes on "Randomize" as
+            // readily as on "Random", and the abbreviation is as much of the contract as the case.
+            const juce::StringArray expected { "Key", "Scale", "Lock" };
+            const auto labels = labelTextsOf(unit);
+
+            expectEquals(labels.size(), expected.size(), "the unit's descriptor count changed");
+
+            for (int index = 0; index < juce::jmin(labels.size(), expected.size()); ++index)
+                expectEquals(labels[index], expected[index]);
+
+            const auto toggles = togglesOf(unit);
+
+            expectEquals((int) toggles.size(), 2, "expected two locks");
+
+            if (toggles.size() == 2)
+            {
+                expectEquals(toggles[0]->getLabel(), juce::String("Coarse"));
+                expectEquals(toggles[1]->getLabel(), juce::String("Freq"));
+            }
+        }
     }
 
 private:
@@ -437,6 +463,26 @@ private:
                 return found;
 
         return nullptr;
+    }
+
+    /** Every descriptor label's text, top to bottom -- the order the unit reads in. */
+    static juce::StringArray labelTextsOf(const juce::Component& unit)
+    {
+        std::vector<TextLabelStaticComponent*> found;
+
+        for (auto* child : unit.getChildren())
+            if (auto* label = dynamic_cast<TextLabelStaticComponent*>(child))
+                found.push_back(label);
+
+        std::sort(found.begin(), found.end(),
+                  [](const juce::Component* a, const juce::Component* b) { return a->getY() < b->getY(); });
+
+        juce::StringArray texts;
+
+        for (auto* label : found)
+            texts.add(label->getText());
+
+        return texts;
     }
 
     /**

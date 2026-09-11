@@ -284,8 +284,8 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
   `Constants::modulatorPanelHeight` regardless of window size.
 - `std::unique_ptr<PanelComponent> modulatorRack` — the darker area inside the dock where every modulator
   other than the anchor envelope will spawn. Laid out and drawn but deliberately empty.
-- `generateTabButton`, `mixTabButton`, `effectTabButton`, `matrixTabButton` — labelled "GENERATE", "MIX",
-  "EFFECT", "ASSIGN"; each shows one panel and hides the other three.
+- `generateTabButton`, `mixTabButton`, `effectTabButton`, `matrixTabButton` — labelled "Generate", "Mix",
+  "Effect", "Assign"; each shows one panel and hides the other three.
 - `std::unique_ptr<PresetBrowserComponent> presetBrowser` — sized from its config's `getFixedWidth()` and
   handed the tab row's **full** height. It used to be inset here via a `getVerticalOffset()` the editor
   read and applied; since 2026-08-07 the browser carries that inset as its own margin, so reducing the

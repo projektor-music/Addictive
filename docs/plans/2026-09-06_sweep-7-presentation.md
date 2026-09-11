@@ -1,10 +1,7 @@
 # Sweep plan 7 — Presentation: capitalisation, the shared label split, the count scrim
 
-> ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **7 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
-> fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
-> Finish [`2026-09-06_sweep-6-insert-face.md`](docs/plans/2026-09-06_sweep-6-insert-face.md) first.
+> ✅ **ACTIVE.** Plan **7 of a sequenced set of nine** cut from the 2026-09-06 testing sweep;
+> plans 1–6 are finished.
 
 Three small, independent changes across the same component families, grouped so that five nearly
 trivial plans do not accumulate against the 1–2 plan cap. Each is verifiable by a screenshot
@@ -18,9 +15,10 @@ Settled in
 
 ## Status
 
-**Last completed:** nothing — blocked on plan 6.
-**Next:** Chapter 1.
-**Drift/blockers:** none known. Verified against the tree on 2026-09-06.
+**Last completed:** Chapter 1 — capitalisation, and the rule behind it.
+**Next:** Chapter 2.
+**Drift/blockers:** none. Re-validated against the tree on 2026-09-11; the five files carried the
+strings the plan named.
 
 ---
 
@@ -79,27 +77,27 @@ stated exception.
 
 ### Steps
 
-- [ ] Write the rule into `docs/conventions.md`, under a new heading. Include the *why*: the
+- [x] Write the rule into `docs/conventions.md`, under a new heading. Include the *why*: the
       exception is a property of the token, not of the widget, so that "is this navigation chrome?"
       never becomes a judgment call. Record the two rejected shapes — tab buttons as an exception,
       and toggles as an exception — and why a category-level carve-out was refused.
-- [ ] **Test first.** In `src/Tests/UnitTests/` — extend whichever suite owns each component:
-    - [ ] `descriptor labels are Title Case` — for the locked slot, the scale unit and the output
+- [x] **Test first.** In `src/Tests/UnitTests/` — extend whichever suite owns each component:
+    - [x] `descriptor labels are Title Case` — for the locked slot, the scale unit and the output
           section, assert each label's text against the literal expected string. Assert the string,
           not a case predicate: a predicate would pass on `Randomize` as readily as on `Random`, and
           the abbreviation is part of the contract.
-    - [ ] `key names stay uppercase` — `MusicalScale::keyName()` still returns `C#` and not `C#`
+    - [x] `key names stay uppercase` — `MusicalScale::keyName()` still returns `C#` and not `C#`
           lower-cased by an over-eager sweep.
-- [ ] Watch the label cases fail.
-- [ ] Change the five files' literals.
-- [ ] Update `ScreenshotTestRunner.cpp`, which poses `"OCT"` for the
+- [x] Watch the label cases fail.
+- [x] Change the five files' literals.
+- [x] Update `ScreenshotTestRunner.cpp`, which poses `"OCT"` for the
       `TextLabelStaticComponent`/`TuningTextLabelStatic` entry (≈ L606). A posed string is content,
       so it follows the rule too — `"Oct"`.
-- [ ] Grep for the changed strings across `src/`, `docs/` and `tests/` before committing. A label
+- [x] Grep for the changed strings across `src/`, `docs/` and `tests/` before committing. A label
       named in a comment or a mirrored doc is a reference that goes stale silently — the
       "deleting or renaming means grepping for comments that name it" rule applies to strings too.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Commit.
 
 ---
 

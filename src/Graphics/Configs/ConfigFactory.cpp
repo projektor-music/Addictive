@@ -1373,7 +1373,7 @@ ConfigFactory::ConfigFactory()
     // thirds of the padded content, which is how the tuning unit divides its own left column -- so
     // the two share a pitch by construction rather than by two numbers kept equal by hand.
     //
-    // labelWidth 48 clears "SCALE" at 14px Small with its 2px margin and leaves the menu trigger
+    // labelWidth 48 clears "Scale" at 14px Small with its 2px margin and leaves the menu trigger
     // roughly 150px, which is what keeps a selected "Major (Ionian)" readable on the trigger itself.
     // It is a feel value, picked to be retuned.
     musicalScaleConfigs.emplace(MusicalScaleComponent,

@@ -473,6 +473,30 @@ public:
 
             domainState.resetAllToDefault();
         }
+
+        beginTest("the level descriptor and both toggles are Title Case");
+        {
+            OutputSectionComponent module(ConfigKeys::OutputSectionComponent,
+                                          processor.getParameterRegistry(),
+                                          processor.getDomainStateRegistry(), watcher);
+
+            // Literal strings rather than a case predicate: a predicate passes on "Polarity" as
+            // readily as on "Invert", and the word chosen is as much of the contract as the case.
+            if (auto* level = childOfType<TextLabelStaticComponent>(module))
+                expectEquals(level->getText(), juce::String("Volume"));
+            else
+                expect(false, "the module has no descriptor label");
+
+            const auto toggles = togglesOf(module);
+
+            expectEquals((int) toggles.size(), 2, "expected two toggles");
+
+            if (toggles.size() == 2)
+            {
+                expectEquals(dynamic_cast<ButtonTextComponent*>(toggles[0])->getLabel(), juce::String("Mute"));
+                expectEquals(dynamic_cast<ButtonTextComponent*>(toggles[1])->getLabel(), juce::String("Invert"));
+            }
+        }
     }
 
 private:
@@ -490,8 +514,8 @@ private:
     /**
         Both toggles, ordered top to bottom, so a case can name them by position rather than by label.
 
-        Position is the only handle there is -- ButtonTextComponent vends no label accessor and the
-        module vends no accessor for either button. So [0] is MUTE and [1] is INVERT, which holds
+        Position is the only handle there is -- the module vends no accessor for either button. So
+        [0] is "Mute" and [1] is "Invert", which holds
         because the module authors them in that order; the stacked-layout case above is what pins it
         down. Ordered by X until 2026-09-03, when the toggles stopped sharing a row.
     */

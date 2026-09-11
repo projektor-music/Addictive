@@ -211,9 +211,9 @@ public:
 
             // Identified by label rather than by child order, so a layout change cannot silently
             // repoint this at a different target's toggle.
-            auto* phaseToggle = toggleLabelled(slot, "PHS");
+            auto* phaseToggle = toggleLabelled(slot, "Phs");
 
-            expect(phaseToggle != nullptr, "no toggle labelled PHS");
+            expect(phaseToggle != nullptr, "no toggle labelled Phs");
             expect(phaseToggle->getToggleState(), "a target started disengaged");
 
             phaseToggle->setToggleState(false, juce::sendNotificationSync);
@@ -249,9 +249,9 @@ public:
             // accident.
             expectEquals(countTargetToggles(slot), 1, "an unreachable target got a toggle");
             expectEquals(countVisible<TextLabelDraggableComponent>(slot), 1, "an unreachable target got a depth");
-            expect(toggleLabelled(slot, "VOL") != nullptr, "the reachable target lost its toggle");
-            expect(toggleLabelled(slot, "PHS") == nullptr, "an unreachable target kept its toggle");
-            expect(toggleLabelled(slot, "RAT") == nullptr, "an unreachable target kept its toggle");
+            expect(toggleLabelled(slot, "Vol") != nullptr, "the reachable target lost its toggle");
+            expect(toggleLabelled(slot, "Phs") == nullptr, "an unreachable target kept its toggle");
+            expect(toggleLabelled(slot, "Rat") == nullptr, "an unreachable target kept its toggle");
         }
 
         beginTest("the picker is anchored on the dummy square, not on the whole slot");
@@ -404,7 +404,7 @@ public:
 
             expect(strip != nullptr, "an occupied slot has no header");
 
-            for (const auto& label : { "VOL", "PHS", "RAT" })
+            for (const auto& label : { "Vol", "Phs", "Rat" })
             {
                 auto* toggle = toggleLabelled(slot, label);
 
@@ -436,7 +436,7 @@ public:
 
             auto& slot = volumeOnly.buildSlot();
 
-            expect(toggleLabelled(slot, "PHS") == nullptr, "an unreachable target kept its toggle");
+            expect(toggleLabelled(slot, "Phs") == nullptr, "an unreachable target kept its toggle");
             expect(depthNamed(slot, ParameterConfigs::insertDepthPhaseDisplayName(blockUnderTest)) == nullptr,
                    "an unreachable target kept its depth field");
 
@@ -767,7 +767,7 @@ private:
     {
         int found = 0;
 
-        for (const auto& label : { "VOL", "PHS", "RAT" })
+        for (const auto& label : { "Vol", "Phs", "Rat" })
             if (toggleLabelled(parent, label) != nullptr)
                 ++found;
 

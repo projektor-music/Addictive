@@ -41,21 +41,21 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
       domainState(domainStateReference),
       watcher(watcherReference)
 {
-    keyLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "KEY");
-    scaleLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "SCALE");
-    lockLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "LOCK");
+    keyLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Key");
+    scaleLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Scale");
+    lockLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Lock");
 
     keyMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), buildKeyNodes(), "0");
     scaleMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), buildScaleNodes(),
                                                         scaleLeafId(MusicalScale::Off, 0));
 
-    // "COARSE" and "FREQ" name the two tuning fields these lock, which is how a reader connects a
+    // "Coarse" and "Freq" name the two tuning fields these lock, which is how a reader connects a
     // toggle here to the control it governs in the tuning unit directly below. They were one
     // full-width "COARSE PITCH" until the row gained a descriptor column and a second toggle; half
     // of the remaining band does not fit that string, and abbreviating to something a reader has to
     // decode would have been the worse of the two ways to make it fit.
-    coarseToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "COARSE");
-    frequencyToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "FREQ");
+    coarseToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Coarse");
+    frequencyToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Freq");
 
     addAndMakeVisible(keyLabel.get());
     addAndMakeVisible(scaleLabel.get());

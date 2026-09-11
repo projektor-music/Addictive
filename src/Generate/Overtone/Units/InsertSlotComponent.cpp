@@ -36,9 +36,9 @@ namespace
 
         Three letters because the column is roughly a third of a ~175px slot and drawText clips with
         an ellipsis rather than shrinking -- the same constraint that made the locked slot's labels
-        "PHASE / RANDOM / COUNT".
+        "Phase / Random / Count".
     */
-    const std::array<juce::String, columnCount> targetLabels { "VOL", "PHS", "RAT" };
+    const std::array<juce::String, columnCount> targetLabels { "Vol", "Phs", "Rat" };
 
     /** Target `index` as the chain names it. */
     HarmonicChainState::Target targetAt(const int index)
@@ -212,7 +212,7 @@ void InsertSlotComponent::rebuildFace()
         if (strip != nullptr)
         {
             // In target order, skipping the ones this effect cannot reach, so the toggles read
-            // VOL PHS RAT left to right on an effect that reaches all three.
+            // Vol Phs Rat left to right on an effect that reaches all three.
             std::vector<juce::Component*> accessories;
 
             for (auto& toggle : toggles)

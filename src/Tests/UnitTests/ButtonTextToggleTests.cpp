@@ -370,7 +370,7 @@ private:
     /** The same probe over a MOMENTARY config, for the cases about what a plain button must not do. */
     struct MomentaryProbe : ButtonTextComponent
     {
-        MomentaryProbe() : ButtonTextComponent(ConfigKeys::TabButton, "GENERATE")
+        MomentaryProbe() : ButtonTextComponent(ConfigKeys::TabButton, "Generate")
         {
             setBounds(0, 0, width, height);
         }

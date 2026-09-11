@@ -29,7 +29,7 @@ The harmonic chain's locked slot: three drag-to-edit fields for the controls tha
 
 **Each column's pair is one vertically centred group.** Both rows are authored in pixels — type does not scale with a ratio, since a label and a readout need the height their font needs — so the slot's slack is a known gap above and below rather than something the value row silently absorbs when the slot is taller than its minimum. The two heights together imply the slot's minimum comfortable height, which since 2026-09-07 is just `labelHeight + valueHeight` — there is no header, no reserved band and no padding left to add.
 
-**Labels are abbreviated on purpose.** "RANDOM" rather than "RANDOMIZE", "COUNT" rather than "HARMONICS". `drawText` clips with an ellipsis rather than shrinking, so a label that does not fit is a label that silently loses its end — the same failure that cost the cent field its unit in 2026-08-24, which is why one of this component's two screenshot baselines poses every field at its widest string.
+**Labels are abbreviated on purpose.** "Random" rather than "Randomize", "Count" rather than "Harmonics". `drawText` clips with an ellipsis rather than shrinking, so a label that does not fit is a label that silently loses its end — the same failure that cost the cent field its unit in 2026-08-24, which is why one of this component's two screenshot baselines poses every field at its widest string.
 
 **One widget key styles all three fields, and one styles all three labels.** They differ only in which parameter each is handed, which is per-instance content rather than style — the same argument that gives the output module's mute and invert toggles one shared key.
 

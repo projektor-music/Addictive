@@ -307,6 +307,19 @@ public:
             expect(ionian.contains("Major") && ionian.contains("Ionian"), "mode 0 reads as both Major and Ionian");
             expect(aeolian.contains("Minor") && aeolian.contains("Aeolian"), "mode 5 reads as both Minor and Aeolian");
         }
+
+        beginTest("key names stay uppercase");
+        {
+            // The stated exception to the Title Case label rule: a note name is uppercase in the
+            // world outside the plugin, so a sweep that lower-cased labels must not have reached
+            // these. Asserted as the twelve literals, because "C#" is the whole point and a case
+            // predicate would accept "C#" spelt any way at all.
+            const juce::StringArray expected { "C", "C#", "D", "D#", "E", "F",
+                                               "F#", "G", "G#", "A", "A#", "B" };
+
+            for (int key = 0; key < expected.size(); ++key)
+                expectEquals(MusicalScale::keyName(key), expected[key]);
+        }
     }
 
 private:

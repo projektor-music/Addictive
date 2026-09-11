@@ -66,9 +66,9 @@
     The third row's control band is split evenly between the two toggles.
 
     **The two toggles are LOCKS, not bypasses: lit means the control above is corrected by the
-    scale.** COARSE decides whether continuous coarse pitch is folded into the snap; FREQ decides
+    scale.** "Coarse" decides whether continuous coarse pitch is folded into the snap; "Freq" decides
     whether the played note keeps the pitch the scale gave it while frequencyOffset spreads the
-    partials above it. Both default lit. The row is labelled LOCK for that reason -- BYPASS over a
+    partials above it. Both default lit. The row is labelled "Lock" for that reason -- "Bypass" over a
     lit-means-corrected toggle reads backwards, and a control whose label and colour disagree is
     worse than either choice made consistently.
 

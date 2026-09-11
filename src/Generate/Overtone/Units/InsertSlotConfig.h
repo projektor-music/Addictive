@@ -95,7 +95,7 @@ public:
         Pixels each target toggle occupies in the header strip.
 
         Wider than the strip is tall, unlike the header's own buttons: a button carries a glyph and a
-        toggle carries a word. 28 fits "VOL" at the toggle font with room to read.
+        toggle carries a word. 28 fits "Vol" at the toggle font with room to read.
     */
     [[nodiscard]] int getAccessoryWidth() const { return accessoryWidth; }
 

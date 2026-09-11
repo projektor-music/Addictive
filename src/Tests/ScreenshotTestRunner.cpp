@@ -575,7 +575,7 @@ void ScreenshotTestRunner::registerEntries()
         { return std::make_unique<ButtonTextComponent>(ConfigKeys::MinimizeButton, "-"); } });
     entries.push_back({ "ButtonTextComponent", "TabButton", 80, 26,
         []() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "GENERATE"); } });
+        { return std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate"); } });
 
     entries.push_back({ "HeaderComponent", "ModulationHeader", 400, factory.getHeaderConfig(ConfigKeys::ModulationHeader).getHeight(),
         []() -> std::unique_ptr<juce::Component>
@@ -692,7 +692,7 @@ void ScreenshotTestRunner::registerEntries()
 
     entries.push_back({ "TextLabelStaticComponent", "TuningTextLabelStatic", 50, 16,
         []() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<TextLabelStaticComponent>(ConfigKeys::TuningTextLabelStatic, "OCT"); } });
+        { return std::make_unique<TextLabelStaticComponent>(ConfigKeys::TuningTextLabelStatic, "Oct"); } });
 
     entries.push_back({ "ViewportHorizontalComponent", "HarmonicViewportHorizontal", 300, 150,
         []() -> std::unique_ptr<juce::Component>
