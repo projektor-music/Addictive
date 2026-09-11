@@ -29,12 +29,16 @@
 /**
     Covers the truncation scrim: the wash the editor draws over the harmonics the count silences.
 
-    **The property that distinguishes the scrim from the rejected alternatives is that the bars
-    underneath stay interactive**, so it is pinned here rather than left to a baseline. The wash
-    says "these are not sounding", not "these are not yours" -- a spectrum can be shaped above the
-    count and then heard by raising it. Hiding the bars or giving them a disabled state would both
-    have taken that away, and would also have changed the scroll range, which yanks the view every
-    time the count moves.
+    **A washed bar takes no input**, which is the half a baseline cannot see: the wash and the
+    input path have to agree, and a bar that still accepted a drag under a "not sounding" wash was
+    the first thing the manual pass found. Hiding the bars was rejected for a different reason --
+    it changes the scroll range, so lowering the count yanks the view to an unrelated part of the
+    series.
+
+    **The scrim covers the viewport's visible band and not its scrollbar**, which is the other
+    thing that pass found. The scrollbar is chrome; the count truncates the spectrum, not the way
+    it is scrolled through. It is asserted against the scrollbar's own bounds rather than against a
+    recomputed inset.
 
     Geometry is asserted through getScrimBounds() rather than by rendering, and every edge is
     compared against a BAR's own bounds rather than against a recomputed formula -- a wash cutting
@@ -98,7 +102,14 @@ public:
                          "the scrim does not start at the first truncated bar's own left edge");
             expectEquals(scrim.getRight(), band.getRight(), "the scrim stops short of the content's right edge");
             expectEquals(scrim.getY(), band.getY(), "the scrim does not cover the volume row");
-            expectEquals(scrim.getBottom(), band.getBottom(), "the scrim does not cover the phase row");
+
+            // Against the scrollbar's own bounds, not against a recomputed inset: the point is that
+            // the two do not overlap, whatever thickness the scrollbar is styled at.
+            const auto scrollBar = scrollBarOf(editor);
+
+            expect(! scrollBar.isEmpty(), "the viewport's scrollbar was not found");
+            expect(! scrim.intersects(scrollBar), "the scrim washed the scrollbar");
+            expectEquals(scrim.getBottom(), scrollBar.getY(), "the scrim stops short of the phase row");
         }
 
         beginTest("the boundary lands on a bar edge, swept across counts and zoom levels");
@@ -153,7 +164,7 @@ public:
             }
         }
 
-        beginTest("the bars underneath stay interactive");
+        beginTest("a truncated bar takes no input, and a sounding one still does");
         {
             HarmonicEditor editor(ConfigKeys::HarmonicEditor, processor.getDomainStateRegistry(), watcher);
             pose(editor);
@@ -161,19 +172,31 @@ public:
             editor.setHarmonicCount(4);
 
             auto* truncated = barFor(editor, 200);
-            expect(truncated != nullptr, "harmonic 200's bar was not found");
+            auto* sounding = barFor(editor, 0);
 
-            if (truncated == nullptr)
+            expect(truncated != nullptr && sounding != nullptr, "a bar was not found");
+
+            if (truncated == nullptr || sounding == nullptr)
                 return;
 
-            // The property the scrim exists to preserve, and the one the rejected disabled-state
-            // option would have removed: a spectrum can be shaped above the count and then heard.
-            expect(truncated->isEnabled(), "a truncated bar was disabled");
+            expect(! truncated->isEnabled(), "a truncated bar was still enabled");
+
+            // The assertion that actually holds the behaviour: JUCE delivers mouse events to a
+            // disabled component, and this bar overrides mouseDown()/mouseDrag() without
+            // juce::Slider's own isEnabled() guard, so setEnabled(false) alone leaves it draggable.
+            expect(! takesMouse(*truncated), "a truncated bar still took the mouse");
+
+            // Still drawn, not hidden: hiding the bank would change the scroll range, and the wash
+            // is the whole point of keeping the bars where they were.
             expect(truncated->isVisible(), "a truncated bar was hidden");
 
-            truncated->setValue(0.25, juce::sendNotificationSync);
-            expectWithinAbsoluteError(truncated->getValue(), 0.25, 1.0e-6,
-                                      "a truncated bar refused a value");
+            expect(sounding->isEnabled(), "a sounding bar was disabled");
+            expect(takesMouse(*sounding), "a sounding bar stopped taking the mouse");
+
+            // Raising the count puts a bar back, so the state is not one-way.
+            editor.setHarmonicCount(Constants::harmonicAmount);
+            expect(truncated->isEnabled(), "raising the count did not re-enable a bar");
+            expect(takesMouse(*truncated), "raising the count did not restore input");
         }
 
         beginTest("an out-of-range count is clamped");
@@ -219,6 +242,17 @@ public:
     }
 
 private:
+    /** Whether `component` accepts mouse clicks at all -- JUCE reports it through out params. */
+    static bool takesMouse(const juce::Component& component)
+    {
+        bool onSelf = false;
+        bool onChildren = false;
+
+        component.getInterceptsMouseClicks(onSelf, onChildren);
+
+        return onSelf;
+    }
+
     /** Counts the repaint requests reaching one component. */
     struct RepaintCounter : juce::CachedComponentImage
     {
@@ -244,7 +278,13 @@ private:
         editor.setVisible(true);
     }
 
-    /** The viewport's visible band in `editor`'s own coordinates -- what the scrim is measured in. */
+    /**
+        The viewport's whole area in `editor`'s own coordinates, scrollbar included.
+
+        Deliberately NOT the visible band the scrim is measured against: a helper that re-applied
+        getMaximumVisible*() would reproduce the implementation rather than check it, which is why
+        the scrollbar case below asserts against the scrollbar's own bounds instead.
+    */
     static juce::Rectangle<int> bandOf(const HarmonicEditor& editor)
     {
         auto* viewport = descendantOfType<ViewportHorizontalComponent>(editor);
@@ -253,6 +293,22 @@ private:
             return {};
 
         return editor.getLocalArea(viewport, viewport->getLocalBounds());
+    }
+
+    /** The viewport's horizontal scrollbar in `editor`'s own coordinates, or empty if it is hidden. */
+    static juce::Rectangle<int> scrollBarOf(const HarmonicEditor& editor)
+    {
+        auto* viewport = descendantOfType<ViewportHorizontalComponent>(editor);
+
+        if (viewport == nullptr)
+            return {};
+
+        auto& bar = viewport->getHorizontalScrollBar();
+
+        if (! bar.isVisible())
+            return {};
+
+        return editor.getLocalArea(&bar, bar.getLocalBounds());
     }
 
     /** Harmonic `index`'s volume bar, found by the property the editor stamps on it. */

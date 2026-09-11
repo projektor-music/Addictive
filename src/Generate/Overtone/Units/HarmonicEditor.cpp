@@ -88,7 +88,27 @@ void HarmonicEditor::setHarmonicCount(const int count)
         return;
 
     harmonicCount = clamped;
+    applyHarmonicCountToBars();
     repaint();
+}
+
+void HarmonicEditor::applyHarmonicCountToBars()
+{
+    for (int i = 0; i < Constants::harmonicAmount; ++i)
+    {
+        const bool sounding = i < harmonicCount;
+
+        for (auto* bar : { harmonic_volumes[i].get(), harmonic_phases[i].get() })
+        {
+            bar->setEnabled(sounding);
+
+            // setEnabled() alone would not do it: JUCE delivers mouse events to a disabled
+            // component and only juce::Slider's OWN handlers check isEnabled(), while these bars
+            // override mouseDown() and mouseDrag() without that guard -- so both the drag and the
+            // typed-entry popup would still fire under the scrim.
+            bar->setInterceptsMouseClicks(sounding, sounding);
+        }
+    }
 }
 
 juce::Rectangle<int> HarmonicEditor::getScrimBounds() const
@@ -97,9 +117,16 @@ juce::Rectangle<int> HarmonicEditor::getScrimBounds() const
         return {};
 
     // The viewport's visible band, in this component's coordinates rather than the panel's. It is
-    // the scrim's ceiling in both axes: the control bar below it and the border panel's outline
-    // around it are chrome, and the count truncates neither.
-    const auto band = getLocalArea(harmonic_viewport.get(), harmonic_viewport->getLocalBounds());
+    // the scrim's ceiling in both axes: the control bar below it, the border panel's outline around
+    // it and the viewport's own scrollbar are all chrome, and the count truncates none of them.
+    //
+    // getMaximumVisible*() rather than the viewport's bounds is what leaves the scrollbar alone --
+    // it sits inside those bounds, so a band taken from them washes it too.
+    const auto visible = harmonic_viewport->getLocalBounds()
+                             .withWidth(harmonic_viewport->getMaximumVisibleWidth())
+                             .withHeight(harmonic_viewport->getMaximumVisibleHeight());
+
+    const auto band = getLocalArea(harmonic_viewport.get(), visible);
 
     // The boundary is a bar edge by construction -- every bar starts at a whole multiple of the
     // column width -- and stays one after the scroll offset, which shifts every bar alike.

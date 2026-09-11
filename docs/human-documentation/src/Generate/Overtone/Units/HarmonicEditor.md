@@ -187,17 +187,19 @@ edge on odd widths, which is the same class of quiet waste the halved-instead-of
 
 **The editor built all 512 bars and knew nothing about the count, so a patch sounding twenty harmonics looked identical to one sounding all of them.** `paintOverChildren()` now washes everything past `harmonicCount`, because the bars are real child components and a wash drawn in `paint()` would be covered by every one of them.
 
-**The bars stay interactive underneath, which is the whole point of a wash.** A spectrum can be shaped above the count and then heard by raising it — the scrim says "these are not sounding", not "these are not yours".
+**A washed bar takes no input either, and `setEnabled(false)` alone does not deliver that.** JUCE delivers mouse events to a disabled component and only `juce::Slider`'s own handlers check `isEnabled()`, while these bars override `mouseDown()`/`mouseDrag()` without that guard — so `setInterceptsMouseClicks(false, false)` is what actually closes the drag and the typed-entry popup. *The bars stayed editable as first built, on the reasoning that a spectrum could be shaped above the count and then heard by raising it; the developer reversed that on looking at it — the wash and the input path have to agree.*
 
 *Rejected: hiding the bars above the count.* It changes the scroll range, so lowering the count yanks the view to an unrelated part of the series.
 
-*Rejected: a dim state on `BoxSliderVerticalComponent`.* It takes the editability away, and puts a truncation concept into a general-purpose widget that has no business knowing what a harmonic is.
+*Rejected: a dim state on `BoxSliderVerticalComponent`.* It puts a truncation concept into a general-purpose widget that has no business knowing what a harmonic is; the editor washing its own band keeps that knowledge where it belongs.
 
 **It still holds no `ParameterRegistry`, and that is the deliberate result of the 2026-08-28 migration rather than an incidental tidy-up.** `OvertoneComponent` holds the registry and pushes the number in through `setHarmonicCount()`.
 
 **`setHarmonicCount()` repaints only on a change, and clamps rather than rejects.** The owner polls it at 15 Hz whether the value moved or not, and the count arrives from a host parameter that a preset written by another build is not obliged to keep in range.
 
-**`HarmonicEditor_Truncated` is the baseline that can see it at all.** The existing editor entries render at the full count, where the scrim is empty by contract.
+**The scrim covers the viewport's visible band, not its scrollbar.** The scrollbar is chrome — the count truncates the spectrum, not the way it is scrolled through — which is why `getScrimBounds()` is taken from `getMaximumVisibleWidth()`/`getMaximumVisibleHeight()` rather than from the viewport's bounds.
+
+**`HarmonicEditor_Truncated` is the baseline that can see any of it.** The existing editor entries render at the full count, where the scrim is empty by contract.
 
 ## Open questions / friction with Plugin-vision
 

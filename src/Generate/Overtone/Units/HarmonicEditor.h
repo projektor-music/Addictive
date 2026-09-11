@@ -58,8 +58,9 @@
     Not virtualized: every harmonic's slider and label object exists at all times, visible or
     not. That is what lets the harmonic count be shown as a SCRIM over the bars above it rather
     than by rebuilding the bank: the scroll range never moves, so lowering the count does not
-    yank the view, and the washed bars stay editable. The count is pushed in by the owner --
-    see setHarmonicCount() -- because this component still holds no ParameterRegistry.
+    yank the view. The washed bars take no input -- a bar that is not sounding is not editable
+    either. The count is pushed in by the owner -- see setHarmonicCount() -- because this
+    component still holds no ParameterRegistry.
 */
 class HarmonicEditor : public BaseComponent
 {
@@ -89,9 +90,9 @@ public:
         Washes the bars above the harmonic count, over the sliders rather than behind them.
 
         paintOverChildren() because the bars are real child components: a wash drawn in paint()
-        would be covered by every one of them. The bars stay INTERACTIVE underneath -- the scrim
-        says "these are not sounding", not "these are not yours" -- so a spectrum can be shaped
-        above the count and then heard by raising it.
+        would be covered by every one of them. It covers the viewport's visible band only, not its
+        scrollbar -- the scrollbar is chrome, and the count truncates the spectrum rather than the
+        way it is scrolled through.
     */
     void paintOverChildren(juce::Graphics&) override;
 
@@ -108,6 +109,9 @@ public:
 
         Repaints only when the value actually changes, so a poller may call this at any rate.
 
+        Truncated bars are also taken out of the input path, so a bar the engine does not sound
+        cannot be edited either.
+
         Out-of-range values are clamped to 1 .. Constants::harmonicAmount rather than rejected: the
         count arrives from a host parameter, and a preset from another build is not obliged to
         respect this build's range.
@@ -121,6 +125,9 @@ public:
 
     /**
         The band the scrim covers, in this component's own coordinates.
+
+        The VISIBLE band, scrollbar excluded: what the viewport shows of the bank, not the whole
+        widget the viewport occupies.
 
         Empty when every harmonic sounds, and empty when the truncation boundary has scrolled past
         the right of the visible band -- both are normal outcomes rather than failures. Exposed so
@@ -326,6 +333,15 @@ private:
         measured text width and at most half of `zoneWidth`, so the paired slider always keeps half.
     */
     [[nodiscard]] int controlLabelWidth(juce::Label& label, int zoneWidth) const;
+
+    /**
+        Takes every bar above the harmonic count out of the input path, and puts the rest back.
+
+        Both banks, because a truncated harmonic's phase is as inaudible as its volume. Called only
+        when the count actually moves, which is what keeps a 15 Hz poller from walking 1024 bars a
+        tick.
+    */
+    void applyHarmonicCountToBars();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicEditor)
 };
