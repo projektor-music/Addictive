@@ -12,8 +12,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 3 — the APVTS tier.
-**Next:** Chapter 4.
+**Last completed:** Chapter 4 — the processor’s scoped reset.
+**Next:** Chapter 5.
 **Drift/blockers:** none. Re-validated on 2026-09-11; the main browser's `onInitPreset` is now
 `PluginEditor.cpp` L79, not L68.
 
@@ -290,18 +290,18 @@ std::vector<std::pair<juce::String, ParameterScope>> parameterScopes;
 void resetScopeToDefaultState(ParameterScope scope);
 ```
 
-- [ ] **Test first**, in `src/Tests/UnitTests/InitPresetTests.cpp`:
-    - [ ] `resetting the generator leaves the envelope alone` — move an `ampEnv` parameter and a
+- [x] **Test first**, in `src/Tests/UnitTests/InitPresetTests.cpp`:
+    - [x] `resetting the generator leaves the envelope alone` — move an `ampEnv` parameter and a
           generator parameter, reset `Oscillator1`, assert only the generator's moved.
-    - [ ] `resetting the modulation dock leaves the generator alone` — the mirror.
-    - [ ] `resetting both scopes equals resetting the plugin` — across both tiers at once. The
+    - [x] `resetting the modulation dock leaves the generator alone` — the mirror.
+    - [x] `resetting both scopes equals resetting the plugin` — across both tiers at once. The
           strongest of the exhaustiveness checks, because it spans the split this class owns.
-    - [ ] `a scoped reset survives a render` — reset while a note is sounding and render a block, to
+    - [x] `a scoped reset survives a render` — reset while a note is sounding and render a block, to
           confirm the engine picks the new values up through its ordinary dirty check rather than
           needing a special path.
-- [ ] Watch them fail.
-- [ ] Implement and run.
-- [ ] Commit.
+- [x] Watch them fail.
+- [x] Implement and run.
+- [x] Commit.
 
 ---
 

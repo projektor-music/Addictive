@@ -12,6 +12,7 @@
 
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "Core/Parameters/ParameterRegistry.h"
+#include "Core/Parameters/ParameterScope.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
@@ -87,6 +88,19 @@ public:
         to a settings file, and is deliberately left in place.
     */
     void resetToDefaultState();
+
+    /**
+        Restores one component's parameters and domain-state entries to their defaults.
+
+        Same ordering as resetToDefaultState() and setStateInformation(), and for the same reason:
+        domain state first, parameters second. What only this class knows is that the plugin has two
+        halves and which order they go back in.
+
+        Message thread only, like resetToDefaultState().
+
+        @param scope which component to reset.
+    */
+    void resetScopeToDefaultState(ParameterScope scope);
 
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;

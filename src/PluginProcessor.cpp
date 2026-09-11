@@ -153,6 +153,14 @@ void AddictiveAudioProcessor::resetToDefaultState()
     registry.resetAllToDefault();
 }
 
+void AddictiveAudioProcessor::resetScopeToDefaultState(const ParameterScope scope)
+{
+    // The same two calls in the same order as above, narrowed. Both registries already know which of
+    // their own entries belong to a scope; the ordering is still this class's to state.
+    domainState.resetScopeToDefault(scope);
+    registry.resetScopeToDefault(scope);
+}
+
 void AddictiveAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     // copyState() first, then augment. A host may call this from a thread that is neither the audio

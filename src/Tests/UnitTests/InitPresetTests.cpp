@@ -12,6 +12,9 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Parameters/ParameterScope.h"
+#include "Core/Util/Constants.h"
+#include "Generate/Overtone/OvertoneEngine.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
@@ -26,6 +29,10 @@
     `DomainStateRegistry::resetAllToDefault()` is covered by its own suite; what is new here is the
     processor-level call that drives both halves in the order `setStateInformation` already uses, and
     the watcher path the UI depends on to redraw afterwards.
+
+    The scoped resets are here too, and for the same reason: what only this class knows is that the
+    plugin has two halves, so a reset that covers one component has to cover that component's share
+    of BOTH of them.
 
     Not covered: the menu row that invokes it. Opening a menu needs a parented anchor, which the
     headless harness cannot provide -- `showFor()` refuses outright.
@@ -171,6 +178,198 @@ public:
             expectEquals(notifications, 1, "the reset did not reach the watcher");
 
             watcher.unwatchAll(&owner);
+        }
+
+        beginTest("resetting the generator leaves the envelope alone");
+        {
+            AddictiveAudioProcessor processor;
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+            auto& domainState = processor.getDomainStateRegistry();
+
+            auto* attack = apvts.getParameter(ParameterConfigs::ampEnvAttackID);
+            auto* volume = apvts.getParameter(ParameterConfigs::oscVolumeID);
+            const auto mute = domainState.resolve(DomainStateConfigs::oscMuteID);
+
+            expect(attack != nullptr && volume != nullptr && mute.isValid());
+
+            if (attack == nullptr || volume == nullptr)
+                return;
+
+            attack->setValueNotifyingHost(0.37f);
+            volume->setValueNotifyingHost(0.37f);
+            domainState.set(mute, 0, 1.0f);
+
+            // Read back rather than compared against 0.37 below: a stepped parameter snaps the
+            // normalised value it is handed, so the number that landed is the only one to hold to.
+            const float movedAttack = attack->getValue();
+
+            processor.resetScopeToDefaultState(ParameterScope::Oscillator1);
+
+            expectWithinAbsoluteError(volume->getValue(), volume->getDefaultValue(), 1.0e-6f,
+                                      "the generator's volume did not go back");
+            expectEquals(domainState.get(mute, 0), 0.0f,
+                         "the generator's domain-state half did not go back");
+            expectWithinAbsoluteError(attack->getValue(), movedAttack, 1.0e-6f,
+                                      "the envelope was not the generator's to reset");
+        }
+
+        beginTest("resetting the modulation dock leaves the generator alone");
+        {
+            AddictiveAudioProcessor processor;
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+            auto& domainState = processor.getDomainStateRegistry();
+
+            auto* attack = apvts.getParameter(ParameterConfigs::ampEnvAttackID);
+            auto* volume = apvts.getParameter(ParameterConfigs::oscVolumeID);
+            const auto mute = domainState.resolve(DomainStateConfigs::oscMuteID);
+
+            expect(attack != nullptr && volume != nullptr && mute.isValid());
+
+            if (attack == nullptr || volume == nullptr)
+                return;
+
+            attack->setValueNotifyingHost(0.37f);
+            volume->setValueNotifyingHost(0.37f);
+            domainState.set(mute, 0, 1.0f);
+
+            // Read back for the same reason the case above does.
+            const float movedVolume = volume->getValue();
+
+            processor.resetScopeToDefaultState(ParameterScope::Modulation);
+
+            expectWithinAbsoluteError(attack->getValue(), attack->getDefaultValue(), 1.0e-6f,
+                                      "the envelope did not go back");
+            expectWithinAbsoluteError(volume->getValue(), movedVolume, 1.0e-6f,
+                                      "the generator was not the dock's to reset");
+            expectEquals(domainState.get(mute, 0), 1.0f,
+                         "the generator's domain state was not the dock's to reset");
+        }
+
+        beginTest("resetting both scopes equals resetting the plugin");
+        {
+            // The strongest of the exhaustiveness checks, because it spans the split this class
+            // owns: a value belonging to neither scope survives here and nowhere else.
+            AddictiveAudioProcessor byScope;
+            AddictiveAudioProcessor byWhole;
+
+            for (auto* processor : { &byScope, &byWhole })
+                moveEverythingOffDefault(*processor);
+
+            for (const auto scope : allScopes)
+                byScope.resetScopeToDefaultState(scope);
+
+            byWhole.resetToDefaultState();
+
+            for (int index = 0; index < byScope.getParameters().size(); ++index)
+                expectWithinAbsoluteError(byScope.getParameters()[index]->getValue(),
+                                          byWhole.getParameters()[index]->getValue(), 1.0e-6f,
+                                          byScope.getParameters()[index]->getName(64)
+                                              + " was left outside every scope");
+
+            auto& scopedState = byScope.getDomainStateRegistry();
+            auto& wholeState = byWhole.getDomainStateRegistry();
+
+            for (const auto& declaration : DomainStateConfigs::createEntryDeclarations())
+            {
+                const auto scoped = scopedState.resolve(declaration.id);
+                const auto whole = wholeState.resolve(declaration.id);
+
+                expectEquals(scopedState.getActiveCount(scoped), wholeState.getActiveCount(whole),
+                             declaration.id + " kept a different active count");
+
+                for (int element = 0; element < scopedState.getElementCount(scoped); ++element)
+                    for (int lane = 0; lane < scopedState.getStride(scoped); ++lane)
+                        expectEquals(scopedState.get(scoped, element, lane),
+                                     wholeState.get(whole, element, lane),
+                                     declaration.id + " element " + juce::String(element)
+                                         + " was left outside every scope");
+            }
+        }
+
+        beginTest("a scoped reset survives a render");
+        {
+            // The engine reads both tiers once per block through its own dirty check, so a scoped
+            // reset must arrive by that path rather than by one this class would have to add.
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+
+            OvertoneEngine engine(processor.getParameterRegistry(), domainState);
+            engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+
+            juce::AudioBuffer<float> block;
+            renderNote(engine, block);
+            expect(block.getMagnitude(0, blockSize) > 0.0f, "the note should be sounding");
+
+            // Mute is exact rather than smoothed -- the engine returns 0.0 outright -- so this makes
+            // the difference between "the reset arrived" and "it did not" unambiguous.
+            domainState.set(domainState.resolve(DomainStateConfigs::oscMuteID), 0, 1.0f);
+            render(engine, block, {});
+            expectEquals(block.getMagnitude(0, blockSize), 0.0f, "muting should have silenced it");
+
+            processor.resetScopeToDefaultState(ParameterScope::Oscillator1);
+            render(engine, block, {});
+
+            expect(block.getMagnitude(0, blockSize) > 0.0f,
+                   "the still-held note did not come back, so the reset never reached the engine");
+        }
+    }
+
+private:
+    static constexpr double sampleRate = 44100.0;
+    static constexpr int blockSize = 512;
+
+    // The three scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // without a line here makes the exhaustiveness case above test a partition it no longer covers.
+    static constexpr ParameterScope allScopes[] { ParameterScope::Global,
+                                                  ParameterScope::Oscillator1,
+                                                  ParameterScope::Modulation };
+
+    /** Renders one block into `block`, sizing and clearing it first. `midi` is that block's input. */
+    static void render(OvertoneEngine& engine, juce::AudioBuffer<float>& block, juce::MidiBuffer midi)
+    {
+        block.setSize(1, blockSize, false, false, true);
+        block.clear();
+        engine.processBlock(block, midi);
+    }
+
+    /** Renders one block with a note-on at its first sample, so the output is not silence. */
+    static void renderNote(OvertoneEngine& engine, juce::AudioBuffer<float>& block)
+    {
+        juce::MidiBuffer midi;
+        midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
+
+        render(engine, block, midi);
+    }
+
+    /**
+        Moves every parameter and every domain-state element away from wherever it currently sits.
+
+        Both tiers, because the case this serves asserts that the two scopes together cover the whole
+        plugin -- and a half left at its default would look reset whether or not anything reset it.
+    */
+    static void moveEverythingOffDefault(AddictiveAudioProcessor& processor)
+    {
+        for (auto* parameter : processor.getParameters())
+            parameter->setValueNotifyingHost(parameter->getDefaultValue() > 0.5f ? 0.0f : 1.0f);
+
+        auto& domainState = processor.getDomainStateRegistry();
+
+        for (const auto& declaration : DomainStateConfigs::createEntryDeclarations())
+        {
+            const auto handle = domainState.resolve(declaration.id);
+            const auto range = domainState.getRange(handle);
+
+            for (int element = 0; element < domainState.getElementCount(handle); ++element)
+                for (int lane = 0; lane < domainState.getStride(handle); ++lane)
+                {
+                    const float current = domainState.get(handle, element, lane);
+                    domainState.set(handle, element,
+                                    juce::approximatelyEqual(current, range.getEnd()) ? range.getStart()
+                                                                                      : range.getEnd(),
+                                    lane);
+                }
+
+            domainState.setActiveCount(handle, domainState.getElementCount(handle));
         }
     }
 };
