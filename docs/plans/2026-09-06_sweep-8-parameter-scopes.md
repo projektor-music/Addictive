@@ -12,8 +12,9 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 6 — baselines and documentation. **The two by-hand checks are still owed.**
-**Next:** Chapter 7.
+**Last completed:** Chapter 7 — the set is closed. **The plan is finished**, except the two
+by-hand checks in Chapter 6, which are still owed.
+**Next:** nothing in this plan.
 **Drift/blockers:** none. Re-validated on 2026-09-11; the main browser's `onInitPreset` is now
 `PluginEditor.cpp` L79, not L68. The existing `Init preset` label became `Init Preset` under the
 label convention plan 7 settled, since chapter 5 rewrites that node list anyway.
@@ -423,11 +424,49 @@ them.
 
 ## Chapter 7 — Close the set
 
-- [ ] Run all four wrappers clean: `run_unit_tests.py`, `run_screenshot_tests.py`,
+- [x] Run all four wrappers clean: `run_unit_tests.py`, `run_screenshot_tests.py`,
       `run_null_tests.py` (both fixture files), `run_pluginval.py`.
-- [ ] Run `git status` and confirm nothing is left uncommitted.
-- [ ] Sweep the seven earlier plans' **Known issues** sections into one list and report it. Those are
+- [x] Run `git status` and confirm nothing is left uncommitted.
+- [x] Sweep the seven earlier plans' **Known issues** sections into one list and report it. Those are
       the first input to whatever comes next, and they are spread across eight files by then.
+
+### Wrapper results, 2026-09-11
+
+| Wrapper | Result |
+|---|---|
+| `run_unit_tests.py` | All tests passed. |
+| `run_screenshot_tests.py` | All entries passed; nothing needed approving. Run once, in Chapter 6. |
+| `run_null_tests.py tests/audio/overtone_tests.json` | All seven cases passed, RMS diff 0.000000. |
+| `run_null_tests.py tests/audio/overtone_aliasing_tests.json` | Its one case fails, as its own name says it must — `ParameterConfigs::frequencyOffsetAliasingEnabled` is `false` in the shipped build. |
+| `run_pluginval.py` | All checks passed at strictness 5. |
+
+### The seven plans' Known issues, swept
+
+**Still open.**
+
+1. The generator gives up 95 px on its right at every width (`generatorOffsetX` 5,
+   `generatorWidthReduction` 100) — the horizontal twin of the band plan 5 removed, left for an
+   interface pass.
+2. At the minimum window **width** an insert slot is about 46 px, which cannot hold three 28 px
+   toggles and two 18 px buttons — a horizontal counterpart to plan 5's `generatorMinHeight` is what
+   it needs.
+3. `PanelComponent::OscillatorPanel` differs from its baseline by 0.07 % — deterministic, 84 pixels
+   in a text band, on a rendering path plan 1 never touched, so pre-existing drift against a stale
+   baseline rather than anything the sweep did.
+4. `tests/audio/overtone_aliasing_tests.json` cannot pass unattended until
+   `frequencyOffsetAliasingEnabled` moves into the configurable-constants system (infrastructure P4).
+5. `EffectsStripConfig::pathCornerRadius` now draws nothing, the up-turn having been its only corner,
+   and is an authored number with no effect until a branching slot wants it.
+6. The generator must be roughly **280 px** tall before an exit arrow is drawn at all, so it is
+   absent at the reference window size and not only at the minimum.
+
+**Closed by the work that found them.** Every other entry across the seven plans records a
+correction already made in the same commit: a plan step whose two chapters could not be separated
+(plans 1 and 2, three times), a "Files to be touched" table missing `ConfigFactoryTests` or
+`InsertSlotTests` (four times), a plan claim about existing code that was wrong and was fixed in
+place (the tuning panel's outline, `getContentTop()`, `layoutSlots()`, the arrow's floor), a test
+that asserted the implementation's own expression and reported nothing, and two null-test presets
+that did not pin every value their claim depended on.
 
 ---
 
