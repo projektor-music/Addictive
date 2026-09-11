@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include "DomainStateConfigs.h"
+#include "ParameterScope.h"
 
 #include <atomic>
 #include <memory>
@@ -220,6 +221,21 @@ public:
     */
     void resetAllToDefault();
 
+    /**
+        Restores every entry in `scope` to its declared defaults, leaving every other entry untouched.
+
+        The per-component counterpart of resetAllToDefault(), and it restores exactly what that would
+        -- values AND active counts -- for the entries it covers. That second half is not a detail: an
+        entry's default active count is separate from its values (the remap curve declares 16 elements
+        and 2 live points), and a reset that restored only the values would leave a curve with sixteen
+        live points where a fresh one has two.
+
+        Message thread only, like every other write here.
+
+        @param scope which component's entries to restore.
+    */
+    void resetScopeToDefault(ParameterScope scope);
+
     //==============================================================================
     // Serialization. Message thread only, and a pure transformation in both directions of a tree the
     // caller owns -- this class never holds one.
@@ -287,6 +303,7 @@ private:
     struct Entry
     {
         juce::String id;
+        ParameterScope scope = ParameterScope::Global;
         Kind kind = Kind::Float;
         int elementCount = 1;
         int stride = 1;

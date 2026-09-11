@@ -13,6 +13,7 @@
 #include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/ParameterScope.h"
 #include "Core/Util/Constants.h"
 
 //==============================================================================
@@ -318,7 +319,7 @@ public:
             // A generator is authored code, so this is a mistake worth surviving rather than trusting:
             // an unclamped default would put an entry at a value set() could never reach again.
             DomainStateRegistry registry {{
-                { "overshoot", DomainStateRegistry::Kind::Float, 2, 1, 0.0f, 1.0f,
+                { ParameterScope::Oscillator1, "overshoot", DomainStateRegistry::Kind::Float, 2, 1, 0.0f, 1.0f,
                   [](int, int) { return 5.0f; } }
             }};
 
@@ -392,7 +393,8 @@ public:
         beginTest("a declaration with a degenerate shape is clamped up to something usable");
         {
             DomainStateRegistry registry {{
-                { "degenerate", DomainStateRegistry::Kind::Float, 0, 0, 0.0f, 1.0f, nullptr }
+                { ParameterScope::Oscillator1, "degenerate", DomainStateRegistry::Kind::Float, 0, 0,
+                  0.0f, 1.0f, nullptr }
             }};
 
             const auto degenerate = registry.resolve("degenerate");
@@ -408,13 +410,95 @@ public:
         beginTest("a declaration with no generator starts at zero rather than at garbage");
         {
             DomainStateRegistry registry {{
-                { "ungenerated", DomainStateRegistry::Kind::Float, 4, 1, -1.0f, 1.0f, nullptr }
+                { ParameterScope::Oscillator1, "ungenerated", DomainStateRegistry::Kind::Float, 4, 1,
+                  -1.0f, 1.0f, nullptr }
             }};
 
             const auto ungenerated = registry.resolve("ungenerated");
 
             for (int element = 0; element < 4; ++element)
                 expectEquals(registry.get(ungenerated, element), 0.0f);
+        }
+
+        beginTest("resetting a scope leaves other scopes untouched");
+        {
+            auto registry = makeScopedRegistry();
+
+            const auto global = registry.resolve(globalID);
+            const auto oscillator = registry.resolve(oscillatorID);
+            const auto modulation = registry.resolve(modulationID);
+
+            // Every neutering value differs from the entry's own default, because a "nothing wrote
+            // here" check that compares values cannot see a write of the value already present.
+            registry.set(global, 0, 0.9f);
+            registry.set(oscillator, 0, 0.9f);
+            registry.set(oscillator, 1, 0.9f);
+            registry.set(modulation, 0, 0.9f);
+
+            registry.resetScopeToDefault(ParameterScope::Oscillator1);
+
+            expectEquals(registry.get(oscillator, 0), scopedDefault, "the reset scope moved back");
+            expectEquals(registry.get(oscillator, 1), scopedDefault);
+            expectEquals(registry.get(global, 0), 0.9f, "Global was not this scope's to reset");
+            expectEquals(registry.get(modulation, 0), 0.9f, "Modulation was not this scope's to reset");
+        }
+
+        beginTest("resetting a scope restores active counts");
+        {
+            DomainStateRegistry registry;
+
+            const auto curve = registry.resolve(DomainStateConfigs::insertCurveID(0));
+
+            registry.setActiveCount(curve, DomainStateConfigs::insertCurveMaxPoints);
+
+            registry.resetScopeToDefault(ParameterScope::Oscillator1);
+
+            // The half a value-only reset would miss: a curve's default active count is separate
+            // from its values, so restoring sixteen live points' values leaves sixteen live points.
+            expectEquals(registry.getActiveCount(curve), DomainStateConfigs::insertCurveDefaultPoints,
+                         "a scoped reset restores the active count, not only the values");
+        }
+
+        beginTest("resetting every scope in turn equals resetAllToDefault");
+        {
+            DomainStateRegistry byScope;
+            DomainStateRegistry byWhole;
+            const DomainStateRegistry fresh;
+
+            neuterEveryEntry(byScope);
+            neuterEveryEntry(byWhole);
+
+            for (const auto scope : allScopes)
+                byScope.resetScopeToDefault(scope);
+
+            byWhole.resetAllToDefault();
+
+            // Asserted against the declarations rather than against a list of IDs, so an entry added
+            // to a scope that is never reset fails here instead of going unnoticed.
+            for (const auto& declaration : DomainStateConfigs::createEntryDeclarations())
+            {
+                const auto scoped = byScope.resolve(declaration.id);
+                const auto whole = byWhole.resolve(declaration.id);
+                const auto original = fresh.resolve(declaration.id);
+
+                expectEquals(byScope.getActiveCount(scoped), byWhole.getActiveCount(whole),
+                             declaration.id + " kept a different active count");
+                expectEquals(byScope.getActiveCount(scoped), fresh.getActiveCount(original),
+                             declaration.id + " is not at its fresh active count");
+
+                for (int element = 0; element < byScope.getElementCount(scoped); ++element)
+                    for (int lane = 0; lane < byScope.getStride(scoped); ++lane)
+                    {
+                        expectEquals(byScope.get(scoped, element, lane),
+                                     byWhole.get(whole, element, lane),
+                                     declaration.id + " element " + juce::String(element)
+                                         + " was left outside every scope");
+                        expectEquals(byScope.get(scoped, element, lane),
+                                     fresh.get(original, element, lane),
+                                     declaration.id + " element " + juce::String(element)
+                                         + " is not at its fresh value");
+                    }
+            }
         }
     }
 
@@ -435,6 +519,60 @@ private:
         return 0.67f / (float) (element + 1);
     }
 
+    // The three scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // without a line here makes the exhaustiveness case above test a partition it no longer covers,
+    // which is why that case reads this list rather than resetting three scopes by name.
+    static constexpr ParameterScope allScopes[] { ParameterScope::Global,
+                                                  ParameterScope::Oscillator1,
+                                                  ParameterScope::Modulation };
+
+    // A layout with one entry in each scope, which the shipping one cannot provide: every entry it
+    // declares is the generator's, so a cross-scope case run against it would reset everything.
+    static const inline juce::String globalID = "test_global";
+    static const inline juce::String oscillatorID = "test_oscillator";
+    static const inline juce::String modulationID = "test_modulation";
+
+    static constexpr float scopedDefault = 0.25f;
+
+    /** A registry holding one entry per scope, all at the same default so a move is unambiguous. */
+    static DomainStateRegistry makeScopedRegistry()
+    {
+        const DomainStateRegistry::DefaultGenerator flat = [](int, int) { return scopedDefault; };
+
+        return DomainStateRegistry {{
+            { ParameterScope::Global,      globalID,     DomainStateRegistry::Kind::Float, 1, 1, 0.0f, 1.0f, flat },
+            { ParameterScope::Oscillator1, oscillatorID, DomainStateRegistry::Kind::Float, 2, 1, 0.0f, 1.0f, flat },
+            { ParameterScope::Modulation,  modulationID, DomainStateRegistry::Kind::Float, 1, 1, 0.0f, 1.0f, flat }
+        }};
+    }
+
+    /**
+        Writes a value that differs from what is there into every element of every shipping entry,
+        and grows every active count to its element count.
+
+        Both halves matter: a reset check that neutered only the values could not see an active count
+        left behind, and one that wrote the value already present could not see a missed reset at all.
+    */
+    static void neuterEveryEntry(DomainStateRegistry& registry)
+    {
+        for (const auto& declaration : DomainStateConfigs::createEntryDeclarations())
+        {
+            const auto handle = registry.resolve(declaration.id);
+            const auto range = registry.getRange(handle);
+
+            for (int element = 0; element < registry.getElementCount(handle); ++element)
+                for (int lane = 0; lane < registry.getStride(handle); ++lane)
+                {
+                    const float current = registry.get(handle, element, lane);
+                    const float away = juce::approximatelyEqual(current, range.getEnd()) ? range.getStart()
+                                                                                        : range.getEnd();
+                    registry.set(handle, element, away, lane);
+                }
+
+            registry.setActiveCount(handle, registry.getElementCount(handle));
+        }
+    }
+
     /**
         A registry over the synthetic layout described above.
 
@@ -444,13 +582,14 @@ private:
     static DomainStateRegistry makeTestRegistry()
     {
         return DomainStateRegistry {{
-            { sawID, DomainStateRegistry::Kind::Float, sawElements, 1, 0.0f, 1.0f,
+            { ParameterScope::Oscillator1, sawID, DomainStateRegistry::Kind::Float, sawElements, 1, 0.0f, 1.0f,
               [](int element, int) { return sawDefault(element); } },
 
-            { curveID, DomainStateRegistry::Kind::Float, curveElements, curveStride, 0.0f, 1.0f,
+            { ParameterScope::Oscillator1, curveID, DomainStateRegistry::Kind::Float, curveElements,
+              curveStride, 0.0f, 1.0f,
               [](int element, int lane) { return element == 0 ? (float) lane * 0.25f : 0.0f; } },
 
-            { bipolarID, DomainStateRegistry::Kind::Float, 1, 1, -1.0f, 1.0f,
+            { ParameterScope::Oscillator1, bipolarID, DomainStateRegistry::Kind::Float, 1, 1, -1.0f, 1.0f,
               [](int, int) { return 0.0f; } }
         }};
     }

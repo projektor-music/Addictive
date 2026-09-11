@@ -10,6 +10,7 @@
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/ParameterScope.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 
 //==============================================================================
@@ -234,7 +235,8 @@ public:
             // Why the layer polls at all: 512 writes cost the writer nothing here, and the UI is told
             // once. A listener marshalling to the message thread would have been 512 heap allocations.
             DomainStateRegistry registry {{
-                { "burst", DomainStateRegistry::Kind::Float, 512, 1, 0.0f, 1.0f, nullptr }
+                { ParameterScope::Oscillator1, "burst", DomainStateRegistry::Kind::Float, 512, 1, 0.0f,
+                  1.0f, nullptr }
             }};
 
             DomainStateWatcher watcher { registry };

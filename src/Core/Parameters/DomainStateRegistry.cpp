@@ -32,6 +32,7 @@ void DomainStateRegistry::build(const std::vector<EntryDeclaration>& declaration
         auto entry = std::make_unique<Entry>();
 
         entry->id = declaration.id;
+        entry->scope = declaration.scope;
         entry->kind = declaration.kind;
 
         // Clamped up rather than rejected: an entry of zero elements would be a handle that resolves
@@ -217,6 +218,15 @@ void DomainStateRegistry::resetAllToDefault()
 {
     for (int index = 0; index < (int) entries.size(); ++index)
         resetToDefault(Handle(index));
+}
+
+void DomainStateRegistry::resetScopeToDefault(const ParameterScope scope)
+{
+    // The same walk resetAllToDefault() makes, filtered. A per-scope index would save nothing here:
+    // this runs once per Init press over eighteen entries, on the message thread.
+    for (int index = 0; index < (int) entries.size(); ++index)
+        if (entries[(size_t) index]->scope == scope)
+            resetToDefault(Handle(index));
 }
 
 //==============================================================================

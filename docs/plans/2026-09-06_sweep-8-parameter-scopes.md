@@ -12,8 +12,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 1 — `ParameterScope`.
-**Next:** Chapter 2.
+**Last completed:** Chapter 2 — the domain-state tier.
+**Next:** Chapter 3.
 **Drift/blockers:** none. Re-validated on 2026-09-11; the main browser's `onInitPreset` is now
 `PluginEditor.cpp` L79, not L68.
 
@@ -168,22 +168,22 @@ of those is the generator's.
 void resetScopeToDefault(ParameterScope scope);
 ```
 
-- [ ] **Test first**, in `src/Tests/UnitTests/DomainStateRegistryTests.cpp`:
-    - [ ] `resetting a scope leaves other scopes untouched` — write a non-default value into an entry
+- [x] **Test first**, in `src/Tests/UnitTests/DomainStateRegistryTests.cpp`:
+    - [x] `resetting a scope leaves other scopes untouched` — write a non-default value into an entry
           in each scope, reset one, and assert only that one moved. Neuter with a value that
           **differs from the default** — the 2026-09-05 lesson is that a "nothing wrote here" check
           comparing values cannot see a write of the value already present.
-    - [ ] `resetting a scope restores active counts` — set the remap curve to 16 live points, reset,
+    - [x] `resetting a scope restores active counts` — set the remap curve to 16 live points, reset,
           and assert 2. This is the case the 2026-09-06 `defaultActiveCount` fix exists for and it
           must survive being narrowed to a scope.
-    - [ ] `resetting every scope in turn equals resetAllToDefault` — the exhaustiveness check. It
+    - [x] `resetting every scope in turn equals resetAllToDefault` — the exhaustiveness check. It
           proves the partition is complete without naming a single entry, so it keeps working as
           entries are added.
-- [ ] Watch them fail.
-- [ ] Add `scope` to `EntryDeclaration`, update all 18 declaration sites, implement
+- [x] Watch them fail.
+- [x] Add `scope` to `EntryDeclaration`, update all 18 declaration sites, implement
       `resetScopeToDefault()`.
-- [ ] Run `python scripts/run_unit_tests.py --filter "DomainStateRegistry"`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py --filter "DomainStateRegistry"`.
+- [x] Commit.
 
 ---
 

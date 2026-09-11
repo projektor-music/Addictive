@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include "Core/MusicalScale/MusicalScale.h"
+#include "Core/Parameters/ParameterScope.h"
 #include "Core/Util/Constants.h"
 
 #include <algorithm>
@@ -106,6 +107,16 @@ public:
     */
     struct EntryDeclaration
     {
+        /**
+            Which component this entry belongs to. FIRST on purpose.
+
+            Aggregate initialisation allows trailing members to be omitted, so a scope at the end of
+            this struct would silently default on any declaration that forgot it -- and a forgotten
+            scope is invisible: the entry simply stops being reset by its own component's Init.
+            First, omitting it is a type error at the declaration's own line.
+        */
+        ParameterScope scope;
+
         juce::String id;
         Kind kind = Kind::Float;
         int elementCount = 1;
@@ -668,19 +679,30 @@ public:
         };
 
         std::vector<EntryDeclaration> declarations {
-            { oscMuteID,        Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
-            { oscPolarityID,    Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
-            { harmonicVolumeID, Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries },
-            { harmonicPhaseID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, 1.0f, alternatingPhase },
-            { harmonicRatioID,  Kind::Float, Constants::harmonicAmount, 1, 0.0f, harmonicRatioMax, harmonicSeries },
-            { oscScaleKeyID,    Kind::Enum,  1, 1, 0.0f, (float) Constants::semitonesPerOctave - 1.0f, alwaysZero },
-            { oscScaleTypeID,   Kind::Enum,  1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero },
-            { oscScaleModeID,   Kind::Enum,  1, 1, 0.0f, widestRotation, alwaysZero },
-            { oscScaleCoarseID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysTrue },
-            { oscScaleFreqOffsetID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
-            { chainOccupantID,  Kind::Enum,  chainSlotCount, 1, 0.0f, chainOccupantMax, alwaysZero },
-            { chainOrderID,     Kind::Int,   chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder },
-            { chainTargetEnableID, Kind::Bool, chainSlotCount, chainTargetCount, 0.0f, 1.0f, alwaysTrue }
+            { ParameterScope::Oscillator1, oscMuteID,     Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
+            { ParameterScope::Oscillator1, oscPolarityID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
+
+            { ParameterScope::Oscillator1, harmonicVolumeID, Kind::Float,
+              Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries },
+            { ParameterScope::Oscillator1, harmonicPhaseID, Kind::Float,
+              Constants::harmonicAmount, 1, 0.0f, 1.0f, alternatingPhase },
+            { ParameterScope::Oscillator1, harmonicRatioID, Kind::Float,
+              Constants::harmonicAmount, 1, 0.0f, harmonicRatioMax, harmonicSeries },
+
+            { ParameterScope::Oscillator1, oscScaleKeyID, Kind::Enum,
+              1, 1, 0.0f, (float) Constants::semitonesPerOctave - 1.0f, alwaysZero },
+            { ParameterScope::Oscillator1, oscScaleTypeID, Kind::Enum,
+              1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero },
+            { ParameterScope::Oscillator1, oscScaleModeID,       Kind::Enum, 1, 1, 0.0f, widestRotation, alwaysZero },
+            { ParameterScope::Oscillator1, oscScaleCoarseID,     Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
+            { ParameterScope::Oscillator1, oscScaleFreqOffsetID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
+
+            { ParameterScope::Oscillator1, chainOccupantID, Kind::Enum,
+              chainSlotCount, 1, 0.0f, chainOccupantMax, alwaysZero },
+            { ParameterScope::Oscillator1, chainOrderID, Kind::Int,
+              chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder },
+            { ParameterScope::Oscillator1, chainTargetEnableID, Kind::Bool,
+              chainSlotCount, chainTargetCount, 0.0f, 1.0f, alwaysTrue }
         };
 
         // Appended in a loop rather than written out five times, because the only thing that varies
@@ -688,9 +710,9 @@ public:
         // insert parameters make, and for the same reason: one loop cannot paste the wrong ID beside
         // the wrong block.
         for (int block = 0; block < chainSlotCount; ++block)
-            declarations.push_back({ insertCurveID(block), Kind::Float, insertCurveMaxPoints,
-                                     insertCurveLaneCount, 0.0f, 1.0f, flatCurve,
-                                     insertCurveDefaultPoints });
+            declarations.push_back({ ParameterScope::Oscillator1, insertCurveID(block), Kind::Float,
+                                     insertCurveMaxPoints, insertCurveLaneCount, 0.0f, 1.0f,
+                                     flatCurve, insertCurveDefaultPoints });
 
         return declarations;
     }

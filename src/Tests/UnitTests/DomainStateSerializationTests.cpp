@@ -10,6 +10,7 @@
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/ParameterScope.h"
 #include "Core/Serialization/PresetSerializer.h"
 #include "PluginProcessor.h"
 
@@ -437,7 +438,8 @@ private:
     static DomainStateRegistry makeArrayRegistry(int elements)
     {
         return DomainStateRegistry {{
-            { arrayID, DomainStateRegistry::Kind::Float, elements, 1, 0.0f, 1.0f,
+            { ParameterScope::Oscillator1, arrayID, DomainStateRegistry::Kind::Float, elements, 1,
+              0.0f, 1.0f,
               [](int element, int) { return arrayDefault(element); } }
         }};
     }
@@ -446,7 +448,8 @@ private:
     static DomainStateRegistry makeCurveRegistry()
     {
         return DomainStateRegistry {{
-            { curveID, DomainStateRegistry::Kind::Float, curveElements, curveStride, 0.0f, 1.0f,
+            { ParameterScope::Oscillator1, curveID, DomainStateRegistry::Kind::Float, curveElements,
+              curveStride, 0.0f, 1.0f,
               [](int, int) { return 0.0f; } }
         }};
     }
