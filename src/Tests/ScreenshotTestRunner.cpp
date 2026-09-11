@@ -603,6 +603,15 @@ void ScreenshotTestRunner::registerEntries()
         [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
         { return std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher); } });
 
+    // The truncation scrim, which the entry above cannot show: it renders at the full count,
+    // where the scrim is empty by contract. Posed through the afterSize hook, because the scrim
+    // is measured against the viewport band and that band does not exist until the entry is sized.
+    entries.push_back({ "HarmonicEditor", "HarmonicEditor_Truncated", 400, 200,
+        [&domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        { return std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher); },
+        [](juce::Component& root)
+        { if (auto* editor = dynamic_cast<HarmonicEditor*>(&root)) editor->setHarmonicCount(12); } });
+
     // Open-state coverage. These are the only baselines that can see a list at all -- every other
     // menu entry captures a closed trigger. They rely on the afterSize hook, because a list positions
     // itself against bounds that do not exist until the entry has been sized.

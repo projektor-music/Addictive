@@ -15,8 +15,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 3 — the harmonic editor shows what the count truncates.
-**Next:** Chapter 4.
+**Last completed:** Chapter 4 — baselines and documentation. **The plan is finished.**
+**Next:** nothing in this plan.
 **Drift/blockers:** none. Re-validated against the tree on 2026-09-11; the five files carried the
 strings the plan named.
 
@@ -357,23 +357,23 @@ failure the measured views' destructors already guard, and their comments say so
 
 ## Chapter 4 — Baselines and documentation
 
-- [ ] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in every entry carrying
+- [x] Run `python scripts/run_screenshot_tests.py --details`. Expect movement in every entry carrying
       a changed label — the locked slot, the scale unit, the output section, the insert slots, the
       static-label entry — plus the scale unit's own layout, plus the generator composition and the
       editor compositions from plan 5.
-- [ ] Approve by eye. Check specifically that the scale unit's labels and the tuning unit's now share
+- [x] Approve by eye. Check specifically that the scale unit's labels and the tuning unit's now share
       one vertical edge; that is the finding and it is the one thing a diff cannot judge for you.
-- [ ] Add a screenshot entry for the harmonic editor at a **reduced count**, so the scrim has a
+- [x] Add a screenshot entry for the harmonic editor at a **reduced count**, so the scrim has a
       baseline. The existing editor entries render at the full count, where the scrim draws nothing.
-- [ ] Update the mirrored docs for `MusicalScaleComponent`, `TuningComponent`, `HarmonicEditor` and
+- [x] Update the mirrored docs for `MusicalScaleComponent`, `TuningComponent`, `HarmonicEditor` and
       `OvertoneComponent`. Capture the rejected options: for D4, one constant in `ConfigFactory` and
       a re-tuned `labelWidth`; for D5, hiding the bars and adding a dim state to
       `BoxSliderVerticalComponent`.
-- [ ] Add a `docs/lessons.md` entry: two components that must line up cannot each own their own
+- [x] Add a `docs/lessons.md` entry: two components that must line up cannot each own their own
       arithmetic for the shared edge — they agreed at one width and were 8 px apart everywhere else,
       and nothing reported it because each unit's own layout suite was correct about itself.
-- [ ] `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
-- [ ] Commit.
+- [x] `python scripts/check_doc_links.py` and `python scripts/check_comments.py`; both 0.
+- [x] Commit.
 
 ---
 

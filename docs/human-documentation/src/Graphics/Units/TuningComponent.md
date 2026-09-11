@@ -59,6 +59,16 @@ paints its own surface and no longer depends on an ancestor to look finished.
 inner half of the stroke; using `getLocalBounds()` — or `fillAll()`, which the plan originally specified —
 would flood the margin band the box model reserves.
 
+### The pitch stack's label band moves here, as a public pure static (2026-09-11)
+
+**`MusicalScaleComponent` authored 48px for its descriptor column while this unit computed 56 from its own ratios, so the two stacked units were 8px apart at every width but the one they were measured at.** They could only ever have agreed by coincidence, and nothing reported it because each unit's own layout suite was correct about itself.
+
+**The arithmetic became `labelBandWidth()`, a public pure static the scale unit reads.** *Rejected:* re-tuning the scale unit's 48 to 56, which agrees at one width and drifts again the moment either unit's padding changes. *Rejected:* one shared constant in `ConfigFactory`, which makes the two agree on a number rather than on a derivation, and cannot be swept across widths the way a pure function can.
+
+**The direction of the dependency is forced rather than chosen.** This unit's split is the constrained one — its value field has to fit `"-100 ct"` and its descriptor has to fit `"Semitone"`, where the scale unit's descriptors are short words with room to spare — so 56 is already near its floor and moving it down to 48 would have risked clipping.
+
+**`middleRatio`, `middleGap` and `descriptorRatio` became class constants** so `labelBandWidth()` can reach them; they stay out of config because a ratio says how this unit *divides*, which is structure, where the box model owns how far things sit apart.
+
 ## Reference
 
 Every member of `TuningComponent`, one line each:

@@ -164,6 +164,16 @@ so the exit reads as the same line leaving. Reaching into the strip's config for
 reuse and would make either config un-retunable: the strip's numbers describe a flow *between* slots
 and these describe a single exit.
 
+### It polls the harmonic count and pushes it into the editor (2026-09-11)
+
+**A `juce::Timer` at 15 Hz, not an APVTS listener, and the two reasons point the same way.** Nothing in `src/` subscribes to APVTS — the established idiom for "learn that a value changed" is a timer, as `DomainStateWatcher` and both measured views do.
+
+**An APVTS listener fires from wherever `setValueNotifyingHost()` was called, which for a host automation lane is the audio thread.** That is the exact hazard the 2026-08-28 domain-state migration removed from the harmonic editor, and reintroducing it to move one integer would have been a poor trade.
+
+**The parameter's atomic is resolved once at construction and the count is seeded before the timer starts**, so an editor opened over a truncated patch is not left unwashed for the first poll interval.
+
+**The destructor stops the timer**, for the same reason both measured views' destructors do: a running timer calling into a destroyed object.
+
 ## Open questions / friction with Plugin-vision
 
 - **This class fuses the lane and the generator.** It owns [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) (type-specific) alongside [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md) and the output module — both of which §5 calls **shared lane components** that persist across a type switch. The developer's evaluation: `OvertoneComponent` **is the swappable content**, with lanes deferred to V1 and a dedicated lanes area expected in the future `Generate/` folder. So the lane-level responsibilities here are **transitional**. Whether the carried-over *parameters* end up owned by the lane (as §5 currently says) or by the generator (his lean, motivated by moving oscillators between lanes) is explicitly undecided until V1 planning.

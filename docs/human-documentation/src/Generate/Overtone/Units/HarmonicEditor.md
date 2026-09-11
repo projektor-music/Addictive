@@ -183,6 +183,22 @@ editing live (zoom, slope, snap) goes in the config. Spacing is geometry.
 than a second `removeFromLeft`. Integer division would otherwise leave a stray column unused at the right
 edge on odd widths, which is the same class of quiet waste the halved-instead-of-quartered bar had.
 
+### The harmonic count arrives as a scrim, not as a rebuild (2026-09-11)
+
+**The editor built all 512 bars and knew nothing about the count, so a patch sounding twenty harmonics looked identical to one sounding all of them.** `paintOverChildren()` now washes everything past `harmonicCount`, because the bars are real child components and a wash drawn in `paint()` would be covered by every one of them.
+
+**The bars stay interactive underneath, which is the whole point of a wash.** A spectrum can be shaped above the count and then heard by raising it — the scrim says "these are not sounding", not "these are not yours".
+
+*Rejected: hiding the bars above the count.* It changes the scroll range, so lowering the count yanks the view to an unrelated part of the series.
+
+*Rejected: a dim state on `BoxSliderVerticalComponent`.* It takes the editability away, and puts a truncation concept into a general-purpose widget that has no business knowing what a harmonic is.
+
+**It still holds no `ParameterRegistry`, and that is the deliberate result of the 2026-08-28 migration rather than an incidental tidy-up.** `OvertoneComponent` holds the registry and pushes the number in through `setHarmonicCount()`.
+
+**`setHarmonicCount()` repaints only on a change, and clamps rather than rejects.** The owner polls it at 15 Hz whether the value moved or not, and the count arrives from a host parameter that a preset written by another build is not obliged to keep in range.
+
+**`HarmonicEditor_Truncated` is the baseline that can see it at all.** The existing editor entries render at the full count, where the scrim is empty by contract.
+
 ## Open questions / friction with Plugin-vision
 
 - **The five remaining `Layout` values have not been ruled on.** `controlBarHeight`, `controlGap`, `contentPadding`, `labelHeight` and `textWidthThreshold` were *proposed* as config material in a 2026-07-17 pass but never actually decided, and they stayed in `Layout` when the interaction values graduated on 2026-07-26. The criterion when they are decided is the same one used for the six that moved: "might stay as hard coded values not to be edited via the live UI editing system later" — config-worthiness is per value, by whether it should be live-editable.
