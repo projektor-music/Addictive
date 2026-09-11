@@ -23,7 +23,9 @@
 #include "Graphics/Components/LayoutParticipant.h"
 #include "Graphics/Units/TuningComponent.h"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 //==============================================================================
 
@@ -222,9 +224,142 @@ public:
 
             GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
         }
+
+        beginTest("both units split at the same x, swept across widths");
+        {
+            // The finding itself: the two are stacked and drawn as one column, so an 8px
+            // disagreement between their label bands reads as a misalignment rather than as two
+            // units. Swept rather than sampled at the 200 they happen to share, because two
+            // authored numbers can agree at one width and nowhere else.
+            MusicalScaleComponent scale(ConfigKeys::MusicalScaleComponent,
+                                        processor.getDomainStateRegistry(), watcher);
+            TuningComponent tuning(ConfigKeys::TuningComponent, processor.getParameterRegistry());
+
+            for (int contentWidth = 40; contentWidth <= 400; ++contentWidth)
+            {
+                poseContentWidth(scale, contentWidth);
+                poseContentWidth(tuning, contentWidth);
+
+                expectEquals(scale.getContentBounds().getWidth(), tuning.getContentBounds().getWidth(),
+                             "the two units' padding disagrees, so no label band could line them up");
+                expectEquals(labelBandOf(scale), labelBandOf(tuning),
+                             "the label bands disagree at content width " + juce::String(contentWidth));
+            }
+        }
+
+        beginTest("the band is never wider than the content");
+        {
+            // Degenerate widths included: a band wider than the unit's own content leaves the
+            // control a negative width, which reads as a missing control rather than a cramped one.
+            MusicalScaleComponent scale(ConfigKeys::MusicalScaleComponent,
+                                        processor.getDomainStateRegistry(), watcher);
+            TuningComponent tuning(ConfigKeys::TuningComponent, processor.getParameterRegistry());
+
+            for (int width = 0; width <= 400; ++width)
+            {
+                scale.setBounds(0, 0, width, 60);
+                tuning.setBounds(0, 0, width, 60);
+
+                expect(labelBandOf(scale) >= 0 && labelBandOf(scale) <= scale.getContentBounds().getWidth(),
+                       "the scale unit's band escaped its content at width " + juce::String(width));
+                expect(labelBandOf(tuning) >= 0 && labelBandOf(tuning) <= tuning.getContentBounds().getWidth(),
+                       "the tuning unit's band escaped its content at width " + juce::String(width));
+            }
+        }
+
+        beginTest("the band is 56 at the units' shared 200px width");
+        {
+            // Stated as a literal rather than derived from labelBandWidth(), so the number is
+            // pinned by something other than the function under test.
+            MusicalScaleComponent scale(ConfigKeys::MusicalScaleComponent,
+                                        processor.getDomainStateRegistry(), watcher);
+            TuningComponent tuning(ConfigKeys::TuningComponent, processor.getParameterRegistry());
+
+            scale.setBounds(0, 0, 200, 60);
+            tuning.setBounds(0, 0, 200, 60);
+
+            expectEquals(labelBandOf(scale), 56);
+            expectEquals(labelBandOf(tuning), 56);
+        }
+
+        beginTest("the tuning unit's own layout is unchanged");
+        {
+            // The refactor must not move the unit that was already correct: it is the constrained
+            // one -- its value field has to fit "-100 ct" and its descriptor "Semitone" -- so the
+            // direction of the adoption is the scale unit's to take.
+            TuningComponent tuning(ConfigKeys::TuningComponent, processor.getParameterRegistry());
+            tuning.setBounds(0, 0, 200, 60);
+
+            const auto labels = sortedByX(childrenOfType<TextLabelStaticComponent>(tuning));
+            const auto fields = sortedByX(childrenOfType<TextLabelDraggableComponent>(tuning));
+
+            expectEquals((int) labels.size(), 5, "the unit no longer builds five descriptors");
+            expectEquals((int) fields.size(), 5, "the unit no longer builds five fields");
+
+            if (labels.size() != 5 || fields.size() != 5)
+                return;
+
+            // The left column's top row -- descriptor beside field -- and the right column's own
+            // left edge, which is what the 0.6 split and the 10px middle gap decide between them.
+            expect(labels[0]->getBounds() == juce::Rectangle<int>(1, 1, 56, 19),
+                   "the octave descriptor moved: " + labels[0]->getBounds().toString());
+            expect(fields[0]->getBounds() == juce::Rectangle<int>(57, 1, 57, 19),
+                   "the octave field moved: " + fields[0]->getBounds().toString());
+            expectEquals(labels[3]->getX(), 124, "the right column's left edge moved");
+            expectEquals(labels[3]->getWidth(), 75, "the right column's width changed");
+        }
     }
 
 private:
+    /**
+        The width of the descriptor column `unit` takes off the left of its rows.
+
+        Measured as the leftmost descriptor's width, which is the only handle there is -- neither
+        unit vends its split, and the tuning unit's right column has descriptors of its own that a
+        plain first-child lookup would find instead.
+    */
+    static int labelBandOf(const juce::Component& unit)
+    {
+        const auto labels = sortedByX(childrenOfType<TextLabelStaticComponent>(unit));
+
+        return labels.empty() ? -1 : labels.front()->getWidth();
+    }
+
+    /** Sizes `unit` so its padded content is exactly `contentWidth` wide. */
+    static void poseContentWidth(juce::Component& unit, const int contentWidth)
+    {
+        auto& participant = dynamic_cast<LayoutParticipant&>(unit);
+
+        unit.setBounds(0, 0, contentWidth, 60);
+
+        // The padding is asked of the unit rather than restated, so retuning either unit's edge
+        // config moves the sweep with it instead of silently comparing two different widths.
+        unit.setBounds(0, 0, contentWidth + (contentWidth - participant.getContentBounds().getWidth()), 60);
+    }
+
+    /** Every child of type T, in child order. */
+    template <typename T>
+    static std::vector<T*> childrenOfType(const juce::Component& parent)
+    {
+        std::vector<T*> found;
+
+        for (auto* child : parent.getChildren())
+            if (auto* typed = dynamic_cast<T*>(child))
+                found.push_back(typed);
+
+        return found;
+    }
+
+    /** `components` ordered left to right, so a case can name one by column. */
+    template <typename T>
+    static std::vector<T*> sortedByX(std::vector<T*> components)
+    {
+        std::stable_sort(components.begin(), components.end(),
+                         [](const juce::Component* a, const juce::Component* b) { return a->getX() < b->getX(); });
+
+        return components;
+    }
+
     /** The first child of type T, or nullptr. Neither the panel nor its units vend accessors. */
     template <typename T>
     static T* childOfType(const juce::Component& parent)

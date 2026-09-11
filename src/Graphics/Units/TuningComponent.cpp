@@ -68,40 +68,35 @@ void TuningComponent::paint (juce::Graphics& g)
     g.drawRect(getBorderBounds());
 }
 
+int TuningComponent::leftColumnWidth(const int contentWidth) noexcept
+{
+    return (int) ((float) contentWidth * middleRatio) - (middleGap / 2);
+}
+
+int TuningComponent::labelBandWidth(const int contentWidth) noexcept
+{
+    // Written in exactly the order resized() applies it, both int truncations included, because the
+    // scale unit above has to land on the same pixel and not merely on the same real number.
+    return (int) ((float) juce::jmax(0, leftColumnWidth(contentWidth)) * descriptorRatio);
+}
+
 void TuningComponent::resized()
 {
-    // The two-column division stays local constants rather than config fields. A ratio says how
-    // this unit DIVIDES, which is structure; the box model owns how far things sit apart, which is
-    // spacing. Keeping these two here is the same deliberate choice as before -- the interior
-    // proportions are not live-editable the way the colours are.
-    //
-    // middleGap is separation ON TOP of ordinary widget spacing: the columns' innermost children
-    // each contribute a margin as well, so the visible separation is middleGap + those two margins.
-    constexpr float middleRatio = 0.6f;
-    constexpr int   middleGap   = 10;
-
     // Everything below tiles its area exactly and sets no spacing of its own. Every gap is two
     // adjacent margins meeting, and every outer inset is this unit's padding plus one child margin.
     auto content = getContentBounds();
 
-    const int leftColumnWidth = (int) ((float) content.getWidth() * middleRatio) - (middleGap / 2);
+    const int descriptorWidth = labelBandWidth(content.getWidth());
 
-    auto leftColumn = content.removeFromLeft(leftColumnWidth);
+    auto leftColumn = content.removeFromLeft(leftColumnWidth(content.getWidth()));
     content.removeFromLeft(middleGap);
 
-    layoutLeftColumn(leftColumn);
+    layoutLeftColumn(leftColumn, descriptorWidth);
     layoutRightColumn(content);
 }
 
-void TuningComponent::layoutLeftColumn(juce::Rectangle<int> bounds)
+void TuningComponent::layoutLeftColumn(juce::Rectangle<int> bounds, const int descriptorWidth)
 {
-    // An even split, where the descriptor used to take the wider share. That was authored when the
-    // field held only digits; it prints its parameter unit alongside them as of 2026-08-24, and
-    // "-100 ct" did not fit -- drawText clips with an ellipsis rather than shrinking, so the cent
-    // field simply lost its unit. "Semitone" is the longest descriptor and still clears its
-    // narrower box; TuningComponent_WidestValues is the baseline that holds both halves of that.
-    constexpr float descriptorRatio = 0.5f;
-
     // Row edges are derived from the column's full height rather than by removing a fixed row
     // height three times. Integer division would otherwise strand a pixel at the bottom, making
     // the last row's outer inset differ from the first's by one.
@@ -118,7 +113,10 @@ void TuningComponent::layoutLeftColumn(juce::Rectangle<int> bounds)
     {
         auto row = rowAt(index);
 
-        label.setBounds(row.removeFromLeft((int) ((float) row.getWidth() * descriptorRatio)));
+        // Never wider than the row itself, for the same reason the scale unit clamps: a band past
+        // the column's own width would leave the field a negative one, which reads as a missing
+        // control rather than as a cramped one.
+        label.setBounds(row.removeFromLeft(juce::jmin(row.getWidth(), descriptorWidth)));
         field.setBounds(row);
     };
 

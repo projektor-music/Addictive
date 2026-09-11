@@ -64,7 +64,63 @@ public:
     /** Forwards the config's padding key, so both columns are laid out inside the unit's border. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
 
+    /**
+        The width of the descriptor column for a pitch unit `contentWidth` pixels wide.
+
+        Public and static because the scale unit stacked above this one has to land on the same
+        split -- the two are drawn as one column, and an 8px disagreement between them reads as a
+        misalignment rather than as two units. Extracting it is what makes them provably identical
+        at every width instead of identical at the 200 they happen to share.
+
+        The direction of the dependency is deliberate: the scale unit reads this, not the other way
+        round. This unit's split is the constrained one -- its value field has to fit "-100 ct" and
+        its descriptor has to fit "Semitone", where the scale unit's descriptors are short words
+        with room to spare.
+
+        Pure, so it can be swept across every width the units might be given rather than sampled at
+        the one width they happen to share today. Never negative, and never wider than
+        `contentWidth`.
+
+        @param contentWidth The unit's content band width -- its bounds minus its padding, not its
+                            bounds.
+    */
+    [[nodiscard]] static int labelBandWidth(int contentWidth) noexcept;
+
 private:
+    /**
+        How this unit divides horizontally, and the gap between the halves.
+
+        Class constants rather than function-local ones as of 2026-09-11, because labelBandWidth()
+        has to reach them and a second unit now depends on the answer. They stay OUT of config: a
+        ratio says how this unit DIVIDES, which is structure, where the box model owns how far
+        things sit apart.
+
+        middleGap is separation ON TOP of ordinary widget spacing -- the columns' innermost children
+        each contribute a margin as well, so the visible separation is middleGap plus those two
+        margins.
+
+        descriptorRatio is an even split, where the descriptor used to take the wider share. That
+        was authored when the field held only digits; it prints its parameter unit alongside them
+        as of 2026-08-24, and "-100 ct" did not fit -- drawText clips with an ellipsis rather than
+        shrinking, so the cent field simply lost its unit. "Semitone" is the longest descriptor and
+        still clears its narrower box; TuningComponent_WidestValues is the baseline that holds both
+        halves of that.
+    */
+    static constexpr float middleRatio     = 0.6f;
+    static constexpr int   middleGap       = 10;
+    static constexpr float descriptorRatio = 0.5f;
+
+    /**
+        The width of the left column for a unit `contentWidth` pixels wide.
+
+        Split out so resized() and labelBandWidth() share it rather than each applying the ratio:
+        the band is a fraction OF this column, so a second copy of the column arithmetic would put
+        the two units back on numbers that merely ought to agree.
+
+        @param contentWidth The unit's content band width, as labelBandWidth() takes it.
+    */
+    [[nodiscard]] static int leftColumnWidth(int contentWidth) noexcept;
+
     const TuningConfig& config;
     ParameterRegistry& registry;
 
@@ -86,9 +142,12 @@ private:
         Each row holds its descriptor beside its field. The children tile `bounds` exactly: every
         gap between them is two adjacent margins meeting, so this sets no spacing of its own.
 
-        @param bounds The left column's area, already inside this unit's padding.
+        @param bounds          The left column's area, already inside this unit's padding.
+        @param descriptorWidth How much of each row the descriptor takes, handed in rather than
+                               recomputed so the caller's labelBandWidth() is the only place the
+                               split is decided.
     */
-    void layoutLeftColumn(juce::Rectangle<int> bounds);
+    void layoutLeftColumn(juce::Rectangle<int> bounds, int descriptorWidth);
 
     /**
         Positions the right column's two descriptor/field pairs -- coarse pitch and frequency

@@ -384,22 +384,23 @@ public:
 
         beginTest("MusicalScaleConfig");
         {
-            // Flips the descriptor column's width, which is the unit's only authored layout number:
-            // its rows are equal thirds of its own content rather than an authored height, so there
-            // is deliberately nothing else here for this case to move.
+            // Flips the fixed width, which is the unit's only authored layout number left: its rows
+            // are equal thirds of its own content rather than an authored height, and its descriptor
+            // column became TuningComponent::labelBandWidth() on 2026-09-11 -- so there is
+            // deliberately nothing else here for this case to move.
             const auto key = ConfigKeys::MusicalScaleComponent;
             const auto original = factory.getMusicalScaleConfig(key);
             roundTrip([&] { return factory.getMusicalScaleConfig(key); },
                       [&](const MusicalScaleConfig& config) { factory.setMusicalScaleConfig(key, config); },
-                      [&](const int labelWidth)
+                      [&](const std::optional<int>& fixedWidth)
                       {
                           return MusicalScaleConfig(original.getMenuKey(), original.getDescriptorKey(),
                                                     original.getToggleKey(), original.getBackgroundKey(),
-                                                    original.getOutlineKey(), labelWidth,
-                                                    original.getFixedWidth(), original.getFixedHeight(),
+                                                    original.getOutlineKey(),
+                                                    fixedWidth, original.getFixedHeight(),
                                                     original.getPaddingKey());
                       },
-                      original.getLabelWidth(), original.getLabelWidth() + 1);
+                      original.getFixedWidth(), std::optional<int>(original.getFixedWidth().value_or(0) + 1));
         }
 
         beginTest("OutputSectionConfig");

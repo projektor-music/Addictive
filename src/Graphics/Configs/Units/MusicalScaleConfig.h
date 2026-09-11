@@ -18,8 +18,7 @@
 
 /**
     Layout and style data for a MusicalScaleComponent: the keys of the four widgets it builds, the
-    colours of the box it draws around itself, its fixed size, and the width of its descriptor
-    column.
+    colours of the box it draws around itself, and its fixed size.
 
     Lives in Graphics/Configs/Units/ because its component lives in Graphics/Units/: the unit is
     shared by every oscillator type rather than owned by one, so it is part of the reusable library
@@ -36,10 +35,10 @@
     is per-instance content rather than style -- the same rule that gives the output module's two
     toggles one key.
 
-    labelWidth is the horizontal counterpart of that division: the rows decide how much height a
-    control gets, this decides how much of the row goes to its descriptor. It is a pixel width rather
-    than a ratio because the descriptors are words -- "Key" and "Scale" need the width their font
-    needs, and a ratio would resize the text's box without resizing the text.
+    **It authors no descriptor width either, for the same reason, as of 2026-09-11.** The column is
+    TuningComponent::labelBandWidth(), because the two units are drawn as one stack and a band each
+    unit authored for itself could only ever agree by coincidence -- these two were 8px apart at
+    every width but the one they were measured at.
 */
 class MusicalScaleConfig
 {
@@ -53,11 +52,6 @@ public:
         @param backgroundKey   Key for the fill behind the unit, drawn inside the same box as the
                                outline.
         @param outlineKey      Key for the colour of the box the unit draws around itself.
-        @param labelWidth      Pixel width of the descriptor column, taken off the left of the two
-                               menu rows. The menu gets whatever is left, so a wider label is a
-                               narrower menu trigger -- and the open list sizes itself from its own
-                               labels rather than from the trigger, so narrowing this cannot
-                               ellipsize a scale name.
         @param fixedWidth      Pixel width the unit keeps on that axis -- an absolute constant
                                authored against the 1300x700 reference, never derived from the
                                window's actual size at runtime. std::nullopt means that axis flexes.
@@ -72,11 +66,10 @@ public:
                        ConfigKeys::ButtonTextType toggleKey,
                        ConfigKeys::StateColorType backgroundKey,
                        ConfigKeys::StateColorType outlineKey,
-                       int labelWidth,
                        std::optional<int> fixedWidth, std::optional<int> fixedHeight,
                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : menuKey(menuKey), descriptorKey(descriptorKey), toggleKey(toggleKey),
-          backgroundKey(backgroundKey), outlineKey(outlineKey), labelWidth(labelWidth),
+          backgroundKey(backgroundKey), outlineKey(outlineKey),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
     {
     }
@@ -86,7 +79,6 @@ public:
     [[nodiscard]] ConfigKeys::ButtonTextType      getToggleKey()     const { return toggleKey; }
     [[nodiscard]] ConfigKeys::StateColorType      getBackgroundKey() const { return backgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType      getOutlineKey()    const { return outlineKey; }
-    [[nodiscard]] int getLabelWidth()  const { return labelWidth; }
     [[nodiscard]] std::optional<int> getFixedWidth()  const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight() const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
@@ -107,7 +99,6 @@ private:
     ConfigKeys::ButtonTextType      toggleKey;
     ConfigKeys::StateColorType      backgroundKey;
     ConfigKeys::StateColorType      outlineKey;
-    int labelWidth;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> paddingKey;

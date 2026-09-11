@@ -71,7 +71,7 @@ Three screenshot baselines: the default (Off, toggle lit), a collection engaged 
 
 - **Chromatic is absent, and D4's trigger for its return is custom-scale work.** If Scala import starts, Chromatic stops being an identity and has to come back as a real collection — see [`docs/human-documentation/src/Core/MusicalScale/MusicalScale.md`](docs/human-documentation/src/Core/MusicalScale/MusicalScale.md).
 - **The scale broadcast (§8 S2) has no infrastructure**, and this unit is deliberately shaped so it stays cheap: three orthogonal entries, so a broadcast can set one axis without touching the others.
-- **`labelWidth` is a feel value.** 48px clears "SCALE" at 14px Small and leaves the trigger roughly 150px, which is what keeps a selected "Major (Ionian)" readable. Nothing has been tried against a longer collection name.
+- **The descriptor column is `TuningComponent::labelBandWidth()`, not this unit's own number (2026-09-11).** It authored 48px until then while the tuning unit computed 56, so the two stacked units were 8px apart at every width — they could only ever have agreed by coincidence, and nothing reported it because each unit's own layout suite was correct about itself. *Rejected:* re-tuning the 48 to 56, which drifts again the moment either unit's padding changes. *Rejected:* one shared constant in `ConfigFactory`, which makes the two agree on a number rather than on a derivation. The direction is forced — the tuning unit's split is near its floor, its value field having to fit "-100 ct" and its descriptor "Semitone".
 - **Whether the pair reads right in the real generator row is the half no suite can answer**, and is owed to the developer as a manual check.
 
 ## Reference

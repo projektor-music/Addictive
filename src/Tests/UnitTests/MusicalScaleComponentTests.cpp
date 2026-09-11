@@ -209,8 +209,8 @@ public:
             {
                 expectEquals(label->getX(), unit.getContentBounds().getX(),
                              "a descriptor does not start at the content edge");
-                expectEquals(label->getWidth(), config.getLabelWidth(),
-                             "a descriptor is not the authored column width");
+                expectEquals(label->getWidth(), TuningComponent::labelBandWidth(unit.getContentBounds().getWidth()),
+                             "a descriptor is not the pitch stack's shared column width");
             }
         }
 

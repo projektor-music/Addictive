@@ -15,8 +15,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 1 — capitalisation, and the rule behind it.
-**Next:** Chapter 2.
+**Last completed:** Chapter 2 — one label band, computed once.
+**Next:** Chapter 3.
 **Drift/blockers:** none. Re-validated against the tree on 2026-09-11; the five files carried the
 strings the plan named.
 
@@ -200,25 +200,25 @@ const auto takeControlBand = [content](juce::Rectangle<int>& row, TextLabelStati
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/TuningPanelComponentTests.cpp` — the suite that owns the
+- [x] **Test first**, in `src/Tests/UnitTests/TuningPanelComponentTests.cpp` — the suite that owns the
       pair, rather than either unit's own:
-    - [ ] `both units split at the same x, swept across widths` — for content widths 40 to 400,
+    - [x] `both units split at the same x, swept across widths` — for content widths 40 to 400,
           `TuningComponent`'s descriptor width and `MusicalScaleComponent`'s label width are equal.
           This fails today at every width and is the finding itself.
-    - [ ] `the band is never wider than the content` — no negative control width anywhere in the
+    - [x] `the band is never wider than the content` — no negative control width anywhere in the
           sweep, including degenerate widths.
-    - [ ] `the band is 56 at the units' shared 200px width` — stated as a literal, so the number is
+    - [x] `the band is 56 at the units' shared 200px width` — stated as a literal, so the number is
           pinned rather than derived from the function under test.
-    - [ ] `the tuning unit's own layout is unchanged` — its descriptor and value bounds at 200 px
+    - [x] `the tuning unit's own layout is unchanged` — its descriptor and value bounds at 200 px
           match what they were before this chapter. The refactor must not move the unit that was
           already correct.
-- [ ] Watch them fail.
-- [ ] Move the three constants into `TuningComponent`, add `labelBandWidth()`, and rewrite
+- [x] Watch them fail.
+- [x] Move the three constants into `TuningComponent`, add `labelBandWidth()`, and rewrite
       `layoutLeftColumn()` to call it so there is one implementation rather than two.
-- [ ] Change `MusicalScaleComponent::resized()` to call it; remove `labelWidth` from
+- [x] Change `MusicalScaleComponent::resized()` to call it; remove `labelWidth` from
       `MusicalScaleConfig`, its registration and its `ConfigFactoryTests` round-trip case.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Commit.
 
 ---
 

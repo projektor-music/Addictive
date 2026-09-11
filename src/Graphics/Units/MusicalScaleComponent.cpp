@@ -15,6 +15,7 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Units/TuningComponent.h"
 
 //==============================================================================
 
@@ -241,12 +242,15 @@ void MusicalScaleComponent::resized()
     // The descriptor column every row shares. Taking it off the left is what puts all three
     // controls on one left edge, so the two toggles begin exactly where the two menus above do.
     //
-    // Never wider than the row itself: a label width authored past the unit's own content would
-    // otherwise leave the control a negative width, which reads as a missing control rather than as
-    // a cramped one.
-    const auto takeControlBand = [this](juce::Rectangle<int>& row, TextLabelStaticComponent& label)
+    // TuningComponent's band, not this unit's own: the two are stacked and drawn as one column, so
+    // the split belongs to the pitch stack rather than to either unit. Never wider than the row
+    // itself -- a band wider than this unit's own content would leave the control a negative width,
+    // which reads as a missing control rather than as a cramped one.
+    const auto takeControlBand = [content](juce::Rectangle<int>& row, TextLabelStaticComponent& label)
     {
-        label.setBounds(row.removeFromLeft(juce::jmin(row.getWidth(), config.getLabelWidth())));
+        const int band = TuningComponent::labelBandWidth(content.getWidth());
+
+        label.setBounds(row.removeFromLeft(juce::jmin(row.getWidth(), band)));
     };
 
     auto keyRow = rowAt(0);

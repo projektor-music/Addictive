@@ -1373,14 +1373,14 @@ ConfigFactory::ConfigFactory()
     // thirds of the padded content, which is how the tuning unit divides its own left column -- so
     // the two share a pitch by construction rather than by two numbers kept equal by hand.
     //
-    // labelWidth 48 clears "Scale" at 14px Small with its 2px margin and leaves the menu trigger
-    // roughly 150px, which is what keeps a selected "Major (Ionian)" readable on the trigger itself.
-    // It is a feel value, picked to be retuned.
+    // NO descriptor width either, as of 2026-09-11: the column is TuningComponent::labelBandWidth(),
+    // so the two units share one implementation instead of an authored 48 here and a computed 56
+    // there -- 8px apart at every width but the one they were measured at.
     musicalScaleConfigs.emplace(MusicalScaleComponent,
         MusicalScaleConfig(MusicalScaleMenuDropdown, MusicalScaleTextLabelStatic,
                            MusicalScaleToggleButton,
                            MusicalScaleComponent_Background, MusicalScaleComponent_Outline,
-                           48, 200, 60, MusicalScaleComponent_Padding));
+                           200, 60, MusicalScaleComponent_Padding));
 
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave,
