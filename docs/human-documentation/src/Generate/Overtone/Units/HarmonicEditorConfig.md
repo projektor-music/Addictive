@@ -41,7 +41,7 @@ The six live-editable interaction values for [`HarmonicEditor`](docs/human-docum
 
 Every member of `HarmonicEditorConfig`, one line each:
 
-- `HarmonicEditorConfig(zoomMin, zoomMax, zoomDefault, slopeStep, slopeDefault, snapAmount)` — constructs the value object. Field order follows the `Min, Max, Step, Default` convention within each family.
+- `HarmonicEditorConfig(zoomMin, zoomMax, zoomDefault, slopeStep, slopeDefault, snapAmount, scrimKey, scrimOpacity)` — constructs the value object. Field order follows the `Min, Max, Step, Default` convention within each family; the two scrim fields were appended on 2026-09-11.
 - `getZoomMin() const` — narrowest harmonic column width the zoom slider allows, in pixels; `5`.
 - `getZoomMax() const` — widest column width the zoom slider allows; `40`.
 - `getZoomDefault() const` — starting column width and the zoom slider's double-click reset target; `15`. Also the initial value of `HarmonicEditor::harmonicSliderWidth`.

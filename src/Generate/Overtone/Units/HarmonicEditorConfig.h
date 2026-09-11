@@ -16,12 +16,13 @@
 
 /**
     Interaction-tuning data for a HarmonicEditor: the zoom slider's range and default, the slope
-    slider's step and default, and the tolerance of the midpoint snap.
+    slider's step and default, the tolerance of the midpoint snap, and the truncation scrim's
+    colour and strength.
 
-    Holds no child keys and no colours, unlike the other Unit configs. Every widget the editor
-    builds already resolves its own key directly, and the editor itself paints nothing but a flat
-    background. It also carries no fixed size: HarmonicEditor flexes on both axes by design, so
-    there is deliberately nothing here for a getFixedWidth()/getFixedHeight() override to forward.
+    The scrim is the one colour here, and the exception is narrow: every widget the editor builds
+    resolves its own key directly, but the wash is painted by the editor itself rather than by any
+    child. It carries no fixed size: HarmonicEditor flexes on both axes by design, so there is
+    deliberately nothing here for a getFixedWidth()/getFixedHeight() override to forward.
 
     Three values the editor uses are deliberately *not* fields here. Each is fixed by the slope
     transform or by the code consuming it rather than being an authored choice, so exposing it
@@ -48,11 +49,15 @@ public:
         @param slopeDefault Starting slope, and the slope slider's double-click reset target.
         @param snapAmount   Distance from 0.5, in slider display units, within which a volume snaps
                             to it. Applies only at slope exactly 1.0; holding Ctrl suspends it.
+        @param scrimKey     Palette role the truncation wash is drawn in.
+        @param scrimOpacity How opaque that wash is, 0..1.
     */
     HarmonicEditorConfig(int zoomMin, int zoomMax, int zoomDefault,
-                         double slopeStep, double slopeDefault, float snapAmount)
+                         double slopeStep, double slopeDefault, float snapAmount,
+                         ConfigKeys::StateColorType scrimKey, float scrimOpacity)
         : zoomMin(zoomMin), zoomMax(zoomMax), zoomDefault(zoomDefault),
-          slopeStep(slopeStep), slopeDefault(slopeDefault), snapAmount(snapAmount)
+          slopeStep(slopeStep), slopeDefault(slopeDefault), snapAmount(snapAmount),
+          scrimKey(scrimKey), scrimOpacity(scrimOpacity)
     {
     }
 
@@ -62,6 +67,18 @@ public:
     [[nodiscard]] double getSlopeStep()    const { return slopeStep; }
     [[nodiscard]] double getSlopeDefault() const { return slopeDefault; }
     [[nodiscard]] float  getSnapAmount()   const { return snapAmount; }
+
+    /** Palette role the truncation wash is drawn in. */
+    [[nodiscard]] ConfigKeys::StateColorType getScrimKey() const { return scrimKey; }
+
+    /**
+        How opaque the wash is, 0..1.
+
+        Separate from the colour so the strength is retunable without a palette edit -- the scrim
+        has to read as "not sounding" while leaving the bars underneath legible enough to drag, and
+        that balance is a feel judgment made by looking at it.
+    */
+    [[nodiscard]] float getScrimOpacity() const { return scrimOpacity; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -80,4 +97,6 @@ private:
     double slopeStep;
     double slopeDefault;
     float  snapAmount;
+    ConfigKeys::StateColorType scrimKey;
+    float  scrimOpacity;
 };

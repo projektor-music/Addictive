@@ -377,7 +377,8 @@ public:
                       {
                           return HarmonicEditorConfig(original.getZoomMin(), zoomMax, original.getZoomDefault(),
                                                       original.getSlopeStep(), original.getSlopeDefault(),
-                                                      original.getSnapAmount());
+                                                      original.getSnapAmount(),
+                                                      original.getScrimKey(), original.getScrimOpacity());
                       },
                       original.getZoomMax(), original.getZoomMax() + 1);
         }

@@ -65,6 +65,53 @@ void HarmonicEditor::paint(juce::Graphics& g)
     g.fillAll(ColorManager::getInstance().get(ColorManager::Background_2));
 }
 
+void HarmonicEditor::paintOverChildren(juce::Graphics& g)
+{
+    const auto scrim = getScrimBounds();
+
+    if (scrim.isEmpty())
+        return;
+
+    const auto& colour = ConfigFactory::getInstance().getStateColorConfig(config.getScrimKey());
+
+    g.setColour(ColorManager::getInstance().get(colour.getBase()).withAlpha(config.getScrimOpacity()));
+    g.fillRect(scrim);
+}
+
+void HarmonicEditor::setHarmonicCount(const int count)
+{
+    const int clamped = juce::jlimit(1, Constants::harmonicAmount, count);
+
+    // The early return is the contract, not an optimisation: the owner polls this and calls it on
+    // every tick whether the parameter moved or not.
+    if (clamped == harmonicCount)
+        return;
+
+    harmonicCount = clamped;
+    repaint();
+}
+
+juce::Rectangle<int> HarmonicEditor::getScrimBounds() const
+{
+    if (harmonicCount >= Constants::harmonicAmount || harmonic_viewport == nullptr)
+        return {};
+
+    // The viewport's visible band, in this component's coordinates rather than the panel's. It is
+    // the scrim's ceiling in both axes: the control bar below it and the border panel's outline
+    // around it are chrome, and the count truncates neither.
+    const auto band = getLocalArea(harmonic_viewport.get(), harmonic_viewport->getLocalBounds());
+
+    // The boundary is a bar edge by construction -- every bar starts at a whole multiple of the
+    // column width -- and stays one after the scroll offset, which shifts every bar alike.
+    const int boundary = band.getX()
+                       + harmonicCount * harmonicSliderWidth
+                       - harmonic_viewport->getViewPositionX();
+
+    // withLeft() clamps the width at zero, so a boundary past the right edge yields an empty
+    // rectangle rather than a negative one.
+    return band.withLeft(juce::jmax(band.getX(), boundary));
+}
+
 float HarmonicEditor::harmonicLabelFontHeight(juce::Label& label) const
 {
     // Derived from the strip the text is drawn into, never from the column width. The old

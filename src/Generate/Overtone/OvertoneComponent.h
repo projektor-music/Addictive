@@ -79,7 +79,8 @@
     window height there is no slack, and it is simply not drawn -- the arrow is the first element to
     go, which is the accepted price of never letting it cross into the chain.
 */
-class OvertoneComponent  : public PanelComponent
+class OvertoneComponent  : public PanelComponent,
+                           private juce::Timer
 {
 public:
     /**
@@ -100,6 +101,9 @@ public:
                       DomainStateRegistry& domainState, DomainStateWatcher& watcher,
                       const AudioTap& outputTap,
                       FloatingLayerComponent* floatingLayer = nullptr);
+
+    /** Stops the timer. Required: juce::Timer must not outlive the object it calls back into. */
+    ~OvertoneComponent() override;
 
     void paint (juce::Graphics&) override;
 
@@ -168,6 +172,39 @@ public:
     [[nodiscard]] juce::Rectangle<int> getRowDividerBounds() const;
 
 private:
+    /**
+        Polls the harmonic count and pushes it into the editor.
+
+        Polling rather than an APVTS listener, for two reasons that point the same way. Nothing in
+        src/ subscribes to APVTS -- the established idiom for "learn that a value changed" is a
+        juce::Timer, as DomainStateWatcher and both measured views do. And an APVTS listener fires
+        from wherever setValueNotifyingHost() was called, which for a host automation lane is the
+        AUDIO thread; that is the exact hazard the 2026-08-28 domain-state migration removed from
+        the harmonic editor, and reintroducing it to move one integer would be a poor trade.
+
+        The editor ignores a value it already holds, so this costs one atomic load per tick while
+        the count is still.
+    */
+    void timerCallback() override;
+
+    /**
+        How often the count is polled, in Hz.
+
+        The same ~15 Hz the domain-state watches around it settle on: what a slower rate costs is
+        latency between a host automation move and the scrim following it, and the scrim is not a
+        meter.
+    */
+    static constexpr int countPollHz = 15;
+
+    /**
+        The harmonic count's atomic, resolved once at construction.
+
+        Resolved once rather than looked up per tick, which is what getRawParameterPointer() is
+        for. Null if the parameter was never registered, which the tick treats as "nothing to
+        push" rather than dereferencing.
+    */
+    std::atomic<float>* harmonicCountParameter = nullptr;
+
     /**
         The editor-wide scale the marks this component draws by hand are measured in.
 

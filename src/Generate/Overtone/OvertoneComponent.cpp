@@ -49,6 +49,31 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
     addAndMakeVisible(waveformDisplay.get());
     addAndMakeVisible(outputSection.get());
     addAndMakeVisible(effectsStrip.get());
+
+    harmonicCountParameter = registry.getRawParameterPointer(ParameterConfigs::basicsCountID);
+
+    // Seeded before the timer starts, because the first tick is a whole poll interval away and an
+    // editor opened over a truncated patch would show an unwashed bank until then.
+    timerCallback();
+
+    startTimerHz(countPollHz);
+}
+
+OvertoneComponent::~OvertoneComponent()
+{
+    // Required rather than tidy: a running juce::Timer calling into a destroyed object is the
+    // failure both measured views' destructors already guard against, and for the same reason.
+    stopTimer();
+}
+
+void OvertoneComponent::timerCallback()
+{
+    if (harmonicCountParameter == nullptr || harmonicEditor == nullptr)
+        return;
+
+    // The raw pointer carries the parameter's own value, not a normalised one, so the count is
+    // read as the integer it is. The editor ignores a value it already holds.
+    harmonicEditor->setHarmonicCount(static_cast<int>(harmonicCountParameter->load()));
 }
 
 void OvertoneComponent::paint (juce::Graphics& g)

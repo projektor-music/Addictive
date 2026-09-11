@@ -56,7 +56,10 @@
     getFixedWidth()/getFixedHeight() overrides.
 
     Not virtualized: every harmonic's slider and label object exists at all times, visible or
-    not.
+    not. That is what lets the harmonic count be shown as a SCRIM over the bars above it rather
+    than by rebuilding the bank: the scroll range never moves, so lowering the count does not
+    yank the view, and the washed bars stay editable. The count is pushed in by the owner --
+    see setHarmonicCount() -- because this component still holds no ParameterRegistry.
 */
 class HarmonicEditor : public BaseComponent
 {
@@ -71,7 +74,9 @@ public:
 
         **It takes no ParameterRegistry.** It did until 2026-08-28; with both harmonic arrays in
         domain state there is no host parameter left anywhere in this component, which is the whole
-        point of the migration rather than an incidental tidy-up.
+        point of the migration rather than an incidental tidy-up. That is still true of the
+        harmonic count it draws the truncation scrim from -- see setHarmonicCount(), which its
+        owner pushes in.
     */
     HarmonicEditor(ConfigKeys::HarmonicEditorType key,
                    DomainStateRegistry& domainState, DomainStateWatcher& watcher);
@@ -79,7 +84,50 @@ public:
     ~HarmonicEditor() override;
 
     void paint(juce::Graphics&) override;
+
+    /**
+        Washes the bars above the harmonic count, over the sliders rather than behind them.
+
+        paintOverChildren() because the bars are real child components: a wash drawn in paint()
+        would be covered by every one of them. The bars stay INTERACTIVE underneath -- the scrim
+        says "these are not sounding", not "these are not yours" -- so a spectrum can be shaped
+        above the count and then heard by raising it.
+    */
+    void paintOverChildren(juce::Graphics&) override;
+
     void resized() override;
+
+    /**
+        Sets how many harmonics the engine will actually sound, so the rest can be shown as
+        truncated.
+
+        A pushed value rather than a read one, and that is the point: this component holds NO
+        ParameterRegistry -- both its arrays became domain state in 2026-08-28 and it has had no
+        host parameter since, which is the whole point of that migration rather than an incidental
+        tidy-up. Its owner holds the registry and pushes the number in.
+
+        Repaints only when the value actually changes, so a poller may call this at any rate.
+
+        Out-of-range values are clamped to 1 .. Constants::harmonicAmount rather than rejected: the
+        count arrives from a host parameter, and a preset from another build is not obliged to
+        respect this build's range.
+
+        @param count How many harmonics survive the chain, 1-based.
+    */
+    void setHarmonicCount(int count);
+
+    /** How many harmonics are currently shown as sounding. Constants::harmonicAmount until told. */
+    [[nodiscard]] int getHarmonicCount() const noexcept { return harmonicCount; }
+
+    /**
+        The band the scrim covers, in this component's own coordinates.
+
+        Empty when every harmonic sounds, and empty when the truncation boundary has scrolled past
+        the right of the visible band -- both are normal outcomes rather than failures. Exposed so
+        the geometry can be asserted without rendering, and so a test can check the boundary lands
+        on a bar edge rather than through the middle of one.
+    */
+    [[nodiscard]] juce::Rectangle<int> getScrimBounds() const;
 
     //==============================================================================
     /**
@@ -209,6 +257,10 @@ private:
     std::unique_ptr<juce::Slider> slopeSlider;
 
     int harmonicSliderWidth;
+
+    // Every harmonic sounds until an owner says otherwise, so an editor built without one draws no
+    // scrim rather than washing the whole bank.
+    int harmonicCount = Constants::harmonicAmount;
 
     /**
         Constructs every child control and registers this object as a parameter listener.

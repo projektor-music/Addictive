@@ -15,8 +15,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 2 — one label band, computed once.
-**Next:** Chapter 3.
+**Last completed:** Chapter 3 — the harmonic editor shows what the count truncates.
+**Next:** Chapter 4.
 **Drift/blockers:** none. Re-validated against the tree on 2026-09-11; the five files carried the
 strings the plan named.
 
@@ -326,32 +326,32 @@ failure the measured views' destructors already guard, and their comments say so
 
 ### Steps
 
-- [ ] **Test first**, in `src/Tests/UnitTests/HarmonicEditorParameterSpaceTests.cpp` or a new
+- [x] **Test first**, in `src/Tests/UnitTests/HarmonicEditorParameterSpaceTests.cpp` or a new
       `HarmonicEditorCountTests.cpp`:
-    - [ ] `the scrim is empty at the full count` — `getScrimBounds()` is empty when the count is
+    - [x] `the scrim is empty at the full count` — `getScrimBounds()` is empty when the count is
           `Constants::harmonicAmount`. The default state must draw nothing.
-    - [ ] `the scrim covers exactly the bars above the count` — its left edge is the first truncated
+    - [x] `the scrim covers exactly the bars above the count` — its left edge is the first truncated
           bar's left edge, and it extends to the content's right edge. Assert against the bar's own
           bounds, not against a recomputed formula.
-    - [ ] `the boundary lands on a bar edge` — swept across counts 1..512 and across zoom levels, the
+    - [x] `the boundary lands on a bar edge` — swept across counts 1..512 and across zoom levels, the
           scrim's left edge never falls inside a bar. A wash cutting a bar in half is the visible
           symptom of a half-right derivation.
-    - [ ] `the bars underneath stay interactive` — a truncated bar's slider still reports itself
+    - [x] `the bars underneath stay interactive` — a truncated bar's slider still reports itself
           enabled and still accepts a value. This is the property that distinguishes the scrim from
           the rejected disabled-state option, so it is pinned.
-    - [ ] `an out-of-range count is clamped` — 0 and 100000 both land in range.
-    - [ ] `setting the same count does not repaint` — the poller calls it continuously.
-- [ ] Watch them fail.
-- [ ] Add the config fields, the scrim colour key and the factory registration.
-- [ ] Implement `setHarmonicCount()`, `getScrimBounds()` and `paintOverChildren()`.
-- [ ] Add the timer to `OvertoneComponent`, reading
+    - [x] `an out-of-range count is clamped` — 0 and 100000 both land in range.
+    - [x] `setting the same count does not repaint` — the poller calls it continuously.
+- [x] Watch them fail.
+- [x] Add the config fields, the scrim colour key and the factory registration.
+- [x] Implement `setHarmonicCount()`, `getScrimBounds()` and `paintOverChildren()`.
+- [x] Add the timer to `OvertoneComponent`, reading
       `registry.getRawParameterPointer(ParameterConfigs::basicsCountID)` once at construction and
       pushing on change. Stop it in the destructor.
-- [ ] Update `HarmonicEditor`'s class doc: it gains a count it is told about, and the "takes no
+- [x] Update `HarmonicEditor`'s class doc: it gains a count it is told about, and the "takes no
       ParameterRegistry" paragraph gains a sentence saying that is still true and how the count
       arrives instead — a reader who sees a count will otherwise assume the note is stale.
-- [ ] Run the unit suite.
-- [ ] Commit.
+- [x] Run the unit suite.
+- [x] Commit.
 
 ---
 

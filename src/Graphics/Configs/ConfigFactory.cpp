@@ -118,6 +118,12 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(HarmonicBoxSliderVertical_ValueDisplay,
         StateColorConfig(ColorManager::Color_1));
 
+    // The editor's own background rather than a colour of its own: the wash says "this band is not
+    // part of the sounding spectrum", and the nearest thing to that is the surface the spectrum is
+    // drawn on. Its strength is authored separately, on HarmonicEditorConfig.
+    stateColorConfigs.emplace(HarmonicEditor_Scrim,
+        StateColorConfig(ColorManager::Background_2));
+
     // Deliberately invisible: the content panel is the viewport's scrollable content, not a
     // bordered element of its own. Its background and outline used to duplicate the surrounding
     // HarmonicBorderPanel's, and because they scroll with the content, the inner outline slid out
@@ -1221,8 +1227,12 @@ ConfigFactory::ConfigFactory()
     viewportVerticalConfigs.emplace(TabAreaViewportVertical,
         ViewportVerticalConfig(150.0f));
 
+    // Scrim opacity 0.72: the truncated bars have to stay legible enough to drag -- shaping a
+    // spectrum above the count and then raising it is the whole point of a wash rather than a
+    // hidden or disabled bank -- while reading unmistakably as "not sounding". A feel value,
+    // picked to be retuned.
     harmonicEditorConfigs.emplace(HarmonicEditor,
-        HarmonicEditorConfig(5, 40, 15, 0.01, 0.0, 0.03f));
+        HarmonicEditorConfig(5, 40, 15, 0.01, 0.0, 0.03f, HarmonicEditor_Scrim, 0.72f));
 
     // Holds OscillatorPanel as a child key, so OvertoneComponent takes one key rather than two.
     // All four rows in pixels. 68 is the knob's own 60 plus its 4px margin on both sides, so the
