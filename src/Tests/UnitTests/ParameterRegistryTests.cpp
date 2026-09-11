@@ -9,6 +9,7 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Parameters/ParameterScope.h"
 #include "Core/Util/Constants.h"
 #include "PluginProcessor.h"
 
@@ -114,9 +115,139 @@ public:
             sustain.setValueNotifyingHost(sustain.getValueForText("quiet please"));
             expectEquals(sustain.getText(sustain.getValue(), 0), before);
         }
+
+        beginTest("every registered parameter has a scope");
+        {
+            AddictiveAudioProcessor processor;
+            auto& registry = processor.getParameterRegistry();
+
+            // What catches a push_back() that went round the helper: the parameter exists, the host
+            // lists it, and nothing else in the plugin would ever notice it belongs to no component.
+            for (auto* parameter : processor.getParameters())
+                if (auto* withID = dynamic_cast<juce::AudioProcessorParameterWithID*>(parameter))
+                    expect(registry.getScope(withID->getParameterID()).has_value(),
+                           "no scope declared for " + withID->getParameterID());
+
+            expect(! registry.getScope("not_a_parameter").has_value(),
+                   "an unknown ID must answer nothing rather than a scope");
+        }
+
+        beginTest("the amp envelope is Modulation and everything else is Oscillator1");
+        {
+            AddictiveAudioProcessor processor;
+            auto& registry = processor.getParameterRegistry();
+
+            // Stated as literals so a later re-assignment is a deliberate edit here rather than a
+            // drift nothing reports.
+            for (const auto& parameterID : { ParameterConfigs::ampEnvAttackID,
+                                             ParameterConfigs::ampEnvHoldID,
+                                             ParameterConfigs::ampEnvDecayID,
+                                             ParameterConfigs::ampEnvSustainID,
+                                             ParameterConfigs::ampEnvReleaseID,
+                                             ParameterConfigs::ampEnvAttackTensionID,
+                                             ParameterConfigs::ampEnvDecayTensionID,
+                                             ParameterConfigs::ampEnvReleaseTensionID })
+                expect(registry.getScope(parameterID) == ParameterScope::Modulation,
+                       parameterID + " is not the modulation dock's");
+
+            for (const auto& parameterID : { ParameterConfigs::octaveID,
+                                             ParameterConfigs::semitoneID,
+                                             ParameterConfigs::centID,
+                                             ParameterConfigs::coarsePitchID,
+                                             ParameterConfigs::frequencyOffsetID,
+                                             ParameterConfigs::oscVolumeID,
+                                             ParameterConfigs::basicsPhaseID,
+                                             ParameterConfigs::basicsRandomizeID,
+                                             ParameterConfigs::basicsCountID })
+                expect(registry.getScope(parameterID) == ParameterScope::Oscillator1,
+                       parameterID + " is not the generator's");
+
+            for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+            {
+                expect(registry.getScope(ParameterConfigs::insertDepthVolumeID(block))
+                           == ParameterScope::Oscillator1);
+
+                for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+                    expect(registry.getScope(ParameterConfigs::insertParamID(block, index))
+                               == ParameterScope::Oscillator1,
+                           "block " + juce::String(block + 1) + " parameter " + juce::String(index)
+                               + " is not the generator's");
+            }
+        }
+
+        beginTest("resetting a scope leaves other scopes untouched");
+        {
+            AddictiveAudioProcessor processor;
+            auto& registry = processor.getParameterRegistry();
+
+            auto& attack = parameterFor(processor, ParameterConfigs::ampEnvAttackID);
+            auto& octave = parameterFor(processor, ParameterConfigs::octaveID);
+
+            // Both moved away from their own defaults first, because a check that compares values
+            // cannot see a write of the value already present.
+            moveAwayFromDefault(attack);
+            moveAwayFromDefault(octave);
+
+            const float movedAttack = attack.getValue();
+
+            registry.resetScopeToDefault(ParameterScope::Oscillator1);
+
+            expectWithinAbsoluteError(octave.getValue(), octave.getDefaultValue(), 1.0e-6f,
+                                      "the generator's octave did not go back");
+            expectWithinAbsoluteError(attack.getValue(), movedAttack, 1.0e-6f,
+                                      "the envelope's attack was not the generator's to reset");
+        }
+
+        beginTest("resetting every scope in turn equals resetAllToDefault");
+        {
+            AddictiveAudioProcessor byScope;
+            AddictiveAudioProcessor byWhole;
+
+            for (auto* parameter : byScope.getParameters())
+                moveAwayFromDefault(*parameter);
+
+            for (auto* parameter : byWhole.getParameters())
+                moveAwayFromDefault(*parameter);
+
+            for (const auto scope : allScopes)
+                byScope.getParameterRegistry().resetScopeToDefault(scope);
+
+            byWhole.getParameterRegistry().resetAllToDefault();
+
+            // Walked rather than listed, so a parameter added to a scope that is never reset fails
+            // here instead of going unnoticed.
+            for (int index = 0; index < byScope.getParameters().size(); ++index)
+            {
+                auto* scoped = byScope.getParameters()[index];
+                auto* whole = byWhole.getParameters()[index];
+
+                expectWithinAbsoluteError(scoped->getValue(), whole->getValue(), 1.0e-6f,
+                                          scoped->getName(256) + " was left outside every scope");
+                expectWithinAbsoluteError(scoped->getValue(), scoped->getDefaultValue(), 1.0e-6f,
+                                          scoped->getName(256) + " is not at its default");
+            }
+        }
     }
 
 private:
+    // The three scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // without a line here makes the exhaustiveness case above test a partition it no longer covers.
+    static constexpr ParameterScope allScopes[] { ParameterScope::Global,
+                                                  ParameterScope::Oscillator1,
+                                                  ParameterScope::Modulation };
+
+    /**
+        Moves a parameter to a normalised value that is not its default, so a later "nothing wrote
+        here" comparison has something to see.
+
+        Picks the far end of the normalised range from wherever the default sits, which is the only
+        choice that works regardless of the parameter's skew, step or kind.
+    */
+    static void moveAwayFromDefault(juce::AudioProcessorParameter& parameter)
+    {
+        parameter.setValueNotifyingHost(parameter.getDefaultValue() > 0.5f ? 0.0f : 1.0f);
+    }
+
     /** The parameter registered under `parameterID`, as a host sees it. Fails the test if there is none. */
     juce::AudioProcessorParameter& parameterFor(AddictiveAudioProcessor& processor, const juce::String& parameterID)
     {

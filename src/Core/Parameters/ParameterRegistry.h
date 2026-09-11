@@ -12,8 +12,13 @@
 
 #include <JuceHeader.h>
 #include "ParameterConfigs.h"
+#include "ParameterScope.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
+
+#include <optional>
+#include <utility>
+#include <vector>
 
 //==============================================================================
 /**
@@ -107,6 +112,27 @@ public:
     void resetAllToDefault();
 
     /**
+        Restores every parameter in `scope` to its default, leaving every other parameter untouched.
+
+        Uses setValueNotifyingHost(), exactly as resetAllToDefault() does, so a host's automation
+        lanes and any attached UI learn about the change through the normal path.
+
+        Message thread only, for the same reason resetAllToDefault() is.
+
+        @param scope which component's parameters to restore.
+    */
+    void resetScopeToDefault(ParameterScope scope);
+
+    /**
+        Which component `parameterName` belongs to, or std::nullopt for an unknown ID.
+
+        Exposed for the exhaustiveness test rather than for production use: nothing in the plugin
+        needs to ask a parameter what it belongs to, but a test asserting that EVERY declared
+        parameter has a scope needs a way to ask.
+    */
+    [[nodiscard]] std::optional<ParameterScope> getScope(const juce::String& parameterName) const;
+
+    /**
         The tempo source the envelope times were built against.
 
         Vended so a UI component that has to resolve a typed note value can reach one without
@@ -119,6 +145,19 @@ private:
     // Declared before apvts so it is bound first: createParameterLayout() runs from the member
     // initializer list and is handed this by argument, not read off the object.
     const TempoSource& tempoSource;
+
+    /**
+        Every parameter's scope, in registration order.
+
+        A vector of pairs rather than a map: there are twenty-one entries, it is walked whole on a
+        reset and looked up once per test, and juce::String has no std::hash specialisation -- so a
+        map would cost a custom hasher to buy nothing at this size.
+
+        Declared BEFORE apvts, and that is a correctness requirement rather than tidiness: members
+        are constructed in declaration order, so this vector exists by the time createParameterLayout()
+        fills it from apvts's own initialiser. It is the one member that function may touch.
+    */
+    std::vector<std::pair<juce::String, ParameterScope>> parameterScopes;
 
     juce::AudioProcessorValueTreeState apvts;
 
@@ -134,9 +173,10 @@ private:
         arrays moved to domain state -- they are modulatable-only, and 1,024 of the 1,038 parameters
         this used to register were being spent on something no host was ever going to automate.
 
-        Runs once, from the member-initializer list, before apvts is constructed -- so it must
-        not touch any other member. That is why the tempo arrives as an argument rather than
-        being read off one.
+        Runs once, from the member-initializer list, before apvts is constructed -- so the only
+        member it may touch is parameterScopes, which it fills, and which is declared ahead of apvts
+        for exactly that reason. That is why the tempo arrives as an argument rather than being read
+        off one.
 
         @param tempo passed through to the envelope times' attributes, which hold a reference
                      to it for as long as they exist.

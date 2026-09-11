@@ -12,8 +12,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 2 — the domain-state tier.
-**Next:** Chapter 3.
+**Last completed:** Chapter 3 — the APVTS tier.
+**Next:** Chapter 4.
 **Drift/blockers:** none. Re-validated on 2026-09-11; the main browser's `onInitPreset` is now
 `PluginEditor.cpp` L79, not L68.
 
@@ -258,20 +258,20 @@ private:
 std::vector<std::pair<juce::String, ParameterScope>> parameterScopes;
 ```
 
-- [ ] **Test first**, in `src/Tests/UnitTests/ParameterRegistryTests.cpp`:
-    - [ ] `every registered parameter has a scope` — walk the processor's parameters and assert
+- [x] **Test first**, in `src/Tests/UnitTests/ParameterRegistryTests.cpp`:
+    - [x] `every registered parameter has a scope` — walk the processor's parameters and assert
           `getScope()` returns a value for each. This is what catches a `push_back` that bypassed the
           helper.
-    - [ ] `resetting a scope leaves other scopes untouched` — again neutered with a value that
+    - [x] `resetting a scope leaves other scopes untouched` — again neutered with a value that
           differs from the default.
-    - [ ] `resetting every scope in turn equals resetAllToDefault`.
-    - [ ] `the amp envelope is Modulation and everything else is Oscillator1` — the split stated as
+    - [x] `resetting every scope in turn equals resetAllToDefault`.
+    - [x] `the amp envelope is Modulation and everything else is Oscillator1` — the split stated as
           literals, so a later re-assignment is a deliberate edit rather than a silent drift.
-- [ ] Watch them fail.
-- [ ] Add `ParameterScope.h` includes, the table, the `push` helper, the 21 call-site changes, and
+- [x] Watch them fail.
+- [x] Add `ParameterScope.h` includes, the table, the `push` helper, the 21 call-site changes, and
       the two new methods.
-- [ ] Run `python scripts/run_unit_tests.py --filter "ParameterRegistry"`.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py --filter "ParameterRegistry"`.
+- [x] Commit.
 
 ---
 
