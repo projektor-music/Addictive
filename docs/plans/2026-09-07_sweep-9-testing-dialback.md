@@ -7,8 +7,8 @@
 
 ## Status
 
-**Last completed:** Chapter 1 — the 31 layout suites and `ScopedEditorScale.h` are gone, 39 files left.
-**Next:** Chapter 2.
+**Last completed:** Chapter 2 — the screenshot suite is three keys and three baselines.
+**Next:** Chapter 3.
 **Drift:** re-validated on 2026-09-12 — plans 7 and 8 added five unit-test files and two screenshot
 folders since this was written, so the totals below are restated and the file lists are unchanged.
 
@@ -28,7 +28,7 @@ that half and writes the rules that stop it growing back.
 |---|---|
 | 31 files in `src/Tests/UnitTests/` (Chapter 1) | **Deleted** |
 | `src/Tests/UnitTests/ScopedEditorScale.h` | **Deleted** — used only by deleted suites |
-| `src/Tests/ScreenshotTestRunner.cpp` | 66 of 69 entries deleted, with the helpers they alone used |
+| `src/Tests/ScreenshotTestRunner.cpp` | 71 of 74 entries deleted, with the helpers they alone used |
 | `tests/screenshots/` | 31 of 34 folders deleted; the three survivors keep one PNG each |
 | `docs/conventions.md` | "Testing" gains the six rules in Chapter 3 |
 | `CLAUDE.md` | Testing section points at those rules |
@@ -75,16 +75,16 @@ verified by eye; everything not listed stays, including the five files plans 7 a
 
 One key per top-level screen; per-widget keys catch nothing manual testing misses.
 
-- [ ] In `ScreenshotTestRunner::registerEntries()` keep exactly `HarmonicEditor::HarmonicEditor`
-      (L539), `EffectsStripComponent::EffectsStripComponent` (L745) and
-      `OvertoneComponent::OvertoneComponent` (L1291); delete the other 66 `entries.push_back` calls.
-- [ ] Delete every member, helper and `#include` in that file left unused by the three survivors.
-- [ ] Delete every folder under `tests/screenshots/` except `HarmonicEditor/`,
+- [x] In `ScreenshotTestRunner::registerEntries()` keep exactly `HarmonicEditor::HarmonicEditor`,
+      `EffectsStripComponent::EffectsStripComponent` and `OvertoneComponent::OvertoneComponent`;
+      delete the other 71 `entries.push_back` calls.
+- [x] Delete every member, helper and `#include` in that file left unused by the three survivors.
+- [x] Delete every folder under `tests/screenshots/` except `HarmonicEditor/`,
       `EffectsStripComponent/` and `OvertoneComponent/`.
-- [ ] In those three, delete every PNG that is not `<KeyName>_idle.png` — the variant, `.new` and
+- [x] In those three, delete every PNG that is not `<KeyName>_idle.png` — the variant, `.new` and
       `.diff` files all go.
-- [ ] Run `python scripts/run_screenshot_tests.py --details` — three keys, all matching.
-- [ ] Commit.
+- [x] Run `python scripts/run_screenshot_tests.py --details` — three keys, all matching at 0.00%.
+- [x] Commit.
 
 ---
 

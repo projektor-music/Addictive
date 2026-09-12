@@ -12,7 +12,6 @@
 
 #include <JuceHeader.h>
 
-#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "PluginProcessor.h"
 
@@ -223,12 +222,6 @@ private:
     // component is photographed in whatever state it was posed into, with nothing repolling behind
     // the camera. Declared after the processor: it is built from that registry.
     std::unique_ptr<DomainStateWatcher> domainStateWatcher;
-
-    // Editables handed to the entries that build a ParameterPopupComponent. Held by the runner
-    // rather than by the entry's lambda, because the popup keeps a reference to the one it was
-    // built with and outlives the call that built it. Declared after the processor, whose
-    // parameters they wrap.
-    std::vector<std::unique_ptr<ApvtsEditableParameter>> popupEditables;
 
     std::vector<Entry> entries;
 
