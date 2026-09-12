@@ -79,13 +79,29 @@ patterns identified from the codebase's own established precedent:
 
 ## Testing (`src/Tests/`)
 
+**What gets a test at all, settled 2026-09-12.** The suite was 70 unit-test files and 34 screenshot
+folders, most of them asserting numbers read off the implementation, and half of it was deleted; these
+six rules are what stops it growing back.
+
+1. A unit test exists only for logic with a right answer independent of the implementation: DSP and
+   tuning math, serialization round-trips, registry and config lookups, state-machine transitions,
+   and a bug that was actually reported.
+2. Nothing whose expected value is read off the implementation gets a test — positions, sizes,
+   insets, spacing, fonts, colours, hover, drag feel — because that is verified by eye.
+3. The screenshot suite is three keys, one per top-level screen; a fourth needs the developer's
+   explicit approval.
+4. The screenshot suite runs at most once per plan, at the end, never per checkbox.
+5. The unit-test suite may not exceed 39 files without the developer saying so, and adding one means
+   naming which category in rule 1 it falls under.
+6. A plan states "not testable" once per chapter, never per checkbox.
+
 - **One `juce::UnitTest` subclass per system under test**, under `src/Tests/UnitTests/`, named
   `<SystemName>Tests` and self-registering via a `static <SystemName>Tests <camelCaseName>;` at
   file scope — no manual test registry to maintain. `UnitTest`'s constructor takes a category
   string as its second argument; established so far: `"Core"` for non-graphical engine logic,
   `"Graphics"` for UI-adjacent config/style logic. Keep new test files consistent with whichever
   category the system under test itself belongs to.
-- **A cross-cutting *property* may be organised as its own test class instead (settled 2026-08-20).** The rule above is per-system; `RepeatedCycleTests` is per-property — "running the same cycle again leaves the same state and accumulates nothing" — and covers `PanelComponent`, `MenuDropdownComponent` and `MenuListComponent` together. **Why:** the failure it hunts is not specific to any of them (it is what `PanelComponent`'s one-way-hide bug was), so splitting it across three per-system files means writing the same reasoning three times and silently not covering the fourth stateful component someone adds. Use this shape only when the property genuinely spans systems; a test that happens to touch two classes is still a per-system test of the one it is about.
+- **A cross-cutting *property* may be organised as its own test class instead (settled 2026-08-20).** The rule above is per-system; a property like "running the same cycle again leaves the same state and accumulates nothing" belongs to no one class, so splitting it across per-system files means writing the same reasoning several times and silently not covering the next stateful component someone adds. Use this shape only when the property genuinely spans systems; a test that happens to touch two classes is still a per-system test of the one it is about.
 - **A test touching a process-wide singleton (`ColorManager`, `ConfigFactory`,
   `UserSettingsManager`, ...) must restore the original value before returning** — these singletons
   persist for the lifetime of the `Addictive_Tests` process, so a value left mutated by one test
@@ -106,25 +122,13 @@ patterns identified from the codebase's own established precedent:
   reconfigure before building rather than trying to detect whether one is needed.
 - **A screenshot entry's `keyName` is its own namespace, and must be unique across the whole suite (settled 2026-08-19).** The instinct is to name an entry after the `ConfigKeys` enumerator it is built from, but **two component types sharing one config key is normal** — it is exactly what the co-location rule encourages — so that instinct produces duplicate `keyName`s. Baseline *files* survive it (they sit in per-component-type folders), which is what makes it dangerous: the only symptom is `--approve`/`--key` silently acting on whichever entry it finds first. The rule is therefore that `keyName` is **allowed and expected to diverge** from the enumerator when it must, and on a collision you rename **the screenshot entry, not the config key**. Uniqueness is enforced by a validation pass that fails the run naming both offending entries — not a `jassert`, which compiles out of Release and reads as a developer trap. **Implemented 2026-08-20** (`ScreenshotTestRunner::duplicateKeyNameError()`), together with the other half of the same rule: `--key`/`--approve` accept the qualified `ComponentType::keyName`, and a bare name that matches more than one entry is an error listing the candidates rather than a silent first match.
 - **Assert on a countable property, not on elapsed time (settled 2026-08-19).** `Addictive_Tests`
-  builds **Debug** (`tests/bin/Debug/`), so any wall-clock figure it produces comes from unoptimised
-  code and is not comparable to what a user experiences — recording one in a plan or doc is recording
-  fiction, and it cannot be asserted on because it drifts with the machine. Where a performance claim
-  needs proving, find the **deterministic, build-independent quantity underneath it** and assert that
-  instead: allocation count for "this must not allocate", object/child count for "this must not build
-  N of them", call count for "this must not re-enter". Such a test doubles as a permanent regression
-  guard, which a logged duration never does. Timing figures may still be *logged* for orientation
-  (`MenuListScaleTests` does), but they are never the pass condition, and quoting one outside the log
-  requires the Debug caveat attached.
+  builds **Debug** (`tests/bin/Debug/`), so a wall-clock figure it produces is unoptimised fiction that
+  drifts with the machine — assert the deterministic quantity underneath the performance claim instead:
+  allocation count, object count, call count.
 - **A harness that fails silent needs a self-check case alongside the real one (settled 2026-08-19).**
-  Some instruments break by reporting *nothing* rather than by erroring — an allocation counter whose
-  `operator new` replacement stopped taking effect reports zero allocations, which is indistinguishable
-  from the passing result it exists to produce. Every assertion built on it then passes while measuring
-  nothing, and the suite converts into false confidence rather than going red. So where a harness's
-  broken state and its success state look identical, add a case that asserts the harness **can still
-  observe the thing it is looking for** — for `AllocationCounter`, building the same `juce::String` the
-  defect used to build and expecting a non-zero count. The rule is narrower than "test your tests": it
-  applies specifically when the failure mode is a *silent zero*, not to instruments that throw or crash
-  when broken.
+  Where a harness's broken state and its success state look identical — an allocation counter whose
+  `operator new` replacement stopped taking effect reports the same zero a passing case does — add a
+  case asserting the harness can still observe the thing it is looking for.
 
 ---
 

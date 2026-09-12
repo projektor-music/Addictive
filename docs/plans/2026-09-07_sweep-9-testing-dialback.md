@@ -7,8 +7,8 @@
 
 ## Status
 
-**Last completed:** Chapter 2 — the screenshot suite is three keys and three baselines.
-**Next:** Chapter 3.
+**Last completed:** Chapter 3 — the six rules open the Testing section.
+**Next:** Chapter 4.
 **Drift:** re-validated on 2026-09-12 — plans 7 and 8 added five unit-test files and two screenshot
 folders since this was written, so the totals below are restated and the file lists are unchanged.
 
@@ -92,7 +92,7 @@ One key per top-level screen; per-widget keys catch nothing manual testing misse
 
 Without these the suite regrows, because every plan currently reads "add a test" as free.
 
-- [ ] Add these six rules to the top of `docs/conventions.md` → "Testing (`src/Tests/`)", above the
+- [x] Add these six rules to the top of `docs/conventions.md` → "Testing (`src/Tests/`)", above the
       existing bullets:
 
   1. A unit test exists only for logic with a right answer independent of the implementation: DSP and
@@ -107,9 +107,9 @@ Without these the suite regrows, because every plan currently reads "add a test"
      means naming which category in rule 1 it falls under.
   6. A plan states "not testable" once per chapter, never per checkbox.
 
-- [ ] Delete the existing "Assert on a countable property" and "A harness that fails silent" bullets'
+- [x] Delete the existing "Assert on a countable property" and "A harness that fails silent" bullets'
       trailing paragraphs down to one sentence each.
-- [ ] Commit.
+- [x] Commit.
 
 ---
 
