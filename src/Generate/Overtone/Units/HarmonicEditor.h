@@ -143,9 +143,9 @@ public:
         Public rather than private, and for the same reason AhdsrGraphComponent's own pure layout
         functions are: they express a domain relationship worth asserting rather than an
         implementation detail, and being static and pure is what makes asserting one possible.
-        HarmonicEditorParameterSpaceTests is the caller that matters -- typed entry deliberately
-        skips these, writing the parameter directly, and a change that routed it through the slider
-        instead would look correct at slope 0 and be wrong everywhere else.
+        Typed entry deliberately skips these, writing the parameter directly, and a change that
+        routed it through the slider instead would look correct at slope 0 and be wrong everywhere
+        else.
     */
     /**
         Parameter value -> slider display value, for one harmonic.

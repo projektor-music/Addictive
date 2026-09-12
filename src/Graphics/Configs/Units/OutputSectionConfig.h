@@ -48,7 +48,7 @@
     padding + labelHeight + knobHeight + valueHeight + toggleHeight * 2 + toggleSpacing. Below that
     the level group has no slack left and the readout's row is what gives way, since the toggles are
     taken off the bottom first and keep their authored height at any height. That degradation order
-    is deliberate and is asserted by OutputSectionComponentTests rather than left as a comment.
+    is deliberate.
 */
 class OutputSectionConfig
 {

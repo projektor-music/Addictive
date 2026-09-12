@@ -1,25 +1,22 @@
 # Sweep plan 9 — Dial the testing suite back
 
-> ⛔ **DO NOT START THIS PLAN YET.**
-> This is plan **9 of a sequenced set of nine** cut from the 2026-09-06 testing sweep. The order is
-> fixed: **1 phase engine → 2 locked slot → 3 empty slot → 4 vertical viewport → 5 editor layout →
-> 6 insert face → 7 presentation → 8 parameter scopes → 9 testing dial-back.**
-> Finish [`2026-09-06_sweep-8-parameter-scopes.md`](docs/plans/2026-09-06_sweep-8-parameter-scopes.md)
-> first. This is the last plan in the set.
+> ✅ **ACTIVE.** Plan **9 of a sequenced set of nine** cut from the 2026-09-06 testing sweep, and the
+> last of it; plans 1–8 are finished.
 
 ---
 
 ## Status
 
-**Last completed:** nothing — blocked on plan 8.
-**Next:** Chapter 1.
-**Drift:** none. Verified against the tree on 2026-09-07.
+**Last completed:** Chapter 1 — the 31 layout suites and `ScopedEditorScale.h` are gone, 39 files left.
+**Next:** Chapter 2.
+**Drift:** re-validated on 2026-09-12 — plans 7 and 8 added five unit-test files and two screenshot
+folders since this was written, so the totals below are restated and the file lists are unchanged.
 
 ---
 
 ## Why
 
-The suite is 65 unit-test files, 592 cases and 22,693 lines plus 69 screenshot keys, and most of it
+The suite is 70 unit-test files and 34 screenshot folders, and most of it
 asserts numbers read off the implementation rather than logic with a right answer. This plan deletes
 that half and writes the rules that stop it growing back.
 
@@ -32,7 +29,7 @@ that half and writes the rules that stop it growing back.
 | 31 files in `src/Tests/UnitTests/` (Chapter 1) | **Deleted** |
 | `src/Tests/UnitTests/ScopedEditorScale.h` | **Deleted** — used only by deleted suites |
 | `src/Tests/ScreenshotTestRunner.cpp` | 66 of 69 entries deleted, with the helpers they alone used |
-| `tests/screenshots/` | 29 of 32 folders deleted; the three survivors keep one PNG each |
+| `tests/screenshots/` | 31 of 34 folders deleted; the three survivors keep one PNG each |
 | `docs/conventions.md` | "Testing" gains the six rules in Chapter 3 |
 | `CLAUDE.md` | Testing section points at those rules |
 | `docs/structure.md` | Lines 222 and 297 updated |
@@ -43,9 +40,9 @@ that half and writes the rules that stop it growing back.
 ## Chapter 1 — Delete the layout unit-test suites
 
 Every file below asserts positions, sizes, insets, spacing or interaction feel, all of which is
-verified by eye. Deleting them removes 269 cases and ~9,670 lines; everything not listed stays.
+verified by eye; everything not listed stays, including the five files plans 7 and 8 added.
 
-- [ ] Delete these 31 files from `src/Tests/UnitTests/`:
+- [x] Delete these 31 files from `src/Tests/UnitTests/`:
 
   ```
   AhdsrGraphLayoutTests.cpp          AhdsrTensionDragTests.cpp
@@ -66,11 +63,11 @@ verified by eye. Deleting them removes 269 cases and ~9,670 lines; everything no
   TuningPanelComponentTests.cpp
   ```
 
-- [ ] Delete `src/Tests/UnitTests/ScopedEditorScale.h`.
-- [ ] Keep `StubHarmonicInsert.h` (used by `OvertoneCookTests`) and `StubInsertLibrary.h` (used by
+- [x] Delete `src/Tests/UnitTests/ScopedEditorScale.h`.
+- [x] Keep `StubHarmonicInsert.h` (used by `OvertoneCookTests`) and `StubInsertLibrary.h` (used by
       `ScreenshotTestRunner.cpp`).
-- [ ] Run `python scripts/run_unit_tests.py` — 34 files, 323 cases, all passing.
-- [ ] Commit.
+- [x] Run `python scripts/run_unit_tests.py` — 39 files left, all passing.
+- [x] Commit.
 
 ---
 
@@ -106,7 +103,7 @@ Without these the suite regrows, because every plan currently reads "add a test"
   3. The screenshot suite is three keys, one per top-level screen; a fourth needs the developer's
      explicit approval.
   4. The screenshot suite runs at most once per plan, at the end, never per checkbox.
-  5. The unit-test suite may not exceed 34 files without the developer saying so, and adding one
+  5. The unit-test suite may not exceed 39 files without the developer saying so, and adding one
      means naming which category in rule 1 it falls under.
   6. A plan states "not testable" once per chapter, never per checkbox.
 

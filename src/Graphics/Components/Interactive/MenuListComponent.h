@@ -358,8 +358,8 @@ private:
     int columnWidth = 0;
 
     // What this list's own labels measure, from the last setNodes(). Cached rather than measured on
-    // demand because measuring lays out glyphs, and an open/close cycle allocating nothing is a
-    // contract RepeatedCycleTests holds this to. Stale only if the global scale step changes while
+    // demand because measuring lays out glyphs, and an open/close cycle must allocate nothing.
+    // Stale only if the global scale step changes while
     // a menu is built but closed, which costs a few pixels of padding and nothing else.
     int measuredColumn = 0;
 
