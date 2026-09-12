@@ -12,8 +12,8 @@ Settled in
 
 ## Status
 
-**Last completed:** Chapter 7 — the set is closed. **The plan is finished**, except the two
-by-hand checks in Chapter 6, which are still owed.
+**Last completed:** Chapter 7 — the set is closed. **The plan is finished**; the two by-hand checks
+in Chapter 6 were done on 2026-09-12.
 **Next:** nothing in this plan.
 **Drift/blockers:** none. Re-validated on 2026-09-11; the main browser's `onInitPreset` is now
 `PluginEditor.cpp` L79, not L68. The existing `Init preset` label became `Init Preset` under the
@@ -402,9 +402,9 @@ modulatorPanel->onInitPreset = [this]()
 Two things here cannot be tested headlessly and must be checked by hand. Say so rather than skipping
 them.
 
-- [ ] **By hand:** open the plugin, move controls in both the generator and the dock, and use each
+- [x] **By hand:** open the plugin, move controls in both the generator and the dock, and use each
       of the three Init entries in turn. Confirm each resets its own half and nothing else.
-- [ ] **By hand:** resize the window, then use Reset interface size, and confirm it returns to
+- [x] **By hand:** resize the window, then use Reset interface size, and confirm it returns to
       1300 × 700 and that the new size is saved to `settings.json` (the editor saves on every
       `resized()`).
 - [x] Run `python scripts/run_screenshot_tests.py --details`. Every entry passed and nothing needed
