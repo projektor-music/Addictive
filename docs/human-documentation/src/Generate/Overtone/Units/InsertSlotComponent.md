@@ -181,7 +181,6 @@ added with this work — the layout's first strided entry.
 - [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
 - [`src/Graphics/Components/Interactive/MenuListComponent.h`](src/Graphics/Components/Interactive/MenuListComponent.h)
-- [`src/Tests/UnitTests/InsertSlotTests.cpp`](src/Tests/UnitTests/InsertSlotTests.cpp)
 - [`src/Tests/UnitTests/StubInsertLibrary.h`](src/Tests/UnitTests/StubInsertLibrary.h)
 
 ## 2026-09-10 — The empty slot became a fixed square

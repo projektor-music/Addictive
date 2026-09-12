@@ -83,4 +83,3 @@ A single-line, styled, config-driven field the user can type into — the plugin
 - [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
-- [`src/Tests/UnitTests/TextEntryComponentTests.cpp`](src/Tests/UnitTests/TextEntryComponentTests.cpp)

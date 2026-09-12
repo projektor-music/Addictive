@@ -99,7 +99,6 @@ That is the payoff of writing a component against the box model before anything 
 - [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp)
 - [`src/Graphics/Configs/Components/ButtonTextConfig.h`](src/Graphics/Configs/Components/ButtonTextConfig.h)
 - [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
-- [`src/Tests/UnitTests/ButtonTextToggleTests.cpp`](src/Tests/UnitTests/ButtonTextToggleTests.cpp)
 - [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)

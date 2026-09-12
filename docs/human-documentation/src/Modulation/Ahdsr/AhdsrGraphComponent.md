@@ -164,7 +164,6 @@ The load-bearing observation is which stage a pointer-anchored zoom destroys. At
 **Related — source for files this doc refers to:**
 - [`src/Modulation/Ahdsr/AhdsrGraphConfig.h`](src/Modulation/Ahdsr/AhdsrGraphConfig.h)
 - [`src/Modulation/EnvelopeCurve.h`](src/Modulation/EnvelopeCurve.h)
-- [`src/Tests/UnitTests/AhdsrGraphLayoutTests.cpp`](src/Tests/UnitTests/AhdsrGraphLayoutTests.cpp)
 - [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](src/Graphics/Components/Interactive/ButtonIconComponent.h)
 - [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp)
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)

@@ -130,4 +130,3 @@ The move also removed the exception marker in `ConfigFactory.h`: the include mov
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
 - [`src/Core/Parameters/DomainStateWatcher.h`](src/Core/Parameters/DomainStateWatcher.h)
 - [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
-- [`src/Tests/UnitTests/OutputSectionComponentTests.cpp`](src/Tests/UnitTests/OutputSectionComponentTests.cpp)

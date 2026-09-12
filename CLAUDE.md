@@ -230,14 +230,9 @@ enforces the mechanical half. **A clean run from that script is not evidence the
 
 ## Testing
 
-`docs/conventions.md` → "Testing" holds the settled rules. Two that govern how much testing gets
-written:
-
-- **Write the test first where it is possible at all** — for logic with a right answer (DSP math,
-  serialization, registries, a reproduced bug). A test written after the code only proves the code
-  does what it does.
-- **Do not test what I verify by eye.** Layout arithmetic, spacing, colour and feel are checked
-  manually; a test that re-derives the implementation's own numbers is creep, not coverage.
+`docs/conventions.md` → "Testing" opens with the six rules deciding what gets a test at all — read
+them before writing one, and write it first wherever rule 1 allows one, since a test written after
+the code only proves the code does what it does.
 
 ---
 

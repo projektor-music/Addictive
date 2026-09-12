@@ -156,4 +156,3 @@ row's height.
 - [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
 - [`src/Graphics/Units/OutputSectionComponent.h`](src/Graphics/Units/OutputSectionComponent.h)
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
-- [`src/Tests/UnitTests/HarmonicGlobalsTests.cpp`](src/Tests/UnitTests/HarmonicGlobalsTests.cpp)

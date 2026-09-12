@@ -69,5 +69,4 @@ A horizontal scrollbar over a **virtual** range — one whose content is drawn r
 - [`src/Graphics/Configs/Components/ScrollBarHorizontalConfig.h`](src/Graphics/Configs/Components/ScrollBarHorizontalConfig.h)
 - [`src/Modulation/Ahdsr/AhdsrComponent.cpp`](src/Modulation/Ahdsr/AhdsrComponent.cpp)
 - [`src/Modulation/Ahdsr/AhdsrGraphComponent.h`](src/Modulation/Ahdsr/AhdsrGraphComponent.h)
-- [`src/Tests/UnitTests/ScrollBarHorizontalTests.cpp`](src/Tests/UnitTests/ScrollBarHorizontalTests.cpp)
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)

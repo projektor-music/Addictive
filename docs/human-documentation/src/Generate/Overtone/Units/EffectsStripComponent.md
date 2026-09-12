@@ -260,7 +260,6 @@ but it is an authored number with no effect and should not be read as evidence o
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Units/HarmonicGlobalsComponent.h`](src/Generate/Overtone/Units/HarmonicGlobalsComponent.h)
 - [`src/Graphics/Components/BaseComponent.h`](src/Graphics/Components/BaseComponent.h)
-- [`src/Tests/UnitTests/EffectsStripLayoutTests.cpp`](src/Tests/UnitTests/EffectsStripLayoutTests.cpp)
 
 ## 2026-09-10 — The flow runs meet what a slot draws, not the box it was given
 

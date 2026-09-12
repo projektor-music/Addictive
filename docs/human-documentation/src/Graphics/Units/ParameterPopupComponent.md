@@ -83,4 +83,3 @@ The one *everything about this parameter* popup: its name, its value as editable
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
 - [`src/Core/Parameters/ParameterFormats.h`](src/Core/Parameters/ParameterFormats.h)
 - [`src/Core/Timing/TempoSource.h`](src/Core/Timing/TempoSource.h)
-- [`src/Tests/UnitTests/ParameterPopupComponentTests.cpp`](src/Tests/UnitTests/ParameterPopupComponentTests.cpp)

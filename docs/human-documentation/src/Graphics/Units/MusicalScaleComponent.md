@@ -100,4 +100,3 @@ Three screenshot baselines: the default (Off, toggle lit), a collection engaged 
 - [`src/Graphics/Configs/Units/MusicalScaleConfig.h`](src/Graphics/Configs/Units/MusicalScaleConfig.h)
 - [`src/Core/MusicalScale/MusicalScale.h`](src/Core/MusicalScale/MusicalScale.h)
 - [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h)
-- [`src/Tests/UnitTests/MusicalScaleComponentTests.cpp`](src/Tests/UnitTests/MusicalScaleComponentTests.cpp)

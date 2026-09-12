@@ -143,4 +143,3 @@ as a later, conditional step — *"only if JUCE supports it cleanly (no hacks)"*
 - [`src/Graphics/Configs/Components/FloatingWindowConfig.h`](src/Graphics/Configs/Components/FloatingWindowConfig.h)
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
-- [`src/Tests/UnitTests/FloatingLayerTests.cpp`](src/Tests/UnitTests/FloatingLayerTests.cpp)

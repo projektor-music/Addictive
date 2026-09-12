@@ -1,14 +1,14 @@
 # Sweep plan 9 — Dial the testing suite back
 
-> ✅ **ACTIVE.** Plan **9 of a sequenced set of nine** cut from the 2026-09-06 testing sweep, and the
-> last of it; plans 1–8 are finished.
+> ✅ **FINISHED 2026-09-12.** Plan **9 of a sequenced set of nine** cut from the 2026-09-06 testing
+> sweep, and the last of it; the whole set is done.
 
 ---
 
 ## Status
 
-**Last completed:** Chapter 3 — the six rules open the Testing section.
-**Next:** Chapter 4.
+**Last completed:** Chapter 4 — the plan is finished.
+**Next:** nothing in this plan.
 **Drift:** re-validated on 2026-09-12 — plans 7 and 8 added five unit-test files and two screenshot
 folders since this was written, so the totals below are restated and the file lists are unchanged.
 
@@ -115,10 +115,10 @@ Without these the suite regrows, because every plan currently reads "add a test"
 
 ## Chapter 4 — Update the docs
 
-- [ ] `CLAUDE.md` → "Testing": replace the two bullets with a pointer to the six rules above.
-- [ ] `docs/structure.md` L222: cut the `ScreenshotTestRunner` description to one sentence naming the
-      three surviving keys.
-- [ ] `docs/structure.md` L297: cut the `screenshots/` description to one sentence.
-- [ ] `docs/human-documentation/src/Tests/ScreenshotTestRunner.md`: update to three entries.
-- [ ] Run `python scripts/check_doc_links.py` — zero findings.
-- [ ] Commit.
+- [x] `CLAUDE.md` → "Testing": replace the two bullets with a pointer to the six rules above.
+- [x] `docs/structure.md`: cut the `ScreenshotTestRunner` description to one sentence naming the
+      three surviving keys, and drop the 31 deleted suites' rows from the tree.
+- [x] `docs/structure.md`: cut the `screenshots/` description to one sentence.
+- [x] `docs/human-documentation/src/Tests/ScreenshotTestRunner.md`: update to three entries.
+- [x] Run `python scripts/check_doc_links.py` — zero findings, after 13 mirrored docs lost a link to a deleted suite.
+- [x] Commit.
