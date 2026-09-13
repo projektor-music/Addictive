@@ -202,6 +202,58 @@ ConfigFactory::ConfigFactory()
     // established content-panel grey -- so this is the existing contrast pair, not a new one. Its
     // own keys rather than shared ones, unlike AhdsrPanel below: the rack is meant to look
     // different from the panel, so nothing here is a protection cue to keep in step.
+    // The two type accents. A modulator's accent is what identifies its type wherever it is
+    // referenced -- on its own card's outline today, and on an assignment's chip once the assignment
+    // UI exists -- so the two are declared together rather than each beside the thing it colours.
+    stateColorConfigs.emplace(ModulatorAccent_AmpEnv,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(ModulatorAccent_Lfo,
+        StateColorConfig(ColorManager::Selected));
+
+    // The card's interior is the rack's own background rather than the panel's, which is what makes
+    // it read as a thing sitting IN the rack. Its outline is the type accent above, shared outright
+    // rather than copied, so the accent cannot drift between the card and whatever else marks it.
+    stateColorConfigs.emplace(LfoPanel_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(LfoPanel_OutlineAccent,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(LfoPanel_Selected,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(LfoPanel_BackgroundHover,
+        StateColorConfig(ColorManager::Background_3));
+
+    stateColorConfigs.emplace(LfoHeader_Text,
+        StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(LfoHeader_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_2));
+
+    stateColorConfigs.emplace(LfoMenu_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3} }));
+    stateColorConfigs.emplace(LfoMenu_BackgroundDeepest,
+        StateColorConfig(ColorManager::Background_3, { {Hover, ColorManager::Selected} }));
+    stateColorConfigs.emplace(LfoMenu_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
+    stateColorConfigs.emplace(LfoMenu_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header} }));
+    stateColorConfigs.emplace(LfoMenuDropdown_ListBackground,
+        StateColorConfig(ColorManager::Background_popup));
+    stateColorConfigs.emplace(LfoMenuDropdown_ListOutline,
+        StateColorConfig(ColorManager::Foreground_2));
+
+    stateColorConfigs.emplace(LfoTextLabelDraggable_Background,
+        StateColorConfig(ColorManager::Textfield, { {Hover, ColorManager::Background_3} }));
+    stateColorConfigs.emplace(LfoTextLabelDraggable_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
+    stateColorConfigs.emplace(LfoTextLabelDraggable_ValueDisplay,
+        StateColorConfig(ColorManager::Text_main, { {Hover, ColorManager::Text_header} }));
+
+    stateColorConfigs.emplace(LfoButtonIcon_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3} }));
+    stateColorConfigs.emplace(LfoButtonIcon_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
+    stateColorConfigs.emplace(LfoButtonIcon_Icon,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header} }));
+
     stateColorConfigs.emplace(ModulatorRackPanel_Background,
         StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(ModulatorRackPanel_OutlineMain,
@@ -664,6 +716,15 @@ ConfigFactory::ConfigFactory()
                           CurveEditorTextLabelDraggable, CurveEditorSnapButton,
                           std::nullopt, LfoCurveEditor_Padding));
 
+    // 0.74 of the content height to the editor, which leaves the control row 22px of the 186px the
+    // card's padding and header hand it -- one row of widgets and nothing more, because the card's
+    // object is the curve. The three widths are what each control needs to read: a dropdown takes
+    // the longest word it lists, the rate field takes "40.00 Hz", and the button is square.
+    lfoConfigs.emplace(Lfo,
+        LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, LfoButtonIcon,
+                  0.74f, 76, 78, 22,
+                  320, 214, LfoCard_Padding));
+
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
                                   ControlBoxSliderHorizontal_ValueDisplay, 1.0f, false, false, 150,
@@ -734,6 +795,10 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8));
     edgeConfigs.emplace(CurveEditor_Padding, EdgeConfig(10));
     edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(10));
+    edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(8));
+    edgeConfigs.emplace(LfoTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(LfoMenuDropdown_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(LfoButtonIcon_Margin, EdgeConfig(3));
     edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(4));
 
     // The module's four bands. The toggles carry the widest margin of the group because they sit
@@ -838,6 +903,11 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
 
+    buttonIconConfigs.emplace(LfoButtonIcon,
+        ButtonIconConfig(LfoButtonIcon_Background, LfoButtonIcon_Outline, LfoButtonIcon_Icon,
+                         FontManager::Icon, 12, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, LfoButtonIcon_Margin));
+
     buttonIconConfigs.emplace(AhdsrGraphButtonIcon,
         ButtonIconConfig(AhdsrGraphButtonIcon_Background, AhdsrGraphButtonIcon_Outline, AhdsrGraphButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
@@ -927,6 +997,11 @@ ConfigFactory::ConfigFactory()
                      "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
                      InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 18));
 
+    headerConfigs.emplace(LfoHeader,
+        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
+                     "LFO 1", LfoHeader_Text, LfoHeader_OutlineMain,
+                     ModulatorAccent_Lfo, false, 1.0f, 5, 18));
+
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent, std::nullopt,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
@@ -989,6 +1064,11 @@ ConfigFactory::ConfigFactory()
                        FontManager::Main, 13, 1.0f, 22,
                        std::nullopt, std::nullopt, WaveformDisplayMenuItem_Padding));
 
+    menuItemConfigs.emplace(LfoMenuItem,
+        MenuItemConfig(LfoMenu_Background, LfoMenu_BackgroundDeepest,
+                       LfoMenu_Outline, LfoMenu_Text,
+                       FontManager::Main, 12, 1.0f, 20));
+
     menuItemConfigs.emplace(WaveformDisplayMenuItem,
         MenuItemConfig(WaveformDisplayMenu_Background, WaveformDisplayMenu_BackgroundDeepest,
                        WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
@@ -1007,6 +1087,16 @@ ConfigFactory::ConfigFactory()
                            FontManager::Main, 13, 1.0f, 3.0f,
                            WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
                            1, 90, 240));
+
+    // One column, since both lists are three or four short words -- there is nothing here a second
+    // column would relieve, and a wrapped list over a 320px card would open wider than the card.
+    menuDropdownConfigs.emplace(LfoMenuDropdown,
+        MenuDropdownConfig(LfoMenuItem,
+                           LfoMenu_Background, LfoMenu_Outline, LfoMenu_Text,
+                           FontManager::Main, 12, 1.0f, 3.0f,
+                           LfoMenuDropdown_ListBackground, LfoMenuDropdown_ListOutline,
+                           1, 70, 140,
+                           std::nullopt, std::nullopt, LfoMenuDropdown_Margin));
 
     menuDropdownConfigs.emplace(WaveformDisplayMenuDropdown,
         MenuDropdownConfig(WaveformDisplayMenuItem,
@@ -1071,6 +1161,15 @@ ConfigFactory::ConfigFactory()
 
     // Headerless and flexible on both axes: it is a container the modulator cards will size
     // themselves inside, so it takes whatever width the docked anchor card leaves.
+    // 320x214: the height is the anchor card's, so the dock's arithmetic is unchanged, and the width
+    // is what a sixteen-step grid needs before its lines start touching. Its OUTLINE key is the LFO's
+    // type accent, which is the whole of how the card announces what it is.
+    panelConfigs.emplace(LfoPanel,
+        PanelConfig(LfoHeader,
+                    LfoPanel_Background, ModulatorAccent_Lfo, LfoPanel_OutlineAccent,
+                    LfoPanel_Selected, LfoPanel_BackgroundHover, 1.0f,
+                    320, 214, LfoCard_Padding));
+
     panelConfigs.emplace(ModulatorRackPanel,
         PanelConfig(std::nullopt,
                     ModulatorRackPanel_Background, ModulatorRackPanel_OutlineMain, ModulatorRackPanel_OutlineAccent,
@@ -1208,6 +1307,12 @@ ConfigFactory::ConfigFactory()
                                  InsertSlotTextLabelDraggable_ValueDisplay,
                                  FontManager::Main, 12, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, InsertSlotTextLabelDraggable_Margin));
+
+    textLabelDraggableConfigs.emplace(LfoTextLabelDraggable,
+        TextLabelDraggableConfig(LfoTextLabelDraggable_Background, LfoTextLabelDraggable_Outline,
+                                 LfoTextLabelDraggable_ValueDisplay,
+                                 FontManager::Main, 12, 1.0f, 0.005f,
+                                 std::nullopt, std::nullopt, LfoTextLabelDraggable_Margin));
 
     textLabelDraggableConfigs.emplace(OutputTextLabelDraggable,
         TextLabelDraggableConfig(OutputTextLabelDraggable_Background, OutputTextLabelDraggable_Outline,
@@ -1453,6 +1558,11 @@ const AhdsrConfig& ConfigFactory::getAhdsrConfig(ConfigKeys::AhdsrType key)
     return ahdsrConfigs.at(key);
 }
 
+const LfoConfig& ConfigFactory::getLfoConfig(ConfigKeys::LfoType key)
+{
+    return lfoConfigs.at(key);
+}
+
 const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
 {
     return ahdsrGraphConfigs.at(key);
@@ -1626,6 +1736,11 @@ const StateColorConfig& ConfigFactory::getStateColorConfig(ConfigKeys::StateColo
 void ConfigFactory::setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig& config)
 {
     ahdsrConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setLfoConfig(ConfigKeys::LfoType key, const LfoConfig& config)
+{
+    lfoConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)

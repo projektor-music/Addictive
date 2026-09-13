@@ -12,6 +12,7 @@
 #include <JuceHeader.h>
 
 #include <cstdint>
+#include <functional>
 
 #include "DomainStateRegistry.h"
 #include "DomainStateWatcher.h"
@@ -68,6 +69,19 @@ public:
                                  juce::String nameToShow, ParameterFormats::Unit unitToShow,
                                  int decimalsToShow);
 
+    /**
+        Replaces how this adapter renders a value as text.
+
+        Exists for an entry whose number is an INDEX rather than a quantity: the LFO's division is
+        stored as 4 and has to read "1/4", and no unit formats that. Nothing else changes -- the
+        value, the range and the writes are still the entry's own -- so a caller that sets one is
+        overriding the display and not the meaning.
+
+        @param formatter takes the value in the entry's own plain units and returns what to show.
+                         An empty function restores the unit-driven formatting.
+    */
+    void setTextFormatter(std::function<juce::String(float)> formatter);
+
     /** Drops this adapter's watch if one is still registered. */
     ~DomainStateEditableParameter() override;
 
@@ -88,8 +102,8 @@ public:
     [[nodiscard]] juce::NormalisableRange<float> getNormalisableRange() const override;
 
     /**
-        `normalised` formatted through ParameterFormats, the same route the automatable tier's text
-        takes.
+        `normalised` formatted through this adapter's formatter, or through ParameterFormats when it
+        has none -- which is the same route the automatable tier's text takes.
 
         @param normalised    The value to format, 0..1.
         @param maximumLength Ignored, as it is on the automatable tier: the formatter produces a
@@ -147,6 +161,11 @@ private:
     juce::String name;
     ParameterFormats::Unit unit;
     int decimals;
+
+    // Empty on every adapter but the one over an index entry. Checked per call rather than branched
+    // on at construction, because a std::function is cheap to test and the alternative is a second
+    // virtual layer for one caller.
+    std::function<juce::String(float)> textFormatter;
 
     juce::ListenerList<EditableParameter::Listener> listeners;
 

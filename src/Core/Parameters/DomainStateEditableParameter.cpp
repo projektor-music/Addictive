@@ -58,11 +58,20 @@ juce::NormalisableRange<float> DomainStateEditableParameter::getNormalisableRang
     return { range.getStart(), range.getEnd() };
 }
 
+void DomainStateEditableParameter::setTextFormatter(std::function<juce::String(float)> formatter)
+{
+    textFormatter = std::move(formatter);
+}
+
 juce::String DomainStateEditableParameter::getTextForValue(const float normalised, int) const
 {
     const auto range = getNormalisableRange();
+    const auto plain = range.convertFrom0to1(normalised);
 
-    return ParameterFormats::format(unit, (double) range.convertFrom0to1(normalised), decimals);
+    if (textFormatter)
+        return textFormatter(plain);
+
+    return ParameterFormats::format(unit, (double) plain, decimals);
 }
 
 float DomainStateEditableParameter::convertTo0to1(const float plain) const

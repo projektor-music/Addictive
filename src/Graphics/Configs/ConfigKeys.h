@@ -102,6 +102,7 @@ namespace ConfigKeys
         AhdsrGraphButtonIcon,           // The envelope graph's absolute/fit view-mode toggle
         PresetBrowserButtonIcon,        // Shared style for the preset browser's back/forward/menu icon buttons
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
+        LfoButtonIcon,                  // The LFO card's pop-out button, which opens its curve in a floating window
     };
 
     enum ButtonTextType
@@ -137,6 +138,10 @@ namespace ConfigKeys
         CurveEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
         LfoCurveEditor_Padding,             // The same inset again for the LFO's curve, which is drawn small enough that a clipped handle is the whole handle
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
+        LfoCard_Padding,                    // Inset between the LFO card's border and its editor/control-row split
+        LfoTextLabelDraggable_Margin,       // Spacing around the LFO card's rate field
+        LfoMenuDropdown_Margin,             // Spacing around each of the LFO card's two setting dropdowns
+        LfoButtonIcon_Margin,               // Spacing around the LFO card's pop-out button
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
         FloatingWindowComponent_Padding,    // Inset between a floating window's border and the content it hosts
@@ -177,6 +182,7 @@ namespace ConfigKeys
     {
         FloatingWindowHeader,           // A floating window's title bar -- the strip it is dragged by, with a close button
         InsertSlotHeader,               // An insert slot's title strip -- the effect's name, its remove button and its pop-out button
+        LfoHeader,                      // The LFO card's own title strip, which names the modulator
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
     };
@@ -193,6 +199,7 @@ namespace ConfigKeys
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
+        LfoMenuDropdown,                // Shared style for the LFO card's trigger and timebase dropdowns
     };
 
     enum MenuItemType
@@ -200,6 +207,7 @@ namespace ConfigKeys
         MusicalScaleMenuItem,           // Shared style for the scale unit's dropdown list rows
         PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
         InsertSlotMenuItem,             // Shared style for the effect picker's rows
+        LfoMenuItem,                    // Shared style for the LFO card's two dropdowns' rows
         WaveformDisplayMenuItem,        // Shared style for the waveform display options menu's rows
     };
 
@@ -216,6 +224,7 @@ namespace ConfigKeys
         FloatingWindowPanel,            // A floating window -- headered, and fixed on neither axis, since the user resizes it
         InsertSlotPanel,                // One of the chain's five insert slots -- headered, and fixed on neither axis, for the same reason the locked slot is not
         HarmonicGlobalsPanel,           // The harmonic chain's locked slot -- headered, and fixed on neither axis, because the strip derives every slot's size
+        LfoPanel,                       // The drawable LFO's card in the modulator rack -- headered, and fixed on both axes
         MainPanel,                      // The root container panel that hosts everything
         ModulationPanel,                // The bottom modulation panel
         ModulatorRackPanel,             // The darker area of the modulation panel where non-anchor modulators spawn
@@ -302,6 +311,26 @@ namespace ConfigKeys
         CurveEditor_SnapGrid,                          // A curve editor's snap grid -- the even divisions a drag lands on, behind the reference lines
         CurveEditor_GridStripText,                     // Text color of the division fields and snap toggle above the plotting area
         CurveEditor_GridStripOutline,                  // Outline color of those same three controls
+        ModulatorAccent_AmpEnv,                        // The anchor amplitude envelope's type accent -- what identifies it wherever it is referenced
+        ModulatorAccent_Lfo,                           // The drawable LFO's type accent, read the same way
+        LfoPanel_Background,                           // The LFO card's fill color -- the modulator cards' shared interior, not the panel's
+        LfoPanel_OutlineAccent,                        // The LFO card's accent color
+        LfoPanel_Selected,                             // Selected-state color passed down to the LFO card's children
+        LfoPanel_BackgroundHover,                      // Hover background color passed down to the LFO card's children
+        LfoHeader_Text,                                // The LFO card's title text color
+        LfoHeader_OutlineMain,                         // The LFO card's title strip border color
+        LfoMenu_Background,                            // Fill color of the LFO card's two dropdowns and their rows
+        LfoMenu_BackgroundDeepest,                     // Fill for a row in the innermost open submenu of those dropdowns
+        LfoMenu_Outline,                               // Outline color of the LFO card's two dropdowns and their rows
+        LfoMenu_Text,                                  // Text color of the LFO card's two dropdowns and their rows
+        LfoMenuDropdown_ListBackground,                // Fill behind an open LFO dropdown's list, behind its rows
+        LfoMenuDropdown_ListOutline,                   // Border color of that open list
+        LfoTextLabelDraggable_Background,              // Fill color of the LFO card's rate field
+        LfoTextLabelDraggable_Outline,                 // Outline color of the LFO card's rate field
+        LfoTextLabelDraggable_ValueDisplay,            // Text color of the LFO card's rate field
+        LfoButtonIcon_Background,                      // The LFO card's pop-out button fill color
+        LfoButtonIcon_Outline,                         // The LFO card's pop-out button outline color
+        LfoButtonIcon_Icon,                            // The LFO card's pop-out button glyph color
         HarmonicGlobalsPanel_Background,               // The locked slot's fill color
         HarmonicGlobalsPanel_OutlineMain,              // The locked slot's border color
         HarmonicGlobalsPanel_OutlineAccent,            // The locked slot's accent color
@@ -459,6 +488,7 @@ namespace ConfigKeys
         AhdsrTextLabelDraggable,                // The envelope's four millisecond stage readouts
         AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
         CurveEditorTextLabelDraggable,          // Shared style for a curve editor's two grid-division fields
+        LfoTextLabelDraggable,                  // The LFO card's rate field, which shows either a frequency or a beat division
         InsertSlotTextLabelDraggable,           // Shared style for an insert slot's three depth fields
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase, randomization and count fields
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
@@ -527,6 +557,11 @@ namespace ConfigKeys
     };
 
     /** Which harmonic-chain locked slot to style. */
+    enum LfoType
+    {
+        Lfo                             // The drawable LFO's card in the modulator rack
+    };
+
     enum HarmonicGlobalsType
     {
         HarmonicGlobalsComponent,       // The chain's locked slot -- phase, randomization and harmonic count

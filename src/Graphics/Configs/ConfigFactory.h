@@ -46,6 +46,7 @@
 // than part of the reusable component library.
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
+#include "Modulation/Lfo/LfoConfig.h"
 #include "Generate/Overtone/Units/HarmonicEditorConfig.h"
 #include "Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h"
 #include "Generate/Overtone/Units/Views/WaveformComputedViewConfig.h"
@@ -91,6 +92,8 @@ public:
     [[nodiscard]] const AhdsrGraphConfig&          getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key);
     /** The CurveEditorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const CurveEditorConfig&         getCurveEditorConfig(ConfigKeys::CurveEditorType key);
+    /** The LfoConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const LfoConfig&                 getLfoConfig(ConfigKeys::LfoType key);
     /** The BoxSliderHorizontalConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const BoxSliderHorizontalConfig& getBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key);
     /** The BoxSliderVerticalConfig registered for `key`. Throws if that key was never populated. */
@@ -168,6 +171,8 @@ public:
     void setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config);
     /** Registers or replaces `key`'s CurveEditorConfig. Existing references to it see the new value. */
     void setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config);
+    /** Registers or replaces `key`'s LfoConfig. Existing references to it see the new value. */
+    void setLfoConfig(ConfigKeys::LfoType key, const LfoConfig& config);
     /** Registers or replaces `key`'s BoxSliderHorizontalConfig. Existing references to it see the new value. */
     void setBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key, const BoxSliderHorizontalConfig& config);
     /** Registers or replaces `key`'s BoxSliderVerticalConfig. Existing references to it see the new value. */
@@ -252,6 +257,7 @@ private:
     std::map<ConfigKeys::AhdsrType,               AhdsrConfig>               ahdsrConfigs;
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
     std::map<ConfigKeys::CurveEditorType,         CurveEditorConfig>         curveEditorConfigs;
+    std::map<ConfigKeys::LfoType,                 LfoConfig>                 lfoConfigs;
     std::map<ConfigKeys::BoxSliderHorizontalType, BoxSliderHorizontalConfig> boxSliderHorizontalConfigs;
     std::map<ConfigKeys::BoxSliderVerticalType,   BoxSliderVerticalConfig>   boxSliderVerticalConfigs;
     std::map<ConfigKeys::ButtonIconType,          ButtonIconConfig>          buttonIconConfigs;

@@ -8,8 +8,8 @@ pops out.
 ## Status
 
 - **Position in the set:** plan 4 of 6, active; plans 1 to 3 are finished.
-- **Last completed:** Chapter 3.
-- **Next:** Chapter 4.
+- **Last completed:** Chapter 4.
+- **Next:** Chapter 5.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so a
   rebind is a rebuild: the field is destroyed and remade over the other adapter rather than pointed at
   it. `CurveEditorConfig` also carries the two child keys its grid strip's controls are built from, so
@@ -34,6 +34,12 @@ pops out.
 - **Drift (found while implementing):** The phases are `std::atomic<float>` rather than plain floats, because the card's playhead reads them off the message thread while the render writes them.
 
 - **Drift (found while implementing):** `LfoOscillator` carries a `hasLoadedCurve` flag beside the version, since a fresh entry legitimately sits at version 0 and would otherwise read as already loaded.
+
+- **Drift (found while implementing):** The `LfoType` enumerator is `Lfo` rather than `LfoComponent`, matching `AhdsrType`'s shape and keeping the class name usable unqualified beside it.
+
+- **Drift (found while implementing):** `DomainStateEditableParameter` gained an optional text formatter, which is how the division field reads "1/8" rather than "4".
+
+- **Drift (found while implementing):** The card's pop-out title comes from its own header config rather than a second constant on `LfoConfig`.
 
 ---
 
@@ -278,11 +284,11 @@ private:
 
 The face carries the editor and one control row; the pop-out is the same editor, larger.
 
-- [ ] Add the two type accents to `ConfigKeys::StateColorType`: `ModulatorAccent_AmpEnv` and `ModulatorAccent_Lfo`.
-- [ ] Add `enum LfoType { LfoComponent };` to `ConfigKeys.h`, plus the card's own colour keys following the `Ahdsr*` block's naming.
-- [ ] Create `src/Modulation/Lfo/LfoConfig.h` in the shape of `AhdsrConfig`, carrying the card's fixed size, its colour keys, and the split between the editor and the control row.
-- [ ] Author the card at **320 × 214**, matching the anchor card's height so the dock's arithmetic is unchanged.
-- [ ] Create `src/Modulation/Lfo/LfoComponent.h/.cpp`:
+- [x] Add the two type accents to `ConfigKeys::StateColorType`: `ModulatorAccent_AmpEnv` and `ModulatorAccent_Lfo`.
+- [x] Add `enum LfoType { LfoComponent };` to `ConfigKeys.h`, plus the card's own colour keys following the `Ahdsr*` block's naming.
+- [x] Create `src/Modulation/Lfo/LfoConfig.h` in the shape of `AhdsrConfig`, carrying the card's fixed size, its colour keys, and the split between the editor and the control row.
+- [x] Author the card at **320 × 214**, matching the anchor card's height so the dock's arithmetic is unchanged.
+- [x] Create `src/Modulation/Lfo/LfoComponent.h/.cpp`:
 
 ```cpp
 /**
@@ -343,12 +349,12 @@ private:
 };
 ```
 
-- [ ] Build the editor with a `CurveEditorComponent::GridBinding` naming the three grid entries, so the strip and the snapping appear.
-- [ ] Hold both adapters for the card's life and REBUILD `rateField` over the one the timebase names -- an `ApvtsEditableParameter` over `lfo1Rate` for `Hertz`, a `DomainStateEditableParameter` over `lfo1Division` otherwise -- since the widget borrows its editable rather than owning one and cannot be repointed in place.
-- [ ] Give the division's editable a text formatter that returns `lfoDivisionNames`' entry, so the field reads "1/8" rather than "4".
-- [ ] Watch the timebase entry so the rebind happens without the menu knowing about the field.
-- [ ] Open the pop-out as a second `CurveEditorComponent` over the same handles, and close it in the destructor.
-- [ ] Commit.
+- [x] Build the editor with a `CurveEditorComponent::GridBinding` naming the three grid entries, so the strip and the snapping appear.
+- [x] Hold both adapters for the card's life and REBUILD `rateField` over the one the timebase names -- an `ApvtsEditableParameter` over `lfo1Rate` for `Hertz`, a `DomainStateEditableParameter` over `lfo1Division` otherwise -- since the widget borrows its editable rather than owning one and cannot be repointed in place.
+- [x] Give the division's editable a text formatter that returns `lfoDivisionNames`' entry, so the field reads "1/8" rather than "4".
+- [x] Watch the timebase entry so the rebind happens without the menu knowing about the field.
+- [x] Open the pop-out as a second `CurveEditorComponent` over the same handles, and close it in the destructor.
+- [x] Commit.
 
 ---
 
