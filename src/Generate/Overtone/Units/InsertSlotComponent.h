@@ -22,6 +22,8 @@
 #include "Generate/Overtone/Units/InsertSlotConfig.h"
 
 #include "Graphics/Components/General/FloatingLayerComponent.h"
+
+#include "Modulation/ModulationUiState.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
@@ -121,7 +123,8 @@ public:
                         DomainStateRegistry& domainState,
                         DomainStateWatcher& watcher,
                         const InsertLibrary& library,
-                        FloatingLayerComponent* floatingLayer = nullptr);
+                        FloatingLayerComponent* floatingLayer = nullptr,
+                        ModulationUiState* modulation = nullptr);
 
     ~InsertSlotComponent() override;
 
@@ -293,6 +296,11 @@ private:
     // Nullable on purpose: a slot rendered by the screenshot harness, or built by a case that is not
     // testing the expanded editor, has nowhere to open one and ignores a click in its preview band.
     FloatingLayerComponent* layer = nullptr;
+
+    // Null on a slot built without one, which is every headless render. Held rather than used once,
+    // because the three depth fields are rebuilt on every occupant change and each new set has to be
+    // wired again -- the face is what is durable here, not the widgets.
+    ModulationUiState* modulation = nullptr;
 
     DomainStateRegistry::Handle occupantHandle;
     DomainStateRegistry::Handle targetEnableHandle;

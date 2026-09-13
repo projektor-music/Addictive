@@ -14,7 +14,6 @@
 #include <cmath>
 
 #include "Core/Parameters/DomainStateConfigs.h"
-#include "Core/Parameters/ParameterConfigs.h"
 
 //==============================================================================
 
@@ -38,14 +37,13 @@ namespace
 
 //==============================================================================
 
-LfoOscillator::LfoOscillator(ParameterRegistry& registry, DomainStateRegistry& domainStateReference)
+LfoOscillator::LfoOscillator(ModulationRouter& router, DomainStateRegistry& domainStateReference)
     : domainState(domainStateReference)
 {
-    rateParam = registry.getAudioProcessorValueTreeState()
-                        .getRawParameterValue(ParameterConfigs::lfo1RateID);
+    rateRead = router.readFor(ModTarget::Lfo1_Rate);
+    timebaseRead = router.readFor(ModTarget::Lfo1_Timebase);
 
     curveEntry    = domainState.resolve(DomainStateConfigs::lfo1CurveID);
-    timebaseEntry = domainState.resolve(DomainStateConfigs::lfo1TimebaseID);
     triggerEntry  = domainState.resolve(DomainStateConfigs::lfo1TriggerID);
     divisionEntry = domainState.resolve(DomainStateConfigs::lfo1DivisionID);
 
@@ -112,10 +110,13 @@ void LfoOscillator::advance(const int samples, const ModulationContext& context)
 {
     refreshCurveIfChanged();
 
+    // Both through the router, so either can itself be modulated. Voiceless, because an LFO is one
+    // oscillator whatever is playing -- a per-voice rate would need a phase set per voice per read,
+    // which is the thing the trigger mode already decides.
     const auto timebase = (LfoTimebase) juce::jlimit(0, LfoTiming::timebaseMax,
-                                                     (int) std::lround(domainState.get(timebaseEntry, 0)));
+                                                     (int) std::lround(timebaseRead.valueFor(ModulationRouter::voicelessIndex)));
     const auto division = (int) std::lround(domainState.get(divisionEntry, 0));
-    const auto rateHz = rateParam != nullptr ? rateParam->load(std::memory_order_relaxed) : 0.0f;
+    const auto rateHz = rateRead.valueFor(ModulationRouter::voicelessIndex);
 
     const auto cycles = LfoTiming::cyclesPerSecond(timebase, rateHz, division, context.bpm);
     const auto increment = (float) ((double) cycles * (double) samples / sampleRate);

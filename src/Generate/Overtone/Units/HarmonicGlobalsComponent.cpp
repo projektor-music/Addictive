@@ -26,7 +26,8 @@ namespace
 // its own factory lookup rather than from `config` -- that reference does not exist yet at the
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
 HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlobalsType key,
-                                                   ParameterRegistry& registryReference)
+                                                   ParameterRegistry& registryReference,
+                                                   ModulationUiState* modulation)
     : PanelComponent(ConfigFactory::getInstance().getHarmonicGlobalsConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getHarmonicGlobalsConfig(key)),
       registry(registryReference)
@@ -54,6 +55,15 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
     // "Random" rather than "Randomize", and "Count" rather than "Harmonics": the column is ~55px
     // wide and drawText clips with an ellipsis rather than shrinking, so a label that does not fit
     // is a label that silently loses its end.
+    // Named here rather than looked up by string at runtime: this class is the only thing that
+    // knows which value each of its controls edits.
+    if (modulation != nullptr)
+    {
+        phaseField->wireModulation(*modulation, ModTarget::Osc1_HarmonicPhase);
+        randomizeField->wireModulation(*modulation, ModTarget::Osc1_HarmonicRandomize);
+        countField->wireModulation(*modulation, ModTarget::Osc1_HarmonicCount);
+    }
+
     phaseLabel     = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Phase");
     randomizeLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Random");
     countLabel     = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Count");

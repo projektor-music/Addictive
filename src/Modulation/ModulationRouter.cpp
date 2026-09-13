@@ -56,11 +56,8 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     bindParameter(ModTarget::AmpEnv_DecayTension,   ParameterConfigs::ampEnvDecayTensionID);
     bindParameter(ModTarget::AmpEnv_ReleaseTension, ParameterConfigs::ampEnvReleaseTensionID);
 
-    // The LFO's own two targets are declared but deliberately NOT bound here. Both values now exist
-    // -- the rate is a parameter and the timebase an entry -- but LfoOscillator reads each one
-    // directly rather than through this router, so binding them would resolve a target nothing
-    // consults. An unbound target is not an error: readFor() answers an unresolved read, which is
-    // what lets the frozen numbering be complete before every consumer is wired.
+    bindParameter(ModTarget::Lfo1_Rate, ParameterConfigs::lfo1RateID);
+    bindEntry(ModTarget::Lfo1_Timebase, DomainStateConfigs::lfo1TimebaseID);
 
     for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
     {

@@ -30,6 +30,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include "Modulation/Lfo/LfoConfig.h"
+#include "Modulation/ModulationUiState.h"
 
 //==============================================================================
 /**
@@ -71,7 +72,7 @@ public:
     */
     LfoComponent(ConfigKeys::LfoType key, ParameterRegistry& registry,
                  DomainStateRegistry& domainState, DomainStateWatcher& watcher,
-                 FloatingLayerComponent& floatingLayer);
+                 FloatingLayerComponent& floatingLayer, ModulationUiState* modulation = nullptr);
 
     /** Closes the pop-out and drops this card's watch, both of which outlive it otherwise. */
     ~LfoComponent() override;
@@ -108,6 +109,10 @@ private:
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
     FloatingLayerComponent& floatingLayer;
+
+    // Null on a card built without one. Held rather than used once, because the rate field is rebuilt
+    // every time the timebase crosses the Hertz boundary and each new widget has to be wired again.
+    ModulationUiState* modulation = nullptr;
 
     DomainStateRegistry::Handle curveEntry;
     DomainStateRegistry::Handle timebaseEntry;

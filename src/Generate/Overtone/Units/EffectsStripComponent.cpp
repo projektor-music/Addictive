@@ -37,7 +37,8 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
                                              DomainStateRegistry& domainStateReference,
                                              DomainStateWatcher& watcherReference,
                                              const InsertLibrary& libraryReference,
-                                             FloatingLayerComponent* floatingLayer)
+                                             FloatingLayerComponent* floatingLayer,
+                                             ModulationUiState* modulation)
     : config(ConfigFactory::getInstance().getEffectsStripConfig(key)),
       registry(registryReference),
       domainState(domainStateReference),
@@ -49,7 +50,7 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
     orderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
     occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
 
-    lockedSlot = std::make_unique<HarmonicGlobalsComponent>(config.getLockedSlotKey(), registry);
+    lockedSlot = std::make_unique<HarmonicGlobalsComponent>(config.getLockedSlotKey(), registry, modulation);
     addAndMakeVisible(lockedSlot.get());
 
     // One slot per BLOCK, built once. A reorder moves them across the bar rather than rebuilding
@@ -58,7 +59,7 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
     {
         auto slot = std::make_unique<InsertSlotComponent>(config.getInsertSlotKey(), block, chain,
                                                           registry, domainState, watcher, library,
-                                                          layer);
+                                                          layer, modulation);
 
         // Registered on the slot AND its children, because the press that starts a drag lands on a
         // header, which is a child of the slot rather than the slot itself.

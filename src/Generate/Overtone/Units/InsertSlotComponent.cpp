@@ -51,6 +51,26 @@ namespace
         }
     }
 
+    /**
+        The modulation target `block`'s depth field for target `index` drives.
+
+        Through ModulationTargets' three named helpers rather than base-plus-index arithmetic, which
+        would agree today and would stop agreeing the moment the block's numbering gained anything
+        before the depths.
+
+        @param block the block's 0-based index.
+        @param index the target's 0-based index, in the order targetLabels lists them.
+    */
+    ModTarget depthTargetFor(const int block, const int index)
+    {
+        switch (index)
+        {
+            case 0:  return ModulationTargets::insertDepthVolumeTarget(block);
+            case 1:  return ModulationTargets::insertDepthPhaseTarget(block);
+            default: return ModulationTargets::insertDepthRatioTarget(block);
+        }
+    }
+
     /** The ID of `block`'s depth parameter for target `index`. */
     juce::String depthParameterID(const int block, const int index)
     {
@@ -73,7 +93,8 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
                                          DomainStateRegistry& domainStateReference,
                                          DomainStateWatcher& watcherReference,
                                          const InsertLibrary& libraryReference,
-                                         FloatingLayerComponent* floatingLayer)
+                                         FloatingLayerComponent* floatingLayer,
+                                         ModulationUiState* modulationState)
     : PanelComponent(ConfigFactory::getInstance().getInsertSlotConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getInsertSlotConfig(key)),
       block(blockIndex),
@@ -82,7 +103,8 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
       domainState(domainStateReference),
       watcher(watcherReference),
       library(libraryReference),
-      layer(floatingLayer)
+      layer(floatingLayer),
+      modulation(modulationState)
 {
     occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     targetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
@@ -207,6 +229,13 @@ void InsertSlotComponent::rebuildFace()
 
             auto depth = std::make_unique<TextLabelDraggableComponent>(config.getDepthKey(),
                                                                        *depthEditables[(size_t) index]);
+
+            // Wired here rather than once at construction, because this whole set is rebuilt every
+            // time the occupant changes -- the block's target numbering is what is durable, not the
+            // widget. The toggles are deliberately NOT wired: a target toggle is chain topology and
+            // is not a declared ModTarget.
+            if (modulation != nullptr)
+                depth->wireModulation(*modulation, depthTargetFor(block, index));
 
             // The toggle is NOT added here. It goes to the header as an accessory below, which is
             // what buys the preview the 14px a toggle row of its own would have cost.

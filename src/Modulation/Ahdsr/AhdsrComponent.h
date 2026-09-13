@@ -29,6 +29,8 @@
 
 #include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 
+#include "Modulation/ModulationUiState.h"
+
 //==============================================================================
 /**
     The anchor amplitude envelope's card: the graph across the top, five stage columns beneath it.
@@ -66,7 +68,8 @@ public:
         registry first. `registry` is not retained beyond construction. Throws if `key`, or any key
         it names, was never registered.
     */
-    AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& registry);
+    AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& registry,
+                   ModulationUiState* modulation = nullptr);
 
     ~AhdsrComponent() override;
 

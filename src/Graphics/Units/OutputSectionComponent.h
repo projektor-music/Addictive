@@ -18,6 +18,8 @@
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
+
+#include "Modulation/ModulationUiState.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 
 #include "Core/Parameters/ApvtsEditableParameter.h"
@@ -81,7 +83,8 @@ public:
     OutputSectionComponent(ConfigKeys::OutputSectionType key,
                            ParameterRegistry& registryReference,
                            DomainStateRegistry& domainStateReference,
-                           DomainStateWatcher& watcherReference);
+                           DomainStateWatcher& watcherReference,
+                           ModulationUiState* modulation = nullptr);
 
     /** Unregisters both watches. Required: the watcher outlives this component. */
     ~OutputSectionComponent() override;

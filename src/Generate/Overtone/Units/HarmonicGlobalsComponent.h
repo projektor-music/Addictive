@@ -20,6 +20,8 @@
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
+
+#include "Modulation/ModulationUiState.h"
 #include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
@@ -90,7 +92,8 @@ public:
         -- an unregistered ID is a build-time mistake that fails here rather than a slot drawn wired
         to nothing. Throws if `key` was never registered.
     */
-    HarmonicGlobalsComponent(ConfigKeys::HarmonicGlobalsType key, ParameterRegistry& registryReference);
+    HarmonicGlobalsComponent(ConfigKeys::HarmonicGlobalsType key, ParameterRegistry& registryReference,
+                             ModulationUiState* modulation = nullptr);
 
     void resized() override;
 

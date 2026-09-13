@@ -23,6 +23,8 @@
 #include "Generate/Overtone/Units/HarmonicGlobalsComponent.h"
 #include "Generate/Overtone/Units/InsertSlotComponent.h"
 
+#include "Modulation/ModulationUiState.h"
+
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 
@@ -176,7 +178,8 @@ public:
                           DomainStateRegistry& domainStateReference,
                           DomainStateWatcher& watcherReference,
                           const InsertLibrary& libraryReference,
-                          FloatingLayerComponent* floatingLayer = nullptr);
+                          FloatingLayerComponent* floatingLayer = nullptr,
+                          ModulationUiState* modulation = nullptr);
 
     ~EffectsStripComponent() override;
 

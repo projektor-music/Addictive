@@ -72,7 +72,8 @@ public:
         @param watcher         Forwarded to the scale unit, which polls rather than listening.
     */
     TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry,
-                         DomainStateRegistry& domainState, DomainStateWatcher& watcher);
+                         DomainStateRegistry& domainState, DomainStateWatcher& watcher,
+                         ModulationUiState* modulation = nullptr);
 
     void resized() override;
 

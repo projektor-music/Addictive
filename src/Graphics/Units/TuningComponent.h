@@ -20,6 +20,8 @@
 
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
+
+#include "Modulation/ModulationUiState.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -51,7 +53,8 @@ public:
         Throws if `key` was never registered. Adopts its fixed size before returning, so the
         component already claims its space before any layout pass.
     */
-    TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry);
+    TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry,
+                    ModulationUiState* modulation = nullptr);
 
     void paint (juce::Graphics&) override;
     void resized() override;

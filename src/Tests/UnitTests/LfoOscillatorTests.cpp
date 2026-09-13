@@ -60,7 +60,7 @@ public:
     struct Fixture
     {
         Fixture()
-            : lfo(processor.getParameterRegistry(), processor.getDomainStateRegistry())
+            : lfo(processor.getModulationRouter(), processor.getDomainStateRegistry())
         {
             domainState = &processor.getDomainStateRegistry();
 

@@ -23,7 +23,8 @@
 OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionType key,
                                                ParameterRegistry& registryReference,
                                                DomainStateRegistry& domainStateReference,
-                                               DomainStateWatcher& watcherReference)
+                                               DomainStateWatcher& watcherReference,
+                                               ModulationUiState* modulation)
     : PanelComponent(ConfigFactory::getInstance().getOutputSectionConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getOutputSectionConfig(key)),
       registry(registryReference),
@@ -50,6 +51,19 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     // had half the module's 150px; stacking gave them the full width back.
     muteToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Mute");
     invertToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Invert");
+
+    // Named here rather than looked up by string at runtime: this class is the only thing that
+    // knows which value each of its controls edits.
+    // The knob and its value readout take the SAME target, because they are two controls on one
+    // value: a user reaching for either expects the same assignment, and a readout that could not be
+    // assigned from would be an arbitrary half of a pair.
+    if (modulation != nullptr)
+    {
+        levelKnob->wireModulation(*modulation, ModTarget::Osc1_OutputVolume);
+        levelValue->wireModulation(*modulation, ModTarget::Osc1_OutputVolume);
+        muteToggle->wireModulation(*modulation, ModTarget::Osc1_OutputMute);
+        invertToggle->wireModulation(*modulation, ModTarget::Osc1_OutputPolarity);
+    }
 
     addAndMakeVisible(levelLabel.get());
     addAndMakeVisible(levelKnob.get());

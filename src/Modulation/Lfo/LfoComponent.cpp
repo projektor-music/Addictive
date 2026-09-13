@@ -65,12 +65,14 @@ namespace
 
 LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& registry,
                            DomainStateRegistry& domainStateReference, DomainStateWatcher& watcherReference,
-                           FloatingLayerComponent& floatingLayerReference)
+                           FloatingLayerComponent& floatingLayerReference,
+                           ModulationUiState* modulationState)
     : PanelComponent(ConfigFactory::getInstance().getLfoConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getLfoConfig(key)),
       domainState(domainStateReference),
       watcher(watcherReference),
-      floatingLayer(floatingLayerReference)
+      floatingLayer(floatingLayerReference),
+      modulation(modulationState)
 {
     curveEntry    = domainState.resolve(DomainStateConfigs::lfo1CurveID);
     timebaseEntry = domainState.resolve(DomainStateConfigs::lfo1TimebaseID);
@@ -199,6 +201,13 @@ void LfoComponent::refreshRateBinding()
         return;
 
     rateField = std::make_unique<TextLabelDraggableComponent>(config.getRateFieldKey(), *editable);
+
+    // Wired here rather than once at construction, because the widget is rebuilt on every crossing
+    // of the Hertz boundary. The TARGET is the same either way: Lfo1_Rate names the LFO's rate, and
+    // which of the two adapters is behind the field is a display choice rather than a different value.
+    if (modulation != nullptr)
+        rateField->wireModulation(*modulation, ModTarget::Lfo1_Rate);
+
     addAndMakeVisible(rateField.get());
 
     // Guarded, because the first call comes from the constructor, where a layout pass would run the

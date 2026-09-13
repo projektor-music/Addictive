@@ -18,10 +18,11 @@
 
 #include "Core/Curve/DrawableCurve.h"
 #include "Core/Parameters/DomainStateRegistry.h"
-#include "Core/Parameters/ParameterRegistry.h"
+#include "Modulation/ModulationRouter.h"
 #include "Core/Util/Constants.h"
 
 #include "Modulation/Lfo/LfoTiming.h"
+#include "Modulation/ModulatedRead.h"
 #include "Modulation/ModulationSource.h"
 
 //==============================================================================
@@ -41,6 +42,12 @@
     The curve is reloaded from domain state only when that entry's version counter moves, which is
     one atomic load per advance rather than ninety-six.
 
+    **Its own rate and timebase are read through the router, so the LFO can be modulated.** That
+    costs one chunk of latency and nothing else: advance() runs before the router resolves this
+    chunk's rows, so what it reads is the previous chunk's value. At 32 samples that is inaudible,
+    and the alternative -- resolving a source's own targets before advancing it -- would make the
+    order two sources are advanced in load-bearing.
+
     Threading: prepare() is message thread; every other call is audio thread and allocates nothing.
 
     Call order: prepare() before anything else, then reset() at the start of a render that must
@@ -50,12 +57,13 @@ class LfoOscillator  : public ModulationSource
 {
 public:
     /**
-        Binds the parameter and the four entries this LFO reads.
+        Resolves the two modulated reads and the three entries this LFO reads directly.
 
-        @param registry    supplies the rate parameter's atomic. Not retained beyond construction.
-        @param domainState holds the curve, the timebase, the trigger and the division. Must outlive this.
+        @param router      supplies the rate and timebase reads, so both can themselves be modulated.
+                           Must have finished binding, which it has by the end of its constructor.
+        @param domainState holds the curve, the trigger and the division. Must outlive this.
     */
-    LfoOscillator(ParameterRegistry& registry, DomainStateRegistry& domainState);
+    LfoOscillator(ModulationRouter& router, DomainStateRegistry& domainState);
 
     /** Stores the sample rate and returns every phase to zero. */
     void prepare(double sampleRate) override;
@@ -90,10 +98,12 @@ private:
 
     DomainStateRegistry& domainState;
 
-    const std::atomic<float>* rateParam = nullptr;
+    // Resolved once and held forever, which is what every ModulatedRead is for: both addresses are
+    // fixed for the router's life, so an assignment appearing or disappearing re-resolves nothing.
+    ModulatedRead rateRead;
+    ModulatedRead timebaseRead;
 
     DomainStateRegistry::Handle curveEntry;
-    DomainStateRegistry::Handle timebaseEntry;
     DomainStateRegistry::Handle triggerEntry;
     DomainStateRegistry::Handle divisionEntry;
 

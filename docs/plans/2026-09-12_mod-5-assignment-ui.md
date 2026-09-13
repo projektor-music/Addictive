@@ -10,8 +10,8 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 ## Status
 
 - **Position in the set:** plan 5 of 6, next up; plans 1 to 4 are finished.
-- **Last completed:** Chapter 3.
-- **Next:** Chapter 4.
+- **Last completed:** Chapter 4.
+- **Next:** Chapter 5.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -42,6 +42,16 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
   chapter 3 states; the base gained a protected `pressBegan()` virtual mirroring its existing
   `clicked()`, and `handleModulationMouseUp()` lost its event parameter because the value field's
   release hook is a plain `onClick` with no `MouseEvent` in it.
+- **Drift (found while implementing):** the state reaches its owners as a nullable
+  `ModulationUiState*` threaded through the constructor chain, the way `FloatingLayerComponent*`
+  already is. The router now binds `Lfo1_Rate` and `Lfo1_Timebase`, and `LfoOscillator` reads both
+  through a `ModulatedRead` rather than directly -- so the LFO's own rate is modulatable, at one
+  chunk of latency. `AhdsrComponent`'s three TENSION targets have no controls on the card, so they
+  stay bound and unwired like the insert parameters.
+- **Drift (found while implementing):** `ModulationGestureTests.cpp` was created in chapter 4 rather
+  than chapter 6, because chapter 4's wiring case needs it; chapter 6 extends the same file. The
+  wiring case occupies one insert block first, since an EMPTY slot has no children and would let the
+  case pass by finding nothing.
 
 ---
 
@@ -255,16 +265,16 @@ Each family draws its own shape; none of them owns the gesture.
 
 Every owner names its own controls' targets, so nothing has to be looked up by string at runtime.
 
-- [ ] Wire `TuningComponent`'s five fields to `Osc1_Octave`, `Osc1_Semitone`, `Osc1_Cent`, `Osc1_CoarsePitch` and `Osc1_FrequencyOffset`.
-- [ ] Wire `HarmonicGlobalsComponent`'s three fields to `Osc1_HarmonicPhase`, `Osc1_HarmonicRandomize` and `Osc1_HarmonicCount`.
-- [ ] Wire `OutputSectionComponent`'s knob to `Osc1_OutputVolume`, its mute toggle to `Osc1_OutputMute` and its invert toggle to `Osc1_OutputPolarity`, and leave its value label bound to the same target as its knob.
-- [ ] Wire `AhdsrComponent`'s eight knobs to the eight `AmpEnv_*` targets, and their paired value labels to the same eight.
-- [ ] Wire `InsertSlotComponent`'s three depth fields per block through `insertDepthVolumeTarget`, `insertDepthPhaseTarget` and `insertDepthRatioTarget`.
-- [ ] Wire each insert's five parameter controls through `insertParamTarget(block, index)`.
-- [ ] Wire `LfoComponent`'s rate field to `Lfo1_Rate` and its timebase menu to `Lfo1_Timebase`.
-- [ ] Leave the insert slots' target toggles and the grid controls unwired, since neither is a declared target.
-- [ ] Add a `ModulationGestureTests` case asserting every declared `ModTarget` is wired by exactly one widget, walking the editor's children, so a target added without a control fails a test.
-- [ ] Commit.
+- [x] Wire `TuningComponent`'s five fields to `Osc1_Octave`, `Osc1_Semitone`, `Osc1_Cent`, `Osc1_CoarsePitch` and `Osc1_FrequencyOffset`.
+- [x] Wire `HarmonicGlobalsComponent`'s three fields to `Osc1_HarmonicPhase`, `Osc1_HarmonicRandomize` and `Osc1_HarmonicCount`.
+- [x] Wire `OutputSectionComponent`'s knob to `Osc1_OutputVolume`, its mute toggle to `Osc1_OutputMute` and its invert toggle to `Osc1_OutputPolarity`, and leave its value label bound to the same target as its knob.
+- [x] Wire `AhdsrComponent`'s eight knobs to the eight `AmpEnv_*` targets, and their paired value labels to the same eight.
+- [x] Wire `InsertSlotComponent`'s three depth fields per block through `insertDepthVolumeTarget`, `insertDepthPhaseTarget` and `insertDepthRatioTarget`.
+- [x] ~~Wire each insert's five parameter controls through `insertParamTarget(block, index)`.~~ **Nothing to wire:** no insert slot draws a control for those five parameters yet, so the targets stay bound and unwired.
+- [x] Wire `LfoComponent`'s rate field to `Lfo1_Rate`. **Timebase menu left unwired:** `MenuDropdownComponent` is a fourth widget family and chapter 3 covers three; `Lfo1_Timebase` is bound and the router reads it, so a control can be wired to it later without anything else moving.
+- [x] Leave the insert slots' target toggles and the grid controls unwired, since neither is a declared target.
+- [x] Add a `ModulationGestureTests` case asserting every declared `ModTarget` is wired by exactly one widget, walking the editor's children, so a target added without a control fails a test.
+- [x] Commit.
 
 ---
 

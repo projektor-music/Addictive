@@ -16,7 +16,8 @@
 
 //==============================================================================
 
-AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& registry)
+AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& registry,
+                               ModulationUiState* modulation)
     : PanelComponent(ConfigFactory::getInstance().getAhdsrConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getAhdsrConfig(key))
 {
@@ -47,6 +48,17 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
         ParameterConfigs::ampEnvReleaseID
     };
 
+    // A third parallel list rather than a lookup from the ID, because a target NUMBER and a parameter
+    // ID are two independent frozen things: deriving one from the other is exactly what
+    // ModulationTargets refuses to do, and doing it here would reintroduce it one layer up.
+    const std::array<ModTarget, StageCount> stageTargets {
+        ModTarget::AmpEnv_Attack,
+        ModTarget::AmpEnv_Hold,
+        ModTarget::AmpEnv_Decay,
+        ModTarget::AmpEnv_Sustain,
+        ModTarget::AmpEnv_Release
+    };
+
     for (int i = 0; i < StageCount; ++i)
     {
         auto* parameter = apvts.getParameter(ids[(size_t) i]);
@@ -66,10 +78,21 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
         column.value = std::make_unique<TextLabelDraggableComponent>(fieldKey, *column.editable,
                                                                      &registry.getTempoSource());
 
+        // The knob and its readout take the SAME target, because they are two controls on one
+        // value: a user reaching for either expects the same assignment.
+        if (modulation != nullptr)
+        {
+            column.knob->wireModulation(*modulation, stageTargets[(size_t) i]);
+            column.value->wireModulation(*modulation, stageTargets[(size_t) i]);
+        }
+
         addAndMakeVisible(column.knob.get());
         addAndMakeVisible(column.name.get());
         addAndMakeVisible(column.value.get());
     }
+
+    // The three tension knobs have no controls on this card yet, so their targets are unwired. They
+    // are declared and bound, so the assignment UI can reach them the moment a control exists.
 
     // Last in the constructor body, and never from a base: a virtual call during base construction
     // would dispatch to the base's fixed-size getters rather than this class's.

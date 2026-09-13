@@ -14,12 +14,13 @@
 //==============================================================================
 
 TuningPanelComponent::TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry,
-                                           DomainStateRegistry& domainState, DomainStateWatcher& watcher)
+                                           DomainStateRegistry& domainState, DomainStateWatcher& watcher,
+                                           ModulationUiState* modulation)
     : PanelComponent(key)
 {
     musicalScaleComponent = std::make_unique<MusicalScaleComponent>(ConfigKeys::MusicalScaleComponent,
                                                                     domainState, watcher);
-    tuningComponent = std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry);
+    tuningComponent = std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry, modulation);
 
     addAndMakeVisible(musicalScaleComponent.get());
     addAndMakeVisible(tuningComponent.get());

@@ -25,6 +25,7 @@
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
+#include "Modulation/ModulationUiState.h"
 
 //==============================================================================
 /**
@@ -186,6 +187,11 @@ private:
     // yet: the first consumer will be handed this by constructor injection, the way the registries
     // already are, rather than reaching back through the editor for it.
     DomainStateWatcher domainStateWatcher;
+
+    // Built after the watcher it holds and before every control wired to it, which is the whole of
+    // its ordering rule. A unique_ptr rather than a value because it is constructed from the
+    // processor's router, which this editor reaches through a reference rather than owning.
+    std::unique_ptr<ModulationUiState> modulationUiState;
 
     // Every panel resolves its own config from the ConfigFactory singleton, which outlives this
     // editor -- so there are deliberately no config members here to keep in sync with the panels.

@@ -54,6 +54,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // Not owning: the editor keeps generatePanel, so the viewport must not delete it.
     generateViewport->setViewedComponent(generatePanel.get(), false);
 
+    // Before every component that takes it, which is all but the tab buttons and the preset browser.
+    modulationUiState = std::make_unique<ModulationUiState>(p.getModulationRouter(), domainStateWatcher);
+
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
@@ -65,14 +68,15 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent,
                                                        p.getParameterRegistry(), p.getDomainStateRegistry(),
                                                        domainStateWatcher, p.getGeneratorOutputTap(),
-                                                       floatingLayer.get());
+                                                       floatingLayer.get(), modulationUiState.get());
 
-    ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry());
+    ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry(),
+                                                 modulationUiState.get());
 
     // After the rack, which is its parent, and after the floating layer, which its pop-out opens in.
     lfoCard = std::make_unique<LfoComponent>(ConfigKeys::Lfo, p.getParameterRegistry(),
                                              p.getDomainStateRegistry(), domainStateWatcher,
-                                             *floatingLayer);
+                                             *floatingLayer, modulationUiState.get());
 
     generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Mix");

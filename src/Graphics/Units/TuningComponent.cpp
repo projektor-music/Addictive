@@ -16,7 +16,8 @@
 
 //==============================================================================
 
-TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry) :
+TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry,
+                                 ModulationUiState* modulation) :
 	config(ConfigFactory::getInstance().getTuningConfig(key)), registry(registry)
 {
     // Every getParameter() result below is dereferenced immediately, so all five tuning parameters
@@ -44,6 +45,17 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
     addAndMakeVisible(cent.get());
     addAndMakeVisible(coarsePitch.get());
     addAndMakeVisible(frequencyOffset.get());
+
+    // Named here rather than looked up by string at runtime: this class is the only thing that
+    // knows which of the five pitch values each of its fields edits.
+    if (modulation != nullptr)
+    {
+        octave->wireModulation(*modulation, ModTarget::Osc1_Octave);
+        semitone->wireModulation(*modulation, ModTarget::Osc1_Semitone);
+        cent->wireModulation(*modulation, ModTarget::Osc1_Cent);
+        coarsePitch->wireModulation(*modulation, ModTarget::Osc1_CoarsePitch);
+        frequencyOffset->wireModulation(*modulation, ModTarget::Osc1_FrequencyOffset);
+    }
 
     octaveLabel          = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Octave");
     semitoneLabel        = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Semitone");

@@ -22,7 +22,7 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #endif
     ), registry(*this, tempoSource), modulationRouter(registry, domainState),
-      lfoOscillator(registry, domainState),
+      lfoOscillator(modulationRouter, domainState),
       overtoneEngine(registry, domainState, modulationRouter)
 #endif
 {

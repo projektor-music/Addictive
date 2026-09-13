@@ -24,7 +24,8 @@
 OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, ParameterRegistry& registry,
                                      DomainStateRegistry& domainState, DomainStateWatcher& watcher,
                                      const AudioTap& outputTap,
-                                     FloatingLayerComponent* floatingLayer)
+                                     FloatingLayerComponent* floatingLayer,
+                                     ModulationUiState* modulation)
     : PanelComponent(ConfigFactory::getInstance().getOvertoneConfig(key).getPanelKey()),
       registry(registry),
       domainState(domainState),
@@ -34,15 +35,15 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
 {
     harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry,
-                                                         domainState, watcher);
+                                                         domainState, watcher, modulation);
     waveformDisplay = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
                                                                  domainState, watcher, outputTap);
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
-                                                             registry, domainState, watcher);
+                                                             registry, domainState, watcher, modulation);
     effectsStrip = std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
                                                           domainState, watcher,
                                                           HarmonicInsertTypeInfo::shipping(),
-                                                          floatingLayer);
+                                                          floatingLayer, modulation);
 
     addAndMakeVisible(harmonicEditor.get());
     addAndMakeVisible(tuningPanel.get());

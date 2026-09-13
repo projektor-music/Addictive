@@ -33,6 +33,8 @@
 #include "TuningPanelComponent.h"
 #include "OvertoneConfig.h"
 
+#include "Modulation/ModulationUiState.h"
+
 //==============================================================================
 /**
     The additive generator's top-level panel: it owns the generator's five blocks and positions
@@ -100,7 +102,8 @@ public:
     OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry,
                       DomainStateRegistry& domainState, DomainStateWatcher& watcher,
                       const AudioTap& outputTap,
-                      FloatingLayerComponent* floatingLayer = nullptr);
+                      FloatingLayerComponent* floatingLayer = nullptr,
+                      ModulationUiState* modulation = nullptr);
 
     /** Stops the timer. Required: juce::Timer must not outlive the object it calls back into. */
     ~OvertoneComponent() override;
