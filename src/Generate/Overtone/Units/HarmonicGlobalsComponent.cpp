@@ -43,9 +43,13 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
 
     // No tempo passed to any of the three: none of them measures a duration, so a typed note value
     // is refused by the parser whatever the tempo says.
-    phaseField     = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *phase);
-    randomizeField = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *randomize);
-    countField     = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *count);
+    phaseEditable     = std::make_unique<ApvtsEditableParameter>(*phase);
+    randomizeEditable = std::make_unique<ApvtsEditableParameter>(*randomize);
+    countEditable     = std::make_unique<ApvtsEditableParameter>(*count);
+
+    phaseField     = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *phaseEditable);
+    randomizeField = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *randomizeEditable);
+    countField     = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *countEditable);
 
     // "Random" rather than "Randomize", and "Count" rather than "Harmonics": the column is ~55px
     // wide and drawText clips with an ellipsis rather than shrinking, so a label that does not fit

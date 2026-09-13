@@ -16,9 +16,9 @@
 /**
     One value a control can show, type into and subscribe to, whatever actually stores it.
 
-    Extracted from what ParameterPopupComponent turned out to need: nine value operations and a
+    Extracted from what ParameterPopupComponent turned out to need: ten value operations and a
     subscription, and nothing else. Everything else a juce::RangedAudioParameter offers -- its host
-    index, its automation flags, its version hint -- is host plumbing the popup never touched.
+    index, its automation flags, its version hint -- is host plumbing no consumer ever touched.
 
     **Why an interface rather than the JUCE type directly.** Not every value the plugin lets you edit
     is a host parameter. The harmonic arrays are bulk state with no automation lane, and faking a
@@ -98,6 +98,16 @@ public:
 
     /** The current value, 0..1. */
     [[nodiscard]] virtual float getValue() const = 0;
+
+    /**
+        The value this resets to, 0..1.
+
+        Every value the plugin stores has a declared default -- a host parameter carries one and a
+        domain-state entry is materialised from one -- so this is answerable by both implementations
+        rather than being host plumbing. It is here because a control that resets on double-click
+        cannot ask the storage directly without knowing which tier it is bound to.
+    */
+    [[nodiscard]] virtual float getDefaultValue() const = 0;
 
     /**
         Opens a host change gesture, so a DAW recording automation sees one event rather than many.

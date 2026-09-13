@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 
+#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
 #include "Graphics/Components/General/PanelComponent.h"
@@ -93,6 +94,10 @@ private:
     */
     struct StageColumn
     {
+        // First, so it outlives the readout listening to it -- members are destroyed in reverse
+        // declaration order.
+        std::unique_ptr<ApvtsEditableParameter> editable;
+
         std::unique_ptr<KnobComponent> knob;
         std::unique_ptr<TextLabelStaticComponent> name;
         std::unique_ptr<TextLabelDraggableComponent> value;

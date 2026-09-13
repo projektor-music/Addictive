@@ -708,16 +708,19 @@ modulatable-only tier — anything held by `DomainStateRegistry` rather than by 
 the popup that edits them.
 
 - **A widget that can be typed into is written against `EditableParameter`, not against
-  `juce::RangedAudioParameter`.** The interface names the nine value operations and the subscription a
+  `juce::RangedAudioParameter`.** The interface names the ten value operations and the subscription a
   typed-entry surface actually uses; both storage tiers adapt to it, so **the widget branches on
   nothing** and works unchanged whether its value is a host parameter or bulk domain state. This is not
   a preference — the alternative was tried on paper and is dead: a faked
   `juce::AudioProcessorParameter` for domain state asserts inside JUCE, because
   `begin/endChangeGesture()` require the parameter to be attached to a processor. The gesture calls
   survive into the interface and **no-op** on the domain-state side; that is settled, not a gap.
-- **A widget owns its adapter, and must take its popup down before that adapter goes.** Nothing else
-  can own it: the popup needs an `EditableParameter` and the widget is the only thing whose lifetime
-  matches the binding. The sharp edge is not obvious — the popup lives in the `ParameterEditable`
+- **A widget either owns its adapter or borrows one, and must take its popup down before that adapter
+  goes.** `KnobComponent` owns one because it is handed a JUCE parameter;
+  `TextLabelDraggableComponent` borrows one, because an owner binding the same value to several
+  widgets would otherwise hold several adapters over it (settled 2026-09-13, chosen over adding a
+  second constructor for the domain-state case, and over leaving the LFO's grid controls unbuilt).
+  The sharp edge is not obvious — the popup lives in the `ParameterEditable`
   base, and **a base is destroyed *after* the derived class's members**, so an adapter held as a member
   would already be gone when the popup deregisters from it. An owning widget therefore calls
   `dismissParameterPopup()` at the top of its own destructor; an owner that hands *borrowed* adapters

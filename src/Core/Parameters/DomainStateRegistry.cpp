@@ -120,6 +120,22 @@ float DomainStateRegistry::get(Handle handle, int element, int lane) const noexc
     return entry->values[(size_t) (element * entry->stride + lane)].load(std::memory_order_relaxed);
 }
 
+float DomainStateRegistry::getDefault(Handle handle, int element, int lane) const noexcept
+{
+    auto* entry = entryFor(handle);
+
+    if (entry == nullptr)
+        return 0.0f;
+
+    if (! juce::isPositiveAndBelow(element, entry->elementCount)
+        || ! juce::isPositiveAndBelow(lane, entry->stride))
+        return 0.0f;
+
+    // A plain read with no atomic at all: the defaults array is filled once at construction and never
+    // written again, so there is nothing here for a concurrent reader to tear against.
+    return entry->defaults[(size_t) (element * entry->stride + lane)];
+}
+
 int DomainStateRegistry::getElementCount(Handle handle) const noexcept
 {
     auto* entry = entryFor(handle);

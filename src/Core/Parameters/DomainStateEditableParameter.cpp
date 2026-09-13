@@ -75,6 +75,11 @@ float DomainStateEditableParameter::getValue() const
     return convertTo0to1(registry.get(handle, element));
 }
 
+float DomainStateEditableParameter::getDefaultValue() const
+{
+    return convertTo0to1(registry.getDefault(handle, element));
+}
+
 void DomainStateEditableParameter::beginChangeGesture()
 {
 }

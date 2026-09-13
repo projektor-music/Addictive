@@ -56,6 +56,11 @@ float ApvtsEditableParameter::getValue() const
     return parameter.getValue();
 }
 
+float ApvtsEditableParameter::getDefaultValue() const
+{
+    return parameter.getDefaultValue();
+}
+
 void ApvtsEditableParameter::beginChangeGesture()
 {
     parameter.beginChangeGesture();

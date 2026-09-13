@@ -164,7 +164,11 @@ void InsertSlotComponent::rebuildFace()
     for (int index = 0; index < columnCount; ++index)
     {
         toggles[(size_t) index].reset();
+
+        // The field first, then the adapter it was listening to: the other order would leave a live
+        // widget subscribed to a destroyed editable for the length of one statement.
         depths[(size_t) index].reset();
+        depthEditables[(size_t) index].reset();
     }
 
     if (strip != nullptr)
@@ -199,7 +203,10 @@ void InsertSlotComponent::rebuildFace()
 
             // No tempo passed: a depth is a percentage, so a typed note value is refused by the
             // parser whatever the tempo says.
-            auto depth = std::make_unique<TextLabelDraggableComponent>(config.getDepthKey(), *parameter);
+            depthEditables[(size_t) index] = std::make_unique<ApvtsEditableParameter>(*parameter);
+
+            auto depth = std::make_unique<TextLabelDraggableComponent>(config.getDepthKey(),
+                                                                       *depthEditables[(size_t) index]);
 
             // The toggle is NOT added here. It goes to the header as an accessory below, which is
             // what buys the preview the 14px a toggle row of its own would have cost.

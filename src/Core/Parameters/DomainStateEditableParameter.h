@@ -103,6 +103,9 @@ public:
     /** This element's current value, mapped to 0..1. */
     [[nodiscard]] float getValue() const override;
 
+    /** What this element was materialised with, mapped to 0..1. */
+    [[nodiscard]] float getDefaultValue() const override;
+
     /** Does nothing: there is no host parameter here to open a gesture with. */
     void beginChangeGesture() override;
 

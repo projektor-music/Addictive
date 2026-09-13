@@ -298,6 +298,25 @@ public:
                                           "element " + juce::String(element) + " did not come back");
         }
 
+        beginTest("getDefault answers the declaration, whatever the entry currently holds");
+        {
+            auto registry = makeTestRegistry();
+
+            const auto saw = registry.resolve(sawID);
+
+            for (int element = 0; element < sawElements; ++element)
+                registry.set(saw, element, 0.0f);
+
+            // Asked while every element sits at zero, so an implementation reading the live value
+            // back would fail here rather than pass on a fresh registry by coincidence.
+            for (int element = 0; element < sawElements; ++element)
+                expectWithinAbsoluteError(registry.getDefault(saw, element), sawDefault(element), 1.0e-6f,
+                                          "element " + juce::String(element) + " reported the wrong default");
+
+            expectEquals(registry.getDefault({}, 0), 0.0f, "an invalid handle has no default to report");
+            expectEquals(registry.getDefault(saw, sawElements), 0.0f, "nor does an element past the end");
+        }
+
         beginTest("resetAllToDefault restores every entry at once");
         {
             auto registry = makeTestRegistry();

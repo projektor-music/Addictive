@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
@@ -308,6 +309,10 @@ private:
     // Owned here but PARENTED to the header, which positions them as accessories. The header never
     // deletes one, which is the whole reason it takes raw pointers.
     std::array<std::unique_ptr<ButtonTextComponent>, HarmonicChainState::targetCount> toggles;
+
+    // Declared before the fields they bind, so each adapter outlives the widget listening to it --
+    // members are destroyed in reverse declaration order.
+    std::array<std::unique_ptr<ApvtsEditableParameter>, HarmonicChainState::targetCount> depthEditables;
     std::array<std::unique_ptr<TextLabelDraggableComponent>, HarmonicChainState::targetCount> depths;
 
     std::unique_ptr<MenuListComponent> picker;

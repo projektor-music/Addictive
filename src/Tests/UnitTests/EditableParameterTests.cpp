@@ -150,6 +150,36 @@ public:
                                       DomainStateConfigs::harmonicVolumeDefault(4), 1.0e-9f);
         }
 
+        beginTest("both adapters report the default their own storage declares");
+        {
+            AddictiveAudioProcessor processor;
+            auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+
+            ApvtsEditableParameter hostEditable(decay);
+            hostEditable.setValueNotifyingHost(hostEditable.convertTo0to1(250.0f));
+
+            // Asked after a write, so an implementation reading the CURRENT value back would fail
+            // here rather than pass by coincidence.
+            expectWithinAbsoluteError(hostEditable.getDefaultValue(), decay.getDefaultValue(), 1.0e-6f);
+
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto volume = registry.resolve(DomainStateConfigs::harmonicVolumeID);
+
+            DomainStateEditableParameter stateEditable(registry, watcher, volume, 5,
+                                                       DomainStateConfigs::harmonicVolumeDisplayName(5),
+                                                       ParameterFormats::Unit::Normalised,
+                                                       DomainStateConfigs::harmonicVolumeDecimals);
+
+            stateEditable.setValueNotifyingHost(0.1f);
+
+            // The entry is declared 0..1, so its plain default and its normalised one are the same
+            // number -- which is what lets this be compared against the declaration directly.
+            expectWithinAbsoluteError(stateEditable.getDefaultValue(),
+                                      DomainStateConfigs::harmonicVolumeDefault(5), 1.0e-6f);
+        }
+
         beginTest("the domain-state adapter's gesture calls deliberately do nothing");
         {
             DomainStateRegistry registry;

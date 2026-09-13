@@ -16,7 +16,7 @@
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 
-#include "Core/Parameters/ApvtsEditableParameter.h"
+#include "Core/Parameters/EditableParameter.h"
 
 #include "Core/Util/Constants.h"
 
@@ -35,6 +35,11 @@
     The mouse is unbound during a drag, so the pointer does not run off the label or hit a screen
     edge partway through.
 
+    **It binds an EditableParameter, not a juce::RangedAudioParameter**, so the same field edits a
+    host parameter and a domain-state entry without knowing which tier it is over. The owner supplies
+    the adapter, which is the only place that knows -- and which the owner had to hold anyway for the
+    popup this field raises.
+
     None of the four base mouse handlers are overridden -- they are final, and their behaviour is
     already what this class wants. The gesture lives entirely in mouseDrag(), which reads the
     mouse-down position back off the event rather than capturing one, and in mouseDoubleClick(),
@@ -49,20 +54,20 @@
 */
 class TextLabelDraggableComponent  : public BaseInteractiveComponent,
                                      public ParameterEditable,
-                                     private juce::AudioProcessorParameter::Listener
+                                     private EditableParameter::Listener
 {
 public:
     /**
         Resolves `key`'s style config and binds to `parameter`.
 
-        `parameter` is held by reference and must outlive this component. Both configs are held by
+        `parameter` is held by reference and must outlive this component, which is what makes the
+        adapter the owner's to keep rather than this widget's to build. Both configs are held by
         reference too. Throws if `key` was never registered.
 
         Also claims the inherited onClick as this class's gesture-end hook, so an owner must not
-        reassign it, and registers as a listener on `parameter` so the display follows external
-        changes.
+        reassign it, and subscribes to `parameter` so the display follows external changes.
     */
-    TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter,
+    TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, EditableParameter& parameter,
                                 const TempoSource* tempo = nullptr);
 
     /**
@@ -74,16 +79,16 @@ public:
         they would refuse anyway on a unit that is not a duration.
     */
     [[nodiscard]] juce::Component* asEditableComponent() override { return this; }
-    [[nodiscard]] EditableParameter* getEditableParameter() override { return &editable; }
+    [[nodiscard]] EditableParameter* getEditableParameter() override { return &parameter; }
     [[nodiscard]] const TempoSource* getEditableTempo() const override { return tempo; }
 
     /**
         Takes down any open popup, then deregisters from `parameter`.
 
         The popup lives in the ParameterEditable base, and a base is destroyed *after* the derived
-        class's members -- so leaving it standing would leave it holding an `editable` that has
-        already gone. Deregistering is required separately, since the parameter outlives this
-        component.
+        class's members -- so leaving it standing would leave it holding a parameter this widget has
+        already stopped listening to. Deregistering is required separately, since the parameter
+        outlives this component.
     */
     ~TextLabelDraggableComponent() override;
 
@@ -112,23 +117,15 @@ private:
     /**
         Repaints so the display follows a change made anywhere other than this widget.
 
-        Called by JUCE on **whatever thread changed the parameter**, including the audio thread, so
-        it must not repaint directly -- it hops to the message thread instead. Fires for this
-        component's own drags too; the extra repaint is harmless.
+        Always the message thread -- the adapter is what hops, so this can repaint directly. This
+        widget's own writes do not arrive here, since an editable never echoes to the caller that
+        wrote through it; mouseDrag() and mouseDoubleClick() repaint themselves instead.
     */
-    void parameterValueChanged(int parameterIndex, float newValue) override;
-
-    /** Required by the interface; this component draws no gesture state, so there is nothing to do. */
-    void parameterGestureChanged(int parameterIndex, bool gestureIsStarting) override;
+    void editableValueChanged() override;
 
     const TextLabelDraggableConfig& config;
 
-    juce::RangedAudioParameter& parameter;
-
-    // Owned rather than borrowed, because nothing else could own it: the popup this field raises
-    // needs an EditableParameter, and this widget is the only thing whose lifetime matches the
-    // binding. Declared after `parameter`, which it wraps.
-    ApvtsEditableParameter editable;
+    EditableParameter& parameter;
 
     // Null for every field whose parameter is not a duration, which is most of them. Only read when
     // a note value is typed into the popup this field can raise.

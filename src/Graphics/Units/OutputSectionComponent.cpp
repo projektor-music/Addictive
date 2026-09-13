@@ -42,7 +42,8 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     // No tempo passed to either: the level is measured in decibels, and a typed note value means
     // nothing on a unit that is not a duration -- the parser refuses one regardless of the tempo.
     levelKnob = std::make_unique<KnobComponent>(config.getKnobKey(), *volume);
-    levelValue = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *volume);
+    levelEditable = std::make_unique<ApvtsEditableParameter>(*volume);
+    levelValue = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *levelEditable);
 
     // "Invert" rather than "Polarity" or a phase glyph: the word is what the toggle does, not what
     // the state is called. It was abbreviated to "Inv" while the two toggles shared a row and each

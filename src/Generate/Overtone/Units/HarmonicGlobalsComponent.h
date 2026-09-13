@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
 #include "Generate/Overtone/Units/HarmonicGlobalsConfig.h"
@@ -137,6 +138,12 @@ private:
     std::unique_ptr<TextLabelStaticComponent> phaseLabel;
     std::unique_ptr<TextLabelStaticComponent> randomizeLabel;
     std::unique_ptr<TextLabelStaticComponent> countLabel;
+
+    // Declared before the fields they bind, so each adapter outlives the widget listening to it --
+    // members are destroyed in reverse declaration order.
+    std::unique_ptr<ApvtsEditableParameter> phaseEditable;
+    std::unique_ptr<ApvtsEditableParameter> randomizeEditable;
+    std::unique_ptr<ApvtsEditableParameter> countEditable;
 
     // One key styles all three; only the parameter each is bound to differs, which is content.
     std::unique_ptr<TextLabelDraggableComponent> phaseField;

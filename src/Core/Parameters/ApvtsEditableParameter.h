@@ -20,7 +20,7 @@
     EditableParameter over a real host parameter: every operation forwards straight to it.
 
     The adapter that costs nothing conceptually -- a juce::RangedAudioParameter already answers all
-    nine operations, under different names. What it adds is the two things a raw parameter cannot do
+    ten operations, under different names. What it adds is the two things a raw parameter cannot do
     on its own: the hop off the audio thread, and the suppression of a write's own echo.
 
     **The thread hop lives here rather than in the subscriber.** JUCE calls a parameter listener on
@@ -82,6 +82,9 @@ public:
 
     /** The parameter's current normalised value. */
     [[nodiscard]] float getValue() const override;
+
+    /** The parameter's own declared default, normalised. */
+    [[nodiscard]] float getDefaultValue() const override;
 
     /** Opens a host change gesture on the parameter. */
     void beginChangeGesture() override;

@@ -27,11 +27,17 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
     // Coarse pitch shares the general key with the integer fields even though it reads with two
     // decimals and in semitones: how a field reads comes from its parameter now, so the config it
     // takes only has to match in look and in feel.
-    octave          = std::make_unique<TextLabelDraggableComponent>(config.getOctaveFieldKey(),   *apvts.getParameter(ParameterConfigs::octaveID));
-    semitone        = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *apvts.getParameter(ParameterConfigs::semitoneID));
-    cent            = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *apvts.getParameter(ParameterConfigs::centID));
-    coarsePitch     = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *apvts.getParameter(ParameterConfigs::coarsePitchID));
-    frequencyOffset = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *apvts.getParameter(ParameterConfigs::frequencyOffsetID));
+    octaveEditable          = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::octaveID));
+    semitoneEditable        = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::semitoneID));
+    centEditable            = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::centID));
+    coarsePitchEditable     = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::coarsePitchID));
+    frequencyOffsetEditable = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::frequencyOffsetID));
+
+    octave          = std::make_unique<TextLabelDraggableComponent>(config.getOctaveFieldKey(),   *octaveEditable);
+    semitone        = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *semitoneEditable);
+    cent            = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *centEditable);
+    coarsePitch     = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *coarsePitchEditable);
+    frequencyOffset = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *frequencyOffsetEditable);
 
     addAndMakeVisible(octave.get());
     addAndMakeVisible(semitone.get());

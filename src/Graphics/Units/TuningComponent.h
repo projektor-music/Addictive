@@ -14,6 +14,7 @@
 
 #include "Core/Managers/ColorManager.h"
 
+#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
@@ -123,6 +124,14 @@ private:
 
     const TuningConfig& config;
     ParameterRegistry& registry;
+
+    // Declared before the fields they bind, so each adapter outlives the widget listening to it --
+    // members are destroyed in reverse declaration order.
+    std::unique_ptr<ApvtsEditableParameter> octaveEditable;
+    std::unique_ptr<ApvtsEditableParameter> semitoneEditable;
+    std::unique_ptr<ApvtsEditableParameter> centEditable;
+    std::unique_ptr<ApvtsEditableParameter> coarsePitchEditable;
+    std::unique_ptr<ApvtsEditableParameter> frequencyOffsetEditable;
 
     std::unique_ptr<TextLabelDraggableComponent> octave;
     std::unique_ptr<TextLabelDraggableComponent> semitone;

@@ -20,6 +20,7 @@
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 
+#include "Core/Parameters/ApvtsEditableParameter.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
@@ -142,6 +143,10 @@ private:
     // invalidated: the registry's entry set is fixed at its construction.
     DomainStateRegistry::Handle muteHandle;
     DomainStateRegistry::Handle polarityHandle;
+
+    // Declared before the field that binds it, so the adapter outlives the widget listening to it --
+    // members are destroyed in reverse declaration order.
+    std::unique_ptr<ApvtsEditableParameter> levelEditable;
 
     std::unique_ptr<TextLabelStaticComponent>   levelLabel;
     std::unique_ptr<KnobComponent>              levelKnob;

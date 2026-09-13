@@ -140,6 +140,20 @@ public:
     */
     [[nodiscard]] float get(Handle handle, int element, int lane = 0) const noexcept;
 
+    /**
+        What one value would be restored to, in plain units.
+
+        Read out of the array materialised at construction rather than by re-running the generator,
+        so it costs the same as an ordinary get() and is safe wherever get() is. It is the per-value
+        counterpart of resetToDefault(): that restores a whole entry, this answers what one control
+        bound to one element resets to.
+
+        @param handle  a handle from resolve(); an invalid one returns 0.0f.
+        @param element 0 .. getElementCount() - 1. Out of range returns 0.0f.
+        @param lane    0 .. getStride() - 1. Out of range returns 0.0f.
+    */
+    [[nodiscard]] float getDefault(Handle handle, int element, int lane = 0) const noexcept;
+
     /** How many logical elements this entry holds. 1 for a scalar; 0 for an invalid handle. */
     [[nodiscard]] int getElementCount(Handle handle) const noexcept;
 

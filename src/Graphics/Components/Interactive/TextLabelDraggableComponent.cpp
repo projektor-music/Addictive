@@ -15,10 +15,10 @@
 
 //==============================================================================
 
-TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, juce::RangedAudioParameter& parameter,
+TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, EditableParameter& parameter,
                                                          const TempoSource* tempo)
     : config(ConfigFactory::getInstance().getTextLabelDraggableConfig(key)), parameter(parameter),
-      editable(parameter), tempo(tempo)
+      tempo(tempo)
 {
     // The base's four mouse handlers are final, so the right-click raise hangs off its own callback
     // rather than an override -- which is the escape hatch that base documents for exactly this.
@@ -47,36 +47,24 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
     };
 
     // paint() already reads the parameter fresh every time, so following an external change is
-    // purely a matter of being told to repaint. Listening on the parameter itself rather than on
-    // the APVTS is what keeps this class free of any ParameterRegistry dependency -- it stays a
-    // Graphics/ widget that happens to be bound to a parameter, not a plugin-specific component.
-    parameter.addListener(this);
+    // purely a matter of being told to repaint. Listening on the editable rather than on the APVTS
+    // is what keeps this class free of any ParameterRegistry dependency -- it stays a Graphics/
+    // widget bound to a value, with no opinion about which tier stores it.
+    parameter.addChangeListener(this);
 }
 
 TextLabelDraggableComponent::~TextLabelDraggableComponent()
 {
-    // Before `editable` goes, since the popup holds a reference to it -- see the destructor's doc.
+    // Before the subscription goes, since the popup reads the parameter through this widget -- see
+    // the destructor's doc.
     dismissParameterPopup();
 
-    parameter.removeListener(this);
+    parameter.removeChangeListener(this);
 }
 
-void TextLabelDraggableComponent::parameterValueChanged(int, float)
+void TextLabelDraggableComponent::editableValueChanged()
 {
-    // Called on whichever thread changed the parameter -- the audio thread for host automation --
-    // so the repaint has to be handed to the message thread. The SafePointer matters because the
-    // queued lambda can outlive this component: removeListener() in the destructor stops any
-    // further calls, but cannot recall one already in the queue.
-    juce::Component::SafePointer<TextLabelDraggableComponent> safeThis(this);
-    juce::MessageManager::callAsync([safeThis]
-    {
-        if (safeThis != nullptr)
-            safeThis->repaint();
-    });
-}
-
-void TextLabelDraggableComponent::parameterGestureChanged(int, bool)
-{
+    repaint();
 }
 
 void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
@@ -138,7 +126,7 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
     // decimals it stores and what unit it is in, and it is what the host's automation lane reads
     // too. Formatting locally is how the same value ends up printed two different ways.
     g.setColour(resolveColor(config.getValueDisplayKey()));
-    const juce::String value = parameter.getText(parameter.getValue(), 0);
+    const juce::String value = parameter.getTextForValue(parameter.getValue(), 0);
     const juce::String unit = parameter.getLabel();
     g.drawText(unit.isEmpty() ? value : value + " " + unit, getContentBounds(), juce::Justification::centred);
 
