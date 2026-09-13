@@ -1,7 +1,7 @@
 # Modulation set, plan 6 — The per-parameter modulator list, and modulated renders
 
-⛔ **Do not start this plan yet.** The set runs 1 drawable curve → 2 substrate → 3 consumer rewiring →
-4 LFO modulator → 5 assignment UI → **6 popup and null coverage**. Plans 1 to 5 must be finished first.
+The set runs 1 drawable curve → 2 substrate → 3 consumer rewiring → 4 LFO modulator → 5 assignment UI
+→ **6 popup and null coverage**. Plans 1 to 5 are finished.
 
 The precise editor — where a depth is typed, a polarity flipped and an assignment removed — and the
 regression cover that keeps a modulated render reproducible.
@@ -10,7 +10,7 @@ regression cover that keeps a modulated render reproducible.
 
 ## Status
 
-- **Position in the set:** plan 6 of 6, blocked on plan 5.
+- **Position in the set:** plan 6 of 6, next up; plans 1 to 5 are finished.
 - **Last completed:** nothing.
 - **Next:** Chapter 1.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
@@ -25,6 +25,17 @@ regression cover that keeps a modulated render reproducible.
   and the source has to be rewired onto the router in the same step, or the target will resolve to
   something nothing consults.
 
+- **Drift (from plan 5, 2026-09-13):** the assignment UI exists. `Modulatable` is the mixin
+  (`wireModulation(state, target)`, opt-in, in `Modulation/`), `ModulationUiState` holds the armed and
+  focused modulator plus the source list and the watcher, and `ModulationRouter` gained
+  `AssignmentInfo`, `getAssignment()`, `baseNormalised()` and `publishedNormalised()` -- the row shape
+  the popup's modulator list needs is already there. `ModulationGestureTests.cpp` exists and is where
+  a gesture case belongs. `DomainStateWatcher::watchTick()` is the entry-less registration kind. The
+  router now binds `Lfo1_Rate` and `Lfo1_Timebase`, and `LfoOscillator` reads both through it, so a
+  null fixture that modulates the LFO's own rate is possible. Three things are deliberately NOT wired
+  and are free for this plan or a later one: the three `AmpEnv_*Tension` targets (no controls on the
+  card), the 25 insert parameter targets (no controls exist), and `Lfo1_Timebase` (its control is a
+  `MenuDropdownComponent`, which is not a `Modulatable` family).
 
 ---
 

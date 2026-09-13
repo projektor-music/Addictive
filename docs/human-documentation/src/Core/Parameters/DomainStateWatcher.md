@@ -46,10 +46,21 @@ Its content comes from the same 2026-08-25 design session as the rest of the lay
 
 **The no-fire-on-registration rule turned out to be the module's problem to solve**, not this class's. A watch starts from the entry's current version and reports the *next* change, so a consumer built over already-engaged state sees nothing until something moves. The module seeds itself from the registry before registering, and that seed is load-bearing — every editor reopen is exactly that case. Worth knowing before anyone "helpfully" makes registration fire once: it would make the seed a double refresh rather than removing the need for it, and would fire on every consumer that does paint its own initial state.
 
+**A second registration kind arrived 2026-09-13: `watchTick()`, with no entry behind it.** Its
+consumer is the on-control modulation marker, which follows a value the audio thread *publishes* —
+there is no registry entry and therefore no version counter to compare against. It rides this one
+poller rather than starting a second timer, which is the rule this class exists to keep: a widget
+family that had started its own `juce::Timer` would have been one timer per modulatable control, at
+60 Hz, for a display that is off most of the time. The tick registrant is distinguished by a
+`everyTick` flag on `Watch` rather than by an invalid handle standing in for it — an invalid handle
+already means "a caller resolved an ID that does not exist", which `watch()` drops on purpose, and
+one sentinel cannot carry both meanings. It is checked BEFORE the version read, since `getVersion()`
+on an invalid handle would answer the same number forever.
+
 ## Open questions / friction with Plugin-vision
 
 - **The base interval is a guess, not a measurement.** 16 ms was chosen as "about a frame" before anything was polling. The first consumer runs at divisor 4 and would not notice a slower base, so nothing has yet established what the base actually needs to be. It is the number most likely to change once `HarmonicEditor` moves onto this path and a 512-element redraw is being triggered by it.
-- **Re-entrancy is unhandled and unenforced.** A callback that calls `watch()` or `unwatchAll()` mutates the vector the poll is walking. The contract says not to, and nothing checks — there is no consumer yet that would want to, so an assertion would be guarding against a hypothetical.
+- **Re-entrancy is unhandled and unenforced.** A callback that calls `watch()`, `watchTick()` or `unwatchAll()` mutates the vector the poll is walking. The contract says not to, and nothing checks — there is no consumer yet that would want to, so an assertion would be guarding against a hypothetical.
 - **Nothing coalesces across entries, and the first consumer already meets it.** `OutputSectionComponent` registers two watches that call the same refresh, so both entries changing in one tick produce two identical refreshes. Harmless — the second finds nothing to change, because `setToggleState()` ignores a value it already holds — but it is the case a coalescing watcher would collapse.
 - **The owner-key lifetime rule now has a real consumer**, and its destructor calls `unwatchAll(this)` — asserted by a unit test that destroys a module and then polls. The failure it guards against, an owner destroyed without unregistering and its address reused, still cannot be *provoked* by a test; only its absence is checked.
 
@@ -64,13 +75,14 @@ Its content comes from the same 2026-08-25 design session as the rest of the lay
 
 **Registration** (message thread only):
 - `watch(const void* owner, DomainStateRegistry::Handle, int rateDivisor, ChangedCallback onChanged)` — registers a callback. `rateDivisor` is clamped up to 1. An invalid handle or an empty callback registers nothing. Never fires on registration. Registering the same owner repeatedly adds watches rather than replacing one.
+- `watchTick(const void* owner, int rateDivisor, ChangedCallback onTick)` — registers a callback with no entry behind it, fired unconditionally on every tick the divisor lets through. `rateDivisor` is clamped up to 1; an empty callback registers nothing. Removed by `unwatchAll()` exactly like an entry watch, so a registrant makes one call in its destructor whichever kind it holds.
 - `unwatchAll(const void* owner)` — removes every watch under `owner`. Calling it for an owner with nothing registered is normal.
 
 **Polling:**
-- `timerCallback()` — advances the tick counter, then for each watch whose `tickCounter % rateDivisor == 0` reads the entry's version and fires when it differs from the last one seen. Public only so tests can drive a tick; nothing in the plugin calls it by hand. A callback must not register or remove a watch.
+- `timerCallback()` — advances the tick counter, then for each watch whose `tickCounter % rateDivisor == 0` fires unconditionally if it is a tick registrant, and otherwise reads the entry's version and fires when it differs from the last one seen. Public only so tests can drive a tick; nothing in the plugin calls it by hand. A callback must not register or remove a watch.
 
 **Private:**
-- `struct Watch` — `owner`, `handle`, `rateDivisor`, `lastSeenVersion`, `onChanged`.
+- `struct Watch` — `owner`, `handle`, `rateDivisor`, `lastSeenVersion`, `onChanged`, `everyTick`.
 - `registry` — the reference read for version counters, never written.
 - `watches` — `std::vector<Watch>`, in registration order.
 - `tickCounter` — incremented once per `timerCallback()`; what every divisor is measured against.

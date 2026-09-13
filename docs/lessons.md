@@ -590,3 +590,6 @@ The modulation chunk counter must be carried ACROSS blocks and the render counte
 
 ### 2026-09-13 · #domain-state,modulation · src/Modulation/Lfo/LfoOscillator.h
 A version-counter reload gate needs a separate has-loaded flag: a freshly constructed domain-state entry sits at version 0, so a zero-initialised last-seen version reads as already up to date and the first load never happens.
+
+### 2026-09-13 · #graphics,modulation · src/Graphics/Components/BaseInteractiveComponent.h
+BaseInteractiveComponent's four mouse handlers are final, so a descendant needing the press event cannot override mouseDown and must not take the owner's onMouseDown; the protected pressBegan() virtual is the mirror of clicked() and is the route for it.

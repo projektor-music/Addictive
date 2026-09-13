@@ -787,3 +787,32 @@ apart. Distinct from the anchor envelope's **protection cue**, which is the oppo
 borrows the modulation panel's own chrome roles so it reads as part of the frame rather than as a
 removable card, and a card that *can* be reached and edited must not borrow it.
 
+### Armed modulator
+
+*(settled 2026-09-13)* — The modulator a chip on the assignment bar has put into assign mode. While
+one is armed, a **plain drag on any modulatable control assigns it** rather than moving the value —
+which is what makes assigning one gesture rather than a menu and a drag. Arming is a **mode the user
+enters and leaves**: a chip click toggles it, Escape leaves it, and so does a press anywhere that is
+not a control or a chip. At most one modulator is armed at a time, and arming also sets
+[modulation focus](docs/glossary.md#modulation-focus). It lives on `ModulationUiState`, which the
+editor owns — never a singleton, because two plugin instances in one host would otherwise share it.
+
+### Modulation focus
+
+*(settled 2026-09-13)* — The modulator every on-control display is currently showing. **Distinct from
+[arming](docs/glossary.md#armed-modulator), and that separation is the point:** arming is a mode, focus
+is just which modulator you are looking at, and it **survives disarming** — so finishing an assignment
+does not blank every overlay on the interface. Arming sets focus; nothing sets arming but the user. A
+control drives what it shows from the focused modulator's own assignment on that control, so a control
+that modulator does not drive shows nothing even while another modulator drives it.
+
+### Armed drag
+
+*(settled 2026-09-13)* — The gesture that creates an assignment: with a modulator armed, drag any
+modulatable control and the vertical distance becomes the **signed depth**, in the target's own
+normalised space. It is measured from the press point rather than accumulated, so returning the
+pointer returns the depth. Dragging a control the armed modulator **already** drives adjusts that one
+entry rather than stacking a second, because the router refuses a duplicate source/target pair. Alt
+held during it writes a **bipolar** assignment; Ctrl refines it, exactly as it refines a value drag.
+Contrast the **Shift drag**, which only adjusts an entry that already exists and never creates one.
+

@@ -9,9 +9,9 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 
 ## Status
 
-- **Position in the set:** plan 5 of 6, next up; plans 1 to 4 are finished.
-- **Last completed:** Chapter 6.
-- **Next:** Chapter 7.
+- **Position in the set:** plan 5 of 6, finished; plan 6 is next.
+- **Last completed:** Chapter 7 — the plan is finished.
+- **Next:** nothing; every chapter is done.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -320,13 +320,13 @@ The gesture rules are decidable without a mouse, so they are tested rather than 
 
 ## Chapter 7 — Documentation
 
-- [ ] Write `docs/human-documentation/src/Modulation/Modulatable.md`, recording the opt-in wiring and why the mixin is not a per-widget implementation.
-- [ ] Write `.../ModulationUiState.md`, recording why it is per instance rather than a singleton, and why focus and arming are separate.
-- [ ] Write `.../ModulationBarComponent.md` and `.../ModulationChipComponent.md`.
-- [ ] Update `docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md` with the entry-less tick and why it is not a second timer.
-- [ ] Update `docs/structure.md`.
-- [ ] Replace the "Shift → modulation-related interactions (exact behavior TBD)" bullet in `docs/conventions.md` with the settled rule: Shift+drag adjusts the focused modulator's own entry on that control and does nothing when it has none, so Shift never creates and never removes.
-- [ ] Record in the same entry that Alt keeps its snap-inversion meaning inside a curve editor and its bipolar meaning on a parameter control, because the surfaces differ — the reasoning the Shift+wheel entry already uses.
-- [ ] Add `docs/glossary.md` entries for **armed modulator**, **modulation focus** and **armed drag**.
-- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
-- [ ] Commit.
+- [x] Write `docs/human-documentation/src/Modulation/Modulatable.md`, recording the opt-in wiring and why the mixin is not a per-widget implementation.
+- [x] Write `.../ModulationUiState.md`, recording why it is per instance rather than a singleton, and why focus and arming are separate.
+- [x] Write `.../ModulationBarComponent.md` and `.../ModulationChipComponent.md`.
+- [x] Update `docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md` with the entry-less tick and why it is not a second timer.
+- [x] Update `docs/structure.md`.
+- [x] Replace the "Shift → modulation-related interactions (exact behavior TBD)" bullet in `docs/conventions.md` with the settled rule: Shift+drag adjusts the focused modulator's own entry on that control and does nothing when it has none, so Shift never creates and never removes.
+- [x] Record in the same entry that Alt keeps its snap-inversion meaning inside a curve editor and its bipolar meaning on a parameter control, because the surfaces differ — the reasoning the Shift+wheel entry already uses.
+- [x] Add `docs/glossary.md` entries for **armed modulator**, **modulation focus** and **armed drag**.
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
+- [x] Commit.
