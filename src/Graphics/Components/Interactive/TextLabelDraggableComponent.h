@@ -26,6 +26,8 @@
 #include "Graphics/Components/BaseInteractiveComponent.h"
 #include "Graphics/Components/ParameterEditable.h"
 
+#include "Modulation/Modulatable.h"
+
 //==============================================================================
 /**
     A numeric readout that is edited by dragging it vertically, like a DAW's tuning field.
@@ -54,6 +56,7 @@
 */
 class TextLabelDraggableComponent  : public BaseInteractiveComponent,
                                      public ParameterEditable,
+                                     public Modulatable,
                                      private EditableParameter::Listener
 {
 public:
@@ -79,6 +82,9 @@ public:
         they would refuse anyway on a unit that is not a duration.
     */
     [[nodiscard]] juce::Component* asEditableComponent() override { return this; }
+
+    /** This widget, so the modulation overlay can be measured over it. @see Modulatable */
+    [[nodiscard]] juce::Component* asModulatableComponent() override { return this; }
     [[nodiscard]] EditableParameter* getEditableParameter() override { return &parameter; }
     [[nodiscard]] const TempoSource* getEditableTempo() const override { return tempo; }
 
@@ -112,6 +118,34 @@ public:
 
     /** Resets the parameter to its default, as one complete host gesture. */
     void mouseDoubleClick(const juce::MouseEvent&) override;
+
+protected:
+    /**
+        Claims the press for a modulation gesture, before the owner's own onMouseDown runs.
+
+        The base's four mouse handlers are final, so this hangs off the descendant hook the base
+        documents for exactly this rather than off an override.
+
+        @param e the event that caused the press.
+    */
+    void pressBegan(const juce::MouseEvent& e) override;
+
+    /**
+        This field's own drag sensitivity, expressed as the pixels the mixin asks for.
+
+        The config states value-per-pixel, so this is its reciprocal -- one number, converted once,
+        rather than a second sensitivity that could be tuned apart from the one a value drag uses.
+    */
+    [[nodiscard]] float getModulationDragPixels() const override;
+
+    /**
+        A thin track under the text from the base to the reach, with the marker riding it.
+
+        Under rather than behind: a tint across the whole field would fight the value text, which is
+        the thing this widget exists to show.
+    */
+    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
+                                float baseNorm, float reachNorm, float liveNorm) override;
 
 private:
     /**

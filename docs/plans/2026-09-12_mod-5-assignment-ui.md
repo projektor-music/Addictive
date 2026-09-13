@@ -10,8 +10,8 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 ## Status
 
 - **Position in the set:** plan 5 of 6, next up; plans 1 to 4 are finished.
-- **Last completed:** Chapter 2.
-- **Next:** Chapter 3.
+- **Last completed:** Chapter 3.
+- **Next:** Chapter 4.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -37,6 +37,11 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
   unmodulated value; and `Modulatable` gained `getModulationDragPixels()`, a virtual with
   `Constants::modulationDragPixels` as its default, which is how "the control's own native mapping"
   is expressed for a family that has one and for a toggle button that has none.
+- **Drift (found while implementing):** `BaseInteractiveComponent`'s four mouse handlers are final,
+  so the two families under it could not "call the three handlers from their mouse methods" as
+  chapter 3 states; the base gained a protected `pressBegan()` virtual mirroring its existing
+  `clicked()`, and `handleModulationMouseUp()` lost its event parameter because the value field's
+  release hook is a plain `onClick` with no `MouseEvent` in it.
 
 ---
 
@@ -237,12 +242,12 @@ protected:
 
 Each family draws its own shape; none of them owns the gesture.
 
-- [ ] Make `KnobComponent` derive `Modulatable`, call the three handlers from its mouse methods, and implement the overlay as an arc segment on its existing value track between `baseNorm` and `reachNorm`, with a dot at `liveNorm`.
-- [ ] Make `TextLabelDraggableComponent` derive `Modulatable` and implement the overlay as a two-pixel track beneath the text, spanning the same two values, with the marker riding it.
-- [ ] Make `ButtonTextComponent` derive `Modulatable` and implement the overlay as an outline in the accent colour, brightened while `liveNorm` is above 0.5, which is the quantisation boundary the router uses.
-- [ ] Call `handleModulationMouseDown` after `handleParameterPopupClick` in each, so right-click keeps raising the popup.
-- [ ] Leave `BoxSliderVerticalComponent` and `BoxSliderHorizontalComponent` untouched: the harmonic bars are permanently not targets, and no other target uses either family.
-- [ ] Commit.
+- [x] Make `KnobComponent` derive `Modulatable`, call the three handlers from its mouse methods, and implement the overlay as an arc segment on its existing value track between `baseNorm` and `reachNorm`, with a dot at `liveNorm`.
+- [x] Make `TextLabelDraggableComponent` derive `Modulatable` and implement the overlay as a two-pixel track beneath the text, spanning the same two values, with the marker riding it.
+- [x] Make `ButtonTextComponent` derive `Modulatable` and implement the overlay as an outline in the accent colour, brightened while `liveNorm` is above 0.5, which is the quantisation boundary the router uses.
+- [x] Call `handleModulationMouseDown` after `handleParameterPopupClick` in each, so right-click keeps raising the popup.
+- [x] Leave `BoxSliderVerticalComponent` and `BoxSliderHorizontalComponent` untouched: the harmonic bars are permanently not targets, and no other target uses either family.
+- [x] Commit.
 
 ---
 

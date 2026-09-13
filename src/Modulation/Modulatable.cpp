@@ -121,7 +121,7 @@ bool Modulatable::handleModulationMouseDrag(const juce::MouseEvent& e)
     return true;
 }
 
-void Modulatable::handleModulationMouseUp(const juce::MouseEvent&)
+void Modulatable::handleModulationMouseUp()
 {
     gesture = Gesture::None;
     gestureSource = ModulationSourceId::None;

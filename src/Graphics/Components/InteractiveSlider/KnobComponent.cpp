@@ -16,6 +16,15 @@
 
 //==============================================================================
 
+namespace
+{
+    // Translucent rather than solid, so the excursion band reads as a range the value can move
+    // through rather than as a second value arc competing with the real one.
+    constexpr float modulationArcOpacity = 0.45f;
+}
+
+//==============================================================================
+
 KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter,
                              const TempoSource* tempo)
     : config(ConfigFactory::getInstance().getKnobConfig(key)), parameter(parameter), editable(parameter),
@@ -65,6 +74,65 @@ void KnobComponent::parameterGestureChanged(int, bool)
 {
 }
 
+float KnobComponent::getModulationDragPixels() const
+{
+    return (float) config.getDragSensitivity();
+}
+
+KnobComponent::TrackGeometry KnobComponent::trackGeometry() const
+{
+    const auto content = getContentBounds().toFloat();
+
+    // Squared off the shorter side and centred, so a knob handed a non-square slot stays round
+    // rather than becoming an ellipse.
+    const float diameter = juce::jmin(content.getWidth(), content.getHeight());
+
+    TrackGeometry geometry;
+
+    geometry.centre = content.getCentre();
+    geometry.thickness = config.getArcThickness();
+
+    // Three radii, each derived from the one outside it so nothing overlaps: the arc's centre-line
+    // sits half a stroke inside the outer edge, and the dial stops a stroke short of the arc.
+    geometry.radius = diameter * 0.5f - geometry.thickness * 0.5f;
+    geometry.dialRadius = geometry.radius - geometry.thickness;
+
+    return geometry;
+}
+
+void KnobComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
+                                            const float baseNorm, const float reachNorm,
+                                            const float liveNorm)
+{
+    const auto geometry = trackGeometry();
+
+    const float baseAngle = angleForProportion(baseNorm);
+    const float reachAngle = angleForProportion(reachNorm);
+
+    // Skipped rather than stroked when the two coincide, for the reason the value arc is: a
+    // zero-length path with a rounded cap still paints a dot, which would show an excursion at a
+    // depth that has none.
+    if (! juce::approximatelyEqual(baseAngle, reachAngle))
+    {
+        juce::Path excursion;
+        excursion.addCentredArc(geometry.centre.x, geometry.centre.y, geometry.radius, geometry.radius,
+                                0.0f, juce::jmin(baseAngle, reachAngle), juce::jmax(baseAngle, reachAngle),
+                                true);
+        g.setColour(accent.withAlpha(modulationArcOpacity));
+        g.strokePath(excursion, juce::PathStrokeType(geometry.thickness, juce::PathStrokeType::curved,
+                                                     juce::PathStrokeType::rounded));
+    }
+
+    // The live marker at full opacity over the translucent band, so where the modulation IS reads
+    // ahead of how far it can go.
+    const float liveAngle = angleForProportion(liveNorm);
+    const juce::Point<float> direction(std::sin(liveAngle), -std::cos(liveAngle));
+    const auto marker = geometry.centre + direction * geometry.radius;
+
+    g.setColour(accent);
+    g.fillEllipse(juce::Rectangle<float>(geometry.thickness, geometry.thickness).withCentre(marker));
+}
+
 float KnobComponent::angleForProportion(float proportion) const
 {
     return config.getStartAngleRadians()
@@ -78,6 +146,11 @@ void KnobComponent::mouseDown(const juce::MouseEvent& e)
     if (handleParameterPopupClick(e))
         return;
 
+    // After the popup and before the base's press tracking. A press that begins a modulation gesture
+    // still chains below, so the knob keeps its Select colour for the drag -- what it must not do is
+    // reach mouseDrag()'s value arithmetic, which the drag handler is what prevents.
+    handleModulationMouseDown(e);
+
     // Chain first: this reaches the base's press tracking, and through it juce::Slider. An override
     // that forgets to chain loses the Select colour for the whole drag.
     BaseInteractiveSliderComponent::mouseDown(e);
@@ -86,6 +159,8 @@ void KnobComponent::mouseDown(const juce::MouseEvent& e)
 void KnobComponent::mouseUp(const juce::MouseEvent& e)
 {
     BaseInteractiveSliderComponent::mouseUp(e);
+
+    handleModulationMouseUp();
 
     // Guarded rather than unconditional: mouseUp fires after a plain click too, and ending a
     // gesture mouseDrag() never began is what JUCE asserts on in debug builds.
@@ -111,6 +186,11 @@ void KnobComponent::mouseDrag(const juce::MouseEvent& e)
     // A right-button drag belongs to the popup gesture, not to this one. mouseDown() returned
     // early for it, so nothing here would be balanced by a mouseUp either.
     if (e.mods.isPopupMenu())
+        return;
+
+    // Before anything that touches the parameter: an armed or Shift drag moves a DEPTH, and letting
+    // the value move as well would edit two things from one gesture.
+    if (handleModulationMouseDrag(e))
         return;
 
     // Lazily start the gesture on the first drag event rather than on mouse-down, so a plain click
@@ -156,18 +236,14 @@ void KnobComponent::paint (juce::Graphics& g)
     // the margin band, which is the one thing that silently defeats the box model.
     const auto content = getContentBounds().toFloat();
 
-    // Squared off the shorter side and centred, so a knob handed a non-square slot stays round
-    // rather than becoming an ellipse.
-    const float diameter = juce::jmin(content.getWidth(), content.getHeight());
-    const auto centre = content.getCentre();
+    const auto geometry = trackGeometry();
+    const auto centre = geometry.centre;
 
-    const float arcThickness = config.getArcThickness();
+    const float arcThickness = geometry.thickness;
     const float outlineWidth = config.getOutlineWidth();
 
-    // Three radii, each derived from the one outside it so nothing overlaps: the arc's centre-line
-    // sits half a stroke inside the outer edge, and the dial stops a stroke short of the arc.
-    const float arcRadius = diameter * 0.5f - arcThickness * 0.5f;
-    const float dialRadius = arcRadius - arcThickness;
+    const float arcRadius = geometry.radius;
+    const float dialRadius = geometry.dialRadius;
 
     const auto dial = juce::Rectangle<float>(dialRadius * 2.0f, dialRadius * 2.0f).withCentre(centre);
     g.setColour(resolveColor(config.getBackgroundKey()));
@@ -214,4 +290,7 @@ void KnobComponent::paint (juce::Graphics& g)
     g.drawLine(juce::Line<float>(centre + direction * (dialRadius * 0.35f),
                                  centre + direction * (dialRadius - outlineWidth)),
                arcThickness);
+
+    // Last, so the excursion band and its marker sit over the value arc rather than under it.
+    paintModulation(g);
 }

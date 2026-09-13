@@ -15,6 +15,19 @@
 
 //==============================================================================
 
+namespace
+{
+    /** The excursion track's height in pixels, and how far above the field's bottom edge it sits. */
+    constexpr int modulationTrackHeight = 2;
+    constexpr int modulationTrackInset = 2;
+
+    // Translucent for the reason the knob's band is: the track shows a range the value can move
+    // through, and a solid one would read as a second value display under the first.
+    constexpr float modulationTrackOpacity = 0.45f;
+}
+
+//==============================================================================
+
 TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDraggableType key, EditableParameter& parameter,
                                                          const TempoSource* tempo)
     : config(ConfigFactory::getInstance().getTextLabelDraggableConfig(key)), parameter(parameter),
@@ -33,6 +46,10 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
     // callback with no MouseEvent to inspect.
     onClick = [this]
     {
+        // Unconditional and first: a modulation gesture is ended by a release whether or not the
+        // pointer ever moved, where the value gesture below is guarded on having actually begun.
+        handleModulationMouseUp();
+
         if (!dragging)
             return;
 
@@ -67,8 +84,63 @@ void TextLabelDraggableComponent::editableValueChanged()
     repaint();
 }
 
+void TextLabelDraggableComponent::pressBegan(const juce::MouseEvent& e)
+{
+    // The return value is deliberately dropped: what a claimed press has to prevent is the VALUE
+    // drag, and mouseDrag() below is where that is prevented. Nothing else about a press changes.
+    handleModulationMouseDown(e);
+}
+
+float TextLabelDraggableComponent::getModulationDragPixels() const
+{
+    const float sensitivity = config.getSensitivity();
+
+    // Guarded rather than assumed positive: a config authored with zero would divide here, and a
+    // style value should never be able to fault a gesture.
+    return sensitivity > 0.0f ? 1.0f / sensitivity : (float) Constants::modulationDragPixels;
+}
+
+void TextLabelDraggableComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
+                                                          const float baseNorm, const float reachNorm,
+                                                          const float liveNorm)
+{
+    const auto content = getContentBounds();
+
+    if (content.getWidth() <= 0)
+        return;
+
+    const auto band = juce::Rectangle<int>(content.getX(),
+                                           content.getBottom() - modulationTrackHeight - modulationTrackInset,
+                                           content.getWidth(), modulationTrackHeight).toFloat();
+
+    const float fromX = band.getX() + band.getWidth() * juce::jmin(baseNorm, reachNorm);
+    const float toX = band.getX() + band.getWidth() * juce::jmax(baseNorm, reachNorm);
+
+    g.setColour(accent.withAlpha(modulationTrackOpacity));
+    g.fillRect(juce::Rectangle<float>(fromX, band.getY(), juce::jmax(1.0f, toX - fromX), band.getHeight()));
+
+    // Square rather than round, and as tall as the track is thick times two, so the marker is
+    // findable on a two-pixel band without becoming the thing you see first.
+    const float markerX = band.getX() + band.getWidth() * juce::jlimit(0.0f, 1.0f, liveNorm);
+
+    g.setColour(accent);
+    g.fillRect(juce::Rectangle<float>((float) modulationTrackHeight, band.getHeight() * 2.0f)
+                   .withCentre({ markerX, band.getCentreY() }));
+}
+
 void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
 {
+    // A right-button drag belongs to the popup gesture, not to this one. Without this an
+    // unnoticed pixel of movement while right-clicking would move the value as well as opening the
+    // popup over it.
+    if (e.mods.isPopupMenu())
+        return;
+
+    // Before the lazy gesture start below, not after it: an armed or Shift drag moves a DEPTH, and
+    // opening a host change gesture on the value would leave one the release never closes.
+    if (handleModulationMouseDrag(e))
+        return;
+
     // Lazily start the gesture on the first drag event rather than on mouse-down, so a plain click
     // never opens one. Unbinding the mouse here is what lets a long drag keep going past the
     // label's edge or the edge of the screen.
@@ -80,12 +152,6 @@ void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
         dragSource = e.source;
         dragSource->enableUnboundedMouseMovement(true);
     }
-
-    // A right-button drag belongs to the popup gesture, not to this one. Without this an
-    // unnoticed pixel of movement while right-clicking would move the value as well as opening the
-    // popup over it.
-    if (e.mods.isPopupMenu())
-        return;
 
     // Read live rather than from e.mods, so pressing or releasing Ctrl part-way through a drag takes
     // effect immediately. Sensitivity is value-per-pixel, so dividing it slows the drag down.
@@ -134,6 +200,9 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
     // so the outline sits wholly within the border box and none of it bleeds into the margin.
     g.setColour(resolveColor(config.getOutlineKey()));
     g.drawRect(border, static_cast<int>(config.getOutlineWidth()));
+
+    // Last, so the excursion track sits over the field rather than under its fill.
+    paintModulation(g);
 }
 
 void TextLabelDraggableComponent::resized()

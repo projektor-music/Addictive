@@ -21,6 +21,8 @@
 #include "Graphics/Components/BaseInteractiveSliderComponent.h"
 #include "Graphics/Components/ParameterEditable.h"
 
+#include "Modulation/Modulatable.h"
+
 //==============================================================================
 /**
     A rotary control: a dial with a value arc around it, no text box and no thumb.
@@ -49,6 +51,7 @@
 */
 class KnobComponent  : public BaseInteractiveSliderComponent,
                        public ParameterEditable,
+                       public Modulatable,
                        private juce::AudioProcessorParameter::Listener
 {
 public:
@@ -74,6 +77,9 @@ public:
         they would refuse anyway on a unit that is not a duration.
     */
     [[nodiscard]] juce::Component* asEditableComponent() override { return this; }
+
+    /** This widget, so the modulation overlay can be measured over it. @see Modulatable */
+    [[nodiscard]] juce::Component* asModulatableComponent() override { return this; }
     [[nodiscard]] EditableParameter* getEditableParameter() override { return &editable; }
     [[nodiscard]] const TempoSource* getEditableTempo() const override { return tempo; }
 
@@ -137,7 +143,44 @@ public:
 
     void paint (juce::Graphics&) override;
 
+protected:
+    /**
+        The knob's own drag sensitivity, so assigning a modulator feels like turning the knob.
+
+        Already pixels per full range, which is exactly what the mixin asks for -- no conversion, and
+        no second number to keep in step.
+    */
+    [[nodiscard]] float getModulationDragPixels() const override;
+
+    /**
+        An arc segment on the value track from the base to the reach, with a dot at the live value.
+
+        Drawn over the value arc rather than beside it, on the same radius: the excursion is a
+        portion of the same sweep the value already occupies, and a second concentric ring would read
+        as a second control.
+    */
+    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
+                                float baseNorm, float reachNorm, float liveNorm) override;
+
 private:
+    /**
+        Where the track is drawn: its centre, its radius and its stroke.
+
+        A struct from one helper rather than the same three lines in paint() and in the overlay,
+        because a marker computed from a radius half a stroke off the arc it marks is exactly the
+        kind of drift two copies produce.
+    */
+    struct TrackGeometry
+    {
+        juce::Point<float> centre;
+        float radius = 0.0f;
+        float thickness = 0.0f;
+        float dialRadius = 0.0f;
+    };
+
+    /** The track's geometry for this knob's current bounds. */
+    [[nodiscard]] TrackGeometry trackGeometry() const;
+
     /**
         Repaints so the dial follows a change made anywhere other than this widget.
 

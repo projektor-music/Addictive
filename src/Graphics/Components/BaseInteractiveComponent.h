@@ -30,10 +30,10 @@
     -- tracks that separately rather than overriding these. Wire extra click behaviour through
     onClick, onHoverEnter or onMouseDown instead of reaching for an override.
 
-    Two protected virtuals are the exception to that, and they are for a descendant's OWN state
-    rather than for a listener's behaviour: clicked() lets a descendant react to its own click
-    before the owner's onClick runs, and currentState() lets one add a resting state of its own to
-    the hover/press pair. A latched button needs both -- it has to flip itself and it has to paint
+    Three protected virtuals are the exception to that, and they are for a descendant's OWN state
+    rather than for a listener's behaviour: pressBegan() and clicked() let a descendant react to its
+    own press and its own click before the owner's callbacks run, and currentState() lets one add a
+    resting state of its own to the hover/press pair. A latched button needs both -- it has to flip itself and it has to paint
     differently at rest -- and neither is expressible as a callback, because both are things the
     component is rather than things it reports.
 
@@ -99,6 +99,20 @@ public:
     void mouseExit  (const juce::MouseEvent&) override final;
 
 protected:
+    /**
+        Called on mouse-down, before the press bookkeeping and before onMouseDown.
+
+        The mirror of clicked(), and it exists for the same reason: onMouseDown is the OWNER's
+        callback, so a descendant that needs the press event for its own behaviour cannot take it
+        without the owner losing it. A no-op here.
+
+        It does not veto, exactly as onMouseDown does not: a descendant that wants to suppress what
+        follows tracks that itself and acts on it in its own handlers.
+
+        @param e the event that caused the press.
+    */
+    virtual void pressBegan(const juce::MouseEvent& e);
+
     /**
         Called on mouse-up, before onClick, so a descendant can update its own state first.
 

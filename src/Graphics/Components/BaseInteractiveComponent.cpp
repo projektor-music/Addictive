@@ -18,6 +18,10 @@ BaseInteractiveComponent::~BaseInteractiveComponent()
 
 void BaseInteractiveComponent::mouseDown(const juce::MouseEvent& e)
 {
+    // The descendant's own hook before the owner's, so a descendant claiming the press for a gesture
+    // of its own has seen it before anything an owner wired can act on it.
+    pressBegan(e);
+
     // Before the press bookkeeping, so a descendant that raises something on right-click sees the
     // event first. It cannot cancel what follows -- see the callback's own documentation.
     if (onMouseDown)
@@ -54,6 +58,10 @@ void BaseInteractiveComponent::mouseUp(const juce::MouseEvent&)
 
     if (self != nullptr)
         repaint();
+}
+
+void BaseInteractiveComponent::pressBegan(const juce::MouseEvent&)
+{
 }
 
 void BaseInteractiveComponent::clicked()

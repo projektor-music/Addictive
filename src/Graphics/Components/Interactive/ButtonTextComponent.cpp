@@ -16,6 +16,18 @@
 
 //==============================================================================
 
+namespace
+{
+    /** The accent ring's stroke, drawn just inside the button's own outline. */
+    constexpr float modulationOutlineWidth = 2.0f;
+
+    // Dimmed rather than hidden while the modulated value sits below the boundary, so the ring keeps
+    // saying "a modulator reaches this" even when it is not currently pushing the toggle over.
+    constexpr float modulationRestOpacity = 0.35f;
+}
+
+//==============================================================================
+
 ButtonTextComponent::ButtonTextComponent(ConfigKeys::ButtonTextType key, const std::string& label)
     : config(ConfigFactory::getInstance().getButtonTextConfig(key)), label(label)
 {
@@ -40,8 +52,31 @@ bool ButtonTextComponent::getToggleState() const noexcept
     return toggledOn;
 }
 
+void ButtonTextComponent::pressBegan(const juce::MouseEvent& e)
+{
+    modulationGestureActive = handleModulationMouseDown(e);
+}
+
+void ButtonTextComponent::mouseDrag(const juce::MouseEvent& e)
+{
+    handleModulationMouseDrag(e);
+}
+
 void ButtonTextComponent::clicked()
 {
+    // The flag is cleared here rather than in a mouseUp override, because the base's mouseUp is
+    // final and this is the hook it calls -- so this is the one place a release reaches.
+    const bool wasModulating = modulationGestureActive;
+
+    modulationGestureActive = false;
+    handleModulationMouseUp();
+
+    // A release that ended a modulation gesture toggles nothing: assigning a modulator to a toggle
+    // must not flip the toggle as a side effect, since the gesture edits the modulation rather than
+    // the value.
+    if (wasModulating)
+        return;
+
     // Gated on the config, because latching used to happen on every click of every button. That
     // silently turned the four navigation tabs and the header's close/minimize buttons into
     // toggles: all four button configs declare a Select colour, so they latched visibly, and a tab
@@ -50,6 +85,21 @@ void ButtonTextComponent::clicked()
         return;
 
     setToggleState(! toggledOn, juce::sendNotification);
+}
+
+void ButtonTextComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
+                                                  float, float, const float liveNorm)
+{
+    // The boundary the router quantises a discrete target on, restated here because what this draws
+    // is which side of it the modulation currently puts the value.
+    constexpr float booleanBoundary = 0.5f;
+
+    const auto border = getBorderBounds().toFloat();
+    const auto colour = liveNorm > booleanBoundary ? accent : accent.withAlpha(modulationRestOpacity);
+
+    g.setColour(colour);
+    g.drawRoundedRectangle(border.reduced(config.getOutlineWidth()), config.getOutlineRounding(),
+                           modulationOutlineWidth);
 }
 
 std::optional<StateColorConfig::State> ButtonTextComponent::currentState() const
@@ -92,6 +142,9 @@ void ButtonTextComponent::paint (juce::Graphics& g)
     g.setColour (hoverAdjusted(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
     g.drawText (label, getContentBounds(), juce::Justification::centred, true);
+
+    // Last, so the accent ring sits over the button's own outline rather than under it.
+    paintModulation(g);
 }
 
 void ButtonTextComponent::resized()

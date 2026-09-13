@@ -95,8 +95,14 @@ protected:
     */
     bool handleModulationMouseDrag(const juce::MouseEvent& e);
 
-    /** Ends the gesture. @param e the event being handled. */
-    void handleModulationMouseUp(const juce::MouseEvent& e);
+    /**
+        Ends the gesture, whether or not one was running.
+
+        Takes no event, unlike its two siblings: nothing about ending a gesture depends on where the
+        pointer was, and one of the three call sites -- the value field's, which hangs off a plain
+        click callback -- has no MouseEvent to hand it.
+    */
+    void handleModulationMouseUp();
 
     /** Call last from paint. Draws nothing when unwired or when the focused modulator has no entry here. */
     void paintModulation(juce::Graphics& g);

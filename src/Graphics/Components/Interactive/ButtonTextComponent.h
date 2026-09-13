@@ -18,6 +18,8 @@
 
 #include "Graphics/Components/BaseInteractiveComponent.h"
 
+#include "Modulation/Modulatable.h"
+
 //==============================================================================
 /**
     A clickable button with a text label, optionally latching.
@@ -49,7 +51,8 @@
 
     The state ordering that remains is pressed, then latched, then rest.
 */
-class ButtonTextComponent  : public BaseInteractiveComponent
+class ButtonTextComponent  : public BaseInteractiveComponent,
+                             public Modulatable
 {
 public:
     /**
@@ -100,6 +103,18 @@ public:
     /** Whether this button is currently latched. False for a button that has never been set. */
     [[nodiscard]] bool getToggleState() const noexcept;
 
+    /** This widget, so the modulation overlay can be measured over it. @see Modulatable */
+    [[nodiscard]] juce::Component* asModulatableComponent() override { return this; }
+
+    /**
+        Applies a modulation drag, and nothing else.
+
+        The one mouse handler this class overrides. A button has no value drag of its own, so there
+        is nothing here for a modulation gesture to have to take priority over -- an unwired button
+        ignores the drag exactly as juce::Component does.
+    */
+    void mouseDrag(const juce::MouseEvent& e) override;
+
     void paint (juce::Graphics&) override;
 
     /** The band outside the button's border, which it is given but does not draw in. */
@@ -107,11 +122,28 @@ public:
     void resized() override;
 
 protected:
+    /** Claims the press for a modulation gesture. @param e the event that caused the press. */
+    void pressBegan(const juce::MouseEvent& e) override;
+
     /**
         Flips the latched state and fires onToggle, but only if the config declares this button kind
         latching. On a momentary button it does nothing at all, and the owner's onClick is what runs.
+
+        **A release that ends a modulation gesture toggles nothing.** Assigning a modulator to a
+        toggle would otherwise flip it as a side effect of the assignment, which is the one thing the
+        gesture must not do -- it edits the modulation, not the value.
     */
     void clicked() override;
+
+    /**
+        An outline in the accent colour, brightened while the modulated value is above the boundary.
+
+        A boolean target has no excursion to draw as a band: the router quantises it, so all there is
+        to show is which side of 0.5 the modulation currently puts it on. The base and reach are
+        therefore unused here, and that is the honest shape rather than a gap.
+    */
+    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
+                                float baseNorm, float reachNorm, float liveNorm) override;
 
     /**
         Select while pressed or latched, and rest otherwise. **Never Hover** -- see the class note.
@@ -138,6 +170,10 @@ private:
 
     // Deliberately not in the config: the config is shared by every button of a kind, and this is
     // per-instance state that changes at runtime.
+    // Whether the press that is still down claimed the gesture, so the release that ends it does not
+    // also toggle. Cleared in clicked(), which is the only hook a release reaches on this family.
+    bool modulationGestureActive = false;
+
     bool toggledOn = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ButtonTextComponent)
