@@ -338,6 +338,10 @@ The **main plugin** (Addictive) compiles in every section; a **derived plugin** 
 
 *(settled 2026-08-25, built 2026-08-26/27)* — The unit of storage in `DomainStateRegistry`, and **always an array**: a scalar is simply an entry of one element, so there is no second species to maintain. One entry is one thing the modulation router can target, one thing serialization writes as a single blob, and one thing a version counter tracks — which is why 512 harmonic amplitudes are *one* entry rather than 512, and why `HarmonicEditor` will register two or three watches where it registers 1,024 APVTS listeners today. See `docs/human-documentation/src/Core/Parameters/DomainStateRegistry.md`.
 
+### Drawable curve
+
+*(settled 2026-09-13)* — One `DrawableCurve` over a three-lane domain-state entry: a handful of points on a normalised 0..1 axis, each carrying its position, its value and the `EnvelopeCurve` bend of the segment leaving it. It is the shared type, not one effect's — the remap insert and the LFO are two consumers of the same arithmetic, which is what stops the drawn line and the applied values being produced by two implementations. The type carries 32 points of storage; an instance carries a **capacity** it reads from its own entry's element count, so a curve loaded from a sixteen-point entry refuses a seventeenth point rather than growing past what can be written back. **A drawable curve is not a transfer function**: it maps a position to a value, and what a position and a value mean belongs to the consumer — which is exactly the distinction the entry below is about.
+
 ### Handle
 
 *(domain state; settled 2026-08-25)* — An opaque, permanently valid reference to one domain-state entry, resolved **once** from a string ID and then kept. It is an index, not a pointer: entries are fixed at construction, so nothing can invalidate one. Its purpose is that no path reaching the audio thread ever looks a value up by name — `DomainStateRegistry::resolve()` is the one string operation on the class and is message-thread only. A default-constructed handle is invalid, and every accessor answers benignly rather than asserting when given one, so a stale UI handle cannot fault the audio thread.
@@ -719,12 +723,15 @@ add. See `docs/plugin-vision.md` §22.3 and §22.8.
 ### Remap insert vs. Remap modulator
 
 *(insert built 2026-09-06; modulator not yet built)* — **Same word, unrelated curves**, and the collision
-is why this entry exists. The **remap insert** (§22.8) is *index-domain*: X is a position on the harmonic
+is why this entry exists. Both are drawn on a [drawable curve](docs/glossary.md#drawable-curve), which
+is the shared type and carries no opinion about either axis; what follows is what the two consumers make
+of it. The **remap insert** (§22.8) is *index-domain*: X is a position on the harmonic
 axis — logarithmically, so harmonics 1..22 occupy the left half — and Y is what the harmonic at that
 position receives. It multiplies volume, offsets phase or multiplies ratio, each at its own depth. The
 **remap modulator** (§22.6) is a *transfer function*: X is an incoming modulation value, Y is the outgoing
 one. Neither is a generalisation of the other, and a session that assumes one shape while reading about
-the other will design the wrong component.
+the other will design the wrong component. The type they share is named for what it is rather than for
+either of them, which is what the 2026-09-13 rename of `RemapCurve` to `DrawableCurve` was for.
 
 The insert's own three targets each have a **different neutral value** — volume is neutral at 1 because it
 multiplies, phase at 0 because it offsets, ratio at 0.5 because its map is `exp2(2c - 1)` and is centred

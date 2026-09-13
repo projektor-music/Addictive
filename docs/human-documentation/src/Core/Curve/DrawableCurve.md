@@ -89,6 +89,15 @@ quietly bending.
 
 ## History & evolution
 
+**Renamed and moved to `Core/Curve/` on 2026-09-13.** It was `RemapCurve` under the insert that
+happened to need it first; the drawable LFO is its second consumer, and a shared type named after
+one of them would have read as the wrong thing at every LFO call site.
+
+The same commit separated the type's storage from the entry's length. `maxPoints` is now the shared
+32 every curve carries, and each instance holds a `capacity` that `readFrom()` takes from its own
+entry's element count -- so a curve read out of the insert's sixteen-point entry refuses a
+seventeenth point rather than growing past what that entry can store it back into.
+
 **Created 2026-09-06**, as the first chapter of the remap insert.
 
 **It arrived with a change to the domain-state registry**, which is not incidental. `resetToDefault()`
@@ -134,8 +143,8 @@ to clear before they can add one of their own.
 ## Source files
 
 **Documents this file:**
-- [`src/Generate/Overtone/Inserts/RemapCurve.h`](src/Generate/Overtone/Inserts/RemapCurve.h)
-- [`src/Generate/Overtone/Inserts/RemapCurve.cpp`](src/Generate/Overtone/Inserts/RemapCurve.cpp)
+- [`src/Core/Curve/DrawableCurve.h`](src/Core/Curve/DrawableCurve.h)
+- [`src/Core/Curve/DrawableCurve.cpp`](src/Core/Curve/DrawableCurve.cpp)
 
 **Related — source for files this doc refers to:**
 - [`src/Modulation/EnvelopeCurve.h`](src/Modulation/EnvelopeCurve.h)

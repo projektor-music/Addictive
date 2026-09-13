@@ -262,7 +262,7 @@ what keeps a stored shape surviving a round trip unchanged.
 **`insertCurveDefaultShape` duplicates `EnvelopeCurve::linear` on purpose.** This file is the
 parameter tier; reaching into `Modulation/` from here would be the first upward include in `Core/`.
 The duplication cannot drift because
-[`docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md)
+[`docs/human-documentation/src/Core/Curve/DrawableCurve.md`](docs/human-documentation/src/Core/Curve/DrawableCurve.md)
 includes both and `static_assert`s that they agree.
 
 **The default value is 1, which is neutral for the VOLUME target only.** The three targets cannot all

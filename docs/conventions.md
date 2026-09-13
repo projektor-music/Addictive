@@ -728,6 +728,27 @@ the popup that edits them.
   arrays, so reverse-declaration-order destruction takes the widgets and their popups down first. See
   `docs/human-documentation/src/Core/Parameters/EditableParameter.md`.
 
+### A drawable curve is one shared type, and its axis meaning belongs to the section (settled 2026-09-13)
+
+**In force now.** Two rules, learned when the LFO became the second thing in the plugin a user draws a
+curve on.
+
+- **A drawable curve is one `DrawableCurve` over a three-lane domain-state entry**, never a per-consumer
+  implementation. Position, value and the bend leaving each point are the three lanes, and the type lives
+  in `Core/Curve/` rather than under whichever section reached for it first. The reason is the one
+  `EnvelopeCurve` and `WaveformReconstruction` already follow: the line an editor paints and the values
+  the engine applies both come from `valueAt()`, so a second implementation would be a defect even if it
+  were correct the day it was written. The type's storage and an entry's length are separate — an
+  instance takes a **capacity** from its own entry, so a short entry's curve cannot grow past what it can
+  be written back into.
+- **An editor's axis meaning belongs to the section that owns it, never to the shared widget.**
+  `CurveEditorComponent` sits in `Graphics/` and knows a curve, a plotting area and a set of gestures; a
+  section whose axis means something supplies its reference lines by overriding two hooks. The rejected
+  alternative was one editor that branched on which axis it was drawing, which would have put a
+  generator's arithmetic inside `Graphics/` and made every future axis a third branch. The snap grid is
+  the same rule from the other side: it divides an axis into **equal** steps, so a section whose axis is
+  not evenly divisible — the remap's logarithmic harmonic axis — simply passes no grid.
+
 ### The floating layer owns every floating window (settled 2026-09-05, built the same day)
 
 **In force now.** Nothing but `FloatingLayerComponent` parents, positions or destroys a floating

@@ -1,118 +1,68 @@
-# RemapEditorComponent
+# RemapEditorComponent.h / .cpp
 
 ## Related docs
-- [`docs/human-documentation/src/Generate/Overtone/Units/RemapEditorConfig.md`](docs/human-documentation/src/Generate/Overtone/Units/RemapEditorConfig.md) — its style and interaction numbers
-- [`docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md) — the curve it draws and edits
-- [`docs/human-documentation/src/Generate/Overtone/Inserts/RemapInsert.md`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapInsert.md) — the effect whose state this is, and the axis mapping it asks for
-- [`docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphComponent.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphComponent.md) — the bend gesture, called rather than reproduced
-- [`docs/human-documentation/src/Generate/Overtone/Units/InsertSlotComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/InsertSlotComponent.md) — the pop-out button that opens this
+- Parent module doc: [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md).
+- The base it is a thin subclass of: [`docs/human-documentation/src/Graphics/Components/CurveEditorComponent.md`](docs/human-documentation/src/Graphics/Components/CurveEditorComponent.md).
+- Where both axis meanings come from: [`docs/human-documentation/src/Generate/Overtone/Inserts/RemapInsert.md`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapInsert.md).
+- The curve it edits: [`docs/human-documentation/src/Core/Curve/DrawableCurve.md`](docs/human-documentation/src/Core/Curve/DrawableCurve.md).
+- What opens it: [`docs/human-documentation/src/Generate/Overtone/Units/InsertSlotComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/InsertSlotComponent.md).
 
 ## Role
-One insert block's remap curve, drawn and edited directly, in a floating window.
+The remap insert's curve editor: a `CurveEditorComponent` whose X axis means harmonics. It supplies two
+things and nothing else — one vertical reference line per octave of harmonics, and one horizontal line
+at each of the three targets' neutral levels.
 
 ## Design reasoning
 
-**It exists because the compact slot face cannot hold it, and that is not a preference.** At 182 px a
-512-harmonic axis gets 0.36 px per harmonic. The developer's own words when the floating-window layer
-was prioritised ahead of this: *"I don't see why we should spend time trying to make the remap work
-without it as that won't work … it will be essentially useless without a floating window you can open
-to edit the curve."* This component is the payoff for building that layer first.
+**It exists so that `Graphics/` does not learn what a harmonic is.** The shared editor knows a curve, a
+plotting area and a set of gestures; the axis meaning is the one thing it deliberately does not decide.
+A section that needs its axis to read supplies that through the base's two reference-line hooks, which
+is what keeps the widget reusable by a modulator that has never heard of a spectrum.
 
-**The X axis is the harmonic axis, logarithmically — and this component does not define that
-mapping.** It calls
-[`RemapInsert`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapInsert.md)'s
-`harmonicToCurvePosition()`, including for its own gridlines. A picture drawn on a *different* axis
-from the one the sound uses is worse than no picture, and the two would be exactly the pair that
-drifts.
+**Both axis meanings come from `RemapInsert`, not from a copy here.** `harmonicToCurvePosition()` is the
+mapping that decides where a harmonic reads the curve; a grid drawn from a second copy of it would be a
+picture of an axis the sound does not use, the moment either changed. The same argument applies to the
+three neutral levels — volume at 1, phase at 0, ratio at 0.5 — which are the effect's arithmetic rather
+than the editor's.
 
-**The Y axis is deliberately unlabelled**, and that is a consequence of the effect rather than a gap.
-One curve feeds three targets whose neutral values differ — volume at 1, phase at 0, ratio at 0.5 —
-so there is no single unit to put on the axis. What the editor draws instead is a horizontal line at
-each of those three levels, so a user aiming for neutral on whichever target they are driving can see
-where it is.
+**It carries no grid.** The base's snapping divides an axis into equal steps; this axis is logarithmic in
+harmonic index, where an even division of the width means nothing a user could aim at.
 
-**Gridlines mark octaves of harmonics, not even fractions of the width.** On a logarithmic axis those
-are the same positions today, and they are drawn from the mapping anyway. Evenly spaced lines are
-harmonics 1, 2, 4, 8 … 512, which is what makes it readable that the left half is the first four and
-a half octaves rather than the first half of the spectrum.
-
-**The border paints FIRST, under everything else, and that is load-bearing rather than stylistic.**
-Both endpoints are pinned to x = 0 and x = 1, and the default curve is flat at y = 1 — so the curve
-and two of its handles land *exactly* on the plotting rectangle. Stroking the border last painted over
-all three, and a freshly opened editor rendered as an empty blue box with no curve in it at all. That
-was caught by looking at the first screenshot baseline before approving it; no test would have flagged
-it, because every value was correct.
-
-**Control points are hit-tested before bend handles.** A bend handle sits on the line between two
-points and can overlap one on a short segment; the point is the primary control, so it wins.
-
-**A bend handle sits at the CURVE's height at the segment's midpoint, not between the two levels.** A
-handle that tracked the midpoint of the levels would drift off its own line the moment the segment was
-bent — which is exactly when it is being looked at.
-
-**Point drags are positional; bend drags are relative.** That asymmetry is inherited from
-[`AhdsrGraphComponent`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphComponent.md) and is
-forced rather than chosen: the bend response is deliberately finer in the middle, so a bent map is
-only the identity at 0, 0.5 and 1 and the handle *cannot* sit under the cursor. Measuring from an
-anchor buys back what that costs — no snap when a handle is grabbed slightly off-centre, and no jump
-when Ctrl is pressed or released mid-drag, since the anchor is re-taken on the modifier transition as
-well as at the start of the gesture.
-
-**The bend arithmetic is that component's three public statics CALLED, not copied.** Two different
-feels for one shared piece of arithmetic would be a defect even if each were reasonable alone, and the
-two sit a tab apart in one plugin under one modifier ruleset. The unit suite asserts the equality over
-a grid of anchors, so a divergence is a test failure rather than a thing someone notices by feel.
-
-**A double-click on an existing handle adds nothing.** Double-clicking a handle is how a user grabs
-one twice in quick succession; answering that with a second point stacked on the first would be a
-surprise every time.
-
-**It polls its entry rather than being pushed to.** A preset load or a modulator writing the same
-entry redraws it without either of them knowing this exists — the same arrangement every other
-domain-state-reading control uses. The gesture path repaints directly rather than waiting for the
-poll, because a drag that only redrew when the poll came round would visibly lag the pointer.
-
-**Every gesture writes straight through to domain state.** There is no commit step and no local
-buffer beyond the working copy, so what the editor shows and what the cook applies cannot diverge —
-which is the same invariant `RemapCurve` exists to hold, extended one layer outward.
+**It is a subclass rather than two callbacks passed in.** Both hooks are fixed for the lifetime of the
+editor and both belong to the same idea — "this axis is harmonics" — so a type that says so once is
+clearer than an owner wiring two lambdas at every construction site.
 
 ## History & evolution
 
-**Created 2026-09-06**, as the last chapter of the remap insert's build-out and the first real
-occupant of the floating-window layer built the day before.
+**Created 2026-09-13**, as the half left behind when the editor was split. Before that it was the whole
+editor, living in `Generate/Overtone/Units/` since 2026-09-06; its history up to that point is the base
+class's, recorded in
+[`CurveEditorComponent.md`](docs/human-documentation/src/Graphics/Components/CurveEditorComponent.md).
 
-**`InsertLibrary::createEditor()` gained a registry, a watcher and a block index** in the same change.
-It previously took only the type, which would have left all five slots editing one curve — an effect's
-bulk state is per block, and an editor edits the block it was opened from.
-
-**`ShippingInsertLibrary::createEditor()` moved out of its header for this.** It constructs a real UI
-component, and `OvertoneEngine` includes that header — so an inline definition would have made the
-audio engine depend on the whole widget library. That is what `HarmonicInsertType.cpp` exists for.
+The split was driven by the drawable LFO needing the same editor over a cycle rather than a spectrum.
+The rejected alternative was teaching the shared editor about both axes behind a flag, which would have
+put a generator's arithmetic inside `Graphics/` and made every future axis a third branch.
 
 ## Open questions / friction with Plugin-vision
 
-- **Nothing here says which target a curve is driving.** With three depths and one curve, a user can
-  draw a shape that is neutral for the target they are actually using and not notice. The three
-  neutral lines are the mitigation; whether that is enough is a question for the interface-approval
-  gate.
-- **The default pose is a flat line along the top edge**, because volume's neutral is 1. It is
-  correct and it is not much to look at; the alternative was making a fresh remap non-neutral on the
-  target most people reach for.
-- **No zoom, no pan.** The envelope graph has both because time is unbounded; the harmonic axis is
-  not — it always spans exactly harmonics 1..512 — so there is nothing off-screen to reach.
+- **The octave lines stop at 256 rather than at the harmonic count.** They are generated by doubling up
+  to `Constants::harmonicAmount`, so a build with a different harmonic count gets a different last line
+  without anyone choosing that.
 
 ## Reference
 
-- `RemapEditorComponent(ConfigKeys::RemapEditorType, DomainStateRegistry&, DomainStateWatcher&, int)`
-  — resolves that block's curve entry and starts watching it.
-- `~RemapEditorComponent()` — unwatches; required, the watcher holds a bare pointer.
-- `shapeForBendDrag(cursor, anchorCursor, anchorValue, fine)` — the shape a bend drag produces, as a
-  pure static so a test can assert it equals the envelope graph's.
-- `bendAnchorFor(shape)` — the drag progression a stored shape corresponds to.
-- `positionToFraction()` / `valueToFraction()` — the two axis mappings. X is the identity; Y flips,
-  because a value of 1 is drawn at the top and screen y grows downward.
-- `getCurve()` — the working curve, by value.
-- `paint`, `mouseDown`, `mouseDrag`, `mouseUp`, `mouseDoubleClick` — message thread only.
+**Construction:**
+- `RemapEditorComponent(ConfigKeys::CurveEditorType, DomainStateRegistry&, DomainStateWatcher&, int block)`
+  — resolves `block`'s curve entry through `DomainStateConfigs::insertCurveID()` and hands it to the base
+  with no grid binding.
+
+**Protected overrides:**
+- `appendReferencePositions(std::vector<float>&)` — one position per octave of harmonics (2, 4, 8 … 256),
+  each through `RemapInsert::harmonicToCurvePosition()`.
+- `appendReferenceValues(std::vector<float>&)` — the three neutral levels, 0, 0.5 and 1.
+
+**File-local:**
+- `neutralLevels` — the three values, as a `constexpr std::array<float, 3>`.
 
 ## Source files
 
@@ -121,8 +71,7 @@ audio engine depend on the whole widget library. That is what `HarmonicInsertTyp
 - [`src/Generate/Overtone/Units/RemapEditorComponent.cpp`](src/Generate/Overtone/Units/RemapEditorComponent.cpp)
 
 **Related — source for files this doc refers to:**
-- [`src/Generate/Overtone/Units/RemapEditorConfig.h`](src/Generate/Overtone/Units/RemapEditorConfig.h)
-- [`src/Generate/Overtone/Inserts/RemapCurve.h`](src/Generate/Overtone/Inserts/RemapCurve.h)
+- [`src/Graphics/Components/CurveEditorComponent.h`](src/Graphics/Components/CurveEditorComponent.h)
 - [`src/Generate/Overtone/Inserts/RemapInsert.h`](src/Generate/Overtone/Inserts/RemapInsert.h)
 - [`src/Generate/Overtone/Inserts/HarmonicInsertType.cpp`](src/Generate/Overtone/Inserts/HarmonicInsertType.cpp)
-- [`src/Modulation/Ahdsr/AhdsrGraphComponent.h`](src/Modulation/Ahdsr/AhdsrGraphComponent.h)
+- [`src/Core/Curve/DrawableCurve.h`](src/Core/Curve/DrawableCurve.h)

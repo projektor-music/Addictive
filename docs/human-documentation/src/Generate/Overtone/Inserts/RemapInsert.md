@@ -2,7 +2,7 @@
 
 ## Related docs
 - [`docs/human-documentation/src/Generate/Overtone/Inserts/_module.md`](docs/human-documentation/src/Generate/Overtone/Inserts/_module.md) — the folder's shared reasoning
-- [`docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md`](docs/human-documentation/src/Generate/Overtone/Inserts/RemapCurve.md) — the curve this applies
+- [`docs/human-documentation/src/Core/Curve/DrawableCurve.md`](docs/human-documentation/src/Core/Curve/DrawableCurve.md) — the curve this applies
 - [`docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicInsert.md`](docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicInsert.md) — the interface it implements
 - [`docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicInsertType.md`](docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicInsertType.md) — the library it is registered in
 
@@ -121,7 +121,7 @@ the two.
 - [`src/Generate/Overtone/Inserts/RemapInsert.cpp`](src/Generate/Overtone/Inserts/RemapInsert.cpp)
 
 **Related — source for files this doc refers to:**
-- [`src/Generate/Overtone/Inserts/RemapCurve.h`](src/Generate/Overtone/Inserts/RemapCurve.h)
+- [`src/Core/Curve/DrawableCurve.h`](src/Core/Curve/DrawableCurve.h)
 - [`src/Generate/Overtone/Inserts/HarmonicInsertType.h`](src/Generate/Overtone/Inserts/HarmonicInsertType.h)
 - [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
 

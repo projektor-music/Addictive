@@ -1,7 +1,7 @@
 # RemapEditorConfig
 
 ## Related docs
-- [`docs/human-documentation/src/Generate/Overtone/Units/RemapEditorComponent.md`](docs/human-documentation/src/Generate/Overtone/Units/RemapEditorComponent.md) — the component it styles
+- [`docs/human-documentation/src/Graphics/Components/CurveEditorComponent.md`](docs/human-documentation/src/Graphics/Components/CurveEditorComponent.md) — the component it styles
 - [`docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphConfig.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrGraphConfig.md) — the config it deliberately mirrors
 - [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) — where its one instance is registered
 
@@ -44,6 +44,15 @@ naming every field, and a field added later than the assertion was written went 
 
 ## History & evolution
 
+**Moved out of `Generate/Overtone/Units/` on 2026-09-13**, when its component became a reusable
+widget: the co-location rule it was written under applies to a config for one section's Unit, and
+this one now styles a curve editor any section can draw with.
+
+The same commit added the snap grid's colour, width and opacity, the pixel height of the grid-control
+strip, and the two child keys the strip's controls are built from. The grid's lines share the
+reference grid's colour key and are told apart by opacity alone, so a skin that recoloured one gets
+the other with it.
+
 **Created 2026-09-06**, alongside its component. It has no prior form.
 
 Its numbers are first drafts for the interface-approval gate rather than settled values, exactly as
@@ -73,7 +82,7 @@ that has already been through the gate", which is a better starting point than a
 ## Source files
 
 **Documents this file:**
-- [`src/Generate/Overtone/Units/RemapEditorConfig.h`](src/Generate/Overtone/Units/RemapEditorConfig.h) *(header-only; no `.cpp`)*
+- [`src/Graphics/Configs/Components/CurveEditorConfig.h`](src/Graphics/Configs/Components/CurveEditorConfig.h) *(header-only; no `.cpp`)*
 
 **Related — source for files this doc refers to:**
 - [`src/Generate/Overtone/Units/RemapEditorComponent.h`](src/Generate/Overtone/Units/RemapEditorComponent.h)
