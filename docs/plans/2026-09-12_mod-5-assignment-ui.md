@@ -10,8 +10,8 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 ## Status
 
 - **Position in the set:** plan 5 of 6, next up; plans 1 to 4 are finished.
-- **Last completed:** nothing.
-- **Next:** Chapter 1.
+- **Last completed:** Chapter 1.
+- **Next:** Chapter 2.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -24,6 +24,13 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
   and the source has to be rewired onto the router in the same step, or the target will resolve to
   something nothing consults.
 
+- **Drift (found while implementing):** the plan's `ModulationUiState` sketch had no source list, so
+  the bar had nothing to build chips from; it gained `SourceDescription`, `getSources()` and
+  `findSource()`, and `focusedAssignmentFor()` so three widget families do not each repeat the same
+  two router calls.
+- **Drift (found while implementing):** `ModulationRouter` gained `AssignmentInfo`, `getAssignment()`
+  and `publishedNormalised()` — a widget could not draw a depth or a marker without them, and the
+  range they need lives on the router.
 
 ---
 
@@ -53,7 +60,7 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 
 One per plugin instance, because a singleton would share armed state between two instances in one host.
 
-- [ ] Create `src/Modulation/ModulationUiState.h/.cpp`:
+- [x] Create `src/Modulation/ModulationUiState.h/.cpp`:
 
 ```cpp
 /**
@@ -109,7 +116,7 @@ public:
 };
 ```
 
-- [ ] Add the plain tick to `DomainStateWatcher`, since the live marker follows a published float rather than an entry:
+- [x] Add the plain tick to `DomainStateWatcher`, since the live marker follows a published float rather than an entry:
 
 ```cpp
     /**
@@ -127,9 +134,9 @@ public:
     void watchTick(const void* owner, int rateDivisor, ChangedCallback onTick);
 ```
 
-- [ ] Add a `DomainStateWatcherTests` case: a tick registrant fires without any entry changing, and `unwatchAll` stops it.
-- [ ] Run `python scripts/run_unit_tests.py --filter DomainStateWatcherTests`.
-- [ ] Commit.
+- [x] Add a `DomainStateWatcherTests` case: a tick registrant fires without any entry changing, and `unwatchAll` stops it.
+- [x] Run `python scripts/run_unit_tests.py --filter DomainStateWatcherTests`.
+- [x] Commit.
 
 ---
 

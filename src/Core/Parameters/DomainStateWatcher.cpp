@@ -48,6 +48,23 @@ void DomainStateWatcher::watch(const void* owner, DomainStateRegistry::Handle ha
     watches.push_back(std::move(entry));
 }
 
+void DomainStateWatcher::watchTick(const void* owner, const int rateDivisor, ChangedCallback onTick)
+{
+    if (! onTick)
+        return;
+
+    Watch entry;
+
+    entry.owner = owner;
+    entry.rateDivisor = juce::jmax(1, rateDivisor);
+    entry.onChanged = std::move(onTick);
+    entry.everyTick = true;
+
+    // No handle and no seeded version: there is no entry to compare against, which is the whole
+    // point of this registration kind.
+    watches.push_back(std::move(entry));
+}
+
 void DomainStateWatcher::unwatchAll(const void* owner)
 {
     std::erase_if(watches, [owner](const Watch& watch) { return watch.owner == owner; });
@@ -65,6 +82,15 @@ void DomainStateWatcher::timerCallback()
         // absorb the change silently and a divisor above 1 would deliver almost nothing.
         if (tickCounter % watch.rateDivisor != 0)
             continue;
+
+        // Before the version read, not after: a tick registrant has no entry, so getVersion() would
+        // be asked about an invalid handle and would answer the same number forever.
+        if (watch.everyTick)
+        {
+            watch.onChanged();
+
+            continue;
+        }
 
         const auto currentVersion = registry.getVersion(watch.handle);
 

@@ -421,6 +421,24 @@ int ModulationRouter::findAssignment(const ModulationSourceId source, const ModT
     return -1;
 }
 
+ModulationRouter::AssignmentInfo ModulationRouter::getAssignment(const int index) const
+{
+    AssignmentInfo info;
+
+    if (! juce::isPositiveAndBelow(index, getAssignmentCount()))
+        return info;
+
+    info.source = (ModulationSourceId) (int) std::lround(
+                      domainState.get(assignmentEntry, index, DomainStateConfigs::modAssignmentSourceLane));
+    info.target = (ModTarget) (int) std::lround(
+                      domainState.get(assignmentEntry, index, DomainStateConfigs::modAssignmentTargetLane));
+    info.depth = domainState.get(assignmentEntry, index, DomainStateConfigs::modAssignmentDepthLane);
+    info.bipolar = domainState.get(assignmentEntry, index, DomainStateConfigs::modAssignmentBipolarLane) > 0.5f;
+    info.enabled = domainState.get(assignmentEntry, index, DomainStateConfigs::modAssignmentEnabledLane) > 0.5f;
+
+    return info;
+}
+
 int ModulationRouter::assign(const ModulationSourceId source, const ModTarget target,
                              const float depth, const bool bipolar)
 {
@@ -482,6 +500,17 @@ void ModulationRouter::writeAssignment(const int index, const ModulationSourceId
                     DomainStateConfigs::modAssignmentBipolarLane);
     domainState.set(assignmentEntry, index, enabled ? 1.0f : 0.0f,
                     DomainStateConfigs::modAssignmentEnabledLane);
+}
+
+float ModulationRouter::publishedNormalised(const ModTarget target) const noexcept
+{
+    const int binding = indexFor(target);
+
+    if (binding < 0)
+        return 0.0f;
+
+    return juce::jlimit(0.0f, 1.0f,
+                        bindings[(size_t) binding].range.convertTo0to1(publishedValue(target)));
 }
 
 float ModulationRouter::publishedValue(const ModTarget target) const noexcept

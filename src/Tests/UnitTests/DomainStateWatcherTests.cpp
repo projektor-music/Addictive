@@ -253,6 +253,50 @@ public:
 
             expectEquals(fired, 1);
         }
+
+        beginTest("a tick registrant fires with no entry behind it, and unwatchAll stops it");
+        {
+            // The registration kind the on-control modulation marker needs: what it follows is a
+            // value the audio thread publishes, which has no version counter to compare against.
+            DomainStateRegistry registry {{
+                { ParameterScope::Oscillator1, "unused", DomainStateRegistry::Kind::Float, 1, 1, 0.0f,
+                  1.0f, nullptr }
+            }};
+
+            DomainStateWatcher watcher { registry };
+
+            int ticks = 0;
+            watcher.watchTick(this, 1, [&ticks] { ++ticks; });
+
+            watcher.timerCallback();
+            watcher.timerCallback();
+
+            expectEquals(ticks, 2, "a tick registrant did not fire on every tick");
+
+            watcher.unwatchAll(this);
+            watcher.timerCallback();
+
+            expectEquals(ticks, 2, "unwatchAll did not stop a tick registrant");
+        }
+
+        beginTest("a tick registrant honours its divisor, and an empty callback registers nothing");
+        {
+            DomainStateRegistry registry {{
+                { ParameterScope::Oscillator1, "unused", DomainStateRegistry::Kind::Float, 1, 1, 0.0f,
+                  1.0f, nullptr }
+            }};
+
+            DomainStateWatcher watcher { registry };
+
+            int ticks = 0;
+            watcher.watchTick(this, 4, [&ticks] { ++ticks; });
+            watcher.watchTick(&ticks, 1, {});
+
+            for (int tick = 0; tick < 8; ++tick)
+                watcher.timerCallback();
+
+            expectEquals(ticks, 2, "a divisor of 4 did not deliver on every fourth tick");
+        }
     }
 };
 

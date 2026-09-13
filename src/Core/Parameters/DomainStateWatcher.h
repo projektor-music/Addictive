@@ -42,7 +42,8 @@
 
     Deliberately not handled: coalescing across entries -- two entries changing in the same tick produce
     two callbacks, because nothing yet has a reason to treat them as one event -- and re-entrancy: a
-    callback must not call watch() or unwatchAll(), since both mutate the vector the poll is walking.
+    callback must not call watch(), watchTick() or unwatchAll(), since all three mutate the vector the
+    poll is walking.
 */
 class DomainStateWatcher  : private juce::Timer
 {
@@ -88,6 +89,27 @@ public:
     void watch(const void* owner, DomainStateRegistry::Handle handle, int rateDivisor,
                ChangedCallback onChanged);
 
+    /**
+        Calls `onTick` on the shared timer, with no entry behind it.
+
+        Exists for a consumer whose source of change is not a registry entry -- the on-control
+        modulation marker follows a value the audio thread publishes, which has no version counter.
+        It rides the one poller rather than starting a second timer, which is the rule this class
+        exists to keep.
+
+        Unregistered by unwatchAll() exactly like an entry watch, so a registrant makes one call in
+        its destructor whichever kind it holds.
+
+        @param owner       identifies the registrant for unwatchAll(); typically `this`. Stored and
+                           compared, never dereferenced, exactly as in watch().
+        @param rateDivisor 1 checks every tick (~60 Hz); 4 every fourth. Clamped up to 1.
+        @param onTick      called on the message thread, unconditionally, on every tick the divisor
+                           lets through -- there is nothing to compare, so this fires where an entry
+                           watch would first ask whether anything changed. An empty function
+                           registers nothing.
+    */
+    void watchTick(const void* owner, int rateDivisor, ChangedCallback onTick);
+
     /** Removes every watch registered under `owner`. Call it from the owner's destructor. */
     void unwatchAll(const void* owner);
 
@@ -111,6 +133,11 @@ private:
         int rateDivisor = 1;
         std::uint32_t lastSeenVersion = 0;
         ChangedCallback onChanged;
+
+        // What distinguishes a tick registrant from an entry one. A flag rather than an invalid
+        // handle standing in for it: an invalid handle already means "a caller resolved an ID that
+        // does not exist", which watch() drops on purpose, and one sentinel cannot mean both.
+        bool everyTick = false;
     };
 
     const DomainStateRegistry& registry;

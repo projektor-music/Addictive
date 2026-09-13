@@ -108,6 +108,44 @@ public:
     // Message thread.
 
     /**
+        One live assignment, read back out of the entry for the interface.
+
+        A value copy rather than a reference into the entry, because the entry is five separate
+        floats and a caller that read them one at a time could see half of a rewrite. The private
+        Assignment below is the audio thread's own shape and stays private: this one is what a
+        message-thread caller gets.
+    */
+    struct AssignmentInfo
+    {
+        ModulationSourceId source = ModulationSourceId::None;
+        ModTarget target = ModTarget::None;
+        float depth = 0.0f;
+        bool bipolar = false;
+        bool enabled = true;
+    };
+
+    /**
+        The assignment at `index`, or a default-constructed one for an index out of range.
+
+        Benign rather than asserting, for the reason a Handle's accessors are: a UI holding an index
+        across a preset load is normal, and faulting on it would turn an ordinary race into a crash.
+
+        @param index a 0-based index below getAssignmentCount().
+    */
+    [[nodiscard]] AssignmentInfo getAssignment(int index) const;
+
+    /**
+        `target`'s last resolved value mapped into its own 0..1 space, for a control drawing a marker.
+
+        publishedValue() answers in plain units, which a widget cannot draw without knowing the
+        target's range -- and the range lives here. This is the same number, normalised, so no
+        consumer has to reach for a range it has no other use for.
+
+        @param target the value being read.
+    */
+    [[nodiscard]] float publishedNormalised(ModTarget target) const noexcept;
+
+    /**
         Adds an assignment, or adjusts the existing one from the same source onto the same target.
 
         Never adds a second entry for a pair that already has one, which is what makes an armed drag
