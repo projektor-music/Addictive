@@ -1,0 +1,166 @@
+# Modulation set, plan 6 — The per-parameter modulator list, and modulated renders
+
+⛔ **Do not start this plan yet.** The set runs 1 drawable curve → 2 substrate → 3 consumer rewiring →
+4 LFO modulator → 5 assignment UI → **6 popup and null coverage**. Plans 1 to 5 must be finished first.
+
+The precise editor — where a depth is typed, a polarity flipped and an assignment removed — and the
+regression cover that keeps a modulated render reproducible.
+
+---
+
+## Status
+
+- **Position in the set:** plan 6 of 6, blocked on plan 5.
+- **Last completed:** nothing.
+- **Next:** Chapter 1.
+- **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
+  owner building one now holds the adapter itself, declared before the field. Re-validate the rest
+  against `src/` before starting.
+
+---
+
+## Files to be touched
+
+| File | What happens |
+|---|---|
+| `src/Graphics/Units/ParameterPopupComponent.h/.cpp` | Gains the modulator list below the value row. |
+| `src/Graphics/Units/ModulationRowComponent.h/.cpp` | New — one assignment's row. |
+| `src/Graphics/Configs/Components/ModulationRowConfig.h` | New. |
+| `src/Graphics/Configs/ConfigKeys.h`, `ConfigFactory.h/.cpp` | The row's keys and config. |
+| `src/Modulation/Modulatable.h/.cpp` | Hands its target to the popup it raises. |
+| `src/Tests/UnitTests/ParameterPopupModulationTests.cpp` | New. |
+| `tests/audio/modulation_tests.json`, `tests/audio/baselines/**` | New fixtures and baselines. |
+| `tests/presets/**` | Two new fixture presets. |
+| `docs/**` | Updated. |
+
+---
+
+## Chapter 1 — `ModulationRowComponent`
+
+One assignment, edited precisely.
+
+- [ ] Create `src/Graphics/Units/ModulationRowComponent.h/.cpp`:
+
+```cpp
+/**
+    One assignment's row inside the parameter popup: whose it is, how deep, which way, and a way out.
+
+    **The precise editor to the armed drag's fast path.** The drag sets a depth by feel and the row
+    sets it by number, and both write the same assignment through the same router call -- so the two
+    surfaces cannot disagree about what an assignment is.
+
+    Its left edge carries the source's type accent, which is what identifies the modulator here the
+    same way the chip and the arc do.
+
+    **Removal lives here and only here.** No gesture on a control removes an assignment: Shift never
+    does, and a depth dragged to exactly zero is a legitimate state that stays. This row's delete icon
+    is the one way, which is what makes accidental removal impossible from a mistimed modifier.
+
+    Threading: message thread only.
+
+    Ownership & lifetime: owned by the popup, and destroyed with it. It holds the router by reference
+    and must not outlive it.
+*/
+class ModulationRowComponent  : public BaseComponent
+{
+public:
+    /**
+        Builds the row for one assignment.
+
+        @param key         which ModulationRow style to draw with.
+        @param state       supplies the router and the accent colours. Must outlive this.
+        @param source      which modulator this row edits.
+        @param target      which value the assignment drives.
+    */
+    ModulationRowComponent(ConfigKeys::ModulationRowType key, ModulationUiState& state,
+                           ModulationSourceId source, ModTarget target);
+
+    ~ModulationRowComponent() override;
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+
+    /** Whether this row's delete icon is hidden, which a protected assignment sets. */
+    void setRemovable(bool canRemove);
+
+private:
+    /** Re-reads the assignment and pushes it into the three controls. What the watch fires. */
+    void reloadFromState();
+
+    ModulationUiState& state;
+    ModulationSourceId source;
+    ModTarget target;
+
+    std::unique_ptr<TextLabelStaticComponent> sourceName;
+    std::unique_ptr<TextLabelDraggableComponent> depthField;
+    std::unique_ptr<ButtonTextComponent> bipolarToggle;
+    std::unique_ptr<ButtonIconComponent> removeButton;
+};
+```
+
+- [ ] Bind `depthField` through an editable over the assignment's depth lane, so typing a depth and dragging one go through the same write.
+- [ ] Give the depth field two readings, switched by the row's own click on its unit: depth as a percentage of the target's range, and depth in the target's native units.
+- [ ] Make the native reading format through the target's own parameter, so a pitch depth reads in semitones without this class knowing what a semitone is.
+- [ ] Register the assignment entry's watch so an armed drag elsewhere updates an open row live.
+- [ ] Add the row's colour keys and config, and register both.
+- [ ] Commit.
+
+---
+
+## Chapter 2 — The popup grows a list
+
+The section the popup's layout was built to accept.
+
+- [ ] Add to `ParameterPopupComponent` a `ModTarget` supplied at construction, defaulting to `ModTarget::None` so a popup raised over an unwired control is unchanged.
+- [ ] Add `std::vector<std::unique_ptr<ModulationRowComponent>> modulationRows;` and build one row per live assignment on that target.
+- [ ] Lay the rows out **below** the existing value row and grow the popup's height by their total, leaving the value row exactly where it is — the standing consequence recorded when right-click was spent on this popup.
+- [ ] Add a header line above the rows reading the assignment count, hidden entirely when there are none, so an unmodulated control's popup looks exactly as it does today.
+- [ ] Make `Modulatable::raiseParameterPopup`'s call site pass its wired target.
+- [ ] Rebuild the row list on the assignment entry's watch, so removing the last one collapses the popup rather than leaving a gap.
+- [ ] Make a row's accent-strip click focus that modulator, which is the popup's contribution to focus.
+- [ ] Write `ParameterPopupModulationTests.cpp` covering: a popup over an unmodulated target has no rows and its value row sits at the same Y as before; two assignments produce two rows; removing one rebuilds the list; a protected row shows no delete icon.
+- [ ] Run `python scripts/run_unit_tests.py`.
+- [ ] Commit.
+
+---
+
+## Chapter 3 — Modulated renders
+
+A flaw in the assign-then-serialize-then-render path has to surface here rather than in V1.
+
+- [ ] Add a `nulltest` runner option that calls `TempoSource::setFixedTransport` before rendering, reading its three values from the test case's JSON.
+- [ ] Default it to 120 BPM, ppq 0 and playing, so an existing fixture that names nothing renders as it does today.
+- [ ] Author `tests/presets/modulation_lfo_free.xml` via `--write-default-preset`, then edit it to carry one assignment: `Lfo1` onto `Osc1_CoarsePitch`, depth 0.1, unipolar, timebase `Hertz`, trigger `Free`.
+- [ ] Author `tests/presets/modulation_lfo_transport.xml` the same way, with trigger `Transport`, timebase `Beat` and division 1/4.
+- [ ] Create `tests/audio/modulation_tests.json` with four cases: the free-running preset, the transport-locked preset, a two-note chord on the free-running preset, and the transport-locked preset rendered from ppq 2.0.
+- [ ] Render each once and listen before approving anything, then `python scripts/run_null_tests.py tests/audio/modulation_tests.json --approve`.
+- [ ] Re-run the two existing fixture files unapproved and confirm they still pass untouched.
+- [ ] Commit the fixtures and baselines separately from the runner change.
+
+---
+
+## Chapter 4 — Reproducibility guards
+
+The properties the baselines depend on are asserted directly, not inferred from a passing render.
+
+- [ ] Add a `ModulationRouterTests` case: the same assignment set rendered twice from `reset()` produces identical values, sample for sample.
+- [ ] Add a case asserting a render is identical at `modulationChunkSamples` of 1, 32 and 512, which is what makes a baseline valid across hosts.
+- [ ] Add an `LfoOscillatorTests` case asserting `Transport` mode's phase depends only on `ppqPosition` and the division, never on how many chunks preceded it.
+- [ ] Run `python scripts/run_unit_tests.py` in full.
+- [ ] Run `python scripts/run_pluginval.py`.
+- [ ] Commit.
+
+---
+
+## Chapter 5 — Documentation and one visual check
+
+- [ ] Write `docs/human-documentation/src/Graphics/Units/ModulationRowComponent.md`, recording that removal lives only here and why no gesture removes an assignment.
+- [ ] Update `docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`: the modulator list has arrived, and the value row's position was preserved as promised.
+- [ ] Update `docs/structure.md`.
+- [ ] Append to `docs/conventions.md`: an assignment is removed only from the parameter popup's row, and a depth of exactly zero is a state rather than a removal.
+- [ ] Update `docs/plugin-vision.md` §21 item 7: the demo's modulation slice is built, naming what shipped and that the §4.4 Mod-Matrix tab remains deferred to V1.
+- [ ] Update `docs/plugin-vision.md` §6.1's VCA-seam exception: the router now exists and the anchor envelope's multiply is still hardwired, which is a deliberate decision rather than an unmet intention.
+- [ ] Add `docs/lessons.md` entries via `python scripts/manage_lessons.py` for anything the six plans discovered.
+- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
+- [ ] Run `python scripts/run_screenshot_tests.py` once, here, at the end of the set, and approve only what the developer has looked at.
+- [ ] Commit.

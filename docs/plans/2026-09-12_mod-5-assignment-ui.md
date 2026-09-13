@@ -1,0 +1,291 @@
+# Modulation set, plan 5 — The assignment strip and the assign gesture
+
+⛔ **Do not start this plan yet.** The set runs 1 drawable curve → 2 substrate → 3 consumer rewiring →
+4 LFO modulator → **5 assignment UI** → 6 popup and null coverage. Plans 1 to 4 must be finished first.
+
+The compact bar, arming, the armed drag, the Shift drag, and what a modulated control looks like.
+
+---
+
+## Status
+
+- **Position in the set:** plan 5 of 6, blocked on plan 4.
+- **Last completed:** nothing.
+- **Next:** Chapter 1.
+- **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
+  owner building one now holds the adapter itself, declared before the field. Re-validate the rest
+  against `src/` before starting.
+
+---
+
+## Files to be touched
+
+| File | What happens |
+|---|---|
+| `src/Modulation/ModulationUiState.h/.cpp` | New — armed and focused source, per plugin instance. |
+| `src/Modulation/Modulatable.h/.cpp` | New — the widget mixin. |
+| `src/Modulation/ModulationBarComponent.h/.cpp` | New — the compact bar. |
+| `src/Modulation/ModulationChipComponent.h/.cpp` | New — one title-only card. |
+| `src/Modulation/ModulationBarConfig.h`, `ModulationChipConfig.h` | New. |
+| `src/Core/Parameters/DomainStateWatcher.h/.cpp` | Gains a plain tick callback. |
+| `src/Graphics/Components/InteractiveSlider/KnobComponent.h/.cpp` | Implements the mixin, draws the arc. |
+| `src/Graphics/Components/Interactive/TextLabelDraggableComponent.h/.cpp` | Implements the mixin, draws the track. |
+| `src/Graphics/Components/Interactive/ButtonTextComponent.h/.cpp` | Implements the mixin, draws the tint. |
+| `src/Graphics/Units/TuningComponent.cpp`, `OutputSectionComponent.cpp` | Wire their targets. |
+| `src/Generate/Overtone/Units/HarmonicGlobalsComponent.cpp`, `InsertSlotComponent.cpp` | Wire their targets. |
+| `src/Modulation/Ahdsr/AhdsrComponent.cpp`, `Lfo/LfoComponent.cpp` | Wire their targets. |
+| `src/PluginEditor.h/.cpp` | Owns the state and the bar; Escape disarms. |
+| `src/Tests/UnitTests/ModulationGestureTests.cpp` | New. |
+| `docs/**` | Updated. |
+
+---
+
+## Chapter 1 — `ModulationUiState` and the watcher's tick
+
+One per plugin instance, because a singleton would share armed state between two instances in one host.
+
+- [ ] Create `src/Modulation/ModulationUiState.h/.cpp`:
+
+```cpp
+/**
+    What the interface knows about modulation that the router does not: which modulator is armed,
+    which holds focus, and what colour each one draws in.
+
+    **Owned by the editor, never a singleton.** Two plugin instances in one host would otherwise share
+    an armed modulator and a router pointer, which is a defect rather than a limitation -- and the
+    Manager singletons this project does use (colours, fonts, settings) are all genuinely global,
+    while this is per instance.
+
+    **Focus and arming are different things.** Arming is a mode the user enters and leaves; focus is
+    simply the modulator every on-control display is currently showing, and it survives disarming.
+    Arming sets focus; nothing sets arming but the user.
+
+    Threading: message thread only.
+*/
+class ModulationUiState
+{
+public:
+    /** What a surface implements to hear that the armed or focused modulator changed. */
+    struct Listener
+    {
+        virtual ~Listener();
+        virtual void modulationFocusChanged() = 0;
+    };
+
+    /** @param router the router assignments are made against. Must outlive this. */
+    explicit ModulationUiState(ModulationRouter& router);
+
+    [[nodiscard]] ModulationRouter& getRouter() const noexcept { return router; }
+
+    /** The armed modulator, or None. While armed, a plain drag on a control assigns instead of adjusting. */
+    [[nodiscard]] ModulationSourceId getArmed() const noexcept { return armed; }
+
+    /** The modulator every on-control display shows. Never None once anything has been armed. */
+    [[nodiscard]] ModulationSourceId getFocused() const noexcept { return focused; }
+
+    /** Arms `source` and focuses it. Arming the already-armed one disarms, so a chip click toggles. */
+    void arm(ModulationSourceId source);
+
+    /** Leaves armed mode, keeping focus. What Escape and a click on a non-modulatable area do. */
+    void disarm();
+
+    /** Focuses `source` without arming it. */
+    void setFocused(ModulationSourceId source);
+
+    /** The accent colour `source` draws in, everywhere it is referenced. */
+    [[nodiscard]] juce::Colour getAccent(ModulationSourceId source) const;
+
+    void addListener(Listener* listener);
+    void removeListener(Listener* listener);
+};
+```
+
+- [ ] Add the plain tick to `DomainStateWatcher`, since the live marker follows a published float rather than an entry:
+
+```cpp
+    /**
+        Calls `onTick` on the shared timer, with no entry behind it.
+
+        Exists for a consumer whose source of change is not a registry entry -- the on-control
+        modulation marker follows a value the audio thread publishes, which has no version counter.
+        It rides the one poller rather than starting a second timer, which is the rule this class
+        exists to keep.
+
+        @param owner       identifies the registrant for unwatchAll(); typically `this`.
+        @param rateDivisor 1 checks every tick (~60 Hz); 4 every fourth.
+        @param onTick      called on the message thread. An empty function registers nothing.
+    */
+    void watchTick(const void* owner, int rateDivisor, ChangedCallback onTick);
+```
+
+- [ ] Add a `DomainStateWatcherTests` case: a tick registrant fires without any entry changing, and `unwatchAll` stops it.
+- [ ] Run `python scripts/run_unit_tests.py --filter DomainStateWatcherTests`.
+- [ ] Commit.
+
+---
+
+## Chapter 2 — The `Modulatable` mixin
+
+The gesture and the display live in one place, for the reason `ParameterEditable`'s own header records.
+
+- [ ] Create `src/Modulation/Modulatable.h/.cpp`, and state in its class comment that it sits in `Modulation/` rather than `Graphics/` because `Modulation/` is shared infrastructure that every plugin carries, so a widget may depend on it the way it already depends on `Core/`.
+
+```cpp
+/**
+    What a control implements to be a modulation target: one gesture, one display, one wiring call.
+
+    The same shape as ParameterEditable and for the same stated reason -- each widget wiring the arc
+    and the armed drag itself is the smallest diff today and one more copy of the duplication those
+    widgets already carry.
+
+    **A widget that is never wired behaves exactly as it does today.** wireModulation() is opt-in, and
+    until it is called every handler here declines, so adding the mixin to a family changes nothing on
+    its own.
+
+    The three gestures, in the order mouseDown resolves them:
+
+    - **Armed drag** -- a modulator is armed, so a plain drag assigns it and sets the depth.
+    - **Shift drag** -- adjusts the FOCUSED modulator's own entry on this control, and does nothing
+      when it has none. Shift never creates and never removes.
+    - **Alt**, held during either, makes the assignment bipolar.
+
+    Plain drags, Ctrl-fine and the right-click popup are untouched.
+
+    Threading: message thread only.
+*/
+class Modulatable
+{
+public:
+    Modulatable();
+    virtual ~Modulatable();
+
+    /**
+        Makes this widget a modulation target.
+
+        @param state  the editor's modulation state. Must outlive this widget.
+        @param target which value this widget edits.
+    */
+    void wireModulation(ModulationUiState& state, ModTarget target);
+
+    /** This widget as a component, so the overlay can be measured. Every implementer returns `this`. */
+    [[nodiscard]] virtual juce::Component* asModulatableComponent() = 0;
+
+protected:
+    /**
+        Call from mouseDown, after handleParameterPopupClick.
+
+        @returns true when the press began a modulation gesture and the caller must not also start a
+                 value drag.
+    */
+    bool handleModulationMouseDown(const juce::MouseEvent& e);
+
+    /** Call from mouseDrag. @returns true when the drag was a modulation gesture. */
+    bool handleModulationMouseDrag(const juce::MouseEvent& e);
+
+    /** Call from mouseUp. Ends the gesture. */
+    void handleModulationMouseUp(const juce::MouseEvent& e);
+
+    /** Call last from paint. Draws nothing when unwired or when the focused modulator has no entry here. */
+    void paintModulation(juce::Graphics& g);
+
+    /**
+        Draws this family's own excursion display.
+
+        Called only when there is something to draw, so an implementer needs no emptiness check.
+
+        @param g        the context, already clipped to this widget.
+        @param accent   the focused modulator's type accent.
+        @param baseNorm the unmodulated value, 0..1.
+        @param reachNorm the value the modulation reaches, 0..1, which may sit either side of baseNorm.
+        @param liveNorm the current modulated value, 0..1, for the marker.
+    */
+    virtual void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
+                                        float baseNorm, float reachNorm, float liveNorm) = 0;
+};
+```
+
+- [ ] Implement the drag as the control's own native mapping: the delta from the press point is converted by the widget's existing drag arithmetic into a normalised delta, and that delta is the depth.
+- [ ] Make an Alt-held gesture write `bipolar = true`, and let releasing Alt mid-drag flip it back, read live through `getCurrentModifiersRealtime()`.
+- [ ] Register a `watchTick` in `wireModulation` at a rate divisor of 1, repainting only while the focused modulator has an entry on this target.
+- [ ] Commit.
+
+---
+
+## Chapter 3 — The three widget families
+
+Each family draws its own shape; none of them owns the gesture.
+
+- [ ] Make `KnobComponent` derive `Modulatable`, call the three handlers from its mouse methods, and implement the overlay as an arc segment on its existing value track between `baseNorm` and `reachNorm`, with a dot at `liveNorm`.
+- [ ] Make `TextLabelDraggableComponent` derive `Modulatable` and implement the overlay as a two-pixel track beneath the text, spanning the same two values, with the marker riding it.
+- [ ] Make `ButtonTextComponent` derive `Modulatable` and implement the overlay as an outline in the accent colour, brightened while `liveNorm` is above 0.5, which is the quantisation boundary the router uses.
+- [ ] Call `handleModulationMouseDown` after `handleParameterPopupClick` in each, so right-click keeps raising the popup.
+- [ ] Leave `BoxSliderVerticalComponent` and `BoxSliderHorizontalComponent` untouched: the harmonic bars are permanently not targets, and no other target uses either family.
+- [ ] Commit.
+
+---
+
+## Chapter 4 — Wiring the targets
+
+Every owner names its own controls' targets, so nothing has to be looked up by string at runtime.
+
+- [ ] Wire `TuningComponent`'s five fields to `Osc1_Octave`, `Osc1_Semitone`, `Osc1_Cent`, `Osc1_CoarsePitch` and `Osc1_FrequencyOffset`.
+- [ ] Wire `HarmonicGlobalsComponent`'s three fields to `Osc1_HarmonicPhase`, `Osc1_HarmonicRandomize` and `Osc1_HarmonicCount`.
+- [ ] Wire `OutputSectionComponent`'s knob to `Osc1_OutputVolume`, its mute toggle to `Osc1_OutputMute` and its invert toggle to `Osc1_OutputPolarity`, and leave its value label bound to the same target as its knob.
+- [ ] Wire `AhdsrComponent`'s eight knobs to the eight `AmpEnv_*` targets, and their paired value labels to the same eight.
+- [ ] Wire `InsertSlotComponent`'s three depth fields per block through `insertDepthVolumeTarget`, `insertDepthPhaseTarget` and `insertDepthRatioTarget`.
+- [ ] Wire each insert's five parameter controls through `insertParamTarget(block, index)`.
+- [ ] Wire `LfoComponent`'s rate field to `Lfo1_Rate` and its timebase menu to `Lfo1_Timebase`.
+- [ ] Leave the insert slots' target toggles and the grid controls unwired, since neither is a declared target.
+- [ ] Add a `ModulationGestureTests` case asserting every declared `ModTarget` is wired by exactly one widget, walking the editor's children, so a target added without a control fails a test.
+- [ ] Commit.
+
+---
+
+## Chapter 5 — The compact bar
+
+The always-present grab handle, in the 28 px already reserved for it.
+
+- [ ] Create `ModulationChipComponent`: a title-only card drawing its source's name, filled with that source's type accent, and reading pressed while armed.
+- [ ] Create `ModulationBarComponent`: a row of chips built from the registered sources, laid out left to right at the config's chip width and gap.
+- [ ] Make a chip click call `ModulationUiState::arm`, which toggles, so clicking the armed chip disarms.
+- [ ] Do not scroll or focus the wide rack from a chip click: nothing scrolls yet, and the coupling is a user setting whose default is deliberately not being invented here.
+- [ ] Add `std::unique_ptr<ModulationUiState> modulationUiState;` and `std::unique_ptr<ModulationBarComponent> modulationBar;` to `PluginEditor`.
+- [ ] Position the bar in `layoutModulatorDock()` across the strip already reserved at `Constants::modulatorAssignBarHeight`, replacing the comment that says it is laid out and left empty.
+- [ ] Give `PluginEditor` a `keyPressed` override that disarms on Escape, and make it want keyboard focus.
+- [ ] Make a mouse-down anywhere in the editor that is not a `Modulatable` disarm, which is the vision's stated exit.
+- [ ] Extend `EditorLayoutTests` so the bar's height is asserted against `modulatorAssignBarHeight` rather than the strip being asserted empty.
+- [ ] Run `python scripts/run_unit_tests.py`.
+- [ ] Commit.
+
+---
+
+## Chapter 6 — Gesture tests
+
+The gesture rules are decidable without a mouse, so they are tested rather than eyeballed.
+
+- [ ] Write `ModulationGestureTests.cpp` covering:
+  - [ ] An armed drag on an unassigned control creates one assignment with the drag's signed depth.
+  - [ ] An armed drag on a control the armed modulator already drives adjusts that entry and adds none.
+  - [ ] An armed drag on a control another modulator drives leaves the other entry untouched.
+  - [ ] A Shift drag with no entry for the focused modulator changes nothing, whether or not another modulator is present.
+  - [ ] A Shift drag with an entry adjusts its depth and never its bipolarity unless Alt is held.
+  - [ ] Alt during either gesture writes a bipolar assignment.
+  - [ ] Arming sets focus, and disarming leaves focus where it was.
+  - [ ] Arming the armed chip disarms.
+- [ ] Run `python scripts/run_unit_tests.py`.
+- [ ] Commit.
+
+---
+
+## Chapter 7 — Documentation
+
+- [ ] Write `docs/human-documentation/src/Modulation/Modulatable.md`, recording the opt-in wiring and why the mixin is not a per-widget implementation.
+- [ ] Write `.../ModulationUiState.md`, recording why it is per instance rather than a singleton, and why focus and arming are separate.
+- [ ] Write `.../ModulationBarComponent.md` and `.../ModulationChipComponent.md`.
+- [ ] Update `docs/human-documentation/src/Core/Parameters/DomainStateWatcher.md` with the entry-less tick and why it is not a second timer.
+- [ ] Update `docs/structure.md`.
+- [ ] Replace the "Shift → modulation-related interactions (exact behavior TBD)" bullet in `docs/conventions.md` with the settled rule: Shift+drag adjusts the focused modulator's own entry on that control and does nothing when it has none, so Shift never creates and never removes.
+- [ ] Record in the same entry that Alt keeps its snap-inversion meaning inside a curve editor and its bipolar meaning on a parameter control, because the surfaces differ — the reasoning the Shift+wheel entry already uses.
+- [ ] Add `docs/glossary.md` entries for **armed modulator**, **modulation focus** and **armed drag**.
+- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
+- [ ] Commit.
