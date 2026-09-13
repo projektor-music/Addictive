@@ -1,0 +1,52 @@
+{
+  "_covers": "The assign-then-serialize-then-render path end to end: every case's preset carries a real assignment written through ModulationRouter::assign() and read back out of a binary domain-state blob, so a flaw anywhere along it surfaces as a diff rather than as silence. The two presets are authored by 'run_null_tests.py --write-default-preset <path> --recipe lfo_free|lfo_transport' -- they cannot be hand-edited, because the assignment list serializes as base64.",
+  "_transport": "bpm, ppqPosition and playing are latched before the render through TempoSource::setFixedTransport(). A case naming none of them renders at a playing 120 BPM from bar zero, which is what every fixture written before these carries implicitly.",
+  "tests": [
+    {
+      "name": "C4, LFO free-running at 4 Hz onto coarse pitch",
+      "preset": "tests/presets/modulation_lfo_free.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/modulation_lfo_free_C4_2sec.wav"
+    },
+    {
+      "name": "C4, LFO transport-locked to 1/4 at 120 BPM from bar zero",
+      "preset": "tests/presets/modulation_lfo_transport.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "bpm": 120.0,
+      "ppqPosition": 0.0,
+      "playing": true,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/modulation_lfo_transport_C4_2sec.wav"
+    },
+    {
+      "name": "C4+E4 chord, LFO free-running -- two voices sharing one shared phase",
+      "preset": "tests/presets/modulation_lfo_free.xml",
+      "settings": "tests/settings/default.json",
+      "notes": [60, 64],
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/modulation_lfo_free_C4E4_2sec.wav"
+    },
+    {
+      "name": "C4, LFO transport-locked, rendered from ppq 2.0 -- the phase must start where the bar says",
+      "preset": "tests/presets/modulation_lfo_transport.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "bpm": 120.0,
+      "ppqPosition": 2.0,
+      "playing": true,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/modulation_lfo_transport_C4_ppq2_2sec.wav"
+    }
+  ]
+}
