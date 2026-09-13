@@ -135,6 +135,18 @@ public:
     [[nodiscard]] AssignmentInfo getAssignment(int index) const;
 
     /**
+        `target`'s UNMODULATED value, mapped into its own 0..1 space.
+
+        The other half of what an on-control display needs: publishedNormalised() is where the value
+        currently is, this is where the user left it, and the distance between them is what the
+        display exists to show. Read live out of the value's own storage, so it follows an edit made
+        anywhere without this being told.
+
+        @param target the value being read.
+    */
+    [[nodiscard]] float baseNormalised(ModTarget target) const noexcept;
+
+    /**
         `target`'s last resolved value mapped into its own 0..1 space, for a control drawing a marker.
 
         publishedValue() answers in plain units, which a widget cannot draw without knowing the

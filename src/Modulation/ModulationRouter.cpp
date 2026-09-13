@@ -502,6 +502,17 @@ void ModulationRouter::writeAssignment(const int index, const ModulationSourceId
                     DomainStateConfigs::modAssignmentEnabledLane);
 }
 
+float ModulationRouter::baseNormalised(const ModTarget target) const noexcept
+{
+    const int binding = indexFor(target);
+
+    if (binding < 0)
+        return 0.0f;
+
+    return juce::jlimit(0.0f, 1.0f,
+                        bindings[(size_t) binding].range.convertTo0to1(baseValueOf(bindings[(size_t) binding])));
+}
+
 float ModulationRouter::publishedNormalised(const ModTarget target) const noexcept
 {
     const int binding = indexFor(target);

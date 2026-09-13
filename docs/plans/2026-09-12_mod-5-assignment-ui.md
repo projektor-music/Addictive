@@ -10,8 +10,8 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 ## Status
 
 - **Position in the set:** plan 5 of 6, next up; plans 1 to 4 are finished.
-- **Last completed:** Chapter 1.
-- **Next:** Chapter 2.
+- **Last completed:** Chapter 2.
+- **Next:** Chapter 3.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -31,6 +31,12 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 - **Drift (found while implementing):** `ModulationRouter` gained `AssignmentInfo`, `getAssignment()`
   and `publishedNormalised()` — a widget could not draw a depth or a marker without them, and the
   range they need lives on the router.
+- **Drift (found while implementing):** `ModulationUiState` also holds the `DomainStateWatcher`, so
+  `wireModulation()` keeps the plan's two-argument shape instead of every call site passing a second
+  reference; the router gained `baseNormalised()` so the overlay needs no per-widget virtual for the
+  unmodulated value; and `Modulatable` gained `getModulationDragPixels()`, a virtual with
+  `Constants::modulationDragPixels` as its default, which is how "the control's own native mapping"
+  is expressed for a family that has one and for a toggle button that has none.
 
 ---
 
@@ -144,7 +150,7 @@ public:
 
 The gesture and the display live in one place, for the reason `ParameterEditable`'s own header records.
 
-- [ ] Create `src/Modulation/Modulatable.h/.cpp`, and state in its class comment that it sits in `Modulation/` rather than `Graphics/` because `Modulation/` is shared infrastructure that every plugin carries, so a widget may depend on it the way it already depends on `Core/`.
+- [x] Create `src/Modulation/Modulatable.h/.cpp`, and state in its class comment that it sits in `Modulation/` rather than `Graphics/` because `Modulation/` is shared infrastructure that every plugin carries, so a widget may depend on it the way it already depends on `Core/`.
 
 ```cpp
 /**
@@ -220,10 +226,10 @@ protected:
 };
 ```
 
-- [ ] Implement the drag as the control's own native mapping: the delta from the press point is converted by the widget's existing drag arithmetic into a normalised delta, and that delta is the depth.
-- [ ] Make an Alt-held gesture write `bipolar = true`, and let releasing Alt mid-drag flip it back, read live through `getCurrentModifiersRealtime()`.
-- [ ] Register a `watchTick` in `wireModulation` at a rate divisor of 1, repainting only while the focused modulator has an entry on this target.
-- [ ] Commit.
+- [x] Implement the drag as the control's own native mapping: the delta from the press point is converted by the widget's existing drag arithmetic into a normalised delta, and that delta is the depth.
+- [x] Make an Alt-held gesture write `bipolar = true`, and let releasing Alt mid-drag flip it back, read live through `getCurrentModifiersRealtime()`.
+- [x] Register a `watchTick` in `wireModulation` at a rate divisor of 1, repainting only while the focused modulator has an entry on this target.
+- [x] Commit.
 
 ---
 

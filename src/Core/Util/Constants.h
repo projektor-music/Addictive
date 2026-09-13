@@ -166,6 +166,17 @@ public:
     static constexpr int ctrlFineDragRatio = 4;
 
     /**
+        Pixels of vertical drag spanning the whole modulation depth range, for a control with no drag
+        arithmetic of its own.
+
+        Only a toggle button falls back to it: a knob and a value field each answer with their own
+        authored sensitivity, so that assigning a modulator to a control feels like the same drag as
+        setting that control. Here rather than on a config because it is the FALLBACK -- a number a
+        family reaches for precisely when it has no config field to read one from.
+    */
+    static constexpr int modulationDragPixels = 150;
+
+    /**
         How far a ButtonTextComponent darkens while the pointer is over it, as juce::Colour::darker's
         0..1 amount.
 

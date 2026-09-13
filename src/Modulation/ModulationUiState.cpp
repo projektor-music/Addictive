@@ -19,8 +19,8 @@ ModulationUiState::Listener::~Listener() = default;
 
 //==============================================================================
 
-ModulationUiState::ModulationUiState(ModulationRouter& routerToUse)
-    : router(routerToUse)
+ModulationUiState::ModulationUiState(ModulationRouter& routerToUse, DomainStateWatcher& watcherToUse)
+    : router(routerToUse), watcher(watcherToUse)
 {
 }
 

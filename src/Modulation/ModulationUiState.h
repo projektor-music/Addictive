@@ -14,6 +14,8 @@
 
 #include <vector>
 
+#include "Core/Parameters/DomainStateWatcher.h"
+
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include "Modulation/ModulationRouter.h"
@@ -77,10 +79,18 @@ public:
     };
 
     //==============================================================================
-    /** @param routerToUse the router assignments are made against. Must outlive this. */
-    explicit ModulationUiState(ModulationRouter& routerToUse);
+    /**
+        @param routerToUse  the router assignments are made against. Must outlive this.
+        @param watcherToUse the editor's one poller, which a modulatable control rides to follow the
+                            live value. Held so a control takes this object alone rather than two
+                            references that could come from different editors. Must outlive this.
+    */
+    ModulationUiState(ModulationRouter& routerToUse, DomainStateWatcher& watcherToUse);
 
     [[nodiscard]] ModulationRouter& getRouter() const noexcept { return router; }
+
+    /** The editor's one poller, for a control following a value with no version counter behind it. */
+    [[nodiscard]] DomainStateWatcher& getWatcher() const noexcept { return watcher; }
 
     /**
         Every modulator the bar lists, in the order it lists them.
@@ -149,6 +159,7 @@ private:
     void notify();
 
     ModulationRouter& router;
+    DomainStateWatcher& watcher;
 
     ModulationSourceId armed = ModulationSourceId::None;
 
