@@ -53,10 +53,13 @@ sizes come from the binding table, which is complete and immutable once the cons
 them in `prepare()` — which the plan originally specified — would leave a consumer that had already
 resolved holding freed memory after the first resize.
 
-**A domain-state target's base is a mirror, not a pointer into the registry.** `DomainStateRegistry` keeps
-its storage private on purpose, and handing out a raw read pointer would be the first hole in that. The
-cost is that such a base is one block stale on the audio thread, which is invisible for the two targets
-that use it — both are toggles a user flips on the message thread.
+**A domain-state target's base is a const pointer straight at the entry, the same shape a parameter
+target's is.** A per-block mirror was tried first, on the reasoning that `DomainStateRegistry` keeps its
+storage private and a read pointer would be the first hole in that. It was wrong twice over: the mirror
+was one block stale, and a consumer that never calls `beginBlock()` — a unit case rendering the engine
+alone — would never see it refreshed at all. `DomainStateRegistry::getRawPointer()` hands out a **const**
+pointer, so the single-write-path invariant that privacy protects is untouched; what a caller gains is
+the right to skip a bounds check it has already done once.
 
 **The assignment list is double-buffered and version-gated.** `beginBlock()` compares the entry's version
 counter and re-reads only when it has moved, into the spare buffer, then flips. The per-target assignment
@@ -83,14 +86,21 @@ does nothing.
 the last point at which a wrong substrate is cheap to replace. Its unit suite was written in the same
 session and before anything else touched it.
 
+**Wired up later the same day**, when `OvertoneEngine` stopped reading parameters directly. That is what
+replaced the per-block mirror with a direct read pointer, and what put `advanceChunk()` inside the
+engine's sample loop.
+
 ## Open questions / friction with Plugin-vision
 
 - **The voiceless collapse is a stated compromise, not a solved problem.** A chord's harmonic cook reads
   one voice's modulation. It matches the existing single-spectrum limitation and will need revisiting at
   the same time that does.
-- **Nothing drives the router yet.** `beginBlock()`, `advanceChunk()` and the two note calls have no
-  caller until the engine is rewired; the chunk grid's block-size independence is asserted by a unit case
-  rather than by a rendered null test.
+- **The engine drives the chunk grid, not the processor.** `beginBlock()` is the processor's, once per
+  block; `advanceChunk()` is called from `OvertoneEngine`'s sample loop, because the processor would have
+  to slice the MIDI buffer per chunk to do it — which allocates, and is unworkable at a chunk size of one.
+  **The call moves above the engine the moment a second renderer exists**, and nothing enforces that but
+  this sentence. A consumer that drives the engine without the processor — a unit case — has to call
+  `beginBlock()` itself, or an assignment never reaches the audio side.
 - **Assignment depth is not automatable.** The vision says a producer wants to automate depth; it lives in
   a domain-state lane today, reachable by a modulator but not by a host.
 - **A torn read is possible but bounded.** A depth adjusted while the audio thread is re-reading can be
@@ -133,8 +143,7 @@ session and before anything else touched it.
 - `TargetBinding` — `base`, `entry`, `range`, `kind`, `isDomainState`.
 - `Assignment` — `source`, `target`, `depth`, `bipolar`, `enabled`.
 - `bindingIndexForTarget` — the offset table, a target number indexing its binding index or −1.
-- `resolved`, `assignmentCounts`, `published`, `domainStateMirror`, `domainStateBindings`,
-  `drivenBindings`.
+- `resolved`, `assignmentCounts`, `published`, `drivenBindings`.
 - `assignmentBuffers`, `assignmentCountsPerBuffer`, `liveBuffer`, `assignmentVersion`,
   `hasReadAssignments`.
 - `sources`, `context`, `lastTriggeredVoice`.

@@ -11,6 +11,24 @@ Caches the host's tempo on the audio thread so any other thread can read it safe
 
 ## Design reasoning
 
+**It carries the transport as well as the tempo, as of 2026-09-13.** A host-synced modulator needs a
+bar position to lock its phase to, and that position has to cross the same audio-thread-to-message-thread
+boundary the tempo already did. The position follows the tempo's rule — a host that stops reporting
+leaves the cached value alone — while the play state does not, because JUCE reports it as a plain `bool`
+rather than an `Optional`, so "the host did not say" is not a state that reaches this class.
+
+**`setFixedTransport()` exists because a transport-locked modulator cannot be null-tested otherwise.**
+An offline runner has no playhead to read a position from, so without an injector a synced modulator's
+render would not be reproducible — and a baseline that is not reproducible is not a baseline. It
+**latches**: once called, `setFromPlayHead()` is inert for the rest of that object's life, so a stray
+playhead cannot overwrite a harness's transport part-way through a render. There is deliberately no way
+back: the only thing that sets it owns the whole render, so handing control back to a playhead mid-run
+is not a situation that exists.
+
+**Zero is a real bar position, unlike a zero tempo.** The tempo uses zero as "never reported" and the
+getter substitutes a fallback; a timeline genuinely starts at zero, so there is no sentinel here and no
+fallback. A caller that needs to tell "at the start" from "never reported" asks `isTransportPlaying()`.
+
 **It exists because of a JUCE constraint, not a convenience.** `juce::AudioPlayHead::getPosition()`'s own doc comment is categorical: *"You can ONLY call this from your processBlock() method! Calling it at other times will produce undefined behaviour, as the host may not have any context in which a time would make sense, and some hosts will almost certainly have multithreading issues if it's not called on the audio thread."* Note-value input (`1/8`, `1/4T`) is parsed on the **message thread** and needs a BPM, so reading the playhead where the tempo is wanted is not a trade-off to weigh — it is undefined behaviour. The tempo has to be carried across the thread boundary, and one atomic written per block is the cheapest correct way to do it.
 
 **A named type rather than a bare `std::atomic<double>` on the processor, and that was a deliberate fork.** The smaller change would have been a plain member on [`PluginProcessor`](docs/human-documentation/src/PluginProcessor.md). It lost on three counts, all stated when the choice was made: the fallback rule ("what BPM when the host reports none") ends up inline in a lambda rather than having a home; the next consumer — a tempo-synced LFO, an arpeggiator — has to reach into the processor for it; and a named seam is directly unit-testable with no processor at all, which is what [`src/Tests/UnitTests/TempoSourceTests.cpp`](src/Tests/UnitTests/TempoSourceTests.cpp) does.
@@ -24,6 +42,9 @@ Caches the host's tempo on the audio thread so any other thread can read it safe
 **It deliberately knows nothing about time signature or transport state.** Note values are absolute durations rather than bar-relative ones — a whole note is four beats in 3/4 exactly as in 4/4 — so the meter is not needed to turn `1/8` into milliseconds. Adding it would be speculative surface.
 
 ## History & evolution
+
+**2026-09-13 — gained the transport and the injector.** Transport position and play state were on this
+class's own "deliberately not handled" list until a host-synced modulator needed a bar position.
 
 **Created 2026-08-24**, as the first step of the typed-parameter-input work, and it is the plugin's **first audio-thread-to-message-thread data path**. Everything crossing that boundary before it went the other way (the UI writing parameters, the engine reading them through cached atomics); nothing had yet needed to publish a value *from* the audio thread for the UI to read.
 

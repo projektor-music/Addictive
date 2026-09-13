@@ -16,6 +16,39 @@ The additive DSP engine: a fixed pool of voices, each holding up to 512 harmonic
 
 ## Design reasoning
 
+**Every modulatable value is read through `ModulationRouter`, and the read is per voice wherever the
+value is.** The five tuning values and the output level are asked for a voice index, so a per-voice
+modulator gives each note its own pitch and its own level. The locked slot's three and the five insert
+blocks' forty are read *voicelessly*, because they feed the cook and the cook's output is one set of
+arrays shared by every voice — modulating them per voice would need per-voice spectra, which is a far
+larger decision than this one.
+
+**The output-level multiply moved off the sum and into the voice loop on 2026-09-13, and that is the
+expiry of a shortcut rather than a change of mind.** Applying a per-oscillator scalar to the sum was
+correct only while the scalar was the same for every voice: `Sum(x_i) * v == Sum(x_i * v)` holds, and
+costs one multiply per sample instead of one per voice per sample. A per-voice modulator is exactly
+what makes `v` differ, so the equivalence no longer holds. The conversion goes through a one-entry
+cache per voice, because `decibelsToGain` is a `std::pow` and the value it converts moves at most once
+per modulation chunk — so 31 samples in 32 reuse the answer.
+
+**Mute and polarity stayed on the sum, read voicelessly.** Both are oscillator-level gestures:
+rhythmically gating the whole oscillator is the wanted effect, where gating one note of a chord is not.
+Reading them in `readSample()` rather than caching them per block also made them chunk-granular, which
+is what a rhythmic gate needs.
+
+**The global tuning latch is gone, replaced by a per-voice comparison.** `tuningParametersChanged()`
+snapshotted the five parameters and reported a change once. It cannot answer the question any more:
+with pitch per voice, two voices can disagree about whether anything moved. Each note is now compared
+against its own cached frequency *and* its own cached frequency offset — both halves, because the
+offset is applied per harmonic as an additive Hz shift and so changes the sound without changing the
+tuned frequency at all.
+
+**This class drives the modulation chunk grid, and the counter is carried across blocks.** Resetting it
+per block would make a 64-sample buffer advance modulation twice as often as a 128-sample one, and two
+renders of one preset would stop matching. The engine drives it rather than the processor because the
+processor would have to slice the MIDI buffer per chunk to do it — which allocates, and is unworkable
+at a chunk size of one. **The call moves above the engine the moment a second renderer exists.**
+
 **The recurrence relation is the whole performance story.** Each harmonic is a two-pole resonator: `y[n] = 2·cos(θ)·y[n−1] − y[n−2]`. The cost that matters is what happens *per sample* — one multiply and one subtract, no trigonometry at all. Trig is paid **only at note-on and at retunes**, where each harmonic needs one `cos()` and two `sin()` to establish its coefficient and its two seed samples. That is the difference between this and every approach that preceded it: the alternatives were constant-factor improvements on per-sample trig, and this removes per-sample trig entirely.
 
 **`activeHarmonicCount` gates the inner loop instead of a per-sample Nyquist test.** `readSample()` loops to that count and tests nothing. Until 2026-09-06 the count was produced by walking harmonics until one exceeded Nyquist and stopping — valid only because harmonic frequency was **monotonic in `h`**, which a constant additive offset does not change. The remap insert's ratio target is the first thing that can break that ordering, so the walk is now a **full scan returning the highest audible index plus one**. The bound is therefore an upper bound with gaps allowed below it, not a run.
@@ -123,6 +156,12 @@ thread. Its capacity is therefore a ceiling sized for the highest supported rate
 `Constants::analysisTapCapacitySamples`, rather than a count derived from the incoming rate.
 
 ## History & evolution
+
+**2026-09-13 — rewired onto the modulation router.** Every cached `std::atomic<float>*` that names a
+modulation target became a `ModulatedRead`; tuning and output level became per-voice; the output
+multiply moved inside the voice loop; `refreshOutputSettings()` was deleted, having nothing left to
+cache; and the sample loop gained the chunk advance. `ActiveNote` gained its pool position as
+`voiceIndex`, which is the name the router knows a voice by.
 
 **Created 2025-11-01, first committed 2025-11-02** (`0b13e01`, "Added Tab system & started additive generator") in the old repository — but as an **empty stub**: the `.h` and `.cpp` were 11 lines each, a header comment and a `#pragma once`, landing in the same commit as [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) (see [`docs/human-documentation/src/Generate/Overtone/_module.md`](docs/human-documentation/src/Generate/Overtone/_module.md)). **The first actual implementation arrives seven weeks later at `8c99041`** (2025-12-21), alongside `Cordic`. That version is barely recognizable: `std::array<float, 256>` phases and volumes, a hardcoded `baseFrequency = 440.0f`, `Cordic::sin()` evaluated per harmonic per sample, **no note or voice concept at all**, output written to channel 0 only, and a phase-wrap bug where both branches subtracted `twoPi`.
 

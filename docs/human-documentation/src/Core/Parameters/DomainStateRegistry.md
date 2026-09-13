@@ -63,6 +63,13 @@ The blob needs no encoder here. JUCE writes a binary `var` as a `base64:`-prefix
 
 ## History & evolution
 
+**2026-09-13 — gained two readers, neither of which weakens the write path.** `getDefault()` answers what
+one value would be restored to, for a control that resets on double-click and cannot ask the storage
+without knowing which tier it is over. `getRawPointer()` hands out a **const** pointer straight at one
+value, for the modulation router, whose consumers read a value constantly and have already validated the
+handle once. Both are reads: there is still exactly one function that can change a value, and it is still
+`set()`, which is the whole invariant privacy was protecting.
+
 **Created 2026-08-26**, as the second file of the domain-state layer, immediately after [`DomainStateConfigs.h`](docs/human-documentation/src/Core/Parameters/DomainStateConfigs.md). It has no history before that.
 
 Its content comes from a design session held 2026-08-25 which established that nothing in `src/` held, serialized or modulated non-APVTS state at all, and that this single gap blocked four separate parts of the settled OvertoneGenerator design. The developer's decision was to build the layer immediately rather than ship the oscillator output module volume-only: *"we are going to need it and it will only get more expensive to implement later."*

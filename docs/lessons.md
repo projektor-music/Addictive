@@ -584,3 +584,6 @@ A required field in an aggregate-initialised struct must go FIRST, because aggre
 
 ### 2026-09-13 · #ui,curve,refactor · src/Graphics/Components/CurveEditorComponent.cpp,src/Generate/Overtone/Units/RemapEditorComponent.cpp
 The octave gridlines were the ONLY thing coupling the remap's curve editor to RemapInsert -- every gesture, grab radius, hit test and watch was already generic, so the split into a shared Graphics/ editor plus a thin subclass cost two virtual hooks rather than a rewrite. Worth checking before assuming a section-specific component has to stay one.
+
+### 2026-09-13 · #modulation,audio,reproducibility · src/Generate/Overtone/OvertoneEngine.cpp,src/PluginProcessor.cpp
+The modulation chunk counter must be carried ACROSS blocks and the render counter reset only in prepareToPlay -- reset either per block and a 64-sample buffer advances modulation twice as often as a 128-sample one, so the same preset renders differently at different buffer sizes and every null-test baseline becomes true only at the size it was recorded at. The grid is anchored to the render, never to the host's buffer.

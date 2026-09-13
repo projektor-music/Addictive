@@ -646,6 +646,15 @@ The corollary is that this is a **licence to optimise, not a licence to assume**
 already modulatable, or that is per-voice for any other reason, does not qualify and belongs inside the
 loop from the start.
 
+**The expiry arrived on 2026-09-13, for output level.** `Osc1_OutputVolume` became a modulation target,
+so `OvertoneEngine::readSample()` moved its multiply inside the voice loop and reads the level per voice
+— through a one-entry decibel cache per voice, since the conversion is a `std::pow` and the value moves
+at most once per modulation chunk. **Mute and polarity did not move and are not expected to.** Both are
+oscillator-level *gestures*: rhythmically gating the whole oscillator is the wanted effect, where gating
+one note of a chord is not, so they stay on the sum and are read at
+`ModulationRouter::voicelessIndex`. That is the shortcut's other half working as intended — a scalar
+leaves it when it becomes per-voice, not when it becomes modulatable.
+
 ### Domain state — one write path, and a UI that polls (settled 2026-08-25, built 2026-08-26/27)
 
 Also **in force now**, not planned direction. These two rules govern every value in the
