@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <limits>
+
 #include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 
@@ -468,6 +470,17 @@ private:
         int voiceIndex = 0;
 
         /**
+            The last output level this voice converted, in decibels, and the gain it converted to.
+
+            A one-entry cache, because the conversion is a std::pow and the value it converts moves at
+            most once per modulation chunk -- so 31 samples out of 32 reuse the answer. The decibel
+            field starts at a value no parameter can hold, which is what makes the first sample of a
+            note always convert rather than trust a gain nothing produced.
+        */
+        float volumeDbAtLastConversion = std::numeric_limits<float>::lowest();
+        float volumeGain = 1.0f;
+
+        /**
             The slot is producing sound, INCLUDING while it releases. Cleared only by
             readSample(), when the envelope reaches Idle.
         */
@@ -587,7 +600,7 @@ private:
 
         Allocates nothing; called on the audio thread from note-on and from every retune.
     */
-    double computeTunedFrequency(int midiNote) const;
+    double computeTunedFrequency(int midiNote, int voice) const;
 
     /** The key, collection and rotation the three scale handles currently hold. Allocation-free. */
     [[nodiscard]] MusicalScale::Choice currentScaleChoice() const;
@@ -633,13 +646,17 @@ private:
     void retuneHarmonics(ActiveNote& note, double newFrequency);
 
     /**
-        Whether any of the five tuning parameters has changed since the last call.
+        Retunes every active voice whose tuned frequency or frequency offset has moved.
 
-        Not a pure query: it latches the current values, so a change is reported exactly once
-        and a second call returns false. That makes it usable as the retune trigger but not as
-        an inspection.
+        Replaces a global latch of the five tuning parameters, which cannot answer the question any
+        more: with pitch per voice, two voices can disagree about whether anything changed, so the
+        comparison has to be per voice. Each note's own cached frequency and offset are what it is
+        compared against, so nothing extra is stored to keep in step.
+
+        Cost scales with polyphony, and with the number of voices that actually moved -- an unmodulated
+        patch computes one frequency per voice and retunes none of them.
     */
-    bool tuningParametersChanged();
+    void retuneNotesWhoseTuningMoved();
 
     /** Retunes every active voice to its freshly computed frequency. Cost scales with polyphony. */
     void retuneAllActiveNotes();
@@ -647,8 +664,8 @@ private:
     /**
         Whether any input to the shared cook has changed since the last call.
 
-        Not a pure query, exactly like tuningParametersChanged(): it latches the current values, so
-        a change is reported once and a second call returns false.
+        Not a pure query: it latches the current values, so a change is reported once and a second
+        call returns false.
 
         Randomization was deliberately ABSENT from the tuple until 2026-09-06, on the reasoning
         that a note rolls its value at note-on and randomization must therefore not invalidate the
@@ -729,34 +746,23 @@ private:
     */
     void refreshEnvelopeSettings();
 
-    /**
-        Re-reads the output module's three values -- level, mute and polarity -- into their cached
-        per-block form.
-
-        A sibling of refreshEnvelopeSettings() rather than part of it, because that function's
-        subject is the envelope and these are not among its eight. Called from the same place and
-        for the same reason: one decibel conversion and three reads per block, never per sample.
-
-        Reading the two domain-state entries here rather than in readSample() is a cost decision,
-        not a correctness one -- both reads are allocation-free and safe from the audio thread. It
-        also means mute and polarity change on a block boundary exactly as the level does, so the
-        three cannot land at different samples within one block.
-    */
-    void refreshOutputSettings();
 
     /**
-        The five tuning parameters' atomics, resolved once by name in the constructor so that no
-        string lookup happens per read.
+        The five tuning values, resolved once through the router in the constructor.
+
+        Modulated reads rather than raw atomics, which is what makes pitch PER-VOICE: each is asked
+        for a voice index, so a per-voice modulator gives every note its own tuning. An unmodulated
+        one still costs a relaxed load and a predictable compare, so the common case is unchanged.
     */
-    struct TuningParameterPointers
+    struct TuningReads
     {
-        std::atomic<float>* octave = nullptr;
-        std::atomic<float>* semitone = nullptr;
-        std::atomic<float>* cent = nullptr;
-        std::atomic<float>* coarsePitch = nullptr;
-        std::atomic<float>* frequencyOffset = nullptr;
+        ModulatedRead octave;
+        ModulatedRead semitone;
+        ModulatedRead cent;
+        ModulatedRead coarsePitch;
+        ModulatedRead frequencyOffset;
     };
-    TuningParameterPointers tuningParams;
+    TuningReads tuningParams;
 
     /**
         The anchor envelope's eight atomics, resolved once by name in the constructor for the
@@ -776,39 +782,38 @@ private:
     AmpEnvelopeParameterPointers ampEnvParams;
 
     /**
-        The locked slot's three atomics, resolved once by name in the constructor for the same
-        reason every other group here is.
+        The locked slot's three values, resolved once through the router in the constructor.
+
+        Read VOICELESSLY, unlike the tuning five: all three feed the cook, whose output is one set of
+        arrays shared by every voice, so there is no voice to read them for. Modulating them per voice
+        would need per-voice spectra, which is a different and far larger decision.
     */
-    struct BasicsParameterPointers
+    struct BasicsReads
     {
-        std::atomic<float>* phase = nullptr;
-        std::atomic<float>* randomize = nullptr;
-        std::atomic<float>* count = nullptr;
+        ModulatedRead phase;
+        ModulatedRead randomize;
+        ModulatedRead count;
     };
-    BasicsParameterPointers basicsParams;
+    BasicsReads basicsParams;
 
     // One block's envelope settings, shared by every voice. Refreshed at the top of each
     // processBlock(); before the first one it holds AhdsrEnvelope::Settings' own defaults.
     AhdsrEnvelope::Settings envelopeSettings;
 
     /**
-        The output level's atomic, resolved once by name in the constructor.
+        The output module's three values, resolved once through the router in the constructor.
 
-        A bare pointer rather than a struct like the two above, because the output module's other
-        two values are domain state and are reached through handles instead.
+        The level is read PER VOICE, which is why the multiply that applies it lives inside the voice
+        loop rather than on the sum: a per-voice modulator makes the two stop being equivalent.
+
+        Mute and polarity are read VOICELESSLY and stay on the sum, because both are
+        oscillator-level gestures -- rhythmically gating the whole oscillator is the wanted effect,
+        where gating one note of a chord is not.
     */
-    std::atomic<float>* outputVolumeParam = nullptr;
+    ModulatedRead outputVolume;
+    ModulatedRead outputMute;
+    ModulatedRead outputPolarity;
 
-    /**
-        The mute and polarity entries' handles, resolved once by string in the constructor.
-
-        Handles rather than repeated lookups for the same reason every parameter here is a cached
-        pointer: no path reaching the audio thread may look a value up by name, and resolve() is a
-        hash lookup with string comparison. A handle stays valid for the registry's whole life, so
-        resolving once is enough.
-    */
-    DomainStateRegistry::Handle outputMuteHandle;
-    DomainStateRegistry::Handle outputPolarityHandle;
 
     /**
         The four scale entries' handles, resolved once by string in the constructor.
@@ -840,11 +845,6 @@ private:
     DomainStateRegistry::Handle harmonicPhaseHandle;
     DomainStateRegistry::Handle harmonicRatioHandle;
 
-    // One block's output settings, applied to the summed output in readSample(). The defaults are
-    // what a read before the first refreshOutputSettings() sees: audible, unmuted, upright.
-    float outputVolumeGain = 1.0f;
-    bool  outputIsMuted = false;
-    bool  outputIsInverted = false;
 
     /**
         The three harmonic arrays after the shared half of the chain has run.
@@ -856,21 +856,23 @@ private:
         Meaningful only after the first recookArrays(), which prepareToPlay() guarantees.
     */
     /**
-        One insert block's eight cached parameter pointers.
+        One insert block's eight modulated reads.
 
-        Raw atomic pointers for the same reason every other parameter on this engine is one: the
-        cook reads them once per block from the audio thread, and a lookup by name there is exactly
-        what the cached-pointer rule exists to prevent.
+        Read VOICELESSLY, for the same reason the locked slot's three are: they feed the cook, whose
+        output is one set of arrays shared by every voice. That is also what makes these the
+        intermediary harmonic-domain modulation reaches the arrays through -- one assignment onto a
+        depth moves every harmonic the curve touches, where a target per partial would exhaust the
+        assignment cap after three.
     */
-    struct InsertBlockPointers
+    struct InsertBlockReads
     {
-        std::atomic<float>* depthVolume = nullptr;
-        std::atomic<float>* depthPhase = nullptr;
-        std::atomic<float>* depthRatio = nullptr;
-        std::array<std::atomic<float>*, ParameterConfigs::insertParamCount> params {};
+        ModulatedRead depthVolume;
+        ModulatedRead depthPhase;
+        ModulatedRead depthRatio;
+        std::array<ModulatedRead, ParameterConfigs::insertParamCount> params {};
     };
 
-    std::array<InsertBlockPointers, ParameterConfigs::insertBlockCount> insertBlockParams {};
+    std::array<InsertBlockReads, ParameterConfigs::insertBlockCount> insertBlockParams {};
 
     /**
         One handle per block's curve entry, resolved once in the constructor.
@@ -953,7 +955,6 @@ private:
     */
     juce::Random harmonicRandom;
 
-    std::array<float, ParameterConfigs::tuningParameterCount> lastSeenTuningValues {};
     int samplesSinceLastPeriodicRetune = 0;
 
     ParameterRegistry& registry;

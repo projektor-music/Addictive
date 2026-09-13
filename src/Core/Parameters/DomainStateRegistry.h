@@ -141,6 +141,28 @@ public:
     [[nodiscard]] float get(Handle handle, int element, int lane = 0) const noexcept;
 
     /**
+        A read-only pointer straight at one value's storage, for a consumer that reads it constantly.
+
+        The escape hatch from get()'s per-read bounds check, and nothing more: it hands out a CONST
+        pointer, so this class's single-write-path invariant is untouched -- there is still exactly
+        one function that can change a value, and it is still set(). What a caller gains is the right
+        to skip the handle and index validation on a path that has already done it once.
+
+        Returns nullptr rather than a dangling address for an invalid handle or an out-of-range
+        index, which is the same benign answer every other read here gives.
+
+        The pointer stays valid for this registry's whole life: entries are allocated at construction
+        and never resized. It does NOT report changes -- a reader that needs to know something moved
+        watches the entry's version counter, exactly as it would without this.
+
+        @param handle  a handle from resolve(); an invalid one returns nullptr.
+        @param element 0 .. getElementCount() - 1. Out of range returns nullptr.
+        @param lane    0 .. getStride() - 1. Out of range returns nullptr.
+    */
+    [[nodiscard]] const std::atomic<float>* getRawPointer(Handle handle, int element,
+                                                          int lane = 0) const noexcept;
+
+    /**
         What one value would be restored to, in plain units.
 
         Read out of the array materialised at construction rather than by re-running the generator,

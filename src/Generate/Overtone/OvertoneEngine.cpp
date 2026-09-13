@@ -40,11 +40,14 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
                                ModulationRouter& routerReference)
     : registry(registryReference), domainState(domainStateReference), router(routerReference)
 {
-    tuningParams.octave          = registry.getRawParameterPointer(ParameterConfigs::octaveID);
-    tuningParams.semitone        = registry.getRawParameterPointer(ParameterConfigs::semitoneID);
-    tuningParams.cent            = registry.getRawParameterPointer(ParameterConfigs::centID);
-    tuningParams.coarsePitch     = registry.getRawParameterPointer(ParameterConfigs::coarsePitchID);
-    tuningParams.frequencyOffset = registry.getRawParameterPointer(ParameterConfigs::frequencyOffsetID);
+    // Through the router rather than straight off the registry, which is what makes every one of
+    // these modulatable. The read is resolved once here and held forever: each carries pointers that
+    // are fixed for the router's life, so nothing is re-resolved when an assignment appears.
+    tuningParams.octave          = router.readFor(ModTarget::Osc1_Octave);
+    tuningParams.semitone        = router.readFor(ModTarget::Osc1_Semitone);
+    tuningParams.cent            = router.readFor(ModTarget::Osc1_Cent);
+    tuningParams.coarsePitch     = router.readFor(ModTarget::Osc1_CoarsePitch);
+    tuningParams.frequencyOffset = router.readFor(ModTarget::Osc1_FrequencyOffset);
 
     ampEnvParams.attack         = registry.getRawParameterPointer(ParameterConfigs::ampEnvAttackID);
     ampEnvParams.hold           = registry.getRawParameterPointer(ParameterConfigs::ampEnvHoldID);
@@ -55,16 +58,16 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
     ampEnvParams.decayTension   = registry.getRawParameterPointer(ParameterConfigs::ampEnvDecayTensionID);
     ampEnvParams.releaseTension = registry.getRawParameterPointer(ParameterConfigs::ampEnvReleaseTensionID);
 
-    outputVolumeParam = registry.getRawParameterPointer(ParameterConfigs::oscVolumeID);
+    outputVolume   = router.readFor(ModTarget::Osc1_OutputVolume);
+    outputMute     = router.readFor(ModTarget::Osc1_OutputMute);
+    outputPolarity = router.readFor(ModTarget::Osc1_OutputPolarity);
 
-    basicsParams.phase     = registry.getRawParameterPointer(ParameterConfigs::basicsPhaseID);
-    basicsParams.randomize = registry.getRawParameterPointer(ParameterConfigs::basicsRandomizeID);
-    basicsParams.count     = registry.getRawParameterPointer(ParameterConfigs::basicsCountID);
+    basicsParams.phase     = router.readFor(ModTarget::Osc1_HarmonicPhase);
+    basicsParams.randomize = router.readFor(ModTarget::Osc1_HarmonicRandomize);
+    basicsParams.count     = router.readFor(ModTarget::Osc1_HarmonicCount);
 
     // The one place this engine touches a string on the domain-state side. resolve() hashes and
     // compares one, which belongs at construction rather than on any path a block reaches.
-    outputMuteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
-    outputPolarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
     harmonicVolumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
     harmonicPhaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
     harmonicRatioHandle = domainState.resolve(DomainStateConfigs::harmonicRatioID);
@@ -87,15 +90,12 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
     {
         auto& pointers = insertBlockParams[block];
 
-        pointers.depthVolume = registry.getRawParameterPointer(ParameterConfigs::insertDepthVolumeID(block));
-        pointers.depthPhase  = registry.getRawParameterPointer(ParameterConfigs::insertDepthPhaseID(block));
-        pointers.depthRatio  = registry.getRawParameterPointer(ParameterConfigs::insertDepthRatioID(block));
+        pointers.depthVolume = router.readFor(ModulationTargets::insertDepthVolumeTarget(block));
+        pointers.depthPhase  = router.readFor(ModulationTargets::insertDepthPhaseTarget(block));
+        pointers.depthRatio  = router.readFor(ModulationTargets::insertDepthRatioTarget(block));
 
         for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
-            pointers.params[index] = registry.getRawParameterPointer(ParameterConfigs::insertParamID(block, index));
-
-        jassert(pointers.depthVolume != nullptr && pointers.depthPhase != nullptr
-                && pointers.depthRatio != nullptr);
+            pointers.params[index] = router.readFor(ModulationTargets::insertParamTarget(block, index));
 
         // Every effect this engine could ever run, constructed once, here. The audio thread then
         // only ever SELECTS one, so placing or removing an effect never constructs, destroys or
@@ -107,10 +107,6 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
                 = HarmonicInsertTypeInfo::create((HarmonicInsertTypeInfo::Type) type, domainState, block);
     }
 
-    jassert(outputVolumeParam != nullptr);
-    jassert(basicsParams.phase != nullptr && basicsParams.randomize != nullptr
-            && basicsParams.count != nullptr);
-    jassert(outputMuteHandle.isValid() && outputPolarityHandle.isValid());
     jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid()
             && chainTargetEnableHandle.isValid());
     jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
@@ -223,14 +219,16 @@ bool OvertoneEngine::locksFundamentalToScale() const
                && domainState.get(scaleFreqOffsetHandle, 0) >= 0.5f;
 }
 
-double OvertoneEngine::computeTunedFrequency(int midiNote) const
+double OvertoneEngine::computeTunedFrequency(int midiNote, int voice) const
 {
     const double baseFrequency = juce::MidiMessage::getMidiNoteInHertz(midiNote);
 
-    const int   octave      = roundToInt(tuningParams.octave->load());
-    const int   semitone    = roundToInt(tuningParams.semitone->load());
-    const int   cent        = roundToInt(tuningParams.cent->load());
-    const float coarsePitch = tuningParams.coarsePitch->load();
+    // Read per voice rather than once per block: a per-voice modulator makes each note's tuning its
+    // own, and a value read outside the voice loop would apply one voice's pitch to every voice.
+    const int   octave      = roundToInt(tuningParams.octave.valueFor(voice));
+    const int   semitone    = roundToInt(tuningParams.semitone.valueFor(voice));
+    const int   cent        = roundToInt(tuningParams.cent.valueFor(voice));
+    const float coarsePitch = tuningParams.coarsePitch.valueFor(voice);
 
     const double totalSemitones = tunedSemitoneOffset(midiNote, octave, semitone, cent, coarsePitch,
                                                       currentScaleChoice(), snapConsumesCoarsePitch());
@@ -336,7 +334,7 @@ int OvertoneEngine::audibleHarmonicCount(const std::array<float, Constants::harm
 int OvertoneEngine::computeActiveHarmonicCount(const ActiveNote& note, double fundamentalFrequency,
                                                const bool fundamentalLocked) const
 {
-    const int frequencyOffset = roundToInt(tuningParams.frequencyOffset->load());
+    const int frequencyOffset = roundToInt(tuningParams.frequencyOffset.valueFor(note.voiceIndex));
 
     return audibleHarmonicCount(note.ratios, fundamentalFrequency,
                                 offsetAsRatio(frequencyOffset, fundamentalFrequency),
@@ -374,7 +372,7 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
         }
     }
 
-    const int frequencyOffset        = roundToInt(tuningParams.frequencyOffset->load());
+    const int frequencyOffset        = roundToInt(tuningParams.frequencyOffset.valueFor(note.voiceIndex));
     const int newActiveHarmonicCount = computeActiveHarmonicCount(note, newFundamentalFrequency, fundamentalLocked);
     const int previouslyActiveCount  = note.activeHarmonicCount;
 
@@ -504,25 +502,32 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
     note.phasesNeedReseed            = false;
 }
 
-bool OvertoneEngine::tuningParametersChanged()
+void OvertoneEngine::retuneNotesWhoseTuningMoved()
 {
-    const std::array<float, ParameterConfigs::tuningParameterCount> current {
-        tuningParams.octave->load(), tuningParams.semitone->load(), tuningParams.cent->load(),
-        tuningParams.coarsePitch->load(), tuningParams.frequencyOffset->load()
-    };
+    for (auto& note : activeNotes)
+    {
+        if (! note.isActive)
+            continue;
 
-    if (current == lastSeenTuningValues)
-        return false;
+        const double tuned = computeTunedFrequency(note.midiNote, note.voiceIndex);
 
-    lastSeenTuningValues = current;
-    return true;
+        // Both halves, because the offset is not part of the tuned frequency: it is applied per
+        // harmonic as an additive Hz shift, so a change to it moves the sound without moving this
+        // number at all.
+        const double offset = (double) roundToInt(tuningParams.frequencyOffset.valueFor(note.voiceIndex));
+
+        if (tuned == note.frequency && offset == note.frequencyOffsetAtLastRetune)
+            continue;
+
+        retuneHarmonics(note, tuned);
+    }
 }
 
 void OvertoneEngine::retuneAllActiveNotes()
 {
     for (auto& note : activeNotes)
         if (note.isActive)
-            retuneHarmonics(note, computeTunedFrequency(note.midiNote));
+            retuneHarmonics(note, computeTunedFrequency(note.midiNote, note.voiceIndex));
 }
 
 float OvertoneEngine::wrappedPhaseCycles(const float cycles) noexcept
@@ -620,9 +625,9 @@ bool OvertoneEngine::chainInputsChanged()
 {
     ChainInputs current;
 
-    current.phaseDegrees    = basicsParams.phase->load();
-    current.harmonicCount   = basicsParams.count->load();
-    current.randomizePercent = basicsParams.randomize->load();
+    current.phaseDegrees    = basicsParams.phase.valueFor(ModulationRouter::voicelessIndex);
+    current.harmonicCount   = basicsParams.count.valueFor(ModulationRouter::voicelessIndex);
+    current.randomizePercent = basicsParams.randomize.valueFor(ModulationRouter::voicelessIndex);
     current.volumeVersion   = domainState.getVersion(harmonicVolumeHandle);
     current.phaseVersion    = domainState.getVersion(harmonicPhaseHandle);
     current.ratioVersion    = domainState.getVersion(harmonicRatioHandle);
@@ -642,12 +647,12 @@ bool OvertoneEngine::chainInputsChanged()
 
     for (const auto& block : insertBlockParams)
     {
-        current.insertValues[slot++] = block.depthVolume->load();
-        current.insertValues[slot++] = block.depthPhase->load();
-        current.insertValues[slot++] = block.depthRatio->load();
+        current.insertValues[slot++] = block.depthVolume.valueFor(ModulationRouter::voicelessIndex);
+        current.insertValues[slot++] = block.depthPhase.valueFor(ModulationRouter::voicelessIndex);
+        current.insertValues[slot++] = block.depthRatio.valueFor(ModulationRouter::voicelessIndex);
 
-        for (auto* param : block.params)
-            current.insertValues[slot++] = param->load();
+        for (const auto& param : block.params)
+            current.insertValues[slot++] = param.valueFor(ModulationRouter::voicelessIndex);
     }
 
     if (current == lastSeenChainInputs)
@@ -663,8 +668,8 @@ void OvertoneEngine::recookArrays()
     // downstream of this line -- the cooked array, the voice snapshot, the accumulators, the
     // reconstruction -- is a 0..1 fraction, and that is the whole reason the conversion is not
     // repeated anywhere else.
-    const float phaseOffset = basicsParams.phase->load() / 360.0f;
-    const int   count       = roundToInt(basicsParams.count->load());
+    const float phaseOffset = basicsParams.phase.valueFor(ModulationRouter::voicelessIndex) / 360.0f;
+    const int   count       = roundToInt(basicsParams.count.valueFor(ModulationRouter::voicelessIndex));
 
     // The drawn values, untouched. The locked slot's work used to happen in this loop and now
     // happens at the end of the chain instead, because the inserts run between the two.
@@ -710,13 +715,14 @@ std::array<InsertSlot, ParameterConfigs::insertBlockCount> OvertoneEngine::readI
         targets.phase  = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetPhaseLane)  >= 0.5f;
         targets.ratio  = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetRatioLane)  >= 0.5f;
 
-        blocks[block].depths = insertDepthsFrom(pointers.depthVolume->load(),
-                                                pointers.depthPhase->load(),
-                                                pointers.depthRatio->load(),
+        blocks[block].depths = insertDepthsFrom(pointers.depthVolume.valueFor(ModulationRouter::voicelessIndex),
+                                                pointers.depthPhase.valueFor(ModulationRouter::voicelessIndex),
+                                                pointers.depthRatio.valueFor(ModulationRouter::voicelessIndex),
                                                 targets);
 
         for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
-            blocks[block].params.values[index] = pointers.params[index]->load();
+            blocks[block].params.values[index]
+                = pointers.params[index].valueFor(ModulationRouter::voicelessIndex);
     }
 
     return blocks;
@@ -742,7 +748,8 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
         // Re-derived rather than reused, which is what makes the randomize depth a live control:
         // the DRAW is what belongs to this voice, and the roll is only that draw at whatever depth
         // the knob currently reads.
-        note.phaseRoll = phaseRollCycles(note.randomUnit, basicsParams.randomize->load());
+        note.phaseRoll = phaseRollCycles(note.randomUnit,
+                                         basicsParams.randomize.valueFor(ModulationRouter::voicelessIndex));
 
         for (int h = 0; h < Constants::harmonicAmount; ++h)
         {
@@ -759,7 +766,7 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
         // The ratios may have moved, so the coefficients have to be rebuilt even though the
         // fundamental has not. Passing the note's current frequency back in is what says "nothing
         // about the pitch changed, only what sits on top of it".
-        retuneHarmonics(note, computeTunedFrequency(note.midiNote));
+        retuneHarmonics(note, computeTunedFrequency(note.midiNote, note.voiceIndex));
     }
 }
 
@@ -809,28 +816,11 @@ void OvertoneEngine::refreshEnvelopeSettings()
     envelopeSettings.releaseShape = ampEnvParams.releaseTension->load();
 }
 
-void OvertoneEngine::refreshOutputSettings()
-{
-    // The same decibels-to-gain conversion sustain gets, and here for the same reason: once per
-    // block rather than once per sample. The floor is passed explicitly so the bottom of the range
-    // is exactly 0 rather than a very small number -- silence has to be silent, not inaudible.
-    outputVolumeGain = juce::Decibels::decibelsToGain(outputVolumeParam->load(),
-                                                      ParameterConfigs::oscVolumeMinDb);
-
-    // Compared against a midpoint rather than to != 0: the entries are Kind::Bool over a 0..1 range
-    // and nothing stops a modulation source later landing one somewhere between, so "past half" is
-    // the reading that stays meaningful when it does. An invalid handle reads 0, which is off --
-    // the benign answer, and the one that keeps a broken lookup audible rather than silent.
-    outputIsMuted = domainState.get(outputMuteHandle, 0) >= 0.5f;
-    outputIsInverted = domainState.get(outputPolarityHandle, 0) >= 0.5f;
-}
-
 void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     // Once per block, before any sample is rendered. Per-sample would put nine atomic loads and
     // two decibel conversions on the hot path for values that cannot change within a block anyway.
     refreshEnvelopeSettings();
-    refreshOutputSettings();
 
     // Once per block, and deliberately NOT once per sample the way the tuning check below is. The
     // cook touches 3 x Constants::harmonicAmount values and its push retunes every sounding voice,
@@ -883,16 +873,14 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
         switch (ParameterConfigs::pitchUpdateStrategy)
         {
             case ParameterConfigs::PitchUpdateStrategy::SampleAccurate:
-                if (tuningParametersChanged())
-                    retuneAllActiveNotes();
+                retuneNotesWhoseTuningMoved();
                 break;
 
             case ParameterConfigs::PitchUpdateStrategy::Periodic:
                 if (++samplesSinceLastPeriodicRetune >= ParameterConfigs::pitchRetunePeriodSamples)
                 {
                     samplesSinceLastPeriodicRetune = 0;
-                    if (tuningParametersChanged())
-                        retuneAllActiveNotes();
+                    retuneNotesWhoseTuningMoved();
                 }
                 break;
         }
@@ -959,7 +947,8 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
     // what fails to rotate the waveform: it advances the fundamental by the whole roll and
     // progressively less of every partial above it.
     note.randomUnit = harmonicRandom.nextFloat();
-    note.phaseRoll  = phaseRollCycles(note.randomUnit, basicsParams.randomize->load());
+    note.phaseRoll  = phaseRollCycles(note.randomUnit,
+                                      basicsParams.randomize.valueFor(ModulationRouter::voicelessIndex));
 
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
@@ -971,7 +960,7 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
         note.ratios[h]  = cookedRatios[h];
     }
 
-    retuneHarmonics(note, computeTunedFrequency(noteNumber));
+    retuneHarmonics(note, computeTunedFrequency(noteNumber, voice));
 }
 
 void OvertoneEngine::noteOff(int noteNumber)
@@ -1032,7 +1021,23 @@ double OvertoneEngine::readSample()
         // rather than reaching this point through a router connection. That is the only part left
         // to replace, and replacing it changes nothing about where the multiplication happens.
         const float envelopeGain = note.envelope.nextSample(envelopeSettings);
-        output += noteOut * (double) envelopeGain;
+
+        // The output level is applied HERE rather than to the sum, and that is the expiry of the
+        // per-oscillator-scalar shortcut arriving rather than a change of mind: the equivalence it
+        // relied on -- Sum(x_i) * v == Sum(x_i * v) -- only holds while v is the same for every
+        // voice, and a per-voice modulator is exactly what makes it different.
+        //
+        // Converted through a one-entry cache per voice, because decibelsToGain is a std::pow and the
+        // value it converts moves at most once per modulation chunk.
+        const float volumeDb = outputVolume.valueFor(note.voiceIndex);
+
+        if (volumeDb != note.volumeDbAtLastConversion)
+        {
+            note.volumeDbAtLastConversion = volumeDb;
+            note.volumeGain = juce::Decibels::decibelsToGain(volumeDb, ParameterConfigs::oscVolumeMinDb);
+        }
+
+        output += noteOut * (double) envelopeGain * (double) note.volumeGain;
         // ==== END PER-VOICE GAIN POINT ====
 
         // The only place a voice is retired. Note-off begins a release; the slot stays in use for
@@ -1043,17 +1048,16 @@ double OvertoneEngine::readSample()
         ++note.samplesSinceLastRetune;
     }
 
+    // Both read VOICELESSLY and both applied to the sum, because both are oscillator-level gestures:
+    // rhythmically gating the whole oscillator is the wanted effect, where gating one note of a chord
+    // is not. Compared against a midpoint rather than to != 0, since the router resolves a Bool target
+    // onto a step and "past half" is the reading that stays meaningful either way.
+    //
     // Muted AFTER the voice loop, never instead of it. Every envelope above has already advanced
     // and any finished voice has already retired, so unmuting resumes what is actually playing
     // rather than a snapshot frozen at the moment mute engaged.
-    if (outputIsMuted)
+    if (outputMute.valueFor(ModulationRouter::voicelessIndex) >= 0.5f)
         return 0.0;
 
-    // Applied to the sum rather than per voice: all three are per-oscillator scalars, so
-    // Sum(noteOut_i * env_i) * volume equals Sum(noteOut_i * env_i * volume) exactly, and this costs
-    // one multiply per sample instead of one per voice per sample.
-    //
-    // That equivalence expires. Once the router lets the anchor envelope actually target this level,
-    // the modulated volume becomes per-voice and this multiply has to move back inside the loop.
-    return output * (double) outputVolumeGain * (outputIsInverted ? -1.0 : 1.0);
+    return output * (outputPolarity.valueFor(ModulationRouter::voicelessIndex) >= 0.5f ? -1.0 : 1.0);
 }

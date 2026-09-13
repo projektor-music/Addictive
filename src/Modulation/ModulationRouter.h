@@ -168,13 +168,11 @@ private:
     struct TargetBinding
     {
         /**
-            Where an unmodulated read comes from: the parameter's own raw value for an automatable
-            target, and this router's mirror of the entry for a domain-state one.
+            Where an unmodulated read comes from: the value's own storage, in whichever tier holds it.
 
-            A mirror rather than a pointer into the registry, because that class keeps its storage
-            private on purpose and a read pointer would be the first hole in it. The cost is that a
-            domain-state base is one block stale on the audio thread, which is invisible for the two
-            targets that use it -- both are toggles a user flips on the message thread.
+            Both tiers hand out a const pointer to the live value, so a consumer reading an
+            unmodulated target sees a change the instant it is made -- which a per-block copy would
+            not, and a consumer that never calls beginBlock() would not see at all.
         */
         const std::atomic<float>* base = nullptr;
 
@@ -206,11 +204,8 @@ private:
     /** The registered source for `id`, or nullptr. */
     [[nodiscard]] ModulationSource* sourceFor(ModulationSourceId id) const noexcept;
 
-    /** One binding's base value, read through whichever tier holds it. Message thread. */
+    /** One binding's base value, whichever tier holds it. */
     [[nodiscard]] float baseValueOf(const TargetBinding& binding) const noexcept;
-
-    /** Copies every domain-state target's entry value into the mirror the audio thread reads. */
-    void refreshDomainStateMirror();
 
     /** Re-reads the assignment entry into the spare buffer and flips to it. Audio thread. */
     void refreshAssignments();
@@ -244,14 +239,6 @@ private:
 
     /** Each binding's last resolved voiceless value, for the UI's on-control marker. */
     std::vector<std::atomic<float>> published;
-
-    // One slot per binding, of which only the domain-state ones are ever written. Sized per binding
-    // rather than packed, so a binding index addresses every table here the same way.
-    std::vector<std::atomic<float>> domainStateMirror;
-
-    // Which domain-state bindings the mirror refresh has to walk, so a block does not scan the whole
-    // binding table to copy two toggles.
-    std::vector<int> domainStateBindings;
 
     // Which bindings have at least one live assignment, so a chunk costs what is assigned rather than
     // what exists. Rebuilt only when the assignment list changes, never per chunk.

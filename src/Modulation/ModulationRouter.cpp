@@ -79,24 +79,12 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     resolved.assign(bindings.size() * (size_t) rowWidth, 0.0f);
     assignmentCounts = std::vector<std::atomic<int>>(bindings.size());
     published = std::vector<std::atomic<float>>(bindings.size());
-    domainStateMirror = std::vector<std::atomic<float>>(bindings.size());
 
     for (size_t index = 0; index < bindings.size(); ++index)
     {
         assignmentCounts[index].store(0, std::memory_order_relaxed);
-
-        if (bindings[index].isDomainState)
-        {
-            // Pointed at the mirror only now that it has its final address, since this is the pointer
-            // every ModulatedRead for this target will carry for the rest of the router's life.
-            bindings[index].base = &domainStateMirror[index];
-            domainStateBindings.push_back((int) index);
-        }
-
         published[index].store(baseValueOf(bindings[index]), std::memory_order_relaxed);
     }
-
-    refreshDomainStateMirror();
 
     drivenBindings.reserve(bindings.size());
 }
@@ -137,6 +125,7 @@ void ModulationRouter::bindEntry(const ModTarget target, const juce::String& ent
     const auto range = domainState.getRange(handle);
 
     TargetBinding binding;
+    binding.base = domainState.getRawPointer(handle, 0);
     binding.entry = handle;
     binding.range = juce::NormalisableRange<float>(range.getStart(), range.getEnd());
     binding.kind = domainState.getKind(handle);
@@ -169,17 +158,7 @@ ModulationSource* ModulationRouter::sourceFor(const ModulationSourceId id) const
 
 float ModulationRouter::baseValueOf(const TargetBinding& binding) const noexcept
 {
-    if (binding.isDomainState)
-        return domainState.get(binding.entry, 0);
-
-    return binding.base->load(std::memory_order_relaxed);
-}
-
-void ModulationRouter::refreshDomainStateMirror()
-{
-    for (const int index : domainStateBindings)
-        domainStateMirror[(size_t) index].store(domainState.get(bindings[(size_t) index].entry, 0),
-                                                std::memory_order_relaxed);
+    return binding.base != nullptr ? binding.base->load(std::memory_order_relaxed) : 0.0f;
 }
 
 //==============================================================================
@@ -213,10 +192,6 @@ void ModulationRouter::addSource(const ModulationSourceId id, ModulationSource& 
 void ModulationRouter::beginBlock(const ModulationContext& blockContext)
 {
     context = blockContext;
-
-    // Two entry reads per block, not per chunk: a domain-state base is a value a user changed on the
-    // message thread, so it cannot move within a block anyway.
-    refreshDomainStateMirror();
 
     const auto version = domainState.getVersion(assignmentEntry);
 

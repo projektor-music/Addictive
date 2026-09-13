@@ -61,8 +61,10 @@ public:
         How many parameters make up the tuning group -- octave, semitone, cent, coarsePitch and
         frequencyOffset.
 
-        The engine snapshots exactly this many values per dirty-check, so adding a tuning parameter
-        means changing this and the snapshot that reads it together.
+        Declared here rather than counted at a use site, so the group has one stated size. Nothing
+        snapshots the five as an array any more: the engine's retune trigger became a per-voice
+        comparison of each note's own tuned frequency when pitch became modulatable, because two
+        voices can now disagree about whether anything changed.
     */
     static constexpr int tuningParameterCount = 5;
 

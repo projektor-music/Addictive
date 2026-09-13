@@ -120,6 +120,21 @@ float DomainStateRegistry::get(Handle handle, int element, int lane) const noexc
     return entry->values[(size_t) (element * entry->stride + lane)].load(std::memory_order_relaxed);
 }
 
+const std::atomic<float>* DomainStateRegistry::getRawPointer(Handle handle, int element,
+                                                             int lane) const noexcept
+{
+    auto* entry = entryFor(handle);
+
+    if (entry == nullptr)
+        return nullptr;
+
+    if (! juce::isPositiveAndBelow(element, entry->elementCount)
+        || ! juce::isPositiveAndBelow(lane, entry->stride))
+        return nullptr;
+
+    return &entry->values[(size_t) (element * entry->stride + lane)];
+}
+
 float DomainStateRegistry::getDefault(Handle handle, int element, int lane) const noexcept
 {
     auto* entry = entryFor(handle);
