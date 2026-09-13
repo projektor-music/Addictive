@@ -508,6 +508,15 @@ section-specific configs.
   examples when section #2 is built. The folder convention is organizational groundwork only — **no runtime
   behavior changes, no base class, no registry.**
 
+- **An assignment is removed from the parameter popup's modulator row, and from nowhere else
+  (settled 2026-09-13).** No gesture on a control removes one: the armed drag creates and adjusts,
+  Shift+drag only adjusts, and neither ever deletes. **A depth of exactly zero is a state, not a
+  removal** — a modulator dragged to zero stays assigned, keeps its row, and is one drag from
+  audible again. *Why:* removal is the only irreversible action in the whole gesture set, and a
+  mistimed modifier must not be able to reach it. *Rejected: a depth that reaches zero removing
+  itself* — it makes the one destructive action a side effect of an ordinary drag, and it makes
+  "off" unreachable without deleting.
+
 - **A modulator card's interior uses the shared card colour and its outline carries its type accent
   (settled 2026-09-13).** Each modulator type owns one `ModulatorAccent_*` role, and every surface
   that identifies that type points at the same key rather than holding a matching copy — the card's

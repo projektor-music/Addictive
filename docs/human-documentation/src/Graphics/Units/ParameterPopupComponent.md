@@ -7,7 +7,10 @@
 - The config it styles from: [`docs/human-documentation/src/Graphics/Configs/Units/ParameterPopupConfig.md`](docs/human-documentation/src/Graphics/Configs/Units/ParameterPopupConfig.md).
 - Its editable child: [`docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md`](docs/human-documentation/src/Graphics/Components/TextEditor/TextEntryComponent.md).
 - The parser it commits through: [`docs/human-documentation/src/Core/Parameters/ParameterFormats.md`](docs/human-documentation/src/Core/Parameters/ParameterFormats.md), and the tempo a note value resolves against: [`docs/human-documentation/src/Core/Timing/TempoSource.md`](docs/human-documentation/src/Core/Timing/TempoSource.md).
-- [`docs/plugin-vision.md`](docs/plugin-vision.md) §4.6 (I5) — the surface this is the first slice of.
+- [`docs/plugin-vision.md`](docs/plugin-vision.md) §4.6 (I5) — the surface this implements.
+- [`docs/human-documentation/src/Graphics/Units/ModulationRowComponent.md`](docs/human-documentation/src/Graphics/Units/ModulationRowComponent.md)
+- [`docs/human-documentation/src/Modulation/Modulatable.md`](docs/human-documentation/src/Modulation/Modulatable.md)
+- [`docs/human-documentation/src/Modulation/ModulationUiState.md`](docs/human-documentation/src/Modulation/ModulationUiState.md)
 - [`docs/glossary.md#parameter-popup`](docs/glossary.md#parameter-popup).
 - [`docs/conventions.md`](docs/conventions.md) → "Typed fields commit on Enter, cancel on Escape, and commit on click-away".
 
@@ -42,6 +45,33 @@ The one *everything about this parameter* popup: its name, its value as editable
 
 **It carries no ratios in its config.** How the popup divides itself is structure and stays as local constants, the same split `TuningComponent` settled. The range row takes *whatever remains* rather than a third computed height, because three rounded-down thirds strand a pixel and the row that should absorb it is the one nobody measures against.
 
+**The list grows the popup DOWNWARD, and nothing above it moves.** `resized()` takes the list off
+the bottom of the content box *before* the three original rows divide what is left, so those rows
+divide the same box they always divided. The alternative -- keeping the popup's height and
+re-proportioning -- would have shrunk the value field the moment a modulator was assigned, which is
+the opposite of what a precision surface should do when the parameter gets more interesting.
+
+**The header line carries the count and is absent, not empty, when there are none.** A popup over an
+unmodulated control is byte-for-byte the popup it was before this section existed -- same height,
+same rows, no gap where a list would go.
+
+**The list rebuilds wholesale on the assignment entry's watch, never in place.** A
+[`ModulationRowComponent`](docs/human-documentation/src/Graphics/Units/ModulationRowComponent.md)
+addresses its depth through an entry ELEMENT, and a removal shuffles every index above it -- so
+refreshing rows in place would leave a row editing its neighbour. The rebuild compares the wanted
+source list against what is built and returns early when they match, so a tick that changed some
+other target's assignments does not throw away a row a user is part-way through dragging.
+
+**Its `getFixedHeight()` is the one axis not simply forwarded from the config**, and that asymmetry
+is the mechanism behind the promise above.
+
+**The modulation state arrives as a nullable pointer, defaulting to none.** A popup raised from a
+control that was never wired -- or built by the screenshot harness, which has no editor -- lists
+nothing and needs to say nothing. `ParameterEditable::raiseParameterPopup()` gets it by
+`dynamic_cast`ing the raising WIDGET to
+[`Modulatable`](docs/human-documentation/src/Modulation/Modulatable.md): the two mixins cannot see
+each other, and the component both sit on is the only thing that knows it has both.
+
 ## History & evolution
 
 **Created 2026-08-25**, the third of four sequenced plans and the one that is actually the feature. It depends on both of its predecessors: the parser and per-parameter presentation from the first, and the editable field from the second.
@@ -50,19 +80,23 @@ The one *everything about this parameter* popup: its name, its value as editable
 
 ## Open questions / friction with Plugin-vision
 
-- **The modulator list is not built.** This is I5's value-editing half only. The layout is arranged so a second section can be added below the value row without moving it, which is the concrete form of that expectation.
+- **The modulator list is built, as of 2026-09-13**, and the promise above was kept literally: the value row's bounds are identical with zero, one and two rows, which `ParameterPopupModulationTests` asserts rather than leaving to inspection. What is still missing from I5 is a **bypass** per assignment -- the entry carries an `enabled` lane the router honours and nothing writes it.
 - **There is no outside-click dismissal of its own.** It dismisses on Enter, Escape, or the field losing focus — so a click elsewhere dismisses it only via focus loss. The menu list has an `OutsideClickWatcher` for exactly this and the popup does not; whether that matters is a manual-testing question.
 - **The unit is recovered by string matching**, which works because `ParameterFormats` is the only thing that sets labels today. A parameter labelled from anywhere else parses as a plain number, silently.
 - **Nothing verifies the raise gesture automatically**, and nothing can: the harness renders every component as its own top-level component, which is exactly the case `raiseParameterPopup()` refuses. Right-click, positioning and window-edge clamping are manual checks.
 
 ## Reference
 
-- `ParameterPopupComponent(ConfigKeys::ParameterPopupType key, EditableParameter& parameter, const TempoSource* tempo)` — resolves the config, builds the four children, seeds the field, wires the three commit callbacks and subscribes to the editable. `tempo` may be null, in which case note values resolve against `TempoSource::fallbackBpm`.
-- `~ParameterPopupComponent() override` — deregisters from the editable. Required: the editable outlives the popup, which is why a widget owning its own editable dismisses the popup before that member is destroyed.
+- `ParameterPopupComponent(ConfigKeys::ParameterPopupType key, EditableParameter& parameter, const TempoSource* tempo, ModulationUiState* modulation = nullptr, ModTarget target = ModTarget::None)` — resolves the config, builds the four children, seeds the field, wires the three commit callbacks and subscribes to the editable. `tempo` may be null, in which case note values resolve against `TempoSource::fallbackBpm`. `modulation` may be null and `target` may be `None`, which is what a control that was never wired passes — the popup then lists nothing and is exactly what it was before the list existed.
+- `~ParameterPopupComponent() override` — drops the assignment watch, then deregisters from the editable. Required: the editable outlives the popup, which is why a widget owning its own editable dismisses the popup before that member is destroyed.
 - `std::function<void()> onDismiss` — fired when the popup is finished. **Do not destroy the popup synchronously from inside it**; it fires from the popup's own handlers.
-- `getFixedWidth() / getFixedHeight() / getMarginKey() / getPaddingKey()` — pure forwarding from the config.
+- `getModulationRowCount()` — how many modulator rows the popup is showing. Zero on an unmodulated target.
+- `getValueRowBounds()` — the value row's rectangle, exposed because "it did not move" is the one property this section was designed around and is not observable any other way.
+- `rebuildModulationRows()` *(private)* — rebuilds the list from the router, resizes the popup and re-lays it out. Returns early when the wanted source list matches what is built.
+- `getModulationListHeight()` *(private)* — header plus rows; zero when there are none.
+- `getFixedWidth() / getMarginKey() / getPaddingKey()` — pure forwarding from the config.
 - `void paint(juce::Graphics&) override` — fills and outlines the border box. Not `fillAll()`, which would flood the margin band.
-- `void resized() override` — name row, value row (field plus unit column), range row taking the remainder.
+- `void resized() override` — the list off the bottom FIRST, then name row, value row (field plus unit column), range row taking the remainder, then the header and rows inside the list band.
 - `bool commit()` *(private)* — parses, clamps, and writes as one host gesture. Returns whether the text was accepted.
 - `void refreshFromParameter()` *(private)* — seeds the field with the parameter's own text.
 - `ParameterFormats::Unit resolveUnit() const` *(private)* — matches `getLabel()` back to the enum, falling back to `Normalised`.

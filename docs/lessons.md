@@ -593,3 +593,9 @@ A version-counter reload gate needs a separate has-loaded flag: a freshly constr
 
 ### 2026-09-13 · #graphics,modulation · src/Graphics/Components/BaseInteractiveComponent.h
 BaseInteractiveComponent's four mouse handlers are final, so a descendant needing the press event cannot override mouseDown and must not take the owner's onMouseDown; the protected pressBegan() virtual is the mirror of clicked() and is the route for it.
+
+### 2026-09-13 · #domain-state,serialization,testing · src/Core/Parameters/DomainStateRegistry.cpp
+A multi-element domain-state entry serializes as a base64 blob, not as readable XML -- so a test fixture carrying array data (the modulation assignment list) cannot be authored by hand-editing a written preset the way every scalar fixture was.
+
+### 2026-09-13 · #modulation,ui · src/Modulation/ModulationRouter.cpp
+A modulation depth assigned onto a target whose base already sits at the end of its range clamps flat on every chunk -- so a test or a fixture driving output volume upward proves nothing, because the value never moves.

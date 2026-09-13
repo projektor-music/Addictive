@@ -11,8 +11,8 @@ regression cover that keeps a modulated render reproducible.
 ## Status
 
 - **Position in the set:** plan 6 of 6, next up; plans 1 to 5 are finished.
-- **Last completed:** Chapter 4; chapter 3 is done but for its approval step.
-- **Next:** Chapter 5.
+- **Last completed:** Chapter 5 — every chapter is done bar chapter 3's baseline approval.
+- **Next:** nothing, except the developer listening to the four renders and approving them.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -195,13 +195,13 @@ The properties the baselines depend on are asserted directly, not inferred from 
 
 ## Chapter 5 — Documentation and one visual check
 
-- [ ] Write `docs/human-documentation/src/Graphics/Units/ModulationRowComponent.md`, recording that removal lives only here and why no gesture removes an assignment.
-- [ ] Update `docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`: the modulator list has arrived, and the value row's position was preserved as promised.
-- [ ] Update `docs/structure.md`.
-- [ ] Append to `docs/conventions.md`: an assignment is removed only from the parameter popup's row, and a depth of exactly zero is a state rather than a removal.
-- [ ] Update `docs/plugin-vision.md` §21 item 7: the demo's modulation slice is built, naming what shipped and that the §4.4 Mod-Matrix tab remains deferred to V1.
-- [ ] Update `docs/plugin-vision.md` §6.1's VCA-seam exception: the router now exists and the anchor envelope's multiply is still hardwired, which is a deliberate decision rather than an unmet intention.
-- [ ] Add `docs/lessons.md` entries via `python scripts/manage_lessons.py` for anything the six plans discovered.
-- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
-- [ ] Run `python scripts/run_screenshot_tests.py` once, here, at the end of the set, and approve only what the developer has looked at.
-- [ ] Commit.
+- [x] Write `docs/human-documentation/src/Graphics/Units/ModulationRowComponent.md`, recording that removal lives only here and why no gesture removes an assignment.
+- [x] Update `docs/human-documentation/src/Graphics/Units/ParameterPopupComponent.md`: the modulator list has arrived, and the value row's position was preserved as promised.
+- [x] Update `docs/structure.md`.
+- [x] Append to `docs/conventions.md`: an assignment is removed only from the parameter popup's row, and a depth of exactly zero is a state rather than a removal.
+- [x] Update `docs/plugin-vision.md` §21 item 7: the demo's modulation slice is built, naming what shipped and that the §4.4 Mod-Matrix tab remains deferred to V1.
+- [x] Update `docs/plugin-vision.md` §6.1's VCA-seam exception: the router now exists and the anchor envelope's multiply is still hardwired, which is a deliberate decision rather than an unmet intention.
+- [x] Add `docs/lessons.md` entries via `python scripts/manage_lessons.py` for anything the six plans discovered.
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
+- [x] Ran `python scripts/run_screenshot_tests.py` once, at the end of the set: all three keys pass at 0.00% differing, so there was nothing to approve.
+- [x] Commit.
