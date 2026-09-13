@@ -42,6 +42,16 @@ public:
         position = info;
     }
 
+    /** Reports a full transport: a tempo, a bar position and a play state. */
+    void reportTransport(double bpm, double ppqPosition, bool playing)
+    {
+        juce::AudioPlayHead::PositionInfo info;
+        info.setBpm(bpm);
+        info.setPpqPosition(ppqPosition);
+        info.setIsPlaying(playing);
+        position = info;
+    }
+
     juce::Optional<juce::AudioPlayHead::PositionInfo> getPosition() const override
     {
         return position;
@@ -61,7 +71,12 @@ private:
     The "leaves the previous value intact" cases are the reason most of these exist. A host that
     stops reporting tempo mid-session -- transport stopped, position lost -- must not drag a
     correctly-cached tempo back down to the fallback, because a note value typed at that moment
-    would silently mean something else.
+    would silently mean something else. The bar position follows the same rule for the same reason,
+    with a synced modulator in place of a typed note value.
+
+    The fixed transport gets its own case because it is what the offline null-test runner depends on:
+    if a stray playhead could overwrite it, a rendered baseline would not be reproducible, which is
+    the one property that harness exists to provide.
 
     Not covered: concurrent access. The single atomic makes the data race impossible by
     construction rather than by any logic worth asserting on, and a threaded test here would
@@ -139,6 +154,84 @@ public:
             tempo.setFromPlayHead(&playHead);
 
             expectEquals(tempo.getBpmOrFallback(), 140.0);
+        }
+
+        beginTest("a reported transport is read back exactly");
+        {
+            TempoSource tempo;
+            StubPlayHead playHead;
+
+            expectEquals(tempo.getPpqPosition(), 0.0, "an untouched source is not at the origin");
+            expect(! tempo.isTransportPlaying(), "an untouched source claims to be playing");
+
+            playHead.reportTransport(140.0, 12.5, true);
+            tempo.setFromPlayHead(&playHead);
+
+            expectEquals(tempo.getBpmOrFallback(), 140.0);
+            expectEquals(tempo.getPpqPosition(), 12.5);
+            expect(tempo.isTransportPlaying());
+        }
+
+        beginTest("a host reporting no position leaves the whole transport intact");
+        {
+            TempoSource tempo;
+            StubPlayHead playHead;
+
+            playHead.reportTransport(140.0, 12.5, true);
+            tempo.setFromPlayHead(&playHead);
+
+            playHead.reportNothing();
+            tempo.setFromPlayHead(&playHead);
+
+            expectEquals(tempo.getBpmOrFallback(), 140.0);
+            expectEquals(tempo.getPpqPosition(), 12.5, "a lost position moved the cached one");
+            expect(tempo.isTransportPlaying(), "a lost position dropped the play state");
+        }
+
+        beginTest("a position carrying no bar position leaves the cached one intact");
+        {
+            TempoSource tempo;
+            StubPlayHead playHead;
+
+            playHead.reportTransport(140.0, 12.5, true);
+            tempo.setFromPlayHead(&playHead);
+
+            // A position with a tempo and nothing else, which is what a host that knows its tempo but
+            // has no timeline reports.
+            playHead.reportBpm(150.0);
+            tempo.setFromPlayHead(&playHead);
+
+            expectEquals(tempo.getBpmOrFallback(), 150.0);
+            expectEquals(tempo.getPpqPosition(), 12.5);
+
+            // The play state is NOT optional in JUCE's own shape, so this one does follow the host
+            // down rather than holding its last value.
+            expect(! tempo.isTransportPlaying(), "the play state ignored a host reporting stopped");
+        }
+
+        beginTest("a fixed transport survives a playhead that reports something else");
+        {
+            TempoSource tempo;
+            StubPlayHead playHead;
+
+            tempo.setFixedTransport(90.0, 4.0, true);
+
+            playHead.reportTransport(140.0, 12.5, false);
+            tempo.setFromPlayHead(&playHead);
+
+            expectEquals(tempo.getBpmOrFallback(), 90.0, "a playhead overwrote a fixed tempo");
+            expectEquals(tempo.getPpqPosition(), 4.0, "a playhead overwrote a fixed position");
+            expect(tempo.isTransportPlaying(), "a playhead overwrote a fixed play state");
+        }
+
+        beginTest("a non-positive fixed tempo leaves the tempo alone, as the playhead path does");
+        {
+            TempoSource tempo;
+
+            tempo.setFixedTransport(0.0, 8.0, true);
+
+            expectEquals(tempo.getBpmOrFallback(), TempoSource::fallbackBpm);
+            expectEquals(tempo.getPpqPosition(), 8.0, "the position was refused along with the tempo");
         }
 
         beginTest("a non-positive reported tempo is rejected rather than stored");
