@@ -130,6 +130,14 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
     this->sampleRate = sampleRate;
     activeNotes.assign(maxNotes, ActiveNote{});
 
+    // Zero rather than a full chunk, so the first sample of the first block advances the router
+    // before anything reads it -- a render whose first chunk had never been resolved would start
+    // every modulated value at its seed rather than at its modulated value.
+    samplesUntilNextChunk = 0;
+
+    for (int voice = 0; voice < (int) activeNotes.size(); ++voice)
+        activeNotes[(size_t) voice].voiceIndex = voice;
+
     // Every envelope needs the rate too. A default-constructed AhdsrEnvelope assumes 44100, so
     // skipping this would silently render every stage at the wrong length on any other rate --
     // wrong by exactly the ratio between them, which is subtle enough to pass for a design choice.
@@ -844,6 +852,18 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
 
     for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
     {
+        // Before the MIDI dispatch, so a note-on lands on a chunk whose values are already current
+        // rather than on the previous chunk's.
+        if (samplesUntilNextChunk <= 0)
+        {
+            const int remaining = buffer.getNumSamples() - sample;
+
+            router.advanceChunk(juce::jmin(Constants::modulationChunkSamples, remaining));
+            samplesUntilNextChunk = Constants::modulationChunkSamples;
+        }
+
+        --samplesUntilNextChunk;
+
         while (midiIterator != midiEnd && (*midiIterator).samplePosition == sample)
         {
             const auto currentMessage = (*midiIterator).getMessage();
@@ -903,11 +923,22 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
     juce::ignoreUnused(velocity);
 
     ActiveNote& note = allocateNote(noteNumber);
+
+    // Read back before the wipe, since the default assignment below clears it along with everything
+    // else and a slot's position in the pool never changes.
+    const int voice = note.voiceIndex;
+
     note = ActiveNote{};
+    note.voiceIndex = voice;
     note.midiNote = noteNumber;
     note.isActive = true;
     note.isHeld = true;
     note.noteOnSequence = nextNoteOnSequence++;
+
+    // Told which voice, so a per-voice modulator restarts THIS note's copy rather than every note's.
+    // It also records the voice a voiceless read collapses to, which is why it goes here rather than
+    // wherever the note first produces sound.
+    router.noteOn(voice);
 
     // Assigning a default ActiveNote over the slot above also default-constructs its envelope,
     // which resets the sample rate to AhdsrEnvelope's own assumption -- so the rate has to be
@@ -963,6 +994,8 @@ void OvertoneEngine::noteOff(int noteNumber)
 
     if (oldest != nullptr)
     {
+        router.noteOff(oldest->voiceIndex);
+
         // The voice keeps sounding. Only the envelope reaching Idle retires it, in readSample().
         oldest->isHeld = false;
         oldest->envelope.noteOff();

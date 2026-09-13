@@ -459,6 +459,15 @@ private:
         double frequency = 0.0;
 
         /**
+            This slot's position in the pool, which is the voice index the router knows it by.
+
+            Stored rather than derived from the slot's address, because noteOn() default-assigns over
+            the slot and every read of it afterwards would otherwise have to know where the pool
+            begins. Set once per note-on and never stale, since the slot's position cannot move.
+        */
+        int voiceIndex = 0;
+
+        /**
             The slot is producing sound, INCLUDING while it releases. Cleared only by
             readSample(), when the envelope reaches Idle.
         */
@@ -953,6 +962,21 @@ private:
     // Held rather than owned: one router serves the whole plugin, and this class is simply the thing
     // that happens to walk samples and so the thing that advances it.
     ModulationRouter& router;
+
+    /**
+        Samples left before the next modulation chunk, carried ACROSS blocks rather than reset per
+        block.
+
+        That is what anchors the grid to the render rather than to the host's buffer: resetting it
+        would make a 64-sample buffer advance modulation twice as often as a 128-sample one, and two
+        renders of one preset would stop matching.
+
+        The engine drives the grid rather than the processor because the processor would have to slice
+        the MIDI buffer per chunk to do it -- which allocates, and is unworkable at a chunk size of
+        one. This is also the only renderer today; the call moves above the engine the moment a second
+        one exists.
+    */
+    int samplesUntilNextChunk = 0;
 
     std::vector<ActiveNote> activeNotes;
 
