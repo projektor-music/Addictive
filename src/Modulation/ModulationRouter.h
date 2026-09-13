@@ -1,0 +1,284 @@
+/*
+  ==============================================================================
+
+    ModulationRouter.h
+    Created: 13 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include <array>
+#include <atomic>
+#include <vector>
+
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/ParameterRegistry.h"
+#include "Core/Util/Constants.h"
+
+#include "Modulation/ModulatedRead.h"
+#include "Modulation/ModulationSource.h"
+#include "Modulation/ModulationTargets.h"
+
+//==============================================================================
+/**
+    The one thing that reads assignments, drives sources and resolves values.
+
+    **Modulation resolves at READ and is never written back.** No parameter and no domain-state entry
+    ever holds a modulated value: the base stays exactly where the user put it, and a consumer that
+    wants the modulated number asks for it. That is what makes a modulated control still show what
+    was dialled in, and what makes removing an assignment restore the sound with nothing to undo.
+
+    **Every value moves on a fixed chunk grid, not on the host's block.** Sources advance
+    `Constants::modulationChunkSamples` at a time from a counter the render owns, so one preset
+    renders bit-identically at any buffer size -- which is the only thing that makes a null-test
+    baseline portable between hosts.
+
+    **A target's row is maxVoices + 1 wide.** The extra column is the voiceless read: a consumer with
+    no voice of its own -- the harmonic cook, a UI marker -- reads the LAST-TRIGGERED voice's value.
+    On a chord that is one voice's envelope standing in for all of them, which is wrong in the way a
+    single shared spectrum is already wrong, and is the same compromise rather than a new one.
+
+    Threading: the constructor, prepare(), addSource() and the three assignment calls are message
+    thread. beginBlock(), advanceChunk(), noteOn(), noteOff() and readFor() are audio thread and
+    allocate nothing. publishedValue() is safe from either.
+
+    Ownership & lifetime: holds both registries and every source by reference, and must outlive none
+    of them. The pointers a ModulatedRead carries are fixed for this object's life, so a consumer
+    resolves once and never again.
+*/
+class ModulationRouter
+{
+public:
+    /** The voice index a consumer with no voice of its own passes to ModulatedRead::valueFor(). */
+    static constexpr int voicelessIndex = Constants::maxVoices;
+
+    /**
+        Resolves every declared ModTarget to its read location.
+
+        Throws std::runtime_error if a declared target names a parameter or entry that does not exist,
+        which is what turns deleting a parameter out from under a target into a startup failure rather
+        than a modulation that silently does nothing.
+
+        A target with no binding at all -- one whose owner has not been built yet -- is not an error
+        and is simply not routable: readFor() answers an unresolved read, which reads as zero.
+
+        @param registry    the automatable tier. Held by reference; must outlive this.
+        @param domainState the bulk tier, and where the assignments themselves live. Same.
+    */
+    ModulationRouter(ParameterRegistry& registry, DomainStateRegistry& domainState);
+
+    /** Clears every row and prepares every registered source. Message thread. */
+    void prepare(double sampleRate);
+
+    /** Registers a source under its frozen id. Message thread, at construction. */
+    void addSource(ModulationSourceId id, ModulationSource& source);
+
+    //==============================================================================
+    // Audio thread.
+
+    /** Caches the block's transport and picks up any assignment change. Once per processBlock. */
+    void beginBlock(const ModulationContext& context);
+
+    /**
+        Advances every source by `samples` and rewrites the resolved rows of every assigned target.
+
+        @param samples the chunk length, 1 .. Constants::modulationChunkSamples.
+    */
+    void advanceChunk(int samples);
+
+    /** Forwards to every source and records the last-triggered voice the voiceless read collapses to. */
+    void noteOn(int voice);
+
+    /** Forwards to every source. */
+    void noteOff(int voice);
+
+    /**
+        The cached route for `target`, resolved once and held by the consumer forever.
+
+        @param target the value being read. One with no binding answers an unresolved read.
+    */
+    [[nodiscard]] ModulatedRead readFor(ModTarget target) const noexcept;
+
+    //==============================================================================
+    // Message thread.
+
+    /**
+        Adds an assignment, or adjusts the existing one from the same source onto the same target.
+
+        Never adds a second entry for a pair that already has one, which is what makes an armed drag
+        adjust its own modulator rather than stacking duplicates.
+
+        @param source  which modulator drives it.
+        @param target  which value it drives.
+        @param depth   signed depth in the target's normalised space, clamped to -1..1.
+        @param bipolar whether the source is read as -1..1 rather than as 0..1.
+        @returns the assignment's index, or -1 when every slot is taken.
+    */
+    int assign(ModulationSourceId source, ModTarget target, float depth, bool bipolar);
+
+    /**
+        Removes the assignment at `index`, closing the gap so the live ones stay a prefix.
+
+        @param index a 0-based index below the live count. Out of range does nothing.
+    */
+    void removeAssignment(int index);
+
+    /** The index of the assignment from `source` onto `target`, or -1. */
+    [[nodiscard]] int findAssignment(ModulationSourceId source, ModTarget target) const;
+
+    /** How many assignments are live, across every modulator and every target. */
+    [[nodiscard]] int getAssignmentCount() const;
+
+    /**
+        Every target this router actually resolved, in binding order.
+
+        Exists because the enum cannot be walked: a caller that wants to do something to all of them
+        -- a test asserting each reads its base, a UI listing what is routable -- would otherwise have
+        to restate the list and could restate it wrong.
+    */
+    [[nodiscard]] const std::vector<ModTarget>& getBoundTargets() const noexcept { return boundTargets; }
+
+    /**
+        The value the audio thread last resolved for `target`, for the on-control marker.
+
+        Answers the target's own base while nothing drives it, so a caller never has to ask whether
+        the number it got was resolved or stale.
+
+        @param target the value being read.
+    */
+    [[nodiscard]] float publishedValue(ModTarget target) const noexcept;
+
+private:
+    /** One target's resolved row is this wide: one column per voice, plus the voiceless column. */
+    static constexpr int rowWidth = Constants::maxVoices + 1;
+
+    /**
+        Where one target's value lives and what range it lives in, resolved once at construction.
+
+        One struct for both tiers rather than two lists, because everything downstream of the resolve
+        treats them identically: the accumulation is in normalised space, so all it needs is a range
+        and somewhere to read the base from. `isDomainState` decides only which of the two read paths
+        the base comes through, and whether the result is quantised.
+    */
+    struct TargetBinding
+    {
+        /**
+            Where an unmodulated read comes from: the parameter's own raw value for an automatable
+            target, and this router's mirror of the entry for a domain-state one.
+
+            A mirror rather than a pointer into the registry, because that class keeps its storage
+            private on purpose and a read pointer would be the first hole in it. The cost is that a
+            domain-state base is one block stale on the audio thread, which is invisible for the two
+            targets that use it -- both are toggles a user flips on the message thread.
+        */
+        const std::atomic<float>* base = nullptr;
+
+        DomainStateRegistry::Handle entry;
+        juce::NormalisableRange<float> range;
+        DomainStateRegistry::Kind kind = DomainStateRegistry::Kind::Float;
+        bool isDomainState = false;
+    };
+
+    /** One row of the assignment entry, read into a shape the audio thread can walk cheaply. */
+    struct Assignment
+    {
+        ModulationSourceId source = ModulationSourceId::None;
+        ModTarget target = ModTarget::None;
+        float depth = 0.0f;
+        bool bipolar = false;
+        bool enabled = true;
+    };
+
+    /** Binds `target` to an automatable parameter, throwing if that parameter does not exist. */
+    void bindParameter(ModTarget target, const juce::String& parameterID);
+
+    /** Binds `target` to a domain-state entry, throwing if that entry does not exist. */
+    void bindEntry(ModTarget target, const juce::String& entryID);
+
+    /** The binding index for `target`, or -1 for a target nothing has bound. */
+    [[nodiscard]] int indexFor(ModTarget target) const noexcept;
+
+    /** The registered source for `id`, or nullptr. */
+    [[nodiscard]] ModulationSource* sourceFor(ModulationSourceId id) const noexcept;
+
+    /** One binding's base value, read through whichever tier holds it. Message thread. */
+    [[nodiscard]] float baseValueOf(const TargetBinding& binding) const noexcept;
+
+    /** Copies every domain-state target's entry value into the mirror the audio thread reads. */
+    void refreshDomainStateMirror();
+
+    /** Re-reads the assignment entry into the spare buffer and flips to it. Audio thread. */
+    void refreshAssignments();
+
+    /** Writes one assignment's five lanes, leaving the active count to the caller. Message thread. */
+    void writeAssignment(int index, ModulationSourceId source, ModTarget target, float depth,
+                         bool bipolar, bool enabled);
+
+    ParameterRegistry& registry;
+    DomainStateRegistry& domainState;
+
+    DomainStateRegistry::Handle assignmentEntry;
+
+    // The offset table: a target NUMBER indexes it, and it holds that target's binding index or -1.
+    // Dense over the number space rather than a map, because the lookup is on the audio thread and
+    // the whole table is 200 ints -- a hash would cost more than the gaps do.
+    std::vector<int> bindingIndexForTarget;
+
+    std::vector<ModTarget> boundTargets;
+    std::vector<TargetBinding> bindings;
+
+    // Allocated in the CONSTRUCTOR rather than in prepare(), because a ModulatedRead points straight
+    // into these: a consumer that resolved before the first prepare() would be left holding freed
+    // memory by the resize. Their sizes are known from the binding table, which never changes.
+    // One row of rowWidth floats per binding, laid out flat rather than as a vector of vectors: a
+    // consumer holds a pointer into it forever, so it has to be one allocation that never moves.
+    std::vector<float> resolved;
+
+    /** How many live assignments drive each binding. What every consumer's read branches on. */
+    std::vector<std::atomic<int>> assignmentCounts;
+
+    /** Each binding's last resolved voiceless value, for the UI's on-control marker. */
+    std::vector<std::atomic<float>> published;
+
+    // One slot per binding, of which only the domain-state ones are ever written. Sized per binding
+    // rather than packed, so a binding index addresses every table here the same way.
+    std::vector<std::atomic<float>> domainStateMirror;
+
+    // Which domain-state bindings the mirror refresh has to walk, so a block does not scan the whole
+    // binding table to copy two toggles.
+    std::vector<int> domainStateBindings;
+
+    // Which bindings have at least one live assignment, so a chunk costs what is assigned rather than
+    // what exists. Rebuilt only when the assignment list changes, never per chunk.
+    std::vector<int> drivenBindings;
+
+    // Two assignment arrays and a flip, so a rebuild never leaves advanceChunk() walking a
+    // half-written list. Both buffers are members rather than allocations, because the rebuild runs
+    // on the audio thread -- which is also why a mutex is not available here.
+    std::array<std::array<Assignment, Constants::maxModulationAssignments>, 2> assignmentBuffers {};
+    std::array<int, 2> assignmentCountsPerBuffer {};
+    std::atomic<int> liveBuffer { 0 };
+
+    // The version the live buffer was built from, so beginBlock() re-reads only when it has moved.
+    std::uint32_t assignmentVersion = 0;
+    bool hasReadAssignments = false;
+
+    // One slot per declared ModulationSourceId, None included, so an id indexes this directly and no
+    // call site has to subtract one.
+    static constexpr int sourceSlotCount = 3;
+
+    std::array<ModulationSource*, sourceSlotCount> sources {};
+
+    ModulationContext context;
+
+    // Which voice the voiceless column copies. Zero before anything is played, so a value read before
+    // the first note is voice 0's rather than indeterminate.
+    int lastTriggeredVoice = 0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModulationRouter)
+};

@@ -1,0 +1,521 @@
+/*
+  ==============================================================================
+
+    ModulationRouter.cpp
+    Created: 13 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+#include "ModulationRouter.h"
+
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <string>
+
+#include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/ParameterConfigs.h"
+
+//==============================================================================
+
+ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
+                                   DomainStateRegistry& domainStateReference)
+    : registry(registryReference),
+      domainState(domainStateReference)
+{
+    assignmentEntry = domainState.resolve(DomainStateConfigs::modAssignmentID);
+
+    if (! assignmentEntry.isValid())
+        throw std::runtime_error("ModulationRouter: the modulation assignment entry does not exist");
+
+    bindingIndexForTarget.assign((size_t) ModulationTargets::largestTargetNumber + 1, -1);
+
+    bindParameter(ModTarget::Osc1_Octave,          ParameterConfigs::octaveID);
+    bindParameter(ModTarget::Osc1_Semitone,        ParameterConfigs::semitoneID);
+    bindParameter(ModTarget::Osc1_Cent,            ParameterConfigs::centID);
+    bindParameter(ModTarget::Osc1_CoarsePitch,     ParameterConfigs::coarsePitchID);
+    bindParameter(ModTarget::Osc1_FrequencyOffset, ParameterConfigs::frequencyOffsetID);
+
+    bindParameter(ModTarget::Osc1_HarmonicPhase,     ParameterConfigs::basicsPhaseID);
+    bindParameter(ModTarget::Osc1_HarmonicRandomize, ParameterConfigs::basicsRandomizeID);
+    bindParameter(ModTarget::Osc1_HarmonicCount,     ParameterConfigs::basicsCountID);
+
+    bindParameter(ModTarget::Osc1_OutputVolume, ParameterConfigs::oscVolumeID);
+    bindEntry(ModTarget::Osc1_OutputMute,     DomainStateConfigs::oscMuteID);
+    bindEntry(ModTarget::Osc1_OutputPolarity, DomainStateConfigs::oscPolarityID);
+
+    bindParameter(ModTarget::AmpEnv_Attack,  ParameterConfigs::ampEnvAttackID);
+    bindParameter(ModTarget::AmpEnv_Hold,    ParameterConfigs::ampEnvHoldID);
+    bindParameter(ModTarget::AmpEnv_Decay,   ParameterConfigs::ampEnvDecayID);
+    bindParameter(ModTarget::AmpEnv_Sustain, ParameterConfigs::ampEnvSustainID);
+    bindParameter(ModTarget::AmpEnv_Release, ParameterConfigs::ampEnvReleaseID);
+    bindParameter(ModTarget::AmpEnv_AttackTension,  ParameterConfigs::ampEnvAttackTensionID);
+    bindParameter(ModTarget::AmpEnv_DecayTension,   ParameterConfigs::ampEnvDecayTensionID);
+    bindParameter(ModTarget::AmpEnv_ReleaseTension, ParameterConfigs::ampEnvReleaseTensionID);
+
+    // The LFO's own two targets are declared but deliberately NOT bound here: nothing owns those
+    // parameters yet. An unbound target is not an error -- readFor() answers an unresolved read --
+    // which is what lets the frozen numbering be complete before every owner exists.
+
+    for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+    {
+        bindParameter(ModulationTargets::insertDepthVolumeTarget(block),
+                      ParameterConfigs::insertDepthVolumeID(block));
+        bindParameter(ModulationTargets::insertDepthPhaseTarget(block),
+                      ParameterConfigs::insertDepthPhaseID(block));
+        bindParameter(ModulationTargets::insertDepthRatioTarget(block),
+                      ParameterConfigs::insertDepthRatioID(block));
+
+        for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+            bindParameter(ModulationTargets::insertParamTarget(block, index),
+                          ParameterConfigs::insertParamID(block, index));
+    }
+
+    // Sized from the binding table, which is complete and immutable from here on. Every pointer a
+    // ModulatedRead carries is taken from these, so they must never be resized again.
+    resolved.assign(bindings.size() * (size_t) rowWidth, 0.0f);
+    assignmentCounts = std::vector<std::atomic<int>>(bindings.size());
+    published = std::vector<std::atomic<float>>(bindings.size());
+    domainStateMirror = std::vector<std::atomic<float>>(bindings.size());
+
+    for (size_t index = 0; index < bindings.size(); ++index)
+    {
+        assignmentCounts[index].store(0, std::memory_order_relaxed);
+
+        if (bindings[index].isDomainState)
+        {
+            // Pointed at the mirror only now that it has its final address, since this is the pointer
+            // every ModulatedRead for this target will carry for the rest of the router's life.
+            bindings[index].base = &domainStateMirror[index];
+            domainStateBindings.push_back((int) index);
+        }
+
+        published[index].store(baseValueOf(bindings[index]), std::memory_order_relaxed);
+    }
+
+    refreshDomainStateMirror();
+
+    drivenBindings.reserve(bindings.size());
+}
+
+//==============================================================================
+
+void ModulationRouter::bindParameter(const ModTarget target, const juce::String& parameterID)
+{
+    auto& apvts = registry.getAudioProcessorValueTreeState();
+
+    auto* parameter = apvts.getParameter(parameterID);
+    auto* raw = apvts.getRawParameterValue(parameterID);
+
+    if (parameter == nullptr || raw == nullptr)
+        throw std::runtime_error("ModulationRouter: target " + std::to_string((int) target)
+                                 + " names parameter '" + parameterID.toStdString()
+                                 + "', which does not exist");
+
+    TargetBinding binding;
+    binding.base = raw;
+    binding.range = parameter->getNormalisableRange();
+    binding.isDomainState = false;
+
+    bindingIndexForTarget[(size_t) target] = (int) bindings.size();
+    boundTargets.push_back(target);
+    bindings.push_back(binding);
+}
+
+void ModulationRouter::bindEntry(const ModTarget target, const juce::String& entryID)
+{
+    const auto handle = domainState.resolve(entryID);
+
+    if (! handle.isValid())
+        throw std::runtime_error("ModulationRouter: target " + std::to_string((int) target)
+                                 + " names domain-state entry '" + entryID.toStdString()
+                                 + "', which does not exist");
+
+    const auto range = domainState.getRange(handle);
+
+    TargetBinding binding;
+    binding.entry = handle;
+    binding.range = juce::NormalisableRange<float>(range.getStart(), range.getEnd());
+    binding.kind = domainState.getKind(handle);
+    binding.isDomainState = true;
+
+    bindingIndexForTarget[(size_t) target] = (int) bindings.size();
+    boundTargets.push_back(target);
+    bindings.push_back(binding);
+}
+
+int ModulationRouter::indexFor(const ModTarget target) const noexcept
+{
+    const auto number = (size_t) target;
+
+    if (number >= bindingIndexForTarget.size())
+        return -1;
+
+    return bindingIndexForTarget[number];
+}
+
+ModulationSource* ModulationRouter::sourceFor(const ModulationSourceId id) const noexcept
+{
+    const auto slot = (size_t) id;
+
+    if (slot >= sources.size())
+        return nullptr;
+
+    return sources[slot];
+}
+
+float ModulationRouter::baseValueOf(const TargetBinding& binding) const noexcept
+{
+    if (binding.isDomainState)
+        return domainState.get(binding.entry, 0);
+
+    return binding.base->load(std::memory_order_relaxed);
+}
+
+void ModulationRouter::refreshDomainStateMirror()
+{
+    for (const int index : domainStateBindings)
+        domainStateMirror[(size_t) index].store(domainState.get(bindings[(size_t) index].entry, 0),
+                                                std::memory_order_relaxed);
+}
+
+//==============================================================================
+
+void ModulationRouter::prepare(const double sampleRate)
+{
+    std::fill(resolved.begin(), resolved.end(), 0.0f);
+
+    for (auto* source : sources)
+        if (source != nullptr)
+            source->prepare(sampleRate);
+
+    // Forced stale, so the first beginBlock() after a prepare rebuilds rather than trusting a version
+    // it recorded in a previous render.
+    hasReadAssignments = false;
+    lastTriggeredVoice = 0;
+}
+
+void ModulationRouter::addSource(const ModulationSourceId id, ModulationSource& source)
+{
+    const auto slot = (size_t) id;
+
+    jassert(slot < sources.size());
+
+    if (slot < sources.size())
+        sources[slot] = &source;
+}
+
+//==============================================================================
+
+void ModulationRouter::beginBlock(const ModulationContext& blockContext)
+{
+    context = blockContext;
+
+    // Two entry reads per block, not per chunk: a domain-state base is a value a user changed on the
+    // message thread, so it cannot move within a block anyway.
+    refreshDomainStateMirror();
+
+    const auto version = domainState.getVersion(assignmentEntry);
+
+    // Version-gated, so a block with no assignment change costs one relaxed load. Compared for
+    // inequality only -- the counter wraps, and a wrap is indistinguishable from any other change.
+    if (hasReadAssignments && version == assignmentVersion)
+        return;
+
+    assignmentVersion = version;
+    hasReadAssignments = true;
+
+    refreshAssignments();
+}
+
+void ModulationRouter::refreshAssignments()
+{
+    const int live = liveBuffer.load(std::memory_order_relaxed);
+    const int spare = 1 - live;
+
+    auto& buffer = assignmentBuffers[(size_t) spare];
+
+    const int count = juce::jlimit(0, Constants::maxModulationAssignments,
+                                   domainState.getActiveCount(assignmentEntry));
+
+    for (int index = 0; index < count; ++index)
+    {
+        auto& assignment = buffer[(size_t) index];
+
+        assignment.source = (ModulationSourceId) (int) std::lround(
+                                domainState.get(assignmentEntry, index,
+                                                DomainStateConfigs::modAssignmentSourceLane));
+        assignment.target = (ModTarget) (int) std::lround(
+                                domainState.get(assignmentEntry, index,
+                                                DomainStateConfigs::modAssignmentTargetLane));
+        assignment.depth = juce::jlimit(-1.0f, 1.0f,
+                                        domainState.get(assignmentEntry, index,
+                                                        DomainStateConfigs::modAssignmentDepthLane));
+        assignment.bipolar = domainState.get(assignmentEntry, index,
+                                             DomainStateConfigs::modAssignmentBipolarLane) > 0.5f;
+        assignment.enabled = domainState.get(assignmentEntry, index,
+                                             DomainStateConfigs::modAssignmentEnabledLane) > 0.5f;
+    }
+
+    assignmentCountsPerBuffer[(size_t) spare] = count;
+
+    // The per-target counts and the driven list are rebuilt here rather than per chunk, because both
+    // change only when the assignment list does -- and the count is what every consumer's read
+    // branches on, so recomputing it per chunk would be work nothing could observe.
+    for (auto& targetCount : assignmentCounts)
+        targetCount.store(0, std::memory_order_relaxed);
+
+    drivenBindings.clear();
+
+    for (int index = 0; index < count; ++index)
+    {
+        const auto& assignment = buffer[(size_t) index];
+
+        if (! assignment.enabled)
+            continue;
+
+        const int binding = indexFor(assignment.target);
+
+        if (binding < 0 || sourceFor(assignment.source) == nullptr)
+            continue;
+
+        if (assignmentCounts[(size_t) binding].fetch_add(1, std::memory_order_relaxed) == 0)
+            drivenBindings.push_back(binding);
+    }
+
+    liveBuffer.store(spare, std::memory_order_release);
+}
+
+void ModulationRouter::advanceChunk(const int samples)
+{
+    for (auto* source : sources)
+        if (source != nullptr)
+            source->advance(samples, context);
+
+    if (drivenBindings.empty())
+        return;
+
+    // Seeded with the base in NORMALISED space rather than zeroed, because an assignment's depth is
+    // an offset from where the user left the control, not a replacement for it. Seeding also means
+    // nothing has to clear a row that stopped being driven: a row is only read while its count is
+    // above zero, and that count went to zero in the same rebuild that dropped it from this list.
+    for (const int binding : drivenBindings)
+    {
+        const float seed = bindings[(size_t) binding].range.convertTo0to1(
+                               baseValueOf(bindings[(size_t) binding]));
+
+        float* row = &resolved[(size_t) binding * (size_t) rowWidth];
+
+        std::fill(row, row + rowWidth, seed);
+    }
+
+    const int live = liveBuffer.load(std::memory_order_acquire);
+    const auto& buffer = assignmentBuffers[(size_t) live];
+    const int count = assignmentCountsPerBuffer[(size_t) live];
+
+    for (int index = 0; index < count; ++index)
+    {
+        const auto& assignment = buffer[(size_t) index];
+
+        if (! assignment.enabled)
+            continue;
+
+        const int binding = indexFor(assignment.target);
+
+        if (binding < 0)
+            continue;
+
+        auto* source = sourceFor(assignment.source);
+
+        if (source == nullptr)
+            continue;
+
+        float* row = &resolved[(size_t) binding * (size_t) rowWidth];
+
+        if (source->isPerVoice())
+        {
+            for (int voice = 0; voice < Constants::maxVoices; ++voice)
+            {
+                // Shaped once per voice rather than per use, so unipolar and bipolar differ in one
+                // expression and nowhere else.
+                const float shaped = assignment.bipolar ? source->valueFor(voice) * 2.0f - 1.0f
+                                                        : source->valueFor(voice);
+
+                row[voice] += assignment.depth * shaped;
+            }
+
+            continue;
+        }
+
+        const float value = source->valueFor(0);
+        const float shaped = assignment.bipolar ? value * 2.0f - 1.0f : value;
+        const float contribution = assignment.depth * shaped;
+
+        for (int voice = 0; voice < Constants::maxVoices; ++voice)
+            row[voice] += contribution;
+    }
+
+    for (const int binding : drivenBindings)
+    {
+        const auto& target = bindings[(size_t) binding];
+
+        float* row = &resolved[(size_t) binding * (size_t) rowWidth];
+
+        for (int voice = 0; voice < Constants::maxVoices; ++voice)
+        {
+            // Clamped ONCE, after every assignment has been summed: clamping per assignment would
+            // make two half-depth modulators reach a different place than one at full depth.
+            const float plain = target.range.convertFrom0to1(juce::jlimit(0.0f, 1.0f, row[voice]));
+
+            // A discrete target has no meaning between its steps, so it is quantised on read rather
+            // than left to whatever the consumer's own cast does. A Bool is a two-step enum, which
+            // puts its boundary at exactly 0.5.
+            row[voice] = target.isDomainState && target.kind != DomainStateRegistry::Kind::Float
+                             ? std::round(plain)
+                             : plain;
+        }
+
+        row[voicelessIndex] = row[lastTriggeredVoice];
+
+        published[(size_t) binding].store(row[voicelessIndex], std::memory_order_relaxed);
+    }
+}
+
+void ModulationRouter::noteOn(const int voice)
+{
+    if (juce::isPositiveAndBelow(voice, Constants::maxVoices))
+        lastTriggeredVoice = voice;
+
+    for (auto* source : sources)
+        if (source != nullptr)
+            source->noteOn(voice);
+}
+
+void ModulationRouter::noteOff(const int voice)
+{
+    for (auto* source : sources)
+        if (source != nullptr)
+            source->noteOff(voice);
+}
+
+ModulatedRead ModulationRouter::readFor(const ModTarget target) const noexcept
+{
+    const int binding = indexFor(target);
+
+    if (binding < 0)
+        return {};
+
+    ModulatedRead read;
+    read.base = bindings[(size_t) binding].base;
+    read.resolved = &resolved[(size_t) binding * (size_t) rowWidth];
+    read.assignments = &assignmentCounts[(size_t) binding];
+
+    return read;
+}
+
+//==============================================================================
+
+int ModulationRouter::getAssignmentCount() const
+{
+    return juce::jlimit(0, Constants::maxModulationAssignments,
+                        domainState.getActiveCount(assignmentEntry));
+}
+
+int ModulationRouter::findAssignment(const ModulationSourceId source, const ModTarget target) const
+{
+    const int count = getAssignmentCount();
+
+    for (int index = 0; index < count; ++index)
+    {
+        const auto storedSource = (int) std::lround(
+                                      domainState.get(assignmentEntry, index,
+                                                      DomainStateConfigs::modAssignmentSourceLane));
+        const auto storedTarget = (int) std::lround(
+                                      domainState.get(assignmentEntry, index,
+                                                      DomainStateConfigs::modAssignmentTargetLane));
+
+        if (storedSource == (int) source && storedTarget == (int) target)
+            return index;
+    }
+
+    return -1;
+}
+
+int ModulationRouter::assign(const ModulationSourceId source, const ModTarget target,
+                             const float depth, const bool bipolar)
+{
+    const int existing = findAssignment(source, target);
+
+    if (existing >= 0)
+    {
+        writeAssignment(existing, source, target, depth, bipolar, true);
+
+        return existing;
+    }
+
+    const int count = getAssignmentCount();
+
+    if (count >= Constants::maxModulationAssignments)
+        return -1;
+
+    // The lanes first and the count LAST, deliberately: the audio thread reads only as far as the
+    // count, so a new assignment becomes visible whole or not at all rather than half-written.
+    writeAssignment(count, source, target, depth, bipolar, true);
+    domainState.setActiveCount(assignmentEntry, count + 1);
+
+    return count;
+}
+
+void ModulationRouter::removeAssignment(const int index)
+{
+    const int count = getAssignmentCount();
+
+    if (! juce::isPositiveAndBelow(index, count))
+        return;
+
+    // The count FIRST this time, for the mirror of the reason above: dropping it before the shuffle
+    // means the audio thread never walks a list mid-shuffle, only a shorter one it has already seen.
+    domainState.setActiveCount(assignmentEntry, count - 1);
+
+    for (int slot = index; slot + 1 < count; ++slot)
+        for (int lane = 0; lane < DomainStateConfigs::modAssignmentLaneCount; ++lane)
+            domainState.set(assignmentEntry, slot,
+                            domainState.get(assignmentEntry, slot + 1, lane), lane);
+
+    // The vacated tail is cleared rather than left, so a later assign() writing into it cannot
+    // resurrect half of a removed one if a lane write is ever added without this loop being updated.
+    for (int lane = 0; lane < DomainStateConfigs::modAssignmentLaneCount; ++lane)
+        domainState.set(assignmentEntry, count - 1, 0.0f, lane);
+}
+
+void ModulationRouter::writeAssignment(const int index, const ModulationSourceId source,
+                                       const ModTarget target, const float depth,
+                                       const bool bipolar, const bool enabled)
+{
+    domainState.set(assignmentEntry, index, (float) (int) source,
+                    DomainStateConfigs::modAssignmentSourceLane);
+    domainState.set(assignmentEntry, index, (float) (int) target,
+                    DomainStateConfigs::modAssignmentTargetLane);
+    domainState.set(assignmentEntry, index, juce::jlimit(-1.0f, 1.0f, depth),
+                    DomainStateConfigs::modAssignmentDepthLane);
+    domainState.set(assignmentEntry, index, bipolar ? 1.0f : 0.0f,
+                    DomainStateConfigs::modAssignmentBipolarLane);
+    domainState.set(assignmentEntry, index, enabled ? 1.0f : 0.0f,
+                    DomainStateConfigs::modAssignmentEnabledLane);
+}
+
+float ModulationRouter::publishedValue(const ModTarget target) const noexcept
+{
+    const int binding = indexFor(target);
+
+    if (binding < 0)
+        return 0.0f;
+
+    if (assignmentCounts[(size_t) binding].load(std::memory_order_relaxed) == 0)
+        return baseValueOf(bindings[(size_t) binding]);
+
+    return published[(size_t) binding].load(std::memory_order_relaxed);
+}
