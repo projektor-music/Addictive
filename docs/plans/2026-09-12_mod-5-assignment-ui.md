@@ -1,7 +1,7 @@
 # Modulation set, plan 5 — The assignment strip and the assign gesture
 
-⛔ **Do not start this plan yet.** The set runs 1 drawable curve → 2 substrate → 3 consumer rewiring →
-4 LFO modulator → **5 assignment UI** → 6 popup and null coverage. Plans 1 to 4 must be finished first.
+The set runs 1 drawable curve → 2 substrate → 3 consumer rewiring → 4 LFO modulator →
+**5 assignment UI** → 6 popup and null coverage. Plans 1 to 4 are finished.
 
 The compact bar, arming, the armed drag, the Shift drag, and what a modulated control looks like.
 
@@ -9,12 +9,21 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 
 ## Status
 
-- **Position in the set:** plan 5 of 6, blocked on plan 4.
+- **Position in the set:** plan 5 of 6, next up; plans 1 to 4 are finished.
 - **Last completed:** nothing.
 - **Next:** Chapter 1.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
+- **Drift (from plan 4, 2026-09-13):** the LFO exists. Its config key enumerator is
+  `ConfigKeys::Lfo` (not `LfoComponent`), its timing vocabulary is scoped as `LfoTiming::`, and
+  `ModulatorAccent_AmpEnv` / `ModulatorAccent_Lfo` are declared and registered. `LfoComponent`'s rate
+  field is REBUILT when the timebase crosses the Hertz boundary, so a mixin implemented on it must
+  survive that rebuild rather than being wired once. The router still does not bind `Lfo1_Rate` or
+  `Lfo1_Timebase`, and `LfoOscillator` still reads both directly -- binding them is this plan's job
+  and the source has to be rewired onto the router in the same step, or the target will resolve to
+  something nothing consults.
+
 
 ---
 

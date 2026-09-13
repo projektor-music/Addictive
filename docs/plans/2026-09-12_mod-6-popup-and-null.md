@@ -16,6 +16,15 @@ regression cover that keeps a modulated render reproducible.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
+- **Drift (from plan 4, 2026-09-13):** the LFO exists. Its config key enumerator is
+  `ConfigKeys::Lfo` (not `LfoComponent`), its timing vocabulary is scoped as `LfoTiming::`, and
+  `ModulatorAccent_AmpEnv` / `ModulatorAccent_Lfo` are declared and registered. `LfoComponent`'s rate
+  field is REBUILT when the timebase crosses the Hertz boundary, so a mixin implemented on it must
+  survive that rebuild rather than being wired once. The router still does not bind `Lfo1_Rate` or
+  `Lfo1_Timebase`, and `LfoOscillator` still reads both directly -- binding them is this plan's job
+  and the source has to be rewired onto the router in the same step, or the target will resolve to
+  something nothing consults.
+
 
 ---
 
