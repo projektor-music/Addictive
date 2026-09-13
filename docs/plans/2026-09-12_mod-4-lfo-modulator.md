@@ -8,8 +8,8 @@ pops out.
 ## Status
 
 - **Position in the set:** plan 4 of 6, active; plans 1 to 3 are finished.
-- **Last completed:** Chapter 2.
-- **Next:** Chapter 3.
+- **Last completed:** Chapter 3.
+- **Next:** Chapter 4.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so a
   rebind is a rebuild: the field is destroyed and remade over the other adapter rather than pointed at
   it. `CurveEditorConfig` also carries the two child keys its grid strip's controls are built from, so
@@ -30,6 +30,10 @@ pops out.
 - **Drift (found while implementing):** `ParameterFormats` had no `hertz()` factory, so chapter 2 added one beside `percent()`.
 
 - **Drift (found while implementing):** `DomainStateRegistryTests`' entry-count case counts every declaration, so the seven new entries had to be listed there in the same commit.
+
+- **Drift (found while implementing):** The phases are `std::atomic<float>` rather than plain floats, because the card's playhead reads them off the message thread while the render writes them.
+
+- **Drift (found while implementing):** `LfoOscillator` carries a `hasLoadedCurve` flag beside the version, since a fresh entry legitimately sits at version 0 and would otherwise read as already loaded.
 
 ---
 
@@ -185,7 +189,7 @@ The rate is continuous and bounded; everything else about the LFO is structural.
 
 The DSP, knowing nothing about cards or configs.
 
-- [ ] Create `src/Modulation/Lfo/LfoOscillator.h/.cpp`:
+- [x] Create `src/Modulation/Lfo/LfoOscillator.h/.cpp`:
 
 ```cpp
 /**
@@ -260,13 +264,13 @@ private:
 };
 ```
 
-- [ ] Implement `advance()` as: refresh the curve, read the three settings, compute `lfoCyclesPerSecond`, then either advance the shared phase by `cycles * samples / sampleRate` or, in `Transport`, set it from `context.ppqPosition` divided by the cycle's length in quarters.
-- [ ] Advance every voice phase by the same increment, wrapping with `std::fmod` rather than a loop, so a very high rate cannot spin.
-- [ ] Leave `Transport` falling back to the shared accumulator while `context.isPlaying` is false, so a stopped transport keeps moving instead of freezing.
-- [ ] Write `LfoOscillatorTests.cpp` covering: a full cycle at 1 Hz takes exactly one second of samples; `reset()` reproduces a value sequence exactly; two voices triggered a chunk apart hold different phases in `Note` and identical ones in `Free`; `Transport` at ppq 2.0 on a 1/4 division sits at phase 0; the same render is identical at chunk sizes 1 and 32.
-- [ ] Add an allocation assertion over `advance`, `noteOn` and `valueFor`.
-- [ ] Run `python scripts/run_unit_tests.py --filter LfoOscillatorTests`.
-- [ ] Commit.
+- [x] Implement `advance()` as: refresh the curve, read the three settings, compute `lfoCyclesPerSecond`, then either advance the shared phase by `cycles * samples / sampleRate` or, in `Transport`, set it from `context.ppqPosition` divided by the cycle's length in quarters.
+- [x] Advance every voice phase by the same increment, wrapping with `std::fmod` rather than a loop, so a very high rate cannot spin.
+- [x] Leave `Transport` falling back to the shared accumulator while `context.isPlaying` is false, so a stopped transport keeps moving instead of freezing.
+- [x] Write `LfoOscillatorTests.cpp` covering: a full cycle at 1 Hz takes exactly one second of samples; `reset()` reproduces a value sequence exactly; two voices triggered a chunk apart hold different phases in `Note` and identical ones in `Free`; `Transport` at ppq 2.0 on a 1/4 division sits at phase 0; the same render is identical at chunk sizes 1 and 32.
+- [x] Add an allocation assertion over `advance`, `noteOn` and `valueFor`.
+- [x] Run `python scripts/run_unit_tests.py --filter LfoOscillatorTests`.
+- [x] Commit.
 
 ---
 

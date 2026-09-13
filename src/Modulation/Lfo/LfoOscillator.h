@@ -1,0 +1,120 @@
+/*
+  ==============================================================================
+
+    LfoOscillator.h
+    Created: 13 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include <array>
+#include <atomic>
+#include <cstdint>
+
+#include "Core/Curve/DrawableCurve.h"
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/ParameterRegistry.h"
+#include "Core/Util/Constants.h"
+
+#include "Modulation/Lfo/LfoTiming.h"
+#include "Modulation/ModulationSource.h"
+
+//==============================================================================
+/**
+    One drawable LFO, as a modulation source.
+
+    **It holds a phase per voice AND one shared phase, always.** The trigger mode selects which a
+    voice reads rather than which exists, which is what collapses three modes into one small state:
+    Note reads the voice's own phase, Free reads the shared one, and Transport recomputes the shared
+    one from the bar position instead of advancing it.
+
+    **Determinism is a hard requirement rather than a nicety**, exactly as it is for AhdsrEnvelope.
+    Nothing here reads a clock or a random source, reset() returns every phase to zero, and the free
+    phase is an accumulator rather than a function of wall time -- so a render started from reset()
+    reproduces sample for sample.
+
+    The curve is reloaded from domain state only when that entry's version counter moves, which is
+    one atomic load per advance rather than ninety-six.
+
+    Threading: prepare() is message thread; every other call is audio thread and allocates nothing.
+
+    Call order: prepare() before anything else, then reset() at the start of a render that must
+    reproduce.
+*/
+class LfoOscillator  : public ModulationSource
+{
+public:
+    /**
+        Binds the parameter and the four entries this LFO reads.
+
+        @param registry    supplies the rate parameter's atomic. Not retained beyond construction.
+        @param domainState holds the curve, the timebase, the trigger and the division. Must outlive this.
+    */
+    LfoOscillator(ParameterRegistry& registry, DomainStateRegistry& domainState);
+
+    /** Stores the sample rate and returns every phase to zero. */
+    void prepare(double sampleRate) override;
+
+    /** Returns every phase to zero, so a render starts identically every time. */
+    void reset() override;
+
+    /** Restarts `voice`'s own phase, which only Note trigger mode reads. */
+    void noteOn(int voice) override;
+
+    /** Does nothing: a cycle has no release, so a note-off leaves the phase where it is. */
+    void noteOff(int voice) override;
+
+    /** Advances the shared phase and every voice phase by one chunk's worth of cycles. */
+    void advance(int samples, const ModulationContext& context) override;
+
+    /** The curve's value at this voice's phase, 0..1 as drawn. */
+    [[nodiscard]] float valueFor(int voice) const noexcept override;
+
+    /** True only in Note trigger mode, which is the one mode where voices differ. */
+    [[nodiscard]] bool isPerVoice() const noexcept override;
+
+    /** The phase a voice is currently at, 0..1, for the card's playhead. Callable from any thread. */
+    [[nodiscard]] float getPhase(int voice) const noexcept;
+
+private:
+    /** Re-reads the curve if and only if the entry's version counter has moved since the last check. */
+    void refreshCurveIfChanged() noexcept;
+
+    /** Which mode the trigger entry currently names, clamped into the declared three. */
+    [[nodiscard]] LfoTrigger currentTrigger() const noexcept;
+
+    DomainStateRegistry& domainState;
+
+    const std::atomic<float>* rateParam = nullptr;
+
+    DomainStateRegistry::Handle curveEntry;
+    DomainStateRegistry::Handle timebaseEntry;
+    DomainStateRegistry::Handle triggerEntry;
+    DomainStateRegistry::Handle divisionEntry;
+
+    DrawableCurve curve;
+
+    // Whether a curve has ever been loaded, kept beside the version rather than inferred from it: a
+    // freshly constructed entry legitimately sits at version 0, so a zero here would be read as
+    // "already up to date" and the first advance would draw the type's flat default instead.
+    std::uint32_t lastCurveVersion = 0;
+    bool hasLoadedCurve = false;
+
+    double sampleRate = 44100.0;
+
+    // Both always live. The trigger mode picks which one a voice reads, so switching modes mid-note
+    // never has to build state that was not being kept.
+    //
+    // Atomic because the card's playhead reads them from the message thread while the render writes
+    // them. Relaxed on both sides: a phase read one chunk stale draws a marker a pixel behind, which
+    // is invisible, and nothing else is ordered against it.
+    std::array<std::atomic<float>, Constants::maxVoices> voicePhases {};
+    std::atomic<float> sharedPhase { 0.0f };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LfoOscillator)
+};
