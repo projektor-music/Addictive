@@ -18,6 +18,7 @@
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "PluginProcessor.h"
+#include "Tests/FixedModulationSource.h"
 
 //==============================================================================
 
@@ -318,6 +319,116 @@ public:
 
             expect(buffersMatch(inScale, inScaleUncorrected),
                    "a note already in the scale must render identically with the scale active");
+        }
+
+        beginTest("a per-voice modulator detunes one note without moving the other");
+        {
+            // The property the whole per-voice rewiring exists for. Before it, pitch was read once
+            // per block and applied to every sounding voice, so this case could not have differed
+            // from "both notes moved" however the modulator was set.
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+            auto& router = processor.getModulationRouter();
+
+            silenceAllButTheFundamental(domainState);
+
+            FixedModulationSource perVoice { true };
+            router.addSource(ModulationSourceId::Lfo1, perVoice);
+            router.prepare(sampleRate);
+
+            // Voice 0 driven to the top of its coarse-pitch range, voice 1 left alone. Which slot a
+            // note takes is the pool's own allocation order -- the first free one -- so the first
+            // note-on is voice 0 and the second is voice 1.
+            perVoice.setValueFor(0, 1.0f);
+            perVoice.setValueFor(1, 0.0f);
+
+            router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_CoarsePitch, 1.0f, false);
+
+            OvertoneEngine engine(processor.getParameterRegistry(), domainState, router);
+            engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+
+            // Called by hand because the engine does not drive it -- the processor does, once per
+            // block, and a case rendering the engine alone bypasses that. Without it the assignment
+            // above would never reach the audio side at all.
+            router.beginBlock({});
+
+            juce::MidiBuffer midi;
+            midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
+
+            juce::AudioBuffer<float> both;
+            both.setSize(1, blockSize, false, false, true);
+            both.clear();
+            engine.processBlock(both, midi);
+
+            // A second note on a DIFFERENT pitch, so the two voices are distinguishable by their own
+            // fundamentals as well as by the modulation.
+            juce::MidiBuffer second;
+            second.addEvent(juce::MidiMessage::noteOn(1, 72, 1.0f), 0);
+            both.clear();
+            engine.processBlock(both, second);
+
+            // The reference: the same two notes with the assignment removed, which is the only thing
+            // that differs between the two renders.
+            AddictiveAudioProcessor plainProcessor;
+            silenceAllButTheFundamental(plainProcessor.getDomainStateRegistry());
+
+            auto& plainRouter = plainProcessor.getModulationRouter();
+            plainRouter.prepare(sampleRate);
+
+            OvertoneEngine plain(plainProcessor.getParameterRegistry(),
+                                 plainProcessor.getDomainStateRegistry(), plainRouter);
+            plain.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+            plainRouter.beginBlock({});
+
+            juce::AudioBuffer<float> reference;
+            reference.setSize(1, blockSize, false, false, true);
+
+            juce::MidiBuffer plainFirst;
+            plainFirst.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
+            reference.clear();
+            plain.processBlock(reference, plainFirst);
+
+            juce::MidiBuffer plainSecond;
+            plainSecond.addEvent(juce::MidiMessage::noteOn(1, 72, 1.0f), 0);
+            reference.clear();
+            plain.processBlock(reference, plainSecond);
+
+            expect(! buffersMatch(both, reference),
+                   "the modulated voice's pitch did not move, so the read is not per voice");
+
+            // And the other half, which is what makes this about PER-VOICE rather than about
+            // modulation working at all: with the same modulator set flat for voice 0 too, the two
+            // renders have to agree again.
+            AddictiveAudioProcessor flatProcessor;
+            silenceAllButTheFundamental(flatProcessor.getDomainStateRegistry());
+
+            auto& flatRouter = flatProcessor.getModulationRouter();
+
+            FixedModulationSource flat { true };
+            flatRouter.addSource(ModulationSourceId::Lfo1, flat);
+            flatRouter.prepare(sampleRate);
+            flatRouter.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_CoarsePitch, 1.0f, false);
+
+            OvertoneEngine flatEngine(flatProcessor.getParameterRegistry(),
+                                      flatProcessor.getDomainStateRegistry(), flatRouter);
+            flatEngine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+            flatRouter.beginBlock({});
+
+            juce::AudioBuffer<float> flatRender;
+            flatRender.setSize(1, blockSize, false, false, true);
+
+            juce::MidiBuffer flatFirst;
+            flatFirst.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
+            flatRender.clear();
+            flatEngine.processBlock(flatRender, flatFirst);
+
+            juce::MidiBuffer flatSecond;
+            flatSecond.addEvent(juce::MidiMessage::noteOn(1, 72, 1.0f), 0);
+            flatRender.clear();
+            flatEngine.processBlock(flatRender, flatSecond);
+
+            expect(buffersMatch(flatRender, reference),
+                   "an assignment at zero source value moved the pitch anyway");
         }
     }
 

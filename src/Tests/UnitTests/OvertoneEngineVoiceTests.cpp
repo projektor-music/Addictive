@@ -14,6 +14,7 @@
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "PluginProcessor.h"
+#include "Tests/FixedModulationSource.h"
 
 //==============================================================================
 
@@ -403,6 +404,55 @@ public:
             expect(peak(referenceBlock) > 0.0f, "The reference rendered silence");
             expect(matches(engineBlock, referenceBlock, 2.0f),
                    "Two voices at one level were not twice one voice at that level");
+        }
+
+        beginTest("a per-voice modulator on the output level makes two voices render at different levels");
+        {
+            // The case the whole "move the multiply inside the voice loop" change exists for. While
+            // the level was applied to the SUM, two stacked voices were exactly twice one -- which is
+            // the case directly above -- and no modulator could have made them differ.
+            AddictiveAudioProcessor processor;
+            auto& router = processor.getModulationRouter();
+
+            FixedModulationSource perVoice { true };
+            router.addSource(ModulationSourceId::Lfo1, perVoice);
+            router.prepare(sampleRate);
+
+            // Voice 0 pulled all the way down, voice 1 left where the parameter is. Slots are taken
+            // in pool order, so the first of the two stacked note-ons is voice 0.
+            perVoice.setValueFor(0, 1.0f);
+            perVoice.setValueFor(1, 0.0f);
+
+            // Negative depth, so the modulated voice ends up QUIETER: the level parameter sits at its
+            // default, and a positive depth would have most of its travel clamped away above it.
+            // Small rather than full, because full depth lands voice 0 on the range's floor -- which
+            // is exact silence, and a silent reference makes the comparison below vacuous.
+            router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_OutputVolume, -0.2f, false);
+
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                  router);
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                     router);
+            prepare(engine);
+            prepare(reference);
+
+            // Called by hand because the engine does not drive it -- the processor does, once per
+            // block, and a case rendering the engine alone bypasses that. Without it the assignment
+            // above would never reach the audio side at all.
+            router.beginBlock({});
+
+            juce::AudioBuffer<float> referenceBlock;
+            juce::AudioBuffer<float> engineBlock;
+
+            render(reference, referenceBlock, midiWith({ noteOn(60) }));
+            render(engine, engineBlock, midiWith({ noteOn(60), noteOn(60) }));
+
+            expect(peak(referenceBlock) > 0.0f, "The reference rendered silence");
+
+            // The reference's single voice is voice 0, which is the attenuated one, so two stacked
+            // voices can no longer be twice it -- the second is at the unmodulated level.
+            expect(! matches(engineBlock, referenceBlock, 2.0f),
+                   "Two voices still scaled as one level, so the output multiply is not per voice");
         }
     }
 

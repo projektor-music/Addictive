@@ -10,7 +10,6 @@
 
 #include <JuceHeader.h>
 
-#include <array>
 #include <cmath>
 #include <map>
 #include <vector>
@@ -21,57 +20,13 @@
 #include "Modulation/ModulationRouter.h"
 #include "PluginProcessor.h"
 #include "Tests/AllocationCounter.h"
+#include "Tests/FixedModulationSource.h"
 
 //==============================================================================
 
 namespace
 {
     constexpr double sampleRate = 48000.0;
-
-    /**
-        A source whose output the test sets directly, so every case is about the router's arithmetic.
-
-        A real modulator would make each assertion depend on that modulator's own shape as well as on
-        the accumulation being tested -- an envelope that changed its attack curve would break cases
-        about clamping. This one has no behaviour at all beyond remembering what it was told.
-    */
-    class FixedSource  : public ModulationSource
-    {
-    public:
-        explicit FixedSource(const bool perVoice) : perVoice(perVoice) {}
-
-        void prepare(double) override { ++prepareCalls; }
-        void reset() override {}
-        void noteOn(const int voice) override { lastNoteOn = voice; }
-        void noteOff(const int voice) override { lastNoteOff = voice; }
-
-        void advance(const int samples, const ModulationContext&) override
-        {
-            advancedSamples += samples;
-            ++advanceCalls;
-        }
-
-        [[nodiscard]] float valueFor(const int voice) const noexcept override
-        {
-            return perVoice ? perVoiceValues[(size_t) voice] : sharedValue;
-        }
-
-        [[nodiscard]] bool isPerVoice() const noexcept override { return perVoice; }
-
-        void setValue(const float value) { sharedValue = value; }
-        void setValueFor(const int voice, const float value) { perVoiceValues[(size_t) voice] = value; }
-
-        int prepareCalls = 0;
-        int advanceCalls = 0;
-        int advancedSamples = 0;
-        int lastNoteOn = -1;
-        int lastNoteOff = -1;
-
-    private:
-        bool perVoice;
-        float sharedValue = 0.0f;
-        std::array<float, Constants::maxVoices> perVoiceValues {};
-    };
 }
 
 //==============================================================================
@@ -504,8 +459,8 @@ private:
         }
 
         AddictiveAudioProcessor processor;
-        FixedSource shared { false };
-        FixedSource perVoice { true };
+        FixedModulationSource shared { false };
+        FixedModulationSource perVoice { true };
         ModulationRouter router;
 
         std::map<int, float> baseline;
