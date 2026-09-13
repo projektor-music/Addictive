@@ -77,6 +77,15 @@ public:
     /** Which value this widget edits, or None while it is unwired. */
     [[nodiscard]] ModTarget getModulationTarget() const noexcept { return target; }
 
+    /**
+        The state this widget was wired to, or nullptr while it is unwired.
+
+        Public because the parameter popup this widget raises needs it, and the raise lives in the
+        OTHER mixin: ParameterEditable has no route to this one except through the widget both are
+        on. A caller must not hold it past this widget's life.
+    */
+    [[nodiscard]] ModulationUiState* getModulationState() const noexcept { return state; }
+
 protected:
     /**
         Call from mouseDown, after handleParameterPopupClick.

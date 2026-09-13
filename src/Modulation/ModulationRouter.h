@@ -108,6 +108,16 @@ public:
     // Message thread.
 
     /**
+        The bulk tier, for an interface surface that has to build an adapter over the assignment entry.
+
+        The popup's depth field is the one caller: it edits one lane of one element of that entry,
+        which needs the registry itself rather than anything this class wraps. Exposed here rather
+        than threaded separately, for the reason the processor exposes both registries -- the router
+        already holds it, and a second route to the same object is a second thing to keep in step.
+    */
+    [[nodiscard]] DomainStateRegistry& getDomainStateRegistry() const noexcept { return domainState; }
+
+    /**
         One live assignment, read back out of the entry for the interface.
 
         A value copy rather than a reference into the entry, because the entry is five separate
@@ -133,6 +143,24 @@ public:
         @param index a 0-based index below getAssignmentCount().
     */
     [[nodiscard]] AssignmentInfo getAssignment(int index) const;
+
+    /**
+        How far `depth` moves `target` from where it currently sits, in that target's own units.
+
+        The popup's precise reading, and the one thing a range alone cannot produce: a pitch depth
+        has to read in semitones without the caller knowing what a semitone is, so the span is
+        formatted through the target's own parameter.
+
+        Measured from the CURRENT base rather than from the middle of the range, because a skewed
+        range makes the same depth a different span depending on where the control sits -- which is
+        the true answer rather than an inconvenience.
+
+        Answers a bare number for a domain-state target, which has no parameter to format through.
+
+        @param target the value being driven.
+        @param depth  the assignment's signed depth, in the target's normalised space.
+    */
+    [[nodiscard]] juce::String nativeDepthText(ModTarget target, float depth) const;
 
     /**
         `target`'s UNMODULATED value, mapped into its own 0..1 space.
@@ -227,6 +255,12 @@ private:
         const std::atomic<float>* base = nullptr;
 
         DomainStateRegistry::Handle entry;
+
+        // Null for a domain-state target, which has no parameter to format through. Kept so the
+        // popup's depth row can read a depth in the target's OWN units without knowing what those
+        // units are -- the one thing a range alone cannot answer.
+        const juce::RangedAudioParameter* parameter = nullptr;
+
         juce::NormalisableRange<float> range;
         DomainStateRegistry::Kind kind = DomainStateRegistry::Kind::Float;
         bool isDomainState = false;

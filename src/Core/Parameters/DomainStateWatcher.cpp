@@ -67,15 +67,68 @@ void DomainStateWatcher::watchTick(const void* owner, const int rateDivisor, Cha
 
 void DomainStateWatcher::unwatchAll(const void* owner)
 {
+    // Emptied in place while a poll is walking the vector, and compacted when it finishes. Erasing
+    // here would invalidate the walk, and the case that reaches it is the ordinary one: a callback
+    // that destroys a component whose destructor unwatches.
+    if (polling)
+    {
+        for (auto& watch : watches)
+            if (watch.owner == owner)
+                watch.onChanged = nullptr;
+
+        return;
+    }
+
     std::erase_if(watches, [owner](const Watch& watch) { return watch.owner == owner; });
+}
+
+void DomainStateWatcher::compact()
+{
+    std::erase_if(watches, [](const Watch& watch) { return ! watch.onChanged; });
+}
+
+namespace
+{
+    /**
+        Invokes `callback` off a stack copy.
+
+        Destroying a std::function while its own body is executing is undefined behaviour, and a
+        callback here is allowed to register a watch -- which can reallocate the vector the original
+        lives in. The same guard BaseInteractiveComponent puts around its own click handler, for the
+        same reason.
+
+        @param callback the watch's callback. An empty one does nothing.
+    */
+    void fire(const DomainStateWatcher::ChangedCallback& callback)
+    {
+        auto copy = callback;
+
+        if (copy)
+            copy();
+    }
 }
 
 void DomainStateWatcher::timerCallback()
 {
     ++tickCounter;
 
-    for (auto& watch : watches)
+    // By INDEX over the count this tick started with, not by iterator over the whole vector: a
+    // callback may register a watch, which can reallocate, and may remove one, which empties it in
+    // place. A watch added mid-tick waits for the next one, which is what stops a callback that
+    // registers unconditionally from firing itself immediately.
+    const int count = (int) watches.size();
+
+    polling = true;
+
+    for (int index = 0; index < count; ++index)
     {
+        auto& watch = watches[(size_t) index];
+
+        // Emptied by an unwatchAll() from an earlier callback in this same tick, which means its
+        // owner is gone. Firing it is exactly what must not happen.
+        if (! watch.onChanged)
+            continue;
+
         // The divisor gates the version READ, not just the callback. A skipped tick leaves
         // lastSeenVersion alone, so a change arriving between two gate ticks is still there to be
         // found at the next one -- it is coalesced, never dropped. Updating on a skipped tick would
@@ -87,7 +140,7 @@ void DomainStateWatcher::timerCallback()
         // be asked about an invalid handle and would answer the same number forever.
         if (watch.everyTick)
         {
-            watch.onChanged();
+            fire(watch.onChanged);
 
             continue;
         }
@@ -99,6 +152,11 @@ void DomainStateWatcher::timerCallback()
             continue;
 
         watch.lastSeenVersion = currentVersion;
-        watch.onChanged();
+
+        fire(watch.onChanged);
     }
+
+    polling = false;
+
+    compact();
 }

@@ -103,6 +103,7 @@ namespace ConfigKeys
         PresetBrowserButtonIcon,        // Shared style for the preset browser's back/forward/menu icon buttons
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
         LfoButtonIcon,                  // The LFO card's pop-out button, which opens its curve in a floating window
+        ModulationRowButtonIcon,        // The delete icon on a modulator row in the parameter popup -- the ONE way an assignment is removed
     };
 
     enum ButtonTextType
@@ -111,6 +112,7 @@ namespace ConfigKeys
         MinimizeButton,                 // Shared style for every header minimize (-) button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
         CurveEditorSnapButton,          // A curve editor's latching snap-to-grid toggle
+        ModulationRowBipolarButton,     // A modulator row's latching unipolar/bipolar toggle
         FloatingWindowCloseButton,      // A floating window's close (X) button
         InsertSlotCloseButton,          // The insert slot's remove (X) button -- removes the effect, it does not close the panel
         InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
@@ -138,6 +140,10 @@ namespace ConfigKeys
         CurveEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
         LfoCurveEditor_Padding,             // The same inset again for the LFO's curve, which is drawn small enough that a clipped handle is the whole handle
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
+        ModulationRow_Padding,              // Inset between a modulator row's bounds and the controls it lays across
+        ModulationRowTextLabelDraggable_Margin, // Spacing around a modulator row's depth field
+        ModulationRowButtonText_Margin,     // Spacing around a modulator row's bipolar toggle
+        ModulationRowButtonIcon_Margin,     // Spacing around a modulator row's delete icon
         ModulationBar_Padding,              // Inset between the assignment bar's strip and the row of chips it tiles
         ModulationChip_Margin,              // Spacing around each chip, which is what keeps two neighbours from touching
         LfoCard_Padding,                    // Inset between the LFO card's border and its editor/control-row split
@@ -313,6 +319,16 @@ namespace ConfigKeys
         CurveEditor_SnapGrid,                          // A curve editor's snap grid -- the even divisions a drag lands on, behind the reference lines
         CurveEditor_GridStripText,                     // Text color of the division fields and snap toggle above the plotting area
         CurveEditor_GridStripOutline,                  // Outline color of those same three controls
+        ModulationRow_Text,                            // Label colour of a modulator row's source name
+        ModulationRowTextLabelDraggable_Background,    // Fill colour of a modulator row's depth field
+        ModulationRowTextLabelDraggable_Outline,       // Outline colour of that field
+        ModulationRowTextLabelDraggable_ValueDisplay,  // Text colour of that field
+        ModulationRowButtonText_Background,            // Fill colour of a modulator row's bipolar toggle
+        ModulationRowButtonText_Outline,               // Outline colour of that toggle
+        ModulationRowButtonText_Text,                  // Text colour of that toggle
+        ModulationRowButtonIcon_Background,            // Fill colour of a modulator row's delete icon
+        ModulationRowButtonIcon_Outline,               // Outline colour of that icon
+        ModulationRowButtonIcon_Icon,                  // Glyph colour of that icon
         ModulationChip_Text,                           // Label colour of every assignment-bar chip; the FILL is the modulator's own accent, not a key
         ModulatorAccent_AmpEnv,                        // The anchor amplitude envelope's type accent -- what identifies it wherever it is referenced
         ModulatorAccent_Lfo,                           // The drawable LFO's type accent, read the same way
@@ -491,6 +507,7 @@ namespace ConfigKeys
         AhdsrTextLabelDraggable,                // The envelope's four millisecond stage readouts
         AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
         CurveEditorTextLabelDraggable,          // Shared style for a curve editor's two grid-division fields
+        ModulationRowTextLabelDraggable,        // A modulator row's depth field, which reads as a percentage or in the target's own units
         LfoTextLabelDraggable,                  // The LFO card's rate field, which shows either a frequency or a beat division
         InsertSlotTextLabelDraggable,           // Shared style for an insert slot's three depth fields
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase, randomization and count fields
@@ -502,6 +519,7 @@ namespace ConfigKeys
     enum TextLabelStaticType
     {
         AhdsrTextLabelStatic,                   // The labels naming each of the envelope's five stages
+        ModulationRowTextLabelStatic,           // The label naming which modulator a row in the parameter popup is
         HarmonicGlobalsTextLabelStatic,         // Shared style for the labels naming the locked slot's three fields
         MusicalScaleTextLabelStatic,            // The descriptor labels naming the scale unit's two menus
         OutputTextLabelStatic,                  // The label naming the oscillator output module's level knob
@@ -563,6 +581,11 @@ namespace ConfigKeys
     enum LfoType
     {
         Lfo                             // The drawable LFO's card in the modulator rack
+    };
+
+    enum ModulationRowType
+    {
+        ModulationRow                   // One assignment's row inside the parameter popup
     };
 
     enum ModulationBarType

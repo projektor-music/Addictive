@@ -11,6 +11,7 @@
 
 #include "Core/Timing/TempoSource.h"
 #include "Graphics/Units/ParameterPopupComponent.h"
+#include "Modulation/Modulatable.h"
 
 //==============================================================================
 
@@ -44,8 +45,16 @@ bool ParameterEditable::raiseParameterPopup()
     // popup is four child components and lives for one interaction.
     dismissParameterPopup();
 
-    popup = std::make_unique<ParameterPopupComponent>(ConfigKeys::ParameterPopup, *editable,
-                                                      getEditableTempo());
+    // Asked of the WIDGET rather than of this mixin, because the two mixins cannot see each other:
+    // both sit on the same component, and that component is the only thing that knows it has both.
+    // A widget that implements neither, or one that was never wired, answers nothing and the popup
+    // is exactly what it was before the modulator list existed.
+    auto* modulatable = dynamic_cast<Modulatable*>(component);
+
+    popup = std::make_unique<ParameterPopupComponent>(
+        ConfigKeys::ParameterPopup, *editable, getEditableTempo(),
+        modulatable != nullptr ? modulatable->getModulationState() : nullptr,
+        modulatable != nullptr ? modulatable->getModulationTarget() : ModTarget::None);
 
     // Positioned below-left of the anchor, converted into the top-level component's coordinates and
     // then clamped to it -- the same escape-the-clipping-then-fit-inside shape MenuListComponent

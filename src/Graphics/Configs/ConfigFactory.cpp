@@ -205,6 +205,29 @@ ConfigFactory::ConfigFactory()
     // The two type accents. A modulator's accent is what identifies its type wherever it is
     // referenced -- on its own card's outline today, and on an assignment's chip once the assignment
     // UI exists -- so the two are declared together rather than each beside the thing it colours.
+    // One row's four controls. The row's own fill is the popup's, drawn behind it, so the only
+    // colour the row itself has is the accent strip -- which comes from the modulator, not a key.
+    stateColorConfigs.emplace(ModulationRow_Text,
+        StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(ModulationRowTextLabelDraggable_Background,
+        StateColorConfig(ColorManager::Textfield, { {Hover, ColorManager::Background_3} }));
+    stateColorConfigs.emplace(ModulationRowTextLabelDraggable_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
+    stateColorConfigs.emplace(ModulationRowTextLabelDraggable_ValueDisplay,
+        StateColorConfig(ColorManager::Text_main, { {Hover, ColorManager::Text_header} }));
+    stateColorConfigs.emplace(ModulationRowButtonText_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ModulationRowButtonText_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Color_1} }));
+    stateColorConfigs.emplace(ModulationRowButtonText_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+    stateColorConfigs.emplace(ModulationRowButtonIcon_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3} }));
+    stateColorConfigs.emplace(ModulationRowButtonIcon_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
+    stateColorConfigs.emplace(ModulationRowButtonIcon_Icon,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header} }));
+
     // Header text rather than the accent, because a chip's fill IS the accent: a label in the same
     // colour would vanish into it at full opacity, which is exactly the armed state.
     stateColorConfigs.emplace(ModulationChip_Text,
@@ -738,6 +761,14 @@ ConfigFactory::ConfigFactory()
                              0.85f, 0.25f, 0.12f,
                              std::nullopt, 20, ModulationChip_Margin));
 
+    // 22px rows: the popup's own value row is 44% of 120px, so a row half that reads as a list
+    // BELOW the value rather than as a second value row competing with it. The widths are what each
+    // control needs -- "-100.0 %" on the depth, a glyph pair on the toggle, a square on the icon.
+    modulationRowConfigs.emplace(ModulationRow,
+        ModulationRowConfig(ModulationRowTextLabelStatic, ModulationRowTextLabelDraggable,
+                            ModulationRowBipolarButton, ModulationRowButtonIcon,
+                            3, 68, 30, 20, 22, ModulationRow_Padding));
+
     modulationBarConfigs.emplace(ModulationBar,
         ModulationBarConfig(ModulationChip, 84, 6, ModulationBar_Padding));
 
@@ -811,6 +842,10 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8));
     edgeConfigs.emplace(CurveEditor_Padding, EdgeConfig(10));
     edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(10));
+    edgeConfigs.emplace(ModulationRow_Padding, EdgeConfig(6, 2));
+    edgeConfigs.emplace(ModulationRowTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(ModulationRowButtonText_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(ModulationRowButtonIcon_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationBar_Padding, EdgeConfig(12, 4));
     edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0));
     edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(8));
@@ -921,6 +956,11 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
 
+    buttonIconConfigs.emplace(ModulationRowButtonIcon,
+        ButtonIconConfig(ModulationRowButtonIcon_Background, ModulationRowButtonIcon_Outline,
+                         ModulationRowButtonIcon_Icon, FontManager::Main, 11, 1.0f, 2.0f,
+                         std::nullopt, std::nullopt, ModulationRowButtonIcon_Margin));
+
     buttonIconConfigs.emplace(LfoButtonIcon,
         ButtonIconConfig(LfoButtonIcon_Background, LfoButtonIcon_Outline, LfoButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
@@ -981,6 +1021,14 @@ ConfigFactory::ConfigFactory()
     // Latching, and filled with the editor's own plotting-area background so the strip reads as part
     // of the box rather than as a bar laid over it. Its text and outline are the strip's own keys,
     // shared with the two division fields beside it -- three controls that exist only together.
+    // Latching, so Select is what bipolar reads as while it is engaged -- the same three-state set
+    // every other latching toggle in the plugin uses.
+    buttonTextConfigs.emplace(ModulationRowBipolarButton,
+        ButtonTextConfig(ModulationRowButtonText_Background, ModulationRowButtonText_Outline,
+                         ModulationRowButtonText_Text,
+                         FontManager::Small, 10, 1.0f, 2.0f, true,
+                         std::nullopt, std::nullopt, ModulationRowButtonText_Margin));
+
     buttonTextConfigs.emplace(CurveEditorSnapButton,
         ButtonTextConfig(CurveEditor_Background, CurveEditor_GridStripOutline,
                          CurveEditor_GridStripText,
@@ -1326,6 +1374,13 @@ ConfigFactory::ConfigFactory()
                                  FontManager::Main, 12, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, InsertSlotTextLabelDraggable_Margin));
 
+    textLabelDraggableConfigs.emplace(ModulationRowTextLabelDraggable,
+        TextLabelDraggableConfig(ModulationRowTextLabelDraggable_Background,
+                                 ModulationRowTextLabelDraggable_Outline,
+                                 ModulationRowTextLabelDraggable_ValueDisplay,
+                                 FontManager::Main, 11, 1.0f, 0.005f,
+                                 std::nullopt, std::nullopt, ModulationRowTextLabelDraggable_Margin));
+
     textLabelDraggableConfigs.emplace(LfoTextLabelDraggable,
         TextLabelDraggableConfig(LfoTextLabelDraggable_Background, LfoTextLabelDraggable_Outline,
                                  LfoTextLabelDraggable_ValueDisplay,
@@ -1356,6 +1411,13 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               OutputTextLabelStatic_Margin));
+
+    // Left-justified, unlike every other static label in the plugin: a row reads left to right as
+    // "which modulator, how deep, which way, remove", and a centred name would float away from the
+    // accent strip that identifies it.
+    textLabelStaticConfigs.emplace(ModulationRowTextLabelStatic,
+        TextLabelStaticConfig(ModulationRow_Text, FontManager::Main, 11, false,
+                              juce::Justification::centredLeft));
 
     textLabelStaticConfigs.emplace(AhdsrTextLabelStatic,
         TextLabelStaticConfig(AhdsrTextLabelStatic_Text, FontManager::Small, 12, false,
@@ -1581,6 +1643,11 @@ const LfoConfig& ConfigFactory::getLfoConfig(ConfigKeys::LfoType key)
     return lfoConfigs.at(key);
 }
 
+const ModulationRowConfig& ConfigFactory::getModulationRowConfig(ConfigKeys::ModulationRowType key)
+{
+    return modulationRowConfigs.at(key);
+}
+
 const ModulationBarConfig& ConfigFactory::getModulationBarConfig(ConfigKeys::ModulationBarType key)
 {
     return modulationBarConfigs.at(key);
@@ -1769,6 +1836,11 @@ void ConfigFactory::setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig&
 void ConfigFactory::setLfoConfig(ConfigKeys::LfoType key, const LfoConfig& config)
 {
     lfoConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setModulationRowConfig(ConfigKeys::ModulationRowType key, const ModulationRowConfig& config)
+{
+    modulationRowConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setModulationBarConfig(ConfigKeys::ModulationBarType key, const ModulationBarConfig& config)

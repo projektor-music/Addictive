@@ -40,10 +40,17 @@
     Watches are keyed by an owner pointer that is never dereferenced, so a registrant only has to call
     unwatchAll() from its own destructor.
 
-    Deliberately not handled: coalescing across entries -- two entries changing in the same tick produce
-    two callbacks, because nothing yet has a reason to treat them as one event -- and re-entrancy: a
-    callback must not call watch(), watchTick() or unwatchAll(), since all three mutate the vector the
-    poll is walking.
+    **A callback MAY register and remove watches, including its own.** That was forbidden until
+    2026-09-13, when the parameter popup's modulator list became the first consumer that genuinely
+    has to: its rows are rebuilt inside the assignment entry's own callback, and each row holds a
+    watch it drops in its destructor. The poll is written for it -- it walks by index over the count
+    it started with, so a watch added mid-tick waits for the next one, and a watch removed mid-tick
+    is emptied in place and compacted afterwards rather than erased out from under the walk. A
+    callback removed by an earlier callback in the same tick is therefore not called, which is the
+    behaviour a destroyed owner needs.
+
+    Deliberately not handled: coalescing across entries -- two entries changing in the same tick
+    produce two callbacks, because nothing yet has a reason to treat them as one event.
 */
 class DomainStateWatcher  : private juce::Timer
 {
@@ -140,9 +147,17 @@ private:
         bool everyTick = false;
     };
 
+    /** Drops every watch whose callback was emptied by an unwatchAll() during a poll. */
+    void compact();
+
     const DomainStateRegistry& registry;
     std::vector<Watch> watches;
     int tickCounter = 0;
+
+    // Whether a poll is currently walking `watches`. What it changes is unwatchAll(), which empties
+    // a watch in place while this is set rather than erasing it -- erasing mid-walk is what would
+    // invalidate the walk, and a callback destroying its own owner is now a supported thing to do.
+    bool polling = false;
 
     // ~60 Hz. A slow consumer raises its own divisor rather than this being lowered, so that one
     // sluggish watcher cannot make every other one sluggish too.

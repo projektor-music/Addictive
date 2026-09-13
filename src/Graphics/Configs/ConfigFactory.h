@@ -19,6 +19,7 @@
 #include "Graphics/Configs/Components/ButtonIconConfig.h"
 #include "Graphics/Configs/Components/ButtonTextConfig.h"
 #include "Graphics/Configs/Components/CurveEditorConfig.h"
+#include "Graphics/Configs/Components/ModulationRowConfig.h"
 #include "Graphics/Configs/Components/HeaderConfig.h"
 #include "Graphics/Configs/Components/KnobConfig.h"
 #include "Graphics/Configs/Components/ScrollBarHorizontalConfig.h"
@@ -96,6 +97,8 @@ public:
     [[nodiscard]] const CurveEditorConfig&         getCurveEditorConfig(ConfigKeys::CurveEditorType key);
     /** The LfoConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const LfoConfig&                 getLfoConfig(ConfigKeys::LfoType key);
+    /** The ModulationRowConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ModulationRowConfig&       getModulationRowConfig(ConfigKeys::ModulationRowType key);
     /** The ModulationBarConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ModulationBarConfig&       getModulationBarConfig(ConfigKeys::ModulationBarType key);
     /** The ModulationChipConfig registered for `key`. Throws if that key was never populated. */
@@ -179,6 +182,8 @@ public:
     void setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config);
     /** Registers or replaces `key`'s LfoConfig. Existing references to it see the new value. */
     void setLfoConfig(ConfigKeys::LfoType key, const LfoConfig& config);
+    /** Registers or replaces `key`'s ModulationRowConfig. Existing references to it see the new value. */
+    void setModulationRowConfig(ConfigKeys::ModulationRowType key, const ModulationRowConfig& config);
     /** Registers or replaces `key`'s ModulationBarConfig. Existing references to it see the new value. */
     void setModulationBarConfig(ConfigKeys::ModulationBarType key, const ModulationBarConfig& config);
     /** Registers or replaces `key`'s ModulationChipConfig. Existing references to it see the new value. */
@@ -268,6 +273,7 @@ private:
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
     std::map<ConfigKeys::CurveEditorType,         CurveEditorConfig>         curveEditorConfigs;
     std::map<ConfigKeys::LfoType,                 LfoConfig>                 lfoConfigs;
+    std::map<ConfigKeys::ModulationRowType,       ModulationRowConfig>       modulationRowConfigs;
     std::map<ConfigKeys::ModulationBarType,       ModulationBarConfig>       modulationBarConfigs;
     std::map<ConfigKeys::ModulationChipType,      ModulationChipConfig>      modulationChipConfigs;
     std::map<ConfigKeys::BoxSliderHorizontalType, BoxSliderHorizontalConfig> boxSliderHorizontalConfigs;

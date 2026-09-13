@@ -254,6 +254,54 @@ public:
             expectEquals(fired, 1);
         }
 
+        beginTest("a callback may unwatch itself and register another, mid-tick");
+        {
+            // The re-entrancy the parameter popup's modulator list needs: its rows are rebuilt
+            // inside the assignment entry's own callback, and each row drops a watch in its
+            // destructor. Forbidden until 2026-09-13, supported since.
+            DomainStateRegistry registry {{
+                { ParameterScope::Oscillator1, "entry", DomainStateRegistry::Kind::Float, 1, 1, 0.0f,
+                  1.0f, nullptr }
+            }};
+
+            DomainStateWatcher watcher { registry };
+
+            const auto entry = registry.resolve("entry");
+
+            int outer = 0;
+            int inner = 0;
+
+            // Registered FIRST, exactly as the popup's own watch is registered before the rows it
+            // then builds -- which is what puts the drop ahead of the dropped watch in the walk.
+            watcher.watch(this, entry, 1, [&]
+            {
+                ++outer;
+
+                watcher.unwatchAll(&inner);
+
+                // Registered from inside the walk, which can reallocate the vector the walk is over.
+                watcher.watch(&outer, entry, 1, [] {});
+            });
+
+            // The owner the callback above drops, standing in for a row the rebuild destroys.
+            watcher.watch(&inner, entry, 1, [&inner] { ++inner; });
+
+            registry.set(entry, 0, 0.5f);
+            watcher.timerCallback();
+
+            expectEquals(outer, 1, "the outer callback did not fire");
+            expectEquals(inner, 0, "a watch dropped mid-tick was fired anyway");
+
+            registry.set(entry, 0, 0.75f);
+            watcher.timerCallback();
+
+            expectEquals(outer, 2, "the outer callback stopped firing after a re-entrant tick");
+            expectEquals(inner, 0, "a dropped watch came back");
+
+            watcher.unwatchAll(this);
+            watcher.unwatchAll(&outer);
+        }
+
         beginTest("a tick registrant fires with no entry behind it, and unwatchAll stops it");
         {
             // The registration kind the on-control modulation marker needs: what it follows is a

@@ -104,6 +104,7 @@ void ModulationRouter::bindParameter(const ModTarget target, const juce::String&
 
     TargetBinding binding;
     binding.base = raw;
+    binding.parameter = parameter;
     binding.range = parameter->getNormalisableRange();
     binding.isDomainState = false;
 
@@ -497,6 +498,30 @@ void ModulationRouter::writeAssignment(const int index, const ModulationSourceId
                     DomainStateConfigs::modAssignmentBipolarLane);
     domainState.set(assignmentEntry, index, enabled ? 1.0f : 0.0f,
                     DomainStateConfigs::modAssignmentEnabledLane);
+}
+
+juce::String ModulationRouter::nativeDepthText(const ModTarget target, const float depth) const
+{
+    const int index = indexFor(target);
+
+    if (index < 0)
+        return {};
+
+    const auto& binding = bindings[(size_t) index];
+
+    const float baseNorm = juce::jlimit(0.0f, 1.0f, binding.range.convertTo0to1(baseValueOf(binding)));
+    const float reachNorm = juce::jlimit(0.0f, 1.0f, baseNorm + depth);
+
+    const float span = binding.range.convertFrom0to1(reachNorm) - binding.range.convertFrom0to1(baseNorm);
+
+    if (binding.parameter == nullptr)
+        return juce::String(span, 2);
+
+    // The sign is restored around the parameter's own text, because a formatter renders a VALUE and
+    // a span of minus two semitones would otherwise print as the text for plus two.
+    const auto magnitude = binding.parameter->getText(binding.range.convertTo0to1(std::abs(span)), 0);
+
+    return (span < 0.0f ? "-" : "") + magnitude + " " + binding.parameter->getLabel();
 }
 
 float ModulationRouter::baseNormalised(const ModTarget target) const noexcept

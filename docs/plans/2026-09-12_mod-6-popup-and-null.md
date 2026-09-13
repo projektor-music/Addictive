@@ -11,8 +11,8 @@ regression cover that keeps a modulated render reproducible.
 ## Status
 
 - **Position in the set:** plan 6 of 6, next up; plans 1 to 5 are finished.
-- **Last completed:** nothing.
-- **Next:** Chapter 1.
+- **Last completed:** Chapters 1 and 2.
+- **Next:** Chapter 3.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -36,6 +36,19 @@ regression cover that keeps a modulated render reproducible.
   and are free for this plan or a later one: the three `AmpEnv_*Tension` targets (no controls on the
   card), the 25 insert parameter targets (no controls exist), and `Lfo1_Timebase` (its control is a
   `MenuDropdownComponent`, which is not a `Modulatable` family).
+- **Drift (found while implementing):** `DomainStateWatcher` is now RE-ENTRANCY SAFE -- a callback
+  may register and remove watches, including its own. The popup's rebuild runs inside the assignment
+  entry's own callback and destroys rows that unwatch in their destructors, which the old contract
+  forbade; the poll now walks by index over the count it started with, empties a dropped watch in
+  place, compacts afterwards, and fires off a stack copy.
+- **Drift (found while implementing):** `DomainStateEditableParameter` gained a LANE and a
+  `setDisplayRange()`, because the depth field edits one lane of a strided entry whose single
+  declared range is as wide as the largest target number. `ModulationRouter` gained
+  `nativeDepthText()` and `getDomainStateRegistry()`, and its `TargetBinding` now keeps the
+  parameter pointer -- a span in semitones is the one thing a range alone cannot produce.
+- **Drift (found while implementing):** the two depth readings are switched by a click on the row's
+  own background rather than on a unit label; the depth field's own clicks are all spent already
+  (drag adjusts, double-click resets, right-click raises).
 
 ---
 
@@ -59,7 +72,7 @@ regression cover that keeps a modulated render reproducible.
 
 One assignment, edited precisely.
 
-- [ ] Create `src/Graphics/Units/ModulationRowComponent.h/.cpp`:
+- [x] Create `src/Graphics/Units/ModulationRowComponent.h/.cpp`:
 
 ```cpp
 /**
@@ -118,12 +131,12 @@ private:
 };
 ```
 
-- [ ] Bind `depthField` through an editable over the assignment's depth lane, so typing a depth and dragging one go through the same write.
-- [ ] Give the depth field two readings, switched by the row's own click on its unit: depth as a percentage of the target's range, and depth in the target's native units.
-- [ ] Make the native reading format through the target's own parameter, so a pitch depth reads in semitones without this class knowing what a semitone is.
-- [ ] Register the assignment entry's watch so an armed drag elsewhere updates an open row live.
-- [ ] Add the row's colour keys and config, and register both.
-- [ ] Commit.
+- [x] Bind `depthField` through an editable over the assignment's depth lane, so typing a depth and dragging one go through the same write.
+- [x] Give the depth field two readings, switched by the row's own click on its unit: depth as a percentage of the target's range, and depth in the target's native units.
+- [x] Make the native reading format through the target's own parameter, so a pitch depth reads in semitones without this class knowing what a semitone is.
+- [x] Register the assignment entry's watch so an armed drag elsewhere updates an open row live.
+- [x] Add the row's colour keys and config, and register both.
+- [x] Commit.
 
 ---
 
@@ -131,16 +144,16 @@ private:
 
 The section the popup's layout was built to accept.
 
-- [ ] Add to `ParameterPopupComponent` a `ModTarget` supplied at construction, defaulting to `ModTarget::None` so a popup raised over an unwired control is unchanged.
-- [ ] Add `std::vector<std::unique_ptr<ModulationRowComponent>> modulationRows;` and build one row per live assignment on that target.
-- [ ] Lay the rows out **below** the existing value row and grow the popup's height by their total, leaving the value row exactly where it is — the standing consequence recorded when right-click was spent on this popup.
-- [ ] Add a header line above the rows reading the assignment count, hidden entirely when there are none, so an unmodulated control's popup looks exactly as it does today.
-- [ ] Make `Modulatable::raiseParameterPopup`'s call site pass its wired target.
-- [ ] Rebuild the row list on the assignment entry's watch, so removing the last one collapses the popup rather than leaving a gap.
-- [ ] Make a row's accent-strip click focus that modulator, which is the popup's contribution to focus.
-- [ ] Write `ParameterPopupModulationTests.cpp` covering: a popup over an unmodulated target has no rows and its value row sits at the same Y as before; two assignments produce two rows; removing one rebuilds the list; a protected row shows no delete icon.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Commit.
+- [x] Add to `ParameterPopupComponent` a `ModTarget` supplied at construction, defaulting to `ModTarget::None` so a popup raised over an unwired control is unchanged.
+- [x] Add `std::vector<std::unique_ptr<ModulationRowComponent>> modulationRows;` and build one row per live assignment on that target.
+- [x] Lay the rows out **below** the existing value row and grow the popup's height by their total, leaving the value row exactly where it is — the standing consequence recorded when right-click was spent on this popup.
+- [x] Add a header line above the rows reading the assignment count, hidden entirely when there are none, so an unmodulated control's popup looks exactly as it does today.
+- [x] Make `Modulatable::raiseParameterPopup`'s call site pass its wired target.
+- [x] Rebuild the row list on the assignment entry's watch, so removing the last one collapses the popup rather than leaving a gap.
+- [x] Make a row's accent-strip click focus that modulator, which is the popup's contribution to focus.
+- [x] Write `ParameterPopupModulationTests.cpp` covering: a popup over an unmodulated target has no rows and its value row sits at the same Y as before; two assignments produce two rows; removing one rebuilds the list; a protected row shows no delete icon.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Commit.
 
 ---
 

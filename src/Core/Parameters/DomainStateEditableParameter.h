@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 
 #include "DomainStateRegistry.h"
 #include "DomainStateWatcher.h"
@@ -57,6 +58,9 @@ public:
                               a string, and doing it per element would put 512 of them on a path that
                               runs once per editor build.
         @param elementToEdit  Which element of that entry this adapter edits.
+        @param laneToEdit     Which lane of that element. Zero for an ordinary array; a strided entry
+                              whose lanes mean different things -- the assignment entry's five -- is
+                              what this exists for.
         @param nameToShow     What the popup shows as its title, e.g. "Harmonic 7 Volume". Passed in
                               rather than derived, because the naming rule belongs to whoever knows
                               what the array means.
@@ -67,7 +71,23 @@ public:
     DomainStateEditableParameter(DomainStateRegistry& registryToEdit, DomainStateWatcher& watcherToUse,
                                  DomainStateRegistry::Handle handleToEdit, int elementToEdit,
                                  juce::String nameToShow, ParameterFormats::Unit unitToShow,
-                                 int decimalsToShow);
+                                 int decimalsToShow, int laneToEdit = 0);
+
+    /**
+        Narrows the range this adapter presents, without changing what the entry stores.
+
+        Exists for a strided entry whose ONE declared range has to cover lanes that mean different
+        things: the assignment entry declares a range as wide as the largest target number, because
+        a target lane has to hold one -- and a depth lane's real range is -1..1. An adapter over the
+        depth lane presenting the entry's declared range would offer a control that travels four
+        thousand units to cross two.
+
+        The registry still clamps every write to the ENTRY's range, which is wider, so this narrows
+        the control rather than the storage.
+
+        @param range the range to present. An empty or inverted one is ignored.
+    */
+    void setDisplayRange(juce::Range<float> range);
 
     /**
         How a caller renders this adapter's value, taking it in the entry's own plain units.
@@ -101,7 +121,9 @@ public:
     [[nodiscard]] juce::String getLabel() const override;
 
     /**
-        The entry's declared range, as a linear NormalisableRange.
+        The range this adapter presents: the entry's declared one, or the narrowed override.
+
+        Stated as the entry's declared range.
 
         Built per call from the registry's own bounds rather than stored: an entry declares min and
         max, not a mapping, and there is no range object here to hand out by reference. Linear with
@@ -165,6 +187,13 @@ private:
 
     DomainStateRegistry::Handle handle;
     int element;
+
+    // Zero on every adapter but one over a strided entry whose lanes differ in meaning.
+    int lane = 0;
+
+    // Unset on every adapter whose entry declares a range its lane actually wants. See
+    // setDisplayRange() for the one that does not.
+    std::optional<juce::Range<float>> displayRange;
 
     juce::String name;
     ParameterFormats::Unit unit;

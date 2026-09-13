@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include <functional>
 #include <memory>
+#include <vector>
 #include <optional>
 
 #include "Core/Parameters/EditableParameter.h"
@@ -23,14 +24,22 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
 
+#include "Graphics/Units/ModulationRowComponent.h"
+#include "Modulation/ModulationTargets.h"
+#include "Modulation/ModulationUiState.h"
+
 //==============================================================================
 /**
     The one *everything about this parameter* popup: its name, its value as editable text, and the
     range that value has to fall in.
 
-    Raised by right-click on any parameter control. It is the first slice of a surface that will
-    later hold that parameter's full modulator list, which is why it is named for the parameter
-    rather than for typing -- the name stays correct once the rest moves in.
+    Raised by right-click on any parameter control. **The modulator list it was named for arrived
+    2026-09-13**, and the value row is at exactly the Y it was at before -- which was the standing
+    consequence recorded when right-click was spent on this popup: the list grows the popup
+    DOWNWARD, below the three rows that were already there, rather than rearranging them.
+
+    A popup over a control with no modulation, or over one that was never wired, is unchanged in
+    every respect: no header, no rows, and the same height it has always had.
 
     Its subject is exactly one parameter. Every control that can raise it binds one, which is what
     makes that true rather than a simplification: the envelope graph, whose DecayEnd handle drives
@@ -70,10 +79,17 @@ public:
                          TempoSource::fallbackBpm -- which is what a raiser with no route to a tempo
                          source passes, and what the screenshot harness passes. Held as a pointer and
                          must outlive this popup.
+        @param modulation The editor's modulation state, or **nullptr** for a popup with no
+                         modulator list -- which is what a control that was never wired passes, and
+                         what the screenshot harness passes. Must outlive this popup.
+        @param target    Which value the raising control edits. ModTarget::None lists nothing, and is
+                         the default so an unwired raiser needs to say nothing at all.
     */
     ParameterPopupComponent(ConfigKeys::ParameterPopupType key,
                             EditableParameter& parameter,
-                            const TempoSource* tempo);
+                            const TempoSource* tempo,
+                            ModulationUiState* modulation = nullptr,
+                            ModTarget target = ModTarget::None);
 
     /** Deregisters from `parameter`; required, since the parameter outlives this popup. */
     ~ParameterPopupComponent() override;
@@ -90,9 +106,28 @@ public:
     */
     std::function<void()> onDismiss;
 
-    /** This popup's fixed size per axis, forwarded straight from its config. */
-    [[nodiscard]] std::optional<int> getFixedWidth()  const override { return config.getFixedWidth();  }
-    [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
+    /** This popup's fixed width, forwarded straight from its config. */
+    [[nodiscard]] std::optional<int> getFixedWidth() const override { return config.getFixedWidth(); }
+
+    /**
+        The config's height plus whatever the modulator list needs.
+
+        The one axis that is NOT simply forwarded, and the reason is the promise made when
+        right-click was spent here: the three original rows keep their pixel heights, so the list
+        can only be paid for by the popup getting taller.
+    */
+    [[nodiscard]] std::optional<int> getFixedHeight() const override;
+
+    /** How many modulator rows the popup is currently showing. Zero on an unmodulated target. */
+    [[nodiscard]] int getModulationRowCount() const noexcept { return (int) modulationRows.size(); }
+
+    /**
+        The bounds the value row occupies, for a test asserting it did not move.
+
+        Exposed because "the value row is where it always was" is the one property this whole
+        section was designed around, and it is not observable from outside any other way.
+    */
+    [[nodiscard]] juce::Rectangle<int> getValueRowBounds() const;
 
     /** This popup's margin and padding keys, forwarded straight from its config. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const override { return config.getMarginKey();  }
@@ -135,6 +170,18 @@ private:
     */
     void editableValueChanged() override;
 
+    /**
+        Rebuilds the row list from the router, and resizes the popup if the count changed.
+
+        Rebuilt wholesale rather than refreshed in place: a row addresses its assignment's entry
+        ELEMENT, and a removal shuffles every index above it -- so the only safe refresh is one that
+        throws every row away.
+    */
+    void rebuildModulationRows();
+
+    /** How tall the list is, header included. Zero when there are no assignments. */
+    [[nodiscard]] int getModulationListHeight() const;
+
     const ParameterPopupConfig& config;
     EditableParameter& parameter;
     const TempoSource* tempo;
@@ -143,6 +190,18 @@ private:
     std::unique_ptr<TextEntryComponent> valueField;
     std::unique_ptr<TextLabelStaticComponent> unitLabel;
     std::unique_ptr<TextLabelStaticComponent> rangeLabel;
+
+    // Null on a popup raised from a control that was never wired, which is what makes the list
+    // absent rather than empty.
+    ModulationUiState* modulation = nullptr;
+
+    ModTarget target = ModTarget::None;
+
+    // Hidden entirely when there are no rows, so an unmodulated control's popup looks exactly as it
+    // did before this section existed.
+    std::unique_ptr<TextLabelStaticComponent> modulationHeader;
+
+    std::vector<std::unique_ptr<ModulationRowComponent>> modulationRows;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParameterPopupComponent)
 };

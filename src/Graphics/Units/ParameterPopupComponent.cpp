@@ -10,6 +10,7 @@
 #include "ParameterPopupComponent.h"
 
 #include "Core/Managers/ColorManager.h"
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -27,14 +28,30 @@ namespace
 
     // Of the value row's width, how much the unit annotation takes. The field keeps the rest.
     constexpr float unitColumnRatio = 0.22f;
+
+    /** The header line above the modulator list, and how tall it is. */
+    constexpr int modulationHeaderHeight = 18;
+
+    /**
+        How often the popup polls the assignment entry, as a divisor of the watcher's tick.
+
+        The same divisor every other settings watch uses. What it costs is latency between an
+        assignment appearing elsewhere and this list growing, which is a case that barely exists --
+        the popup is modal in practice.
+    */
+    constexpr int watchRateDivisor = 4;
 }
 
 ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopupType key,
                                                  EditableParameter& parameterToEdit,
-                                                 const TempoSource* tempoToUse)
+                                                 const TempoSource* tempoToUse,
+                                                 ModulationUiState* modulationToUse,
+                                                 const ModTarget targetToList)
     : config(ConfigFactory::getInstance().getParameterPopupConfig(key)),
       parameter(parameterToEdit),
-      tempo(tempoToUse)
+      tempo(tempoToUse),
+      modulation(modulationToUse),
+      target(targetToList)
 {
     // The name is mandatory rather than decorative. A thousand near-identical harmonic bars side by
     // side give positional context alone no way to say which one was clicked.
@@ -79,11 +96,116 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
     };
 
     parameter.addChangeListener(this);
+
+    if (modulation != nullptr && target != ModTarget::None)
+    {
+        const auto assignmentEntry = modulation->getRouter().getDomainStateRegistry()
+                                         .resolve(DomainStateConfigs::modAssignmentID);
+
+        // Watched rather than pushed to, so removing the last row collapses the popup without the
+        // row that removed it having to know what contains it.
+        modulation->getWatcher().watch(this, assignmentEntry, watchRateDivisor,
+                                       [this] { rebuildModulationRows(); });
+
+        rebuildModulationRows();
+    }
 }
 
 ParameterPopupComponent::~ParameterPopupComponent()
 {
+    if (modulation != nullptr)
+        modulation->getWatcher().unwatchAll(this);
+
     parameter.removeChangeListener(this);
+}
+
+//==============================================================================
+
+int ParameterPopupComponent::getModulationListHeight() const
+{
+    if (modulationRows.empty())
+        return 0;
+
+    const auto& rowConfig = ConfigFactory::getInstance().getModulationRowConfig(ConfigKeys::ModulationRow);
+
+    return modulationHeaderHeight + (int) modulationRows.size() * rowConfig.getRowHeight();
+}
+
+std::optional<int> ParameterPopupComponent::getFixedHeight() const
+{
+    const auto base = config.getFixedHeight();
+
+    if (! base.has_value())
+        return base;
+
+    return *base + getModulationListHeight();
+}
+
+juce::Rectangle<int> ParameterPopupComponent::getValueRowBounds() const
+{
+    return valueField->getBounds().getUnion(unitLabel->getBounds());
+}
+
+void ParameterPopupComponent::rebuildModulationRows()
+{
+    if (modulation == nullptr || target == ModTarget::None)
+        return;
+
+    auto& router = modulation->getRouter();
+
+    // Collected first and compared, so a tick that changed some OTHER target's assignments does not
+    // throw away rows a user may be part-way through dragging.
+    std::vector<ModulationSourceId> wanted;
+
+    for (int index = 0; index < router.getAssignmentCount(); ++index)
+    {
+        const auto assignment = router.getAssignment(index);
+
+        if (assignment.target == target)
+            wanted.push_back(assignment.source);
+    }
+
+    bool unchanged = wanted.size() == modulationRows.size();
+
+    for (size_t index = 0; unchanged && index < wanted.size(); ++index)
+        unchanged = modulationRows[index]->getSource() == wanted[index];
+
+    if (unchanged)
+        return;
+
+    modulationRows.clear();
+
+    for (const auto source : wanted)
+    {
+        auto row = std::make_unique<ModulationRowComponent>(ConfigKeys::ModulationRow, *modulation,
+                                                            source, target);
+
+        addAndMakeVisible(row.get());
+        modulationRows.push_back(std::move(row));
+    }
+
+    if (modulationRows.empty())
+    {
+        modulationHeader.reset();
+    }
+    else
+    {
+        // Rebuilt rather than retitled, because the count is in its text and TextLabelStaticComponent
+        // takes its text at construction -- a label is content, not state.
+        modulationHeader = std::make_unique<TextLabelStaticComponent>(
+            config.getRangeKey(),
+            juce::String((int) modulationRows.size())
+                + (modulationRows.size() == 1 ? " modulator" : " modulators"));
+
+        addAndMakeVisible(modulationHeader.get());
+    }
+
+    // The popup owns its own height here, unlike every other component in the plugin: it is placed
+    // by the raise rather than by a parent's layout pass, so there is nobody to ask for a resize.
+    if (const auto height = getFixedHeight())
+        setSize(getWidth(), *height);
+
+    resized();
 }
 
 void ParameterPopupComponent::paint(juce::Graphics& g)
@@ -104,6 +226,11 @@ void ParameterPopupComponent::resized()
 {
     auto content = getContentBounds();
 
+    // The list comes off the bottom BEFORE the three ratios are measured, which is the whole of how
+    // the value row stays where it was: the ratios then divide the same box they always divided, and
+    // the list is paid for by the popup being taller rather than by the rows above being shorter.
+    auto list = content.removeFromBottom(getModulationListHeight());
+
     const int totalHeight = content.getHeight();
     const int nameHeight = (int) ((float) totalHeight * nameRowRatio);
     const int valueHeight = (int) ((float) totalHeight * valueRowRatio);
@@ -122,6 +249,16 @@ void ParameterPopupComponent::resized()
     // Whatever remains, rather than a third computed height: three rounded-down thirds strand a
     // pixel, and the row that should absorb it is the one nobody measures against.
     rangeLabel->setBounds(content);
+
+    if (modulationRows.empty())
+        return;
+
+    modulationHeader->setBounds(list.removeFromTop(modulationHeaderHeight));
+
+    const auto& rowConfig = ConfigFactory::getInstance().getModulationRowConfig(ConfigKeys::ModulationRow);
+
+    for (auto& row : modulationRows)
+        row->setBounds(list.removeFromTop(rowConfig.getRowHeight()));
 }
 
 bool ParameterPopupComponent::commit()

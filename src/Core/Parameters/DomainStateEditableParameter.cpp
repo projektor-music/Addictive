@@ -26,10 +26,19 @@ DomainStateEditableParameter::DomainStateEditableParameter(DomainStateRegistry& 
                                                            const int elementToEdit,
                                                            juce::String nameToShow,
                                                            const ParameterFormats::Unit unitToShow,
-                                                           const int decimalsToShow)
+                                                           const int decimalsToShow,
+                                                           const int laneToEdit)
     : registry(registryToEdit), watcher(watcherToUse), handle(handleToEdit), element(elementToEdit),
-      name(std::move(nameToShow)), unit(unitToShow), decimals(decimalsToShow)
+      lane(laneToEdit), name(std::move(nameToShow)), unit(unitToShow), decimals(decimalsToShow)
 {
+}
+
+void DomainStateEditableParameter::setDisplayRange(const juce::Range<float> range)
+{
+    // An inverted or empty range is ignored rather than stored: every mapping below would divide by
+    // its length, and a style or wiring mistake should not be able to fault a control.
+    if (range.getLength() > 0.0f)
+        displayRange = range;
 }
 
 DomainStateEditableParameter::~DomainStateEditableParameter()
@@ -53,7 +62,7 @@ juce::String DomainStateEditableParameter::getLabel() const
 
 juce::NormalisableRange<float> DomainStateEditableParameter::getNormalisableRange() const
 {
-    const auto range = registry.getRange(handle);
+    const auto range = displayRange.value_or(registry.getRange(handle));
 
     return { range.getStart(), range.getEnd() };
 }
@@ -81,12 +90,12 @@ float DomainStateEditableParameter::convertTo0to1(const float plain) const
 
 float DomainStateEditableParameter::getValue() const
 {
-    return convertTo0to1(registry.get(handle, element));
+    return convertTo0to1(registry.get(handle, element, lane));
 }
 
 float DomainStateEditableParameter::getDefaultValue() const
 {
-    return convertTo0to1(registry.getDefault(handle, element));
+    return convertTo0to1(registry.getDefault(handle, element, lane));
 }
 
 void DomainStateEditableParameter::beginChangeGesture()
@@ -95,7 +104,7 @@ void DomainStateEditableParameter::beginChangeGesture()
 
 void DomainStateEditableParameter::setValueNotifyingHost(const float normalised)
 {
-    registry.set(handle, element, getNormalisableRange().convertFrom0to1(normalised));
+    registry.set(handle, element, getNormalisableRange().convertFrom0to1(normalised), lane);
 
     // Read after the write rather than predicted from before it: set() bumps the counter itself, and
     // this has to be the value a later tick will actually see.
