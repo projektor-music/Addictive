@@ -260,6 +260,41 @@ public:
                    "a zero tempo did not fall back to a usable rate");
         }
 
+        beginTest("Transport phase depends only on the bar position, not on how many chunks preceded it");
+        {
+            // The property the transport-locked null baseline rests on: a render started at bar two
+            // has to sound like the same bar two a longer render reaches, or a fixture is only true
+            // for the render length it was recorded at.
+            const auto phaseAt = [](const double ppq, const int chunksFirst)
+            {
+                Fixture fixture;
+                fixture.setTimebase(LfoTimebase::Beat);
+                fixture.setTrigger(LfoTrigger::Transport);
+                fixture.setDivision(DomainStateConfigs::lfo1DivisionDefault);
+
+                ModulationContext context;
+                context.isPlaying = true;
+
+                // Some arbitrary history first, at a DIFFERENT bar position, so anything that
+                // accumulated rather than recomputed would show up as a divergence below.
+                context.ppqPosition = 0.375;
+                fixture.run(chunksFirst, chunk, context);
+
+                context.ppqPosition = ppq;
+                fixture.run(1, chunk, context);
+
+                return fixture.lfo.getPhase(0);
+            };
+
+            expectWithinAbsoluteError(phaseAt(2.25, 1), phaseAt(2.25, 97), 1.0e-6f,
+                                      "the transport phase depended on how many chunks came before it");
+
+            // Two positions a quarter apart on a 1/4 division are the same point in the cycle, which
+            // is what "locked to the timeline" means.
+            expectWithinAbsoluteError(phaseAt(2.25, 5), phaseAt(7.25, 5), 1.0e-6f,
+                                      "two bar positions a whole number of cycles apart differed");
+        }
+
         beginTest("advance(), noteOn() and valueFor() allocate nothing");
         {
             Fixture fixture;

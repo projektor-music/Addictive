@@ -17,6 +17,7 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModulationRouter.h"
 #include "PluginProcessor.h"
 #include "Tests/AllocationCounter.h"
@@ -329,6 +330,74 @@ public:
             expectEquals(atFiveTwelve, atOne, "a 512-sample chunk resolved differently from a 1-sample one");
         }
 
+        beginTest("a real source rendered twice from reset() produces the same values, chunk for chunk");
+        {
+            // The fakes above cannot show this: their value is whatever the case last set, so two
+            // runs agree for a reason that has nothing to do with reset(). A real LFO carries a
+            // phase, which is exactly the state a re-render has to start from the same place.
+            const auto renderValues = [](const int chunks)
+            {
+                RealSourceFixture fixture;
+
+                // NEGATIVE, deliberately: the output level's base sits at the top of its range, so a
+                // positive depth would clamp flat on every chunk and the case would pass against a
+                // source that never moved.
+                fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_OutputVolume, -0.6f, false);
+                fixture.router.beginBlock({});
+
+                std::vector<float> values;
+
+                for (int chunk = 0; chunk < chunks; ++chunk)
+                {
+                    fixture.router.advanceChunk(Constants::modulationChunkSamples);
+                    values.push_back(fixture.router.readFor(ModTarget::Osc1_OutputVolume).valueFor(0));
+                }
+
+                return values;
+            };
+
+            const auto first = renderValues(200);
+            const auto second = renderValues(200);
+
+            expect(first == second, "two renders from reset() diverged");
+            expect(first.size() > 1 && first.front() != first.back(),
+                   "the source never moved, so the case would pass on a broken one too");
+        }
+
+        beginTest("a real source resolves identically at chunk sizes 1, 32 and 512");
+        {
+            // The other half of the fixed grid's promise, driven by something with a phase: the
+            // fixed source's own case above proves the accumulation is size-independent, and this
+            // proves the SOURCE is.
+            const auto valueAfter = [](const int chunk, const int totalSamples)
+            {
+                RealSourceFixture fixture;
+
+                // NEGATIVE, deliberately: the output level's base sits at the top of its range, so a
+                // positive depth would clamp flat on every chunk and the case would pass against a
+                // source that never moved.
+                fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_OutputVolume, -0.6f, false);
+                fixture.router.beginBlock({});
+
+                for (int rendered = 0; rendered < totalSamples; rendered += chunk)
+                    fixture.router.advanceChunk(juce::jmin(chunk, totalSamples - rendered));
+
+                return fixture.router.readFor(ModTarget::Osc1_OutputVolume).valueFor(0);
+            };
+
+            const float atOne = valueAfter(1, 4096);
+            const float atThirtyTwo = valueAfter(32, 4096);
+            const float atFiveTwelve = valueAfter(512, 4096);
+
+            // Not exact, unlike the fixed source's case: an accumulator summing 4096 increments of
+            // one sample each carries more rounding than one summing 8 of 512. What the grid
+            // guarantees is the same position, not the same bit pattern.
+            expectWithinAbsoluteError(atThirtyTwo, atOne, 1.0e-3f,
+                                      "a 32-sample chunk resolved differently from a 1-sample one");
+            expectWithinAbsoluteError(atFiveTwelve, atOne, 1.0e-3f,
+                                      "a 512-sample chunk resolved differently from a 1-sample one");
+        }
+
         beginTest("the audio-thread calls perform no heap allocation");
         {
             Fixture fixture;
@@ -387,6 +456,28 @@ public:
     }
 
 private:
+    /**
+        A router driven by a REAL LFO rather than by a fake.
+
+        Separate from Fixture rather than an option on it, because the two answer different
+        questions: Fixture's fakes make an assertion depend only on the accumulation, and this one
+        exists precisely for the properties that depend on a source having state of its own.
+    */
+    struct RealSourceFixture
+    {
+        RealSourceFixture()
+            : router(processor.getParameterRegistry(), processor.getDomainStateRegistry()),
+              lfo(router, processor.getDomainStateRegistry())
+        {
+            router.addSource(ModulationSourceId::Lfo1, lfo);
+            router.prepare(sampleRate);
+        }
+
+        AddictiveAudioProcessor processor;
+        ModulationRouter router;
+        LfoOscillator lfo;
+    };
+
     /**
         A processor, a router over its two registries, and the two fake sources registered on it.
 

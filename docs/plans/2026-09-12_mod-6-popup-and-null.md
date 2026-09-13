@@ -11,8 +11,8 @@ regression cover that keeps a modulated render reproducible.
 ## Status
 
 - **Position in the set:** plan 6 of 6, next up; plans 1 to 5 are finished.
-- **Last completed:** Chapters 1 and 2.
-- **Next:** Chapter 3.
+- **Last completed:** Chapter 4; chapter 3 is done but for its approval step.
+- **Next:** Chapter 5.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -49,6 +49,14 @@ regression cover that keeps a modulated render reproducible.
 - **Drift (found while implementing):** the two depth readings are switched by a click on the row's
   own background rather than on a unit label; the depth field's own clicks are all spent already
   (drag adjusts, double-click resets, right-click raises).
+- **Drift (found while implementing):** chapter 3's "then edit it" cannot work -- a multi-element
+  domain-state entry serializes as a base64 blob, so the assignment list is unreachable from a text
+  editor. `NullTestRunner::writeFixturePreset()` takes a recipe name instead and drives the same
+  public calls the interface does; `run_null_tests.py` gained `--recipe`. The runner also gained a
+  `notes` array, since `TestCase` had one note and chapter 3 asks for a chord.
+- **Open question for the developer:** the four baselines are unapproved. They render and the four
+  `.new.wav` files were written with `--details`; approving one without listening is what chapter 3
+  explicitly forbids.
 
 ---
 
@@ -161,14 +169,14 @@ The section the popup's layout was built to accept.
 
 A flaw in the assign-then-serialize-then-render path has to surface here rather than in V1.
 
-- [ ] Add a `nulltest` runner option that calls `TempoSource::setFixedTransport` before rendering, reading its three values from the test case's JSON.
-- [ ] Default it to 120 BPM, ppq 0 and playing, so an existing fixture that names nothing renders as it does today.
-- [ ] Author `tests/presets/modulation_lfo_free.xml` via `--write-default-preset`, then edit it to carry one assignment: `Lfo1` onto `Osc1_CoarsePitch`, depth 0.1, unipolar, timebase `Hertz`, trigger `Free`.
-- [ ] Author `tests/presets/modulation_lfo_transport.xml` the same way, with trigger `Transport`, timebase `Beat` and division 1/4.
-- [ ] Create `tests/audio/modulation_tests.json` with four cases: the free-running preset, the transport-locked preset, a two-note chord on the free-running preset, and the transport-locked preset rendered from ppq 2.0.
-- [ ] Render each once and listen before approving anything, then `python scripts/run_null_tests.py tests/audio/modulation_tests.json --approve`.
-- [ ] Re-run the two existing fixture files unapproved and confirm they still pass untouched.
-- [ ] Commit the fixtures and baselines separately from the runner change.
+- [x] Add a `nulltest` runner option that calls `TempoSource::setFixedTransport` before rendering, reading its three values from the test case's JSON.
+- [x] Default it to 120 BPM, ppq 0 and playing, so an existing fixture that names nothing renders as it does today.
+- [x] Author `tests/presets/modulation_lfo_free.xml` via `--write-default-preset --recipe lfo_free`. **Hand-editing it is impossible:** the assignment list is a multi-element entry and serializes as base64, so the recipe applies the assignment through the router's own `assign()` and then serializes.
+- [x] Author `tests/presets/modulation_lfo_transport.xml` the same way, via `--recipe lfo_transport`.
+- [x] Create `tests/audio/modulation_tests.json` with four cases: the free-running preset, the transport-locked preset, a two-note chord on the free-running preset, and the transport-locked preset rendered from ppq 2.0.
+- [ ] **BLOCKED — the developer's step.** All four render and were written to `tests/audio/baselines/*.new.wav` with `--details`; approving a baseline nobody has listened to is the one thing this checkbox forbids. Run `python scripts/run_null_tests.py tests/audio/modulation_tests.json --approve <0..3>` after listening.
+- [x] Re-run the two existing fixture files unapproved and confirm they still pass untouched.
+- [x] Commit the fixtures and baselines separately from the runner change.
 
 ---
 
@@ -176,12 +184,12 @@ A flaw in the assign-then-serialize-then-render path has to surface here rather 
 
 The properties the baselines depend on are asserted directly, not inferred from a passing render.
 
-- [ ] Add a `ModulationRouterTests` case: the same assignment set rendered twice from `reset()` produces identical values, sample for sample.
-- [ ] Add a case asserting a render is identical at `modulationChunkSamples` of 1, 32 and 512, which is what makes a baseline valid across hosts.
-- [ ] Add an `LfoOscillatorTests` case asserting `Transport` mode's phase depends only on `ppqPosition` and the division, never on how many chunks preceded it.
-- [ ] Run `python scripts/run_unit_tests.py` in full.
-- [ ] Run `python scripts/run_pluginval.py`.
-- [ ] Commit.
+- [x] Add a `ModulationRouterTests` case: the same assignment set rendered twice from `reset()` produces identical values, sample for sample.
+- [x] Add a case asserting a render is identical at `modulationChunkSamples` of 1, 32 and 512, which is what makes a baseline valid across hosts.
+- [x] Add an `LfoOscillatorTests` case asserting `Transport` mode's phase depends only on `ppqPosition` and the division, never on how many chunks preceded it.
+- [x] Run `python scripts/run_unit_tests.py` in full.
+- [x] Run `python scripts/run_pluginval.py`.
+- [x] Commit.
 
 ---
 
