@@ -1,8 +1,5 @@
 # Modulation set, plan 4 — The drawable LFO
 
-⛔ **Do not start this plan yet.** The set runs 1 drawable curve → 2 substrate → 3 consumer rewiring →
-**4 LFO modulator** → 5 assignment UI → 6 popup and null coverage. Plans 1 to 3 must be finished first.
-
 The demo's second modulator: a drawn curve, three trigger modes, four timebases, and a card that
 pops out.
 
@@ -10,13 +7,19 @@ pops out.
 
 ## Status
 
-- **Position in the set:** plan 4 of 6, blocked on plan 3.
+- **Position in the set:** plan 4 of 6, next up; plans 1 to 3 are finished.
 - **Last completed:** nothing.
 - **Next:** Chapter 1.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so a
   rebind is a rebuild: the field is destroyed and remade over the other adapter rather than pointed at
   it. `CurveEditorConfig` also carries the two child keys its grid strip's controls are built from, so
-  the LFO's editor needs no keys of its own. Re-validate the rest against `src/` before starting.
+  the LFO's editor needs no keys of its own.
+- **From plan 3:** `ModulationSource` is implemented by nothing yet, so this plan writes the first one.
+  `TempoSource` now carries `getPpqPosition()` and `isTransportPlaying()`, and `setFixedTransport()`
+  latches for the offline runner. A consumer that drives the engine without the processor must call
+  `ModulationRouter::beginBlock()` itself. Binding `Lfo1_Rate` and `Lfo1_Timebase` means adding them to
+  the router's binding table, which today deliberately skips both.
+  Re-validate the rest against `src/` before starting.
 
 ---
 
