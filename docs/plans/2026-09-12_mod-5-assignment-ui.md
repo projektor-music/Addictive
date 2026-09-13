@@ -10,8 +10,8 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 ## Status
 
 - **Position in the set:** plan 5 of 6, next up; plans 1 to 4 are finished.
-- **Last completed:** Chapter 5.
-- **Next:** Chapter 6.
+- **Last completed:** Chapter 6.
+- **Next:** Chapter 7.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -304,17 +304,17 @@ The always-present grab handle, in the 28 px already reserved for it.
 
 The gesture rules are decidable without a mouse, so they are tested rather than eyeballed.
 
-- [ ] Write `ModulationGestureTests.cpp` covering:
-  - [ ] An armed drag on an unassigned control creates one assignment with the drag's signed depth.
-  - [ ] An armed drag on a control the armed modulator already drives adjusts that entry and adds none.
-  - [ ] An armed drag on a control another modulator drives leaves the other entry untouched.
-  - [ ] A Shift drag with no entry for the focused modulator changes nothing, whether or not another modulator is present.
-  - [ ] A Shift drag with an entry adjusts its depth and never its bipolarity unless Alt is held.
-  - [ ] Alt during either gesture writes a bipolar assignment.
-  - [ ] Arming sets focus, and disarming leaves focus where it was.
-  - [ ] Arming the armed chip disarms.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Commit.
+- [x] Write `ModulationGestureTests.cpp` covering:
+  - [x] An armed drag on an unassigned control creates one assignment with the drag's signed depth.
+  - [x] An armed drag on a control the armed modulator already drives adjusts that entry and adds none.
+  - [x] An armed drag on a control another modulator drives leaves the other entry untouched.
+  - [x] A Shift drag with no entry for the focused modulator changes nothing, whether or not another modulator is present.
+  - [x] A Shift drag with an entry adjusts its depth and never its bipolarity unless Alt is held.
+  - [x] Alt during either gesture writes a bipolar assignment.
+  - [x] Arming sets focus, and disarming leaves focus where it was.
+  - [x] Arming the armed chip disarms.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Commit.
 
 ---
 

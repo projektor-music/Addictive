@@ -18,6 +18,8 @@
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/Inserts/HarmonicInsertType.h"
 #include "Modulation/Modulatable.h"
+#include "Modulation/ModulationBarComponent.h"
+#include "Modulation/ModulationChipComponent.h"
 #include "Modulation/ModulationRouter.h"
 #include "Modulation/ModulationTargets.h"
 #include "Modulation/ModulationUiState.h"
@@ -114,6 +116,27 @@ public:
         DomainStateWatcher watcher;
         ModulationUiState state;
     };
+
+    /**
+        Sends `component` a left-button release, which is the event that fires a click.
+
+        A synthesised release rather than a call to the handler, because what is under test is the
+        path a real press takes: the base's mouseUp is what calls clicked(), and a test that called
+        clicked() directly would still pass if that wiring were removed.
+
+        @param component the component to click.
+    */
+    static void clickOn(juce::Component& component)
+    {
+        const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),
+                                     component.getLocalBounds().getCentre().toFloat(),
+                                     juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                     &component, &component, juce::Time::getCurrentTime(),
+                                     component.getLocalBounds().getCentre().toFloat(),
+                                     juce::Time::getCurrentTime(), 1, false);
+
+        component.mouseUp(event);
+    }
 
     //==============================================================================
     void runTest() override
@@ -249,6 +272,59 @@ public:
             const auto assignment = fixture.find(ModulationSourceId::Lfo1, ModTarget::Osc1_HarmonicPhase);
 
             expect(assignment.has_value() && assignment->bipolar, "Alt did not write a bipolar assignment");
+        }
+
+        beginTest("Alt during a Shift adjustment makes an existing assignment bipolar");
+        {
+            Fixture fixture;
+
+            fixture.drag(ModulationSourceId::AmpEnv, ModTarget::Osc1_Semitone, 0.4f);
+            fixture.state.setFocused(ModulationSourceId::AmpEnv);
+
+            expect(! fixture.state.focusedAssignmentFor(ModTarget::Osc1_Semitone)->bipolar);
+
+            // The same pair re-assigned with Alt held, which is what the mixin does on a Shift drag
+            // whose modifiers it re-reads live on every event.
+            fixture.drag(ModulationSourceId::AmpEnv, ModTarget::Osc1_Semitone, 0.4f, true);
+
+            const auto after = fixture.state.focusedAssignmentFor(ModTarget::Osc1_Semitone);
+
+            expect(after->bipolar, "Alt during an adjustment did not make the assignment bipolar");
+            expectWithinAbsoluteError(after->depth, 0.4f, 1.0e-5f,
+                                      "flipping bipolarity moved the depth");
+        }
+
+        beginTest("the bar builds one chip per listed modulator, and a chip click toggles arming");
+        {
+            Fixture fixture;
+
+            ModulationBarComponent bar(ConfigKeys::ModulationBar, fixture.state);
+
+            expectEquals(bar.getChipCount(), (int) ModulationUiState::getSources().size(),
+                         "the bar built a different number of chips than there are modulators");
+
+            std::vector<ModulationChipComponent*> chips;
+
+            for (auto* child : bar.getChildren())
+                if (auto* chip = dynamic_cast<ModulationChipComponent*>(child))
+                    chips.push_back(chip);
+
+            expectEquals((int) chips.size(), bar.getChipCount());
+
+            // In the state's own order, which is the order the bar is specified to tile them in.
+            for (size_t index = 0; index < chips.size(); ++index)
+                expect(chips[index]->getSource() == ModulationUiState::getSources()[index].id,
+                       "chip " + juce::String((int) index) + " stands for the wrong modulator");
+
+            clickOn(*chips.front());
+
+            expect(fixture.state.getArmed() == chips.front()->getSource(),
+                   "a chip click did not arm its modulator");
+
+            clickOn(*chips.front());
+
+            expect(fixture.state.getArmed() == ModulationSourceId::None,
+                   "clicking the armed chip did not disarm");
         }
 
         beginTest("a depth past the ends is clamped rather than stored");
