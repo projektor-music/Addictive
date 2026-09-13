@@ -749,6 +749,27 @@ curve on.
   the same rule from the other side: it divides an axis into **equal** steps, so a section whose axis is
   not evenly divisible — the remap's logarithmic harmonic axis — simply passes no grid.
 
+### Modulation resolves at read, never by writing a value back (settled 2026-09-13, built the same day)
+
+**In force now.** Two rules, both about where a modulated number is allowed to exist.
+
+- **No parameter and no domain-state entry ever holds a modulated value.** The base stays exactly where
+  the user put it, and a consumer that wants the modulated number asks `ModulationRouter` for it through
+  a `ModulatedRead` it caches once. That is what makes a modulated control still show what was dialled
+  in, what makes removing an assignment restore the sound with nothing to undo, and what stops a preset
+  saving a modulated value as though a user had chosen it. *Rejected: writing the resolved value back
+  into the parameter each block* — the value and the control then drift apart, and a host recording
+  automation records the modulation as well as the gesture.
+- **A discrete target is quantised on read, so a boolean is a two-step enum whose boundary sits at
+  0.5.** A `Bool`, `Int` or `Enum` domain-state target has no meaning between its steps, so the router
+  rounds the resolved value rather than leaving it to whatever the consumer's own cast does. Treating a
+  boolean as its own case was rejected: it is the two-step instance of the general rule, and giving it
+  its own branch is how the two acquire different boundaries.
+
+Both sit on top of a third fact worth stating with them: **modulation advances on a fixed chunk grid
+anchored to a render counter, not on the host's block.** A preset therefore renders bit-identically at
+any buffer size, which is the only thing that makes a null-test baseline portable between hosts.
+
 ### The floating layer owns every floating window (settled 2026-09-05, built the same day)
 
 **In force now.** Nothing but `FloatingLayerComponent` parents, positions or destroys a floating

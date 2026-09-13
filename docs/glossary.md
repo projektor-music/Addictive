@@ -342,6 +342,22 @@ The **main plugin** (Addictive) compiles in every section; a **derived plugin** 
 
 *(settled 2026-09-13)* — One `DrawableCurve` over a three-lane domain-state entry: a handful of points on a normalised 0..1 axis, each carrying its position, its value and the `EnvelopeCurve` bend of the segment leaving it. It is the shared type, not one effect's — the remap insert and the LFO are two consumers of the same arithmetic, which is what stops the drawn line and the applied values being produced by two implementations. The type carries 32 points of storage; an instance carries a **capacity** it reads from its own entry's element count, so a curve loaded from a sixteen-point entry refuses a seventeenth point rather than growing past what can be written back. **A drawable curve is not a transfer function**: it maps a position to a value, and what a position and a value mean belongs to the consumer — which is exactly the distinction the entry below is about.
 
+### Modulation chunk
+
+*(settled 2026-09-13)* — The fixed number of samples every modulator advances at once, and so the granularity every modulated value moves at. `Constants::modulationChunkSamples`, 32, which is 0.7 ms at 44.1 kHz. The grid is anchored to a counter the render owns rather than to the host's block, and that is the whole point: a preset renders bit-identically at any buffer size, so a null-test baseline stays valid across hosts. Advancing once per host block would make a baseline true only at the block size it was recorded at. Set it to 1 for genuinely sample-accurate modulation — nothing in the router assumes a chunk longer than one sample, so lowering it changes cost and not behaviour.
+
+### Modulation target
+
+*(settled 2026-09-13)* — One value the router can drive, identified by a **frozen number** from `ModTarget`. An assignment is serialized as that number, so the numbering is authored by hand and never derived from declaration order, parameter order or a hash — each of those is something a refactor may change, and changing one would repoint saved patches at different controls rather than failing. New targets append and a removed number is retired for good. A target names a **whole value, never one element of an array**: the harmonic arrays are permanently excluded, because a target per partial would exhaust the assignment cap after three of them, and harmonic-domain modulation reaches them through the insert slots' own parameters instead.
+
+### Assignment
+
+*(settled 2026-09-13)* — One wire: a source, a target, a signed depth in the target's normalised space, a bipolar flag and an enabled flag. All of them live in one domain-state entry addressed as (index, lane), capped at `Constants::maxModulationAssignments` (128) and kept a contiguous prefix. One flat array rather than a list per source or per target, because an assignment is a pair and neither half owns it — a list per source could not answer "what drives this target" without walking every list, and the reverse has the mirror problem. Assigning the same pair twice **adjusts** rather than adding a second wire, which is what makes an armed drag move its own modulator instead of stacking duplicates.
+
+### Voiceless read
+
+*(settled 2026-09-13)* — What a consumer with no voice of its own gets when it reads a modulated value: the **last-triggered voice's** value, held in the extra column each target's row carries beyond `maxVoices`. The harmonic cook and the UI's on-control marker are the two consumers that need it. On a chord it is one voice's modulation standing in for all of them, which is wrong in exactly the way a single shared harmonic spectrum is already wrong — the same compromise, not a new one, and it is resolved by the same change that gives voices their own spectra.
+
 ### Handle
 
 *(domain state; settled 2026-08-25)* — An opaque, permanently valid reference to one domain-state entry, resolved **once** from a string ID and then kept. It is an index, not a pointer: entries are fixed at construction, so nothing can invalidate one. Its purpose is that no path reaching the audio thread ever looks a value up by name — `DomainStateRegistry::resolve()` is the one string operation on the class and is message-thread only. A default-constructed handle is invalid, and every accessor answers benignly rather than asserting when given one, so a stale UI handle cannot fault the audio thread.
