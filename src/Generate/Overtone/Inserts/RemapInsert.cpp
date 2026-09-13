@@ -120,7 +120,7 @@ void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> are
     DrawableCurve curve;
     curve.readFrom(state, state.resolve(DomainStateConfigs::insertCurveID(block)));
 
-    const auto& config = ConfigFactory::getInstance().getRemapEditorConfig(ConfigKeys::RemapEditor);
+    const auto& config = ConfigFactory::getInstance().getCurveEditorConfig(ConfigKeys::RemapCurveEditor);
 
     juce::Path line;
 

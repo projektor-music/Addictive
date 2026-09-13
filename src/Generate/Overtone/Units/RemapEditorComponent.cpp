@@ -50,11 +50,11 @@ namespace
 
 //==============================================================================
 
-RemapEditorComponent::RemapEditorComponent(const ConfigKeys::RemapEditorType key,
+RemapEditorComponent::RemapEditorComponent(const ConfigKeys::CurveEditorType key,
                                            DomainStateRegistry& domainStateReference,
                                            DomainStateWatcher& watcherReference,
                                            const int block)
-    : config(ConfigFactory::getInstance().getRemapEditorConfig(key)),
+    : config(ConfigFactory::getInstance().getCurveEditorConfig(key)),
       domainState(domainStateReference),
       watcher(watcherReference)
 {

@@ -133,7 +133,8 @@ namespace ConfigKeys
         AhdsrTextLabelStatic_Margin,        // Spacing around each of the envelope's five stage-name labels
         AhdsrGraphButtonIcon_Margin,        // Spacing around the envelope graph's view-mode toggle button
         AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area, so edge handles are not clipped
-        RemapEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
+        CurveEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
+        LfoCurveEditor_Padding,             // The same inset again for the LFO's curve, which is drawn small enough that a clipped handle is the whole handle
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
@@ -291,12 +292,15 @@ namespace ConfigKeys
         InsertSlotTextLabelDraggable_ValueDisplay,     // Text color of an insert slot's three depth fields
         InsertSlot_Disabled,                           // Label color of a target the occupying effect cannot reach -- painted, since no widget has a disabled state
         InsertSlot_Dummy,                              // Color of the "+" an EMPTY insert slot draws
-        RemapEditor_Background,                        // The remap curve editor's plotting area fill color
-        RemapEditor_Outline,                           // The remap curve editor's plotting area border color
-        RemapEditor_Grid,                              // The remap curve editor's octave gridlines and its neutral-level line
-        RemapEditor_Curve,                             // The remap curve editor's drawn line, and the translucent fill beneath it
-        RemapEditor_Handle,                            // The remap curve editor's draggable control points
-        RemapEditor_BendHandle,                        // The remap curve editor's mid-segment bend handles -- smaller, a secondary control on the line itself
+        CurveEditor_Background,                        // A curve editor's plotting area fill color
+        CurveEditor_Outline,                           // A curve editor's plotting area border color
+        CurveEditor_Grid,                              // A curve editor's reference lines -- the remap's octave gridlines and its neutral-level line
+        CurveEditor_Curve,                             // A curve editor's drawn line, and the translucent fill beneath it
+        CurveEditor_Handle,                            // A curve editor's draggable control points
+        CurveEditor_BendHandle,                        // A curve editor's mid-segment bend handles -- smaller, a secondary control on the line itself
+        CurveEditor_SnapGrid,                          // A curve editor's snap grid -- the even divisions a drag lands on, behind the reference lines
+        CurveEditor_GridStripText,                     // Text color of the division fields and snap toggle above the plotting area
+        CurveEditor_GridStripOutline,                  // Outline color of those same three controls
         HarmonicGlobalsPanel_Background,               // The locked slot's fill color
         HarmonicGlobalsPanel_OutlineMain,              // The locked slot's border color
         HarmonicGlobalsPanel_OutlineAccent,            // The locked slot's accent color
@@ -513,9 +517,11 @@ namespace ConfigKeys
         InsertSlotComponent,            // One of the chain's five insert slots -- empty dummy or an effect's compact face
     };
 
-    enum RemapEditorType
+    /** Which drawable-curve editor style to draw. */
+    enum CurveEditorType
     {
-        RemapEditor,                    // The remap insert's drawable curve, opened in a floating window
+        RemapCurveEditor,               // The remap insert's curve, opened in a floating window
+        LfoCurveEditor                  // The LFO's curve, on the card face and in its pop-out
     };
 
     /** Which harmonic-chain locked slot to style. */

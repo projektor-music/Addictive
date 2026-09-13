@@ -30,7 +30,7 @@ std::unique_ptr<juce::Component> ShippingInsertLibrary::createEditor(const int t
             return nullptr;
 
         case HarmonicInsertTypeInfo::Type::Remap:
-            return std::make_unique<RemapEditorComponent>(ConfigKeys::RemapEditor, domainState,
+            return std::make_unique<RemapEditorComponent>(ConfigKeys::RemapCurveEditor, domainState,
                                                           watcher, block);
     }
 

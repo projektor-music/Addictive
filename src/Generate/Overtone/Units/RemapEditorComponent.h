@@ -18,7 +18,7 @@
 #include "Core/Parameters/DomainStateWatcher.h"
 
 #include "Core/Curve/DrawableCurve.h"
-#include "Generate/Overtone/Units/RemapEditorConfig.h"
+#include "Graphics/Configs/Components/CurveEditorConfig.h"
 
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
@@ -74,13 +74,13 @@ public:
     /**
         Resolves `key`'s config and `block`'s curve entry, and starts watching that entry.
 
-        @param key         which RemapEditor style to draw with.
+        @param key         which CurveEditor style to draw with.
         @param domainState the registry holding the curve. Must outlive this component.
         @param watcher     polls the entry's version so an edit from elsewhere redraws. Must outlive
                            this component.
         @param block       the 0-based insert block whose curve this edits.
     */
-    RemapEditorComponent(ConfigKeys::RemapEditorType key, DomainStateRegistry& domainState,
+    RemapEditorComponent(ConfigKeys::CurveEditorType key, DomainStateRegistry& domainState,
                          DomainStateWatcher& watcher, int block);
 
     /** Unwatches; required, because the watcher holds a bare pointer to this. */
@@ -197,7 +197,7 @@ private:
 
     // Held by reference so a later style edit is tracked rather than snapshotted, the same way every
     // other configured component holds its config.
-    const RemapEditorConfig& config;
+    const CurveEditorConfig& config;
 
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;

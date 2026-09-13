@@ -218,7 +218,7 @@ private:
     {
         Fixture()
             : watcher(registry),
-              editor(ConfigKeys::RemapEditor, registry, watcher, 0)
+              editor(ConfigKeys::RemapCurveEditor, registry, watcher, 0)
         {
             handle = registry.resolve(DomainStateConfigs::insertCurveID(0));
 

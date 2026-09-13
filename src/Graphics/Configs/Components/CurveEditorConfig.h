@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    RemapEditorConfig.h
+    CurveEditorConfig.h
     Created: 6 Sep 2026
     Author:  Projektor
 
@@ -16,12 +16,11 @@
 
 //==============================================================================
 /**
-    Style and interaction-tuning data for a RemapEditorComponent.
+    Style and interaction-tuning data for a CurveEditorComponent.
 
-    Co-located with its component rather than living in Graphics/Configs/Components/, the same way
-    AhdsrGraphConfig sits beside AhdsrGraphComponent and HarmonicEditorConfig beside HarmonicEditor:
-    all three configure a section-specific Unit rather than a reusable widget, so they belong with
-    the section that owns them.
+    Lives in Graphics/Configs/Components/ rather than beside a Unit, unlike AhdsrGraphConfig or
+    HarmonicEditorConfig: it configures a reusable widget that several sections draw curves with,
+    not one section's own control.
 
     Carries no fixed size. The editor lives in a floating window the user resizes, and being able to
     make it wider is the entire reason that window exists -- so there is deliberately nothing here
@@ -32,7 +31,7 @@
     from one a press still counts. The third is deliberately larger than either, because a handle
     that can only be grabbed where it is visible is hard to hit.
 */
-class RemapEditorConfig
+class CurveEditorConfig
 {
 public:
     /**
@@ -54,23 +53,33 @@ public:
         @param curveResolution   How many line segments the curve is sampled into across the whole
                                  width. A count rather than a pixel step, so the cost of a paint is
                                  the same however wide the window is dragged.
+        @param snapGridKey       Key for the snap grid's lines, distinct from gridKey's reference
+                                 lines.
+        @param snapGridWidth     Snap-grid stroke width in pixels.
+        @param snapGridOpacity   Opacity of the snap grid, 0..1.
+        @param gridStripHeight   Pixel height reserved above the plotting area for the grid
+                                 controls, 0 for none.
         @param marginKey         Key for the editor's margin, or std::nullopt for none.
         @param paddingKey        Key for the inset between the editor's border and its plotting
                                  area -- what stops a handle pinned to x = 0 being drawn half
                                  outside the component -- or std::nullopt for none.
     */
-    RemapEditorConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
+    CurveEditorConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                       ConfigKeys::StateColorType gridKey, ConfigKeys::StateColorType curveKey,
                       ConfigKeys::StateColorType handleKey, ConfigKeys::StateColorType bendHandleKey,
                       float outlineWidth, float gridWidth, float curveThickness, float curveFillOpacity,
                       float handleRadius, float bendHandleRadius, float grabRadius, int curveResolution,
+                      ConfigKeys::StateColorType snapGridKey, float snapGridWidth,
+                      float snapGridOpacity, int gridStripHeight,
                       std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                       std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), gridKey(gridKey), curveKey(curveKey),
           handleKey(handleKey), bendHandleKey(bendHandleKey), outlineWidth(outlineWidth),
           gridWidth(gridWidth), curveThickness(curveThickness), curveFillOpacity(curveFillOpacity),
           handleRadius(handleRadius), bendHandleRadius(bendHandleRadius), grabRadius(grabRadius),
-          curveResolution(curveResolution), marginKey(marginKey), paddingKey(paddingKey)
+          curveResolution(curveResolution), snapGridKey(snapGridKey), snapGridWidth(snapGridWidth),
+          snapGridOpacity(snapGridOpacity), gridStripHeight(gridStripHeight), marginKey(marginKey),
+          paddingKey(paddingKey)
     {
     }
 
@@ -88,6 +97,10 @@ public:
     [[nodiscard]] float getBendHandleRadius() const { return bendHandleRadius; }
     [[nodiscard]] float getGrabRadius()       const { return grabRadius; }
     [[nodiscard]] int   getCurveResolution()  const { return curveResolution; }
+    [[nodiscard]] ConfigKeys::StateColorType getSnapGridKey() const { return snapGridKey; }
+    [[nodiscard]] float getSnapGridWidth()    const { return snapGridWidth; }
+    [[nodiscard]] float getSnapGridOpacity()  const { return snapGridOpacity; }
+    [[nodiscard]] int   getGridStripHeight()  const { return gridStripHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
@@ -99,7 +112,7 @@ public:
         rendered outcome -- two configs whose fields differ are unequal even where both resolve to
         the same appearance.
     */
-    bool operator==(const RemapEditorConfig&) const = default;
+    bool operator==(const CurveEditorConfig&) const = default;
 
 private:
     ConfigKeys::StateColorType backgroundKey;
@@ -116,6 +129,10 @@ private:
     float bendHandleRadius;
     float grabRadius;
     int   curveResolution;
+    ConfigKeys::StateColorType snapGridKey;
+    float snapGridWidth;
+    float snapGridOpacity;
+    int   gridStripHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };
