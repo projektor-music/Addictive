@@ -59,6 +59,9 @@ public:
         @param snapGridOpacity   Opacity of the snap grid, 0..1.
         @param gridStripHeight   Pixel height reserved above the plotting area for the grid
                                  controls, 0 for none.
+        @param divisionFieldKey  Style for the strip's two division fields. Read only when the
+                                 editor was given a grid binding.
+        @param snapToggleKey     Style for the strip's snap toggle, read under the same condition.
         @param marginKey         Key for the editor's margin, or std::nullopt for none.
         @param paddingKey        Key for the inset between the editor's border and its plotting
                                  area -- what stops a handle pinned to x = 0 being drawn half
@@ -71,6 +74,8 @@ public:
                       float handleRadius, float bendHandleRadius, float grabRadius, int curveResolution,
                       ConfigKeys::StateColorType snapGridKey, float snapGridWidth,
                       float snapGridOpacity, int gridStripHeight,
+                      ConfigKeys::TextLabelDraggableType divisionFieldKey,
+                      ConfigKeys::ButtonTextType snapToggleKey,
                       std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                       std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), gridKey(gridKey), curveKey(curveKey),
@@ -78,7 +83,8 @@ public:
           gridWidth(gridWidth), curveThickness(curveThickness), curveFillOpacity(curveFillOpacity),
           handleRadius(handleRadius), bendHandleRadius(bendHandleRadius), grabRadius(grabRadius),
           curveResolution(curveResolution), snapGridKey(snapGridKey), snapGridWidth(snapGridWidth),
-          snapGridOpacity(snapGridOpacity), gridStripHeight(gridStripHeight), marginKey(marginKey),
+          snapGridOpacity(snapGridOpacity), gridStripHeight(gridStripHeight),
+          divisionFieldKey(divisionFieldKey), snapToggleKey(snapToggleKey), marginKey(marginKey),
           paddingKey(paddingKey)
     {
     }
@@ -101,6 +107,8 @@ public:
     [[nodiscard]] float getSnapGridWidth()    const { return snapGridWidth; }
     [[nodiscard]] float getSnapGridOpacity()  const { return snapGridOpacity; }
     [[nodiscard]] int   getGridStripHeight()  const { return gridStripHeight; }
+    [[nodiscard]] ConfigKeys::TextLabelDraggableType getDivisionFieldKey() const { return divisionFieldKey; }
+    [[nodiscard]] ConfigKeys::ButtonTextType         getSnapToggleKey()    const { return snapToggleKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
@@ -133,6 +141,8 @@ private:
     float snapGridWidth;
     float snapGridOpacity;
     int   gridStripHeight;
+    ConfigKeys::TextLabelDraggableType divisionFieldKey;
+    ConfigKeys::ButtonTextType snapToggleKey;
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

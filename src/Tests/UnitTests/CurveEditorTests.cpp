@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    RemapEditorTests.cpp
+    CurveEditorTests.cpp
     Created: 6 Sep 2026
     Author:  Projektor
 
@@ -10,14 +10,15 @@
 
 #include <JuceHeader.h>
 
+#include <cmath>
+
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Util/Constants.h"
 
 #include "Core/Curve/DrawableCurve.h"
-#include "Generate/Overtone/Inserts/RemapInsert.h"
-#include "Generate/Overtone/Units/RemapEditorComponent.h"
+#include "Graphics/Components/CurveEditorComponent.h"
 
 #include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 #include "Modulation/EnvelopeCurve.h"
@@ -45,10 +46,10 @@
     reads, whether the fill is too strong -- none of that is reachable from a headless render, and
     the screenshot baselines only pin that it has not changed rather than that it is right.
 */
-class RemapEditorTests : public juce::UnitTest
+class CurveEditorTests : public juce::UnitTest
 {
 public:
-    RemapEditorTests() : juce::UnitTest("RemapEditor", "Generate") {}
+    CurveEditorTests() : juce::UnitTest("CurveEditor", "Graphics") {}
 
     void runTest() override
     {
@@ -67,7 +68,7 @@ public:
                                 AhdsrGraphComponent::tensionDragProgression(cursor, anchorCursor,
                                                                             anchorValue)));
 
-                        expectEquals(RemapEditorComponent::shapeForBendDrag(cursor, anchorCursor,
+                        expectEquals(CurveEditorComponent::shapeForBendDrag(cursor, anchorCursor,
                                                                             anchorValue, false),
                                      coarse);
 
@@ -79,7 +80,7 @@ public:
                         const float fine = EnvelopeCurve::shapeForMidpointHeight(
                             AhdsrGraphComponent::shapeDragResponse(fineProgression));
 
-                        expectEquals(RemapEditorComponent::shapeForBendDrag(cursor, anchorCursor,
+                        expectEquals(CurveEditorComponent::shapeForBendDrag(cursor, anchorCursor,
                                                                             anchorValue, true),
                                      fine);
                     }
@@ -93,8 +94,8 @@ public:
             // cursor has to give the shape back, or the curve would jump the instant it was touched.
             for (const float shape : { 0.1f, 0.3f, EnvelopeCurve::linear, 0.7f, 0.9f })
             {
-                const float anchor = RemapEditorComponent::bendAnchorFor(shape);
-                const float returned = RemapEditorComponent::shapeForBendDrag(0.5f, 0.5f, anchor, false);
+                const float anchor = CurveEditorComponent::bendAnchorFor(shape);
+                const float returned = CurveEditorComponent::shapeForBendDrag(0.5f, 0.5f, anchor, false);
 
                 expectWithinAbsoluteError(returned, shape, 1.0e-4f);
             }
@@ -105,10 +106,42 @@ public:
             // Stated as a case rather than left implicit, because a reader looking at the paint code
             // has to know which axis flips. Y does, because a value of 1 is drawn at the TOP and
             // screen y grows downward.
-            expectEquals(RemapEditorComponent::positionToFraction(0.0f), 0.0f);
-            expectEquals(RemapEditorComponent::positionToFraction(1.0f), 1.0f);
-            expectEquals(RemapEditorComponent::valueToFraction(0.0f), 1.0f);
-            expectEquals(RemapEditorComponent::valueToFraction(1.0f), 0.0f);
+            expectEquals(CurveEditorComponent::positionToFraction(0.0f), 0.0f);
+            expectEquals(CurveEditorComponent::positionToFraction(1.0f), 1.0f);
+            expectEquals(CurveEditorComponent::valueToFraction(0.0f), 1.0f);
+            expectEquals(CurveEditorComponent::valueToFraction(1.0f), 0.0f);
+        }
+
+        beginTest("snapToDivisions rounds to the nearest step, and no grid leaves a value alone");
+        {
+            // Zero is the count that means "no grid", and it is the only one that does: it has no
+            // step to land on, so it answers every value unchanged.
+            for (const float value : { 0.0f, 0.3f, 0.5f, 0.77f, 1.0f })
+                expectEquals(CurveEditorComponent::snapToDivisions(value, 0), value,
+                             "a division count of zero snapped");
+
+            // One step spans the whole axis, so it is a real grid of two lines rather than none:
+            // everything below the middle lands on 0 and everything above it on 1.
+            expectEquals(CurveEditorComponent::snapToDivisions(0.3f, 1), 0.0f);
+            expectEquals(CurveEditorComponent::snapToDivisions(0.77f, 1), 1.0f);
+
+            expectEquals(CurveEditorComponent::snapToDivisions(0.0f, 16), 0.0f);
+            expectEquals(CurveEditorComponent::snapToDivisions(1.0f, 16), 1.0f);
+
+            // A sixteenth is 0.0625, so these are the two sides of the midpoint between the third
+            // and fourth steps -- the pair a rounding that went one way only would fail on.
+            expectWithinAbsoluteError(CurveEditorComponent::snapToDivisions(0.20f, 16), 0.1875f, 1.0e-6f);
+            expectWithinAbsoluteError(CurveEditorComponent::snapToDivisions(0.22f, 16), 0.25f, 1.0e-6f);
+
+            // Total over the whole axis: every result is a multiple of the step and inside 0..1.
+            for (int step = 0; step <= 100; ++step)
+            {
+                const float snappedValue = CurveEditorComponent::snapToDivisions((float) step / 100.0f, 16);
+
+                expect(snappedValue >= 0.0f && snappedValue <= 1.0f, "a snap left the axis");
+                expectWithinAbsoluteError(snappedValue * 16.0f, std::round(snappedValue * 16.0f), 1.0e-4f,
+                                          "a snap landed between two steps");
+            }
         }
 
         beginTest("dragging a point writes the move into domain state");
@@ -218,10 +251,9 @@ private:
     {
         Fixture()
             : watcher(registry),
-              editor(ConfigKeys::RemapCurveEditor, registry, watcher, 0)
+              handle(registry.resolve(DomainStateConfigs::insertCurveID(0))),
+              editor(ConfigKeys::RemapCurveEditor, registry, watcher, handle)
         {
-            handle = registry.resolve(DomainStateConfigs::insertCurveID(0));
-
             editor.setBounds(0, 0, 600, 400);
         }
 
@@ -230,8 +262,8 @@ private:
         {
             const auto plot = editor.getContentBounds().toFloat();
 
-            return { plot.getX() + RemapEditorComponent::positionToFraction(x) * plot.getWidth(),
-                     plot.getY() + RemapEditorComponent::valueToFraction(y) * plot.getHeight() };
+            return { plot.getX() + CurveEditorComponent::positionToFraction(x) * plot.getWidth(),
+                     plot.getY() + CurveEditorComponent::valueToFraction(y) * plot.getHeight() };
         }
 
         void press(const juce::Point<float> position) { editor.mouseDown(eventAt(position, {}, 1)); }
@@ -272,8 +304,11 @@ private:
 
         DomainStateRegistry registry;
         DomainStateWatcher watcher;
-        RemapEditorComponent editor;
+
+        // Before the editor, which is constructed from it -- member initialisation runs in
+        // declaration order, so the other way round would hand the editor an unresolved handle.
         DomainStateRegistry::Handle handle;
+        CurveEditorComponent editor;
 
     private:
         /** A synthetic event at `position`, since a headless test has no real mouse to move. */
@@ -289,4 +324,4 @@ private:
     };
 };
 
-static RemapEditorTests remapEditorTests;
+static CurveEditorTests curveEditorTests;

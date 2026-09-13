@@ -648,6 +648,7 @@ ConfigFactory::ConfigFactory()
                           1.0f, 1.0f, 2.0f, 0.18f,
                           4.0f, 3.0f, 9.0f, 256,
                           CurveEditor_SnapGrid, 1.0f, 0.25f, 0,
+                          CurveEditorTextLabelDraggable, CurveEditorSnapButton,
                           std::nullopt, CurveEditor_Padding));
 
     // Every style number is the remap editor's, for the reason that one shares the envelope graph's:
@@ -660,6 +661,7 @@ ConfigFactory::ConfigFactory()
                           1.0f, 1.0f, 2.0f, 0.18f,
                           4.0f, 3.0f, 9.0f, 256,
                           CurveEditor_SnapGrid, 1.0f, 0.25f, 16,
+                          CurveEditorTextLabelDraggable, CurveEditorSnapButton,
                           std::nullopt, LfoCurveEditor_Padding));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
@@ -888,6 +890,14 @@ ConfigFactory::ConfigFactory()
 
     // Latching, which is the whole point of it: a target that is switched off keeps its depth, so
     // the button has to carry the state rather than the depth carrying it.
+    // Latching, and filled with the editor's own plotting-area background so the strip reads as part
+    // of the box rather than as a bar laid over it. Its text and outline are the strip's own keys,
+    // shared with the two division fields beside it -- three controls that exist only together.
+    buttonTextConfigs.emplace(CurveEditorSnapButton,
+        ButtonTextConfig(CurveEditor_Background, CurveEditor_GridStripOutline,
+                         CurveEditor_GridStripText,
+                         FontManager::Small, 10, 1.0f, 3.0f, true));
+
     buttonTextConfigs.emplace(InsertSlotToggleButton,
         ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
                          InsertSlotButtonText_Text,
@@ -1185,6 +1195,13 @@ ConfigFactory::ConfigFactory()
 
     // Same drag sensitivity as the locked slot's fields, so the two kinds of slot feel identical
     // under the pointer -- 0.005 normalised per pixel is a full 0..100% sweep in about 200px.
+    // A division count is a small whole number over a short range, so the drag is coarse: the insert
+    // slot's 0.005 would take 200 pixels to cross a range of one.
+    textLabelDraggableConfigs.emplace(CurveEditorTextLabelDraggable,
+        TextLabelDraggableConfig(CurveEditor_Background, CurveEditor_GridStripOutline,
+                                 CurveEditor_GridStripText,
+                                 FontManager::Small, 10, 1.0f, 0.02f));
+
     textLabelDraggableConfigs.emplace(InsertSlotTextLabelDraggable,
         TextLabelDraggableConfig(InsertSlotTextLabelDraggable_Background,
                                  InsertSlotTextLabelDraggable_Outline,

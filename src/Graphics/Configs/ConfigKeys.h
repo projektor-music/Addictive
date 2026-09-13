@@ -109,6 +109,7 @@ namespace ConfigKeys
         CloseButton,                    // Shared style for every header close (X) button
         MinimizeButton,                 // Shared style for every header minimize (-) button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
+        CurveEditorSnapButton,          // A curve editor's latching snap-to-grid toggle
         FloatingWindowCloseButton,      // A floating window's close (X) button
         InsertSlotCloseButton,          // The insert slot's remove (X) button -- removes the effect, it does not close the panel
         InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
@@ -457,6 +458,7 @@ namespace ConfigKeys
     {
         AhdsrTextLabelDraggable,                // The envelope's four millisecond stage readouts
         AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
+        CurveEditorTextLabelDraggable,          // Shared style for a curve editor's two grid-division fields
         InsertSlotTextLabelDraggable,           // Shared style for an insert slot's three depth fields
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase, randomization and count fields
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
