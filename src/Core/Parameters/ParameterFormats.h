@@ -187,6 +187,14 @@ public:
     [[nodiscard]] static juce::AudioParameterFloatAttributes degrees(const SelfRef& selfRef, int decimals);
 
     /**
+        Attributes for a float parameter measured in hertz.
+
+        @param selfRef  this parameter's own cell, read when text cannot be parsed.
+        @param decimals places the value prints to.
+    */
+    [[nodiscard]] static juce::AudioParameterFloatAttributes hertz(const SelfRef& selfRef, int decimals);
+
+    /**
         Attributes for a float parameter measured as a percentage.
 
         Distinct from normalised() rather than a decoration of it: a percentage carries a suffix and

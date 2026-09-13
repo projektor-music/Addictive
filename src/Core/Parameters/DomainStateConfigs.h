@@ -630,6 +630,99 @@ public:
         return insertCurveDefaultShape;
     }
 
+    //==============================================================================
+    // The drawable LFO's seven entries. Domain state rather than automatable parameters for the
+    // reason the harmonic arrays are: a curve is 96 values a host has no use for as automation
+    // lanes, and the four settings beside it are structural choices rather than quantities to
+    // sweep. Its RATE is the one thing a producer automates, and that lives in the parameter tier.
+
+    /**
+        The LFO's drawn shape, addressed as (point, lane) exactly like an insert block's curve.
+
+        Its own entry rather than a lane of a shared one, for the same reason each insert block owns
+        its curve: a version counter per entry is what lets an editor redraw on its own curve moving
+        without every other curve's editor repainting too.
+    */
+    static inline juce::String lfo1CurveID = "lfo1Curve";
+
+    /** Which of the four LfoTimebase values counts this LFO's rate. */
+    static inline juce::String lfo1TimebaseID = "lfo1Timebase";
+
+    /** Which of the three LfoTrigger values decides where this LFO's phase starts. */
+    static inline juce::String lfo1TriggerID = "lfo1Trigger";
+
+    /** An index into LfoTiming::divisionQuarters, read only by the three synced timebases. */
+    static inline juce::String lfo1DivisionID = "lfo1Division";
+
+    /** How many equal steps the curve editor's grid divides the phase axis into. */
+    static inline juce::String lfo1GridXID = "lfo1GridX";
+
+    /** How many equal steps that grid divides the value axis into. */
+    static inline juce::String lfo1GridYID = "lfo1GridY";
+
+    /** Whether a drag in the LFO's curve editor lands on that grid. */
+    static inline juce::String lfo1SnapID = "lfo1Snap";
+
+    /** How many points the LFO's curve may hold, which is the shared type's whole capacity. */
+    static constexpr int lfo1CurveMaxPoints = curveMaxPoints;
+
+    /** The grid a fresh LFO starts on: sixteen steps across the phase, eight up the value. */
+    static constexpr int lfo1GridXDefault = 16;
+    static constexpr int lfo1GridYDefault = 8;
+
+    /**
+        The coarsest and finest grids either axis may be set to.
+
+        One shared pair rather than one per axis: the two axes divide different things -- a phase and
+        a value -- but a grid is a count of equal steps either way, and two ranges that could differ
+        would be two numbers to keep in step for no gain.
+    */
+    static constexpr int lfo1GridMin = 1;
+    static constexpr int lfo1GridMax = 64;
+
+    /** The division a fresh LFO starts on, an index into LfoTiming::divisionQuarters -- 1/4. */
+    static constexpr int lfo1DivisionDefault = 4;
+
+    /**
+        The largest number the division entry may hold, which is the frozen table's last index.
+
+        Authored rather than taken from LfoTiming, because this file is the parameter tier and
+        reaching up into Modulation/ from here would be the first upward include in Core/. The two
+        must agree, and LfoTiming static_asserts that they do.
+    */
+    static constexpr float lfo1DivisionMax = 6.0f;
+
+    /** The largest number the timebase entry may hold: LfoTimebase::BeatTriplet. Authored for the same reason. */
+    static constexpr float lfo1TimebaseMax = 3.0f;
+
+    /** The largest number the trigger entry may hold: LfoTrigger::Transport. Authored for the same reason. */
+    static constexpr float lfo1TriggerMax = 2.0f;
+
+    /** How many points a fresh LFO curve has live: the two pinned endpoints of its falling ramp. */
+    static constexpr int lfo1CurveDefaultPoints = 2;
+
+    /**
+        One lane of one point of a fresh LFO curve: a falling ramp from one down to zero.
+
+        A ramp rather than a flat line, for the same reason AhdsrEnvelope's Settings default to an
+        audible envelope: a modulator that does nothing on first assignment reads as broken. Points
+        past the first two are parked on the last endpoint, exactly as an insert curve's are, so a
+        foreign active count still names a sorted curve.
+
+        @param element The point's 0-based index.
+        @param lane    Which of the three lanes is being asked for.
+    */
+    static float lfo1CurveDefault(const int element, const int lane)
+    {
+        if (lane == curveXLane)
+            return element == 0 ? 0.0f : 1.0f;
+
+        if (lane == curveYLane)
+            return element == 0 ? 1.0f : 0.0f;
+
+        return insertCurveDefaultShape;
+    }
+
     /**
         The one entry holding every modulation assignment, addressed as (index, lane).
 
@@ -733,6 +826,20 @@ public:
             return insertCurveDefault(element, lane);
         };
 
+        // Forwards for the same reason flatCurve does: the LFO's card needs this shape for a curve's
+        // double-click reset, and two copies of "a falling ramp" would be the pair that drifts.
+        const DefaultGenerator fallingRamp = [](const int element, const int lane)
+        {
+            return lfo1CurveDefault(element, lane);
+        };
+
+        // Three one-line generators rather than one shared helper taking the constant, because a
+        // DefaultGenerator is called with (element, lane) and a factory that captured a value would
+        // read as if the value varied with them.
+        const DefaultGenerator defaultDivision = [](int, int) { return (float) lfo1DivisionDefault; };
+        const DefaultGenerator defaultGridX    = [](int, int) { return (float) lfo1GridXDefault; };
+        const DefaultGenerator defaultGridY    = [](int, int) { return (float) lfo1GridYDefault; };
+
         std::vector<EntryDeclaration> declarations {
             { ParameterScope::Oscillator1, oscMuteID,     Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { ParameterScope::Oscillator1, oscPolarityID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
@@ -770,7 +877,21 @@ public:
             // count is the whole list.
             { ParameterScope::Modulation, modAssignmentID, Kind::Float,
               Constants::maxModulationAssignments, modAssignmentLaneCount,
-              -modAssignmentLaneMax, modAssignmentLaneMax, alwaysZero, 0 }
+              -modAssignmentLaneMax, modAssignmentLaneMax, alwaysZero, 0 },
+
+            { ParameterScope::Modulation, lfo1CurveID, Kind::Float,
+              lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, fallingRamp, lfo1CurveDefaultPoints },
+
+            { ParameterScope::Modulation, lfo1TimebaseID, Kind::Enum, 1, 1, 0.0f, lfo1TimebaseMax, alwaysZero },
+            { ParameterScope::Modulation, lfo1TriggerID,  Kind::Enum, 1, 1, 0.0f, lfo1TriggerMax,  alwaysZero },
+            { ParameterScope::Modulation, lfo1DivisionID, Kind::Enum, 1, 1, 0.0f, lfo1DivisionMax, defaultDivision },
+
+            { ParameterScope::Modulation, lfo1GridXID, Kind::Int,
+              1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridX },
+            { ParameterScope::Modulation, lfo1GridYID, Kind::Int,
+              1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridY },
+
+            { ParameterScope::Modulation, lfo1SnapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue }
         };
 
         // Appended in a loop rather than written out five times, because the only thing that varies

@@ -265,6 +265,38 @@ public:
     static inline juce::String ampEnvReleaseTensionID = "ampEnvReleaseTension";
 
     /**
+        The drawable LFO's free rate, in hertz.
+
+        Read only while the LFO's timebase is Hertz; the three synced timebases take their rate from
+        the division entry instead, which is why this is one parameter rather than a pair that could
+        disagree. It is an APVTS parameter where the rest of the LFO is domain state for the reason
+        harmonic count is: sweeping an LFO's speed is a gesture a producer automates outright, and a
+        continuous scalar is exactly what an automation lane is for.
+
+        The floor is 0.01 Hz rather than 0 because a zero rate is a stopped modulator rather than a
+        slow one, and a control whose bottom end is "off" hides that state inside a speed. The
+        ceiling is 40 Hz, which is where an LFO stops being felt as movement and starts being heard
+        as a tone -- past that is the oscillator's job, not a modulator's.
+    */
+    static inline juce::String lfo1RateID = "lfo1Rate";
+    static inline float lfo1RateMinHz     = 0.01f;
+    static inline float lfo1RateMaxHz     = 40.0f;
+    static inline float lfo1RateDefaultHz = 4.0f;
+
+    /**
+        The value the LFO rate's control lands on at half travel, in hertz.
+
+        Fed to juce::NormalisableRange::setSkewForCentre() rather than read directly, the same way
+        the two decibel levels are. Two hertz is roughly a moderate wobble, so half the control lands
+        on the rate an LFO spends most of its life at, at the accepted cost of the fast end
+        compressing hard above roughly 20 Hz.
+    */
+    static inline float lfo1RateCentreHz = 2.0f;
+
+    /** The step the LFO rate quantises to, in hertz -- fine enough that a slow rate still moves. */
+    static inline float lfo1RateStepHz = 0.01f;
+
+    /**
         The oscillator's output level, in decibels.
 
         Decibels for the same reason ampEnvSustain uses them: a linear gain control spends most of its

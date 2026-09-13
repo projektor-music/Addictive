@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/DomainStateConfigs.h"
+
 #include <array>
 
 //==============================================================================
@@ -75,6 +77,17 @@ public:
 
     /** The highest number LfoTrigger stores, which is the ceiling its entry declares. */
     static constexpr int triggerMax = (int) LfoTrigger::Transport;
+
+    // The three entries backing these enums declare their own ceilings in the parameter tier, which
+    // cannot include this file. This is what stops the two drifting: appending a division or an enum
+    // value without widening its entry fails the build here rather than silently clamping a stored
+    // number on load.
+    static_assert((float) (divisionCount - 1) == DomainStateConfigs::lfo1DivisionMax,
+                  "the division table has outgrown the range its entry declares");
+    static_assert((float) timebaseMax == DomainStateConfigs::lfo1TimebaseMax,
+                  "LfoTimebase has outgrown the range its entry declares");
+    static_assert((float) triggerMax == DomainStateConfigs::lfo1TriggerMax,
+                  "LfoTrigger has outgrown the range its entry declares");
 
     /**
         How many cycles pass per second, given the timebase, the rate and the tempo.

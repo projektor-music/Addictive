@@ -8,8 +8,8 @@ pops out.
 ## Status
 
 - **Position in the set:** plan 4 of 6, active; plans 1 to 3 are finished.
-- **Last completed:** Chapter 1.
-- **Next:** Chapter 2.
+- **Last completed:** Chapter 2.
+- **Next:** Chapter 3.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so a
   rebind is a rebuild: the field is destroyed and remade over the other adapter rather than pointed at
   it. `CurveEditorConfig` also carries the two child keys its grid strip's controls are built from, so
@@ -26,6 +26,10 @@ pops out.
 - **Drift (found while implementing):** `LfoTiming::cycleQuarters()` was added beside
   `cyclesPerSecond()`, because the transport phase needs a cycle's length in quarters rather than in
   seconds.
+
+- **Drift (found while implementing):** `ParameterFormats` had no `hertz()` factory, so chapter 2 added one beside `percent()`.
+
+- **Drift (found while implementing):** `DomainStateRegistryTests`' entry-count case counts every declaration, so the seven new entries had to be listed there in the same commit.
 
 ---
 
@@ -123,7 +127,7 @@ static constexpr std::array<const char*, 7> lfoDivisionNames { "4/1", "2/1", "1/
 
 The rate is continuous and bounded; everything else about the LFO is structural.
 
-- [ ] Add to `ParameterConfigs.h`, following the `oscVolume` block's shape:
+- [x] Add to `ParameterConfigs.h`, following the `oscVolume` block's shape:
 
 ```cpp
     static inline juce::String lfo1RateID = "lfo1Rate";
@@ -133,8 +137,8 @@ The rate is continuous and bounded; everything else about the LFO is structural.
     static inline float lfo1RateDefaultHz = 4.0f;
 ```
 
-- [ ] Register it in `ParameterRegistry.cpp` as a skewed `juce::AudioParameterFloat` under `ParameterScope::Modulation`, displayed "Rate" with unit `Hz`.
-- [ ] Add the six domain-state entries to `DomainStateConfigs.h`, all scoped to `Modulation`:
+- [x] Register it in `ParameterRegistry.cpp` as a skewed `juce::AudioParameterFloat` under `ParameterScope::Modulation`, displayed "Rate" with unit `Hz`.
+- [x] Add the six domain-state entries to `DomainStateConfigs.h`, all scoped to `Modulation`:
 
 ```cpp
     static inline juce::String lfo1CurveID    = "lfo1Curve";
@@ -156,7 +160,7 @@ The rate is continuous and bounded; everything else about the LFO is structural.
     static constexpr int lfo1DivisionDefault = 4;
 ```
 
-- [ ] Declare them, with a default generator producing a two-point falling ramp so a fresh LFO is audible rather than flat:
+- [x] Declare them, with a default generator producing a two-point falling ramp so a fresh LFO is audible rather than flat:
 
 ```cpp
         // A falling ramp rather than a flat line, for the same reason AhdsrEnvelope's Settings default
@@ -169,11 +173,11 @@ The rate is continuous and bounded; everything else about the LFO is structural.
         };
 ```
 
-- [ ] Add the seven declarations, the curve one with `lfo1CurveMaxPoints` elements, `curveLaneCount` lanes and a default active count of 2.
-- [ ] Declare `lfo1GridX` and `lfo1GridY` as `Kind::Int` ranged 1..64, and `lfo1Snap` as `Kind::Bool` defaulting true.
-- [ ] Declare `lfo1Timebase`, `lfo1Trigger` and `lfo1Division` as `Kind::Enum` with their own maxima.
-- [ ] Run `python scripts/run_unit_tests.py --filter DomainStateRegistryTests`, `--filter InitPresetTests` and `--filter ParameterRegistryTests`.
-- [ ] Commit.
+- [x] Add the seven declarations, the curve one with `lfo1CurveMaxPoints` elements, `curveLaneCount` lanes and a default active count of 2.
+- [x] Declare `lfo1GridX` and `lfo1GridY` as `Kind::Int` ranged 1..64, and `lfo1Snap` as `Kind::Bool` defaulting true.
+- [x] Declare `lfo1Timebase`, `lfo1Trigger` and `lfo1Division` as `Kind::Enum` with their own maxima.
+- [x] Run `python scripts/run_unit_tests.py --filter DomainStateRegistryTests`, `--filter InitPresetTests` and `--filter ParameterRegistryTests`.
+- [x] Commit.
 
 ---
 

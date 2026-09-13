@@ -314,6 +314,11 @@ juce::AudioParameterFloatAttributes ParameterFormats::degrees(const SelfRef& sel
     return floatAttributes(selfRef, Unit::Degrees, decimals, nullptr);
 }
 
+juce::AudioParameterFloatAttributes ParameterFormats::hertz(const SelfRef& selfRef, int decimals)
+{
+    return floatAttributes(selfRef, Unit::Hertz, decimals, nullptr);
+}
+
 juce::AudioParameterFloatAttributes ParameterFormats::percent(const SelfRef& selfRef, int decimals)
 {
     return floatAttributes(selfRef, Unit::Percent, decimals, nullptr);
