@@ -1,8 +1,5 @@
 # Modulation set, plan 3 — Consumer rewiring, the chunk grid and the transport
 
-⛔ **Do not start this plan yet.** The set runs 1 drawable curve → 2 substrate → **3 consumer rewiring**
-→ 4 LFO modulator → 5 assignment UI → 6 popup and null coverage. Plans 1 and 2 must be finished first.
-
 The engine stops reading parameters directly and starts reading them through the router, on the chunk
 grid, so a value that is modulated is per-voice wherever it is used.
 
@@ -10,10 +7,14 @@ grid, so a value that is modulated is per-voice wherever it is used.
 
 ## Status
 
-- **Position in the set:** plan 3 of 6, blocked on plan 2.
+- **Position in the set:** plan 3 of 6, next up; plans 1 and 2 are finished.
 - **Last completed:** nothing.
 - **Next:** Chapter 1.
-- **Drift:** none recorded; re-validate against `src/` before starting.
+- **Drift:** plan 2 landed with three shapes worth knowing. The insert target helpers are static members
+  of `ModulationTargets` rather than free functions. A `ModulatedRead` for a target with no binding --
+  every `Lfo1_*` until plan 4 -- reads as zero rather than faulting. And `ModulationRouter`'s tables are
+  allocated in its constructor, so a consumer may call `readFor()` before the first `prepare()`.
+  Re-validate the rest against `src/` before starting.
 - **Note carried from plan 2's design:** the anchor AHDSR keeps its hardwired multiply in `readSample()`; the VCA seam stays open and is not this set's work.
 
 ---

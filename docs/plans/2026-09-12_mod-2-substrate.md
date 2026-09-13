@@ -1,8 +1,5 @@
 # Modulation set, plan 2 — The modulation substrate, headless
 
-⛔ **Do not start this plan yet.** The set runs 1 drawable curve → **2 substrate** → 3 consumer rewiring
-→ 4 LFO modulator → 5 assignment UI → 6 popup and null coverage. Plan 1 must be finished first.
-
 The router, its frozen target list and its assignment store land with no consumer and no pixel
 depending on them, which is the last point at which a wrong substrate is cheap.
 
@@ -10,10 +7,29 @@ depending on them, which is the last point at which a wrong substrate is cheap.
 
 ## Status
 
-- **Position in the set:** plan 2 of 6, blocked on plan 1.
-- **Last completed:** nothing.
-- **Next:** Chapter 1.
-- **Drift:** none recorded; re-validate against `src/` before starting.
+- **Position in the set:** plan 2 of 6, and this one is **FINISHED**.
+- **Last completed:** Chapter 6, the last.
+- **Next:** plan 3, consumer rewiring.
+- **Drift:** none found in `src/`. Two deviations from the plan's own snippets, both to honour a settled
+  convention: the four insert helpers and the two strides are static members of a `ModulationTargets`
+  class with a deleted constructor rather than free functions, so plan 5's call sites read
+  `ModulationTargets::insertDepthVolumeTarget(block)`; and `DomainStateRegistryTests`' entry-count case
+  was updated in Chapter 1, since it asserts the layout's size. `ModulatedRead::valueFor()` also guards
+  a null `base`, so a read for a target with no binding yet -- every `Lfo1_*` until plan 4 -- answers
+  zero rather than faulting.
+- **Chapter 4 deviations:** the resolved, count and published tables are allocated in the CONSTRUCTOR
+  rather than in `prepare()`, since a resize would leave an already-resolved consumer holding freed
+  memory; a domain-state target's base is a router-owned mirror refreshed per block rather than a
+  pointer into `DomainStateRegistry`, whose storage stays private; and the per-target assignment
+  counts and the driven-target list are rebuilt when the assignment list changes rather than per
+  chunk, so a row is seeded rather than zeroed and nothing has to clear one that stopped being driven.
+- **Chapter 5 note:** two sources over 59 bound targets make 118 distinct pairs, which is below the
+  128-slot cap, so the refusal case takes the count to the cap directly rather than through
+  `assign()` -- a repeat pair adjusts instead of consuming a slot, so the list cannot be filled
+  that way until a third source exists.
+- **Testing cap:** this plan takes the unit-test suite from 39 files to 41, past the cap the six testing
+  rules set. Both fall under rule 1's "logic with a right answer independent of the implementation" --
+  the frozen numbering contract, and the router's accumulation arithmetic.
 
 ---
 
@@ -39,7 +55,7 @@ depending on them, which is the last point at which a wrong substrate is cheap.
 
 The two bounds and the store the whole system hangs off.
 
-- [ ] Add to `Constants.h`:
+- [x] Add to `Constants.h`:
 
 ```cpp
     /**
@@ -69,7 +85,7 @@ The two bounds and the store the whole system hangs off.
     static constexpr int maxModulationAssignments = 128;
 ```
 
-- [ ] Add the assignment entry's constants to `DomainStateConfigs.h`:
+- [x] Add the assignment entry's constants to `DomainStateConfigs.h`:
 
 ```cpp
     /** The one entry holding every modulation assignment, addressed as (index, lane). */
@@ -87,7 +103,7 @@ The two bounds and the store the whole system hangs off.
     static constexpr float modAssignmentLaneMax = 4096.0f;
 ```
 
-- [ ] Declare the entry in the declarations list, scoped to `Modulation`:
+- [x] Declare the entry in the declarations list, scoped to `Modulation`:
 
 ```cpp
             { ParameterScope::Modulation, modAssignmentID, Kind::Float,
@@ -95,10 +111,10 @@ The two bounds and the store the whole system hangs off.
               -modAssignmentLaneMax, modAssignmentLaneMax, alwaysZero, 0 },
 ```
 
-- [ ] Note in the declaration's comment that the depth lane's real range is −1..1 and the wider declared range exists because one entry declares one range for all five lanes.
-- [ ] Update `ParameterScope::Modulation`'s comment: the dock owns the modulators and their wiring, so its Init clears every assignment while the generator's Init leaves them alone.
-- [ ] Run `python scripts/run_unit_tests.py --filter DomainStateRegistryTests` and `--filter InitPresetTests`.
-- [ ] Commit.
+- [x] Note in the declaration's comment that the depth lane's real range is −1..1 and the wider declared range exists because one entry declares one range for all five lanes.
+- [x] Update `ParameterScope::Modulation`'s comment: the dock owns the modulators and their wiring, so its Init clears every assignment while the generator's Init leaves them alone.
+- [x] Run `python scripts/run_unit_tests.py --filter DomainStateRegistryTests` and `--filter InitPresetTests`.
+- [x] Commit.
 
 ---
 
@@ -106,7 +122,7 @@ The two bounds and the store the whole system hangs off.
 
 A stored target number outlives the build that wrote it, so the numbering is authored once and never reused.
 
-- [ ] Create `src/Modulation/ModulationTargets.h`:
+- [x] Create `src/Modulation/ModulationTargets.h`:
 
 ```cpp
 /**
@@ -171,7 +187,7 @@ static constexpr int insertTargetStride = 16;
 static constexpr int insertParamTargetOffset = 3;
 ```
 
-- [ ] Add the three insert helpers below the enum, each `constexpr` and each documented with its block's meaning:
+- [x] Add the three insert helpers below the enum, each `constexpr` and each documented with its block's meaning:
 
 ```cpp
 [[nodiscard]] constexpr ModTarget insertDepthVolumeTarget(int block);
@@ -180,7 +196,7 @@ static constexpr int insertParamTargetOffset = 3;
 [[nodiscard]] constexpr ModTarget insertParamTarget(int block, int index);
 ```
 
-- [ ] Add the source identity in the same header, frozen for the same reason:
+- [x] Add the source identity in the same header, frozen for the same reason:
 
 ```cpp
 /**
@@ -196,9 +212,9 @@ enum class ModulationSourceId : int
 };
 ```
 
-- [ ] Write `ModulationTargetsTests.cpp` asserting that no two enumerators share a number, that every insert helper stays inside its block, and that `insertParamTarget(4, 4)` is the largest number the list produces.
-- [ ] Run `python scripts/run_unit_tests.py --filter ModulationTargetsTests`.
-- [ ] Commit.
+- [x] Write `ModulationTargetsTests.cpp` asserting that no two enumerators share a number, that every insert helper stays inside its block, and that `insertParamTarget(4, 4)` is the largest number the list produces.
+- [x] Run `python scripts/run_unit_tests.py --filter ModulationTargetsTests`.
+- [x] Commit.
 
 ---
 
@@ -206,7 +222,7 @@ enum class ModulationSourceId : int
 
 The two small interfaces the router sits between.
 
-- [ ] Create `src/Modulation/ModulatedRead.h`:
+- [x] Create `src/Modulation/ModulatedRead.h`:
 
 ```cpp
 /**
@@ -245,8 +261,8 @@ struct ModulatedRead
 };
 ```
 
-- [ ] Implement `valueFor` inline as the compare plus the two loads.
-- [ ] Create `src/Modulation/ModulationSource.h/.cpp`:
+- [x] Implement `valueFor` inline as the compare plus the two loads.
+- [x] Create `src/Modulation/ModulationSource.h/.cpp`:
 
 ```cpp
 /**
@@ -294,7 +310,7 @@ public:
 };
 ```
 
-- [ ] Declare the context in the same header:
+- [x] Declare the context in the same header:
 
 ```cpp
 /**
@@ -315,7 +331,7 @@ struct ModulationContext
 };
 ```
 
-- [ ] Commit.
+- [x] Commit.
 
 ---
 
@@ -323,7 +339,7 @@ struct ModulationContext
 
 The one thing that reads assignments, drives sources and resolves values.
 
-- [ ] Create `src/Modulation/ModulationRouter.h/.cpp` with the public surface:
+- [x] Create `src/Modulation/ModulationRouter.h/.cpp` with the public surface:
 
 ```cpp
 class ModulationRouter
@@ -387,7 +403,7 @@ public:
 };
 ```
 
-- [ ] Give it the private storage, all fixed-size and allocated once:
+- [x] Give it the private storage, all fixed-size and allocated once:
 
 ```cpp
     // One row per target, maxVoices + 1 wide: the extra column is the voiceless read, written as a
@@ -415,22 +431,22 @@ public:
     std::atomic<int> liveBuffer { 0 };
 ```
 
-- [ ] Resolve every target once in the constructor into a `TargetBinding { const std::atomic<float>* base; DomainStateRegistry::Handle entry; int lane; juce::NormalisableRange<float> range; bool isDomainState; }`.
-- [ ] Write the resolve step for the two tiers: an APVTS target takes `registry.getAudioProcessorValueTreeState().getRawParameterValue(id)` and that parameter's own range; a domain-state target takes the handle and builds a range from `getRange(handle)`.
-- [ ] Implement `advanceChunk()` as: advance every source once, then walk the live assignment array, accumulating each assignment's contribution into its target's row in **normalised** space.
-- [ ] Convert the contribution exactly once, per assignment, so unipolar and bipolar share one line:
+- [x] Resolve every target once in the constructor into a `TargetBinding { const std::atomic<float>* base; DomainStateRegistry::Handle entry; int lane; juce::NormalisableRange<float> range; bool isDomainState; }`.
+- [x] Write the resolve step for the two tiers: an APVTS target takes `registry.getAudioProcessorValueTreeState().getRawParameterValue(id)` and that parameter's own range; a domain-state target takes the handle and builds a range from `getRange(handle)`.
+- [x] Implement `advanceChunk()` as: advance every source once, then walk the live assignment array, accumulating each assignment's contribution into its target's row in **normalised** space.
+- [x] Convert the contribution exactly once, per assignment, so unipolar and bipolar share one line:
 
 ```cpp
     const float shaped = assignment.bipolar ? (sourceValue * 2.0f - 1.0f) : sourceValue;
     accumulator[voice] += assignment.depth * shaped;
 ```
 
-- [ ] After accumulating, resolve each touched target's row: clamp the normalised sum into 0..1, then map back through the binding's range, and quantise it for a `Bool`, `Int` or `Enum` domain-state target by snapping to the nearest whole step.
-- [ ] Copy the last-triggered voice's column into `rowWidth - 1` so a voiceless consumer reads it.
-- [ ] Store each target's resolved voiceless value into `published` so the UI can read it.
-- [ ] Zero only the rows that were touched last chunk, tracked in a small fixed-size touched-target list, so the cost stays proportional to what is assigned.
-- [ ] Rebuild the assignment array in `beginBlock()` only when the entry's version counter has moved, reading it into the spare buffer and flipping — the read is a fixed walk over the entry, allocation-free, so it is legal on the audio thread.
-- [ ] Commit.
+- [x] After accumulating, resolve each touched target's row: clamp the normalised sum into 0..1, then map back through the binding's range, and quantise it for a `Bool`, `Int` or `Enum` domain-state target by snapping to the nearest whole step.
+- [x] Copy the last-triggered voice's column into `rowWidth - 1` so a voiceless consumer reads it.
+- [x] Store each target's resolved voiceless value into `published` so the UI can read it.
+- [x] Zero only the rows that were touched last chunk, tracked in a small fixed-size touched-target list, so the cost stays proportional to what is assigned.
+- [x] Rebuild the assignment array in `beginBlock()` only when the entry's version counter has moved, reading it into the spare buffer and flipping — the read is a fixed walk over the entry, allocation-free, so it is legal on the audio thread.
+- [x] Commit.
 
 ---
 
@@ -438,30 +454,30 @@ public:
 
 The substrate is unit-tested before anything depends on it, which is the whole reason it lands alone.
 
-- [ ] Write `ModulationRouterTests.cpp` covering:
-  - [ ] An unmodulated target reads exactly its base value, for every declared target.
-  - [ ] A unipolar assignment at depth `d` with a source at 0 reads base, and at 1 reads base plus `d` of the range.
-  - [ ] A bipolar assignment at source 0.5 reads base.
-  - [ ] Two assignments on one target sum and clamp once, never twice.
-  - [ ] A `Bool` target quantises at 0.5 and never returns an intermediate value.
-  - [ ] `assign()` twice with the same source and target adjusts rather than adding a second entry.
-  - [ ] `assign()` returns −1 once `maxModulationAssignments` are live.
-  - [ ] `removeAssignment()` keeps the live assignments a contiguous prefix.
-  - [ ] A voiceless read returns the last-triggered voice's value, and the global row when no voice is active.
-  - [ ] The same chunk sequence produces identical values at chunk sizes 1, 32 and 512.
-- [ ] Add an allocation assertion over `beginBlock`, `advanceChunk`, `noteOn` and `noteOff`, in the shape `OvertoneEngineAllocationTests` already uses.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Commit.
+- [x] Write `ModulationRouterTests.cpp` covering:
+  - [x] An unmodulated target reads exactly its base value, for every declared target.
+  - [x] A unipolar assignment at depth `d` with a source at 0 reads base, and at 1 reads base plus `d` of the range.
+  - [x] A bipolar assignment at source 0.5 reads base.
+  - [x] Two assignments on one target sum and clamp once, never twice.
+  - [x] A `Bool` target quantises at 0.5 and never returns an intermediate value.
+  - [x] `assign()` twice with the same source and target adjusts rather than adding a second entry.
+  - [x] `assign()` returns −1 once `maxModulationAssignments` are live.
+  - [x] `removeAssignment()` keeps the live assignments a contiguous prefix.
+  - [x] A voiceless read returns the last-triggered voice's value, and the global row when no voice is active.
+  - [x] The same chunk sequence produces identical values at chunk sizes 1, 32 and 512.
+- [x] Add an allocation assertion over `beginBlock`, `advanceChunk`, `noteOn` and `noteOff`, in the shape `OvertoneEngineAllocationTests` already uses.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Commit.
 
 ---
 
 ## Chapter 6 — Documentation
 
-- [ ] Write `docs/human-documentation/src/Modulation/ModulationTargets.md`, recording why the numbering is authored rather than derived, and that harmonic arrays are permanently excluded because per-partial targets would exhaust the assignment cap.
-- [ ] Write `docs/human-documentation/src/Modulation/ModulationRouter.md`, recording the chunk grid's block-size independence, the two-buffer assignment flip, and the last-triggered-voice collapse with its stated cost on a chord.
-- [ ] Write `docs/human-documentation/src/Modulation/ModulatedRead.md` and `.../ModulationSource.md`.
-- [ ] Update `docs/structure.md` with the five new `src/Modulation/` files.
-- [ ] Append to `docs/conventions.md`: modulation resolves at read and is never written back into a parameter or a domain-state entry, and a discrete target is quantised on read so a boolean is a two-entry enum whose boundary sits at 0.5.
-- [ ] Add `docs/glossary.md` entries for **modulation chunk**, **modulation target**, **assignment** and **voiceless read**.
-- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
-- [ ] Commit.
+- [x] Write `docs/human-documentation/src/Modulation/ModulationTargets.md`, recording why the numbering is authored rather than derived, and that harmonic arrays are permanently excluded because per-partial targets would exhaust the assignment cap.
+- [x] Write `docs/human-documentation/src/Modulation/ModulationRouter.md`, recording the chunk grid's block-size independence, the two-buffer assignment flip, and the last-triggered-voice collapse with its stated cost on a chord.
+- [x] Write `docs/human-documentation/src/Modulation/ModulatedRead.md` and `.../ModulationSource.md`.
+- [x] Update `docs/structure.md` with the five new `src/Modulation/` files.
+- [x] Append to `docs/conventions.md`: modulation resolves at read and is never written back into a parameter or a domain-state entry, and a discrete target is quantised on read so a boolean is a two-entry enum whose boundary sits at 0.5.
+- [x] Add `docs/glossary.md` entries for **modulation chunk**, **modulation target**, **assignment** and **voiceless read**.
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
+- [x] Commit.
