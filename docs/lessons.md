@@ -587,3 +587,6 @@ The octave gridlines were the ONLY thing coupling the remap's curve editor to Re
 
 ### 2026-09-13 · #modulation,audio,reproducibility · src/Generate/Overtone/OvertoneEngine.cpp,src/PluginProcessor.cpp
 The modulation chunk counter must be carried ACROSS blocks and the render counter reset only in prepareToPlay -- reset either per block and a 64-sample buffer advances modulation twice as often as a 128-sample one, so the same preset renders differently at different buffer sizes and every null-test baseline becomes true only at the size it was recorded at. The grid is anchored to the render, never to the host's buffer.
+
+### 2026-09-13 · #domain-state,modulation · src/Modulation/Lfo/LfoOscillator.h
+A version-counter reload gate needs a separate has-loaded flag: a freshly constructed domain-state entry sits at version 0, so a zero-initialised last-seen version reads as already up to date and the first load never happens.

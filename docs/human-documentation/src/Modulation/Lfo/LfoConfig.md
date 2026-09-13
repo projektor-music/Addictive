@@ -1,0 +1,108 @@
+# LfoConfig
+
+## Related docs
+
+- [`docs/human-documentation/src/Modulation/_module.md`](docs/human-documentation/src/Modulation/_module.md)
+- [`docs/human-documentation/src/Modulation/Lfo/LfoComponent.md`](docs/human-documentation/src/Modulation/Lfo/LfoComponent.md)
+- [`docs/human-documentation/src/Modulation/Ahdsr/AhdsrConfig.md`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrConfig.md)
+- [`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md)
+- [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md)
+- [`docs/human-documentation/src/Graphics/Configs/ConfigKeys.md`](docs/human-documentation/src/Graphics/Configs/ConfigKeys.md)
+- [`docs/glossary.md#type-accent`](docs/glossary.md#type-accent)
+- [`docs/glossary.md#co-located`](docs/glossary.md#co-located)
+- [`docs/conventions.md`](docs/conventions.md)
+
+## Role
+
+Layout data for [`LfoComponent`](docs/human-documentation/src/Modulation/Lfo/LfoComponent.md): the
+card's panel key, its four child keys, the split between the editor and the control row, and its
+fixed size.
+
+## Design reasoning
+
+**Co-located with its component rather than sitting in `Graphics/Configs/`**, exactly as
+[`AhdsrConfig`](docs/human-documentation/src/Modulation/Ahdsr/AhdsrConfig.md) is: it configures one
+section's own card, not a widget several sections reuse. The general key-plus-factory pattern is
+[`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md)'s
+story and is not restated here.
+
+**It holds its children's keys, not their configs.** That is what keeps this file free of any
+`ConfigFactory` include, and so free of the circular dependency that would follow — the factory
+includes every config, so a config that included the factory would close the loop. The panel key
+rides along for the same reason the envelope card's does: the card takes one key rather than two.
+
+**No colours of its own, and the type accent is why that is worth stating.** The instinct on a card
+whose identity *is* a colour is to give the config an accent field. It does not have one: the card's
+outline colour is a role on its `PanelConfig`, and that role is the LFO's **type accent** key
+itself — shared outright rather than copied, so the accent cannot end up different on the card and on
+whatever else marks the LFO later. This is the same mechanism the anchor envelope's protection cue
+uses, pointed at a different question.
+
+**One dropdown key for both dropdowns.** The trigger and the timebase sit in one row of one card and
+differ only in what they list. Two keys that could diverge would be two things to keep in step for
+nothing; `conventions.md`'s rule that two colours merely matching today is not a reason to share a
+key does not apply, because these two are the same control in the same place.
+
+**The pop-out window's title is deliberately NOT a field here.** An early draft carried one. It would
+have been a second copy of the name the card's own header already draws, and the two could then
+disagree — so the component reads the header config's name instead, through the established route of
+a parent resolving a child's style as input.
+
+**Proportions are a ratio, spacing is the box model.** `editorHeightRatio` decides how the card
+divides, so the split survives the card being given a different size; how far things sit apart is an
+`EdgeType` key, not a number here. The three widths are pixels because each is what one control needs
+to read — the longest word a dropdown lists, `40.00 Hz` on the rate field, a square for the button.
+
+## History & evolution
+
+Created 2026-09-13, as chapter 4 of the modulation plan set's fourth plan, alongside the component it
+configures.
+
+The card is authored at **320 × 214**. The height is the anchor envelope card's, unchanged, so the
+dock's own arithmetic does not have to move; the width is what a sixteen-step grid needs before its
+lines start touching. `EditorLayoutTests` asserts that the rack is wide enough to hold one of these
+at the reference window size.
+
+The only shape that changed between the plan and the code is the dropped `popOutTitle` field,
+described above.
+
+## Open questions / friction with Plugin-vision
+
+The fixed size is the same kind of placeholder the anchor card's is: once the two-tier modulator
+strip owns where cards sit, a card's size becomes the strip's to derive, and a fixed pair here
+becomes something the strip has to either honour or override.
+
+## Reference
+
+Exhaustive.
+
+- `LfoConfig(panelKey, editorKey, menuKey, rateFieldKey, popOutButtonKey, editorHeightRatio,
+  menuWidth, rateFieldWidth, popOutButtonWidth, fixedWidth, fixedHeight, paddingKey)`
+- `getPanelKey()` — the card's own panel shell, whose outline carries the type accent.
+- `getEditorKey()` — the curve editor filling the face, and the one the pop-out builds too.
+- `getMenuKey()` — shared by the trigger and timebase dropdowns.
+- `getRateFieldKey()` — the rate readout.
+- `getPopOutButtonKey()` — the button that opens the floating window.
+- `getEditorHeightRatio()` — the editor's share of the content height; the control row takes the rest.
+- `getMenuWidth()` — pixel width of each dropdown.
+- `getRateFieldWidth()` — pixel width of the rate readout.
+- `getPopOutButtonWidth()` — pixel width of the pop-out button, which is square.
+- `getFixedWidth()` / `getFixedHeight()` — the card's authored size.
+- `getPaddingKey()` — the band inside the border the two rows are laid out within.
+- `operator==` — defaulted, field-by-field, for the factory's round-trip test.
+
+## Source files
+
+**Documents this file:**
+
+- [`src/Modulation/Lfo/LfoConfig.h`](src/Modulation/Lfo/LfoConfig.h)
+
+**Related — source for files this doc refers to:**
+
+- [`src/Modulation/Lfo/LfoComponent.h`](src/Modulation/Lfo/LfoComponent.h)
+- [`src/Modulation/Ahdsr/AhdsrConfig.h`](src/Modulation/Ahdsr/AhdsrConfig.h)
+- [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
+- [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
+- [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+- [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
+- [`src/Tests/UnitTests/EditorLayoutTests.cpp`](src/Tests/UnitTests/EditorLayoutTests.cpp)

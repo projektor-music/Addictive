@@ -8,8 +8,8 @@ pops out.
 ## Status
 
 - **Position in the set:** plan 4 of 6, active; plans 1 to 3 are finished.
-- **Last completed:** Chapter 5.
-- **Next:** Chapter 6.
+- **Last completed:** Chapter 6 — the plan is finished.
+- **Next:** nothing; every chapter is done.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so a
   rebind is a rebuild: the field is destroyed and remade over the other adapter rather than pointed at
   it. `CurveEditorConfig` also carries the two child keys its grid strip's controls are built from, so
@@ -383,11 +383,11 @@ The rack finally holds something.
 
 ## Chapter 6 — Documentation
 
-- [ ] Write `docs/human-documentation/src/Modulation/Lfo/LfoTiming.md`, recording why the division table is frozen and why timebase and trigger are orthogonal rather than one mode list.
-- [ ] Write `.../LfoOscillator.md`, recording that both phase kinds are always held so a mode switch never has to build missing state, and that the curve reloads on a version counter rather than per chunk.
-- [ ] Write `.../LfoComponent.md` and `.../LfoConfig.md`, recording that the card does not share the panel's chrome roles and why.
-- [ ] Update `docs/structure.md` with `src/Modulation/Lfo/`.
-- [ ] Append to `docs/conventions.md`: a modulator card's interior uses the shared card colour and its outline carries the type accent, and the anchor envelope's chrome sharing is scoped to its own card.
-- [ ] Add `docs/glossary.md` entries for **timebase**, **trigger mode** and **type accent**.
-- [ ] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
-- [ ] Commit.
+- [x] Write `docs/human-documentation/src/Modulation/Lfo/LfoTiming.md`, recording why the division table is frozen and why timebase and trigger are orthogonal rather than one mode list.
+- [x] Write `.../LfoOscillator.md`, recording that both phase kinds are always held so a mode switch never has to build missing state, and that the curve reloads on a version counter rather than per chunk.
+- [x] Write `.../LfoComponent.md` and `.../LfoConfig.md`, recording that the card does not share the panel's chrome roles and why.
+- [x] Update `docs/structure.md` with `src/Modulation/Lfo/`.
+- [x] Append to `docs/conventions.md`: a modulator card's interior uses the shared card colour and its outline carries the type accent, and the anchor envelope's chrome sharing is scoped to its own card.
+- [x] Add `docs/glossary.md` entries for **timebase**, **trigger mode** and **type accent**.
+- [x] Run `python scripts/check_doc_links.py` and `python scripts/check_comments.py`.
+- [x] Commit.

@@ -755,3 +755,35 @@ on unity. That is not an inconsistency: depth lerps between untouched and fully 
 is untouched at depth 0 whatever the curve says. The stored default sits at volume's neutral, because
 volume is the target a remap is reached for first.
 
+### Timebase
+
+*(LFO; settled 2026-09-13)* — What an LFO's rate is **counted in**: `Hertz` reads the rate parameter
+directly, while `Beat`, `BeatDotted` and `BeatTriplet` read a division of the host's tempo. It is
+deliberately orthogonal to [trigger mode](docs/glossary.md#trigger-mode) and named so the two cannot
+be confused — a timebase decides how long a cycle is, a trigger decides where its phase starts, and
+all twelve combinations are meaningful. Stored as a number, so the order is frozen; Keytrack and Note
+Length are the expected next two. A synced rate names its division as an **index** into
+`LfoTiming::divisionQuarters`, which is why that table is frozen too: inserting an entry in the
+middle would repoint every saved patch at a different tempo.
+
+### Trigger mode
+
+*(LFO; settled 2026-09-13)* — Where an LFO cycle's **phase starts**: `Note` gives each voice its own
+phase, restarted at that voice's note-on; `Free` runs one shared phase from the start of the render;
+`Transport` derives the shared phase from the host's bar position, so the cycle is locked to the
+timeline. The source holds a per-voice phase **and** a shared phase at all times and the mode selects
+which a voice reads rather than which exists — so switching mode mid-note never has to build state
+that was not being kept. `Note` is also the only mode in which the source reports itself per-voice.
+A stopped transport falls back to the shared accumulator rather than freezing, because an LFO that
+stops when the transport stops is indistinguishable from a broken one.
+
+### Type accent
+
+*(settled 2026-09-13)* — The one colour that identifies a **modulator type** wherever it is
+referenced: on its card's outline today, and on an assignment's chip once the assignment UI exists.
+Each type owns one `ModulatorAccent_*` role, and every surface that marks that type points at the
+same key rather than holding a matching copy — which is what stops the card and the chip drifting
+apart. Distinct from the anchor envelope's **protection cue**, which is the opposite move: that card
+borrows the modulation panel's own chrome roles so it reads as part of the frame rather than as a
+removable card, and a card that *can* be reached and edited must not borrow it.
+

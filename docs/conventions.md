@@ -508,6 +508,18 @@ section-specific configs.
   examples when section #2 is built. The folder convention is organizational groundwork only — **no runtime
   behavior changes, no base class, no registry.**
 
+- **A modulator card's interior uses the shared card colour and its outline carries its type accent
+  (settled 2026-09-13).** Each modulator type owns one `ModulatorAccent_*` role, and every surface
+  that identifies that type points at the same key rather than holding a matching copy — the card's
+  outline today, an assignment's chip once the assignment UI exists. *Rejected: giving the card's own
+  config an accent colour field* — the card would then hold one copy and the chip another, which is
+  the drift the shared key exists to prevent.
+  - **The anchor envelope's chrome sharing is scoped to its own card and is a different thing.**
+    `AhdsrComponent` borrows the modulation panel's colour roles outright because it cannot be
+    deleted or reordered and has to read as part of the frame. That is a protection cue, not a style
+    choice, and a card that *can* be reached and edited like any other must not borrow it — doing so
+    would say something untrue about what the card is.
+
 ---
 
 ## Usability & design practices
