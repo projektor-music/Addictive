@@ -57,6 +57,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // Before every component that takes it, which is all but the tab buttons and the preset browser.
     modulationUiState = std::make_unique<ModulationUiState>(p.getModulationRouter(), domainStateWatcher);
 
+    modulationBar = std::make_unique<ModulationBarComponent>(ConfigKeys::ModulationBar, *modulationUiState);
+
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
@@ -172,6 +174,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     testGenerator.get()->setVisible(true);
     generatePanel->addChildComponent(testGenerator.get());
 
+    modulationBar.get()->setVisible(true);
+    modulatorPanel->addChildComponent(modulationBar.get());
+
     modulatorRack.get()->setVisible(true);
     modulatorPanel->addChildComponent(modulatorRack.get());
 
@@ -210,6 +215,11 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // The editor is where the cycle key lands, because a floating window only has focus once the
     // key has already been pressed -- so the shortcut cannot live on the thing it focuses.
     setWantsKeyboardFocus(true);
+
+    // Registered on this editor AND every descendant, which is what makes it a catch-all: a press
+    // lands on whichever child is under the pointer, and the editor's own mouseDown would otherwise
+    // only fire on the bare background nothing covers.
+    addMouseListener(this, true);
 }
 
 AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
@@ -302,9 +312,9 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
 
     dock.removeFromTop(headerStrip);
 
-    // Reserved and then discarded: the assignment strip is where the secondary modulation add-bar
-    // will go, and taking its height now is what stops everything below shifting when it arrives.
-    dock.removeFromTop(Constants::modulatorAssignBarHeight);
+    // The strip this was reserved for, now occupied. Its height is unchanged, which is what the
+    // reservation was for: nothing below it moved when the bar arrived.
+    modulationBar->setBounds(dock.removeFromTop(Constants::modulatorAssignBarHeight));
 
     // The anchor card's own config fixes it at 420x240, so this only positions it -- and the rack
     // then takes whatever is left to the right, which is why the card is placed first.
@@ -323,6 +333,26 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     lfoCard->setTopLeftPosition(Constants::rackCardOffsetX, Constants::ahdsrCardOffsetY);
 }
 
+void AddictiveAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)
+{
+    if (modulationUiState->getArmed() == ModulationSourceId::None)
+        return;
+
+    // A press a control claimed for a modulation gesture must not also end the mode it is assigning
+    // in, and a press on a chip belongs to the chip's own toggle. Everything else is the user
+    // pointing somewhere that is not part of assigning, which is the vision's stated exit.
+    for (auto* component = event.originalComponent; component != nullptr; component = component->getParentComponent())
+    {
+        if (dynamic_cast<Modulatable*>(component) != nullptr)
+            return;
+
+        if (dynamic_cast<ModulationChipComponent*>(component) != nullptr)
+            return;
+    }
+
+    modulationUiState->disarm();
+}
+
 bool AddictiveAudioProcessorEditor::keyPressed(const juce::KeyPress& key)
 {
     // One shortcut both ways: pressing it with focus outside a window goes in, pressing it again
@@ -330,6 +360,16 @@ bool AddictiveAudioProcessorEditor::keyPressed(const juce::KeyPress& key)
     // it is a feel choice -- nothing here depends on which key it is.
     if (key == floatingWindowFocusKey())
         return floatingLayer->toggleWindowFocus();
+
+    // The vision's stated exit from armed mode, and the conventional one: Escape leaves a mode. It
+    // is claimed only while something is armed, so an unarmed editor still passes Escape on to
+    // whatever else might want it.
+    if (key == juce::KeyPress::escapeKey && modulationUiState->getArmed() != ModulationSourceId::None)
+    {
+        modulationUiState->disarm();
+
+        return true;
+    }
 
     return false;
 }

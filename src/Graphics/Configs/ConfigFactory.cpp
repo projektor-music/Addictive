@@ -205,6 +205,11 @@ ConfigFactory::ConfigFactory()
     // The two type accents. A modulator's accent is what identifies its type wherever it is
     // referenced -- on its own card's outline today, and on an assignment's chip once the assignment
     // UI exists -- so the two are declared together rather than each beside the thing it colours.
+    // Header text rather than the accent, because a chip's fill IS the accent: a label in the same
+    // colour would vanish into it at full opacity, which is exactly the armed state.
+    stateColorConfigs.emplace(ModulationChip_Text,
+        StateColorConfig(ColorManager::Text_header));
+
     stateColorConfigs.emplace(ModulatorAccent_AmpEnv,
         StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(ModulatorAccent_Lfo,
@@ -725,6 +730,17 @@ ConfigFactory::ConfigFactory()
                   0.74f, 76, 78, 22,
                   320, 214, LfoCard_Padding));
 
+    // 20px of chip inside a 28px strip, which is the 4px of vertical padding above and below it. The
+    // width is what "Transport" needs at 12px before it starts eliding, since the longest word a chip
+    // will carry is a modulator's name and those are authored short.
+    modulationChipConfigs.emplace(ModulationChip,
+        ModulationChipConfig(ModulationChip_Text, FontManager::Main, 12, 1.0f, 3.0f,
+                             0.85f, 0.25f, 0.12f,
+                             std::nullopt, 20, ModulationChip_Margin));
+
+    modulationBarConfigs.emplace(ModulationBar,
+        ModulationBarConfig(ModulationChip, 84, 6, ModulationBar_Padding));
+
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
                                   ControlBoxSliderHorizontal_ValueDisplay, 1.0f, false, false, 150,
@@ -795,6 +811,8 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8));
     edgeConfigs.emplace(CurveEditor_Padding, EdgeConfig(10));
     edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(10));
+    edgeConfigs.emplace(ModulationBar_Padding, EdgeConfig(12, 4));
+    edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0));
     edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(8));
     edgeConfigs.emplace(LfoTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(LfoMenuDropdown_Margin, EdgeConfig(2));
@@ -1563,6 +1581,16 @@ const LfoConfig& ConfigFactory::getLfoConfig(ConfigKeys::LfoType key)
     return lfoConfigs.at(key);
 }
 
+const ModulationBarConfig& ConfigFactory::getModulationBarConfig(ConfigKeys::ModulationBarType key)
+{
+    return modulationBarConfigs.at(key);
+}
+
+const ModulationChipConfig& ConfigFactory::getModulationChipConfig(ConfigKeys::ModulationChipType key)
+{
+    return modulationChipConfigs.at(key);
+}
+
 const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
 {
     return ahdsrGraphConfigs.at(key);
@@ -1741,6 +1769,16 @@ void ConfigFactory::setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig&
 void ConfigFactory::setLfoConfig(ConfigKeys::LfoType key, const LfoConfig& config)
 {
     lfoConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setModulationBarConfig(ConfigKeys::ModulationBarType key, const ModulationBarConfig& config)
+{
+    modulationBarConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setModulationChipConfig(ConfigKeys::ModulationChipType key, const ModulationChipConfig& config)
+{
+    modulationChipConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)

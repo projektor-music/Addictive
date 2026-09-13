@@ -10,8 +10,8 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
 ## Status
 
 - **Position in the set:** plan 5 of 6, next up; plans 1 to 4 are finished.
-- **Last completed:** Chapter 4.
-- **Next:** Chapter 5.
+- **Last completed:** Chapter 5.
+- **Next:** Chapter 6.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so an
   owner building one now holds the adapter itself, declared before the field. Re-validate the rest
   against `src/` before starting.
@@ -52,6 +52,10 @@ The compact bar, arming, the armed drag, the Shift drag, and what a modulated co
   than chapter 6, because chapter 4's wiring case needs it; chapter 6 extends the same file. The
   wiring case occupies one insert block first, since an EMPTY slot has no children and would let the
   case pass by finding nothing.
+- **Drift (found while implementing):** the chip's WIDTH lives on the bar's config rather than the
+  chip's, because a chip's width is a property of the row it tiles; its height is the chip's own. The
+  editor's click-outside exit is an `addMouseListener(this, true)` catch-all that walks the press's
+  component chain, since the editor's own `mouseDown` otherwise fires only on bare background.
 
 ---
 
@@ -282,17 +286,17 @@ Every owner names its own controls' targets, so nothing has to be looked up by s
 
 The always-present grab handle, in the 28 px already reserved for it.
 
-- [ ] Create `ModulationChipComponent`: a title-only card drawing its source's name, filled with that source's type accent, and reading pressed while armed.
-- [ ] Create `ModulationBarComponent`: a row of chips built from the registered sources, laid out left to right at the config's chip width and gap.
-- [ ] Make a chip click call `ModulationUiState::arm`, which toggles, so clicking the armed chip disarms.
-- [ ] Do not scroll or focus the wide rack from a chip click: nothing scrolls yet, and the coupling is a user setting whose default is deliberately not being invented here.
-- [ ] Add `std::unique_ptr<ModulationUiState> modulationUiState;` and `std::unique_ptr<ModulationBarComponent> modulationBar;` to `PluginEditor`.
-- [ ] Position the bar in `layoutModulatorDock()` across the strip already reserved at `Constants::modulatorAssignBarHeight`, replacing the comment that says it is laid out and left empty.
-- [ ] Give `PluginEditor` a `keyPressed` override that disarms on Escape, and make it want keyboard focus.
-- [ ] Make a mouse-down anywhere in the editor that is not a `Modulatable` disarm, which is the vision's stated exit.
-- [ ] Extend `EditorLayoutTests` so the bar's height is asserted against `modulatorAssignBarHeight` rather than the strip being asserted empty.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Commit.
+- [x] Create `ModulationChipComponent`: a title-only card drawing its source's name, filled with that source's type accent, and reading pressed while armed.
+- [x] Create `ModulationBarComponent`: a row of chips built from the registered sources, laid out left to right at the config's chip width and gap.
+- [x] Make a chip click call `ModulationUiState::arm`, which toggles, so clicking the armed chip disarms.
+- [x] Do not scroll or focus the wide rack from a chip click: nothing scrolls yet, and the coupling is a user setting whose default is deliberately not being invented here.
+- [x] Add `std::unique_ptr<ModulationUiState> modulationUiState;` and `std::unique_ptr<ModulationBarComponent> modulationBar;` to `PluginEditor`.
+- [x] Position the bar in `layoutModulatorDock()` across the strip already reserved at `Constants::modulatorAssignBarHeight`, replacing the comment that says it is laid out and left empty.
+- [x] Give `PluginEditor` a `keyPressed` override that disarms on Escape, and make it want keyboard focus.
+- [x] Make a mouse-down anywhere in the editor that is not a `Modulatable` disarm, which is the vision's stated exit.
+- [x] Extend `EditorLayoutTests` so the bar's height is asserted against `modulatorAssignBarHeight` rather than the strip being asserted empty.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Commit.
 
 ---
 

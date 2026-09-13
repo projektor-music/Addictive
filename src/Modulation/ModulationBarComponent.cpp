@@ -1,0 +1,64 @@
+/*
+  ==============================================================================
+
+    ModulationBarComponent.cpp
+    Created: 13 Sep 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+#include "ModulationBarComponent.h"
+
+#include "Graphics/Configs/ConfigFactory.h"
+
+//==============================================================================
+
+ModulationBarComponent::ModulationBarComponent(const ConfigKeys::ModulationBarType key,
+                                               ModulationUiState& state)
+    : config(ConfigFactory::getInstance().getModulationBarConfig(key))
+{
+    for (const auto& description : ModulationUiState::getSources())
+    {
+        auto chip = std::make_unique<ModulationChipComponent>(config.getChipKey(), state, description.id);
+
+        addAndMakeVisible(chip.get());
+        chips.push_back(std::move(chip));
+    }
+}
+
+ModulationBarComponent::~ModulationBarComponent() = default;
+
+//==============================================================================
+
+int ModulationBarComponent::getRequiredWidth() const
+{
+    if (chips.empty())
+        return 0;
+
+    const int count = (int) chips.size();
+
+    // One fewer gap than there are chips: the gaps sit BETWEEN them, and counting one per chip is
+    // the off-by-one that leaves a trailing gap nothing occupies.
+    return count * config.getChipWidth() + (count - 1) * config.getChipGap();
+}
+
+void ModulationBarComponent::resized()
+{
+    auto row = getContentBounds();
+
+    for (auto& chip : chips)
+    {
+        const auto slot = row.removeFromLeft(config.getChipWidth());
+
+        // Through layoutRow() rather than setBounds(), because that call is the one place the
+        // editor-wide downscale step is applied -- a child positioned by hand silently opts out of
+        // GlobalScaleManager. One child per call, since each has its own slot rather than a share of
+        // a common one.
+        std::vector<LayoutParticipant*> chipRow { chip.get() };
+        layoutRow(chipRow, slot);
+
+        row.removeFromLeft(config.getChipGap());
+    }
+}

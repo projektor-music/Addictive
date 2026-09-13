@@ -25,6 +25,8 @@
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
+#include "Modulation/Modulatable.h"
+#include "Modulation/ModulationBarComponent.h"
 #include "Modulation/ModulationUiState.h"
 
 //==============================================================================
@@ -69,6 +71,18 @@ public:
         listening for the key that focuses it.
     */
     bool keyPressed(const juce::KeyPress& key) override;
+
+    /**
+        Disarms on a press that lands anywhere but a modulatable control.
+
+        Registered on every descendant, so this is the editor's catch-all rather than a handler for
+        its own bare background. A press that a Modulatable claimed is left alone -- the click that
+        assigns must not also end the mode it is assigning in -- and so is a press on a chip, which
+        owns the toggle.
+
+        @param event the press, in whatever component's coordinates it originated.
+    */
+    void mouseDown(const juce::MouseEvent& event) override;
 
     /**
         The key that cycles focus into the frontmost floating window and back out.
@@ -192,6 +206,14 @@ private:
     // its ordering rule. A unique_ptr rather than a value because it is constructed from the
     // processor's router, which this editor reaches through a reference rather than owning.
     std::unique_ptr<ModulationUiState> modulationUiState;
+
+    /**
+        The always-present assignment bar, in the strip the dock reserves across its top.
+
+        A child of the modulator panel rather than of the rack: the strip sits above the rack, and a
+        bar inside it would scroll away with the cards the moment the rack learns to scroll.
+    */
+    std::unique_ptr<ModulationBarComponent> modulationBar;
 
     // Every panel resolves its own config from the ConfigFactory singleton, which outlives this
     // editor -- so there are deliberately no config members here to keep in sync with the panels.

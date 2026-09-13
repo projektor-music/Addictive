@@ -138,6 +138,8 @@ namespace ConfigKeys
         CurveEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
         LfoCurveEditor_Padding,             // The same inset again for the LFO's curve, which is drawn small enough that a clipped handle is the whole handle
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
+        ModulationBar_Padding,              // Inset between the assignment bar's strip and the row of chips it tiles
+        ModulationChip_Margin,              // Spacing around each chip, which is what keeps two neighbours from touching
         LfoCard_Padding,                    // Inset between the LFO card's border and its editor/control-row split
         LfoTextLabelDraggable_Margin,       // Spacing around the LFO card's rate field
         LfoMenuDropdown_Margin,             // Spacing around each of the LFO card's two setting dropdowns
@@ -311,6 +313,7 @@ namespace ConfigKeys
         CurveEditor_SnapGrid,                          // A curve editor's snap grid -- the even divisions a drag lands on, behind the reference lines
         CurveEditor_GridStripText,                     // Text color of the division fields and snap toggle above the plotting area
         CurveEditor_GridStripOutline,                  // Outline color of those same three controls
+        ModulationChip_Text,                           // Label colour of every assignment-bar chip; the FILL is the modulator's own accent, not a key
         ModulatorAccent_AmpEnv,                        // The anchor amplitude envelope's type accent -- what identifies it wherever it is referenced
         ModulatorAccent_Lfo,                           // The drawable LFO's type accent, read the same way
         LfoPanel_Background,                           // The LFO card's fill color -- the modulator cards' shared interior, not the panel's
@@ -560,6 +563,16 @@ namespace ConfigKeys
     enum LfoType
     {
         Lfo                             // The drawable LFO's card in the modulator rack
+    };
+
+    enum ModulationBarType
+    {
+        ModulationBar                   // The always-present assignment bar across the top of the modulator dock
+    };
+
+    enum ModulationChipType
+    {
+        ModulationChip                  // Shared style for every chip on that bar -- the fill is the modulator's accent, not this key
     };
 
     enum HarmonicGlobalsType

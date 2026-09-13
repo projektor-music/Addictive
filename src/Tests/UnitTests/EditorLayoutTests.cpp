@@ -15,6 +15,7 @@
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Lfo/LfoConfig.h"
+#include "Modulation/ModulationUiState.h"
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 
@@ -211,9 +212,34 @@ public:
                        + "px at the reference height, which the generator already fits inside");
         }
 
+        beginTest("the assignment bar's chips fit the strip reserved for them");
+        {
+            const auto& barConfig = factory.getModulationBarConfig(ConfigKeys::ModulationBar);
+            const auto& chipConfig = factory.getModulationChipConfig(ConfigKeys::ModulationChip);
+            const auto& padding = factory.getEdgeConfig(*barConfig.getPaddingKey());
+
+            const int chipHeight = chipConfig.getFixedHeight().value_or(0);
+            const int stack = padding.getTop() + chipHeight + padding.getBottom();
+
+            // Not a margin-of-safety check, for the reason the dock's own height case is not: at
+            // exactly this height the chip's last row of pixels is the strip's last, and one pixel
+            // less clips it with nothing to report the clipping.
+            expect(stack <= Constants::modulatorAssignBarHeight,
+                   "chip stack " + juce::String(stack) + "px exceeds modulatorAssignBarHeight "
+                       + juce::String(Constants::modulatorAssignBarHeight) + "px");
+
+            // The strip spans the whole dock, so what the chips have to fit inside is the reference
+            // width less the padding they are inset by.
+            const int chips = (int) ModulationUiState::getSources().size();
+            const int required = chips * barConfig.getChipWidth() + (chips - 1) * barConfig.getChipGap();
+
+            expect(required <= Constants::width - padding.getLeft() - padding.getRight(),
+                   "the chips need " + juce::String(required) + "px, more than the strip's width");
+        }
+
         beginTest("the keyboard strip is reserved and empty");
         {
-            // Reserved the way the dock's assign bar is: taken now, drawn into by nothing, so that
+            // Reserved the way the dock's assign bar WAS: taken before anything occupied it, so that
             // nothing above it shifts when the keyboard arrives.
             const auto regions = Editor::verticalRegionsFor(Constants::height, Constants::modulatorPanelHeight);
 

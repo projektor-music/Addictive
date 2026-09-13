@@ -47,6 +47,8 @@
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Modulation/Lfo/LfoConfig.h"
+#include "Modulation/ModulationBarConfig.h"
+#include "Modulation/ModulationChipConfig.h"
 #include "Generate/Overtone/Units/HarmonicEditorConfig.h"
 #include "Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h"
 #include "Generate/Overtone/Units/Views/WaveformComputedViewConfig.h"
@@ -94,6 +96,10 @@ public:
     [[nodiscard]] const CurveEditorConfig&         getCurveEditorConfig(ConfigKeys::CurveEditorType key);
     /** The LfoConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const LfoConfig&                 getLfoConfig(ConfigKeys::LfoType key);
+    /** The ModulationBarConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ModulationBarConfig&       getModulationBarConfig(ConfigKeys::ModulationBarType key);
+    /** The ModulationChipConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ModulationChipConfig&      getModulationChipConfig(ConfigKeys::ModulationChipType key);
     /** The BoxSliderHorizontalConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const BoxSliderHorizontalConfig& getBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key);
     /** The BoxSliderVerticalConfig registered for `key`. Throws if that key was never populated. */
@@ -173,6 +179,10 @@ public:
     void setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config);
     /** Registers or replaces `key`'s LfoConfig. Existing references to it see the new value. */
     void setLfoConfig(ConfigKeys::LfoType key, const LfoConfig& config);
+    /** Registers or replaces `key`'s ModulationBarConfig. Existing references to it see the new value. */
+    void setModulationBarConfig(ConfigKeys::ModulationBarType key, const ModulationBarConfig& config);
+    /** Registers or replaces `key`'s ModulationChipConfig. Existing references to it see the new value. */
+    void setModulationChipConfig(ConfigKeys::ModulationChipType key, const ModulationChipConfig& config);
     /** Registers or replaces `key`'s BoxSliderHorizontalConfig. Existing references to it see the new value. */
     void setBoxSliderHorizontalConfig(ConfigKeys::BoxSliderHorizontalType key, const BoxSliderHorizontalConfig& config);
     /** Registers or replaces `key`'s BoxSliderVerticalConfig. Existing references to it see the new value. */
@@ -258,6 +268,8 @@ private:
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
     std::map<ConfigKeys::CurveEditorType,         CurveEditorConfig>         curveEditorConfigs;
     std::map<ConfigKeys::LfoType,                 LfoConfig>                 lfoConfigs;
+    std::map<ConfigKeys::ModulationBarType,       ModulationBarConfig>       modulationBarConfigs;
+    std::map<ConfigKeys::ModulationChipType,      ModulationChipConfig>      modulationChipConfigs;
     std::map<ConfigKeys::BoxSliderHorizontalType, BoxSliderHorizontalConfig> boxSliderHorizontalConfigs;
     std::map<ConfigKeys::BoxSliderVerticalType,   BoxSliderVerticalConfig>   boxSliderVerticalConfigs;
     std::map<ConfigKeys::ButtonIconType,          ButtonIconConfig>          buttonIconConfigs;
