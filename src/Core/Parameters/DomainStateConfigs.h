@@ -631,6 +631,49 @@ public:
     }
 
     /**
+        The one entry holding every modulation assignment, addressed as (index, lane).
+
+        ONE entry rather than one per modulator, because an assignment is a pair and neither half owns
+        it: a list per source could not answer "what drives this target" without walking every list,
+        and a list per target could not answer "what does this modulator drive" without walking every
+        other. One flat array answers both with one walk, and gives the whole system one version
+        counter for the audio thread to notice a change on.
+
+        Domain state rather than automatable parameters for the reason the harmonic arrays are: 128
+        assignments of five lanes is 640 values a host has no use for as automation lanes, and what a
+        producer actually wants to automate is each assignment's DEPTH, reached through the modulator's
+        own controls.
+    */
+    static inline juce::String modAssignmentID = "modAssignments";
+
+    /** How many floats one assignment is: its source, its target, its depth and its two flags. */
+    static constexpr int modAssignmentLaneCount = 5;
+
+    /** The lane holding which modulator drives it, as a ModulationSourceId number. */
+    static constexpr int modAssignmentSourceLane = 0;
+
+    /** The lane holding which value it drives, as a ModTarget number. */
+    static constexpr int modAssignmentTargetLane = 1;
+
+    /** The lane holding the signed depth, in the target's own normalised space, -1..1. */
+    static constexpr int modAssignmentDepthLane = 2;
+
+    /** The lane holding whether the source is read bipolar: 0 unipolar, 1 bipolar. */
+    static constexpr int modAssignmentBipolarLane = 3;
+
+    /** The lane holding whether the assignment is live: 0 bypassed, 1 live. */
+    static constexpr int modAssignmentEnabledLane = 4;
+
+    /**
+        The widest number a lane must hold, which is the largest declared ModTarget.
+
+        Authored rather than taken from ModulationTargets.h, because this file is the parameter tier
+        and reaching up into Modulation/ from here would be the first upward include in Core/. The
+        two must agree, and ModulationTargets static_asserts that they do.
+    */
+    static constexpr float modAssignmentLaneMax = 4096.0f;
+
+    /**
         The complete entry set, in the order the registry allocates it.
 
         This is the single place the layout exists. The registry calls it once from its constructor
@@ -714,7 +757,20 @@ public:
             { ParameterScope::Oscillator1, chainOrderID, Kind::Int,
               chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder },
             { ParameterScope::Oscillator1, chainTargetEnableID, Kind::Bool,
-              chainSlotCount, chainTargetCount, 0.0f, 1.0f, alwaysTrue }
+              chainSlotCount, chainTargetCount, 0.0f, 1.0f, alwaysTrue },
+
+            // One declared range covers all five lanes, which is why it is as wide as the largest
+            // target number rather than as wide as any lane actually needs. The depth lane's real
+            // range is -1..1 and the router clamps it there on the way in; the two flag lanes are
+            // 0 or 1. Nothing reads a lane it did not write, so the surplus range costs only the
+            // clamping a narrower one would have done for free.
+            //
+            // A default active count of ZERO, unlike every other variable-length entry: a fresh
+            // plugin has no assignments, and the live ones are kept a contiguous prefix so the
+            // count is the whole list.
+            { ParameterScope::Modulation, modAssignmentID, Kind::Float,
+              Constants::maxModulationAssignments, modAssignmentLaneCount,
+              -modAssignmentLaneMax, modAssignmentLaneMax, alwaysZero, 0 }
         };
 
         // Appended in a loop rather than written out five times, because the only thing that varies

@@ -226,6 +226,32 @@ public:
     static constexpr int maxVoices = 32;
 
     /**
+        How many samples a modulator advances at once, and so the granularity every modulated value
+        moves at.
+
+        A fixed grid rather than the host's block, and the difference is the whole point: the grid is
+        anchored to a render counter, so a preset renders bit-identically at any buffer size and a
+        null-test baseline stays valid across hosts. Advancing once per host block would make the
+        baseline true only for the block size it was recorded at.
+
+        Set to 1 to obtain genuinely sample-accurate modulation, which is what this number exists to
+        make measurable rather than to approximate: nothing in the router assumes a chunk longer than
+        one sample, so lowering it changes cost and not behaviour.
+
+        32 samples is 0.7 ms at 44.1 kHz, below the zipper threshold for every control-rate source.
+    */
+    static constexpr int modulationChunkSamples = 32;
+
+    /**
+        How many modulation assignments may exist at once, across every modulator and every target.
+
+        A pre-allocated bound in the same family as the oscillator, modulator and effect slot counts:
+        the assignments live in one fixed-size domain-state entry, so this is its element count and
+        the ceiling a "no free assignment slot" refusal reports against.
+    */
+    static constexpr int maxModulationAssignments = 128;
+
+    /**
         The tuning system's two conversion facts, in one place because the pitch math applies both
         and a scale system is planned that will read them from more places than it does today.
 

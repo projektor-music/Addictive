@@ -47,6 +47,13 @@ enum class ParameterScope
     /** The overtone generator: its pitch, its harmonics, its chain, its output. */
     Oscillator1,
 
-    /** The modulation dock: today the global AHDSR's eight parameters. */
+    /**
+        The modulation dock: the modulators themselves, and the wiring between them and everything
+        else.
+
+        The wiring is scoped HERE rather than to whatever it drives, because an assignment belongs to
+        the modulator that makes it: initialising the dock clears every assignment, and initialising
+        the generator leaves them standing over parameters that have just been reset.
+    */
     Modulation
 };
