@@ -56,7 +56,8 @@ public:
         beginTest("prepareToPlay publishes the tap's shape and rate");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             const AudioTap& tap = engine.getOutputTap();
@@ -75,7 +76,8 @@ public:
             // because a view drawing before the first block is a normal thing to happen and a flat
             // line is the correct picture of it.
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             std::vector<float> window((size_t) blockSize, 1.0f);
@@ -89,7 +91,8 @@ public:
         beginTest("a rendered block reaches the tap unchanged");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             juce::AudioBuffer<float> block;
@@ -115,7 +118,8 @@ public:
             // push would still produce a plausible trace -- the same audio at twice the speed --
             // which is exactly the kind of failure a picture cannot report.
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             juce::AudioBuffer<float> first;
@@ -138,7 +142,8 @@ public:
         beginTest("a second prepareToPlay republishes the rate without resizing the ring");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             const int capacityBefore = engine.getOutputTap().getCapacityPerChannel();
@@ -162,7 +167,8 @@ public:
             // once, so a session that STARTS at 44.1 kHz and later switches to 192 kHz is relying
             // on the first allocation having been sized for the ceiling rather than for 44.1.
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
 
             const double required = Constants::analysisMaxWindowMilliseconds
                                     + Constants::analysisTriggerHeadroomMilliseconds;

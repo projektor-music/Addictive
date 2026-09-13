@@ -352,7 +352,8 @@ private:
     static void renderNote(AddictiveAudioProcessor& processor, const int midiNote,
                            juce::AudioBuffer<float>& out)
     {
-        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
         engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
         juce::MidiBuffer midi;
@@ -405,7 +406,8 @@ private:
     */
     [[nodiscard]] static double measuredFundamental(AddictiveAudioProcessor& processor, int midiNote)
     {
-        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
         engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
         juce::MidiBuffer midi;

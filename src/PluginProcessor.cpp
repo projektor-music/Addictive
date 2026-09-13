@@ -21,7 +21,8 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
 #endif
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #endif
-    ), registry(*this, tempoSource), overtoneEngine(registry, domainState)
+    ), registry(*this, tempoSource), modulationRouter(registry, domainState),
+      overtoneEngine(registry, domainState, modulationRouter)
 #endif
 {
 
@@ -89,6 +90,15 @@ void AddictiveAudioProcessor::changeProgramName(int index, const juce::String& n
 
 void AddictiveAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
+    // The render counter restarts here, which is what makes a render reproducible: a free-running
+    // modulator's phase is a function of it, so two renders of one preset have to start it at the
+    // same place.
+    samplesRendered = 0;
+
+    // Before the engine's own prepare, because the engine's modulated reads point into tables this
+    // call clears.
+    modulationRouter.prepare(sampleRate);
+
     overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, Constants::maxVoices);
 }
 
@@ -125,6 +135,16 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     // cached here every block and read from the cache by whatever needs it off the audio thread.
     tempoSource.setFromPlayHead(getPlayHead());
 
+    ModulationContext context;
+    context.bpm = tempoSource.getBpmOrFallback();
+    context.ppqPosition = tempoSource.getPpqPosition();
+    context.isPlaying = tempoSource.isTransportPlaying();
+    context.samplesElapsed = samplesRendered;
+
+    // Once per block, and here rather than inside the engine: the transport is the processor's to
+    // read, and picking up an assignment change is a per-block job rather than a per-chunk one.
+    modulationRouter.beginBlock(context);
+
     auto totalNumInputChannels = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
 
@@ -132,6 +152,8 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         buffer.clear(i, 0, buffer.getNumSamples());
 
     overtoneEngine.processBlock(buffer, midiMessages);
+
+    samplesRendered += buffer.getNumSamples();
 }
 
 bool AddictiveAudioProcessor::hasEditor() const
@@ -201,4 +223,9 @@ const AudioTap& AddictiveAudioProcessor::getGeneratorOutputTap() const noexcept
 DomainStateRegistry& AddictiveAudioProcessor::getDomainStateRegistry()
 {
     return domainState;
+}
+
+ModulationRouter& AddictiveAudioProcessor::getModulationRouter()
+{
+    return modulationRouter;
 }

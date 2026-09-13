@@ -14,6 +14,8 @@
 
 #include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+
+#include "Modulation/ModulationRouter.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
@@ -97,10 +99,15 @@ public:
         member-initialiser list. Asserts if any name fails to resolve, so a typo fails at
         construction rather than as a null dereference on the first note.
 
+        `routerReference` is held rather than read here: the modulated reads it vends are resolved in
+        this same constructor, but the router is also what this class ADVANCES, since the engine is
+        the only thing that walks samples.
+
         Does not size the voice pool -- prepareToPlay() does that, and until it runs this object
         cannot accept notes.
     */
-    OvertoneEngine(ParameterRegistry& registryReference, DomainStateRegistry& domainStateReference);
+    OvertoneEngine(ParameterRegistry& registryReference, DomainStateRegistry& domainStateReference,
+                   ModulationRouter& routerReference);
 
     /**
         Stores the sample rate, allocates a fixed pool of `maxNotes` voices, and prepares the
@@ -942,6 +949,10 @@ private:
 
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
+
+    // Held rather than owned: one router serves the whole plugin, and this class is simply the thing
+    // that happens to walk samples and so the thing that advances it.
+    ModulationRouter& router;
 
     std::vector<ActiveNote> activeNotes;
 

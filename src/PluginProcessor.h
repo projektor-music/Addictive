@@ -14,19 +14,21 @@
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Modulation/ModulationRouter.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
 
 //==============================================================================
 /**
-    The plugin itself: owns the parameter registry, the domain-state registry, the audio engine, and
-    the plugin's state.
+    The plugin itself: owns the parameter registry, the domain-state registry, the modulation router,
+    the audio engine, and the plugin's state.
 
     Ownership runs one way and is fixed at construction. The registry is built first and the engine
     holds a reference to it, so the declaration order of those two members is load-bearing --
     reversing it would hand the engine a registry that does not exist yet. The tempo source sits
     above both for the same reason: the registry hands a reference to it to every envelope-time
-    parameter, so it is the longest-lived of the three.
+    parameter, so it is the longest-lived of the three. The router sits between the registries and the
+    engine, since it resolves against both and the engine resolves against it.
 
     Everything the editor and the engine share, they share through the registry rather than through
     each other. The editor is created on demand and may not exist; nothing here assumes it does.
@@ -123,6 +125,14 @@ public:
     DomainStateRegistry& getDomainStateRegistry();
 
     /**
+        The one modulation router, for the engine that advances it and the UI that assigns through it.
+
+        Exposed rather than kept private because an assignment is made from the interface and read by
+        the engine, and neither owns it -- the same arrangement both registries already have.
+    */
+    ModulationRouter& getModulationRouter();
+
+    /**
         The generator's output, published for display.
 
         A narrow accessor rather than one exposing the engine, which is decision 5's typed path made
@@ -149,7 +159,16 @@ private:
     // that -- the same rule TempoSource is above the parameter registry for.
     DomainStateRegistry domainState;
 
+    // Between the registries and the engine, and that is the whole of its ordering rule: it resolves
+    // every target against both registries in its own constructor, and the engine resolves its
+    // modulated reads against IT in turn.
+    ModulationRouter modulationRouter;
+
     OvertoneEngine overtoneEngine;
+
+    // Samples rendered since prepareToPlay(), which is what anchors the modulation chunk grid to the
+    // RENDER rather than to the host's buffer. Audio thread only.
+    juce::int64 samplesRendered = 0;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessor)

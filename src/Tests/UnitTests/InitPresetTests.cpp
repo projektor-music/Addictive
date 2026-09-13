@@ -293,7 +293,8 @@ public:
             AddictiveAudioProcessor processor;
             auto& domainState = processor.getDomainStateRegistry();
 
-            OvertoneEngine engine(processor.getParameterRegistry(), domainState);
+            OvertoneEngine engine(processor.getParameterRegistry(), domainState,
+                              processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             juce::AudioBuffer<float> block;

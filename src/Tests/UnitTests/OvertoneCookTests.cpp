@@ -322,8 +322,10 @@ public:
             // nothing marks the cook dirty, so nothing is ever pushed.
             AddictiveAudioProcessor processor;
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                  processor.getModulationRouter());
             prepare(engine);
             prepare(reference);
 
@@ -350,8 +352,10 @@ public:
             // where a phase change on a running harmonic deliberately is not.
             AddictiveAudioProcessor processor;
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
+            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                  processor.getModulationRouter());
             prepare(engine);
             prepare(reference);
 
@@ -676,7 +680,8 @@ private:
     */
     static void renderOneNote(AddictiveAudioProcessor& processor, juce::AudioBuffer<float>& block)
     {
-        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
         prepare(engine);
         render(engine, block, midiWith({ noteOn(60) }));
     }
@@ -693,7 +698,8 @@ private:
                                          juce::AudioBuffer<float>& first,
                                          juce::AudioBuffer<float>& second)
     {
-        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
         prepare(engine);
 
         juce::AudioBuffer<float> scratch;

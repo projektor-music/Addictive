@@ -35,8 +35,10 @@ static int roundToInt(float value) { return static_cast<int>(std::lround(value))
 */
 static constexpr juce::int64 phaseRandomSeed = 0xADD1C7;
 
-OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference, DomainStateRegistry& domainStateReference)
-    : registry(registryReference), domainState(domainStateReference)
+OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
+                               DomainStateRegistry& domainStateReference,
+                               ModulationRouter& routerReference)
+    : registry(registryReference), domainState(domainStateReference), router(routerReference)
 {
     tuningParams.octave          = registry.getRawParameterPointer(ParameterConfigs::octaveID);
     tuningParams.semitone        = registry.getRawParameterPointer(ParameterConfigs::semitoneID);

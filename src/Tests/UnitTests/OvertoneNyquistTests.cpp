@@ -169,7 +169,8 @@ public:
                 domainState.set(ratioHandle, element, element == 5 ? 6.0f : 400.0f);
             }
 
-            OvertoneEngine engine(processor.getParameterRegistry(), domainState);
+            OvertoneEngine engine(processor.getParameterRegistry(), domainState,
+                              processor.getModulationRouter());
             engine.prepareToPlay(44100.0, 512, Constants::maxVoices);
 
             juce::AudioBuffer<float> block;
@@ -193,7 +194,8 @@ public:
                 domainState.set(ratioHandle, element, 400.0f);
             }
 
-            OvertoneEngine engine(processor.getParameterRegistry(), domainState);
+            OvertoneEngine engine(processor.getParameterRegistry(), domainState,
+                              processor.getModulationRouter());
             engine.prepareToPlay(44100.0, 512, Constants::maxVoices);
 
             juce::AudioBuffer<float> block;
