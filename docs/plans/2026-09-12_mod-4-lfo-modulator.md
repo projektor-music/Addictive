@@ -7,9 +7,9 @@ pops out.
 
 ## Status
 
-- **Position in the set:** plan 4 of 6, next up; plans 1 to 3 are finished.
-- **Last completed:** nothing.
-- **Next:** Chapter 1.
+- **Position in the set:** plan 4 of 6, active; plans 1 to 3 are finished.
+- **Last completed:** Chapter 1.
+- **Next:** Chapter 2.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so a
   rebind is a rebuild: the field is destroyed and remade over the other adapter rather than pointed at
   it. `CurveEditorConfig` also carries the two child keys its grid strip's controls are built from, so
@@ -20,6 +20,12 @@ pops out.
   `ModulationRouter::beginBlock()` itself. Binding `Lfo1_Rate` and `Lfo1_Timebase` means adding them to
   the router's binding table, which today deliberately skips both.
   Re-validate the rest against `src/` before starting.
+- **Drift (found while implementing):** `conventions.md` settled that a scope of shared functions and
+  constants is a class with a deleted constructor, so chapter 1's file-scope names became
+  `LfoTiming::divisionQuarters`, `LfoTiming::divisionNames` and `LfoTiming::cyclesPerSecond`.
+- **Drift (found while implementing):** `LfoTiming::cycleQuarters()` was added beside
+  `cyclesPerSecond()`, because the transport phase needs a cycle's length in quarters rather than in
+  seconds.
 
 ---
 
@@ -48,7 +54,7 @@ pops out.
 
 The two enums and the division table, frozen because they are stored as numbers.
 
-- [ ] Create `src/Modulation/Lfo/LfoTiming.h`:
+- [x] Create `src/Modulation/Lfo/LfoTiming.h`:
 
 ```cpp
 /**
@@ -90,7 +96,7 @@ static constexpr std::array<float, 7> lfoDivisionQuarters { 16.0f, 8.0f, 4.0f, 2
 static constexpr std::array<const char*, 7> lfoDivisionNames { "4/1", "2/1", "1/1", "1/2", "1/4", "1/8", "1/16" };
 ```
 
-- [ ] Add the one function that turns the three settings into a cycle length, pure and static so it is testable without a host:
+- [x] Add the one function that turns the three settings into a cycle length, pure and static so it is testable without a host:
 
 ```cpp
 /**
@@ -108,8 +114,8 @@ static constexpr std::array<const char*, 7> lfoDivisionNames { "4/1", "2/1", "1/
 [[nodiscard]] float lfoCyclesPerSecond(LfoTimebase timebase, float rateHz, int division, double bpm) noexcept;
 ```
 
-- [ ] Implement it as: `Hertz` returns `rateHz`; the three beat flavours convert quarters to seconds through the tempo and apply 1.0, 1.5 or 2.0/3.0 to the division's length.
-- [ ] Commit.
+- [x] Implement it as: `Hertz` returns `rateHz`; the three beat flavours convert quarters to seconds through the tempo and apply 1.0, 1.5 or 2.0/3.0 to the division's length.
+- [x] Commit.
 
 ---
 
