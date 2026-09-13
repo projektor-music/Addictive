@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    RemapCurve.h
+    DrawableCurve.h
     Created: 6 Sep 2026
     Author:  Projektor
 
@@ -48,7 +48,7 @@
 
     Invariants, which valueAt() is written to assume and every mutator here is written to preserve:
 
-    - There are always at least two points, and never more than maxPoints.
+    - There are always at least two points, and never more than this curve's capacity.
     - Points are sorted by x, and the first and last are pinned to x = 0 and x = 1 -- so valueAt() is
       total on 0..1 with no special case at either end.
     - A dragged point clamps against its neighbours rather than passing them.
@@ -58,11 +58,11 @@
     only. The object itself is a plain value with fixed-capacity storage -- copying one costs
     maxPoints * 3 floats and no allocation.
 */
-class RemapCurve
+class DrawableCurve
 {
 public:
     /** How many points a curve may hold at once. */
-    static constexpr int maxPoints = DomainStateConfigs::insertCurveMaxPoints;
+    static constexpr int maxPoints = DomainStateConfigs::curveMaxPoints;
 
     /** The fewest a curve can be reduced to: the two pinned endpoints. */
     static constexpr int minPoints = 2;
@@ -88,10 +88,31 @@ public:
     };
 
     /** A fresh curve: two pinned endpoints, flat at the declared neutral value. */
-    RemapCurve();
+    DrawableCurve();
 
     /** How many points are live, always between minPoints and maxPoints. */
     [[nodiscard]] int getPointCount() const noexcept { return pointCount; }
+
+    /**
+        The most points THIS curve may hold, which is its entry's element count rather than the type's
+        storage.
+
+        Separate from maxPoints because one type now backs entries of different lengths: the insert
+        declares sixteen points and the LFO thirty-two, while both carry the same fixed storage.
+        addPoint() refuses at this number, so a curve read out of a short entry can never grow past
+        what that entry can store it back into.
+    */
+    [[nodiscard]] int getCapacity() const noexcept { return capacity; }
+
+    /**
+        Sets the per-entry cap, clamped into minPoints..maxPoints.
+
+        Called by readFrom() from the entry's own element count, so a caller that binds an entry never
+        states the cap twice. A curve that was never read from an entry keeps maxPoints.
+
+        @param newCapacity the entry's element count.
+    */
+    void setCapacity(int newCapacity) noexcept;
 
     /**
         One point by index.
@@ -123,7 +144,7 @@ public:
 
         @param x the position, clamped strictly inside the two endpoints.
         @param y the value, clamped to 0..1.
-        @returns the new point's index, or -1 if the curve is already full.
+        @returns the new point's index, or -1 if the curve is already at its capacity.
     */
     int addPoint(float x, float y);
 
@@ -203,4 +224,5 @@ private:
     // copied by value out of domain state on every cook. There is nothing here to allocate.
     std::array<Point, maxPoints> points {};
     int pointCount = minPoints;
+    int capacity = maxPoints;
 };

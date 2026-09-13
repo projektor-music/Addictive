@@ -15,7 +15,7 @@
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Util/Constants.h"
 
-#include "Generate/Overtone/Inserts/RemapCurve.h"
+#include "Core/Curve/DrawableCurve.h"
 #include "Generate/Overtone/Inserts/RemapInsert.h"
 #include "Generate/Overtone/Units/RemapEditorComponent.h"
 
@@ -173,7 +173,7 @@ public:
 
             // What a preset load does: write the entry directly, with the editor holding no idea
             // that anything happened.
-            RemapCurve loaded;
+            DrawableCurve loaded;
             loaded.movePoint(0, 0.0f, 0.1f);
             loaded.movePoint(1, 1.0f, 0.9f);
             loaded.addPoint(0.3f, 0.6f);

@@ -14,7 +14,7 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
-#include "Generate/Overtone/Inserts/RemapCurve.h"
+#include "Core/Curve/DrawableCurve.h"
 #include "Generate/Overtone/Inserts/RemapInsert.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "PluginProcessor.h"
@@ -91,7 +91,7 @@ public:
             DomainStateRegistry registry;
             const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(0));
 
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.movePoint(0, 0.0f, 0.0f);
             curve.movePoint(1, 1.0f, 1.0f);
             curve.writeTo(registry, handle);
@@ -152,7 +152,7 @@ public:
             {
                 const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(1));
 
-                RemapCurve curve;
+                DrawableCurve curve;
                 curve.movePoint(0, 0.0f, testCase.value);
                 curve.movePoint(1, 1.0f, testCase.value);
                 curve.writeTo(registry, handle);
@@ -186,7 +186,7 @@ public:
 
             // One at the left, zero at the right: neutral where the fundamental reads, silence where
             // the topmost partial does.
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.movePoint(0, 0.0f, 1.0f);
             curve.movePoint(1, 1.0f, 0.0f);
             curve.writeTo(registry, handle);
@@ -219,7 +219,7 @@ public:
             // Three quarters of a cycle everywhere. The default phases alternate 0.5 and 0.0, so the
             // even elements land at 1.25 before wrapping -- which is the case that proves the wrap
             // happens at all rather than the array simply holding a legal-looking number.
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.movePoint(0, 0.0f, 0.75f);
             curve.movePoint(1, 1.0f, 0.75f);
             curve.writeTo(registry, handle);
@@ -248,7 +248,7 @@ public:
 
             // A rising curve: the low partials are pulled down towards the fundamental and the high
             // ones are pushed up, which is a stretched, inharmonic series.
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.movePoint(0, 0.0f, 0.25f);
             curve.movePoint(1, 1.0f, 0.75f);
             curve.writeTo(registry, handle);
@@ -294,7 +294,7 @@ public:
             DomainStateRegistry registry;
             const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(0));
 
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.movePoint(0, 0.0f, 0.2f);
             curve.movePoint(1, 1.0f, 0.9f);
             curve.writeTo(registry, handle);
@@ -480,13 +480,13 @@ public:
 
             // A shape with a corner in it, so a painter that ignored the interior point would differ
             // from valueAt() somewhere rather than nowhere.
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.movePoint(0, 0.0f, 0.2f);
             curve.movePoint(1, 1.0f, 0.9f);
             curve.addPoint(0.5f, 0.05f);
             curve.writeTo(registry, handle);
 
-            RemapCurve stored;
+            DrawableCurve stored;
             stored.readFrom(registry, handle);
 
             // The band an occupied slot gives the preview at the default window, so this runs on the
@@ -518,11 +518,11 @@ public:
         {
             const juce::Rectangle<int> band { 0, 0, 40, 30 };
 
-            RemapCurve top;
+            DrawableCurve top;
             top.movePoint(0, 0.0f, 1.0f);
             top.movePoint(1, 1.0f, 1.0f);
 
-            RemapCurve bottom;
+            DrawableCurve bottom;
             bottom.movePoint(0, 0.0f, 0.0f);
             bottom.movePoint(1, 1.0f, 0.0f);
 

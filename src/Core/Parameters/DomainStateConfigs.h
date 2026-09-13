@@ -523,14 +523,26 @@ public:
     */
     static constexpr int insertCurveMaxPoints = 16;
 
+    /** The most points any drawable curve may hold, and so the storage every DrawableCurve carries. */
+    static constexpr int curveMaxPoints = 32;
+
+    /** The three lanes every curve entry uses: position, value, and the bend of the segment leaving the point. */
+    static constexpr int curveLaneCount = 3;
+    static constexpr int curveXLane     = 0;
+    static constexpr int curveYLane     = 1;
+    static constexpr int curveShapeLane = 2;
+
+    static_assert(insertCurveMaxPoints <= curveMaxPoints,
+                  "an entry cannot declare more points than a DrawableCurve can hold");
+
     /** How many floats one curve point is: its position, its value and the bend leaving it. */
-    static constexpr int insertCurveLaneCount = 3;
+    static constexpr int insertCurveLaneCount = curveLaneCount;
 
     /** The lane holding a point's position along the curve's own 0..1 axis. */
-    static constexpr int insertCurveXLane = 0;
+    static constexpr int insertCurveXLane = curveXLane;
 
     /** The lane holding what that position evaluates to, also 0..1. */
-    static constexpr int insertCurveYLane = 1;
+    static constexpr int insertCurveYLane = curveYLane;
 
     /**
         The lane holding the bend of the segment LEAVING this point, as an EnvelopeCurve shape.
@@ -539,7 +551,7 @@ public:
         by the point it starts at and there is always exactly one fewer segment than points. The
         last point's shape lane is therefore never read; it is stored, defaulted and ignored.
     */
-    static constexpr int insertCurveShapeLane = 2;
+    static constexpr int insertCurveShapeLane = curveShapeLane;
 
     /**
         How many points a curve starts life with: the two pinned endpoints and nothing between them.
@@ -570,7 +582,7 @@ public:
 
         Authored as a literal rather than taken from EnvelopeCurve::linear, because this file is the
         parameter tier and reaching into Modulation/ from here would be the first upward include in
-        Core/. The two must agree, and RemapCurve -- which includes both -- static_asserts that they
+        Core/. The two must agree, and DrawableCurve -- which includes both -- static_asserts that they
         do, so the duplication cannot drift silently.
     */
     static constexpr float insertCurveDefaultShape = 0.5f;

@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    RemapCurve.cpp
+    DrawableCurve.cpp
     Created: 6 Sep 2026
     Author:  Projektor
 
@@ -9,11 +9,11 @@
 */
 
 #include <JuceHeader.h>
-#include "RemapCurve.h"
+#include "DrawableCurve.h"
 
 //==============================================================================
 
-RemapCurve::RemapCurve()
+DrawableCurve::DrawableCurve()
 {
     // Built from the same generator the entry declares its defaults with, rather than from two
     // literals that would merely happen to agree with it. A default-constructed curve and a freshly
@@ -31,7 +31,7 @@ RemapCurve::RemapCurve()
     pointCount = juce::jlimit(minPoints, maxPoints, DomainStateConfigs::insertCurveDefaultPoints);
 }
 
-RemapCurve::Point RemapCurve::getPoint(const int index) const noexcept
+DrawableCurve::Point DrawableCurve::getPoint(const int index) const noexcept
 {
     if (! juce::isPositiveAndBelow(index, pointCount))
         return {};
@@ -39,7 +39,12 @@ RemapCurve::Point RemapCurve::getPoint(const int index) const noexcept
     return points[(size_t) index];
 }
 
-float RemapCurve::valueAt(const float position) const noexcept
+void DrawableCurve::setCapacity(const int newCapacity) noexcept
+{
+    capacity = juce::jlimit(minPoints, maxPoints, newCapacity);
+}
+
+float DrawableCurve::valueAt(const float position) const noexcept
 {
     const float t = juce::jlimit(0.0f, 1.0f, position);
 
@@ -76,9 +81,9 @@ float RemapCurve::valueAt(const float position) const noexcept
     return start.y + (end.y - start.y) * height;
 }
 
-int RemapCurve::addPoint(const float x, const float y)
+int DrawableCurve::addPoint(const float x, const float y)
 {
-    if (pointCount >= maxPoints)
+    if (pointCount >= capacity)
         return -1;
 
     const float clampedX = juce::jlimit(points[0].x, points[(size_t) (pointCount - 1)].x, x);
@@ -111,7 +116,7 @@ int RemapCurve::addPoint(const float x, const float y)
     return insertAt;
 }
 
-bool RemapCurve::removePoint(const int index)
+bool DrawableCurve::removePoint(const int index)
 {
     // The endpoints are what pin the axis to 0 and 1, so removing either would leave valueAt() with
     // an axis that no longer spans its own domain. Refused rather than replaced.
@@ -126,7 +131,7 @@ bool RemapCurve::removePoint(const int index)
     return true;
 }
 
-void RemapCurve::movePoint(const int index, const float x, const float y)
+void DrawableCurve::movePoint(const int index, const float x, const float y)
 {
     if (! juce::isPositiveAndBelow(index, pointCount))
         return;
@@ -145,7 +150,7 @@ void RemapCurve::movePoint(const int index, const float x, const float y)
                                             points[(size_t) (index + 1)].x, x);
 }
 
-void RemapCurve::setSegmentShape(const int segment, const float shape)
+void DrawableCurve::setSegmentShape(const int segment, const float shape)
 {
     if (! juce::isPositiveAndBelow(segment, pointCount - 1))
         return;
@@ -156,15 +161,19 @@ void RemapCurve::setSegmentShape(const int segment, const float shape)
     points[(size_t) segment].shape = juce::jlimit(0.0f, 1.0f, shape);
 }
 
-void RemapCurve::readFrom(const DomainStateRegistry& registry,
+void DrawableCurve::readFrom(const DomainStateRegistry& registry,
                           const DomainStateRegistry::Handle handle) noexcept
 {
     if (! handle.isValid())
         return;
 
-    // Clamped both ways: a count from a build with more points than this one has would read past the
-    // array, and one below two would leave valueAt() with no segment at all.
-    const int count = juce::jlimit(minPoints, maxPoints, registry.getActiveCount(handle));
+    // The cap comes from the entry rather than from the caller, so a curve can never grow past what
+    // the entry it was read out of is able to store back.
+    setCapacity(registry.getElementCount(handle));
+
+    // Clamped both ways: a count from a build with more points than this entry has would read past
+    // its elements, and one below two would leave valueAt() with no segment at all.
+    const int count = juce::jlimit(minPoints, capacity, registry.getActiveCount(handle));
 
     for (int point = 0; point < count; ++point)
     {
@@ -179,16 +188,16 @@ void RemapCurve::readFrom(const DomainStateRegistry& registry,
     enforceInvariants();
 }
 
-void RemapCurve::writeTo(DomainStateRegistry& registry,
+void DrawableCurve::writeTo(DomainStateRegistry& registry,
                          const DomainStateRegistry::Handle handle) const
 {
     if (! handle.isValid())
         return;
 
-    // Every element, not only the live ones. An entry that kept a longer curve's tail could have it
-    // resurrected wholesale by an active count arriving from a preset, which would present as points
-    // the user never drew.
-    for (int point = 0; point < maxPoints; ++point)
+    // Every element of the ENTRY, not only the live ones and not the type's wider storage. An entry
+    // that kept a longer curve's tail could have it resurrected wholesale by an active count
+    // arriving from a preset, which would present as points the user never drew.
+    for (int point = 0; point < capacity; ++point)
     {
         registry.set(handle, point, points[(size_t) point].x, DomainStateConfigs::insertCurveXLane);
         registry.set(handle, point, points[(size_t) point].y, DomainStateConfigs::insertCurveYLane);
@@ -199,9 +208,9 @@ void RemapCurve::writeTo(DomainStateRegistry& registry,
     registry.setActiveCount(handle, pointCount);
 }
 
-void RemapCurve::enforceInvariants() noexcept
+void DrawableCurve::enforceInvariants() noexcept
 {
-    pointCount = juce::jlimit(minPoints, maxPoints, pointCount);
+    pointCount = juce::jlimit(minPoints, capacity, pointCount);
 
     points[0].x = 0.0f;
     points[(size_t) (pointCount - 1)].x = 1.0f;

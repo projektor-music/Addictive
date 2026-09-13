@@ -15,7 +15,7 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/Inserts/InsertLibrary.h"
-#include "Generate/Overtone/Inserts/RemapCurve.h"
+#include "Core/Curve/DrawableCurve.h"
 
 //==============================================================================
 /**
@@ -101,7 +101,7 @@ public:
         Non-interactive and deliberately not a shrunken copy of RemapEditorComponent: that component
         owns handles, hit testing and a grid, none of which mean anything at 176x75. What the two
         must agree on is the SHAPE, and they do because both read the same curve through
-        RemapCurve::valueAt().
+        DrawableCurve::valueAt().
 
         Sampled per pixel column rather than per control point, so a curve with two points and a
         curve with sixteen are drawn by the same code path and neither is a special case.
@@ -139,7 +139,7 @@ public:
                      onto the nearer end of the curve.
     */
     [[nodiscard]] static juce::Point<float> previewPointFor(juce::Rectangle<int> area,
-                                                            const RemapCurve& curve, int x) noexcept;
+                                                            const DrawableCurve& curve, int x) noexcept;
 
     /**
         Where harmonic `element` reads the curve, as a 0..1 position.

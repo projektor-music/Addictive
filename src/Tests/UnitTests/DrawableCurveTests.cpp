@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    RemapCurveTests.cpp
+    DrawableCurveTests.cpp
     Created: 6 Sep 2026
     Author:  Projektor
 
@@ -12,7 +12,7 @@
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateRegistry.h"
-#include "Generate/Overtone/Inserts/RemapCurve.h"
+#include "Core/Curve/DrawableCurve.h"
 #include "Modulation/EnvelopeCurve.h"
 
 //==============================================================================
@@ -35,16 +35,16 @@
     Deliberately not covered: what the curve MEANS. Whether a value of one leaves a volume alone or a
     ratio alone is the insert's arithmetic, not the curve's, and it has its own suite.
 */
-class RemapCurveTests : public juce::UnitTest
+class DrawableCurveTests : public juce::UnitTest
 {
 public:
-    RemapCurveTests() : juce::UnitTest("RemapCurve", "Generate") {}
+    DrawableCurveTests() : juce::UnitTest("DrawableCurve", "Core") {}
 
     void runTest() override
     {
         beginTest("a fresh curve is two pinned points, flat at the neutral value");
         {
-            const RemapCurve curve;
+            const DrawableCurve curve;
 
             expectEquals(curve.getPointCount(), DomainStateConfigs::insertCurveDefaultPoints);
             expectEquals(curve.getPoint(0).x, 0.0f);
@@ -59,7 +59,7 @@ public:
 
         beginTest("a two-point linear segment interpolates linearly, and its endpoints are exact");
         {
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.movePoint(0, 0.0f, 0.0f);
             curve.movePoint(1, 1.0f, 1.0f);
             curve.setSegmentShape(0, EnvelopeCurve::linear);
@@ -85,7 +85,7 @@ public:
                                         + (EnvelopeCurve::maxShape - EnvelopeCurve::minShape)
                                               * (float) shapeStep / 40.0f;
 
-                RemapCurve curve;
+                DrawableCurve curve;
                 curve.movePoint(0, 0.0f, 0.25f);
                 curve.movePoint(1, 1.0f, 0.75f);
 
@@ -110,7 +110,7 @@ public:
 
         beginTest("a point dragged past a neighbour clamps rather than reordering");
         {
-            RemapCurve curve;
+            DrawableCurve curve;
             const int middle = curve.addPoint(0.5f, 0.5f);
             const int right  = curve.addPoint(0.75f, 0.2f);
 
@@ -134,7 +134,7 @@ public:
 
         beginTest("an endpoint moves vertically only, and cannot be removed");
         {
-            RemapCurve curve;
+            DrawableCurve curve;
 
             curve.movePoint(0, 0.8f, 0.3f);
             expectEquals(curve.getPoint(0).x, 0.0f, "the first point stays pinned to x = 0");
@@ -151,7 +151,7 @@ public:
 
         beginTest("inserting and deleting preserves sorted order and the pinned endpoints");
         {
-            RemapCurve curve;
+            DrawableCurve curve;
 
             // Added out of order on purpose: a caller double-clicking the editor gives whatever x it
             // clicked, and the sort is this class's job rather than the caller's.
@@ -172,14 +172,14 @@ public:
 
         beginTest("a full curve refuses another point rather than dropping one");
         {
-            RemapCurve curve;
+            DrawableCurve curve;
 
-            for (int i = 0; i + DomainStateConfigs::insertCurveDefaultPoints < RemapCurve::maxPoints; ++i)
+            for (int i = 0; i + DomainStateConfigs::insertCurveDefaultPoints < DrawableCurve::maxPoints; ++i)
                 expect(curve.addPoint(0.1f + 0.05f * (float) i, 0.5f) > 0);
 
-            expectEquals(curve.getPointCount(), RemapCurve::maxPoints);
+            expectEquals(curve.getPointCount(), DrawableCurve::maxPoints);
             expectEquals(curve.addPoint(0.5f, 0.5f), -1, "a full curve reports refusal, not an index");
-            expectEquals(curve.getPointCount(), RemapCurve::maxPoints);
+            expectEquals(curve.getPointCount(), DrawableCurve::maxPoints);
             expectSorted(curve);
         }
 
@@ -192,7 +192,7 @@ public:
             expectEquals(source.getActiveCount(handle), DomainStateConfigs::insertCurveDefaultPoints,
                          "a fresh entry holds its declared point count, not its capacity");
 
-            RemapCurve written;
+            DrawableCurve written;
             written.movePoint(0, 0.0f, 0.2f);
             written.movePoint(1, 1.0f, 0.8f);
             written.addPoint(0.4f, 0.6f);
@@ -209,7 +209,7 @@ public:
 
             expect(loadResult.ok());
 
-            RemapCurve read;
+            DrawableCurve read;
             read.readFrom(loaded, loaded.resolve(DomainStateConfigs::insertCurveID(2)));
 
             expectEquals(read.getPointCount(), 3);
@@ -241,7 +241,7 @@ public:
                 registry.set(handle, point, 0.0f, DomainStateConfigs::insertCurveShapeLane);
             }
 
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.readFrom(registry, handle);
 
             expectEquals(curve.getPoint(0).x, 0.0f, "the load repins the first point");
@@ -253,6 +253,39 @@ public:
                 expect(std::isfinite(curve.valueAt((float) step / 32.0f)));
         }
 
+        beginTest("a curve read from a sixteen-element entry refuses a seventeenth point");
+        {
+            DomainStateRegistry registry;
+            const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(1));
+
+            DrawableCurve curve;
+            curve.readFrom(registry, handle);
+
+            expectEquals(curve.getCapacity(), DomainStateConfigs::insertCurveMaxPoints,
+                         "the cap comes from the entry, not from the type's storage");
+
+            for (int i = 0; i + DomainStateConfigs::insertCurveDefaultPoints
+                            < DomainStateConfigs::insertCurveMaxPoints; ++i)
+                expect(curve.addPoint(0.1f + 0.05f * (float) i, 0.5f) > 0);
+
+            expectEquals(curve.getPointCount(), DomainStateConfigs::insertCurveMaxPoints);
+            expectEquals(curve.addPoint(0.5f, 0.5f), -1,
+                         "the seventeenth point would not fit back into the entry it came from");
+            expectSorted(curve);
+        }
+
+        beginTest("setCapacity clamps below minPoints");
+        {
+            DrawableCurve curve;
+
+            curve.setCapacity(0);
+            expectEquals(curve.getCapacity(), 2, "a curve can never be capped below its two endpoints");
+
+            curve.setCapacity(DrawableCurve::maxPoints * 4);
+            expectEquals(curve.getCapacity(), DrawableCurve::maxPoints,
+                         "nor above the storage the type actually carries");
+        }
+
         beginTest("an entry claiming fewer than two points still reads as a usable curve");
         {
             DomainStateRegistry registry;
@@ -260,7 +293,7 @@ public:
 
             registry.setActiveCount(handle, 0);
 
-            RemapCurve curve;
+            DrawableCurve curve;
             curve.readFrom(registry, handle);
 
             expectEquals(curve.getPointCount(), 2, "two is the fewest a curve can be");
@@ -271,7 +304,7 @@ public:
 
 private:
     /** Asserts the one invariant valueAt() is written against: x never decreases, and is pinned. */
-    void expectSorted(const RemapCurve& curve)
+    void expectSorted(const DrawableCurve& curve)
     {
         expect(curve.getPointCount() >= 2);
         expectEquals(curve.getPoint(0).x, 0.0f);
@@ -283,4 +316,4 @@ private:
     }
 };
 
-static RemapCurveTests remapCurveTests;
+static DrawableCurveTests drawableCurveTests;

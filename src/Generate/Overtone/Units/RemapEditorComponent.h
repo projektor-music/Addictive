@@ -17,7 +17,7 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 
-#include "Generate/Overtone/Inserts/RemapCurve.h"
+#include "Core/Curve/DrawableCurve.h"
 #include "Generate/Overtone/Units/RemapEditorConfig.h"
 
 #include "Graphics/Components/BaseComponent.h"
@@ -42,7 +42,7 @@
     those three levels, so a user aiming for neutral on the target they are driving can see where it
     is.
 
-    **Everything is sampled from RemapCurve::valueAt() and nothing else.** Not a Bezier, not a
+    **Everything is sampled from DrawableCurve::valueAt() and nothing else.** Not a Bezier, not a
     polyline through some other function that resembles it. That class exists precisely so the drawn
     line and the applied values cannot disagree, and a second implementation here would defeat it
     even if it looked right on the day it was written.
@@ -133,7 +133,7 @@ public:
     [[nodiscard]] static float valueToFraction(float value) { return 1.0f - value; }
 
     /** The curve as it currently stands, for a test or a sibling view. A copy, not a reference. */
-    [[nodiscard]] RemapCurve getCurve() const { return curve; }
+    [[nodiscard]] DrawableCurve getCurve() const { return curve; }
 
     void paint(juce::Graphics&) override;
 
@@ -207,7 +207,7 @@ private:
     // The working copy. Held rather than read per paint because a paint would otherwise repeat the
     // load's repair pass on every frame, and because a drag has to be able to move a point before
     // anything has been written back.
-    RemapCurve curve;
+    DrawableCurve curve;
 
     Grab grabbed = Grab::None;
     int grabbedIndex = -1;

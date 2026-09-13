@@ -97,7 +97,7 @@ juce::StringArray RemapInsert::previewWatchIds(const int block)
 }
 
 juce::Point<float> RemapInsert::previewPointFor(const juce::Rectangle<int> area,
-                                                const RemapCurve& curve, const int x) noexcept
+                                                const DrawableCurve& curve, const int x) noexcept
 {
     // Guarded rather than assumed. A band one pixel wide has no span to divide by, and the slot's own
     // minimum height does not protect this -- a mid-resize pass can hand over any rectangle at all.
@@ -117,7 +117,7 @@ void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> are
 
     // Read on every paint rather than cached, for the same reason apply() reads on every cook: the
     // curve is live state an editor and a preset load both rewrite underneath this.
-    RemapCurve curve;
+    DrawableCurve curve;
     curve.readFrom(state, state.resolve(DomainStateConfigs::insertCurveID(block)));
 
     const auto& config = ConfigFactory::getInstance().getRemapEditorConfig(ConfigKeys::RemapEditor);
@@ -190,7 +190,7 @@ void RemapInsert::apply(CookedArrays& arrays, const InsertDepths& depths,
     // Read once per call rather than held as a member, because the curve is live state an editor and
     // a preset load both rewrite. It is 48 relaxed atomic loads and a repair pass -- no allocation,
     // and the cook runs at most once per block.
-    RemapCurve curve;
+    DrawableCurve curve;
     curve.readFrom(state, curveHandle);
 
     // Hoisted out of the loop, and not merely for speed: a target at exactly zero depth is SKIPPED
