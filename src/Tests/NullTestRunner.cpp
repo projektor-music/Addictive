@@ -14,7 +14,10 @@
 #include <cmath>
 
 #include "PluginProcessor.h"
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Serialization/PresetSerializer.h"
+#include "Modulation/Lfo/LfoTiming.h"
+#include "Modulation/ModulationTargets.h"
 #include "Core/Managers/UserSettingsManager.h"
 
 namespace
@@ -23,6 +26,20 @@ namespace
     // regressions to measure against, so it is a guess at what "audibly identical" costs in RMS.
     // Revisit once a genuine regression has been caught (or missed) by it.
     constexpr double failThresholdRms = 0.0001;
+}
+
+//==============================================================================
+
+namespace
+{
+    /**
+        The depth every LFO fixture assigns onto coarse pitch.
+
+        Small enough that the render stays one recognisable note and large enough that a baseline
+        diff is unmistakable when the modulation path moves -- a fixture whose modulation is inaudible
+        proves nothing a flat render would not.
+    */
+    constexpr float lfoFixtureDepth = 0.1f;
 }
 
 //==============================================================================
@@ -49,6 +66,16 @@ std::vector<NullTestRunner::TestCase> NullTestRunner::loadTestCases(const juce::
         testCase.preset = root.getChildFile(entry.getProperty("preset", "").toString());
         testCase.settings = root.getChildFile(entry.getProperty("settings", "").toString());
         testCase.note = (int) entry.getProperty("note", 60);
+
+        // An array when a case names one, and left empty otherwise -- the renderer is what decides
+        // that empty means "just `note`", so the two spellings cannot disagree here.
+        if (const auto* noteArray = entry.getProperty("notes", {}).getArray())
+            for (const auto& value : *noteArray)
+                testCase.notes.push_back((int) value);
+
+        testCase.bpm = (double) entry.getProperty("bpm", 120.0);
+        testCase.ppqPosition = (double) entry.getProperty("ppqPosition", 0.0);
+        testCase.playing = (bool) entry.getProperty("playing", true);
         testCase.duration = (double) entry.getProperty("duration", 1.0);
         testCase.sampleRate = (double) entry.getProperty("sampleRate", 44100.0);
 
@@ -89,6 +116,10 @@ juce::AudioBuffer<float> NullTestRunner::render(const TestCase& testCase)
 
     UserSettingsManager::getInstance().load(testCase.settings);
 
+    // Before prepareToPlay(), because that is what resets the render counter a free-running phase is
+    // measured from -- and the latch has to be in place before the first block reads it.
+    processor.getTempoSource().setFixedTransport(testCase.bpm, testCase.ppqPosition, testCase.playing);
+
     processor.prepareToPlay(testCase.sampleRate, renderBlockSize);
 
     const int totalSamples = (int) std::llround(testCase.duration * testCase.sampleRate);
@@ -106,7 +137,19 @@ juce::AudioBuffer<float> NullTestRunner::render(const TestCase& testCase)
         juce::MidiBuffer midi;
         if (!noteStarted)
         {
-            midi.addEvent(juce::MidiMessage::noteOn(1, testCase.note, (juce::uint8) 100), 0);
+            // Every note at sample zero of the first block, so a chord's voices are triggered
+            // together -- which is the case a per-voice modulator has to be rendered against, since
+            // voices started apart would diverge for a reason the fixture never named.
+            if (testCase.notes.empty())
+            {
+                midi.addEvent(juce::MidiMessage::noteOn(1, testCase.note, (juce::uint8) 100), 0);
+            }
+            else
+            {
+                for (const int note : testCase.notes)
+                    midi.addEvent(juce::MidiMessage::noteOn(1, note, (juce::uint8) 100), 0);
+            }
+
             noteStarted = true;
         }
 
@@ -324,5 +367,48 @@ bool NullTestRunner::writeDefaultPreset(const juce::File& destination)
 
     destination.getParentDirectory().createDirectory();
     PresetSerializer::saveXmlFile(apvts, destination);
+    return destination.existsAsFile();
+}
+
+bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juce::String& recipe)
+{
+    AddictiveAudioProcessor processor;
+    auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+    auto& domainState = processor.getDomainStateRegistry();
+    auto& router = processor.getModulationRouter();
+
+    const auto set = [&domainState](const juce::String& id, const float value)
+    {
+        domainState.set(domainState.resolve(id), 0, value);
+    };
+
+    if (recipe == "lfo_free" || recipe == "lfo_transport")
+    {
+        // Coarse pitch rather than a level: a pitch wobble is audible at a glance in a spectrogram
+        // and at a depth small enough that the render stays one recognisable note, which is what
+        // makes a baseline diff readable when it does move.
+        router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_CoarsePitch, lfoFixtureDepth, false);
+
+        if (recipe == "lfo_free")
+        {
+            set(DomainStateConfigs::lfo1TimebaseID, (float) (int) LfoTimebase::Hertz);
+            set(DomainStateConfigs::lfo1TriggerID, (float) (int) LfoTrigger::Free);
+        }
+        else
+        {
+            set(DomainStateConfigs::lfo1TimebaseID, (float) (int) LfoTimebase::Beat);
+            set(DomainStateConfigs::lfo1TriggerID, (float) (int) LfoTrigger::Transport);
+            set(DomainStateConfigs::lfo1DivisionID, (float) DomainStateConfigs::lfo1DivisionDefault);
+        }
+    }
+
+    // Both halves, unlike writeDefaultPreset() above: a recipe's whole point is the domain state it
+    // writes, and a fixture carrying only the parameters would render as though none of it happened.
+    auto state = apvts.copyState();
+    domainState.writeInto(state);
+
+    destination.getParentDirectory().createDirectory();
+    PresetSerializer::saveXmlFile(state, destination);
+
     return destination.existsAsFile();
 }

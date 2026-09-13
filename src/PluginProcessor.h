@@ -154,6 +154,17 @@ public:
     */
     [[nodiscard]] const LfoOscillator& getLfoOscillator() const noexcept;
 
+
+    /**
+        The tempo and transport cache, for a harness that has no host to report one.
+
+        Non-const, unlike the registry's own accessor, because the only caller writes to it:
+        TempoSource::setFixedTransport() latches, so a render driven by the offline runner cannot
+        have its transport overwritten by a stray playhead afterwards. Nothing in the plugin's own
+        paths calls it -- the playhead is the source of truth wherever there is one.
+    */
+    [[nodiscard]] TempoSource& getTempoSource() noexcept;
+
 private:
     // Cached from processBlock() and read from the message thread, where a typed note value is
     // resolved against it. Declared above the registry deliberately: the registry's envelope-time

@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <vector>
+
 //==============================================================================
 
 /**
@@ -101,6 +103,25 @@ public:
     */
     static bool writeDefaultPreset(const juce::File& destination);
 
+    /**
+        Writes a fixture preset carrying one named setup, both halves of the state included.
+
+        **It exists because a modulation fixture cannot be authored by hand.** A multi-element
+        domain-state entry serializes as a binary blob, and the assignment list is one -- so editing
+        a written preset in a text editor, which is how every fixture before these was made, reaches
+        nothing. A recipe instead drives the SAME public calls the interface drives (assign() on the
+        router, set() on the registry) and then serializes, which is also what makes the resulting
+        fixture cover the assign-then-serialize-then-render path rather than just the render.
+
+        A recipe name it does not know writes the plain default, so a typo produces a preset that
+        renders rather than a file that is missing.
+
+        @param destination where to write. Its parent directory is created.
+        @param recipe      which setup to apply, or empty for the plain default.
+        @returns whether the file exists afterwards.
+    */
+    static bool writeFixturePreset(const juce::File& destination, const juce::String& recipe);
+
 private:
     /**
         One case as parsed out of the JSON file. Every field except the file paths has a default, so
@@ -112,8 +133,26 @@ private:
         juce::File preset;
         juce::File settings;
 
+        // MIDI note numbers to sound, all at once. A case naming none falls back to the single
+        // `note` below, which is what every fixture written before chords existed carries.
+        std::vector<int> notes;
+
         // MIDI note number to sound. 60 is middle C.
         int note = 60;
+
+        /**
+            The transport the render is driven at, latched before the first block.
+
+            Defaulted to a playing 120 BPM at bar zero, which is what the plugin already assumes when
+            a host reports nothing -- so a fixture that names none of the three renders exactly as it
+            did before a transport could be named at all.
+
+            It exists because a transport-locked modulator cannot be null-tested otherwise: its phase
+            is a function of the bar position, and an offline runner has no playhead to read one from.
+        */
+        double bpm = 120.0;
+        double ppqPosition = 0.0;
+        bool playing = true;
 
         // Seconds of audio to render.
         double duration = 1.0;

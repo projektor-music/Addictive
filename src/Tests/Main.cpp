@@ -165,9 +165,16 @@ namespace
         if (writePresetIndex >= 0 && writePresetIndex + 1 < args.size())
         {
             const juce::File dest = juce::File::getCurrentWorkingDirectory().getChildFile(args[writePresetIndex + 1]);
-            const bool ok = NullTestRunner::writeDefaultPreset(dest);
-            std::cout << (ok ? ("Wrote default preset to " + dest.getFullPathName())
-                              : ("Failed to write default preset to " + dest.getFullPathName())) << std::endl;
+
+            // An optional recipe name, because a modulation fixture cannot be hand-edited afterwards
+            // the way every earlier one was -- the assignment list serializes as a binary blob.
+            const auto recipeIndex = args.indexOf("--recipe");
+            const auto recipe = (recipeIndex >= 0 && recipeIndex + 1 < args.size()) ? args[recipeIndex + 1]
+                                                                                    : juce::String();
+
+            const bool ok = NullTestRunner::writeFixturePreset(dest, recipe);
+            std::cout << (ok ? ("Wrote preset to " + dest.getFullPathName())
+                              : ("Failed to write preset to " + dest.getFullPathName())) << std::endl;
             return ok ? 0 : 1;
         }
 
@@ -175,7 +182,7 @@ namespace
         {
             std::cout << "Usage: Addictive_Tests nulltest <test-case.json> [--index <n>] [--details]\n"
                           "       Addictive_Tests nulltest <test-case.json> --approve <n>\n"
-                          "       Addictive_Tests nulltest --write-default-preset <path>\n";
+                          "       Addictive_Tests nulltest --write-default-preset <path> [--recipe <name>]\n";
             return 1;
         }
 

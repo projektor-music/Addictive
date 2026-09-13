@@ -228,6 +228,11 @@ DomainStateRegistry& AddictiveAudioProcessor::getDomainStateRegistry()
     return domainState;
 }
 
+TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept
+{
+    return tempoSource;
+}
+
 const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator() const noexcept
 {
     return lfoOscillator;
