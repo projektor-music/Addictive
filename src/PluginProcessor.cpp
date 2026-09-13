@@ -22,10 +22,13 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #endif
     ), registry(*this, tempoSource), modulationRouter(registry, domainState),
+      lfoOscillator(registry, domainState),
       overtoneEngine(registry, domainState, modulationRouter)
 #endif
 {
-
+    // Registered here rather than in the router's own constructor, because the router holds sources
+    // by reference and owns none of them -- which is what lets a test drive it with fakes.
+    modulationRouter.addSource(ModulationSourceId::Lfo1, lfoOscillator);
 }
 
 const juce::String AddictiveAudioProcessor::getName() const
@@ -223,6 +226,11 @@ const AudioTap& AddictiveAudioProcessor::getGeneratorOutputTap() const noexcept
 DomainStateRegistry& AddictiveAudioProcessor::getDomainStateRegistry()
 {
     return domainState;
+}
+
+const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator() const noexcept
+{
+    return lfoOscillator;
 }
 
 ModulationRouter& AddictiveAudioProcessor::getModulationRouter()

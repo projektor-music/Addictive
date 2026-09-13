@@ -215,6 +215,15 @@ public:
     static constexpr int ahdsrCardOffsetY = 8;
 
     /**
+        Inset of the first rack card from the modulator rack's left edge, in pixels.
+
+        Smaller than the anchor card's own inset, and a placeholder in the same sense: the rack's
+        cards will eventually be tiled by the two-tier strip, at which point this becomes the
+        strip's gutter rather than one card's position.
+    */
+    static constexpr int rackCardOffsetX = 8;
+
+    /**
         Polyphony ceiling: the fixed size of the engine's voice pool, allocated once in
         prepareToPlay() and never resized.
 

@@ -69,6 +69,11 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry());
 
+    // After the rack, which is its parent, and after the floating layer, which its pop-out opens in.
+    lfoCard = std::make_unique<LfoComponent>(ConfigKeys::Lfo, p.getParameterRegistry(),
+                                             p.getDomainStateRegistry(), domainStateWatcher,
+                                             *floatingLayer);
+
     generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Mix");
     effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Effect");
@@ -168,6 +173,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     ahdsrCard.get()->setVisible(true);
     modulatorPanel->addChildComponent(ahdsrCard.get());
+
+    lfoCard.get()->setVisible(true);
+    modulatorRack->addChildComponent(lfoCard.get());
 
     generateTabButton.get()->setVisible(true);
     mixTabButton.get()->setVisible(true);
@@ -305,6 +313,10 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     dock.setHeight(ahdsrCard->getHeight());
 
     modulatorRack->setBounds(dock);
+
+    // In the rack's own coordinates, and below its content top for the same reason the anchor card
+    // sits below the panel's: a child placed above that line is hidden as "inside the header".
+    lfoCard->setTopLeftPosition(Constants::rackCardOffsetX, Constants::ahdsrCardOffsetY);
 }
 
 bool AddictiveAudioProcessorEditor::keyPressed(const juce::KeyPress& key)

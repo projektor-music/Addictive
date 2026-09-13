@@ -70,6 +70,14 @@ public:
                                  int decimalsToShow);
 
     /**
+        How a caller renders this adapter's value, taking it in the entry's own plain units.
+
+        A named alias rather than the std::function spelled out at every mention, because the
+        signature's own parentheses make the inline form hard to read beside a parameter list.
+    */
+    using TextFormatter = std::function<juce::String(float)>;
+
+    /**
         Replaces how this adapter renders a value as text.
 
         Exists for an entry whose number is an INDEX rather than a quantity: the LFO's division is
@@ -77,10 +85,10 @@ public:
         value, the range and the writes are still the entry's own -- so a caller that sets one is
         overriding the display and not the meaning.
 
-        @param formatter takes the value in the entry's own plain units and returns what to show.
-                         An empty function restores the unit-driven formatting.
+        @param formatter what to show for a value. An empty function restores the unit-driven
+                         formatting.
     */
-    void setTextFormatter(std::function<juce::String(float)> formatter);
+    void setTextFormatter(TextFormatter formatter);
 
     /** Drops this adapter's watch if one is still registered. */
     ~DomainStateEditableParameter() override;
@@ -165,7 +173,7 @@ private:
     // Empty on every adapter but the one over an index entry. Checked per call rather than branched
     // on at construction, because a std::function is cheap to test and the alternative is a second
     // virtual layer for one caller.
-    std::function<juce::String(float)> textFormatter;
+    TextFormatter textFormatter;
 
     juce::ListenerList<EditableParameter::Listener> listeners;
 

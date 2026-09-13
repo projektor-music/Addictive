@@ -58,7 +58,7 @@ juce::NormalisableRange<float> DomainStateEditableParameter::getNormalisableRang
     return { range.getStart(), range.getEnd() };
 }
 
-void DomainStateEditableParameter::setTextFormatter(std::function<juce::String(float)> formatter)
+void DomainStateEditableParameter::setTextFormatter(TextFormatter formatter)
 {
     textFormatter = std::move(formatter);
 }

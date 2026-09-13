@@ -8,8 +8,8 @@ pops out.
 ## Status
 
 - **Position in the set:** plan 4 of 6, active; plans 1 to 3 are finished.
-- **Last completed:** Chapter 4.
-- **Next:** Chapter 5.
+- **Last completed:** Chapter 5.
+- **Next:** Chapter 6.
 - **Drift:** plan 1 made `TextLabelDraggableComponent` bind a **borrowed** `EditableParameter&`, so a
   rebind is a rebuild: the field is destroyed and remade over the other adapter rather than pointed at
   it. `CurveEditorConfig` also carries the two child keys its grid strip's controls are built from, so
@@ -40,6 +40,8 @@ pops out.
 - **Drift (found while implementing):** `DomainStateEditableParameter` gained an optional text formatter, which is how the division field reads "1/8" rather than "4".
 
 - **Drift (found while implementing):** The card's pop-out title comes from its own header config rather than a second constant on `LfoConfig`.
+
+- **Drift (found while implementing):** `lfoCard` is declared AFTER `floatingLayer` in `PluginEditor`, because it closes its pop-out from its own destructor and members die in reverse declaration order.
 
 ---
 
@@ -362,20 +364,20 @@ private:
 
 The rack finally holds something.
 
-- [ ] Add to `Constants.h`, beside the anchor card's two offsets:
+- [x] Add to `Constants.h`, beside the anchor card's two offsets:
 
 ```cpp
     /** Inset of the first rack card from the modulator rack's left edge, in pixels. */
     static constexpr int rackCardOffsetX = 8;
 ```
 
-- [ ] Construct `LfoOscillator` in `AddictiveAudioProcessor`, after both registries and before the router, and register it with `modulationRouter.addSource(ModulationSourceId::Lfo1, lfoOscillator)`.
-- [ ] Expose it from the processor so the editor can read its phase for the card's playhead.
-- [ ] Add `std::unique_ptr<LfoComponent> lfoCard;` to `PluginEditor`, constructed after `modulatorRack` and parented to it.
-- [ ] Position it in `layoutModulatorDock()` at `rackCardOffsetX` from the rack's left edge and `ahdsrCardOffsetY` from its top.
-- [ ] Extend `EditorLayoutTests` so the rack is asserted wide enough for one card at the reference size, in the shape `ModulatorDockLayoutTests` already uses for the anchor card.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Commit.
+- [x] Construct `LfoOscillator` in `AddictiveAudioProcessor`, after both registries and before the router, and register it with `modulationRouter.addSource(ModulationSourceId::Lfo1, lfoOscillator)`.
+- [x] Expose it from the processor so the editor can read its phase for the card's playhead.
+- [x] Add `std::unique_ptr<LfoComponent> lfoCard;` to `PluginEditor`, constructed after `modulatorRack` and parented to it.
+- [x] Position it in `layoutModulatorDock()` at `rackCardOffsetX` from the rack's left edge and `ahdsrCardOffsetY` from its top.
+- [x] Extend `EditorLayoutTests` so the rack is asserted wide enough for one card at the reference size, in the shape `ModulatorDockLayoutTests` already uses for the anchor card.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Commit.
 
 ---
 

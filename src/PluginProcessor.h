@@ -14,6 +14,7 @@
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModulationRouter.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
@@ -144,6 +145,15 @@ public:
     */
     [[nodiscard]] const AudioTap& getGeneratorOutputTap() const noexcept;
 
+    /**
+        The drawable LFO, for the card that draws its playhead.
+
+        Exposed const for the reason the generator's tap is: the interface reads a phase off it and
+        must not be able to drive it, since the render is its only writer. Valid for as long as this
+        processor is.
+    */
+    [[nodiscard]] const LfoOscillator& getLfoOscillator() const noexcept;
+
 private:
     // Cached from processBlock() and read from the message thread, where a typed note value is
     // resolved against it. Declared above the registry deliberately: the registry's envelope-time
@@ -163,6 +173,11 @@ private:
     // every target against both registries in its own constructor, and the engine resolves its
     // modulated reads against IT in turn.
     ModulationRouter modulationRouter;
+
+    // Below the router in the declaration order only because it is registered WITH the router rather
+    // than resolved against it; it resolves against the two registries above, exactly as the router
+    // does, so those two are what its position is load-bearing against.
+    LfoOscillator lfoOscillator;
 
     OvertoneEngine overtoneEngine;
 

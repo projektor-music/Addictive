@@ -24,6 +24,7 @@
 
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
+#include "Modulation/Lfo/LfoComponent.h"
 
 //==============================================================================
 /**
@@ -225,6 +226,16 @@ private:
         mouse-transparent where it has no window, so covering the whole editor costs nothing.
     */
     std::unique_ptr<FloatingLayerComponent> floatingLayer;
+
+    // The first card the rack actually holds. Parented to the rack rather than to the panel, unlike
+    // the anchor card beside it, because the rack is what will eventually scroll its contents.
+    //
+    // Declared AFTER the layer, and that is load-bearing rather than arbitrary: it closes its
+    // pop-out from its own destructor, and members are destroyed in reverse declaration order -- so
+    // a card declared above the layer would reach into one already gone. It does not contradict the
+    // layer's own "declared last" note, which is about the editor's OWN children; this one belongs
+    // to the rack.
+    std::unique_ptr<LfoComponent>    lfoCard;
 
     std::unique_ptr<ButtonTextComponent> generateTabButton;
     std::unique_ptr<ButtonTextComponent> mixTabButton;

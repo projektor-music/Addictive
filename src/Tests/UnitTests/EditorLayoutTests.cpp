@@ -14,6 +14,7 @@
 #include "Core/Managers/UserSettingsManager.h"
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 #include "Modulation/Ahdsr/AhdsrConfig.h"
+#include "Modulation/Lfo/LfoConfig.h"
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 
@@ -131,6 +132,27 @@ public:
             expect(stack <= Constants::modulatorPanelHeight,
                    "dock stack " + juce::String(stack) + "px exceeds modulatorPanelHeight "
                        + juce::String(Constants::modulatorPanelHeight) + "px");
+        }
+
+        beginTest("the rack is wide enough for one card at the reference width");
+        {
+            const int anchorSpan = Constants::ahdsrCardOffsetX
+                                 + factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedWidth().value_or(0)
+                                 + Constants::ahdsrCardOffsetX;
+
+            // The same removals layoutModulatorDock() makes: the anchor card and its two insets off
+            // the left, one more inset off the right.
+            const int rackWidth = Constants::width - anchorSpan - Constants::ahdsrCardOffsetX;
+
+            const int cardSpan = Constants::rackCardOffsetX
+                               + factory.getLfoConfig(ConfigKeys::Lfo).getFixedWidth().value_or(0);
+
+            // Not a margin-of-safety check, for the same reason the dock's height case is not: at
+            // exactly this width the card's last column of pixels is the rack's last, and one pixel
+            // less clips it with nothing to report the clipping.
+            expect(cardSpan <= rackWidth,
+                   "rack card span " + juce::String(cardSpan) + "px exceeds the rack's "
+                       + juce::String(rackWidth) + "px at the reference width");
         }
 
         beginTest("the authored generator height clears its derived floor");
