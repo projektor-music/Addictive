@@ -85,6 +85,14 @@ The load-bearing observation is which stage a pointer-anchored zoom destroys. At
 
 **The codepoints were verified, not guessed.** Phosphor addresses glyphs by private-use-area codepoint, and a wrong one in that range renders a *different icon* rather than failing — so it cannot be caught by a compiler or a test. `res/Fonts/Icon.otf` carries no glyph names (its `post` table is version 3.0), so the font alone cannot identify them; the mapping was taken from the upstream package and cross-checked by confirming that the three codepoints already in the codebase match it exactly, and that the new ones are present in the font's own `cmap`.
 
+**The zoom is bounded outward and unbounded inward (2026-09-22).** Multiplying `visibleMs` by the step
+ratio with no ceiling let the wheel run long past the point where the envelope is a sliver in the
+corner, so the picture stopped changing and the control read as stuck. The bound is stated as a
+fraction of the axis the envelope must still occupy rather than as a millisecond ceiling, because a
+ceiling would mean something different for a 50ms envelope than for a 5-second one. `maxVisibleMsFor()`
+is pure and static so the bound is checkable as arithmetic rather than only through a gesture; zooming
+in stays unbounded, since there is no point at which more detail is meaningless.
+
 ## History & evolution
 
 **Created 2026-08-23**, as the fourth chapter of the anchor-AHDSR work and the first component under `src/Modulation/Ahdsr/`.

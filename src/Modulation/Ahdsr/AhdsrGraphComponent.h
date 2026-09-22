@@ -172,6 +172,16 @@ public:
     [[nodiscard]] static float msPerPixelFor(float visibleMs, float timeWidthPx);
 
     /**
+        The largest visible span that still leaves the envelope filling `minWidthFraction` of the axis.
+
+        Pure and static so the bound is checkable as arithmetic rather than only through a gesture.
+
+        @param envelopeMs       the envelope's own total duration, in milliseconds.
+        @param minWidthFraction how much of the axis the envelope must still occupy, 0..1.
+    */
+    [[nodiscard]] static float maxVisibleMsFor(float envelopeMs, float minWidthFraction);
+
+    /**
         The visible span that makes the envelope exactly fill the time axis -- what the fit action
         sets.
 
@@ -236,6 +246,10 @@ public:
 
     /**
         Zooms or, with Shift held, scrolls the time axis.
+
+        Zoom is bounded OUTWARD by the config's minimum envelope width fraction and unbounded inward:
+        past that bound the envelope is a sliver in the corner and every further notch changes nothing
+        visible.
 
         Zoom scales `visibleMs` by the config's step ratio per notch. It anchors at **time zero**
         while `viewStartMs` is zero, so the attack stage stays pinned to the left edge and cannot be

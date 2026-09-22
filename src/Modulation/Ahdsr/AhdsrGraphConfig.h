@@ -63,6 +63,9 @@ public:
                                    visible span. A fraction rather than a millisecond count so a
                                    notch moves the same *visible distance* at every zoom level;
                                    Ctrl divides it for finer steps.
+        @param minEnvelopeWidthFraction How much of the time axis the envelope must still occupy at
+                                   the furthest zoom out, as a fraction, which is what bounds the
+                                   wheel.
         @param fitButtonSize       Side length of the square fit-action button, in pixels.
         @param marginKey           Key for the graph's margin, or std::nullopt for none.
         @param paddingKey          Key for the graph's padding -- the inset between its border and
@@ -75,7 +78,7 @@ public:
                      float outlineWidth, float curveThickness, float curveFillOpacity,
                      float handleRadius, float tensionHandleRadius, float grabRadius,
                      int sustainPlateauWidth, float defaultVisibleMs, float zoomStepRatio,
-                     float panStepFraction, int fitButtonSize,
+                     float panStepFraction, float minEnvelopeWidthFraction, int fitButtonSize,
                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), curveKey(curveKey),
@@ -83,7 +86,8 @@ public:
           outlineWidth(outlineWidth), curveThickness(curveThickness), curveFillOpacity(curveFillOpacity),
           handleRadius(handleRadius), tensionHandleRadius(tensionHandleRadius), grabRadius(grabRadius),
           sustainPlateauWidth(sustainPlateauWidth), defaultVisibleMs(defaultVisibleMs),
-          zoomStepRatio(zoomStepRatio), panStepFraction(panStepFraction), fitButtonSize(fitButtonSize),
+          zoomStepRatio(zoomStepRatio), panStepFraction(panStepFraction),
+          minEnvelopeWidthFraction(minEnvelopeWidthFraction), fitButtonSize(fitButtonSize),
           marginKey(marginKey), paddingKey(paddingKey)
     {
     }
@@ -104,6 +108,7 @@ public:
     [[nodiscard]] float getDefaultVisibleMs()    const { return defaultVisibleMs; }
     [[nodiscard]] float getZoomStepRatio()       const { return zoomStepRatio; }
     [[nodiscard]] float getPanStepFraction()     const { return panStepFraction; }
+    [[nodiscard]] float getMinEnvelopeWidthFraction() const { return minEnvelopeWidthFraction; }
     [[nodiscard]] int   getFitButtonSize()       const { return fitButtonSize; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
@@ -135,6 +140,7 @@ private:
     float defaultVisibleMs;
     float zoomStepRatio;
     float panStepFraction;
+    float minEnvelopeWidthFraction;
     int   fitButtonSize;
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;

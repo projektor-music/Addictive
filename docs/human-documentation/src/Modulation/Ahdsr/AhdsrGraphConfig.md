@@ -32,6 +32,11 @@ Style and interaction-tuning data for an `AhdsrGraphComponent`: five colour role
 
 **The colour roles are five, not three.** The curve, the node handles and the bend handles each get their own, because all three are drawn on top of one another and the node handles in particular have to out-contrast the curve they sit on. That was learned by looking: `Foreground_1` was tried for the node handles first and is a dark slate that all but disappears against the curve's cyan.
 
+**`minEnvelopeWidthFraction` bounds the zoom out (2026-09-22).** It is a fraction of the time axis
+rather than a millisecond ceiling, because how far out is "too far" depends on the envelope's own
+length and a ceiling authored for one duration is wrong for every other. Authored at 0.5, so the wheel
+stops with the envelope still filling half the graph.
+
 ## History & evolution
 
 **Created 2026-08-23**, alongside `AhdsrGraphComponent`, as the nineteenth `ConfigFactory` family.

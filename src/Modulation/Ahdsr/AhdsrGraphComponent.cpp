@@ -123,6 +123,15 @@ float AhdsrGraphComponent::msPerPixelFor(float visibleMs, float timeWidthPx)
     return juce::jmax(visibleMs, tinyPositive) / juce::jmax(timeWidthPx, tinyPositive);
 }
 
+float AhdsrGraphComponent::maxVisibleMsFor(const float envelopeMs, const float minWidthFraction)
+{
+    // Clamped rather than trusted: a zero fraction would divide, and one above 1 would demand an
+    // envelope wider than the axis it is drawn on.
+    const float fraction = juce::jlimit(0.01f, 1.0f, minWidthFraction);
+
+    return juce::jmax(envelopeMs, tinyPositive) / fraction;
+}
+
 float AhdsrGraphComponent::fitVisibleMs(const StageTimes& times)
 {
     return juce::jmax(times.attackMs + times.holdMs + times.decayMs + times.releaseMs, tinyPositive);
@@ -667,7 +676,12 @@ void AhdsrGraphComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::
     // zoom never moves the view unexpectedly -- it either holds the origin or holds the pointer.
     const bool anchorAtOrigin = viewStartMs <= 0.0f;
 
-    visibleMs = juce::jmax(visibleMs * ratio, tinyPositive);
+    // Zooming OUT is bounded and zooming in is not: past this the envelope is a sliver in the corner
+    // and every further notch changes nothing visible, which is what made the view seem stuck.
+    visibleMs = juce::jlimit(tinyPositive,
+                             maxVisibleMsFor(fitVisibleMs(currentTimes()),
+                                             config.getMinEnvelopeWidthFraction()),
+                             visibleMs * ratio);
 
     if (anchorAtOrigin)
     {

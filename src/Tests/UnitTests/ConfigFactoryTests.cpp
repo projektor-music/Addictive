@@ -78,6 +78,7 @@ public:
                                                   original.getTensionHandleRadius(), original.getGrabRadius(),
                                                   sustainPlateauWidth.value_or(0), original.getDefaultVisibleMs(),
                                                   original.getZoomStepRatio(), original.getPanStepFraction(),
+                                                  original.getMinEnvelopeWidthFraction(),
                                                   original.getFitButtonSize(),
                                                   original.getMarginKey(), original.getPaddingKey());
                       },
