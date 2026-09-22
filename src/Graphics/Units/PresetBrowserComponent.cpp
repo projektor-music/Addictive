@@ -103,6 +103,10 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
     menu = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuDropdownKey()));
 
+    // The list reports the outside click and the owner decides what to do with it, so a list whose
+    // owner assigns nothing here stays open until a row is chosen.
+    menu->onDismiss = [this] { menu->hide(); };
+
     presetDropdown = std::make_unique<MenuDropdownComponent>(config.getMenuDropdownKey(),
         makeStubPresetMenu(), "default");
     addAndMakeVisible(presetDropdown.get());

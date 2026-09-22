@@ -393,6 +393,15 @@ drawn. Four rules, and the element itself owns all four — never the caller:
 
 Decide placement **after** the element's final size is known, never from the size the anchor implied.
 
+### Every owner of a MenuListComponent wires onDismiss (settled 2026-09-22)
+
+**A `MenuListComponent` reports an outside click rather than acting on it, so an owner that assigns
+nothing to `onDismiss` leaves its list open until a row is chosen.** The list reports rather than
+hides because the owner usually has its own state to update in the same breath; the cost of that
+choice is that the wiring is invisible when it is missing, which is how the insert picker, the insert
+move menu, the waveform options list and the preset browser's menu all shipped with no dismissal at
+all.
+
 ### A callback may destroy the object that invoked it (settled 2026-09-03)
 
 **Any `std::function` member invoked as a callback is called through a stack copy, never through the

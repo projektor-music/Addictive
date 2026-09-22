@@ -117,6 +117,11 @@ The two sparse-patch entries share one `poseSparseHarmonicPatch()` helper, and t
 
 **Nothing photographs the menu open**, and nothing can: `showFor()` refuses an anchor with no parent, and a headless render never gives one. The button itself is in all four frames; the list is in none.
 
+**Its options list wires `onDismiss`, because a `MenuListComponent` reports an outside click rather
+than acting on it.** The list reports so its owner can update its own state in the same breath, so an
+owner that assigns nothing leaves the list floating until a row is chosen — which is how the options
+menu shipped, closable only by picking a view or a window length.
+
 ## History & evolution
 
 **Created 2026-08-28**, replacing the outline-only `PanelComponent` placeholder that had stood in the generator row since 2026-07-12 — the last of the two placeholders, the fixed-width one having become the output module the day before. What it stands in for was specified in 2025, in the old repository's architecture vault: "a harmonic editor **and a wavecycle display** similar to a wavetable display but without the ability to show changes over time due to non harmonic frequency values."

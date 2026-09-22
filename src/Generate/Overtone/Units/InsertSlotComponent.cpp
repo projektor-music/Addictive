@@ -115,6 +115,11 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     moveMenu = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
 
+    // The list reports the outside click and the owner decides what to do with it, so a list whose
+    // owner assigns nothing here stays open until a row is chosen.
+    picker->onDismiss = [this] { picker->hide(); };
+    moveMenu->onDismiss = [this] { moveMenu->hide(); };
+
     // Rewires what PanelComponent's constructor just set. Its close() detaches the panel and calls
     // delete on itself under a non-editor parent, which would destroy this slot rather than empty
     // it -- so this assignment is load-bearing, not tidying.

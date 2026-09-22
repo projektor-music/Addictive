@@ -31,6 +31,11 @@ Owning the list does not break the "presentation only" rule this component is bu
 
 **It anchors on the button, not on the strip**, the way the waveform display's options menu does, so the list opens under the thing that was clicked. That is also why Chapter 2's width work had to land first: the hamburger is another small icon button, and a list sized from its anchor would have shipped rendering every row as an ellipsis on day one.
 
+**Its menu list wires `onDismiss`, because a `MenuListComponent` reports an outside click rather than
+acting on it.** The list reports so its owner can update its own state in the same breath, so an owner
+that assigns nothing leaves the list floating until a row is chosen — which is how the hamburger menu
+shipped, closable only by picking Init Preset or Reset Interface Size.
+
 ## History & evolution
 
 **Deleted: the stored-but-never-read `ParameterRegistry*` (`9e5666e`, 2026-07-04).** The constructor used to accept `ParameterRegistry* registry = nullptr`, held on the component, read nowhere. Investigating *why* it existed found it was speculative groundwork for a **randomization system that had not been designed** (now [`docs/plugin-vision.md`](docs/plugin-vision.md) §7's "Randomization (OPEN)"). The reasoning generalizes and is the point worth keeping: the project *does* tolerate groundwork ahead of its consumer (the `resizable` flag lived unconsumed for six weeks and was kept) — but here there was **no consuming logic anywhere and no near-term design**, so it was deleted outright, with explicit intent to re-add once randomization is actually designed and the dependency's shape is clear. This is the same "capability now, consumer later" judgement applied in the *other* direction: keep groundwork when a consumer is coming, drop it when none is.

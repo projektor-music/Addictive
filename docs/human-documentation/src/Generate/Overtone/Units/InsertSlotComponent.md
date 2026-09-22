@@ -100,6 +100,13 @@ kinds of slot sit side by side in one bar, so their rows have to line up across 
 column edges from the content width (rather than removing a fixed width three times) is what keeps
 three columns tiling the content exactly instead of stranding a pixel at the right.
 
+**Both its lists wire `onDismiss`, because a `MenuListComponent` reports an outside click rather than
+acting on it.** The list reports so its owner can update its own state in the same breath, which means
+an owner that assigns nothing leaves the list floating until a row is chosen — and that is exactly how
+the picker and the move menu shipped, with no way to close either but picking something. The rejected
+alternative — having the list hide itself — would have taken that choice away from every owner that
+does need to do something else first.
+
 ## History & evolution
 
 **Created 2026-09-05**, in the chapter that built the compact face. It has no prior form.

@@ -65,6 +65,10 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
     optionsMenu = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuKey()));
 
+    // The list reports the outside click and the owner decides what to do with it, so a list whose
+    // owner assigns nothing here stays open until a row is chosen.
+    optionsMenu->onDismiss = [this] { optionsMenu->hide(); };
+
     refreshMenuNodes();
 }
 
