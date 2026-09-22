@@ -73,7 +73,7 @@ public:
     ModulationRouter(ParameterRegistry& registry, DomainStateRegistry& domainState);
 
     /** Clears every row and prepares every registered source. Message thread. */
-    void prepare(double sampleRate);
+    void prepare(double newSampleRate);
 
     /** Registers a source under its frozen id. Message thread, at construction. */
     void addSource(ModulationSourceId id, ModulationSource& source);
@@ -86,6 +86,9 @@ public:
 
     /**
         Advances every source by `samples` and rewrites the resolved rows of every assigned target.
+
+        Also advances the block's transport by `samples`, so a source reading the bar position sees it
+        move within the block rather than once per block.
 
         @param samples the chunk length, 1 .. Constants::modulationChunkSamples.
     */
@@ -346,6 +349,10 @@ private:
     std::array<ModulationSource*, sourceSlotCount> sources {};
 
     ModulationContext context;
+
+    // Needed because advanceChunk() has to carry the block's bar position forward itself: a host
+    // reports one position per block, and a phase read per chunk needs one per chunk.
+    double sampleRate = 44100.0;
 
     // Which voice the voiceless column copies. Zero before anything is played, so a value read before
     // the first note is voice 0's rather than indeterminate.

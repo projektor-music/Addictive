@@ -163,8 +163,10 @@ float ModulationRouter::baseValueOf(const TargetBinding& binding) const noexcept
 
 //==============================================================================
 
-void ModulationRouter::prepare(const double sampleRate)
+void ModulationRouter::prepare(const double newSampleRate)
 {
+    sampleRate = newSampleRate > 0.0 ? newSampleRate : 44100.0;
+
     std::fill(resolved.begin(), resolved.end(), 0.0f);
 
     for (auto* source : sources)
@@ -269,6 +271,12 @@ void ModulationRouter::advanceChunk(const int samples)
     for (auto* source : sources)
         if (source != nullptr)
             source->advance(samples, context);
+
+    // The host reports one bar position per BLOCK and a timeline-locked phase is read per CHUNK, so
+    // the position is carried forward here rather than left at the block's start. beginBlock()
+    // overwrites it with the host's own number every block, so this never accumulates drift.
+    context.ppqPosition += (context.bpm / 60.0) * (double) samples / sampleRate;
+    context.samplesElapsed += samples;
 
     if (drivenBindings.empty())
         return;

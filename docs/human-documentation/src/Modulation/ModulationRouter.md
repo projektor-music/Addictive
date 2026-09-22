@@ -28,6 +28,15 @@ would otherwise be true only at that block size, which makes the whole audio reg
 for anything modulated. The chunk can be set to 1 for genuinely sample-accurate modulation — nothing here
 assumes a chunk longer than one sample, so lowering it changes cost and not behaviour.
 
+**The block's transport is carried forward per chunk, not left where the host reported it.** A host
+reports one bar position per block and a timeline-locked phase is read per chunk, so `advanceChunk()`
+moves `ppqPosition` and `samplesElapsed` on by the chunk it just advanced. Without it every chunk of a
+block was advanced with the same position, and a transport-locked LFO stepped once per buffer instead of
+sweeping. `beginBlock()` overwrites both with the host's own numbers every block, so the carry never
+accumulates drift and a relocated playhead stays authoritative. The rejected alternative — having each
+source interpolate the position itself — would have put the same arithmetic in every modulator that ever
+locks to the timeline.
+
 **A target's row is `maxVoices + 1` wide, and the extra column is the voiceless read.** A consumer with
 no voice of its own — the harmonic cook, a UI marker — reads the last-triggered voice's value. On a chord
 that is one voice's envelope standing in for all of them, which is wrong; it is wrong in exactly the way
@@ -128,8 +137,8 @@ engine's sample loop.
 **Audio thread:**
 - `beginBlock(const ModulationContext&)` — caches the transport, refreshes the domain-state mirror, and
   re-reads the assignment list when its version has moved.
-- `advanceChunk(int samples)` — advances every source, then seeds, accumulates, clamps, maps back,
-  quantises, copies the voiceless column and publishes.
+- `advanceChunk(int samples)` — advances every source and the block's transport, then seeds, accumulates,
+  clamps, maps back, quantises, copies the voiceless column and publishes.
 - `noteOn(int voice)` / `noteOff(int voice)` — forwarded to every source; `noteOn` also records the voice
   the voiceless column copies.
 - `readFor(ModTarget)` — the cached route, held by the consumer forever.
@@ -146,7 +155,7 @@ engine's sample loop.
 - `resolved`, `assignmentCounts`, `published`, `drivenBindings`.
 - `assignmentBuffers`, `assignmentCountsPerBuffer`, `liveBuffer`, `assignmentVersion`,
   `hasReadAssignments`.
-- `sources`, `context`, `lastTriggeredVoice`.
+- `sources`, `context`, `sampleRate`, `lastTriggeredVoice`.
 
 ## Source files
 

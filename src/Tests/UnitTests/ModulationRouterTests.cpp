@@ -28,6 +28,29 @@
 namespace
 {
     constexpr double sampleRate = 48000.0;
+
+    /**
+        A source that remembers the context it was last advanced with, and nothing else.
+
+        Separate from FixedModulationSource because that one deliberately ignores its context: every
+        case using it is about the accumulation, and a shared field recording the transport would be
+        dead weight in all of them.
+    */
+    class ContextRecordingSource  : public ModulationSource
+    {
+    public:
+        void prepare(double) override {}
+        void reset() override {}
+        void noteOn(int) override {}
+        void noteOff(int) override {}
+
+        void advance(int, const ModulationContext& context) override { lastContext = context; }
+
+        [[nodiscard]] float valueFor(int) const noexcept override { return 0.0f; }
+        [[nodiscard]] bool isPerVoice() const noexcept override { return false; }
+
+        ModulationContext lastContext;
+    };
 }
 
 //==============================================================================
@@ -396,6 +419,48 @@ public:
                                       "a 32-sample chunk resolved differently from a 1-sample one");
             expectWithinAbsoluteError(atFiveTwelve, atOne, 1.0e-3f,
                                       "a 512-sample chunk resolved differently from a 1-sample one");
+        }
+
+        beginTest("the block's transport moves per chunk and returns to the host's on the next block");
+        {
+            // The reported bug: a transport-locked LFO stepped once per buffer instead of moving,
+            // because every chunk of a block was advanced with the same bar position.
+            AddictiveAudioProcessor processor;
+            ModulationRouter router(processor.getParameterRegistry(), processor.getDomainStateRegistry());
+            ContextRecordingSource source;
+
+            router.addSource(ModulationSourceId::Lfo1, source);
+            router.prepare(sampleRate);
+
+            ModulationContext hostContext;
+            hostContext.bpm = 120.0;
+            hostContext.ppqPosition = 4.0;
+            hostContext.isPlaying = true;
+            hostContext.samplesElapsed = 0;
+
+            const int chunk = Constants::modulationChunkSamples;
+            const double perChunk = (double) chunk * hostContext.bpm / (60.0 * sampleRate);
+
+            router.beginBlock(hostContext);
+
+            for (int index = 0; index < 4; ++index)
+            {
+                router.advanceChunk(chunk);
+
+                expectWithinAbsoluteError(source.lastContext.ppqPosition,
+                                          hostContext.ppqPosition + (double) index * perChunk, 1.0e-9,
+                                          "chunk " + juce::String(index) + " read the wrong bar position");
+                expect(source.lastContext.samplesElapsed == (juce::int64) index * (juce::int64) chunk,
+                       "chunk " + juce::String(index) + " read the wrong elapsed sample count");
+            }
+
+            // The host's own number every block rather than whatever the chunks accumulated, which is
+            // what keeps a relocated playhead authoritative and stops the carry drifting.
+            router.beginBlock(hostContext);
+            router.advanceChunk(chunk);
+
+            expectWithinAbsoluteError(source.lastContext.ppqPosition, hostContext.ppqPosition, 1.0e-9,
+                                      "a new block did not return to the host's bar position");
         }
 
         beginTest("the audio-thread calls perform no heap allocation");

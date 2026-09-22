@@ -52,6 +52,14 @@ constructs a processor at default parameters and writes its state as plain-text 
 starting-point fixture to hand-edit. It solves the chicken-and-egg problem every fixture-based system has
 on day one: authoring the first preset by hand means writing 1029 parameter entries.
 
+**The fixture's transport is re-asserted every block with the position moved on.** A real host reports a
+bar position that advances with the render, so a runner that latched one position before the first block
+rendered every transport-locked modulator standing still — the fixture then proved only that a frozen
+phase is reproducible. The position is carried in a local and advanced by each block's own length, which
+keeps it exact at any block size rather than accumulating a per-block rounding. The rejected alternative —
+a fixture naming a position per block — would have made every case restate arithmetic the runner already
+knows how to do.
+
 ## History & evolution
 
 **Created 2026-07-05**, alongside the other harness files. It is the one testing system that

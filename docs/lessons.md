@@ -599,3 +599,6 @@ A multi-element domain-state entry serializes as a base64 blob, not as readable 
 
 ### 2026-09-13 · #modulation,ui · src/Modulation/ModulationRouter.cpp
 A modulation depth assigned onto a target whose base already sits at the end of its range clamps flat on every chunk -- so a test or a fixture driving output volume upward proves nothing, because the value never moves.
+
+### 2026-09-22 · #modulation,timing,host · src/Modulation/ModulationRouter.cpp,src/Tests/NullTestRunner.cpp
+A host reports one bar position per block, so anything reading the transport on a finer grid has to carry that position forward itself.

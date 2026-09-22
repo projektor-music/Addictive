@@ -41,6 +41,13 @@ fallback. A caller that needs to tell "at the start" from "never reported" asks 
 
 **It deliberately knows nothing about time signature or transport state.** Note values are absolute durations rather than bar-relative ones — a whole note is four beats in 3/4 exactly as in 4/4 — so the meter is not needed to turn `1/8` into milliseconds. Adding it would be speculative surface.
 
+**`setFixedTransport()` is callable between blocks, not only before the render starts.** The latch makes
+repeated calls safe — it silences the playhead path once and for all, so the two can never fight — and a
+harness rendering a transport-locked modulator has to move the position as the render proceeds. Set once
+and left there, such a modulator renders frozen at a single phase, which is a render no real host would
+ever produce. The rejected alternative — letting the harness write the three cached values directly —
+would have given the offline runner a second write path into state whose single writer is the point.
+
 ## History & evolution
 
 **2026-09-13 — gained the transport and the injector.** Transport position and play state were on this

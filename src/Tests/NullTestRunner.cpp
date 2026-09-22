@@ -118,7 +118,9 @@ juce::AudioBuffer<float> NullTestRunner::render(const TestCase& testCase)
 
     // Before prepareToPlay(), because that is what resets the render counter a free-running phase is
     // measured from -- and the latch has to be in place before the first block reads it.
-    processor.getTempoSource().setFixedTransport(testCase.bpm, testCase.ppqPosition, testCase.playing);
+    double ppqPosition = testCase.ppqPosition;
+
+    processor.getTempoSource().setFixedTransport(testCase.bpm, ppqPosition, testCase.playing);
 
     processor.prepareToPlay(testCase.sampleRate, renderBlockSize);
 
@@ -153,7 +155,13 @@ juce::AudioBuffer<float> NullTestRunner::render(const TestCase& testCase)
             noteStarted = true;
         }
 
+        // Re-asserted per block with the position moved on, because a real host reports a MOVING bar
+        // position: set once, a transport-locked modulator renders frozen at one phase.
+        processor.getTempoSource().setFixedTransport(testCase.bpm, ppqPosition, testCase.playing);
+
         processor.processBlock(block, midi);
+
+        ppqPosition += (double) thisBlock / testCase.sampleRate * testCase.bpm / 60.0;
 
         for (int ch = 0; ch < output.getNumChannels(); ++ch)
             output.copyFrom(ch, written, block, ch, 0, thisBlock);

@@ -63,7 +63,8 @@ public:
         called, setFromPlayHead() is inert for the rest of this object's life, so the two cannot fight
         over the same three values.
 
-        Message thread, before the render starts.
+        Message thread, before the render starts or between blocks. The latch makes repeated calls
+        safe, and a harness rendering a transport-locked modulator needs the position to move.
 
         @param bpm         the tempo to report. A non-positive value leaves the tempo alone, which is
                            the rule the playhead path already follows.
