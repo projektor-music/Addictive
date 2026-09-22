@@ -46,6 +46,11 @@ top-anchored offset made both depend on the card's height. Two bottom gaps state
 directly, and the dock's stack — content top, assign bar, card, bottom gap — then sums to
 `modulatorPanelHeight` exactly.
 
+**`modulationDragPixels` is 200 and is no longer a fallback (2026-09-22).** It was 150 and applied
+only to a toggle button, since a knob and a value field each answered the modulation mixin with their
+own value sensitivity. It is now the distance on *every* control, authored at 200 because that is the
+octave field's own sweep and the developer approved that by feel.
+
 ## History & evolution
 
 **Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.

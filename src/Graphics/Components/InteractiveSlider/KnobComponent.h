@@ -145,14 +145,6 @@ public:
 
 protected:
     /**
-        The knob's own drag sensitivity, so assigning a modulator feels like turning the knob.
-
-        Already pixels per full range, which is exactly what the mixin asks for -- no conversion, and
-        no second number to keep in step.
-    */
-    [[nodiscard]] float getModulationDragPixels() const override;
-
-    /**
         An arc segment on the value track from the base to the reach, with a dot at the live value.
 
         Drawn over the value arc rather than beside it, on the same radius: the excursion is a

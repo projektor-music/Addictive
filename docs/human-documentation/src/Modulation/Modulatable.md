@@ -65,6 +65,16 @@ overlay rather than leaving it painted.
 That is a stated limitation rather than an omission: one value cannot describe two, and what the
 display is read for is the sign and magnitude of the drag.
 
+**The depth drag is one authored distance, not a per-family virtual (2026-09-22).** `getModulationDragPixels()`
+was a virtual with a working default, on the reasoning that a control which assigned at a different
+speed from the speed it adjusts at would read as two different controls. That reasoning is recorded
+here because it was tried and lost: reusing each family's value sensitivity made a depth a 150px drag
+on a knob, 200px on the octave field and 2000px on coarse pitch, so the fields with the longest
+deliberate value sweep became the ones a depth could not be set on in one gesture. `applyDrag()` now
+reads `Constants::modulationDragPixels` directly, and the virtual is gone rather than defaulted — a
+depth assignment is a gesture in its own right, and leaving the hook in place would invite the same
+divergence back one override at a time.
+
 ## History & evolution
 
 Created 2026-09-13, as chapter 2 of the modulation plan set's fifth plan.

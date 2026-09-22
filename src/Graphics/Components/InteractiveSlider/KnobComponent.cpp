@@ -74,11 +74,6 @@ void KnobComponent::parameterGestureChanged(int, bool)
 {
 }
 
-float KnobComponent::getModulationDragPixels() const
-{
-    return (float) config.getDragSensitivity();
-}
-
 KnobComponent::TrackGeometry KnobComponent::trackGeometry() const
 {
     const auto content = getContentBounds().toFloat();

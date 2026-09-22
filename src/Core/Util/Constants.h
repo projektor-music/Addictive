@@ -166,15 +166,15 @@ public:
     static constexpr int ctrlFineDragRatio = 4;
 
     /**
-        Pixels of vertical drag spanning the whole modulation depth range, for a control with no drag
-        arithmetic of its own.
+        Pixels of vertical drag spanning the whole modulation depth range, on EVERY control.
 
-        Only a toggle button falls back to it: a knob and a value field each answer with their own
-        authored sensitivity, so that assigning a modulator to a control feels like the same drag as
-        setting that control. Here rather than on a config because it is the FALLBACK -- a number a
-        family reaches for precisely when it has no config field to read one from.
+        200 because that is the octave field's own sweep, which the developer approved by feel. The
+        rejected alternative was each family reusing its own value sensitivity, so that assigning
+        felt like adjusting: it made a depth take 150px on a knob and 2000px on coarse pitch, which
+        left the wide-range fields unassignable in one drag. Here rather than on a config because a
+        depth assignment is one gesture with one feel, not a per-control style.
     */
-    static constexpr int modulationDragPixels = 150;
+    static constexpr int modulationDragPixels = 200;
 
     /**
         How far a ButtonTextComponent darkens while the pointer is over it, as juce::Colour::darker's

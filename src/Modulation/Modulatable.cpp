@@ -53,11 +53,6 @@ void Modulatable::wireModulation(ModulationUiState& stateToUse, const ModTarget 
         component->repaint();
 }
 
-float Modulatable::getModulationDragPixels() const
-{
-    return (float) Constants::modulationDragPixels;
-}
-
 //==============================================================================
 
 bool Modulatable::handleModulationMouseDown(const juce::MouseEvent& e)
@@ -133,7 +128,10 @@ void Modulatable::applyDrag(const juce::MouseEvent& e)
     // drag takes effect immediately -- the same rule every value drag in the plugin follows.
     const auto modifiers = juce::ModifierKeys::getCurrentModifiersRealtime();
 
-    const float pixels = juce::jmax(1.0f, getModulationDragPixels())
+    // One number for every control, not the family's own value sensitivity: a depth assignment is a
+    // gesture in its own right, and matching each control's value feel made the wide-range fields
+    // unassignable in one sweep.
+    const float pixels = (float) Constants::modulationDragPixels
                        * (modifiers.isCtrlDown() ? (float) Constants::ctrlFineDragRatio : 1.0f);
 
     // Screen Y grows downward, so this subtraction is what makes dragging up raise the depth.

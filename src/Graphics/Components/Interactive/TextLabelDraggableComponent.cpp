@@ -93,15 +93,6 @@ void TextLabelDraggableComponent::pressBegan(const juce::MouseEvent& e)
     handleModulationMouseDown(e);
 }
 
-float TextLabelDraggableComponent::getModulationDragPixels() const
-{
-    const float sensitivity = config.getSensitivity();
-
-    // Guarded rather than assumed positive: a config authored with zero would divide here, and a
-    // style value should never be able to fault a gesture.
-    return sensitivity > 0.0f ? 1.0f / sensitivity : (float) Constants::modulationDragPixels;
-}
-
 void TextLabelDraggableComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
                                                           const float baseNorm, const float reachNorm,
                                                           const float liveNorm)

@@ -117,18 +117,6 @@ protected:
     void paintModulation(juce::Graphics& g);
 
     /**
-        How many pixels of vertical drag span the whole depth range, for this family's own feel.
-
-        A virtual with a working default rather than a constant, so a family whose value drag already
-        has an authored sensitivity uses that one number for both gestures -- a control that assigned
-        at a different speed from the speed it adjusts at would read as two different controls.
-
-        The default is Constants::modulationDragPixels, which is what a family with no drag
-        arithmetic of its own -- a toggle button -- has to fall back to.
-    */
-    [[nodiscard]] virtual float getModulationDragPixels() const;
-
-    /**
         Draws this family's own excursion display.
 
         Called only when there is something to draw, so an implementer needs no emptiness check.

@@ -41,6 +41,11 @@ The alternative — deriving `BaseComponent` instead, like `TextLabelDraggableCo
 
 **Its constructor gained a nullable `const TempoSource*`, defaulted.** Only an owner whose parameter can take a typed note value has to supply one; the rest pass nothing, and note values then resolve against the fallback -- which they would refuse anyway on a unit that is not a duration.
 
+**It no longer overrides the depth-drag distance (2026-09-22).** The knob used to answer the
+modulation mixin with its own `dragSensitivity`, which is already pixels per full range; the depth
+gesture is now one authored distance on every control, so a knob and a wide-range value field assign
+at the same speed.
+
 ## History & evolution
 
 **Created 2026-08-23** as the third chapter of the anchor-AHDSR work, and the first rotary control in the plugin — `Graphics/Components/InteractiveSlider/` held only the two box sliders before it.

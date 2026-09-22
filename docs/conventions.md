@@ -393,6 +393,15 @@ drawn. Four rules, and the element itself owns all four — never the caller:
 
 Decide placement **after** the element's final size is known, never from the size the anchor implied.
 
+### The modulation depth drag is one distance on every control (settled 2026-09-22)
+
+**Assigning a modulator takes the same pixel distance wherever it is done — `Constants::modulationDragPixels`,
+with no per-family override.** The rejected alternative was each family reusing its own value-drag
+sensitivity, so that assigning felt like adjusting: it made one depth a 150px drag on a knob, 200px on
+the octave field and 2000px on coarse pitch, and a control whose value sweep is deliberately long
+became one whose depth could not be set in a single gesture. A depth assignment is its own gesture
+with its own feel, and Ctrl still refines it by the plugin-wide ratio.
+
 ### An owner lays a panel's children out from getContentTop() (settled 2026-09-22)
 
 **An owner positioning a `PanelComponent`'s children itself places them at `getContentTop()`, never at

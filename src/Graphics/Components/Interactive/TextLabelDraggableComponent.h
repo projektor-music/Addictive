@@ -131,14 +131,6 @@ protected:
     void pressBegan(const juce::MouseEvent& e) override;
 
     /**
-        This field's own drag sensitivity, expressed as the pixels the mixin asks for.
-
-        The config states value-per-pixel, so this is its reciprocal -- one number, converted once,
-        rather than a second sensitivity that could be tuned apart from the one a value drag uses.
-    */
-    [[nodiscard]] float getModulationDragPixels() const override;
-
-    /**
         A thin track under the text from the base to the reach, with the marker riding it.
 
         Under rather than behind: a tint across the whole field would fight the value text, which is

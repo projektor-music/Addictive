@@ -48,6 +48,11 @@ exponent of 1, because that is identity in theory and not always in floats, and 
 the plugin is linear. The rejected alternative — a second, finer sensitivity selected by a modifier —
 would have made reaching harmonic 3 a thing the user has to know about.
 
+**It no longer overrides the depth-drag distance (2026-09-22).** The field used to answer the
+modulation mixin with the reciprocal of its own value sensitivity, so that assigning felt like
+adjusting; that made a depth on coarse pitch a 2000px drag, and the depth gesture is now one authored
+distance on every control.
+
 ## History & evolution
 
 **One of the earliest interactive widgets** — its header is stamped `Created: 11 Jun 2026`, predating this git repo (first commit 2026-06-26) and the config system; it is the field-level draggable value control the additive-synth tuning fields were always built from. `TextLabelStaticComponent` was later split *out of* it (2026-07-01) when the `TuningComponent` redesign needed a read-only descriptor label — a single-functionality granularity split (see [`docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md`](docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md)).
