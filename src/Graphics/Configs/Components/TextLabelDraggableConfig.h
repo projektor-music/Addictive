@@ -50,15 +50,20 @@ public:
         @param fixedHeight      Pixel height, same rule as fixedWidth.
         @param marginKey        Key for the field's margin -- the band outside its border, which its
                                 parent's layout leaves empty around it -- or std::nullopt for none.
+        @param dragSkewExponent The exponent mapping drag space onto the parameter's normalised value,
+                                where 1 is linear and above 1 buys resolution at the bottom of the
+                                range at the top's expense.
     */
     TextLabelDraggableConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                              ConfigKeys::StateColorType valueDisplayKey, FontManager::Type font, int textHeight,
                              float outlineWidth, float sensitivity,
                              std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
-                             std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
+                             std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
+                             float dragSkewExponent = 1.0f)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), valueDisplayKey(valueDisplayKey), font(font),
           textHeight(textHeight), outlineWidth(outlineWidth), sensitivity(sensitivity),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey),
+          dragSkewExponent(dragSkewExponent)
     {
     }
 
@@ -72,6 +77,7 @@ public:
     [[nodiscard]] std::optional<int> getFixedWidth()   const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()  const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
+    [[nodiscard]] float getDragSkewExponent()          const { return dragSkewExponent; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -94,4 +100,5 @@ private:
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
+    float dragSkewExponent;
 };

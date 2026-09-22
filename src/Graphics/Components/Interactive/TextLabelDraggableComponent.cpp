@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "TextLabelDraggableComponent.h"
 
+#include <cmath>
+
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -154,7 +156,8 @@ void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
     }
 
     // Read live rather than from e.mods, so pressing or releasing Ctrl part-way through a drag takes
-    // effect immediately. Sensitivity is value-per-pixel, so dividing it slows the drag down.
+    // effect immediately. Sensitivity is per pixel in DRAG SPACE, which is the normalised value only
+    // while the skew below is 1, so dividing it slows the drag down either way.
     const bool ctrlDown = juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
     const float sensitivity = ctrlDown ? config.getSensitivity() / static_cast<float>(Constants::ctrlFineDragRatio)
                                         : config.getSensitivity();
@@ -164,7 +167,27 @@ void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
     // only on where the pointer is now -- no accumulated drift, and no need to store a last
     // position.
     float dy = (float) (e.getMouseDownPosition().y - e.getPosition().y);
-    float newValue = juce::jlimit(0.0f, 1.0f, dragStartValue + dy * sensitivity);
+
+    const float skew = config.getDragSkewExponent();
+
+    // A linear config takes the arithmetic it always took, untouched: pow() at an exponent of 1 is
+    // identity in theory and not always in floats, and every other field in the plugin is linear.
+    float newValue;
+
+    if (juce::approximatelyEqual(skew, 1.0f))
+    {
+        newValue = juce::jlimit(0.0f, 1.0f, dragStartValue + dy * sensitivity);
+    }
+    else
+    {
+        // The gesture is linear in DRAG SPACE and the parameter is the skewed image of it, so the
+        // pointer moves at one speed while the value it writes accelerates -- which is what gives a
+        // 512-wide count single-step control at the bottom without a 511px sweep.
+        const float startInDragSpace = std::pow(dragStartValue, 1.0f / skew);
+
+        newValue = std::pow(juce::jlimit(0.0f, 1.0f, startInDragSpace + dy * sensitivity), skew);
+    }
+
     parameter.setValueNotifyingHost(newValue);
     repaint();
 }

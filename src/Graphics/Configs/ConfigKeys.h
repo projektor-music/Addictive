@@ -510,7 +510,8 @@ namespace ConfigKeys
         ModulationRowTextLabelDraggable,        // A modulator row's depth field, which reads as a percentage or in the target's own units
         LfoTextLabelDraggable,                  // The LFO card's rate field, which shows either a frequency or a beat division
         InsertSlotTextLabelDraggable,           // Shared style for an insert slot's three depth fields
-        HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase, randomization and count fields
+        HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase and randomization fields
+        HarmonicGlobalsTextLabelDraggable_Count,// The locked slot's count field, whose 1..512 range needs a skewed drag
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
         TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)
         TuningTextLabelDraggable_Octave,        // The octave field (coarser sensitivity)

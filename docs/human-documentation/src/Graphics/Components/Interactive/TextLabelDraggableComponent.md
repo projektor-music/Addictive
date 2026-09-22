@@ -37,6 +37,17 @@ A vertical-drag text field bound to a `juce::RangedAudioParameter`, displaying i
 
 **Its constructor gained a nullable `const TempoSource*`, defaulted.** Only an owner whose parameter can take a typed note value has to supply one; the rest pass nothing, and note values then resolve against the fallback -- which they would refuse anyway on a unit that is not a duration.
 
+**The drag can be skewed, and the gesture stays linear in drag space (2026-09-22).** A single
+value-per-pixel sensitivity is the wrong shape for a field whose range is 512 wide: at 0.005
+normalised per pixel the harmonic count moved about 2.5 harmonics per pixel everywhere, so the first
+dozen values were simply unreachable. `dragSkewExponent` makes the parameter the skewed image of a
+drag that is still linear — the pointer moves at one speed while the value it writes accelerates —
+which buys single-step control at the bottom of the range without turning a full sweep into a 511px
+drag. A linear config takes the arithmetic it always took rather than going through `pow()` at an
+exponent of 1, because that is identity in theory and not always in floats, and every other field in
+the plugin is linear. The rejected alternative — a second, finer sensitivity selected by a modifier —
+would have made reaching harmonic 3 a thing the user has to know about.
+
 ## History & evolution
 
 **One of the earliest interactive widgets** — its header is stamped `Created: 11 Jun 2026`, predating this git repo (first commit 2026-06-26) and the config system; it is the field-level draggable value control the additive-synth tuning fields were always built from. `TextLabelStaticComponent` was later split *out of* it (2026-07-01) when the `TuningComponent` redesign needed a read-only descriptor label — a single-functionality granularity split (see [`docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md`](docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md)).

@@ -316,7 +316,8 @@ public:
                                                           original.getTextHeight(), original.getOutlineWidth(),
                                                           original.getSensitivity(),
                                                           fixedWidth, original.getFixedHeight(),
-                                                          original.getMarginKey());
+                                                          original.getMarginKey(),
+                                                          original.getDragSkewExponent());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }

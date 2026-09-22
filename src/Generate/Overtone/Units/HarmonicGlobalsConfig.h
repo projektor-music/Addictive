@@ -17,7 +17,7 @@
 //==============================================================================
 
 /**
-    Layout data for a HarmonicGlobalsComponent: the panel it is drawn as, the two widget keys its
+    Layout data for a HarmonicGlobalsComponent: the panel it is drawn as, the three widget keys its
     three columns are built from, and the pixel heights and gap those columns are arranged with.
 
     Lives beside its component in Generate/Overtone/Units/ rather than in Graphics/Configs/Units/,
@@ -62,9 +62,11 @@ public:
         @param panelKey      Key for the PanelConfig this slot is drawn as, passed up to
                              PanelComponent. It declares no header and carries the slot's fixed
                              width.
-        @param valueKey      Key SHARED by all three value fields. One key, because the three differ
-                             only in which parameter each is handed, which is per-instance content
-                             rather than style.
+        @param valueKey      Key SHARED by the phase and randomization fields. One key, because the
+                             two differ only in which parameter each is handed, which is per-instance
+                             content rather than style.
+        @param countValueKey The count field's own key, because its range is 512 wide and needs a
+                             skewed drag the other two must not have.
         @param descriptorKey Key SHARED by all three descriptor labels, for the same reason.
         @param labelHeight   Pixel height of a column's descriptor row.
         @param valueHeight   Pixel height of a column's value row.
@@ -76,10 +78,12 @@ public:
     */
     HarmonicGlobalsConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::TextLabelDraggableType valueKey,
+                          ConfigKeys::TextLabelDraggableType countValueKey,
                           ConfigKeys::TextLabelStaticType descriptorKey,
                           int labelHeight, int valueHeight, int columnGap,
                           std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
-        : panelKey(panelKey), valueKey(valueKey), descriptorKey(descriptorKey),
+        : panelKey(panelKey), valueKey(valueKey), countValueKey(countValueKey),
+          descriptorKey(descriptorKey),
           labelHeight(labelHeight), valueHeight(valueHeight), columnGap(columnGap),
           paddingKey(paddingKey)
     {
@@ -87,6 +91,7 @@ public:
 
     [[nodiscard]] ConfigKeys::PanelType              getPanelKey()      const { return panelKey; }
     [[nodiscard]] ConfigKeys::TextLabelDraggableType getValueKey()      const { return valueKey; }
+    [[nodiscard]] ConfigKeys::TextLabelDraggableType getCountValueKey() const { return countValueKey; }
     [[nodiscard]] ConfigKeys::TextLabelStaticType    getDescriptorKey() const { return descriptorKey; }
     [[nodiscard]] int getLabelHeight() const { return labelHeight; }
     [[nodiscard]] int getValueHeight() const { return valueHeight; }
@@ -105,6 +110,7 @@ public:
 private:
     ConfigKeys::PanelType              panelKey;
     ConfigKeys::TextLabelDraggableType valueKey;
+    ConfigKeys::TextLabelDraggableType countValueKey;
     ConfigKeys::TextLabelStaticType    descriptorKey;
     int labelHeight;
     int valueHeight;

@@ -1358,6 +1358,16 @@ ConfigFactory::ConfigFactory()
                                  FontManager::Main, 12, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, HarmonicGlobalsTextLabelDraggable_Margin));
 
+    // Identical to the shared entry but for the skew: 1.3 is the exponent at which one pixel is one
+    // harmonic at a count of 1, while a full 1..512 sweep still stays inside 200px.
+    textLabelDraggableConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Count,
+        TextLabelDraggableConfig(HarmonicGlobalsTextLabelDraggable_Background,
+                                 HarmonicGlobalsTextLabelDraggable_Outline,
+                                 HarmonicGlobalsTextLabelDraggable_ValueDisplay,
+                                 FontManager::Main, 12, 1.0f, 0.005f,
+                                 std::nullopt, std::nullopt, HarmonicGlobalsTextLabelDraggable_Margin,
+                                 1.3f));
+
     // Same drag sensitivity as the locked slot's fields, so the two kinds of slot feel identical
     // under the pointer -- 0.005 normalised per pixel is a full 0..100% sweep in about 200px.
     // A division count is a small whole number over a short range, so the drag is coarse: the insert
@@ -1517,6 +1527,7 @@ ConfigFactory::ConfigFactory()
     // on screen.
     harmonicGlobalsConfigs.emplace(HarmonicGlobalsComponent,
         HarmonicGlobalsConfig(HarmonicGlobalsPanel, HarmonicGlobalsTextLabelDraggable,
+                              HarmonicGlobalsTextLabelDraggable_Count,
                               HarmonicGlobalsTextLabelStatic, 14, 18, 4));
 
     outputSectionConfigs.emplace(OutputSectionComponent,

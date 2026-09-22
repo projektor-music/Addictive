@@ -31,7 +31,7 @@ The harmonic chain's locked slot: three drag-to-edit fields for the controls tha
 
 **Labels are abbreviated on purpose.** "Random" rather than "Randomize", "Count" rather than "Harmonics". `drawText` clips with an ellipsis rather than shrinking, so a label that does not fit is a label that silently loses its end — the same failure that cost the cent field its unit in 2026-08-24, which is why one of this component's two screenshot baselines poses every field at its widest string.
 
-**One widget key styles all three fields, and one styles all three labels.** They differ only in which parameter each is handed, which is per-instance content rather than style — the same argument that gives the output module's mute and invert toggles one shared key.
+**One widget key styles the phase and randomization fields, and one styles all three labels.** They differ only in which parameter each is handed, which is per-instance content rather than style — the same argument that gives the output module's mute and invert toggles one shared key. The count field is the documented exception below.
 
 ### The header goes, and a reserved band replaces it (2026-09-06)
 
@@ -125,6 +125,12 @@ already forwards. So there is still exactly one place it is written.
 
 **The height is still the strip's**, unchanged: the bar is one row and every slot in it fills that
 row's height.
+
+**The count field has its own widget key (2026-09-22).** The three fields shared one style key on the
+reasoning that they differ only in which parameter each is handed — true until the count's 1..512
+range needed a skewed drag that phase and randomization must not have, since both are already
+comfortable at a linear 0.005 per pixel. Splitting the key rather than skewing all three is what keeps
+the other two feeling exactly as they did.
 
 ## Open questions / friction with Plugin-vision
 

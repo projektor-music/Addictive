@@ -50,7 +50,7 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
 
     phaseField     = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *phaseEditable);
     randomizeField = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *randomizeEditable);
-    countField     = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *countEditable);
+    countField     = std::make_unique<TextLabelDraggableComponent>(config.getCountValueKey(), *countEditable);
 
     // "Random" rather than "Randomize", and "Count" rather than "Harmonics": the column is ~55px
     // wide and drawText clips with an ellipsis rather than shrinking, so a label that does not fit
