@@ -299,38 +299,33 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     // Everything below is in modulatorPanel's own coordinates, since both children are its.
     auto dock = juce::Rectangle<int>(0, 0, modulatorPanel->getWidth(), modulatorPanel->getHeight());
 
-    // Started below the panel's header strip rather than at y=0: PanelComponent hides any child
-    // sitting above that line as "inside the header", silently and with no error. The strip's
-    // height is resolved from the factory the same way the panel resolves it internally -- a parent
-    // needing a child's style as layout input is the established route, since the panel holds only
-    // the header's KEY and getContentTop() is protected. hasHeader() has to be checked first,
-    // because getHeaderKey() dereferences an optional.
-    const auto& panelConfig = ConfigFactory::getInstance().getPanelConfig(ConfigKeys::ModulationPanel);
-    const int headerStrip = panelConfig.hasHeader()
-        ? ConfigFactory::getInstance().getHeaderConfig(panelConfig.getHeaderKey()).getHeight()
-        : 0;
-
-    dock.removeFromTop(headerStrip);
+    // The panel's own threshold rather than its header strip's height: getContentTop() adds the
+    // config's top padding, and a child inside that band is hidden by the panel's visibility pass --
+    // which is what made the assignment bar vanish the first time the dock was restored.
+    dock.removeFromTop(modulatorPanel->getContentTop());
 
     // The strip this was reserved for, now occupied. Its height is unchanged, which is what the
     // reservation was for: nothing below it moved when the bar arrived.
     modulationBar->setBounds(dock.removeFromTop(Constants::modulatorAssignBarHeight));
 
-    // The anchor card's own config fixes it at 420x240, so this only positions it -- and the rack
-    // then takes whatever is left to the right, which is why the card is placed first.
-    dock.removeFromTop(Constants::ahdsrCardOffsetY);
-    ahdsrCard->setTopLeftPosition(Constants::ahdsrCardOffsetX, dock.getY());
+    // Both cards hang from the dock's BOTTOM rather than from the bar, so the authored gaps hold at
+    // every global scale step instead of only at the one where the card is its full height.
+    const int cardTop = modulatorPanel->getHeight() - Constants::modulatorCardBottomGap
+                      - ahdsrCard->getHeight();
+
+    ahdsrCard->setTopLeftPosition(Constants::ahdsrCardOffsetX, cardTop);
 
     const int cardRight = Constants::ahdsrCardOffsetX + ahdsrCard->getWidth();
     dock.removeFromLeft(cardRight + Constants::ahdsrCardOffsetX);
     dock.removeFromRight(Constants::ahdsrCardOffsetX);
-    dock.setHeight(ahdsrCard->getHeight());
 
-    modulatorRack->setBounds(dock);
+    // The rack's own gap is the smaller of the two, so it reads as the surface the cards sit on.
+    modulatorRack->setBounds(dock.withTop(cardTop)
+                                 .withBottom(modulatorPanel->getHeight() - Constants::modulatorRackBottomGap));
 
-    // In the rack's own coordinates, and below its content top for the same reason the anchor card
-    // sits below the panel's: a child placed above that line is hidden as "inside the header".
-    lfoCard->setTopLeftPosition(Constants::rackCardOffsetX, Constants::ahdsrCardOffsetY);
+    // Zero rather than an offset: the rack's top IS the anchor card's top, which is what lines the
+    // LFO's top and bottom edges up with the envelope's.
+    lfoCard->setTopLeftPosition(Constants::rackCardOffsetX, 0);
 }
 
 void AddictiveAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)

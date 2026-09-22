@@ -393,6 +393,14 @@ drawn. Four rules, and the element itself owns all four — never the caller:
 
 Decide placement **after** the element's final size is known, never from the size the anchor implied.
 
+### An owner lays a panel's children out from getContentTop() (settled 2026-09-22)
+
+**An owner positioning a `PanelComponent`'s children itself places them at `getContentTop()`, never at
+the header strip's height.** The band between the two is the panel's own top padding, and a child
+inside it is *hidden* by the panel's visibility pass rather than merely overlapped — which is why the
+modulator dock's assignment bar disappeared the first time the dock was minimized and restored, and
+why the anchor card overhung the dock by exactly that padding.
+
 ### Every owner of a MenuListComponent wires onDismiss (settled 2026-09-22)
 
 **A `MenuListComponent` reports an outside click rather than acting on it, so an owner that assigns

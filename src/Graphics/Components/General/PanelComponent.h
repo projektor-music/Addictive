@@ -177,9 +177,6 @@ public:
     */
     void setFloating(bool shouldFloat);
 
-protected:
-    const PanelConfig& config;
-
     /**
         The Y at which child content must start: below the header strip -- zero-height when
         headerless -- plus the config's top padding.
@@ -189,8 +186,14 @@ protected:
 
         A headerless panel returns 0 regardless of what its config says, because this padding means
         "clear of the header" specifically rather than "inset from my top edge".
+
+        Public rather than protected because an OWNER laying out the panel's children itself reads
+        this rather than re-deriving the header's height, which leaves out the padding band.
     */
-    int getContentTop() const;
+    [[nodiscard]] int getContentTop() const;
+
+protected:
+    const PanelConfig& config;
 
     /**
         This panel's header strip, or nullptr when its config declares none.

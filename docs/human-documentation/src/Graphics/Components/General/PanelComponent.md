@@ -49,6 +49,15 @@ Reporting `getHeight()` looks equivalent and is not: a panel laid out by its own
 full height, and on the first layout pass it has no bounds at all. The modulator dock asked for zero,
 was given zero, and never appeared -- fixed 2026-09-10, one commit after the callback landed.
 
+**`getContentTop()` is public, not protected (2026-09-22).** A subclass is not the only thing that
+lays this panel's children out — the modulator dock is positioned by `PluginEditor`, which had no
+access to the threshold and re-derived the header strip's height from the factory instead. That left
+out the panel's own top padding, so the assignment bar sat inside the band the visibility pass hides
+and vanished the first time the dock was restored from minimized. Publishing the accessor is what
+makes the threshold reachable by whoever is actually doing the layout; the rejected alternative —
+keeping it protected and having owners resolve the header config themselves — is exactly the
+re-derivation that was already wrong.
+
 ## History & evolution
 
 **`lowerOffset` became `Panel_Padding` on 2026-08-07.** It had been a private `int lowerOffset = 3` with no accessor, zeroed in the constructor when the panel was headerless. Converting it was the box-model rollout's highest-leverage entry — `PanelComponent` backs seven screenshot keys — and it landed at 0.00% across all of them.

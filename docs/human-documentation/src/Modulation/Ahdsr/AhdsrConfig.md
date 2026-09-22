@@ -24,6 +24,11 @@ Layout data for the anchor envelope card: its panel key, its five children's key
 
 **`scrollBarKey` and `scrollBarHeight` were added 2026-08-23**, for the time-axis scrollbar between the graph and the knob row. `scrollBarHeight` (10) is a pixel count rather than a ratio, unlike `graphHeightRatio` — the bar's grab band is a fixed physical target, so scaling it with the card would make it harder to hit on a small card, which is exactly backwards. It is also **taller than the bar drawn inside it**; that gap is the grab area and belongs to the bar's own config, not here.
 
+**The card is 209 tall, not 214 (2026-09-22).** The dock's stack was counted from the header strip's
+height, which leaves out the panel's own 3px of top padding, so a 214-tall card overhung the 270px
+dock by exactly that much and JUCE clipped the difference without reporting it. At 209 the stack of
+content top, assign bar, card and bottom gap is `Constants::modulatorPanelHeight` exactly.
+
 ## History & evolution
 
 **Created 2026-08-23**, alongside `AhdsrComponent`, as the twentieth `ConfigFactory` family and the last one added in Phase 1 of the anchor-envelope work.

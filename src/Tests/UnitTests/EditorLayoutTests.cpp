@@ -123,16 +123,28 @@ public:
                 ? factory.getHeaderConfig(panelConfig.getHeaderKey()).getHeight()
                 : 0;
 
+            // The panel's top padding counts: layoutModulatorDock() starts at getContentTop(), which
+            // is the header strip plus that band, and a child placed inside it is hidden rather than
+            // merely overlapped.
+            const auto& padding = factory.getEdgeConfig(*panelConfig.getPaddingKey());
+
             const int stack = headerStrip
+                            + padding.getTop()
                             + Constants::modulatorAssignBarHeight
-                            + Constants::ahdsrCardOffsetY
-                            + factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedHeight().value_or(0);
+                            + factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedHeight().value_or(0)
+                            + Constants::modulatorCardBottomGap;
 
             // Not a margin-of-safety check: at exactly this height the card's last row of pixels is
             // the dock's last row, and one pixel less clips it with nothing to report the clipping.
             expect(stack <= Constants::modulatorPanelHeight,
                    "dock stack " + juce::String(stack) + "px exceeds modulatorPanelHeight "
                        + juce::String(Constants::modulatorPanelHeight) + "px");
+
+            // Aligned tops only imply aligned bottoms while the two heights match, and the dock's
+            // arithmetic above is stated for the anchor card alone.
+            expectEquals(factory.getLfoConfig(ConfigKeys::Lfo).getFixedHeight().value_or(0),
+                         factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedHeight().value_or(0),
+                         "the LFO card's authored height no longer matches the anchor card's");
         }
 
         beginTest("the rack is wide enough for one card at the reference width");

@@ -65,9 +65,9 @@ public:
         number rather than replacing it.
 
         The dock's contents are what fixes 270 rather than the other way round: 20 of header strip,
-        28 of assign bar, 8 of card offset and a 214-tall AHDSR card sum to exactly it. It is not
-        free space -- taking any of it without shrinking the card clips the card, because JUCE clips
-        children to their parent and reports nothing.
+        3 of panel padding, 28 of assign bar, a 209-tall AHDSR card and 10 of bottom gap sum to
+        exactly it. It is not free space -- taking any of it without shrinking the card clips the
+        card, because JUCE clips children to their parent and reports nothing.
 
         modulatorAssignBarHeight is the strip across the top of the dock, reserved for the secondary
         modulation add-bar. It is laid out but left empty; expect to revisit the number once the bar
@@ -222,8 +222,11 @@ public:
     */
     static constexpr int ahdsrCardOffsetX = 12;
 
-    /** Gap between the modulator panel's header strip and the top of the anchor envelope card. */
-    static constexpr int ahdsrCardOffsetY = 8;
+    /** Gap between the bottom of the modulator cards and the bottom of the dock, in pixels. */
+    static constexpr int modulatorCardBottomGap = 10;
+
+    /** Gap between the bottom of the modulator rack and the bottom of the dock, in pixels. */
+    static constexpr int modulatorRackBottomGap = 5;
 
     /**
         Inset of the first rack card from the modulator rack's left edge, in pixels.

@@ -39,6 +39,13 @@ That is exactly the admission criterion above: a fact that is the same everywher
 
 **`semitonesPerOctave`/`centsPerSemitone` exist for a system that is not built yet.** Two values used in one expression would not normally earn constants, and the pitch math would read fine with `12` in it. They are named because §8 locks a **12-TET Global Scale** as a cross-cutting system, so the assumption is going to be read from more places than the one it has today — and a named constant is where that assumption becomes findable.
 
+**`ahdsrCardOffsetY` became `modulatorCardBottomGap` and `modulatorRackBottomGap` (2026-09-22).** One
+gap measured downward from the assignment bar could not express what the dock actually looks like:
+the cards and the rack are spaced off the dock's *bottom*, by different amounts, and a single
+top-anchored offset made both depend on the card's height. Two bottom gaps state the two distances
+directly, and the dock's stack — content top, assign bar, card, bottom gap — then sums to
+`modulatorPanelHeight` exactly.
+
 ## History & evolution
 
 **Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.

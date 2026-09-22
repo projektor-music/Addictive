@@ -53,6 +53,10 @@ divides, so the split survives the card being given a different size; how far th
 `EdgeType` key, not a number here. The three widths are pixels because each is what one control needs
 to read — the longest word a dropdown lists, `40.00 Hz` on the rate field, a square for the button.
 
+**The card is 209 tall, not 214 (2026-09-22).** It tracks the anchor card's height rather than having
+one of its own: the two sit on the same top edge in the dock, so aligned bottoms are only true while
+the heights match — which is now asserted in `EditorLayoutTests` rather than left to agreement.
+
 ## History & evolution
 
 Created 2026-09-13, as chapter 4 of the modulation plan set's fourth plan, alongside the component it

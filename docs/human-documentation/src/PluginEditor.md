@@ -87,6 +87,14 @@ dead strip and a 125 px dead band with every baseline green. A static can be swe
 height the window allows without an editor, a processor or a message thread; constructing a real
 editor for a test would instead read the developer's saved window size off disk.
 
+**The dock's cards hang from its bottom edge, not from the assignment bar (2026-09-22).** Measuring
+downward from the bar makes the gap below a card depend on that card's height, so the authored spacing
+only held at the one global scale step where the card was its full size; measuring up from the dock's
+bottom makes `modulatorCardBottomGap` and `modulatorRackBottomGap` mean what they say at every step.
+The rack is given the same top as the anchor card and its own smaller gap, so it reads as the surface
+the cards sit on, and the LFO card sits at y = 0 inside it — which is what lines its top and bottom
+edges up with the envelope's rather than leaving the two a card-offset apart.
+
 ## History & evolution
 
 **Its layout has been rewritten repeatedly as the config system matured.** The tab panels once took long
