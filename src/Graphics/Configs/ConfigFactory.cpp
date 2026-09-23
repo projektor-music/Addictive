@@ -1538,8 +1538,10 @@ ConfigFactory::ConfigFactory()
     // 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and can
     // double back on itself within a pixel column, where a thicker stroke fills in as a solid band
     // instead of reading as a waveform.
+    // 0.22 of alpha on the band: it has to read as a range the trace could land anywhere inside,
+    // without competing with the trace itself.
     waveformComputedViewConfigs.emplace(WaveformComputedViewComponent,
-        WaveformComputedViewConfig(WaveformComputedView_Trace, 1.5f));
+        WaveformComputedViewConfig(WaveformComputedView_Trace, 1.5f, 0.22f));
 
     // 30 Hz of refresh rather than 60: this is a picture of audio rather than a control being
     // dragged, and half the redraws is half the tap reads and half the trigger searches for a

@@ -37,7 +37,8 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry,
                                                          domainState, watcher, modulation);
     waveformDisplay = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
-                                                                 domainState, watcher, outputTap);
+                                                                 registry, domainState, watcher,
+                                                                 outputTap);
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
                                                              registry, domainState, watcher, modulation);
     effectsStrip = std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,

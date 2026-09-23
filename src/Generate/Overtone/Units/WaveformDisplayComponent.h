@@ -19,6 +19,7 @@
 #include "Graphics/Components/Interactive/MenuListComponent.h"
 
 #include "Core/Analysis/AudioTap.h"
+#include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 
@@ -64,7 +65,8 @@
 
     Threading: message thread only.
 
-    `domainState` and `watcher` are both held by reference and must outlive this component.
+    `registry`, `domainState` and `watcher` are all held by reference and must outlive this
+    component.
 */
 class WaveformDisplayComponent  : public PanelComponent
 {
@@ -78,8 +80,9 @@ public:
         same way OutputSectionComponent does it. The view's own key is reached the same way, through
         getComputedViewKey().
 
-        The two domain-state references are forwarded to the view unchanged and are not read here,
-        and the tap is held for the measured view that will be built when one is selected.
+        The registry and the two domain-state references are forwarded to the view unchanged and are
+        not read here, and the tap is held for the measured view that will be built when one is
+        selected.
 
         The view is added before the button, so the button paints over it. That order is
         load-bearing rather than incidental: the button sits in the padding band, which overlaps the
@@ -88,6 +91,8 @@ public:
         Throws if `key`, or the view key it names, was never registered.
 
         @param key                   Key for this block's own style config.
+        @param registryReference     The tier the locked slot's three globals live in, held only to
+                                     hand on to the computed view. Must outlive this component.
         @param domainStateReference  The registry the hosted view reads its arrays from. Must
                                      outlive this component.
         @param watcherReference      The watcher the hosted view registers its polls on. Must
@@ -96,6 +101,7 @@ public:
                                      this component.
     */
     WaveformDisplayComponent(ConfigKeys::WaveformDisplayType key,
+                             ParameterRegistry& registryReference,
                              DomainStateRegistry& domainStateReference,
                              DomainStateWatcher& watcherReference,
                              const AudioTap& tapReference);
@@ -202,12 +208,13 @@ private:
     const WaveformDisplayConfig& config;
 
     /**
-        The block's three connections to the rest of the plugin, all held only to hand on.
+        The block's four connections to the rest of the plugin, all held only to hand on.
 
         They are passed to whichever view needs them and never read here. Kept as members rather than
         dropped after the constructor because a view a selector builds later has to be given the same
         references, and it will be built after that constructor has returned.
     */
+    ParameterRegistry& registry;
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
     const AudioTap& tap;

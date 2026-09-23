@@ -152,3 +152,25 @@ rather than a parameter:
 **The likely shape, not a decision:** the step becomes *per region* rather than editor-wide — a scrolled
 region takes its step from width, and a region that must fit without scrolling takes its own from
 whichever of its axes binds. That keeps one factor per component while letting two regions differ.
+
+---
+
+## The on-control overlay does not say which modulator it belongs to
+
+**Status:** deferred 2026-09-23 — reported as "assignments are not drawn after loading an earlier
+state", then withdrawn as a misunderstanding of how modulator focus works.
+
+The overlay a control draws shows the assignment of the **focused** modulator only, so a control with
+an assignment from a modulator that is not focused draws nothing — which is indistinguishable on
+screen from having no assignment at all. Nothing was broken by the load; the modulator the assignment
+belongs to simply was not the armed one.
+
+**Why it is not being fixed now.** The answer is an interface decision rather than a code one: it needs
+a mark that reads as "assigned, but by someone else" without competing with the band the focused
+modulator draws, and that is a question for the interface design once it settles rather than one to
+answer with a colour picked in isolation.
+
+**What a fix has to survive.** The overlay's current meaning has to stay unambiguous: whatever marks a
+non-focused assignment must not be mistakable for a focused one at a glance, or the overlay stops
+answering the question it exists for. It also has to survive a control carrying assignments from
+several modulators at once, which is the ordinary case rather than an edge one.

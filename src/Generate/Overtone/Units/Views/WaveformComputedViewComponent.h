@@ -14,6 +14,7 @@
 
 #include "Graphics/Configs/ConfigKeys.h"
 
+#include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 
@@ -42,7 +43,13 @@
     height can be silent, and that is correct rather than a bug.
 
     **The harmonic ratio array is not honoured** -- the reconstruction places each partial at an
-    integer bin. Nothing can write a non-integer ratio today, so the picture is currently exact.
+    integer bin. Nothing can write a non-integer ratio today, so the picture is currently exact. The
+    phase rotation makes that same integer-bin assumption, so the two are exact or wrong together.
+
+    **The picture is the COOKED spectrum rather than the drawn one.** The harmonic count silences
+    every partial at or above it, the global phase rotates each surviving partial by its own ratio,
+    and the randomization is drawn as the BAND the trace can move within rather than as a rotation of
+    the trace itself -- a roll is drawn per note, so one line would be a lie about which one.
 
     **Two vertical scale modes, and the difference is what each one refuses to tell you.**
     Normalised divides by the current cycle's own peak, so shape is readable at any level but two
@@ -99,12 +106,15 @@ public:
         is a build-time mistake rather than a runtime one.
 
         @param key                   Key for this view's own style config.
+        @param registryReference     The tier the locked slot's three globals live in. Must outlive
+                                     this component.
         @param domainStateReference  The registry the harmonic arrays are read from. Must outlive
                                      this component.
         @param watcherReference      The watcher the two version polls are registered on. Must
                                      outlive this component.
     */
     WaveformComputedViewComponent(ConfigKeys::WaveformComputedViewType key,
+                                  ParameterRegistry& registryReference,
                                   DomainStateRegistry& domainStateReference,
                                   DomainStateWatcher& watcherReference);
 
@@ -131,6 +141,28 @@ public:
     /** "Computed" -- what the harmonic arrays describe, as opposed to what is heard. */
     [[nodiscard]] juce::String getDisplayName() const override { return "Computed"; }
 
+    /** The reconstruction's own array type, so the two statics below read as one line each. */
+    using HarmonicArray = WaveformReconstruction::HarmonicArray;
+
+    /**
+        `volumes` with every harmonic at or above `count` silenced, which is what the count control does.
+
+        @param volumes the drawn volume array.
+        @param count   how many harmonics survive, 1 .. Constants::harmonicAmount.
+    */
+    [[nodiscard]] static HarmonicArray silencedAbove(const HarmonicArray& volumes, int count);
+
+    /**
+        `phases` rotated by `rotationCycles`, each harmonic by its own integer ratio.
+
+        Mirrors OvertoneEngine::rotatedPhaseCycles() at a ratio of (index + 1), which is exact for as
+        long as nothing can write a non-integer ratio -- the same assumption the reconstruction makes.
+
+        @param phases         the drawn phase array, in cycles.
+        @param rotationCycles how far to rotate, in cycles. Zero returns `phases` unchanged.
+    */
+    [[nodiscard]] static HarmonicArray rotatedBy(const HarmonicArray& phases, float rotationCycles);
+
     void paint(juce::Graphics&) override;
 
 private:
@@ -144,6 +176,19 @@ private:
     */
     void refreshCycleFromState();
 
+    /** Reconstructs only when one of the three globals has actually moved since the last read. */
+    void refreshIfGlobalsMoved();
+
+    /**
+        Fills bandMin and bandMax with the extremes of every cycle the randomize depth allows.
+
+        @param sounding    the volume array with the count already applied.
+        @param phases      the DRAWN phase array, before the global rotation.
+        @param phaseCycles the global phase offset, in cycles.
+    */
+    void rebuildRandomBand(const HarmonicArray& sounding, const HarmonicArray& phases,
+                           float phaseCycles);
+
     const WaveformComputedViewConfig& config;
 
     /**
@@ -155,6 +200,18 @@ private:
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
 
+    // Raw pointers rather than a held registry: the three are read on every tick, and a pointer is
+    // what the registry hands out for exactly that. Null only if a parameter were deleted, which the
+    // constructor asserts on.
+    const std::atomic<float>* harmonicPhase = nullptr;
+    const std::atomic<float>* harmonicRandomize = nullptr;
+    const std::atomic<float>* harmonicCount = nullptr;
+
+    // Seeded to a value no parameter can hold, so the first tick always reconstructs.
+    float lastPhase = -1.0f;
+    float lastRandomize = -1.0f;
+    float lastCount = -1.0f;
+
     // Resolved once in the constructor and kept for this component's life. Handles cannot be
     // invalidated: the registry's entry set is fixed at its construction.
     DomainStateRegistry::Handle volumeHandle;
@@ -165,6 +222,21 @@ private:
     // it is a property of the data, and the data only changes when the watcher says so.
     WaveformReconstruction::Cycle cycle{};
     float cyclePeak = 0.0f;
+
+    /**
+        How many rolls the band is sampled at, across the whole randomization range.
+
+        Odd, so the unrandomised cycle is one of them and the band is exactly symmetric about the
+        trace. 33 rather than fewer because the band is an envelope of rotated waveforms and a coarse
+        sample set shows as scallops along its edge; it is paid only when an input moves, never in
+        paint().
+    */
+    static constexpr int randomBandSamples = 33;
+
+    // The per-sample extremes of every cycle the current randomize depth could produce. Both equal
+    // `cycle` at a depth of zero, which is what makes the band collapse rather than be branched on.
+    WaveformReconstruction::Cycle bandMin {};
+    WaveformReconstruction::Cycle bandMax {};
 
     /**
         The peak of the cycle the DECLARED harmonic defaults produce, computed once at construction.

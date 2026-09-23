@@ -41,11 +41,13 @@ namespace
 // its own factory lookup rather than from `config` -- that reference does not exist yet at the
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
 WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDisplayType key,
+                                                   ParameterRegistry& registryReference,
                                                    DomainStateRegistry& domainStateReference,
                                                    DomainStateWatcher& watcherReference,
                                                    const AudioTap& tapReference)
     : PanelComponent(ConfigFactory::getInstance().getWaveformDisplayConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getWaveformDisplayConfig(key)),
+      registry(registryReference),
       domainState(domainStateReference),
       watcher(watcherReference),
       tap(tapReference)
@@ -54,7 +56,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
     // band, which overlaps the content box this view fills, and JUCE paints children in the order
     // they were added.
     currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
-                                                                  domainState, watcher);
+                                                                  registry, domainState, watcher);
     addAndMakeVisible(*currentView);
 
     optionsButton = std::make_unique<ButtonIconComponent>(config.getOptionsButtonKey(),
@@ -131,7 +133,7 @@ void WaveformDisplayComponent::switchToView(const ViewType type)
         currentView = std::make_unique<SpectrumMeasuredViewComponent>(config.getSpectrumViewKey(), tap);
     else
         currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
-                                                                      domainState, watcher);
+                                                                      registry, domainState, watcher);
 
     // Index 0 puts it behind every existing child, which is what keeps the options button and the
     // label painted over the picture. addAndMakeVisible() alone would put it in front of both.

@@ -13,11 +13,15 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+
+#include <cmath>
 
 //==============================================================================
 
 WaveformComputedViewComponent::WaveformComputedViewComponent(const ConfigKeys::WaveformComputedViewType key,
+                                                             ParameterRegistry& registryReference,
                                                              DomainStateRegistry& domainStateReference,
                                                              DomainStateWatcher& watcherReference)
     : config(ConfigFactory::getInstance().getWaveformComputedViewConfig(key)),
@@ -28,6 +32,12 @@ WaveformComputedViewComponent::WaveformComputedViewComponent(const ConfigKeys::W
     phaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
 
     jassert(volumeHandle.isValid() && phaseHandle.isValid());
+
+    harmonicPhase     = registryReference.getRawParameterPointer(ParameterConfigs::basicsPhaseID);
+    harmonicRandomize = registryReference.getRawParameterPointer(ParameterConfigs::basicsRandomizeID);
+    harmonicCount     = registryReference.getRawParameterPointer(ParameterConfigs::basicsCountID);
+
+    jassert(harmonicPhase != nullptr && harmonicRandomize != nullptr && harmonicCount != nullptr);
 
     // Computed from the DECLARED defaults rather than from what the arrays currently hold, which is
     // the whole of what "the default sawtooth fills the view exactly" means. Reconstructing the
@@ -61,6 +71,11 @@ WaveformComputedViewComponent::WaveformComputedViewComponent(const ConfigKeys::W
     // thing that moves either array, and a quarter of the version reads is what that buys back.
     watcher.watch(this, volumeHandle, 4, [this] { refreshCycleFromState(); });
     watcher.watch(this, phaseHandle, 4, [this] { refreshCycleFromState(); });
+
+    // A tick watch and not a third version watch, because a parameter has no version counter to
+    // compare against -- the poll below does that comparison itself. Divisor 4 matches the two
+    // entry watches: the three globals are dragged rather than automated at audio rate.
+    watcher.watchTick(this, 4, [this] { refreshIfGlobalsMoved(); });
 }
 
 WaveformComputedViewComponent::~WaveformComputedViewComponent()
@@ -84,13 +99,109 @@ void WaveformComputedViewComponent::refreshCycleFromState()
         phases[(size_t) element] = domainState.get(phaseHandle, element);
     }
 
+    const int count = juce::jlimit(1, Constants::harmonicAmount,
+                                   (int) std::lround(harmonicCount->load()));
+
+    const auto sounding = silencedAbove(volumes, count);
+
+    // Degrees become cycles here and nowhere else, exactly as the engine's locked slot does it: the
+    // reconstruction never sees a producer's unit.
+    const float phaseCycles = harmonicPhase->load() / 360.0f;
+
     // The volume entry's count is the one that decides how many partials exist; a phase without a
     // volume is silent anyway, so asking both and taking the smaller would answer the same question
     // twice.
-    WaveformReconstruction::reconstruct(volumes, phases, domainState.getActiveCount(volumeHandle), cycle);
-    cyclePeak = WaveformReconstruction::peakOf(cycle);
+    WaveformReconstruction::reconstruct(sounding, rotatedBy(phases, phaseCycles),
+                                        domainState.getActiveCount(volumeHandle), cycle);
+
+    rebuildRandomBand(sounding, phases, phaseCycles);
+
+    // The band is what has to fit, not the trace: in normalised mode a band drawn past the peak it
+    // was scaled against would be clipped to the frame with nothing saying so.
+    cyclePeak = juce::jmax(WaveformReconstruction::peakOf(cycle),
+                           WaveformReconstruction::peakOf(bandMax),
+                           WaveformReconstruction::peakOf(bandMin));
 
     repaint();
+}
+
+void WaveformComputedViewComponent::refreshIfGlobalsMoved()
+{
+    const float phase = harmonicPhase->load();
+    const float randomize = harmonicRandomize->load();
+    const float count = harmonicCount->load();
+
+    if (juce::approximatelyEqual(phase, lastPhase)
+        && juce::approximatelyEqual(randomize, lastRandomize)
+        && juce::approximatelyEqual(count, lastCount))
+        return;
+
+    lastPhase = phase;
+    lastRandomize = randomize;
+    lastCount = count;
+
+    refreshCycleFromState();
+}
+
+WaveformComputedViewComponent::HarmonicArray
+WaveformComputedViewComponent::silencedAbove(const HarmonicArray& volumes, const int count)
+{
+    auto out = volumes;
+
+    for (int h = juce::jmax(0, count); h < Constants::harmonicAmount; ++h)
+        out[(size_t) h] = 0.0f;
+
+    return out;
+}
+
+WaveformComputedViewComponent::HarmonicArray
+WaveformComputedViewComponent::rotatedBy(const HarmonicArray& phases, const float rotationCycles)
+{
+    auto out = phases;
+
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
+    {
+        const float rotated = phases[(size_t) h] + rotationCycles * (float) (h + 1);
+        const float wrapped = std::fmod(rotated, 1.0f);
+
+        out[(size_t) h] = wrapped < 0.0f ? wrapped + 1.0f : wrapped;
+    }
+
+    return out;
+}
+
+void WaveformComputedViewComponent::rebuildRandomBand(const HarmonicArray& sounding,
+                                                      const HarmonicArray& phases,
+                                                      const float phaseCycles)
+{
+    bandMin = cycle;
+    bandMax = cycle;
+
+    // Half a cycle at full depth, the same half-width OvertoneEngine::phaseRollCycles() draws from --
+    // written as a half-width here too, so the two are comparable at a glance.
+    const float halfWidth = (harmonicRandomize->load() / 100.0f) * 0.5f;
+
+    if (halfWidth <= 0.0f)
+        return;
+
+    const int activeCount = domainState.getActiveCount(volumeHandle);
+
+    WaveformReconstruction::Cycle candidate {};
+
+    for (int sample = 0; sample < randomBandSamples; ++sample)
+    {
+        const float unit = (float) sample / (float) (randomBandSamples - 1);
+        const float roll = (unit * 2.0f - 1.0f) * halfWidth;
+
+        WaveformReconstruction::reconstruct(sounding, rotatedBy(phases, phaseCycles + roll),
+                                            activeCount, candidate);
+
+        for (int n = 0; n < WaveformReconstruction::cycleSamples; ++n)
+        {
+            bandMin[(size_t) n] = juce::jmin(bandMin[(size_t) n], candidate[(size_t) n]);
+            bandMax[(size_t) n] = juce::jmax(bandMax[(size_t) n], candidate[(size_t) n]);
+        }
+    }
 }
 
 void WaveformComputedViewComponent::setScaleMode(const ScaleMode mode)
@@ -156,7 +267,41 @@ void WaveformComputedViewComponent::paint(juce::Graphics& g)
     g.reduceClipRegion(content);
 
     const auto& traceRole = ConfigFactory::getInstance().getStateColorConfig(config.getTraceKey());
-    g.setColour(ColorManager::getInstance().get(traceRole.getBase()));
+    const auto traceColour = ColorManager::getInstance().get(traceRole.getBase());
+
+    // Filled before the trace is stroked, so the solid line sits on top of the area it can move
+    // within rather than being hidden by it. At a randomize depth of zero both edges are the cycle
+    // itself, so this closes to a zero-area shape rather than needing a branch.
+    juce::Path band;
+    band.preallocateSpace((WaveformReconstruction::cycleSamples + 1) * 6);
+
+    for (int n = 0; n <= WaveformReconstruction::cycleSamples; ++n)
+    {
+        const float sample = bandMax[(size_t) (n % WaveformReconstruction::cycleSamples)];
+        const float x = plot.getX() + plot.getWidth() * ((float) n / (float) WaveformReconstruction::cycleSamples);
+        const float y = centreY - halfHeight * (sample / divisor);
+
+        if (n == 0)
+            band.startNewSubPath(x, y);
+        else
+            band.lineTo(x, y);
+    }
+
+    // Walked back along bandMin, which is what closes the two edges into one filled shape.
+    for (int n = WaveformReconstruction::cycleSamples; n >= 0; --n)
+    {
+        const float sample = bandMin[(size_t) (n % WaveformReconstruction::cycleSamples)];
+        const float x = plot.getX() + plot.getWidth() * ((float) n / (float) WaveformReconstruction::cycleSamples);
+
+        band.lineTo(x, centreY - halfHeight * (sample / divisor));
+    }
+
+    band.closeSubPath();
+
+    g.setColour(traceColour.withMultipliedAlpha(config.getBandOpacity()));
+    g.fillPath(band);
+
+    g.setColour(traceColour);
     g.strokePath(trace, juce::PathStrokeType(config.getTraceThickness(), juce::PathStrokeType::curved,
                                              juce::PathStrokeType::rounded));
 }

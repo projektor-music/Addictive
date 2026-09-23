@@ -15,8 +15,8 @@
 //==============================================================================
 
 /**
-    Style data for a WaveformComputedViewComponent: how the reconstructed cycle's trace is stroked,
-    and nothing else.
+    Style data for a WaveformComputedViewComponent: how the reconstructed cycle's trace is stroked
+    and how strongly the randomization band behind it is filled, and nothing else.
 
     Co-located with the component rather than living in Graphics/Configs/, for the same reason
     WaveformDisplayConfig is: Graphics/Configs/Components holds configs for REUSABLE widgets, and
@@ -42,15 +42,19 @@ public:
     /**
         @param traceKey       Key for the reconstructed cycle's line colour.
         @param traceThickness Trace stroke width in pixels.
+        @param bandOpacity    How strongly the randomization band is filled behind the trace, as a
+                              0..1 alpha.
     */
     WaveformComputedViewConfig(ConfigKeys::StateColorType traceKey,
-                               float traceThickness)
-        : traceKey(traceKey), traceThickness(traceThickness)
+                               float traceThickness,
+                               float bandOpacity)
+        : traceKey(traceKey), traceThickness(traceThickness), bandOpacity(bandOpacity)
     {
     }
 
     [[nodiscard]] ConfigKeys::StateColorType getTraceKey()       const { return traceKey; }
     [[nodiscard]] float                      getTraceThickness() const { return traceThickness; }
+    [[nodiscard]] float                      getBandOpacity()    const { return bandOpacity; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -65,4 +69,5 @@ public:
 private:
     ConfigKeys::StateColorType traceKey;
     float traceThickness;
+    float bandOpacity;
 };

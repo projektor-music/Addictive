@@ -503,7 +503,8 @@ public:
                       [&](const WaveformComputedViewConfig& config) { factory.setWaveformComputedViewConfig(key, config); },
                       [&](const float traceThickness)
                       {
-                          return WaveformComputedViewConfig(original.getTraceKey(), traceThickness);
+                          return WaveformComputedViewConfig(original.getTraceKey(), traceThickness,
+                                                            original.getBandOpacity());
                       },
                       original.getTraceThickness(), original.getTraceThickness() + 1.0f);
         }

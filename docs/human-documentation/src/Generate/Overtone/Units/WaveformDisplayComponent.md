@@ -84,6 +84,18 @@ The alternatives and why they lost are on the [views module doc](docs/human-docu
 
 **The padding is registered on the `PanelConfig`, not on this block's own config**, and that is a deliberate divergence from what the neighbouring module does. `OutputSectionConfig` carries an `OutputSectionComponent_Padding` key that **nothing ever reads**: `PanelComponent::getPaddingKey()` forwards the *PanelConfig's* key, which is `std::nullopt` for that panel, so the module's authored 8px inset has never been applied. Putting this block's padding where the base class actually looks for it is what avoids repeating that.
 
+### It now holds a `ParameterRegistry&` it never reads
+
+The block already held the domain-state registry, the watcher and the tap purely to hand on; the
+parameter registry joins them for the same reason and on the same terms. The computed view needs the
+locked slot's three globals, and a view rebuilt by `switchToView()` after the constructor has
+returned has to be handed the same references — which is why these are members rather than
+constructor arguments dropped on the way through.
+
+There is still no path from this component to any registry in either direction. Holding a reference
+it never reads is the price of being the thing that builds the views, and it is cheaper than a view
+reaching for a singleton to find what its host was already given.
+
 ## Testing
 
 Eight screenshot baselines. Four of the computed view — two patches by two scale modes, every pairing earning its place — two of the measured waveform, and two of the spectrum. They construct **this block** and photograph what its child draws: the composition, including the frame, the padding, the label and the button over the picture, is what a pixel diff is worth running against.

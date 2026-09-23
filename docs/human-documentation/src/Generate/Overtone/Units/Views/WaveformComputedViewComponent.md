@@ -67,6 +67,43 @@ One cycle of the waveform the harmonic arrays currently describe, drawn on a pha
 
 **The harmonic ratio array is not honoured** — the reconstruction places every partial at an integer bin. Nothing can write a non-integer ratio today, so the picture is currently exact; the demo's remapper effect is what ends that.
 
+### The picture is the cooked spectrum, not the drawn one
+
+The view reconstructed from the drawn volume and phase arrays alone, so the three globals the locked
+slot applies in `OvertoneEngine::cookHarmonicArrays()` were missing from it: the trace was always
+drawn as if every harmonic were sounding at zero phase, and moving Count, Phase or Randomize changed
+the sound without changing the picture.
+
+The two the engine applies as a transform are applied here the same way, as two pure statics the
+reconstruction is fed through: `silencedAbove()` zeroes every harmonic at or above the count, and
+`rotatedBy()` rotates each surviving harmonic by its own integer ratio. They are public because a
+pure function expressing a domain relationship is asserted rather than eyeballed, and they are
+statics rather than members because the relationship is the engine's, not this component's.
+
+**Randomization is drawn as a band rather than as a rotation, and that is the one place this view
+deliberately does not mirror the engine.** The engine draws a fresh roll per note, so any single
+rotated trace would be a claim about which note — true for one of them and wrong for every other.
+The band is the envelope of every cycle the current depth could produce, sampled at 33 rolls across
+the range: odd, so the unrandomised cycle is one of them and the band comes out exactly symmetric
+about the trace, and 33 rather than a handful because a coarse sample set shows as scallops along
+the band's edge. It is paid only when an input moves, never in `paint()`.
+
+**The peak the trace is scaled against is the band's, not the cycle's.** In normalised mode a band
+drawn past the peak it was scaled against would be clipped to the frame with nothing on screen
+saying so, so the divisor takes the largest of the cycle and the band's two edges.
+
+### The three globals are polled on a tick, not watched
+
+The harmonic arrays are domain state with version counters, which is what the two existing watches
+compare against. The three globals are host parameters and have no such counter, so a third watch
+of the same kind is not available — the view registers a tick watch at the same divisor instead and
+does the comparison itself, against the three values it last reconstructed from. Reconstructing
+unconditionally on every tick would pay for a 2048-point transform, 33 more for the band, at 15 Hz
+forever; comparing three floats first is what makes the tick nearly free while nothing is moving.
+
+The three are seeded to −1, a value no parameter can hold, so the first tick always reconstructs
+rather than depending on what the constructor happened to read.
+
 ## Testing
 
 **It has no screenshot baseline of its own.** The four waveform baselines construct the *host* and photograph what this view draws inside it — the composition, including the padding, the frame and the button over the picture, is what a pixel diff is worth running against. The set and why each of the four frames earns its place are documented on [`WaveformDisplayComponent`](docs/human-documentation/src/Generate/Overtone/Units/WaveformDisplayComponent.md) → Testing.
