@@ -60,9 +60,10 @@ outline existed in code and in no render.** Rows are now laid inside the outline
 
 **Submenus open on hover, and hover deliberately cannot toggle.** Re-entering a row whose submenu is
 already open would flicker it shut while the pointer is still travelling toward it, so hover only ever
-opens; the click path keeps the toggle. **Hovering a plain row leaves an open submenu alone** — the
-developer's ruling — so the menu does not flicker as the cursor crosses rows on its way to the submenu.
-Only hovering a *different folder* changes what is open.
+opens; the click path keeps the toggle. **Hovering a leaf closes the open chain (2026-09-23)**, so the
+open folder always agrees with where the pointer is. The earlier ruling — leave it alone, so the menu
+does not flicker as the cursor crosses rows on the way to the submenu — lost because a chain left open
+under a leaf claims rows the pointer is nowhere near, which reads as broken rather than as stable.
 
 **The innermost open submenu tints its rows, and a root never does.** `isDeepestOpenList()` is
 `parentList != nullptr && submenu == nullptr`, so the cue means "you went deeper" rather than colouring
@@ -328,7 +329,7 @@ rather than built on a second unmeasured assumption — which is what the plan w
 
 - `explicit MenuListComponent(const MenuDropdownConfig&)` — resolves the row style once. Config held by reference and must outlive this object; throws if the item key was never registered.
 - `~MenuListComponent() override` — hides first, so no global mouse listener and no parent pointer outlives the object.
-- `void setNodes(const std::vector<MenuNode>&, std::function<void(const juce::String&, bool)>)` — destroys existing rows, builds one per node (leaf → `MenuItemComponent`, folder → `MenuFolderComponent`), lays them out, and closes any open submenu. **A leaf handler may call this, or `hide()`, from inside its own callback.** The callback fires with a **leaf's id only** — folders navigate, never select — plus that leaf's keep-open flag. Invalidates any pointer to a previous row.
+- `void setNodes(const std::vector<MenuNode>&, std::function<void(const juce::String&, bool)>)` — destroys existing rows, builds one per node (leaf → `MenuItemComponent`, folder → `MenuFolderComponent`), lays them out, and closes any open submenu. **A leaf handler may call this, or `hide()`, from inside its own callback.** The callback fires with a **leaf's id only** — folders navigate, never select — plus that leaf's keep-open flag. Invalidates any pointer to a previous row. A leaf row also closes the open chain on hover.
 - `int measureColumnWidth() const` *(private)* — the width one column needs for this list's own labels, clamped into the config's min/max. Adds a caret square for a folder row; measures at the authored text height. **Allocates**, so it is called once per `setNodes()` and cached in `measuredColumn`.
 - `int rowPaddingWidth() const` *(private)* — the horizontal padding a row insets its label by, asked of the first row rather than resolved from the config, so the global scale step is included. 0 for an empty list.
 - `MenuListComponent& rootList() noexcept` *(private)* — the root of this list's chain, or itself for a root list. Walked rather than stored, since `parentList` is set after construction.

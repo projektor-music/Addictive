@@ -59,6 +59,9 @@ public:
 
         Calling this invalidates any pointer to a previous row, and closes any open submenu.
 
+        Hovering a leaf closes the open chain, so the open folder always agrees with where the
+        pointer is.
+
         **A leaf handler may call this, or hide(), from inside its own callback**, which is what
         "switch the view, then re-ask the view what options it has" amounts to. Doing so destroys the
         row that is still executing; see dispatchLeaf() for what makes that survivable.

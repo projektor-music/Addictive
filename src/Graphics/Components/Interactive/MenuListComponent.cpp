@@ -133,6 +133,11 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
             // is resolved at click time rather than captured, because a list's parent is set after
             // construction and a captured root would be stale for any list built before parenting.
             row->onClick = [this, id, keepOpen]() { rootList().dispatchLeaf(id, keepOpen); };
+
+            // A leaf has no submenu of its own, so pointing at one means the pointer has left every
+            // folder -- and a chain left open under it claims rows the pointer is nowhere near.
+            row->onHoverEnter = [this] { closeSubmenu(); };
+
             rowHolder.addAndMakeVisible(row.get());
             rows.push_back(std::move(row));
         }
