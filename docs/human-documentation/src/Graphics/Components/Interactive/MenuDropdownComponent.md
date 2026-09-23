@@ -30,6 +30,17 @@ only when a list opens, so a selection made with the menu up cannot yank it out 
 `MenuListComponent` a selection of its own, which would have meant two things that can disagree, with
 nothing to detect it — the same reason the dropdown's mirrored `opened` flag was deleted in 2026-08-08.
 
+### The selected text's alignment is configured, not hardcoded
+
+`paint()` drew the selected item at `centredLeft` as a literal. The LFO card's bottom row needs its
+two dropdowns centred, because a row of three controls reads as one row only while all three align
+their text the same way — and the rate field beside them centres.
+
+The field is appended last and defaults to `centredLeft`, so every existing dropdown draws exactly as
+it did and no existing call site moved. That is the general shape for a config gaining a field: the
+default is the behaviour that was previously hardcoded, which makes the change reviewable as "one
+entry opted out" rather than as "every entry was re-authored".
+
 ## History & evolution
 
 **Created 2026-07-01 as the trigger half of the dropdown/preset-browser menu system** (with `MenuItemComponent`/[`MenuDropdownConfig`](docs/human-documentation/src/Graphics/Configs/Components/MenuDropdownConfig.md), all `1 Jul 2026`). The whole menu family is built on bare `juce::Component`, not `juce::PopupMenu`/`ComboBox` — per the developer (2026-07-23 grill) an assistant recommendation accepted on trust rather than a reasoned rejection of the JUCE widgets, and explicitly reversible ("if the need arises to later have them inherit from their actual component we can do that later still"). Recorded with the honest provenance rather than a back-filled rationale.

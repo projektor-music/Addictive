@@ -64,6 +64,9 @@ public:
                                  selected text is drawn within -- or std::nullopt for none. Only the left
                                  edge is non-zero today; it replaced a textOffset int carrying the same
                                  number.
+        @param justification     How the selected item's text is aligned inside the dropdown's content
+                                 box, which a dropdown in a row of centred controls sets rather than
+                                 inherits.
     */
     MenuDropdownConfig(ConfigKeys::MenuItemType itemKey,
                        ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
@@ -73,13 +76,15 @@ public:
                        int maxColumns, int minColumnWidth, int maxColumnWidth,
                        std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
-                       std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+                       std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
+                       juce::Justification justification = juce::Justification::centredLeft)
         : itemKey(itemKey),
           backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding),
           listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey), maxColumns(maxColumns),
           minColumnWidth(minColumnWidth), maxColumnWidth(maxColumnWidth),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey), paddingKey(paddingKey)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey), paddingKey(paddingKey),
+          justification(justification)
     {
     }
 
@@ -93,6 +98,7 @@ public:
     [[nodiscard]] float getOutlineRounding()                    const { return outlineRounding; }
     [[nodiscard]] ConfigKeys::StateColorType getListBackgroundKey() const { return listBackgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType getListOutlineKey()    const { return listOutlineKey; }
+    [[nodiscard]] juce::Justification        getJustification()     const { return justification; }
 
     /**
         How many columns an open list may grow to before it starts scrolling instead.
@@ -146,4 +152,5 @@ private:
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
+    juce::Justification justification;
 };

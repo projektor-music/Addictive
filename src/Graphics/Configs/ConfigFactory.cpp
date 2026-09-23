@@ -733,24 +733,27 @@ ConfigFactory::ConfigFactory()
 
     // Every style number is the remap editor's, for the reason that one shares the envelope graph's:
     // two drawable curves in one plugin that looked different would read as different controls. The
-    // only number that differs is the 16px grid strip, which the remap editor has none of -- an LFO's
+    // only number that differs is the 22px grid strip, which the remap editor has none of -- an LFO's
     // axis is a cycle and divides evenly, where a logarithmic harmonic axis has nothing to divide.
+    // 22 and not 16 because it is the card's own control row height: the strip and the row below the
+    // graph read as the same kind of row only while they are the same height.
     curveEditorConfigs.emplace(LfoCurveEditor,
         CurveEditorConfig(CurveEditor_Background, CurveEditor_Outline, CurveEditor_Grid,
                           CurveEditor_Curve, CurveEditor_Handle, CurveEditor_BendHandle,
                           1.0f, 1.0f, 2.0f, 0.18f,
                           4.0f, 3.0f, 9.0f, 256,
-                          CurveEditor_SnapGrid, 1.0f, 0.25f, 16,
+                          CurveEditor_SnapGrid, 1.0f, 0.25f, 22,
                           CurveEditorTextLabelDraggable, CurveEditorSnapButton,
                           std::nullopt, LfoCurveEditor_Padding));
 
-    // 0.74 of the content height to the editor, which leaves the control row 22px of the 186px the
-    // card's padding and header hand it -- one row of widgets and nothing more, because the card's
-    // object is the curve. The three widths are what each control needs to read: a dropdown takes
-    // the longest word it lists, the rate field takes "40.00 Hz", and the button is square.
+    // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
+    // because the card's object is the curve. 4px of gap, used both between the row and the graph
+    // and between the row's own three controls, so the row reads as three controls rather than one
+    // bar. The three widths are what each control needs to read: a dropdown takes the longest word
+    // it lists, the rate field takes "40.00 Hz", and the button is square.
     lfoConfigs.emplace(Lfo,
         LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, LfoButtonIcon,
-                  0.74f, 76, 78, 22,
+                  22, 4, 76, 78, 22,
                   320, 209, LfoCard_Padding));
 
     // 20px of chip inside a 28px strip, which is the 4px of vertical padding above and below it. The
@@ -1156,13 +1159,16 @@ ConfigFactory::ConfigFactory()
 
     // One column, since both lists are three or four short words -- there is nothing here a second
     // column would relieve, and a wrapped list over a 320px card would open wider than the card.
+    // Centred rather than the default left: the card's bottom row reads as one row of controls only
+    // while all three centre their text.
     menuDropdownConfigs.emplace(LfoMenuDropdown,
         MenuDropdownConfig(LfoMenuItem,
                            LfoMenu_Background, LfoMenu_Outline, LfoMenu_Text,
                            FontManager::Main, 12, 1.0f, 3.0f,
                            LfoMenuDropdown_ListBackground, LfoMenuDropdown_ListOutline,
                            1, 70, 140,
-                           std::nullopt, std::nullopt, LfoMenuDropdown_Margin));
+                           std::nullopt, std::nullopt, LfoMenuDropdown_Margin,
+                           std::nullopt, juce::Justification::centred));
 
     menuDropdownConfigs.emplace(WaveformDisplayMenuDropdown,
         MenuDropdownConfig(WaveformDisplayMenuItem,

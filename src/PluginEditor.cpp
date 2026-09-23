@@ -308,13 +308,15 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     dock.removeFromLeft(cardRight + Constants::ahdsrCardOffsetX);
     dock.removeFromRight(Constants::ahdsrCardOffsetX);
 
-    // The rack's own gap is the smaller of the two, so it reads as the surface the cards sit on.
-    modulatorRack->setBounds(dock.withTop(cardTop)
+    // The rack's own gap is the smaller of the two, so it reads as the surface the cards sit on. It
+    // starts one inset ABOVE the anchor card's top, which is what leaves room for the card's own
+    // top gap without pushing the LFO below the envelope.
+    modulatorRack->setBounds(dock.withTop(cardTop - Constants::modulatorRackInset)
                                  .withBottom(modulatorPanel->getHeight() - Constants::modulatorRackBottomGap));
 
-    // Zero rather than an offset: the rack's top IS the anchor card's top, which is what lines the
-    // LFO's top and bottom edges up with the envelope's.
-    lfoCard->setTopLeftPosition(Constants::rackCardOffsetX, 0);
+    // The same inset on both axes, and the rack's bottom gap is that inset too -- an equal gap on
+    // three sides is what lands the LFO's top and bottom edges exactly on the envelope's.
+    lfoCard->setTopLeftPosition(Constants::modulatorRackInset, Constants::modulatorRackInset);
 }
 
 void AddictiveAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)

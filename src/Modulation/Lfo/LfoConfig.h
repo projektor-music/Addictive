@@ -32,8 +32,13 @@
     card and differ only in what they list, and two keys that could diverge would be two things to
     keep in step for no gain.
 
-    Proportions are ratios rather than pixel counts, so the split survives the card being given a
-    different size. Spacing, by contrast, belongs to the box model: this file says how the card
+    **The control row is authored in pixels and the editor takes whatever is left**, which is the
+    same rule HarmonicGlobalsConfig's two row heights follow: a row of type does not scale with a
+    ratio. It was a ratio, and a 0.74 share of 175px of content left the row at 45px while its own
+    comment claimed 22 -- a number that had stopped being true without anything noticing. The graph
+    is the one thing in the card that can absorb an arbitrary height, so it is the one that does.
+
+    Widths are still pixel counts and the split is still the card's own: this file says how the card
     DIVIDES, and the edge keys say how far things sit apart.
 */
 class LfoConfig
@@ -45,8 +50,10 @@ public:
         @param menuKey           Key shared by the trigger and timebase dropdowns.
         @param rateFieldKey      Key for the rate readout, which shows either a frequency or a division.
         @param popOutButtonKey   Key for the button that opens the curve in a floating window.
-        @param editorHeightRatio Share of the card's content height given to the editor, 0..1. The
-                                 control row takes the remainder.
+        @param controlRowHeight  Pixel height of the card's bottom control row. The editor takes
+                                 whatever the row and its gap leave over.
+        @param controlRowGap     Pixel gap between the control row and the editor above it, and
+                                 between the row's own controls.
         @param menuWidth         Pixel width of each of the two dropdowns.
         @param rateFieldWidth    Pixel width of the rate readout.
         @param popOutButtonWidth Pixel width of the pop-out button, which is square.
@@ -58,11 +65,13 @@ public:
     LfoConfig(ConfigKeys::PanelType panelKey, ConfigKeys::CurveEditorType editorKey,
               ConfigKeys::MenuDropdownType menuKey, ConfigKeys::TextLabelDraggableType rateFieldKey,
               ConfigKeys::ButtonIconType popOutButtonKey,
-              float editorHeightRatio, int menuWidth, int rateFieldWidth, int popOutButtonWidth,
+              int controlRowHeight, int controlRowGap,
+              int menuWidth, int rateFieldWidth, int popOutButtonWidth,
               std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
               std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : panelKey(panelKey), editorKey(editorKey), menuKey(menuKey), rateFieldKey(rateFieldKey),
-          popOutButtonKey(popOutButtonKey), editorHeightRatio(editorHeightRatio), menuWidth(menuWidth),
+          popOutButtonKey(popOutButtonKey), controlRowHeight(controlRowHeight),
+          controlRowGap(controlRowGap), menuWidth(menuWidth),
           rateFieldWidth(rateFieldWidth), popOutButtonWidth(popOutButtonWidth),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
     {
@@ -73,7 +82,8 @@ public:
     [[nodiscard]] ConfigKeys::MenuDropdownType         getMenuKey()         const { return menuKey; }
     [[nodiscard]] ConfigKeys::TextLabelDraggableType   getRateFieldKey()    const { return rateFieldKey; }
     [[nodiscard]] ConfigKeys::ButtonIconType           getPopOutButtonKey() const { return popOutButtonKey; }
-    [[nodiscard]] float getEditorHeightRatio() const { return editorHeightRatio; }
+    [[nodiscard]] int   getControlRowHeight() const { return controlRowHeight; }
+    [[nodiscard]] int   getControlRowGap()     const { return controlRowGap; }
     [[nodiscard]] int   getMenuWidth()         const { return menuWidth; }
     [[nodiscard]] int   getRateFieldWidth()    const { return rateFieldWidth; }
     [[nodiscard]] int   getPopOutButtonWidth() const { return popOutButtonWidth; }
@@ -97,7 +107,8 @@ private:
     ConfigKeys::MenuDropdownType menuKey;
     ConfigKeys::TextLabelDraggableType rateFieldKey;
     ConfigKeys::ButtonIconType popOutButtonKey;
-    float editorHeightRatio;
+    int   controlRowHeight;
+    int   controlRowGap;
     int   menuWidth;
     int   rateFieldWidth;
     int   popOutButtonWidth;

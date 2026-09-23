@@ -71,6 +71,17 @@ window whose content points at entries this card resolved. That second one is wh
 declared *after* the layer in `PluginEditor` — members die in reverse declaration order, so a card
 declared above it would reach into a layer already gone.
 
+### `resized()` places the row first and gives the graph what is left
+
+The editor used to be sized from a ratio and the control row took the remainder; now the row's
+authored height and gap come off the bottom and the editor takes the rest. The order is the whole
+change: the fixed thing is placed against a known number, and the flexible thing absorbs the card's
+actual height, whatever the global scale step has made it.
+
+The three controls are separated by that same gap, taken between each pair and before the pop-out
+button, rather than butted against one another. Butted, three bordered widgets read as one bar split
+by its own outlines — the gap is what makes them read as three controls.
+
 ## History & evolution
 
 Created 2026-09-13, as chapter 4 of the modulation plan set's fourth plan — the first card the

@@ -254,8 +254,14 @@ void LfoComponent::resized()
     auto content = getContentBounds();
     content.setTop(juce::jmax(content.getY(), getContentTop()));
 
-    const int editorHeight = juce::roundToInt((float) content.getHeight() * config.getEditorHeightRatio());
-    const auto editorArea = content.removeFromTop(editorHeight);
+    const int rowHeight = config.getControlRowHeight();
+    const int rowGap = config.getControlRowGap();
+
+    // The row first and the editor second: the row is a fixed band of type, and the graph is what
+    // absorbs whatever height the card happens to have.
+    const auto editorArea = content.removeFromTop(juce::jmax(0, content.getHeight() - rowHeight - rowGap));
+
+    content.removeFromTop(rowGap);
 
     // Through layoutRow() rather than setBounds() even for a single child, because that call is the
     // one place the editor-wide downscale step is applied. Laying a child out by hand would opt it
@@ -267,12 +273,17 @@ void LfoComponent::resized()
     // controls to its left need, since it is the one child whose shape is its meaning.
     auto row = content;
     const auto buttonArea = row.removeFromRight(config.getPopOutButtonWidth());
+    row.removeFromRight(rowGap);
 
     std::vector<LayoutParticipant*> buttonRow { popOutButton.get() };
     layoutRow(buttonRow, buttonArea);
 
+    // The same gap between each pair, so the three read as three controls rather than as one bar
+    // split by its own borders.
     const auto triggerArea = row.removeFromLeft(config.getMenuWidth());
+    row.removeFromLeft(rowGap);
     const auto timebaseArea = row.removeFromLeft(config.getMenuWidth());
+    row.removeFromLeft(rowGap);
     const auto rateArea = row.removeFromLeft(juce::jmin(row.getWidth(), config.getRateFieldWidth()));
 
     std::vector<LayoutParticipant*> triggerRow { triggerMenu.get() };

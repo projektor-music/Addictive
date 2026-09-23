@@ -157,7 +157,7 @@ public:
             // the left, one more inset off the right.
             const int rackWidth = Constants::width - anchorSpan - Constants::ahdsrCardOffsetX;
 
-            const int cardSpan = Constants::rackCardOffsetX
+            const int cardSpan = Constants::modulatorRackInset
                                + factory.getLfoConfig(ConfigKeys::Lfo).getFixedWidth().value_or(0);
 
             // Not a margin-of-safety check, for the same reason the dock's height case is not: at
@@ -166,6 +166,21 @@ public:
             expect(cardSpan <= rackWidth,
                    "rack card span " + juce::String(cardSpan) + "px exceeds the rack's "
                        + juce::String(rackWidth) + "px at the reference width");
+
+            const int cardHeight = factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedHeight().value_or(0);
+
+            // The same arithmetic layoutModulatorDock() does, against an arbitrary dock height: the
+            // rack starts one inset above the anchor card's top and ends at its own bottom gap.
+            const int dockHeight = 270;
+            const int cardTop = dockHeight - Constants::modulatorCardBottomGap - cardHeight;
+            const int rackHeight = (dockHeight - Constants::modulatorRackBottomGap)
+                                 - (cardTop - Constants::modulatorRackInset);
+
+            // The card is placed at the inset and the rack must leave that same inset below it, or
+            // the LFO's bottom edge sits off the envelope's with nothing on screen saying by how much.
+            expectEquals(rackHeight, cardHeight + 2 * Constants::modulatorRackInset,
+                         "the rack no longer clears the card by one inset at each end, so the two "
+                         "cards' top and bottom edges cannot be level");
         }
 
         beginTest("the authored generator height clears its derived floor");

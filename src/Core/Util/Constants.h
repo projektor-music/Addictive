@@ -229,13 +229,13 @@ public:
     static constexpr int modulatorRackBottomGap = 5;
 
     /**
-        Inset of the first rack card from the modulator rack's left edge, in pixels.
+        Gap between a rack card and the rack panel's border, in pixels.
 
-        Smaller than the anchor card's own inset, and a placeholder in the same sense: the rack's
-        cards will eventually be tiled by the two-tier strip, at which point this becomes the
-        strip's gutter rather than one card's position.
+        One number rather than one per axis, because the LFO card reads as centred in the rack only
+        while its left, top and bottom gaps agree. The rack's RIGHT is deliberately not this: it is
+        the space the next modulator card will be tiled into, not a margin.
     */
-    static constexpr int rackCardOffsetX = 8;
+    static constexpr int modulatorRackInset = 5;
 
     /**
         Polyphony ceiling: the fixed size of the engine's voice pool, allocated once in

@@ -51,6 +51,21 @@ only to a toggle button, since a knob and a value field each answered the modula
 own value sensitivity. It is now the distance on *every* control, authored at 200 because that is the
 octave field's own sweep and the developer approved that by feel.
 
+### `rackCardOffsetX` became `modulatorRackInset`
+
+The old constant was one axis only: the LFO card sat 8px from the rack's left and flush against its
+top, which put its top edge above the envelope card's and its bottom edge below. The rename is not
+cosmetic — the number is now used on three sides, and the rack itself starts one inset *above* the
+anchor card's top so there is room to take it.
+
+**The rack's right edge is deliberately not this inset.** It is the space the next modulator card
+will be tiled into, not a margin, and giving it the same number would make a future second card look
+like it was inset when it was simply not there yet.
+
+The rack's bottom gap (`modulatorRackBottomGap`, 5) equals this inset, and that equality is what
+lands the two cards' bottom edges level. `EditorLayoutTests` asserts it, because it is an agreement
+between two constants that nothing else would report breaking.
+
 ## History & evolution
 
 **Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.

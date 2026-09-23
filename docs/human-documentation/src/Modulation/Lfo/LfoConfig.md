@@ -57,6 +57,24 @@ to read — the longest word a dropdown lists, `40.00 Hz` on the rate field, a s
 one of its own: the two sit on the same top edge in the dock, so aligned bottoms are only true while
 the heights match — which is now asserted in `EditorLayoutTests` rather than left to agreement.
 
+### The control row is authored in pixels, the graph takes the slack
+
+`editorHeightRatio` gave the editor a 0.74 share of the card's content height and left the control
+row the remainder. At 175px of content that remainder was 45px, while the factory comment beside the
+ratio said the row was 22 — a number that had stopped being true without anything noticing, because a
+ratio states a share and a comment states a consequence, and only one of them is checked by being
+wrong on screen.
+
+Two authored pixel fields replaced it: `controlRowHeight` and `controlRowGap`. **A row of type does
+not scale with a ratio** — its height is decided by what the widgets in it need to read, which is a
+pixel fact, not a proportion. That is the same rule `HarmonicGlobalsConfig`'s two row heights already
+followed. The graph is the one thing in the card that can absorb an arbitrary height, so it is the
+one thing sized by subtraction.
+
+**Why the gap is one number rather than two.** It is used between the row and the graph above it and
+between the row's own three controls, and those reading as the same gap is what makes the bottom of
+the card look deliberate rather than assembled. A second number could only ever make them disagree.
+
 ## History & evolution
 
 Created 2026-09-13, as chapter 4 of the modulation plan set's fourth plan, alongside the component it

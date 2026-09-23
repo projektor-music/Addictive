@@ -113,6 +113,18 @@ The tab the editor opens on is stated by one `selectTab(Tab::Generate)` call rat
 children happened to be added visible, so there is one place the opening tab is decided and no way
 for the lit button and the shown panel to disagree at startup.
 
+### The rack is inset on three sides so the two cards' edges are level
+
+`layoutModulatorDock()` gave the rack the anchor card's own top and placed the LFO card at 8px from
+the left and zero from the top, so the LFO's top edge sat above the envelope's and its bottom below.
+The rack now starts one `modulatorRackInset` above the anchor card's top and the card is placed at
+that inset on both axes; the rack's bottom gap is the same number, so the inset is taken once at each
+end and the two cards' top and bottom edges land exactly on each other.
+
+**Why the rack moved rather than the card.** The card's position is inside the rack's coordinates, so
+an inset applied only to the card pushes it down without giving it room — the rack had to grow upward
+by the same amount for the gap to be a gap rather than a shove.
+
 ## History & evolution
 
 **Its layout has been rewritten repeatedly as the config system matured.** The tab panels once took long

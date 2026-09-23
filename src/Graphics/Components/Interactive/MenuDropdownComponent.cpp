@@ -179,7 +179,7 @@ void MenuDropdownComponent::paint(juce::Graphics& g)
     // stay independently authorable.
     g.setColour(resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
-    g.drawText(getSelectedText(), getContentBounds(), juce::Justification::centredLeft, true);
+    g.drawText(getSelectedText(), getContentBounds(), config.getJustification(), true);
 }
 
 void MenuDropdownComponent::resized()

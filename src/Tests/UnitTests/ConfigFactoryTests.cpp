@@ -246,7 +246,28 @@ public:
                                                     original.getMaxColumns(),
                                                     original.getMinColumnWidth(), original.getMaxColumnWidth(),
                                                     fixedWidth, original.getFixedHeight(),
-                                                    original.getMarginKey(), original.getPaddingKey());
+                                                    original.getMarginKey(), original.getPaddingKey(),
+                                                    original.getJustification());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
+        beginTest("LfoConfig");
+        {
+            const auto key = ConfigKeys::Lfo;
+            const auto original = factory.getLfoConfig(key);
+            roundTrip([&] { return factory.getLfoConfig(key); },
+                      [&](const LfoConfig& config) { factory.setLfoConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return LfoConfig(original.getPanelKey(), original.getEditorKey(),
+                                           original.getMenuKey(), original.getRateFieldKey(),
+                                           original.getPopOutButtonKey(),
+                                           original.getControlRowHeight(), original.getControlRowGap(),
+                                           original.getMenuWidth(), original.getRateFieldWidth(),
+                                           original.getPopOutButtonWidth(),
+                                           fixedWidth, original.getFixedHeight(),
+                                           original.getPaddingKey());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
