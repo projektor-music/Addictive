@@ -82,6 +82,16 @@ The three controls are separated by that same gap, taken between each pair and b
 button, rather than butted against one another. Butted, three bordered widgets read as one bar split
 by its own outlines — the gap is what makes them read as three controls.
 
+### The bottom row's three controls are named
+
+None of the card's six controls was named. The three in the bottom row now carry a label band above
+them, laid out with exactly the same removals and gaps the control row uses, so each label is the
+width of the control beneath it and a column reads as a label above a control — the arrangement the
+locked slot's three columns already use.
+
+**The pop-out button's column is deliberately label-less.** It is an icon whose shape is its meaning,
+and a label under it would name the one control in the row that does not need naming.
+
 ## History & evolution
 
 Created 2026-09-13, as chapter 4 of the modulation plan set's fourth plan — the first card the

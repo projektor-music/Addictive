@@ -61,6 +61,8 @@ public:
         @param fixedHeight       Pixel height, same rule as fixedWidth.
         @param paddingKey        Key for the card's padding -- the band inside its border that the
                                  editor and control row are laid out within -- or std::nullopt for none.
+        @param labelKey          Style shared by the three labels naming the bottom row's controls.
+        @param labelHeight       Pixel height of that row's descriptor band.
     */
     LfoConfig(ConfigKeys::PanelType panelKey, ConfigKeys::CurveEditorType editorKey,
               ConfigKeys::MenuDropdownType menuKey, ConfigKeys::TextLabelDraggableType rateFieldKey,
@@ -68,12 +70,15 @@ public:
               int controlRowHeight, int controlRowGap,
               int menuWidth, int rateFieldWidth, int popOutButtonWidth,
               std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
-              std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+              std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
+              ConfigKeys::TextLabelStaticType labelKey = ConfigKeys::LfoTextLabelStatic,
+              int labelHeight = 0)
         : panelKey(panelKey), editorKey(editorKey), menuKey(menuKey), rateFieldKey(rateFieldKey),
           popOutButtonKey(popOutButtonKey), controlRowHeight(controlRowHeight),
           controlRowGap(controlRowGap), menuWidth(menuWidth),
           rateFieldWidth(rateFieldWidth), popOutButtonWidth(popOutButtonWidth),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey),
+          labelKey(labelKey), labelHeight(labelHeight)
     {
     }
 
@@ -90,6 +95,8 @@ public:
     [[nodiscard]] std::optional<int> getFixedWidth()  const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight() const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
+    [[nodiscard]] ConfigKeys::TextLabelStaticType getLabelKey()    const { return labelKey; }
+    [[nodiscard]] int                             getLabelHeight() const { return labelHeight; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -115,4 +122,6 @@ private:
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> paddingKey;
+    ConfigKeys::TextLabelStaticType labelKey;
+    int labelHeight;
 };

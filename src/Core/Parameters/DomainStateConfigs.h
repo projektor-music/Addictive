@@ -698,16 +698,18 @@ public:
     /** The largest number the trigger entry may hold: LfoTrigger::Transport. Authored for the same reason. */
     static constexpr float lfo1TriggerMax = 2.0f;
 
-    /** How many points a fresh LFO curve has live: the two pinned endpoints of its falling ramp. */
+    /** How many points a fresh LFO curve has live: the two pinned endpoints of its rising ramp. */
     static constexpr int lfo1CurveDefaultPoints = 2;
 
     /**
-        One lane of one point of a fresh LFO curve: a falling ramp from one down to zero.
+        One lane of one point of a fresh LFO curve: a rising ramp from zero up to one.
 
         A ramp rather than a flat line, for the same reason AhdsrEnvelope's Settings default to an
-        audible envelope: a modulator that does nothing on first assignment reads as broken. Points
-        past the first two are parked on the last endpoint, exactly as an insert curve's are, so a
-        foreign active count still names a sorted curve.
+        audible envelope: a modulator that does nothing on first assignment reads as broken. Rising
+        rather than falling because a fresh assignment should start at the base value and move away
+        from it, which is what a depth reads as. Points past the first two are parked on the last
+        endpoint, exactly as an insert curve's are, so a foreign active count still names a sorted
+        curve.
 
         @param element The point's 0-based index.
         @param lane    Which of the three lanes is being asked for.
@@ -718,7 +720,7 @@ public:
             return element == 0 ? 0.0f : 1.0f;
 
         if (lane == curveYLane)
-            return element == 0 ? 1.0f : 0.0f;
+            return element == 0 ? 0.0f : 1.0f;
 
         return insertCurveDefaultShape;
     }
@@ -827,8 +829,8 @@ public:
         };
 
         // Forwards for the same reason flatCurve does: the LFO's card needs this shape for a curve's
-        // double-click reset, and two copies of "a falling ramp" would be the pair that drifts.
-        const DefaultGenerator fallingRamp = [](const int element, const int lane)
+        // double-click reset, and two copies of "a rising ramp" would be the pair that drifts.
+        const DefaultGenerator risingRamp = [](const int element, const int lane)
         {
             return lfo1CurveDefault(element, lane);
         };
@@ -880,7 +882,7 @@ public:
               -modAssignmentLaneMax, modAssignmentLaneMax, alwaysZero, 0 },
 
             { ParameterScope::Modulation, lfo1CurveID, Kind::Float,
-              lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, fallingRamp, lfo1CurveDefaultPoints },
+              lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints },
 
             { ParameterScope::Modulation, lfo1TimebaseID, Kind::Enum, 1, 1, 0.0f, lfo1TimebaseMax, alwaysZero },
             { ParameterScope::Modulation, lfo1TriggerID,  Kind::Enum, 1, 1, 0.0f, lfo1TriggerMax,  alwaysZero },
@@ -891,7 +893,7 @@ public:
             { ParameterScope::Modulation, lfo1GridYID, Kind::Int,
               1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridY },
 
-            { ParameterScope::Modulation, lfo1SnapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue }
+            { ParameterScope::Modulation, lfo1SnapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse }
         };
 
         // Appended in a loop rather than written out five times, because the only thing that varies

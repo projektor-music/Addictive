@@ -77,6 +77,32 @@ poll, because a drag that only redrew when the poll came round would visibly lag
 buffer beyond the working copy, so what the editor shows and what the cook applies cannot diverge —
 which is the same invariant `RemapCurve` exists to hold, extended one layer outward.
 
+### The grid strip carries its own label band
+
+The strip's three controls — two division fields and the snap toggle — were unnamed. The strip now
+takes a label band off its own top and lays three labels across it with the controls' own widths and
+gaps.
+
+**The strip's authored height grew rather than being shared.** `gridStripHeight` went from 22 to
+22 + 11, because the control row's height is what the field widths are measured against: the width is
+a multiple of the row's height, so letting the labels eat into the row would have narrowed all three
+controls as a side effect of naming them.
+
+The labels are built inside the same `grid.has_value()` branch the controls are. An editor with no
+grid binding — the remap's — has no strip, so it has nothing to name.
+
+### The snap toggle now looks different when it is on
+
+`CurveEditorSnapButton` resolved its background from `CurveEditor_Background` and its text from
+`CurveEditor_GridStripText`, neither of which declares a Select colour. The toggle latched correctly
+the whole time and simply looked identical either way, which reads on screen as a control that does
+nothing.
+
+It now has its own two colour keys, declared exactly as an insert slot's target toggle is — Select
+entries and all. **That is the general lesson: a latching toggle needs colours that declare Select**,
+and pointing one at a shared non-interactive key is a failure that no test catches and that looks
+like a logic bug.
+
 ## History & evolution
 
 **Split in two on 2026-09-13**, when the drawable LFO needed the same editor over an axis that is a

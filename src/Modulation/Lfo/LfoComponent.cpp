@@ -130,6 +130,14 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
     popOutButton->onClick = [this] { togglePopOut(); };
     addAndMakeVisible(popOutButton.get());
 
+    triggerLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Trigger");
+    timebaseLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Timebase");
+    rateLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Rate");
+
+    addAndMakeVisible(triggerLabel.get());
+    addAndMakeVisible(timebaseLabel.get());
+    addAndMakeVisible(rateLabel.get());
+
     // Watched rather than wired to the two menus' own callbacks, so a preset load or a modulator
     // writing the same entry moves the trigger and rebinds the field without either menu knowing
     // this card exists.
@@ -256,12 +264,18 @@ void LfoComponent::resized()
 
     const int rowHeight = config.getControlRowHeight();
     const int rowGap = config.getControlRowGap();
+    const int labelHeight = config.getLabelHeight();
 
-    // The row first and the editor second: the row is a fixed band of type, and the graph is what
+    // The two fixed bands first and the editor second: both are bands of type, and the graph is what
     // absorbs whatever height the card happens to have.
-    const auto editorArea = content.removeFromTop(juce::jmax(0, content.getHeight() - rowHeight - rowGap));
+    const auto editorArea = content.removeFromTop(juce::jmax(0, content.getHeight()
+                                                                - labelHeight - rowHeight - rowGap));
 
     content.removeFromTop(rowGap);
+
+    // The label band first, so a column is a label above a control rather than a control with a
+    // label somewhere near it -- the arrangement the locked slot's three columns already use.
+    const auto labelRow = content.removeFromTop(labelHeight);
 
     // Through layoutRow() rather than setBounds() even for a single child, because that call is the
     // one place the editor-wide downscale step is applied. Laying a child out by hand would opt it
@@ -285,6 +299,26 @@ void LfoComponent::resized()
     const auto timebaseArea = row.removeFromLeft(config.getMenuWidth());
     row.removeFromLeft(rowGap);
     const auto rateArea = row.removeFromLeft(juce::jmin(row.getWidth(), config.getRateFieldWidth()));
+
+    // The same three removals and gaps the control row makes, so each label is exactly the width of
+    // the control beneath it. The pop-out button's column is left label-less.
+    auto labels = labelRow;
+    labels.removeFromRight(config.getPopOutButtonWidth());
+    labels.removeFromRight(rowGap);
+
+    const auto triggerLabelArea = labels.removeFromLeft(config.getMenuWidth());
+    labels.removeFromLeft(rowGap);
+    const auto timebaseLabelArea = labels.removeFromLeft(config.getMenuWidth());
+    labels.removeFromLeft(rowGap);
+    const auto rateLabelArea = labels.removeFromLeft(juce::jmin(labels.getWidth(),
+                                                                config.getRateFieldWidth()));
+
+    std::vector<LayoutParticipant*> triggerLabelRow { triggerLabel.get() };
+    std::vector<LayoutParticipant*> timebaseLabelRow { timebaseLabel.get() };
+    std::vector<LayoutParticipant*> rateLabelRow { rateLabel.get() };
+    layoutRow(triggerLabelRow, triggerLabelArea);
+    layoutRow(timebaseLabelRow, timebaseLabelArea);
+    layoutRow(rateLabelRow, rateLabelArea);
 
     std::vector<LayoutParticipant*> triggerRow { triggerMenu.get() };
     std::vector<LayoutParticipant*> timebaseRow { timebaseMenu.get() };

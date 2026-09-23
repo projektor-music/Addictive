@@ -37,6 +37,21 @@ A header-only class -- a named scope with a deleted constructor, never instantia
 
 **Two entries are declared, and they belong to a module this file's own plan does not build.** `osc_mute` and `osc_polarity` are the oscillator output module's booleans. They are here because a layout with nothing in it cannot be tested: the registry's construction, defaults, reset and serialization all need real entries with real defaults to be verifiable end to end. The module's plan then only has to build UI and engine wiring against entries that already exist and already persist.
 
+### A fresh LFO curve rises, and snap starts off
+
+The default curve was a falling ramp from one down to zero, and `lfo1SnapID` defaulted to on.
+
+**Rising rather than falling** because a fresh assignment should start at the base value and move
+away from it — that is what a depth reads as. A falling default starts a newly assigned modulator at
+full deflection, which looks like the assignment has already changed the value before anything moved.
+
+**Snap off rather than on** because a fresh curve should be drawn freehand; snap is a constraint the
+user reaches for, not one they have to notice and switch off before the first drag behaves.
+
+The generator was renamed `fallingRamp` → `risingRamp` in the same commit. It forwards to
+`lfo1CurveDefault()` rather than restating the shape, so the card's double-click reset and the
+registry's default cannot drift apart.
+
 ## History & evolution
 
 **Converted from a namespace to a class, 2026-09-05.** Part of the seven-scope normalization that opened the musical-scale work; see [`docs/conventions.md`](docs/conventions.md) -> "A scope holding shared functions or shared constants is a class with a deleted constructor". No call site, no behaviour and no rendered pixel changed -- `X::y` reads identically either way -- so the whole conversion touched only the declaring file. The point of the rule is that the deleted constructor states the intent a namespace leaves unsaid: this type is a named scope, never an object.

@@ -442,6 +442,20 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(HarmonicGlobalsTextLabelStatic_Text,
         StateColorConfig(ColorManager::Text_alt));
 
+    // The locked slot's label colour verbatim on both: a second label colour in one plugin would
+    // read as a second kind of label.
+    stateColorConfigs.emplace(LfoTextLabelStatic_Text,
+        StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(CurveEditorTextLabelStatic_Text,
+        StateColorConfig(ColorManager::Text_alt));
+
+    // An insert slot's target toggle verbatim, Select entry and all: a latching toggle with no
+    // Select colour looks identical latched and unlatched, which is why snap read as doing nothing.
+    stateColorConfigs.emplace(CurveEditorSnapButton_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(CurveEditorSnapButton_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+
     stateColorConfigs.emplace(OutputKnob_Background,
         StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(OutputKnob_Outline,
@@ -729,22 +743,25 @@ ConfigFactory::ConfigFactory()
                           4.0f, 3.0f, 9.0f, 256,
                           CurveEditor_SnapGrid, 1.0f, 0.25f, 0,
                           CurveEditorTextLabelDraggable, CurveEditorSnapButton,
-                          std::nullopt, CurveEditor_Padding));
+                          std::nullopt, CurveEditor_Padding,
+                          CurveEditorTextLabelStatic, 11));
 
     // Every style number is the remap editor's, for the reason that one shares the envelope graph's:
     // two drawable curves in one plugin that looked different would read as different controls. The
     // only number that differs is the 22px grid strip, which the remap editor has none of -- an LFO's
     // axis is a cycle and divides evenly, where a logarithmic harmonic axis has nothing to divide.
     // 22 and not 16 because it is the card's own control row height: the strip and the row below the
-    // graph read as the same kind of row only while they are the same height.
+    // graph read as the same kind of row only while they are the same height. The strip carries an
+    // 11px label band on top of that, so 33 is what leaves its three controls a full 22px row.
     curveEditorConfigs.emplace(LfoCurveEditor,
         CurveEditorConfig(CurveEditor_Background, CurveEditor_Outline, CurveEditor_Grid,
                           CurveEditor_Curve, CurveEditor_Handle, CurveEditor_BendHandle,
                           1.0f, 1.0f, 2.0f, 0.18f,
                           4.0f, 3.0f, 9.0f, 256,
-                          CurveEditor_SnapGrid, 1.0f, 0.25f, 22,
+                          CurveEditor_SnapGrid, 1.0f, 0.25f, 22 + 11,
                           CurveEditorTextLabelDraggable, CurveEditorSnapButton,
-                          std::nullopt, LfoCurveEditor_Padding));
+                          std::nullopt, LfoCurveEditor_Padding,
+                          CurveEditorTextLabelStatic, 11));
 
     // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
     // because the card's object is the curve. 4px of gap, used both between the row and the graph
@@ -754,7 +771,8 @@ ConfigFactory::ConfigFactory()
     lfoConfigs.emplace(Lfo,
         LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, LfoButtonIcon,
                   22, 4, 76, 78, 22,
-                  320, 209, LfoCard_Padding));
+                  320, 209, LfoCard_Padding,
+                  LfoTextLabelStatic, 11));
 
     // 20px of chip inside a 28px strip, which is the 4px of vertical padding above and below it. The
     // width is what "Transport" needs at 12px before it starts eliding, since the longest word a chip
@@ -874,6 +892,8 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(LfoTextLabelStatic_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(CurveEditorTextLabelStatic_Margin, EdgeConfig(2));
 
     edgeConfigs.emplace(OutputKnob_Margin, EdgeConfig(4));
     edgeConfigs.emplace(OutputSectionComponent_Padding, EdgeConfig(8));
@@ -1032,9 +1052,12 @@ ConfigFactory::ConfigFactory()
                          FontManager::Small, 10, 1.0f, 2.0f, true,
                          std::nullopt, std::nullopt, ModulationRowButtonText_Margin));
 
+    // Its own background and text keys rather than the editor's, because those declare no Select
+    // colour: a latching toggle with no Select colour looks identical latched and unlatched, which
+    // is why snap read as doing nothing at all.
     buttonTextConfigs.emplace(CurveEditorSnapButton,
-        ButtonTextConfig(CurveEditor_Background, CurveEditor_GridStripOutline,
-                         CurveEditor_GridStripText,
+        ButtonTextConfig(CurveEditorSnapButton_Background, CurveEditor_GridStripOutline,
+                         CurveEditorSnapButton_Text,
                          FontManager::Small, 10, 1.0f, 3.0f, true));
 
     buttonTextConfigs.emplace(InsertSlotToggleButton,
@@ -1422,6 +1445,18 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(HarmonicGlobalsTextLabelStatic_Text, FontManager::Small, 11, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               HarmonicGlobalsTextLabelStatic_Margin));
+
+    // The locked slot's label style verbatim on both, for the same reason their colour is shared:
+    // two label styles in one plugin would read as two kinds of label.
+    textLabelStaticConfigs.emplace(LfoTextLabelStatic,
+        TextLabelStaticConfig(LfoTextLabelStatic_Text, FontManager::Small, 11, false,
+                              juce::Justification::centred, std::nullopt, std::nullopt,
+                              LfoTextLabelStatic_Margin));
+
+    textLabelStaticConfigs.emplace(CurveEditorTextLabelStatic,
+        TextLabelStaticConfig(CurveEditorTextLabelStatic_Text, FontManager::Small, 11, false,
+                              juce::Justification::centred, std::nullopt, std::nullopt,
+                              CurveEditorTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(OutputTextLabelStatic,
         TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,

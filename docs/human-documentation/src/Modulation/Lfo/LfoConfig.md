@@ -75,6 +75,15 @@ one thing sized by subtraction.
 between the row's own three controls, and those reading as the same gap is what makes the bottom of
 the card look deliberate rather than assembled. A second number could only ever make them disagree.
 
+### The label band is a config field, not a constant
+
+`labelKey` and `labelHeight` were appended for the bottom row's three descriptors. The key is the
+locked slot's label style verbatim — same font, same size, same centred justification, same margin —
+because two label styles in one plugin read as two kinds of label, and this row is doing the same job
+the locked slot's row does.
+
+Both are appended last with defaults, so the entry is the only call site that had to change.
+
 ## History & evolution
 
 Created 2026-09-13, as chapter 4 of the modulation plan set's fourth plan, alongside the component it

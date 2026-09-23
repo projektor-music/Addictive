@@ -66,6 +66,10 @@ public:
         @param paddingKey        Key for the inset between the editor's border and its plotting
                                  area -- what stops a handle pinned to x = 0 being drawn half
                                  outside the component -- or std::nullopt for none.
+        @param labelKey          Style shared by the three labels naming the strip's controls. Read
+                                 under the same condition as the two keys above.
+        @param labelHeight       Pixel height of the strip's descriptor band, taken off the top of
+                                 the grid strip.
     */
     CurveEditorConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                       ConfigKeys::StateColorType gridKey, ConfigKeys::StateColorType curveKey,
@@ -77,7 +81,9 @@ public:
                       ConfigKeys::TextLabelDraggableType divisionFieldKey,
                       ConfigKeys::ButtonTextType snapToggleKey,
                       std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
-                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
+                      ConfigKeys::TextLabelStaticType labelKey = ConfigKeys::CurveEditorTextLabelStatic,
+                      int labelHeight = 0)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), gridKey(gridKey), curveKey(curveKey),
           handleKey(handleKey), bendHandleKey(bendHandleKey), outlineWidth(outlineWidth),
           gridWidth(gridWidth), curveThickness(curveThickness), curveFillOpacity(curveFillOpacity),
@@ -85,7 +91,7 @@ public:
           curveResolution(curveResolution), snapGridKey(snapGridKey), snapGridWidth(snapGridWidth),
           snapGridOpacity(snapGridOpacity), gridStripHeight(gridStripHeight),
           divisionFieldKey(divisionFieldKey), snapToggleKey(snapToggleKey), marginKey(marginKey),
-          paddingKey(paddingKey)
+          paddingKey(paddingKey), labelKey(labelKey), labelHeight(labelHeight)
     {
     }
 
@@ -109,6 +115,8 @@ public:
     [[nodiscard]] int   getGridStripHeight()  const { return gridStripHeight; }
     [[nodiscard]] ConfigKeys::TextLabelDraggableType getDivisionFieldKey() const { return divisionFieldKey; }
     [[nodiscard]] ConfigKeys::ButtonTextType         getSnapToggleKey()    const { return snapToggleKey; }
+    [[nodiscard]] ConfigKeys::TextLabelStaticType    getLabelKey()         const { return labelKey; }
+    [[nodiscard]] int                                getLabelHeight()      const { return labelHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
@@ -145,4 +153,6 @@ private:
     ConfigKeys::ButtonTextType snapToggleKey;
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
+    ConfigKeys::TextLabelStaticType labelKey;
+    int labelHeight;
 };

@@ -94,9 +94,17 @@ CurveEditorComponent::CurveEditorComponent(const ConfigKeys::CurveEditorType key
         domainState.set(grid->snapEnabled, 0, on ? 1.0f : 0.0f);
     };
 
+    divisionsXLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Grid X");
+    divisionsYLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Grid Y");
+    snapLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Snap");
+
     addAndMakeVisible(divisionsXField.get());
     addAndMakeVisible(divisionsYField.get());
     addAndMakeVisible(snapToggle.get());
+
+    addAndMakeVisible(divisionsXLabel.get());
+    addAndMakeVisible(divisionsYLabel.get());
+    addAndMakeVisible(snapLabel.get());
 
     // All three watched, not only the curve: a division changed from anywhere -- a preset load, the
     // field beside it -- moves both the drawn grid and where the next drag lands.
@@ -226,6 +234,13 @@ void CurveEditorComponent::resized()
 
     auto strip = getGridStripBounds();
 
+    // The label band first, so a column is a label above a control -- the same arrangement the LFO
+    // card's bottom row uses, and the reason the strip's authored height carries the band on top of
+    // a full control row rather than sharing one.
+    auto labels = strip.removeFromTop(config.getLabelHeight());
+
+    // Measured against what is LEFT of the strip, not the strip as authored: the width is a multiple
+    // of the control row's height, and the label band is not part of that row.
     const int width = juce::jmin(strip.getWidth(),
                                  strip.getHeight() * gridControlWidthInStripHeights);
 
@@ -234,6 +249,13 @@ void CurveEditorComponent::resized()
     divisionsYField->setBounds(strip.removeFromLeft(width));
     strip.removeFromLeft(gridControlGap);
     snapToggle->setBounds(strip.removeFromLeft(width));
+
+    // The same removals and gaps, so each label is exactly the width of the control beneath it.
+    divisionsXLabel->setBounds(labels.removeFromLeft(width));
+    labels.removeFromLeft(gridControlGap);
+    divisionsYLabel->setBounds(labels.removeFromLeft(width));
+    labels.removeFromLeft(gridControlGap);
+    snapLabel->setBounds(labels.removeFromLeft(width));
 }
 
 void CurveEditorComponent::appendReferencePositions(std::vector<float>&) const

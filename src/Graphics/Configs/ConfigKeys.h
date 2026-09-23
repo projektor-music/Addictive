@@ -147,6 +147,7 @@ namespace ConfigKeys
         ModulationBar_Padding,              // Inset between the assignment bar's strip and the row of chips it tiles
         ModulationChip_Margin,              // Spacing around each chip, which is what keeps two neighbours from touching
         LfoCard_Padding,                    // Inset between the LFO card's border and its editor/control-row split
+        LfoTextLabelStatic_Margin,          // Spacing around each of the LFO card's three descriptor labels
         LfoTextLabelDraggable_Margin,       // Spacing around the LFO card's rate field
         LfoMenuDropdown_Margin,             // Spacing around each of the LFO card's two setting dropdowns
         LfoButtonIcon_Margin,               // Spacing around the LFO card's pop-out button
@@ -158,6 +159,7 @@ namespace ConfigKeys
         InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
+        CurveEditorTextLabelStatic_Margin,        // Spacing around each of a curve editor's three strip labels
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
         MusicalScaleComponent_Padding,      // Inset between the scale unit's own border and its three rows -- its vertical edges must match TuningComponent_Padding's, or the two stacked units stop sharing a row pitch
         MusicalScaleMenuDropdown_Margin,    // Spacing around each of the scale unit's two dropdown triggers
@@ -319,6 +321,9 @@ namespace ConfigKeys
         CurveEditor_SnapGrid,                          // A curve editor's snap grid -- the even divisions a drag lands on, behind the reference lines
         CurveEditor_GridStripText,                     // Text color of the division fields and snap toggle above the plotting area
         CurveEditor_GridStripOutline,                  // Outline color of those same three controls
+        CurveEditorSnapButton_Background,              // Fill color of the snap toggle, whose Select entry is what keeps it lit while snap is on
+        CurveEditorSnapButton_Text,                    // Text color of the snap toggle, which takes its own Select entry for the same reason
+        CurveEditorTextLabelStatic_Text,               // Text color of the labels naming a curve editor's three strip controls
         ModulationRow_Text,                            // Label colour of a modulator row's source name
         ModulationRowTextLabelDraggable_Background,    // Fill colour of a modulator row's depth field
         ModulationRowTextLabelDraggable_Outline,       // Outline colour of that field
@@ -344,6 +349,7 @@ namespace ConfigKeys
         LfoMenu_Text,                                  // Text color of the LFO card's two dropdowns and their rows
         LfoMenuDropdown_ListBackground,                // Fill behind an open LFO dropdown's list, behind its rows
         LfoMenuDropdown_ListOutline,                   // Border color of that open list
+        LfoTextLabelStatic_Text,                       // Text color of the labels naming the LFO card's three bottom controls
         LfoTextLabelDraggable_Background,              // Fill color of the LFO card's rate field
         LfoTextLabelDraggable_Outline,                 // Outline color of the LFO card's rate field
         LfoTextLabelDraggable_ValueDisplay,            // Text color of the LFO card's rate field
@@ -521,7 +527,9 @@ namespace ConfigKeys
     {
         AhdsrTextLabelStatic,                   // The labels naming each of the envelope's five stages
         ModulationRowTextLabelStatic,           // The label naming which modulator a row in the parameter popup is
+        CurveEditorTextLabelStatic,             // Shared style for the labels naming a curve editor's three strip controls
         HarmonicGlobalsTextLabelStatic,         // Shared style for the labels naming the locked slot's three fields
+        LfoTextLabelStatic,                     // Shared style for the labels naming the LFO card's three bottom controls
         MusicalScaleTextLabelStatic,            // The descriptor labels naming the scale unit's two menus
         OutputTextLabelStatic,                  // The label naming the oscillator output module's level knob
         ParameterPopupTextLabelStatic_Name,     // The parameter popup's title

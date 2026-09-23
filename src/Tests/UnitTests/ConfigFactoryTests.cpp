@@ -30,8 +30,8 @@
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
     already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
     WaveformComputedViewConfig, WaveformMeasuredViewConfig, SpectrumMeasuredViewConfig,
-    WaveformDisplayConfig and StateColorConfig carry no fixed size, so each flips a field it does
-    have.
+    WaveformDisplayConfig, CurveEditorConfig and StateColorConfig carry no fixed size, so each flips
+    a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -252,6 +252,32 @@ public:
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
+        beginTest("CurveEditorConfig");
+        {
+            const auto key = ConfigKeys::LfoCurveEditor;
+            const auto original = factory.getCurveEditorConfig(key);
+            roundTrip([&] { return factory.getCurveEditorConfig(key); },
+                      [&](const CurveEditorConfig& config) { factory.setCurveEditorConfig(key, config); },
+                      [&](const int labelHeight)
+                      {
+                          // Flips the label band's height: this config carries no fixed size, and the
+                          // band is the one field whose meaning is unambiguous to perturb.
+                          return CurveEditorConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                   original.getGridKey(), original.getCurveKey(),
+                                                   original.getHandleKey(), original.getBendHandleKey(),
+                                                   original.getOutlineWidth(), original.getGridWidth(),
+                                                   original.getCurveThickness(), original.getCurveFillOpacity(),
+                                                   original.getHandleRadius(), original.getBendHandleRadius(),
+                                                   original.getGrabRadius(), original.getCurveResolution(),
+                                                   original.getSnapGridKey(), original.getSnapGridWidth(),
+                                                   original.getSnapGridOpacity(), original.getGridStripHeight(),
+                                                   original.getDivisionFieldKey(), original.getSnapToggleKey(),
+                                                   original.getMarginKey(), original.getPaddingKey(),
+                                                   original.getLabelKey(), labelHeight);
+                      },
+                      original.getLabelHeight(), original.getLabelHeight() + 1);
+        }
+
         beginTest("LfoConfig");
         {
             const auto key = ConfigKeys::Lfo;
@@ -267,7 +293,8 @@ public:
                                            original.getMenuWidth(), original.getRateFieldWidth(),
                                            original.getPopOutButtonWidth(),
                                            fixedWidth, original.getFixedHeight(),
-                                           original.getPaddingKey());
+                                           original.getPaddingKey(),
+                                           original.getLabelKey(), original.getLabelHeight());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }

@@ -24,6 +24,7 @@
 #include "Graphics/Components/CurveEditorComponent.h"
 #include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
@@ -134,6 +135,12 @@ private:
     std::unique_ptr<TextLabelDraggableComponent> rateField;
 
     std::unique_ptr<ButtonIconComponent> popOutButton;
+
+    // One label per control and none for the pop-out button, which is an icon whose shape is its
+    // meaning -- a label under it would name the one control that does not need naming.
+    std::unique_ptr<TextLabelStaticComponent> triggerLabel;
+    std::unique_ptr<TextLabelStaticComponent> timebaseLabel;
+    std::unique_ptr<TextLabelStaticComponent> rateLabel;
 
     // Which adapter the field is currently built over, so a timebase write that does not cross the
     // Hertz boundary costs nothing. Starts unset, which is what makes the first refresh build one.

@@ -22,6 +22,7 @@
 #include "Graphics/Configs/Components/CurveEditorConfig.h"
 
 #include "Graphics/Components/BaseComponent.h"
+#include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
@@ -300,6 +301,12 @@ private:
     std::unique_ptr<TextLabelDraggableComponent> divisionsXField;
     std::unique_ptr<TextLabelDraggableComponent> divisionsYField;
     std::unique_ptr<ButtonTextComponent> snapToggle;
+
+    // Built inside the same grid branch the three controls are, so an editor with no grid binding
+    // has no labels to lay out rather than three empty ones sitting at zero size.
+    std::unique_ptr<TextLabelStaticComponent> divisionsXLabel;
+    std::unique_ptr<TextLabelStaticComponent> divisionsYLabel;
+    std::unique_ptr<TextLabelStaticComponent> snapLabel;
 
     // Refilled on every paint rather than rebuilt, so a subclass appending to them costs no
     // allocation once the first paint has sized them.
