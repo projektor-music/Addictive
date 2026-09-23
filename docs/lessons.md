@@ -602,3 +602,6 @@ A modulation depth assigned onto a target whose base already sits at the end of 
 
 ### 2026-09-22 · #modulation,timing,host · src/Modulation/ModulationRouter.cpp,src/Tests/NullTestRunner.cpp
 A host reports one bar position per block, so anything reading the transport on a finer grid has to carry that position forward itself.
+
+### 2026-09-23 · #ui,layout,panel · src/Graphics/Components/General/PanelComponent.cpp,src/PluginEditor.cpp
+A panel's child-visibility pass reads child positions, so it has to run after the owner's layout callback, not before it -- a child whose Y is measured from the panel's bottom sits far above the top while the panel is collapsed, and a pass run first hides it permanently.

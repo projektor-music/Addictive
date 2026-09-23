@@ -104,7 +104,8 @@ public:
         bottom for a panel pinned to the bottom of the window. Both branches are computed here rather
         than left to an owner, so a panel nobody lays out still minimizes in the declared direction.
 
-        Fires onMinimizeChanged() last, after the bounds and the visibility pass have settled.
+        Fires onMinimizeChanged() after the new bounds are set and BEFORE the visibility pass, which
+        runs last: that pass reads child positions, and the owner's layout is what decides them.
     */
     void minimize();
 
@@ -130,6 +131,9 @@ public:
         The owner's layout is authoritative for position: a panel that moved its own Y would be
         overwritten by the next resize and would visibly jump back. Left unwired on every panel
         nobody lays out, in which case minimize()'s own bounds are the final word.
+
+        It must leave every child at the position it should hold once restored, because minimize()
+        runs its visibility pass on whatever this leaves behind.
     */
     std::function<void()> onMinimizeChanged;
 

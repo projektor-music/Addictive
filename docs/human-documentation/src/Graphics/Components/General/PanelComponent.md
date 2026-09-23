@@ -58,6 +58,26 @@ makes the threshold reachable by whoever is actually doing the layout; the rejec
 keeping it protected and having owners resolve the header config themselves — is exactly the
 re-derivation that was already wrong.
 
+### The visibility pass runs after the owner's layout, not before it
+
+`minimize()` used to set the new bounds, run its forced visibility pass, then fire
+`onMinimizeChanged()`. That order held for as long as every child's position was measured from the
+panel's **top** — such a child keeps a sensible Y while the panel is collapsed, so the pass read it
+correctly.
+
+It stopped holding the moment the modulator dock's two cards began hanging from the panel's
+**bottom**. At the collapsed height their Y is far negative, the pass read every one of them as
+sitting above the content threshold, and hid them — permanently, because the owner's re-layout
+afterwards moves children without running another pass.
+
+**The fix is the order, not the rule.** The pass reads child positions and the owner's layout is
+what decides them, so the owner has to go first. That is now part of `onMinimizeChanged`'s contract:
+it must leave every child where it should sit once restored, because the pass runs on whatever it
+leaves behind.
+
+The symptom is worth recognising: the assignment bar came back and nothing else did. Its Y is
+measured from the top, so it was the one child the old order still got right.
+
 ## History & evolution
 
 **`lowerOffset` became `Panel_Padding` on 2026-08-07.** It had been a private `int lowerOffset = 3` with no accessor, zeroed in the constructor when the panel was headerless. Converting it was the box-model rollout's highest-leverage entry — `PanelComponent` backs seven screenshot keys — and it landed at 0.00% across all of them.

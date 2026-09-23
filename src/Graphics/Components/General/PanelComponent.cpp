@@ -177,12 +177,14 @@ void PanelComponent::minimize()
     else
         setSize(getWidth(), height);
 
-    // Force, so restoring from minimized re-shows content that the minimize step hid.
-    updateChildVisibility(true);
-
-    // Last, after the bounds and the visibility pass have settled, so an owner re-laying out reads
-    // settled state. That owner's layout is authoritative for position and will overwrite the bounds
-    // set above -- which is correct, and is why the two derive from the same config field.
+    // Before the visibility pass, not after, because that owner's layout is authoritative for
+    // position: it overwrites the bounds set above, and the pass below reads positions.
     if (onMinimizeChanged)
         onMinimizeChanged();
+
+    // Force, so restoring from minimized re-shows content that the minimize step hid -- and LAST,
+    // once the owner has moved its children back. A child whose Y is measured from this panel's
+    // BOTTOM sits far above the top while the panel is collapsed, so a pass run before the owner's
+    // layout reads every one of them as out of bounds and hides them permanently.
+    updateChildVisibility(true);
 }
