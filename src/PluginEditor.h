@@ -170,6 +170,20 @@ public:
     static juce::File getSettingsFile();
 
 private:
+    /** Which tab is showing, and so which of the four buttons is lit. */
+    enum class Tab { Generate, Mix, Effect, Assign };
+
+    /**
+        Shows `tab`'s panel, hides the other three, and lights that tab's button alone.
+
+        The editor owns the selection rather than the buttons latching themselves: a latch is per
+        button, so four latching buttons could all be lit at once, and clicking the lit one would
+        unlight it while its panel stayed up.
+
+        @param tab which tab to show.
+    */
+    void selectTab(Tab tab);
+
     /**
         Lays out the modulator dock's three zones inside modulatorPanel: the reserved assignment
         strip along the top, the docked anchor card on the left, and the rack filling what is left

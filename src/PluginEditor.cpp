@@ -113,41 +113,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         audioProcessor.resetScopeToDefaultState(ParameterScope::Modulation);
     };
 
-    generateTabButton->onClick = [this]()
-        {
-            generateViewport.get()->setVisible(true);
-            mixPanel.get()->setVisible(false);
-            effectPanel.get()->setVisible(false);
-            matrixPanel.get()->setVisible(false);
-            floatingLayer->closeWindowsWithHiddenOwner();
-        };
-
-    mixTabButton->onClick = [this]()
-        {
-            generateViewport.get()->setVisible(false);
-            mixPanel.get()->setVisible(true);
-            effectPanel.get()->setVisible(false);
-            matrixPanel.get()->setVisible(false);
-            floatingLayer->closeWindowsWithHiddenOwner();
-        };
-
-    effectTabButton->onClick = [this]()
-        {
-            generateViewport.get()->setVisible(false);
-            mixPanel.get()->setVisible(false);
-            effectPanel.get()->setVisible(true);
-            matrixPanel.get()->setVisible(false);
-            floatingLayer->closeWindowsWithHiddenOwner();
-        };
-
-    matrixTabButton->onClick = [this]()
-        {
-            generateViewport.get()->setVisible(false);
-            mixPanel.get()->setVisible(false);
-            effectPanel.get()->setVisible(false);
-            matrixPanel.get()->setVisible(true);
-            floatingLayer->closeWindowsWithHiddenOwner();
-        };
+    generateTabButton->onClick = [this] { selectTab(Tab::Generate); };
+    mixTabButton->onClick      = [this] { selectTab(Tab::Mix); };
+    effectTabButton->onClick   = [this] { selectTab(Tab::Effect); };
+    matrixTabButton->onClick   = [this] { selectTab(Tab::Assign); };
 
     // A programmatic setSize() bypasses the resize constrainer set up below (only user drags are
     // constrained), so a hand-edited/corrupted settings.json, or a size saved on a larger
@@ -164,7 +133,6 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // life and the VIEWPORT is what the tab buttons show and hide. Hiding the panel instead would
     // leave an empty viewport sitting over the tab area.
     generatePanel.get()->setVisible(true);
-    generateViewport.get()->setVisible(true);
     modulatorPanel.get()->setVisible(true);
 
     // Re-runs the whole layout rather than moving the dock itself. The dock's Y belongs to resized(),
@@ -198,6 +166,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mainPanel->addChildComponent(effectPanel.get());
     mainPanel->addChildComponent(matrixPanel.get());
 
+    // Stated once, here, rather than left to addChildComponent()'s default visibility -- which
+    // would leave the tab area right but no button lit.
+    selectTab(Tab::Generate);
+
     mainPanel->addChildComponent(modulatorPanel.get());
 
     mainPanel->addChildComponent(generateTabButton.get());
@@ -225,6 +197,23 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
 {
     FontManager::getInstance().cleanup();
+}
+
+void AddictiveAudioProcessorEditor::selectTab(const Tab tab)
+{
+    generateViewport->setVisible(tab == Tab::Generate);
+    mixPanel->setVisible(tab == Tab::Mix);
+    effectPanel->setVisible(tab == Tab::Effect);
+    matrixPanel->setVisible(tab == Tab::Assign);
+
+    // dontSendNotification on all four: onToggle is not wired on a tab, and the selection has
+    // already been acted on by the four lines above.
+    generateTabButton->setToggleState(tab == Tab::Generate, juce::dontSendNotification);
+    mixTabButton->setToggleState(tab == Tab::Mix, juce::dontSendNotification);
+    effectTabButton->setToggleState(tab == Tab::Effect, juce::dontSendNotification);
+    matrixTabButton->setToggleState(tab == Tab::Assign, juce::dontSendNotification);
+
+    floatingLayer->closeWindowsWithHiddenOwner();
 }
 
 void AddictiveAudioProcessorEditor::paint(juce::Graphics& g)

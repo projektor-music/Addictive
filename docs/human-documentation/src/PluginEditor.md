@@ -95,6 +95,24 @@ The rack is given the same top as the anchor card and its own smaller gap, so it
 the cards sit on, and the LFO card sits at y = 0 inside it — which is what lines its top and bottom
 edges up with the envelope's rather than leaving the two a card-offset apart.
 
+### The editor owns which tab is selected, not the buttons
+
+Each tab button's `onClick` used to swap the four panels' visibility itself, and nothing ever set a
+button's toggle state — so the Select colours declared on `TabButton_Background`, `TabButton_Outline`
+and `TabButton_Text` were never resolved and no tab was ever lit. `selectTab()` now does both halves
+together: it shows one panel and lights one button.
+
+**Why the buttons were not simply made latching instead.** A latch is per button, so four latching
+buttons can all be lit at once and nothing stops them — the state that has to be exclusive lives
+across the four, which is exactly what one owner is for. Clicking the already-lit tab would also
+unlight it while its panel stayed up, since a latch toggles rather than selects. `TabButton` stays
+non-latching in `ConfigFactory` for those two reasons, and `setToggleState()` works on a non-latching
+button by design: the gate is on the click only.
+
+The tab the editor opens on is stated by one `selectTab(Tab::Generate)` call rather than by which
+children happened to be added visible, so there is one place the opening tab is decided and no way
+for the lit button and the shown panel to disagree at startup.
+
 ## History & evolution
 
 **Its layout has been rewritten repeatedly as the config system matured.** The tab panels once took long
