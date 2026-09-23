@@ -143,7 +143,7 @@ protected:
         therefore unused here, and that is the honest shape rather than a gap.
     */
     void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
-                                float baseNorm, float reachNorm, float liveNorm) override;
+                                float fromNorm, float toNorm, float liveNorm) override;
 
     /**
         Select while pressed or latched, and rest otherwise. **Never Hover** -- see the class note.

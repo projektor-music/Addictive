@@ -94,7 +94,7 @@ void TextLabelDraggableComponent::pressBegan(const juce::MouseEvent& e)
 }
 
 void TextLabelDraggableComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
-                                                          const float baseNorm, const float reachNorm,
+                                                          const float fromNorm, const float toNorm,
                                                           const float liveNorm)
 {
     const auto content = getContentBounds();
@@ -106,8 +106,8 @@ void TextLabelDraggableComponent::paintModulationOverlay(juce::Graphics& g, cons
                                            content.getBottom() - modulationTrackHeight - modulationTrackInset,
                                            content.getWidth(), modulationTrackHeight).toFloat();
 
-    const float fromX = band.getX() + band.getWidth() * juce::jmin(baseNorm, reachNorm);
-    const float toX = band.getX() + band.getWidth() * juce::jmax(baseNorm, reachNorm);
+    const float fromX = band.getX() + band.getWidth() * juce::jmin(fromNorm, toNorm);
+    const float toX = band.getX() + band.getWidth() * juce::jmax(fromNorm, toNorm);
 
     g.setColour(accent.withAlpha(modulationTrackOpacity));
     g.fillRect(juce::Rectangle<float>(fromX, band.getY(), juce::jmax(1.0f, toX - fromX), band.getHeight()));

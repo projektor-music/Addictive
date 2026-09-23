@@ -146,6 +146,56 @@ public:
                                       "a bipolar source at its middle moved the value");
         }
 
+        beginTest("a bipolar assignment at full depth covers the whole range, and half at half depth");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto range = fixture.rangeOf(target);
+            const float base = fixture.baseOf(target);
+            const float baseNorm = range.convertTo0to1(base);
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, target, 1.0f, true);
+
+            // States the property rather than discriminating on it: a base sitting mid-range reaches
+            // both ends under the old span too, by clamping. The half-depth case below is what fails
+            // against the old shaping, and these two are read together.
+            fixture.shared.setValue(0.0f);
+            fixture.block();
+
+            expectWithinAbsoluteError(fixture.read(target),
+                                      range.convertFrom0to1(juce::jlimit(0.0f, 1.0f, baseNorm - 0.5f)),
+                                      1.0e-3f, "full depth did not reach half a range below the base");
+
+            fixture.shared.setValue(1.0f);
+            fixture.block();
+
+            expectWithinAbsoluteError(fixture.read(target),
+                                      range.convertFrom0to1(juce::jlimit(0.0f, 1.0f, baseNorm + 0.5f)),
+                                      1.0e-3f, "full depth did not reach half a range above the base");
+        }
+
+        beginTest("a bipolar assignment at half depth covers exactly half the range");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto range = fixture.rangeOf(target);
+            const float base = fixture.baseOf(target);
+            const float baseNorm = range.convertTo0to1(base);
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, target, 0.5f, true);
+
+            fixture.shared.setValue(1.0f);
+            fixture.block();
+
+            // The discriminator: the old shaping spanned 2, so this same assignment reached a full
+            // half-range and covered everything full depth does.
+            expectWithinAbsoluteError(fixture.read(target),
+                                      range.convertFrom0to1(juce::jlimit(0.0f, 1.0f, baseNorm + 0.25f)),
+                                      1.0e-3f, "half depth did not cover half of what full depth does");
+        }
+
         beginTest("two assignments on one target sum, and clamp once rather than twice");
         {
             Fixture fixture;

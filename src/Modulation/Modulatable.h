@@ -121,18 +121,19 @@ protected:
 
         Called only when there is something to draw, so an implementer needs no emptiness check.
 
-        **A bipolar assignment's opposite excursion is not drawn**, and that is a stated limitation
-        rather than an omission: one reach value cannot describe two, and the sign and magnitude of
-        the drag are what the display is read for.
+        **The pair is the two ends of a band, not a start and a reach.** A bipolar assignment's band
+        is centred on the base and a unipolar one starts at it, and which of the two an implementer
+        was given is deliberately not visible here -- both are drawn the same way, from the lower end
+        to the higher.
 
         @param g         the context, already clipped to this widget.
         @param accent    the focused modulator's type accent.
-        @param baseNorm  the unmodulated value, 0..1.
-        @param reachNorm the value the modulation reaches, 0..1, which may sit either side of baseNorm.
+        @param fromNorm  one end of the band the modulation covers, 0..1.
+        @param toNorm    the other end, 0..1, which may sit either side of fromNorm.
         @param liveNorm  the current modulated value, 0..1, for the marker.
     */
     virtual void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
-                                        float baseNorm, float reachNorm, float liveNorm) = 0;
+                                        float fromNorm, float toNorm, float liveNorm) = 0;
 
 private:
     /** What the press began, and so what a drag and a release mean. */

@@ -96,22 +96,22 @@ KnobComponent::TrackGeometry KnobComponent::trackGeometry() const
 }
 
 void KnobComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
-                                            const float baseNorm, const float reachNorm,
+                                            const float fromNorm, const float toNorm,
                                             const float liveNorm)
 {
     const auto geometry = trackGeometry();
 
-    const float baseAngle = angleForProportion(baseNorm);
-    const float reachAngle = angleForProportion(reachNorm);
+    const float fromAngle = angleForProportion(fromNorm);
+    const float toAngle = angleForProportion(toNorm);
 
     // Skipped rather than stroked when the two coincide, for the reason the value arc is: a
     // zero-length path with a rounded cap still paints a dot, which would show an excursion at a
     // depth that has none.
-    if (! juce::approximatelyEqual(baseAngle, reachAngle))
+    if (! juce::approximatelyEqual(fromAngle, toAngle))
     {
         juce::Path excursion;
         excursion.addCentredArc(geometry.centre.x, geometry.centre.y, geometry.radius, geometry.radius,
-                                0.0f, juce::jmin(baseAngle, reachAngle), juce::jmax(baseAngle, reachAngle),
+                                0.0f, juce::jmin(fromAngle, toAngle), juce::jmax(fromAngle, toAngle),
                                 true);
         g.setColour(accent.withAlpha(modulationArcOpacity));
         g.strokePath(excursion, juce::PathStrokeType(geometry.thickness, juce::PathStrokeType::curved,

@@ -75,6 +75,19 @@ reads `Constants::modulationDragPixels` directly, and the virtual is gone rather
 depth assignment is a gesture in its own right, and leaving the hook in place would invite the same
 divergence back one override at a time.
 
+### The overlay's two numbers are the ends of a band, not a start and a reach
+
+`paintModulation()` computed its reach as `base + depth` whatever the assignment's polarity, so a
+bipolar assignment drew a unipolar band: the half of the excursion that goes *below* the base was
+simply missing from the picture. The band is now centred on the base for a bipolar assignment and
+starts at it for a unipolar one, and the pair handed to `paintModulationOverlay()` was renamed
+`baseNorm`/`reachNorm` → `fromNorm`/`toNorm` to say so.
+
+**No implementation changed.** All three already drew `jmin` to `jmax` of the pair, which is what
+made the rename a rename rather than a rework — and is why the contract now states the pair as two
+ends rather than as a direction. An implementer is deliberately not told which polarity produced the
+band it was given; both are drawn the same way.
+
 ## History & evolution
 
 Created 2026-09-13, as chapter 2 of the modulation plan set's fifth plan.

@@ -322,9 +322,11 @@ void ModulationRouter::advanceChunk(const int samples)
         {
             for (int voice = 0; voice < Constants::maxVoices; ++voice)
             {
-                // Shaped once per voice rather than per use, so unipolar and bipolar differ in one
-                // expression and nowhere else.
-                const float shaped = assignment.bipolar ? source->valueFor(voice) * 2.0f - 1.0f
+                // A bipolar source is read as -0.5 .. +0.5 rather than as -1 .. +1, so a depth of
+                // one fills the target's whole range in either polarity instead of filling it at a
+                // half. Shaped once per voice rather than per use, so unipolar and bipolar still
+                // differ in one expression and nowhere else.
+                const float shaped = assignment.bipolar ? source->valueFor(voice) - 0.5f
                                                         : source->valueFor(voice);
 
                 row[voice] += assignment.depth * shaped;
@@ -334,7 +336,7 @@ void ModulationRouter::advanceChunk(const int samples)
         }
 
         const float value = source->valueFor(0);
-        const float shaped = assignment.bipolar ? value * 2.0f - 1.0f : value;
+        const float shaped = assignment.bipolar ? value - 0.5f : value;
         const float contribution = assignment.depth * shaped;
 
         for (int voice = 0; voice < Constants::maxVoices; ++voice)

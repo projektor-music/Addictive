@@ -197,7 +197,8 @@ public:
         @param source  which modulator drives it.
         @param target  which value it drives.
         @param depth   signed depth in the target's normalised space, clamped to -1..1.
-        @param bipolar whether the source is read as -1..1 rather than as 0..1.
+        @param bipolar whether the source is read as -0.5..+0.5 rather than as 0..1, so that full
+                       depth fills the target's whole range in either polarity.
         @returns the assignment's index, or -1 when every slot is taken.
     */
     int assign(ModulationSourceId source, ModTarget target, float depth, bool bipolar);

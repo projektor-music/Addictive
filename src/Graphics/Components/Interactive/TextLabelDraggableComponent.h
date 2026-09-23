@@ -137,7 +137,7 @@ protected:
         the thing this widget exists to show.
     */
     void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
-                                float baseNorm, float reachNorm, float liveNorm) override;
+                                float fromNorm, float toNorm, float liveNorm) override;
 
 private:
     /**

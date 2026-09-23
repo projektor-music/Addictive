@@ -89,6 +89,22 @@ is reserved for a target that names a parameter or entry that *should* exist and
 deleting a parameter out from under a target into a startup failure rather than a modulation that silently
 does nothing.
 
+### A bipolar source reads -0.5 .. +0.5, not -1 .. +1
+
+The shaping was `value * 2 - 1`, which spans 2 where a unipolar assignment spans 1 — so a bipolar
+depth of one half already filled the target's whole range and the top half of the depth control did
+nothing that the bottom half had not already done. It is now `value - 0.5f`, so full depth fills the
+whole range in either polarity and half depth covers exactly half of it, the same relationship
+unipolar has always had.
+
+**Why the depth was not halved at the assignment site instead.** The depth is the number the user
+dialled in and the number the per-parameter popup shows, so halving it there would have made the
+stored value and the displayed value disagree — the fix belongs where the polarity is already the
+only difference between the two branches.
+
+The unipolar and bipolar paths still differ in exactly one expression, which is what made this a
+one-line change at two sites rather than a rework.
+
 ## History & evolution
 
 **Created 2026-09-13**, landing headless with no consumer and no pixel depending on it — deliberately, as

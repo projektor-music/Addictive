@@ -152,7 +152,7 @@ protected:
         as a second control.
     */
     void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
-                                float baseNorm, float reachNorm, float liveNorm) override;
+                                float fromNorm, float toNorm, float liveNorm) override;
 
 private:
     /**

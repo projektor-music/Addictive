@@ -185,8 +185,14 @@ void Modulatable::paintModulation(juce::Graphics& g)
     auto& router = state->getRouter();
 
     const float baseNorm = router.baseNormalised(target);
-    const float reachNorm = juce::jlimit(0.0f, 1.0f, baseNorm + assignment->depth);
     const float liveNorm = router.publishedNormalised(target);
 
-    paintModulationOverlay(g, state->getAccent(state->getFocused()), baseNorm, reachNorm, liveNorm);
+    // Either side of the base for a bipolar assignment, because that is where the value actually
+    // goes: a bipolar source reads -0.5 .. +0.5, so the band is centred on the base rather than
+    // starting at it.
+    const float span = assignment->bipolar ? assignment->depth * 0.5f : assignment->depth;
+    const float fromNorm = juce::jlimit(0.0f, 1.0f, assignment->bipolar ? baseNorm - span : baseNorm);
+    const float toNorm = juce::jlimit(0.0f, 1.0f, baseNorm + span);
+
+    paintModulationOverlay(g, state->getAccent(state->getFocused()), fromNorm, toNorm, liveNorm);
 }
