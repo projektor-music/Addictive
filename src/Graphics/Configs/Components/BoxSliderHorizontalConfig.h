@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -79,6 +80,26 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const BoxSliderHorizontalConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<BoxSliderHorizontalConfig>& describeFields()
+    {
+        static const FieldTable<BoxSliderHorizontalConfig> table {
+            Fields::member("backgroundKey", &BoxSliderHorizontalConfig::backgroundKey),
+            Fields::member("outlineKey", &BoxSliderHorizontalConfig::outlineKey),
+            Fields::member("valueDisplayKey", &BoxSliderHorizontalConfig::valueDisplayKey),
+            Fields::member("outlineWidth", &BoxSliderHorizontalConfig::outlineWidth, FieldBounds::nonNegative()),
+            Fields::member("modulatable", &BoxSliderHorizontalConfig::modulatable),
+            Fields::member("reverseValue", &BoxSliderHorizontalConfig::reverseValue),
+            Fields::member("dragSensitivity", &BoxSliderHorizontalConfig::dragSensitivity),
+            Fields::member("fixedWidth", &BoxSliderHorizontalConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &BoxSliderHorizontalConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("marginKey", &BoxSliderHorizontalConfig::marginKey),
+            Fields::member("paddingKey", &BoxSliderHorizontalConfig::paddingKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::StateColorType backgroundKey;

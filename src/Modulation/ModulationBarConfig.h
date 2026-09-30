@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 /**
@@ -57,6 +58,19 @@ public:
         the same appearance.
     */
     bool operator==(const ModulationBarConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<ModulationBarConfig>& describeFields()
+    {
+        static const FieldTable<ModulationBarConfig> table {
+            Fields::member("chipKey", &ModulationBarConfig::chipKey),
+            Fields::member("chipWidth", &ModulationBarConfig::chipWidth, FieldBounds::nonNegative()),
+            Fields::member("chipGap", &ModulationBarConfig::chipGap, FieldBounds::nonNegative()),
+            Fields::member("paddingKey", &ModulationBarConfig::paddingKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::ModulationChipType chipKey;

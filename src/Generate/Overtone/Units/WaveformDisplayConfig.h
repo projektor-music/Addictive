@@ -15,6 +15,7 @@
 #include "Core/Managers/FontManager.h"
 
 #include <vector>
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -125,6 +126,26 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const WaveformDisplayConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<WaveformDisplayConfig>& describeFields()
+    {
+        static const FieldTable<WaveformDisplayConfig> table {
+            Fields::member("panelKey", &WaveformDisplayConfig::panelKey),
+            Fields::member("computedViewKey", &WaveformDisplayConfig::computedViewKey),
+            Fields::member("optionsButtonKey", &WaveformDisplayConfig::optionsButtonKey),
+            Fields::member("menuKey", &WaveformDisplayConfig::menuKey),
+            Fields::member("optionsButtonSize", &WaveformDisplayConfig::optionsButtonSize, FieldBounds::nonNegative()),
+            Fields::member("measuredViewKey", &WaveformDisplayConfig::measuredViewKey),
+            Fields::member("labelKey", &WaveformDisplayConfig::labelKey),
+            Fields::member("labelFont", &WaveformDisplayConfig::labelFont),
+            Fields::member("labelHeight", &WaveformDisplayConfig::labelHeight, FieldBounds::nonNegative()),
+            Fields::member("timeOptionsMilliseconds", &WaveformDisplayConfig::timeOptionsMilliseconds),
+            Fields::member("spectrumViewKey", &WaveformDisplayConfig::spectrumViewKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::PanelType        panelKey;

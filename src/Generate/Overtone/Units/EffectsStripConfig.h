@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -104,6 +105,25 @@ public:
         field added later than the assertion was written went unchecked.
     */
     bool operator==(const EffectsStripConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<EffectsStripConfig>& describeFields()
+    {
+        static const FieldTable<EffectsStripConfig> table {
+            Fields::member("lockedSlotKey", &EffectsStripConfig::lockedSlotKey),
+            Fields::member("insertSlotKey", &EffectsStripConfig::insertSlotKey),
+            Fields::member("gutterWidth", &EffectsStripConfig::gutterWidth, FieldBounds::nonNegative()),
+            Fields::member("pathThickness", &EffectsStripConfig::pathThickness, FieldBounds::nonNegative()),
+            Fields::member("pathCornerRadius", &EffectsStripConfig::pathCornerRadius, FieldBounds::nonNegative()),
+            Fields::member("arrowLength", &EffectsStripConfig::arrowLength),
+            Fields::member("arrowWidth", &EffectsStripConfig::arrowWidth, FieldBounds::nonNegative()),
+            Fields::member("pathKey", &EffectsStripConfig::pathKey),
+            Fields::member("pathInactiveKey", &EffectsStripConfig::pathInactiveKey),
+            Fields::member("paddingKey", &EffectsStripConfig::paddingKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::HarmonicGlobalsType lockedSlotKey;

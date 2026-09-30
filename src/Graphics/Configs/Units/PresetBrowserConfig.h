@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -71,6 +72,21 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const PresetBrowserConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<PresetBrowserConfig>& describeFields()
+    {
+        static const FieldTable<PresetBrowserConfig> table {
+            Fields::member("backgroundKey", &PresetBrowserConfig::backgroundKey),
+            Fields::member("buttonIconKey", &PresetBrowserConfig::buttonIconKey),
+            Fields::member("menuDropdownKey", &PresetBrowserConfig::menuDropdownKey),
+            Fields::member("fixedWidth", &PresetBrowserConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &PresetBrowserConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("marginKey", &PresetBrowserConfig::marginKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::StateColorType   backgroundKey;

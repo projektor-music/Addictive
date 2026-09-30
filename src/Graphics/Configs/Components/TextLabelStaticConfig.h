@@ -15,6 +15,7 @@
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -71,6 +72,23 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const TextLabelStaticConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<TextLabelStaticConfig>& describeFields()
+    {
+        static const FieldTable<TextLabelStaticConfig> table {
+            Fields::member("textKey", &TextLabelStaticConfig::textKey),
+            Fields::member("font", &TextLabelStaticConfig::font),
+            Fields::member("textHeight", &TextLabelStaticConfig::textHeight, FieldBounds::nonNegative()),
+            Fields::member("italic", &TextLabelStaticConfig::italic),
+            Fields::member("justification", &TextLabelStaticConfig::justification),
+            Fields::member("fixedWidth", &TextLabelStaticConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &TextLabelStaticConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("marginKey", &TextLabelStaticConfig::marginKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::StateColorType textKey;

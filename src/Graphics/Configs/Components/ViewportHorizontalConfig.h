@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -58,6 +59,20 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const ViewportHorizontalConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<ViewportHorizontalConfig>& describeFields()
+    {
+        static const FieldTable<ViewportHorizontalConfig> table {
+            Fields::member("scrollAmount", &ViewportHorizontalConfig::scrollAmount),
+            Fields::member("fixedWidth", &ViewportHorizontalConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &ViewportHorizontalConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("marginKey", &ViewportHorizontalConfig::marginKey),
+            Fields::member("paddingKey", &ViewportHorizontalConfig::paddingKey),
+        };
+
+        return table;
+    }
 
 private:
     float scrollAmount;

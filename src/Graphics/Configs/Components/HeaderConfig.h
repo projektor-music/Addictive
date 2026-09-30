@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -120,6 +121,30 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const HeaderConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<HeaderConfig>& describeFields()
+    {
+        static const FieldTable<HeaderConfig> table {
+            Fields::member("closeButtonKey", &HeaderConfig::closeButtonKey),
+            Fields::member("minimizeButtonKey", &HeaderConfig::minimizeButtonKey),
+            Fields::member("presetBrowserKey", &HeaderConfig::presetBrowserKey),
+            Fields::member("popOutButtonKey", &HeaderConfig::popOutButtonKey),
+            Fields::member("name", &HeaderConfig::name),
+            Fields::member("textKey", &HeaderConfig::textKey),
+            Fields::member("outlineMainKey", &HeaderConfig::outlineMainKey),
+            Fields::member("outlineAccentKey", &HeaderConfig::outlineAccentKey),
+            Fields::member("italic", &HeaderConfig::italic),
+            Fields::member("textHeightRatio", &HeaderConfig::textHeightRatio, FieldBounds::nonNegative()),
+            Fields::member("textOffset", &HeaderConfig::textOffset),
+            Fields::member("height", &HeaderConfig::height, FieldBounds::nonNegative()),
+            Fields::member("fixedWidth", &HeaderConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &HeaderConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("buttonStripClearance", &HeaderConfig::buttonStripClearance),
+        };
+
+        return table;
+    }
 
 private:
     std::optional<ConfigKeys::ButtonTextType> closeButtonKey;

@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -99,6 +100,29 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const AhdsrConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<AhdsrConfig>& describeFields()
+    {
+        static const FieldTable<AhdsrConfig> table {
+            Fields::member("panelKey", &AhdsrConfig::panelKey),
+            Fields::member("graphKey", &AhdsrConfig::graphKey),
+            Fields::member("knobKey", &AhdsrConfig::knobKey),
+            Fields::member("timeFieldKey", &AhdsrConfig::timeFieldKey),
+            Fields::member("sustainFieldKey", &AhdsrConfig::sustainFieldKey),
+            Fields::member("descriptorKey", &AhdsrConfig::descriptorKey),
+            Fields::member("scrollBarKey", &AhdsrConfig::scrollBarKey),
+            Fields::member("graphHeightRatio", &AhdsrConfig::graphHeightRatio, FieldBounds::nonNegative()),
+            Fields::member("stageNameHeight", &AhdsrConfig::stageNameHeight, FieldBounds::nonNegative()),
+            Fields::member("stageValueHeight", &AhdsrConfig::stageValueHeight, FieldBounds::nonNegative()),
+            Fields::member("scrollBarHeight", &AhdsrConfig::scrollBarHeight, FieldBounds::nonNegative()),
+            Fields::member("fixedWidth", &AhdsrConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &AhdsrConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("paddingKey", &AhdsrConfig::paddingKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::PanelType panelKey;

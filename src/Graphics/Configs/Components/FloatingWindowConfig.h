@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 /**
@@ -72,6 +73,23 @@ public:
         field added later than the assertion was written went unchecked.
     */
     bool operator==(const FloatingWindowConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<FloatingWindowConfig>& describeFields()
+    {
+        static const FieldTable<FloatingWindowConfig> table {
+            Fields::member("panelKey", &FloatingWindowConfig::panelKey),
+            Fields::member("defaultWidth", &FloatingWindowConfig::defaultWidth, FieldBounds::nonNegative()),
+            Fields::member("defaultHeight", &FloatingWindowConfig::defaultHeight, FieldBounds::nonNegative()),
+            Fields::member("minWidth", &FloatingWindowConfig::minWidth, FieldBounds::nonNegative()),
+            Fields::member("minHeight", &FloatingWindowConfig::minHeight, FieldBounds::nonNegative()),
+            Fields::member("cascadeStep", &FloatingWindowConfig::cascadeStep),
+            Fields::member("resizeGripSize", &FloatingWindowConfig::resizeGripSize, FieldBounds::nonNegative()),
+            Fields::member("minVisibleTopHeight", &FloatingWindowConfig::minVisibleTopHeight, FieldBounds::nonNegative()),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::PanelType panelKey;

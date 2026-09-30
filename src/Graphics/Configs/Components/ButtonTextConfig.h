@@ -15,6 +15,7 @@
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -90,6 +91,26 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const ButtonTextConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<ButtonTextConfig>& describeFields()
+    {
+        static const FieldTable<ButtonTextConfig> table {
+            Fields::member("backgroundKey", &ButtonTextConfig::backgroundKey),
+            Fields::member("outlineKey", &ButtonTextConfig::outlineKey),
+            Fields::member("textKey", &ButtonTextConfig::textKey),
+            Fields::member("font", &ButtonTextConfig::font),
+            Fields::member("textHeight", &ButtonTextConfig::textHeight, FieldBounds::nonNegative()),
+            Fields::member("outlineWidth", &ButtonTextConfig::outlineWidth, FieldBounds::nonNegative()),
+            Fields::member("outlineRounding", &ButtonTextConfig::outlineRounding),
+            Fields::member("latching", &ButtonTextConfig::latching),
+            Fields::member("fixedWidth", &ButtonTextConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &ButtonTextConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("marginKey", &ButtonTextConfig::marginKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::StateColorType backgroundKey;

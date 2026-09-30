@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -92,6 +93,29 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const KnobConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<KnobConfig>& describeFields()
+    {
+        static const FieldTable<KnobConfig> table {
+            Fields::member("backgroundKey", &KnobConfig::backgroundKey),
+            Fields::member("outlineKey", &KnobConfig::outlineKey),
+            Fields::member("valueDisplayKey", &KnobConfig::valueDisplayKey),
+            Fields::member("outlineWidth", &KnobConfig::outlineWidth, FieldBounds::nonNegative()),
+            Fields::member("arcThickness", &KnobConfig::arcThickness, FieldBounds::nonNegative()),
+            Fields::member("startAngleRadians", &KnobConfig::startAngleRadians),
+            Fields::member("endAngleRadians", &KnobConfig::endAngleRadians),
+            Fields::member("bipolar", &KnobConfig::bipolar),
+            Fields::member("modulatable", &KnobConfig::modulatable),
+            Fields::member("dragSensitivity", &KnobConfig::dragSensitivity),
+            Fields::member("fixedWidth", &KnobConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &KnobConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("marginKey", &KnobConfig::marginKey),
+            Fields::member("paddingKey", &KnobConfig::paddingKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::StateColorType backgroundKey;

@@ -13,6 +13,7 @@
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -90,6 +91,27 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const TextEntryConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<TextEntryConfig>& describeFields()
+    {
+        static const FieldTable<TextEntryConfig> table {
+            Fields::member("backgroundKey", &TextEntryConfig::backgroundKey),
+            Fields::member("outlineKey", &TextEntryConfig::outlineKey),
+            Fields::member("textKey", &TextEntryConfig::textKey),
+            Fields::member("caretKey", &TextEntryConfig::caretKey),
+            Fields::member("selectionKey", &TextEntryConfig::selectionKey),
+            Fields::member("font", &TextEntryConfig::font),
+            Fields::member("textHeight", &TextEntryConfig::textHeight, FieldBounds::nonNegative()),
+            Fields::member("outlineWidth", &TextEntryConfig::outlineWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedWidth", &TextEntryConfig::fixedWidth, FieldBounds::nonNegative()),
+            Fields::member("fixedHeight", &TextEntryConfig::fixedHeight, FieldBounds::nonNegative()),
+            Fields::member("marginKey", &TextEntryConfig::marginKey),
+            Fields::member("paddingKey", &TextEntryConfig::paddingKey),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::StateColorType backgroundKey;

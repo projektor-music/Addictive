@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -73,6 +74,20 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const WaveformComputedViewConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<WaveformComputedViewConfig>& describeFields()
+    {
+        static const FieldTable<WaveformComputedViewConfig> table {
+            Fields::member("traceKey", &WaveformComputedViewConfig::traceKey),
+            Fields::member("traceThickness", &WaveformComputedViewConfig::traceThickness, FieldBounds::nonNegative()),
+            Fields::member("bandOpacity", &WaveformComputedViewConfig::bandOpacity),
+            Fields::member("phaseLineKey", &WaveformComputedViewConfig::phaseLineKey),
+            Fields::member("phaseLineThickness", &WaveformComputedViewConfig::phaseLineThickness, FieldBounds::nonNegative()),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::StateColorType traceKey;

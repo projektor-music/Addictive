@@ -13,6 +13,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include "Core/Managers/FontManager.h"
+#include "Core/Reflection/FieldTable.h"
 
 //==============================================================================
 
@@ -116,6 +117,29 @@ public:
         are unequal even where both resolve to the same appearance.
     */
     bool operator==(const SpectrumMeasuredViewConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<SpectrumMeasuredViewConfig>& describeFields()
+    {
+        static const FieldTable<SpectrumMeasuredViewConfig> table {
+            Fields::member("traceKey", &SpectrumMeasuredViewConfig::traceKey),
+            Fields::member("traceThickness", &SpectrumMeasuredViewConfig::traceThickness, FieldBounds::nonNegative()),
+            Fields::member("gridKey", &SpectrumMeasuredViewConfig::gridKey),
+            Fields::member("gridThickness", &SpectrumMeasuredViewConfig::gridThickness, FieldBounds::nonNegative()),
+            Fields::member("axisTextKey", &SpectrumMeasuredViewConfig::axisTextKey),
+            Fields::member("axisFont", &SpectrumMeasuredViewConfig::axisFont),
+            Fields::member("axisTextHeight", &SpectrumMeasuredViewConfig::axisTextHeight, FieldBounds::nonNegative()),
+            Fields::member("refreshHz", &SpectrumMeasuredViewConfig::refreshHz),
+            Fields::member("attackMilliseconds", &SpectrumMeasuredViewConfig::attackMilliseconds),
+            Fields::member("decayMilliseconds", &SpectrumMeasuredViewConfig::decayMilliseconds),
+            Fields::member("floorDb", &SpectrumMeasuredViewConfig::floorDb),
+            Fields::member("minFrequencyHz", &SpectrumMeasuredViewConfig::minFrequencyHz),
+            Fields::member("maxFrequencyHz", &SpectrumMeasuredViewConfig::maxFrequencyHz),
+            Fields::member("decibelGridInterval", &SpectrumMeasuredViewConfig::decibelGridInterval),
+        };
+
+        return table;
+    }
 
 private:
     ConfigKeys::StateColorType traceKey;

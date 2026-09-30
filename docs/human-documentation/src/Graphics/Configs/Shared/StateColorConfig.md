@@ -38,6 +38,8 @@ is invisible to `==`, which is a difference no caller of this class can observe 
 
 **Abandoned: caching resolved colours on mouse events → resolve fresh in `paint()` (`9e5666e`, 2026-07-04).** The four hover-stateful widgets used to re-resolve `StateColorConfig` → `ColorManager::Type` → `juce::Colour` in `mouseEnter/Exit/Down/Up` and cache the result, with `paint()` only reading the cache. The defect: a future live config/skin edit plus `repaint()` would redraw **stale** colours whenever the mouse wasn't currently over the widget, because `paint()` never performed the lookup. It was never a performance concern (mouse events are low-frequency). The successor — `pressed`/`hovering` flags plus a resolve-in-`paint()` helper — matched what [`TextLabelStaticComponent`](docs/human-documentation/src/Graphics/Components/General/TextLabelStaticComponent.md) (written later) already did; the leftover "should that helper live on `StateColorConfig` itself?" question is what `StateColorConfig::getColor()` (`5d5141a`) later answered.
 
+- 2026-09-30: `describeFields()` exposes `hover` and `select` as accessors rather than members, because they live in the private state map and read back through the base fallback.
+
 ## Reference
 
 Every member of `StateColorConfig`, one line each:
