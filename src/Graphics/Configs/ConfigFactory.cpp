@@ -751,17 +751,17 @@ ConfigFactory::ConfigFactory()
     // only number that differs is the 22px grid strip, which the remap editor has none of -- an LFO's
     // axis is a cycle and divides evenly, where a logarithmic harmonic axis has nothing to divide.
     // 22 and not 16 because it is the card's own control row height: the strip and the row below the
-    // graph read as the same kind of row only while they are the same height. The strip carries an
-    // 11px label band on top of that, so 33 is what leaves its three controls a full 22px row.
+    // graph read as the same kind of row only while they are the same height. The strip is 44: 22 of
+    // control row under 22 of label band, the same two bands the card's own bottom row is built from.
     curveEditorConfigs.emplace(LfoCurveEditor,
         CurveEditorConfig(CurveEditor_Background, CurveEditor_Outline, CurveEditor_Grid,
                           CurveEditor_Curve, CurveEditor_Handle, CurveEditor_BendHandle,
                           1.0f, 1.0f, 2.0f, 0.18f,
                           4.0f, 3.0f, 9.0f, 256,
-                          CurveEditor_SnapGrid, 1.0f, 0.25f, 22 + 11,
+                          CurveEditor_SnapGrid, 1.0f, 0.25f, 22 + 22,
                           CurveEditorTextLabelDraggable, CurveEditorSnapButton,
                           std::nullopt, LfoCurveEditor_Padding,
-                          CurveEditorTextLabelStatic, 11));
+                          CurveEditorTextLabelStatic, 22));
 
     // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
     // because the card's object is the curve. 4px of gap, used both between the row and the graph
@@ -772,7 +772,7 @@ ConfigFactory::ConfigFactory()
         LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, LfoButtonIcon,
                   22, 4, 76, 78, 22,
                   320, 209, LfoCard_Padding,
-                  LfoTextLabelStatic, 11));
+                  LfoTextLabelStatic, 22));
 
     // 20px of chip inside a 28px strip, which is the 4px of vertical padding above and below it. The
     // width is what "Transport" needs at 12px before it starts eliding, since the longest word a chip
@@ -862,14 +862,15 @@ ConfigFactory::ConfigFactory()
     // clipped in half by the frame.
     edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8));
     edgeConfigs.emplace(CurveEditor_Padding, EdgeConfig(10));
-    edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(10));
+    edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(2, 10, 2, 10));
     edgeConfigs.emplace(ModulationRow_Padding, EdgeConfig(6, 2));
     edgeConfigs.emplace(ModulationRowTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationRowButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationRowButtonIcon_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationBar_Padding, EdgeConfig(12, 4));
     edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0));
-    edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(8));
+    // The card's sides keep their inset and its vertical bands give theirs to the graph.
+    edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(4, 8, 4, 8));
     edgeConfigs.emplace(LfoTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(LfoMenuDropdown_Margin, EdgeConfig(2));
     edgeConfigs.emplace(LfoButtonIcon_Margin, EdgeConfig(3));
@@ -892,8 +893,8 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2, 0));
-    edgeConfigs.emplace(LfoTextLabelStatic_Margin, EdgeConfig(2));
-    edgeConfigs.emplace(CurveEditorTextLabelStatic_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(LfoTextLabelStatic_Margin, EdgeConfig(2, 0));
+    edgeConfigs.emplace(CurveEditorTextLabelStatic_Margin, EdgeConfig(2, 0));
 
     edgeConfigs.emplace(OutputKnob_Margin, EdgeConfig(4));
     edgeConfigs.emplace(OutputSectionComponent_Padding, EdgeConfig(8));
@@ -1447,15 +1448,16 @@ ConfigFactory::ConfigFactory()
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               HarmonicGlobalsTextLabelStatic_Margin));
 
-    // The locked slot's label style verbatim on both, for the same reason their colour is shared:
-    // two label styles in one plugin would read as two kinds of label.
+    // The locked slot's label style on both, for the same reason their colour is shared: two label
+    // styles in one plugin would read as two kinds of label. Only the height differs -- 22 is the
+    // card's own control row, and the band carries no vertical margin, so 22 is what renders.
     textLabelStaticConfigs.emplace(LfoTextLabelStatic,
-        TextLabelStaticConfig(LfoTextLabelStatic_Text, FontManager::Small, 11, false,
+        TextLabelStaticConfig(LfoTextLabelStatic_Text, FontManager::Small, 22, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               LfoTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(CurveEditorTextLabelStatic,
-        TextLabelStaticConfig(CurveEditorTextLabelStatic_Text, FontManager::Small, 11, false,
+        TextLabelStaticConfig(CurveEditorTextLabelStatic_Text, FontManager::Small, 22, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               CurveEditorTextLabelStatic_Margin));
 

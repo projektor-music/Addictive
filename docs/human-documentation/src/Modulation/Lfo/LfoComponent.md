@@ -174,3 +174,7 @@ File-local to the `.cpp`: `iconExpand`, `watchRateDivisor`, `timebaseLabels`, `t
 - [`src/Core/Parameters/ApvtsEditableParameter.h`](src/Core/Parameters/ApvtsEditableParameter.h)
 - [`src/Generate/Overtone/Units/InsertSlotComponent.h`](src/Generate/Overtone/Units/InsertSlotComponent.h)
 - [`src/PluginEditor.h`](src/PluginEditor.h)
+
+## Larger type, same card (2026-09-30)
+
+The labels render at 22px and the graph grew to 87px by reclaiming card and editor padding, because the card and the dock keep their heights.

@@ -165,3 +165,7 @@ audio engine depend on the whole widget library. That is what `HarmonicInsertTyp
 - [`src/Generate/Overtone/Inserts/RemapInsert.h`](src/Generate/Overtone/Inserts/RemapInsert.h)
 - [`src/Generate/Overtone/Inserts/HarmonicInsertType.cpp`](src/Generate/Overtone/Inserts/HarmonicInsertType.cpp)
 - [`src/Modulation/Ahdsr/AhdsrGraphComponent.h`](src/Modulation/Ahdsr/AhdsrGraphComponent.h)
+
+## The grid strip sits above the padding (2026-09-30)
+
+The padding protects handles pinned to the plot's edge, so the strip now starts at the border box and the plot one top inset below it, instead of both spending that band.

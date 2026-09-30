@@ -240,15 +240,24 @@ private:
     void pushToState();
 
     /**
-        The band the curve is drawn in: the content bounds, less the grid strip at the top.
+        The band the curve is drawn in: the content bounds, starting one top padding below the grid
+        strip's bottom.
 
         Every mapping between a pixel and a curve value goes through this rather than through
         getContentBounds(), so reserving the strip cannot move the picture and the hit testing apart.
     */
     [[nodiscard]] juce::Rectangle<int> getPlotBounds() const;
 
-    /** The band the three grid controls are laid out in: the strip getPlotBounds() gives up. */
+    /**
+        The band the three grid controls are laid out in, empty without a grid.
+
+        It sits ABOVE the padding, at the border box's top, and the plot sits below it -- the two are
+        not carved from one rectangle, so neither can be derived by subtracting the other.
+    */
     [[nodiscard]] juce::Rectangle<int> getGridStripBounds() const;
+
+    /** The padding's top inset alone, which is what separates the grid strip from the plot. */
+    [[nodiscard]] int topPaddingOf() const;
 
     /** Whether a drag should snap right now, which Alt inverts for as long as it is held. */
     [[nodiscard]] bool isSnapping() const;

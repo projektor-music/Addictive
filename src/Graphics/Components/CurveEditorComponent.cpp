@@ -186,18 +186,28 @@ juce::Rectangle<int> CurveEditorComponent::getPlotBounds() const
 {
     auto content = getContentBounds();
 
-    // removeFromTop clamps at the band's own height, so an editor squeezed shorter than its strip
+    // setTop clamped at the content box's own bottom, so an editor squeezed shorter than its strip
     // loses the plot entirely rather than handing back a negative rectangle.
-    content.removeFromTop(juce::jmax(0, grid.has_value() ? config.getGridStripHeight() : 0));
+    content.setTop(juce::jlimit(content.getY(), content.getBottom(),
+                                getGridStripBounds().getBottom() + topPaddingOf()));
 
     return content;
 }
 
 juce::Rectangle<int> CurveEditorComponent::getGridStripBounds() const
 {
-    auto content = getContentBounds();
+    const auto content = getContentBounds();
+    const int height = juce::jmax(0, grid.has_value() ? config.getGridStripHeight() : 0);
 
-    return content.removeFromTop(juce::jmax(0, grid.has_value() ? config.getGridStripHeight() : 0));
+    // The padding exists to stop a handle pinned to the plot's edge being drawn half outside, which
+    // is a fact about the PLOT. Taking the strip from inside it spent that band twice and left these
+    // labels sitting a full padding's depth below the card's header.
+    return { content.getX(), getBorderBounds().getY(), content.getWidth(), height };
+}
+
+int CurveEditorComponent::topPaddingOf() const
+{
+    return getContentBounds().getY() - getBorderBounds().getY();
 }
 
 int CurveEditorComponent::divisionsFor(const DomainStateRegistry::Handle axis) const

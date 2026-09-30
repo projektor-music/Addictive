@@ -137,3 +137,7 @@ Exhaustive.
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
 - [`src/Tests/UnitTests/EditorLayoutTests.cpp`](src/Tests/UnitTests/EditorLayoutTests.cpp)
+
+## Labels are 22px (2026-09-30)
+
+`labelHeight` rose to 22 with no vertical margin, and the card's vertical padding fell to 4, so the type doubles while the card stays 209 tall.
