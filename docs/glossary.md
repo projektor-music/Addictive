@@ -55,6 +55,14 @@ A `ConfigKeys::XxxType` enumerator identifying one specific config instance (e.g
 
 The singleton (`src/Graphics/Configs/ConfigFactory.h/.cpp`) that owns and vends every config instance, keyed by its `ConfigKeys` enum value. Same `getInstance()` pattern as `ColorManager`/`FontManager`.
 
+### Field table
+
+*(command window; designed 2026-09-30, not built)* — A config struct's static `describeFields()` list of name → member-pointer entries, the one place the console, skin files and the validator learn a config's fields by name. See `docs/plugin-vision.md` §14.1.
+
+### Dot-path
+
+*(command window; designed 2026-09-30, not built)* — A console address of the form `config.<Family>.<Key>.<field>`, naming one field of the config stored under one `ConfigKeys` key.
+
 ### StateColorConfig
 
 A named group of colors (base, mandatory, plus an open set of `StateColorConfig::State` values — today `Hover`/`Select`) describing one visual role (e.g. "a button's background"). Resolved via `ConfigKeys::StateColorType` keys through `ConfigFactory::getStateColorConfig()`. Don't confuse `ConfigKeys::StateColorType` (which *role*) with `StateColorConfig::State` (which *interaction moment* within that role) — see `docs/conventions.md`'s "Two different 'state' axes" note. See `docs/conventions.md` rules 6–9 for how `StateColorType` keys are named and when they're shared.
