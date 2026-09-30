@@ -824,3 +824,6 @@ entry rather than stacking a second, because the router refuses a duplicate sour
 held during it writes a **bipolar** assignment; Ctrl refines it, exactly as it refines a value drag.
 Contrast the **Shift drag**, which only adjusts an entry that already exists and never creates one.
 
+### Log history
+
+*(built 2026-09-30)* — One plugin instance's bounded log, owned by its processor, which the command window displays. See [`LogHistory`](docs/human-documentation/src/Core/Logging/LogHistory.md).

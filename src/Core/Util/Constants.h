@@ -347,6 +347,9 @@ public:
     */
     static constexpr double analysisReadSlackMilliseconds = 50.0;
 
+    /** How many lines one instance's log keeps; the console's scrollback. */
+    static constexpr int logHistoryCapacity = 2000;
+
     // Derived rather than authored, and declared after the three values it is made of -- the same
     // arrangement minHeight uses above, and for the same reason: an authored sample count would
     // silently stop matching the durations the moment any of them changed.
