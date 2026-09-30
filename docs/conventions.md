@@ -91,8 +91,10 @@ six rules are what stops it growing back.
 3. The screenshot suite is three keys, one per top-level screen; a fourth needs the developer's
    explicit approval.
 4. The screenshot suite runs at most once per plan, at the end, never per checkbox.
-5. The unit-test suite may not exceed 39 files without the developer saying so, and adding one means
-   naming which category in rule 1 it falls under.
+5. The unit-test suite may not exceed its cap without the developer saying so, and adding one means
+   naming which category in rule 1 it falls under. The cap was 39 and was raised to 50 on 2026-09-30 for
+   the command window, because the developer lets it grow slowly as complexity jumps, provided every
+   test follows rule 1 and is written before the code it verifies.
 6. A plan states "not testable" once per chapter, never per checkbox.
 
 - **One `juce::UnitTest` subclass per system under test**, under `src/Tests/UnitTests/`, named
