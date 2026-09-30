@@ -13,6 +13,7 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 
 #include <algorithm>
+#include <cmath>
 
 //==============================================================================
 
@@ -61,6 +62,8 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
     outputVolume   = router.readFor(ModTarget::Osc1_OutputVolume);
     outputMute     = router.readFor(ModTarget::Osc1_OutputMute);
     outputPolarity = router.readFor(ModTarget::Osc1_OutputPolarity);
+    outputHardClip = router.readFor(ModTarget::Osc1_OutputHardClip);
+    outputSoftClip = router.readFor(ModTarget::Osc1_OutputSoftClip);
 
     basicsParams.phase     = router.readFor(ModTarget::Osc1_HarmonicPhase);
     basicsParams.randomize = router.readFor(ModTarget::Osc1_HarmonicRandomize);
@@ -611,6 +614,21 @@ void OvertoneEngine::cookHarmonicArrays(CookedArrays& arrays,
     }
 }
 
+double OvertoneEngine::clipped(const double sample, const bool hardOn, const bool softOn) noexcept
+{
+    // Full scale rather than a configured ceiling: this is the output stage's own bound, and a
+    // threshold below it would be a limiter -- a different control with a different name.
+    if (hardOn)
+        return juce::jlimit(-1.0, 1.0, sample);
+
+    // tanh rather than a polynomial knee, because it is bounded everywhere and needs no branch at a
+    // threshold -- the shape IS the curve, with nothing to keep in step above and below it.
+    if (softOn)
+        return std::tanh(sample);
+
+    return sample;
+}
+
 float OvertoneEngine::phaseRollCycles(const float randomUnit, const float randomizePercent) noexcept
 {
     // Half a cycle at full depth, so the roll spans the whole cycle and no further. Written as a
@@ -1059,5 +1077,13 @@ double OvertoneEngine::readSample()
     if (outputMute.valueFor(ModulationRouter::voicelessIndex) >= 0.5f)
         return 0.0;
 
-    return output * (outputPolarity.valueFor(ModulationRouter::voicelessIndex) >= 0.5f ? -1.0 : 1.0);
+    const double polarised = output
+                           * (outputPolarity.valueFor(ModulationRouter::voicelessIndex) >= 0.5f ? -1.0 : 1.0);
+
+    // After polarity rather than before it: both curves are symmetric, so the order cannot change
+    // the sound -- it is written this way round because the clip is the output stage's LAST word,
+    // and a reader asking what leaves the oscillator should find it on the line that leaves.
+    return clipped(polarised,
+                   outputHardClip.valueFor(ModulationRouter::voicelessIndex) >= 0.5f,
+                   outputSoftClip.valueFor(ModulationRouter::voicelessIndex) >= 0.5f);
 }

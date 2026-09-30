@@ -31,8 +31,8 @@
 
 //==============================================================================
 /**
-    The per-oscillator output module: the generator's level control, plus its mute and invert
-    toggles.
+    The per-oscillator output module: the generator's level control, its mute and invert toggles,
+    and its exclusive hard and soft clip toggles.
 
     Everything an oscillator's signal passes through on its way out, and nothing else. It owns no
     routing control and no routing readout, deliberately: routing stays editable only in the Mixer
@@ -46,12 +46,13 @@
     getFixedWidth()/getFixedHeight(). That mix of fixed and flexible members is what exercises
     layoutRow()'s hard cases, and it has already caught layout bugs a uniform row could not.
 
-    Layout: the descriptor label, the knob and the level readout are one group, centred vertically,
-    with the two toggles sharing one row pinned to the bottom edge. Every row height is authored in
+    Layout: the descriptor label, the knob and the level readout are one group, centred vertically.
+    Below it, mute and invert share one row, and the two clip toggles are stacked on a lighter
+    sub-panel pinned to the bottom edge -- stacked, so the shape itself says the pair is exclusive. Every row height is authored in
     pixels, so the module's slack is a known gap between the group and the toggles rather than
     something the knob silently absorbs.
 
-    Mute and polarity are domain state, not parameters: they are booleans, and the tier rule puts a
+    Mute, polarity and both clips are domain state, not parameters: they are booleans, and the tier rule puts a
     boolean in the modulatable-only tier because it needs threshold/gate semantics once something
     modulates it. So the toggles write through DomainStateRegistry::set() and learn about outside
     changes -- a preset load, most obviously -- by POLLING a version counter through the watcher.
@@ -65,14 +66,14 @@ class OutputSectionComponent  : public PanelComponent
 {
 public:
     /**
-        Resolves `key`'s config, passes its panel key up to the base class, builds all five
-        children, and binds the two toggles to their domain-state entries.
+        Resolves `key`'s config, passes its panel key up to the base class, builds its children,
+        and binds the four toggles to their domain-state entries.
 
         Takes one key, not two: the PanelConfig the base class needs is reached through
         OutputSectionConfig::getPanelKey() rather than being a second constructor argument, the same
         way OvertoneComponent does it.
 
-        Both domain-state handles are resolved here and kept, which is what the registry's contract
+        All four domain-state handles are resolved here and kept, which is what the registry's contract
         asks for: resolve() is message-thread only and is the one function on it that hashes and
         compares a string, so resolving per click or per poll would put that on a path running at
         interaction rate.
@@ -86,7 +87,7 @@ public:
                            DomainStateWatcher& watcherReference,
                            ModulationUiState* modulation = nullptr);
 
-    /** Unregisters both watches. Required: the watcher outlives this component. */
+    /** Unregisters every watch. Required: the watcher outlives this component. */
     ~OutputSectionComponent() override;
 
     void resized() override;
@@ -109,7 +110,7 @@ public:
 
 private:
     /**
-        Pushes both toggles' visual state back to what the registry currently holds.
+        Pushes all four toggles' visual state back to what the registry currently holds.
 
         Called from the watcher, and only when an entry's version has actually moved. Writes with
         dontSendNotification and relies on setToggleState() ignoring a value it already holds, so
@@ -158,6 +159,15 @@ private:
     // One key styles both; only the label text differs, which is per-instance content.
     std::unique_ptr<ButtonTextComponent> muteToggle;
     std::unique_ptr<ButtonTextComponent> invertToggle;
+
+    // The two clip toggles and the panel they are drawn on. The panel is this module's child and both
+    // toggles are the panel's, which is what makes the lighter fill read as connecting them.
+    std::unique_ptr<PanelComponent> clipPanel;
+    std::unique_ptr<ButtonTextComponent> hardClipToggle;
+    std::unique_ptr<ButtonTextComponent> softClipToggle;
+
+    DomainStateRegistry::Handle hardClipHandle;
+    DomainStateRegistry::Handle softClipHandle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OutputSectionComponent)
 };

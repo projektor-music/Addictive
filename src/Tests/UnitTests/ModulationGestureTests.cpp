@@ -393,6 +393,7 @@ public:
                 ModTarget::Osc1_HarmonicPhase, ModTarget::Osc1_HarmonicRandomize,
                 ModTarget::Osc1_HarmonicCount,
                 ModTarget::Osc1_OutputVolume, ModTarget::Osc1_OutputMute, ModTarget::Osc1_OutputPolarity,
+                ModTarget::Osc1_OutputHardClip, ModTarget::Osc1_OutputSoftClip,
                 ModTarget::AmpEnv_Attack, ModTarget::AmpEnv_Hold, ModTarget::AmpEnv_Decay,
                 ModTarget::AmpEnv_Sustain, ModTarget::AmpEnv_Release,
                 ModTarget::Lfo1_Rate

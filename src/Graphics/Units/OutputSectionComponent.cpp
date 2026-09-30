@@ -47,10 +47,13 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     levelValue = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *levelEditable);
 
     // "Invert" rather than "Polarity" or a phase glyph: the word is what the toggle does, not what
-    // the state is called. It was abbreviated to "Inv" while the two toggles shared a row and each
-    // had half the module's 150px; stacking gave them the full width back.
+    // the state is called.
     muteToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Mute");
     invertToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Invert");
+
+    clipPanel = std::make_unique<PanelComponent>(config.getClipPanelKey());
+    hardClipToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Hard Clip");
+    softClipToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Soft Clip");
 
     // Named here rather than looked up by string at runtime: this class is the only thing that
     // knows which value each of its controls edits.
@@ -63,6 +66,8 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
         levelValue->wireModulation(*modulation, ModTarget::Osc1_OutputVolume);
         muteToggle->wireModulation(*modulation, ModTarget::Osc1_OutputMute);
         invertToggle->wireModulation(*modulation, ModTarget::Osc1_OutputPolarity);
+        hardClipToggle->wireModulation(*modulation, ModTarget::Osc1_OutputHardClip);
+        softClipToggle->wireModulation(*modulation, ModTarget::Osc1_OutputSoftClip);
     }
 
     addAndMakeVisible(levelLabel.get());
@@ -70,16 +75,40 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     addAndMakeVisible(levelValue.get());
     addAndMakeVisible(muteToggle.get());
     addAndMakeVisible(invertToggle.get());
+    addAndMakeVisible(clipPanel.get());
+    clipPanel->addAndMakeVisible(hardClipToggle.get());
+    clipPanel->addAndMakeVisible(softClipToggle.get());
 
     muteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
     polarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
+    hardClipHandle = domainState.resolve(DomainStateConfigs::oscHardClipID);
+    softClipHandle = domainState.resolve(DomainStateConfigs::oscSoftClipID);
 
-    jassert(muteHandle.isValid() && polarityHandle.isValid());
+    jassert(muteHandle.isValid() && polarityHandle.isValid()
+                && hardClipHandle.isValid() && softClipHandle.isValid());
 
     // set() is the only write path, here and everywhere: storage is private specifically so that
     // stays true, because one choke point is what keeps undo a later one-function change.
     muteToggle->onToggle = [this](bool on) { domainState.set(muteHandle, 0, on ? 1.0f : 0.0f); };
     invertToggle->onToggle = [this](bool on) { domainState.set(polarityHandle, 0, on ? 1.0f : 0.0f); };
+
+    // Turning one on turns the other off, and turning one off leaves the other alone: the pair is
+    // exclusive rather than a three-way switch, so both off stays a state the user can reach.
+    hardClipToggle->onToggle = [this](const bool on)
+    {
+        domainState.set(hardClipHandle, 0, on ? 1.0f : 0.0f);
+
+        if (on)
+            domainState.set(softClipHandle, 0, 0.0f);
+    };
+
+    softClipToggle->onToggle = [this](const bool on)
+    {
+        domainState.set(softClipHandle, 0, on ? 1.0f : 0.0f);
+
+        if (on)
+            domainState.set(hardClipHandle, 0, 0.0f);
+    };
 
     // Seeded before the watches are registered, because a watch never fires on registration -- it
     // starts from the entry's current version and reports the NEXT change. Without this, a module
@@ -91,6 +120,8 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     // reads is what the divisor saves in exchange.
     watcher.watch(this, muteHandle, 4, [this] { refreshTogglesFromState(); });
     watcher.watch(this, polarityHandle, 4, [this] { refreshTogglesFromState(); });
+    watcher.watch(this, hardClipHandle, 4, [this] { refreshTogglesFromState(); });
+    watcher.watch(this, softClipHandle, 4, [this] { refreshTogglesFromState(); });
 }
 
 OutputSectionComponent::~OutputSectionComponent()
@@ -102,11 +133,14 @@ OutputSectionComponent::~OutputSectionComponent()
 
 void OutputSectionComponent::refreshTogglesFromState()
 {
-    // Both toggles are refreshed however few entries changed. Two reads cost nothing beside the
+    // Every toggle is refreshed however few entries changed. The reads cost nothing beside the
     // repaint one of them may cause, and one function that always tells the whole truth is easier
-    // to reason about than two that each tell half of it.
+    // to reason about than several that each tell part of it. It is also what shows the clip
+    // exclusion when one toggle's click switches the other off.
     muteToggle->setToggleState(domainState.get(muteHandle, 0) >= 0.5f, juce::dontSendNotification);
     invertToggle->setToggleState(domainState.get(polarityHandle, 0) >= 0.5f, juce::dontSendNotification);
+    hardClipToggle->setToggleState(domainState.get(hardClipHandle, 0) >= 0.5f, juce::dontSendNotification);
+    softClipToggle->setToggleState(domainState.get(softClipHandle, 0) >= 0.5f, juce::dontSendNotification);
 }
 
 void OutputSectionComponent::resized()
@@ -118,21 +152,22 @@ void OutputSectionComponent::resized()
     auto content = getContentBounds();
     content.setTop(juce::jmax(content.getY(), getContentTop()));
 
-    // The toggles come off the BOTTOM first, so they stay pinned to the module's lower edge however
-    // tall the row it is given turns out to be. Two bands rather than one halved horizontally:
-    // stacked, each gets the module's whole control width instead of half of it, which is what lets
-    // the lower one read "Invert" rather than "Inv".
-    //
-    // Invert is taken first, so "Mute" ends up the upper of the two -- removeFromBottom() works upward,
-    // so the first band taken is the lowest. That order matches the one they are constructed and
-    // bound in, which is the only thing making a positional lookup for them mean anything.
-    const auto invertArea = content.removeFromBottom(config.getToggleHeight());
+    // The clip panel comes off the bottom first, so it is the module's lowest band and the row above
+    // it keeps its own height however tall the module turns out to be.
+    const auto clipArea = content.removeFromBottom(config.getClipToggleHeight() * 2
+                                                   + config.getToggleSpacing()
+                                                   + clipPanel->getTotalPaddingHeight());
 
-    // Authored rather than left to the two 3px margins meeting, which was the only separation the
-    // pair had until the developer asked for visible spacing between them.
+    // Authored rather than left to the margins meeting, which was the only separation the toggles
+    // had until the developer asked for visible spacing between them.
     content.removeFromBottom(config.getToggleSpacing());
 
-    const auto muteArea = content.removeFromBottom(config.getToggleHeight());
+    // One row for the two that were stacked: side by side they read as a pair of switches rather than
+    // as a list, which leaves the stacked shape free to mean "these two are exclusive". Mute is the
+    // left half, matching the order they are constructed and bound in.
+    auto switchRow = controlBand(content.removeFromBottom(config.getToggleHeight()));
+    const auto muteArea = switchRow.removeFromLeft(switchRow.getWidth() / 2);
+    const auto invertArea = switchRow;
 
     // The three level rows are one group, centred in what is left. Every one of them is authored in
     // pixels, so the slack is known rather than absorbed: giving the knob the leftover instead left
@@ -150,6 +185,8 @@ void OutputSectionComponent::resized()
     std::vector<LayoutParticipant*> valueRow { levelValue.get() };
     std::vector<LayoutParticipant*> muteRow { muteToggle.get() };
     std::vector<LayoutParticipant*> invertRow { invertToggle.get() };
+    std::vector<LayoutParticipant*> hardRow { hardClipToggle.get() };
+    std::vector<LayoutParticipant*> softRow { softClipToggle.get() };
 
     layoutRow(labelRow, labelArea);
 
@@ -159,12 +196,24 @@ void OutputSectionComponent::resized()
     // horizontal one, which is the axis that needs centring here.
     layoutRow(knobRow, knobArea, juce::FlexBox::Direction::column, juce::FlexItem::AlignSelf::center);
 
-    // The readout and both toggles share one centred band instead of the module's full width. Three
-    // controls each running the whole content width read as a stack of bars rather than as a level
-    // control and its two switches; narrowed to the knob's own width they read as its column.
+    // The readout, the switch row and the clip panel share one centred band instead of the module's
+    // full width. Controls each running the whole content width read as a stack of bars rather than
+    // as a level control and its switches; narrowed to the knob's own width they read as its column.
     layoutRow(valueRow, controlBand(valueArea));
-    layoutRow(muteRow, controlBand(muteArea));
-    layoutRow(invertRow, controlBand(invertArea));
+    layoutRow(muteRow, muteArea);
+    layoutRow(invertRow, invertArea);
+
+    clipPanel->setBounds(controlBand(clipArea));
+
+    // The panel's own content box, in the panel's own coordinates: its two children are its, not
+    // this module's, so they are laid out against it rather than against the band above.
+    auto clipContent = clipPanel->getContentBounds();
+
+    const auto hardArea = clipContent.removeFromTop(config.getClipToggleHeight());
+    const auto softArea = clipContent.removeFromBottom(config.getClipToggleHeight());
+
+    layoutRow(hardRow, hardArea);
+    layoutRow(softRow, softArea);
 
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
     // method has just set, and running it first would hide everything still sitting at y = 0.

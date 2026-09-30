@@ -45,10 +45,11 @@
     three level rows stay one group and the module's slack goes between that group and the toggles.
 
     The row heights and toggleSpacing together imply a MINIMUM COMFORTABLE HEIGHT for the module:
-    padding + labelHeight + knobHeight + valueHeight + toggleHeight * 2 + toggleSpacing. Below that
-    the level group has no slack left and the readout's row is what gives way, since the toggles are
-    taken off the bottom first and keep their authored height at any height. That degradation order
-    is deliberate.
+    padding + labelHeight + knobHeight + valueHeight + toggleHeight + toggleSpacing, plus the clip
+    band -- clipToggleHeight * 2 + toggleSpacing and the clip panel's own vertical padding -- and one
+    more toggleSpacing above it. Below that the level group has no slack left and the readout's row
+    is what gives way, since the clip panel and then the toggles are taken off the bottom first and
+    keep their authored height at any height. That degradation order is deliberate.
 */
 class OutputSectionConfig
 {
@@ -79,6 +80,9 @@ public:
                               already meeting between them.
         @param paddingKey     Key for the module's padding -- the band inside its own border that
                               its rows are laid out within -- or std::nullopt for none.
+        @param clipPanelKey   Key for the sub-panel the two clip toggles are drawn on.
+        @param clipToggleHeight    Pixel height of one of those clip toggles.
+        @param clipPanelPaddingKey Key for that sub-panel's own padding, or std::nullopt for none.
     */
     OutputSectionConfig(ConfigKeys::PanelType panelKey,
                         ConfigKeys::KnobType knobKey,
@@ -87,11 +91,15 @@ public:
                         ConfigKeys::ButtonTextType toggleKey,
                         int labelHeight, int knobHeight, int valueHeight, int toggleHeight,
                         int controlWidth, int toggleSpacing,
-                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
+                        ConfigKeys::PanelType clipPanelKey = ConfigKeys::OutputClipPanel,
+                        int clipToggleHeight = 0,
+                        std::optional<ConfigKeys::EdgeType> clipPanelPaddingKey = std::nullopt)
         : panelKey(panelKey), knobKey(knobKey), valueKey(valueKey), descriptorKey(descriptorKey),
           toggleKey(toggleKey), labelHeight(labelHeight), knobHeight(knobHeight),
           valueHeight(valueHeight), toggleHeight(toggleHeight), controlWidth(controlWidth),
-          toggleSpacing(toggleSpacing), paddingKey(paddingKey)
+          toggleSpacing(toggleSpacing), paddingKey(paddingKey), clipPanelKey(clipPanelKey),
+          clipToggleHeight(clipToggleHeight), clipPanelPaddingKey(clipPanelPaddingKey)
     {
     }
 
@@ -107,6 +115,9 @@ public:
     [[nodiscard]] int getControlWidth()  const { return controlWidth; }
     [[nodiscard]] int getToggleSpacing() const { return toggleSpacing; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
+    [[nodiscard]] ConfigKeys::PanelType getClipPanelKey()     const { return clipPanelKey; }
+    [[nodiscard]] int                   getClipToggleHeight() const { return clipToggleHeight; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getClipPanelPaddingKey() const { return clipPanelPaddingKey; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -131,4 +142,7 @@ private:
     int controlWidth;
     int toggleSpacing;
     std::optional<ConfigKeys::EdgeType> paddingKey;
+    ConfigKeys::PanelType clipPanelKey;
+    int clipToggleHeight;
+    std::optional<ConfigKeys::EdgeType> clipPanelPaddingKey;
 };

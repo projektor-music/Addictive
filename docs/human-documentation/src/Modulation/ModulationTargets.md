@@ -89,3 +89,7 @@ module 32–34; the anchor envelope's eight parameters 48–55; LFO 1's two 64�
 - [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
 - [`src/Tests/UnitTests/ModulationTargetsTests.cpp`](src/Tests/UnitTests/ModulationTargetsTests.cpp)
+
+## The clip targets (2026-09-30)
+
+`Osc1_OutputHardClip` (35) and `Osc1_OutputSoftClip` (36) complete block 3: all four output switches are targets, for the reason mute already is.

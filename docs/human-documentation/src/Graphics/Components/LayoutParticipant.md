@@ -88,3 +88,7 @@ This depends on a JUCE detail worth knowing: `setTransform()` with an identity t
 - [`src/Graphics/Components/BaseInteractiveSliderComponent.h`](src/Graphics/Components/BaseInteractiveSliderComponent.h)
 - [`src/Graphics/Components/BaseViewportComponent.h`](src/Graphics/Components/BaseViewportComponent.h)
 - [`src/Graphics/Configs/Shared/EdgeConfig.h`](src/Graphics/Configs/Shared/EdgeConfig.h)
+
+## getTotalPaddingHeight() (2026-09-30)
+
+The vertical twin of `getTotalPaddingWidth()`, added so the output module can size its clip sub-panel to its toggles plus the panel's own padding.

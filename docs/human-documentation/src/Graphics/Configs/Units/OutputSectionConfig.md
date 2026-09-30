@@ -71,3 +71,7 @@ Layout data for an `OutputSectionComponent`: the panel it is drawn as, the keys 
 - [`src/Generate/Overtone/OvertoneConfig.h`](src/Generate/Overtone/OvertoneConfig.h)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+
+## The clip band (2026-09-30)
+
+`clipPanelKey`, `clipToggleHeight` and `clipPanelPaddingKey` are appended last, and the clip panel is taken off the bottom first, joining the degradation order.

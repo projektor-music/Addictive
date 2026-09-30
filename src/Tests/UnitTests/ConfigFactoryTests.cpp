@@ -466,7 +466,9 @@ public:
                                                      original.getToggleKey(), original.getLabelHeight(),
                                                      knobHeight, original.getValueHeight(),
                                                      original.getToggleHeight(), original.getControlWidth(),
-                                                     original.getToggleSpacing(), original.getPaddingKey());
+                                                     original.getToggleSpacing(), original.getPaddingKey(),
+                                                     original.getClipPanelKey(), original.getClipToggleHeight(),
+                                                     original.getClipPanelPaddingKey());
                       },
                       original.getKnobHeight(), original.getKnobHeight() + 1);
         }

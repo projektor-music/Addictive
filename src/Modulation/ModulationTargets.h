@@ -53,9 +53,13 @@ enum class ModTarget : int
     Osc1_HarmonicCount     = 18,
 
     // -- Oscillator 1, output module (block 3) --
+    // All four of the module's switches are targets, for the reason mute already is: gating the whole
+    // oscillator rhythmically is the wanted effect.
     Osc1_OutputVolume   = 32,
     Osc1_OutputMute     = 33,
     Osc1_OutputPolarity = 34,
+    Osc1_OutputHardClip = 35,
+    Osc1_OutputSoftClip = 36,
 
     // -- The anchor amplitude envelope's own parameters (block 4) --
     AmpEnv_Attack         = 48,

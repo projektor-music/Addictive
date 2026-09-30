@@ -139,6 +139,9 @@ public:
     */
     [[nodiscard]] int getTotalPaddingWidth() const;
 
+    /** The padding's top and bottom insets summed, the vertical twin of getTotalPaddingWidth(). */
+    [[nodiscard]] int getTotalPaddingHeight() const;
+
     /**
         The font height this widget should actually render at, given the maximum its config
         authored.

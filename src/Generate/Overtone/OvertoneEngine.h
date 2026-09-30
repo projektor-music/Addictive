@@ -350,6 +350,19 @@ public:
     [[nodiscard]] static float phaseRollCycles(float randomUnit, float randomizePercent) noexcept;
 
     /**
+        `sample` shaped by whichever clip is engaged, or returned unchanged when neither is.
+
+        Hard wins when both read engaged, which the module's own exclusion never produces and a pair
+        of modulators can: two curves cannot both apply, and the harder of them is the one that still
+        bounds the signal.
+
+        @param sample the summed oscillator output, before the host sees it.
+        @param hardOn whether hard clip is engaged.
+        @param softOn whether soft clip is engaged.
+    */
+    [[nodiscard]] static double clipped(double sample, bool hardOn, bool softOn) noexcept;
+
+    /**
         Renders `buffer`, consumes `midiMessages`, and publishes the rendered block to the
         output tap.
 
@@ -806,13 +819,15 @@ private:
         The level is read PER VOICE, which is why the multiply that applies it lives inside the voice
         loop rather than on the sum: a per-voice modulator makes the two stop being equivalent.
 
-        Mute and polarity are read VOICELESSLY and stay on the sum, because both are
+        Mute, polarity and the two clips are read VOICELESSLY and stay on the sum, because all are
         oscillator-level gestures -- rhythmically gating the whole oscillator is the wanted effect,
         where gating one note of a chord is not.
     */
     ModulatedRead outputVolume;
     ModulatedRead outputMute;
     ModulatedRead outputPolarity;
+    ModulatedRead outputHardClip;
+    ModulatedRead outputSoftClip;
 
 
     /**

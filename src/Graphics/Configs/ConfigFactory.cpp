@@ -324,6 +324,10 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(OutputSectionPanel_BackgroundHover,
         StateColorConfig(ColorManager::Background_3));
+    stateColorConfigs.emplace(OutputClipPanel_Background,
+        StateColorConfig(ColorManager::Background_3));
+    stateColorConfigs.emplace(OutputClipPanel_OutlineMain,
+        StateColorConfig(ColorManager::Transparent));
 
     // The module's own controls (added 2026-08-27). Several of these resolve to the same palette
     // roles the envelope card's equivalents do, and they are still separate keys: rule 7 shares a
@@ -905,6 +909,7 @@ ConfigFactory::ConfigFactory()
 
     edgeConfigs.emplace(OutputKnob_Margin, EdgeConfig(4));
     edgeConfigs.emplace(OutputSectionComponent_Padding, EdgeConfig(8));
+    edgeConfigs.emplace(OutputClipPanel_Padding, EdgeConfig(4, 3));
 
     // Vertical room for a peak to be drawn whole. In normalised mode the trace touches the top
     // and bottom of the content box exactly, so with no padding a full-amplitude sample would be
@@ -1341,6 +1346,17 @@ ConfigFactory::ConfigFactory()
                     OutputSectionPanel_Background, OutputSectionPanel_OutlineMain, OutputSectionPanel_OutlineAccent,
                     OutputSectionPanel_Selected, OutputSectionPanel_BackgroundHover, 1.0f, 150, std::nullopt));
 
+    // Its own background, because being LIGHTER than the module is the whole point of it; its own
+    // outline, because Transparent is what makes the two toggles read as connected rather than
+    // boxed. The other three are the module's own keys, shared outright: a sub-panel that drifted
+    // from its parent's hover and selected colours would drift silently.
+    panelConfigs.emplace(OutputClipPanel,
+        PanelConfig(std::nullopt,
+                    OutputClipPanel_Background, OutputClipPanel_OutlineMain,
+                    OutputSectionPanel_OutlineAccent, OutputSectionPanel_Selected,
+                    OutputSectionPanel_BackgroundHover, 1.0f,
+                    std::nullopt, std::nullopt, OutputClipPanel_Padding));
+
     panelConfigs.emplace(TabPanel,
         PanelConfig(std::nullopt,
                     TabPanel_Background, TabPanel_OutlineMain, TabPanel_OutlineAccent,
@@ -1590,7 +1606,8 @@ ConfigFactory::ConfigFactory()
     outputSectionConfigs.emplace(OutputSectionComponent,
         OutputSectionConfig(OutputSectionPanel, OutputKnob, OutputTextLabelDraggable,
                             OutputTextLabelStatic, OutputToggleButton,
-                            16, 68, 20, 22, 60, 4, OutputSectionComponent_Padding));
+                            16, 68, 20, 22, 60, 4, OutputSectionComponent_Padding,
+                            OutputClipPanel, 18, OutputClipPanel_Padding));
 
     // 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and can
     // double back on itself within a pixel column, where a thicker stroke fills in as a solid band

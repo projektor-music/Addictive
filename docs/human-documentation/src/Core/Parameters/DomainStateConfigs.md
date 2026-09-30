@@ -299,3 +299,7 @@ sorted, still flat and still neutral -- rather than a shape nobody drew.
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
+
+## The clip entries (2026-09-30)
+
+`oscHardClipID` and `oscSoftClipID` are booleans in domain state, like mute and polarity, because a modulator gating them needs threshold semantics.

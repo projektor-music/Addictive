@@ -194,6 +194,12 @@ public:
     */
     static inline juce::String oscPolarityID = "osc_polarity";
 
+    /** Whether the oscillator's output is hard-clipped at full scale. Exclusive with the soft clip. */
+    static inline juce::String oscHardClipID = "osc_hard_clip";
+
+    /** Whether the oscillator's output is soft-clipped through a tanh curve. Exclusive with the hard one. */
+    static inline juce::String oscSoftClipID = "osc_soft_clip";
+
     /**
         The key the oscillator's scale correction is built on.
 
@@ -845,6 +851,8 @@ public:
         std::vector<EntryDeclaration> declarations {
             { ParameterScope::Oscillator1, oscMuteID,     Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { ParameterScope::Oscillator1, oscPolarityID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
+            { ParameterScope::Oscillator1, oscHardClipID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
+            { ParameterScope::Oscillator1, oscSoftClipID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
 
             { ParameterScope::Oscillator1, harmonicVolumeID, Kind::Float,
               Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries },

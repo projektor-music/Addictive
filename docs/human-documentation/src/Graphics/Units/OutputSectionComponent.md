@@ -130,3 +130,7 @@ The move also removed the exception marker in `ConfigFactory.h`: the include mov
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
 - [`src/Core/Parameters/DomainStateWatcher.h`](src/Core/Parameters/DomainStateWatcher.h)
 - [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
+
+## Hard and soft clip (2026-09-30)
+
+Mute and invert now share one row, and the exclusive hard/soft clip pair is stacked on a lighter headerless sub-panel pinned to the bottom, so the stacked shape itself says "exclusive"; turning one on turns the other off, and both off stays reachable.

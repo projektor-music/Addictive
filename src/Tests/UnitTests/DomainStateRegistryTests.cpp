@@ -44,6 +44,8 @@ public:
 
             expect(registry.resolve(DomainStateConfigs::oscMuteID).isValid());
             expect(registry.resolve(DomainStateConfigs::oscPolarityID).isValid());
+            expect(registry.resolve(DomainStateConfigs::oscHardClipID).isValid());
+            expect(registry.resolve(DomainStateConfigs::oscSoftClipID).isValid());
             expect(registry.resolve(DomainStateConfigs::harmonicVolumeID).isValid());
             expect(registry.resolve(DomainStateConfigs::harmonicPhaseID).isValid());
             expect(registry.resolve(DomainStateConfigs::harmonicRatioID).isValid());
@@ -73,7 +75,7 @@ public:
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
             expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(),
-                         21 + DomainStateConfigs::chainSlotCount,
+                         23 + DomainStateConfigs::chainSlotCount,
                          "an entry was added or removed without this case being updated");
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");

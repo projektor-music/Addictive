@@ -46,6 +46,8 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     bindParameter(ModTarget::Osc1_OutputVolume, ParameterConfigs::oscVolumeID);
     bindEntry(ModTarget::Osc1_OutputMute,     DomainStateConfigs::oscMuteID);
     bindEntry(ModTarget::Osc1_OutputPolarity, DomainStateConfigs::oscPolarityID);
+    bindEntry(ModTarget::Osc1_OutputHardClip, DomainStateConfigs::oscHardClipID);
+    bindEntry(ModTarget::Osc1_OutputSoftClip, DomainStateConfigs::oscSoftClipID);
 
     bindParameter(ModTarget::AmpEnv_Attack,  ParameterConfigs::ampEnvAttackID);
     bindParameter(ModTarget::AmpEnv_Hold,    ParameterConfigs::ampEnvHoldID);

@@ -170,6 +170,7 @@ namespace ConfigKeys
         MusicalScaleToggleButton_Margin,    // Spacing around the scale unit's coarse-pitch toggle -- mostly on the sides, so the toggle does not run the unit's full width the way the two rows above it do
         OutputKnob_Margin,                  // Spacing around the oscillator output module's volume knob
         OutputSectionComponent_Padding,     // Inset between the output module's own border and its stacked controls
+        OutputClipPanel_Padding,            // Inset between the output module's clip sub-panel and its two toggles
         OutputTextLabelDraggable_Margin,    // Spacing around the output module's level readout
         OutputTextLabelStatic_Margin,       // Spacing around the output module's Volume label
         OutputToggleButton_Margin,          // Spacing around each of the output module's two toggles
@@ -240,6 +241,7 @@ namespace ConfigKeys
         ModulationPanel,                // The bottom modulation panel
         ModulatorRackPanel,             // The darker area of the modulation panel where non-anchor modulators spawn
         OscillatorPanel,                // The panel for the overtone component
+        OutputClipPanel,                // The lighter sub-panel behind the output module's two clip toggles
         OutputSectionPanel,             // Dummy placeholder for the future oscillator output section -- fixed-width, outline-only
         TabPanel,                       // The Generate/Mix/Effect/Assign tab panels
         TuningPanel,                    // The headerless fixed-size panel wrapping TuningComponent + the future scale/key-lock slot
@@ -424,6 +426,8 @@ namespace ConfigKeys
         OutputSectionPanel_OutlineAccent,               // Dummy output-section panel accent color
         OutputSectionPanel_Selected,                    // Selected-state color passed down to the dummy output-section panel's children
         OutputSectionPanel_BackgroundHover,             // Hover background color passed down to the output module's children
+        OutputClipPanel_Background,                     // Fill of the output module's clip sub-panel -- lighter than the module, so the pair reads as connected
+        OutputClipPanel_OutlineMain,                    // Border of that sub-panel -- Transparent, so it reads as a band rather than a second box
         // Kept separate from the envelope card's equivalents even though several currently resolve
         // to the same palette role. Rule 7 shares a colour key only between owners that are
         // permanently co-located by design; a modulator card and an oscillator's output module are
