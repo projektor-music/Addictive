@@ -63,6 +63,7 @@ Addictive/
 │   ├── check_warnings.py                # Runs clang-tidy on C++ files changed since main, then has claude --print judge each warning into a dated fix plan under docs/clang-tidy-check/
 │   ├── check_comments.py                # Checks src/ against conventions.md's "Code comments" section (coverage, empty stubs, /* vs /**, banned citations, @param placement, trailing comments); no build needed, exits 1 on findings
 │   ├── check_doc_links.py               # Resolves every ](target) under docs/ against the filesystem (missing, case-mismatch, raw space, non-root-relative); no build needed, exits 1 on findings
+│   ├── generate_enum_names.py           # Writes src/Core/Reflection/Generated/EnumNames.generated.h from ConfigKeys.h, ColorManager.h and FontManager.h; run by CMake as a custom command, never by hand
 │   ├── build_debug_tests.py             # Shared helper: builds Addictive_Tests (Debug) and locates its exe; imported by run_unit_tests.py/run_screenshot_tests.py/run_null_tests.py
 │   ├── run_unit_tests.py                # Builds Addictive_Tests (Debug) and runs its unittest subcommand
 │   ├── run_screenshot_tests.py          # Builds Addictive_Tests (Debug) and runs its screenshot subcommand
@@ -102,6 +103,9 @@ Addictive/
 │   │   │   ├── ApvtsEditableParameter   # EditableParameter over a real juce::RangedAudioParameter: every operation forwards, and the two things a raw parameter cannot do for itself are added -- the hop off the audio thread (skipped when already on the message thread, since callAsync heap-allocates) and the suppression of a write's own echo. Its JUCE listener is attached only while something is subscribed
 │   │   │   ├── ParameterFormats         # How a parameter turns into text and back, grouped by kind of quantity (Unit). Vends the juce attribute sets the registry attaches to each parameter, plus parse()/format()/label() for the UI to validate against directly. Also holds SelfRef -- the cell a parameter's address is published into, so its own parser can fall back to "leave the value alone", which juce::AudioParameterFloat's failure-channel-less valueFromString otherwise makes impossible
 │   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters, each through makeParameter() so its SelfRef cell is filled in at construction. Owns every parameter's display name and unit assignment, and derives each one's printed decimals from its step (decimalsForStep) rather than restating a number
+│   │   ├── Reflection/                  # Name-based addressing of config values: the enum name tables and the text codecs the console, skins and the validator share
+│   │   │   ├── EnumNames.h              # Name <-> value lookups over the generated per-enum tables; an enum without a table fails to compile
+│   │   │   └── Generated/               # Gitignored build output: EnumNames.generated.h, written by scripts/generate_enum_names.py
 │   │   ├── Serialization/
 │   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for a plugin state tree. Four ValueTree-taking primitives plus four APVTS-taking conveniences over them -- the tree forms exist because the saved state is an APVTS plus the domain-state node, which no single object owns
 │   │   ├── Timing/

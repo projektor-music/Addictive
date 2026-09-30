@@ -34,6 +34,8 @@ Owns the plugin's colour palette as a `Type` → `juce::Colour` map, and loads s
 
 **The enum itself has barely changed since 2025** — the `Background_1` … `Transparent` set is essentially the original.
 
+- 2026-09-30: the hand-written skin-name map was replaced by the generated `EnumNames` table, so a new role's skin name no longer has to be added by hand; `Transparent` is still refused.
+
 ## Open questions / friction with Plugin-vision
 
 - **`save()` is a stub that reports success.** It takes a `juce::File`, ignores it, and returns `true`. A caller cannot distinguish "skin saved" from "nothing happened," which is worse than returning `false` would be. Skin *saving* is simply not built — [`docs/plugin-vision.md`](docs/plugin-vision.md) §13 assumes a round trip that currently only goes one way.

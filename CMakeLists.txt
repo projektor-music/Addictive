@@ -44,6 +44,7 @@ file(GLOB_RECURSE PROJECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}
 file(GLOB_RECURSE PROJECT_HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
 list(FILTER PROJECT_SOURCES EXCLUDE REGEX "/src/Tests/")
 list(FILTER PROJECT_HEADERS EXCLUDE REGEX "/src/Tests/")
+list(FILTER PROJECT_HEADERS EXCLUDE REGEX "/src/Core/Reflection/Generated/")
 
 target_sources(Addictive PRIVATE ${PROJECT_SOURCES} ${PROJECT_HEADERS})
 
@@ -52,6 +53,27 @@ target_include_directories(Addictive PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # Mirror the on-disk folder tree in CLion / Visual Studio project view
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/src FILES ${PROJECT_SOURCES} ${PROJECT_HEADERS})
+
+# ---------------------------------------------------------------------------
+# Generated enum name tables -- rewritten whenever a header they are read from changes.
+# ---------------------------------------------------------------------------
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+set(ENUM_NAMES_HEADER ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/Reflection/Generated/EnumNames.generated.h)
+
+add_custom_command(
+    OUTPUT  ${ENUM_NAMES_HEADER}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_enum_names.py
+            --out ${ENUM_NAMES_HEADER}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_enum_names.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/Configs/ConfigKeys.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/Managers/ColorManager.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/Managers/FontManager.h
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Generating enum name tables"
+    VERBATIM)
+
+target_sources(Addictive PRIVATE ${ENUM_NAMES_HEADER})
 
 # ---------------------------------------------------------------------------
 # Binary resources — fonts (.otf) and skin config (.json)

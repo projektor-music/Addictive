@@ -11,6 +11,7 @@
 #include "ColorManager.h"
 
 #include "Core/FileHandling/JsonFileLoader.h"
+#include "Core/Reflection/EnumNames.h"
 
 //==============================================================================
 
@@ -67,24 +68,6 @@ bool ColorManager::applyGraphicsObject(const juce::var& data)
         return false;
     }
 
-    static const std::unordered_map<std::string, ColorManager::Type> stringToColourType = {
-        {"Background_1",    ColorManager::Background_1},
-        {"Background_2",    ColorManager::Background_2},
-        {"Background_3",    ColorManager::Background_3},
-        {"Background_popup",ColorManager::Background_popup},
-        {"Text_header",     ColorManager::Text_header},
-        {"Text_main",       ColorManager::Text_main},
-        {"Text_alt",        ColorManager::Text_alt},
-        {"Foreground_1",    ColorManager::Foreground_1},
-        {"Foreground_2",    ColorManager::Foreground_2},
-        {"Foreground_3",    ColorManager::Foreground_3},
-        {"Selected",        ColorManager::Selected},
-        {"Black",           ColorManager::Black},
-        {"White",           ColorManager::White},
-        {"Color_1",        ColorManager::Color_1},
-        {"Textfield",       ColorManager::Textfield}
-    };
-
     auto* colourObject = colours.getDynamicObject();
     if (colourObject == nullptr)
     {
@@ -107,9 +90,10 @@ bool ColorManager::applyGraphicsObject(const juce::var& data)
         int green = hex.substring(2, 4).getHexValue32();
         int blue  = hex.substring(4, 6).getHexValue32();
 
-        auto it = stringToColourType.find(typeName.toStdString());
-        if (it != stringToColourType.end())
-            set(it->second, juce::Colour(red, green, blue));
+        // Transparent means "don't draw" rather than a colour, so no skin may point a role at it.
+        const auto type = EnumNames::fromString<ColorManager::Type>(typeName);
+        if (type.has_value() && *type != ColorManager::Transparent)
+            set(*type, juce::Colour(red, green, blue));
     }
 
     return true;

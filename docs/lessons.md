@@ -608,3 +608,6 @@ A panel's child-visibility pass reads child positions, so it has to run after th
 
 ### 2026-09-30 · #ui,layout,text · src/Graphics/Components/LayoutParticipant.cpp
 A text height is a ceiling rather than a size: resolveTextHeight() caps it at the content box, so raising one does nothing until its band grows too.
+
+### 2026-09-30 · #scripts,comments,templates · scripts/check_comments.py
+check_comments.py only found a doc block directly above the declaration line, so every template with its head on its own line read as undocumented until 2026-09-30, when it learned to look past the template line.

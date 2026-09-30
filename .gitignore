@@ -60,3 +60,6 @@ __pycache__/
 # already covered by *.zip above). Findings get inlined into real docs --
 # docs/extra/ is volatile scratch by convention, so nothing may depend on it.
 docs/extra/chatgpt/
+
+# Generated enum name tables (written by scripts/generate_enum_names.py at build time)
+src/Core/Reflection/Generated/

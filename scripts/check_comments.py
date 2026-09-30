@@ -155,6 +155,12 @@ def preceding_block(lines, index):
     i = index - 1
     while i >= 0 and (not lines[i].strip() or re.match(r'^\s*//=+\s*$', lines[i])):
         i -= 1
+
+    # A template head on its own line belongs to the declaration below it, so the block sits above it.
+    if i >= 0 and re.match(r'^\s*template\s*<.*>\s*$', lines[i]):
+        i -= 1
+        while i >= 0 and not lines[i].strip():
+            i -= 1
     if i < 0:
         return None
 
@@ -373,6 +379,11 @@ def method_name(code, enclosing_class):
     return name
 
 
+def is_generated(path):
+    """True for build output under a Generated folder, which is written by a script and never by hand."""
+    return 'Generated' in path.relative_to(PROJECT_ROOT).parts
+
+
 def files_since(ref):
     try:
         out = subprocess.run(['git', 'diff', '--name-only', ref],
@@ -384,7 +395,7 @@ def files_since(ref):
         name = name.strip()
         if name.startswith('src/') and name.endswith(('.h', '.cpp')):
             path = PROJECT_ROOT / name
-            if path.exists():
+            if path.exists() and not is_generated(path):
                 paths.append(path)
     return paths
 
@@ -418,7 +429,8 @@ def main():
         paths = files_since(args.since)
         scope = f'changed since {args.since}'
     else:
-        paths = sorted(SRC_ROOT.rglob('*.h')) + sorted(SRC_ROOT.rglob('*.cpp'))
+        paths = [p for p in sorted(SRC_ROOT.rglob('*.h')) + sorted(SRC_ROOT.rglob('*.cpp'))
+                 if not is_generated(p)]
         scope = 'src/'
 
     if not paths:

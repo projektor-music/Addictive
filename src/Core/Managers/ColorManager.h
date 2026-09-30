@@ -45,11 +45,9 @@ public:
     /**
         The palette roles.
 
-        Adding an enumerator means adding it in two more places: the default palette in
-        ColorManager's constructor, and the colour-name map applyGraphicsObject() imports
-        skins through. Neither is checkable by the compiler -- a missing default makes
-        get() silently vend fully transparent, and a missing name silently drops that
-        role's override from every skin file.
+        Adding an enumerator means adding it in one more place: the default palette in
+        ColorManager's constructor, which the compiler cannot check -- a missing default makes
+        get() silently vend fully transparent. Its skin name is generated from this declaration.
     */
     enum Type
     {
@@ -117,7 +115,7 @@ private:
 
         Colours are RRGGBB only: a value shorter than six hex characters is skipped with a
         warning, and there is no alpha channel in the skin format. Transparent is absent
-        from the name map, so a skin cannot point any role at it. Unrecognised names are
+        from the recognised names, so a skin cannot point any role at it. Unrecognised names are
         ignored silently. Returns false only if the Graphics or Colours section is missing
         or is not an object.
     */
