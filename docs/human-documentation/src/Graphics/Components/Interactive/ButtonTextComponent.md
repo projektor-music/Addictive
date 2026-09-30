@@ -103,3 +103,7 @@ That is the payoff of writing a component against the box model before anything 
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
 - [`src/Graphics/Components/General/TextLabelStaticComponent.cpp`](src/Graphics/Components/General/TextLabelStaticComponent.cpp)
+
+## setLabel() (2026-09-30)
+
+A label became replaceable so a toggle whose text is state can say what it is showing; a content label is still passed once at construction.

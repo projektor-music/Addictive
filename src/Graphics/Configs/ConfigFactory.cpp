@@ -456,6 +456,13 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(CurveEditorSnapButton_Text,
         StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
 
+    // The shared snap toggle's colours, Select entry and all, under the LFO card's own keys so the
+    // card's styling can move without dragging the remap editor's with it.
+    stateColorConfigs.emplace(LfoSnapButton_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(LfoSnapButton_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+
     stateColorConfigs.emplace(OutputKnob_Background,
         StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(OutputKnob_Outline,
@@ -746,9 +753,10 @@ ConfigFactory::ConfigFactory()
                           std::nullopt, CurveEditor_Padding,
                           CurveEditorTextLabelStatic, 11));
 
-    // Every style number is the remap editor's, for the reason that one shares the envelope graph's:
-    // two drawable curves in one plugin that looked different would read as different controls. The
-    // only number that differs is the 22px grid strip, which the remap editor has none of -- an LFO's
+    // Every curve style number is the remap editor's, for the reason that one shares the envelope
+    // graph's: two drawable curves in one plugin that looked different would read as different
+    // controls. The strip's two fields and toggle take the LFO card's styling instead, so the card's
+    // two rows of controls read alike. The other number that differs is the 22px grid strip, which the remap editor has none of -- an LFO's
     // axis is a cycle and divides evenly, where a logarithmic harmonic axis has nothing to divide.
     // 22 and not 16 because it is the card's own control row height: the strip and the row below the
     // graph read as the same kind of row only while they are the same height. The strip is 44: 22 of
@@ -759,18 +767,17 @@ ConfigFactory::ConfigFactory()
                           1.0f, 1.0f, 2.0f, 0.18f,
                           4.0f, 3.0f, 9.0f, 256,
                           CurveEditor_SnapGrid, 1.0f, 0.25f, 22 + 22,
-                          CurveEditorTextLabelDraggable, CurveEditorSnapButton,
+                          LfoTextLabelDraggable, LfoSnapButton,
                           std::nullopt, LfoCurveEditor_Padding,
                           CurveEditorTextLabelStatic, 22));
 
     // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
     // because the card's object is the curve. 4px of gap, used both between the row and the graph
     // and between the row's own three controls, so the row reads as three controls rather than one
-    // bar. The three widths are what each control needs to read: a dropdown takes the longest word
-    // it lists, the rate field takes "40.00 Hz", and the button is square.
+    // bar. The button is square; the three controls divide what it leaves.
     lfoConfigs.emplace(Lfo,
         LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, LfoButtonIcon,
-                  22, 4, 76, 78, 22,
+                  22, 4, 22,
                   320, 209, LfoCard_Padding,
                   LfoTextLabelStatic, 22));
 
@@ -1060,6 +1067,12 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(CurveEditorSnapButton_Background, CurveEditor_GridStripOutline,
                          CurveEditorSnapButton_Text,
                          FontManager::Small, 10, 1.0f, 3.0f, true));
+
+    // The LFO dropdowns' font, outline and rounding, so the card's four controls read as one family.
+    buttonTextConfigs.emplace(LfoSnapButton,
+        ButtonTextConfig(LfoSnapButton_Background, LfoMenu_Outline, LfoSnapButton_Text,
+                         FontManager::Main, 12, 1.0f, 3.0f, true,
+                         std::nullopt, std::nullopt, LfoMenuDropdown_Margin));
 
     buttonTextConfigs.emplace(InsertSlotToggleButton,
         ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,

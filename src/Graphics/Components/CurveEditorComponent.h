@@ -262,7 +262,7 @@ private:
     /** Whether a drag should snap right now, which Alt inverts for as long as it is held. */
     [[nodiscard]] bool isSnapping() const;
 
-    /** Reseeds the toggle from the entry, so a write from elsewhere is reflected. What its watch fires. */
+    /** Reseeds the toggle's state and its On/Off text from the entry. What its watch and its own click fire. */
     void refreshSnapToggle();
 
     /** How many equal steps `axis` is divided into, read live out of domain state. 0 without a grid. */

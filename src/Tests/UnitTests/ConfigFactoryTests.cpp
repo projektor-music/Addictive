@@ -290,7 +290,6 @@ public:
                                            original.getMenuKey(), original.getRateFieldKey(),
                                            original.getPopOutButtonKey(),
                                            original.getControlRowHeight(), original.getControlRowGap(),
-                                           original.getMenuWidth(), original.getRateFieldWidth(),
                                            original.getPopOutButtonWidth(),
                                            fixedWidth, original.getFixedHeight(),
                                            original.getPaddingKey(),

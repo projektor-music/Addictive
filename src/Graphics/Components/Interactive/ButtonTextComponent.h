@@ -91,14 +91,24 @@ public:
     void setToggleState(bool shouldBeOn, juce::NotificationType notification);
 
     /**
-        This button's text, as it was constructed with.
+        This button's current text.
 
-        Fixed for the button's lifetime -- a button's label is content passed in at construction, not
-        state. Exists so an owner holding several buttons built from ONE shared config can address
+        Fixed unless setLabel() is called -- a button's label is normally content passed in at
+        construction, not state. Exists so an owner holding several buttons built from ONE shared config can address
         them by what they say rather than by child order, which a layout change would silently
         repoint.
     */
     [[nodiscard]] juce::String getLabel() const { return { label }; }
+
+    /**
+        Replaces this button's text and repaints. Styling is unaffected.
+
+        For a button whose text is STATE -- a toggle naming what it is showing rather than what it
+        controls. A button whose text is content passes it once at construction and never calls this.
+
+        @param newLabel The text to draw from now on.
+    */
+    void setLabel(const juce::String& newLabel);
 
     /** Whether this button is currently latched. False for a button that has never been set. */
     [[nodiscard]] bool getToggleState() const noexcept;

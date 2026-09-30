@@ -284,34 +284,39 @@ void LfoComponent::resized()
     layoutRow(editorRow, editorArea);
 
     // The button is taken off the right first so it keeps its square regardless of what the three
-    // controls to its left need, since it is the one child whose shape is its meaning.
+    // controls to its left need, since it is the one child whose shape is its meaning. It sits in
+    // off the right edge by one gap, so the row's last control is not flush against the card's
+    // padding while everything else in the row is spaced.
     auto row = content;
+    row.removeFromRight(rowGap);
     const auto buttonArea = row.removeFromRight(config.getPopOutButtonWidth());
     row.removeFromRight(rowGap);
 
     std::vector<LayoutParticipant*> buttonRow { popOutButton.get() };
     layoutRow(buttonRow, buttonArea);
 
-    // The same gap between each pair, so the three read as three controls rather than as one bar
-    // split by its own borders.
-    const auto triggerArea = row.removeFromLeft(config.getMenuWidth());
+    // Equal thirds of what is left, with the same gap between each pair, so each column lands on
+    // the width the grid strip's columns take and the two rows line up down the card.
+    const int columnWidth = juce::jmax(0, (row.getWidth() - 2 * rowGap) / 3);
+
+    const auto triggerArea = row.removeFromLeft(columnWidth);
     row.removeFromLeft(rowGap);
-    const auto timebaseArea = row.removeFromLeft(config.getMenuWidth());
+    const auto timebaseArea = row.removeFromLeft(columnWidth);
     row.removeFromLeft(rowGap);
-    const auto rateArea = row.removeFromLeft(juce::jmin(row.getWidth(), config.getRateFieldWidth()));
+    const auto rateArea = row.removeFromLeft(columnWidth);
 
     // The same three removals and gaps the control row makes, so each label is exactly the width of
     // the control beneath it. The pop-out button's column is left label-less.
     auto labels = labelRow;
+    labels.removeFromRight(rowGap);
     labels.removeFromRight(config.getPopOutButtonWidth());
     labels.removeFromRight(rowGap);
 
-    const auto triggerLabelArea = labels.removeFromLeft(config.getMenuWidth());
+    const auto triggerLabelArea = labels.removeFromLeft(columnWidth);
     labels.removeFromLeft(rowGap);
-    const auto timebaseLabelArea = labels.removeFromLeft(config.getMenuWidth());
+    const auto timebaseLabelArea = labels.removeFromLeft(columnWidth);
     labels.removeFromLeft(rowGap);
-    const auto rateLabelArea = labels.removeFromLeft(juce::jmin(labels.getWidth(),
-                                                                config.getRateFieldWidth()));
+    const auto rateLabelArea = labels.removeFromLeft(columnWidth);
 
     std::vector<LayoutParticipant*> triggerLabelRow { triggerLabel.get() };
     std::vector<LayoutParticipant*> timebaseLabelRow { timebaseLabel.get() };

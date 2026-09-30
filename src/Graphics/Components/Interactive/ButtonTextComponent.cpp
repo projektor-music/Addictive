@@ -35,6 +35,13 @@ ButtonTextComponent::ButtonTextComponent(ConfigKeys::ButtonTextType key, const s
     setInterceptsMouseClicks(true, false);
 }
 
+void ButtonTextComponent::setLabel(const juce::String& newLabel)
+{
+    label = newLabel.toStdString();
+
+    repaint();
+}
+
 void ButtonTextComponent::setToggleState(bool shouldBeOn, juce::NotificationType notification)
 {
     if (toggledOn == shouldBeOn)

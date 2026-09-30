@@ -178,3 +178,7 @@ File-local to the `.cpp`: `iconExpand`, `watchRateDivisor`, `timebaseLabels`, `t
 ## Larger type, same card (2026-09-30)
 
 The labels render at 22px and the graph grew to 87px by reclaiming card and editor padding, because the card and the dock keep their heights.
+
+## Equal thirds and an inset arrow (2026-09-30)
+
+The bottom row divides into three equal columns and the pop-out arrow moved one gap in from the right edge, removing the 40px hole the authored widths left.

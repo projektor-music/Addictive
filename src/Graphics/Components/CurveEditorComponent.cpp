@@ -86,17 +86,20 @@ CurveEditorComponent::CurveEditorComponent(const ConfigKeys::CurveEditorType key
     divisionsYField = std::make_unique<TextLabelDraggableComponent>(config.getDivisionFieldKey(),
                                                                    *divisionsYEditable);
 
-    snapToggle = std::make_unique<ButtonTextComponent>(config.getSnapToggleKey(), "Snap");
-    snapToggle->setToggleState(domainState.get(grid->snapEnabled, 0) > 0.5f,
-                               juce::dontSendNotification);
+    snapToggle = std::make_unique<ButtonTextComponent>(config.getSnapToggleKey(), "Off");
     snapToggle->onToggle = [this](const bool on)
     {
         domainState.set(grid->snapEnabled, 0, on ? 1.0f : 0.0f);
+
+        // Here as well as on the watch, so the text follows a click rather than the next poll.
+        refreshSnapToggle();
     };
 
     divisionsXLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Grid X");
     divisionsYLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Grid Y");
-    snapLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Snap");
+    snapLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Grid Snap");
+
+    refreshSnapToggle();
 
     addAndMakeVisible(divisionsXField.get());
     addAndMakeVisible(divisionsYField.get());
@@ -232,9 +235,14 @@ void CurveEditorComponent::refreshSnapToggle()
     if (snapToggle == nullptr || ! grid.has_value())
         return;
 
+    const bool on = domainState.get(grid->snapEnabled, 0) > 0.5f;
+
+    // The button says what it IS and the label above it says what it controls, which is what a
+    // toggle reading "Snap" in both states could not do.
+    snapToggle->setLabel(on ? "On" : "Off");
+
     // dontSendNotification, or the write this is reporting would be written straight back.
-    snapToggle->setToggleState(domainState.get(grid->snapEnabled, 0) > 0.5f,
-                               juce::dontSendNotification);
+    snapToggle->setToggleState(on, juce::dontSendNotification);
 }
 
 void CurveEditorComponent::resized()
@@ -258,14 +266,17 @@ void CurveEditorComponent::resized()
     strip.removeFromLeft(gridControlGap);
     divisionsYField->setBounds(strip.removeFromLeft(width));
     strip.removeFromLeft(gridControlGap);
-    snapToggle->setBounds(strip.removeFromLeft(width));
+
+    // The remainder rather than a third: "Grid Snap" is the longest of the three labels, and the two
+    // division fields are the two that have to stay the same width as each other.
+    snapToggle->setBounds(strip);
 
     // The same removals and gaps, so each label is exactly the width of the control beneath it.
     divisionsXLabel->setBounds(labels.removeFromLeft(width));
     labels.removeFromLeft(gridControlGap);
     divisionsYLabel->setBounds(labels.removeFromLeft(width));
     labels.removeFromLeft(gridControlGap);
-    snapLabel->setBounds(labels.removeFromLeft(width));
+    snapLabel->setBounds(labels);
 }
 
 void CurveEditorComponent::appendReferencePositions(std::vector<float>&) const

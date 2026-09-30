@@ -642,6 +642,10 @@ Changing the case never licenses changing the word: `RANDOM` became `Random` and
 
 ---
 
+### A latching toggle names its state, and its label names its subject (settled 2026-09-30)
+
+A latching toggle whose two states are not obvious from its styling alone reads "On"/"Off" in its own text, and the label above it says what it controls.
+
 ## Parameter, modulation & serialization architecture (planned — agreed direction to build toward)
 
 Cross-cutting principles settled across the 2026-07-18 vision-upgrade grilling (effects patcher §4.3, mixer §6.2, scale §8, randomization §11, section separability §17). None is binding on code today (the systems aren't built yet), but they're the agreed direction and constrain those systems when they're built — recorded here so they aren't lost in the plan's grilling records. Fuller rationale lives in `docs/plugin-vision.md` and `docs/plans/2026-07-17_codebase-cleanup.md`.

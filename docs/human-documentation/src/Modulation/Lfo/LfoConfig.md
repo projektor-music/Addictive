@@ -141,3 +141,7 @@ Exhaustive.
 ## Labels are 22px (2026-09-30)
 
 `labelHeight` rose to 22 with no vertical margin, and the card's vertical padding fell to 4, so the type doubles while the card stays 209 tall.
+
+## The LFO row divides itself (2026-09-30)
+
+`menuWidth` and `rateFieldWidth` are gone: the three controls take equal thirds of what the square pop-out button leaves, so they line up with the grid strip above.

@@ -38,8 +38,9 @@
     comment claimed 22 -- a number that had stopped being true without anything noticing. The graph
     is the one thing in the card that can absorb an arbitrary height, so it is the one that does.
 
-    Widths are still pixel counts and the split is still the card's own: this file says how the card
-    DIVIDES, and the edge keys say how far things sit apart.
+    **The bottom row's three controls take equal thirds of what the pop-out button leaves**, so they
+    line up with the grid strip's three columns above them. The button's width is the one width in
+    the row that is authored: it is square, and its shape is its meaning.
 */
 class LfoConfig
 {
@@ -54,8 +55,6 @@ public:
                                  whatever the row and its gap leave over.
         @param controlRowGap     Pixel gap between the control row and the editor above it, and
                                  between the row's own controls.
-        @param menuWidth         Pixel width of each of the two dropdowns.
-        @param rateFieldWidth    Pixel width of the rate readout.
         @param popOutButtonWidth Pixel width of the pop-out button, which is square.
         @param fixedWidth        Pixel width the card keeps on that axis, or std::nullopt if it flexes.
         @param fixedHeight       Pixel height, same rule as fixedWidth.
@@ -68,15 +67,14 @@ public:
               ConfigKeys::MenuDropdownType menuKey, ConfigKeys::TextLabelDraggableType rateFieldKey,
               ConfigKeys::ButtonIconType popOutButtonKey,
               int controlRowHeight, int controlRowGap,
-              int menuWidth, int rateFieldWidth, int popOutButtonWidth,
+              int popOutButtonWidth,
               std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
               std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
               ConfigKeys::TextLabelStaticType labelKey = ConfigKeys::LfoTextLabelStatic,
               int labelHeight = 0)
         : panelKey(panelKey), editorKey(editorKey), menuKey(menuKey), rateFieldKey(rateFieldKey),
           popOutButtonKey(popOutButtonKey), controlRowHeight(controlRowHeight),
-          controlRowGap(controlRowGap), menuWidth(menuWidth),
-          rateFieldWidth(rateFieldWidth), popOutButtonWidth(popOutButtonWidth),
+          controlRowGap(controlRowGap), popOutButtonWidth(popOutButtonWidth),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey),
           labelKey(labelKey), labelHeight(labelHeight)
     {
@@ -89,8 +87,6 @@ public:
     [[nodiscard]] ConfigKeys::ButtonIconType           getPopOutButtonKey() const { return popOutButtonKey; }
     [[nodiscard]] int   getControlRowHeight() const { return controlRowHeight; }
     [[nodiscard]] int   getControlRowGap()     const { return controlRowGap; }
-    [[nodiscard]] int   getMenuWidth()         const { return menuWidth; }
-    [[nodiscard]] int   getRateFieldWidth()    const { return rateFieldWidth; }
     [[nodiscard]] int   getPopOutButtonWidth() const { return popOutButtonWidth; }
     [[nodiscard]] std::optional<int> getFixedWidth()  const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight() const { return fixedHeight; }
@@ -116,8 +112,6 @@ private:
     ConfigKeys::ButtonIconType popOutButtonKey;
     int   controlRowHeight;
     int   controlRowGap;
-    int   menuWidth;
-    int   rateFieldWidth;
     int   popOutButtonWidth;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;

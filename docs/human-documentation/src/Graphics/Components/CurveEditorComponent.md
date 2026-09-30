@@ -169,3 +169,7 @@ audio engine depend on the whole widget library. That is what `HarmonicInsertTyp
 ## The grid strip sits above the padding (2026-09-30)
 
 The padding protects handles pinned to the plot's edge, so the strip now starts at the border box and the plot one top inset below it, instead of both spending that band.
+
+## The snap toggle reads On/Off (2026-09-30)
+
+The toggle names its state and the label above it, now "Grid Snap", names its subject; the snap column takes the strip's remainder, and the LFO passes its own card-styled field and toggle keys.

@@ -112,6 +112,7 @@ namespace ConfigKeys
         MinimizeButton,                 // Shared style for every header minimize (-) button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
         CurveEditorSnapButton,          // A curve editor's latching snap-to-grid toggle
+        LfoSnapButton,                  // The LFO grid strip's snap toggle, which takes the card's styling rather than the shared curve editor's
         ModulationRowBipolarButton,     // A modulator row's latching unipolar/bipolar toggle
         FloatingWindowCloseButton,      // A floating window's close (X) button
         InsertSlotCloseButton,          // The insert slot's remove (X) button -- removes the effect, it does not close the panel
@@ -356,6 +357,8 @@ namespace ConfigKeys
         LfoButtonIcon_Background,                      // The LFO card's pop-out button fill color
         LfoButtonIcon_Outline,                         // The LFO card's pop-out button outline color
         LfoButtonIcon_Icon,                            // The LFO card's pop-out button glyph color
+        LfoSnapButton_Background,                      // Fill color of the LFO's snap toggle, whose Select entry keeps it lit while snap is on
+        LfoSnapButton_Text,                            // Text color of the LFO's snap toggle, with its own Select entry for the same reason
         HarmonicGlobalsPanel_Background,               // The locked slot's fill color
         HarmonicGlobalsPanel_OutlineMain,              // The locked slot's border color
         HarmonicGlobalsPanel_OutlineAccent,            // The locked slot's accent color
