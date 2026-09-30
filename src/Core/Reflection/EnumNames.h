@@ -10,13 +10,12 @@
 
 #pragma once
 
-//==============================================================================
-
-
 #include <JuceHeader.h>
 
 #include <optional>
 #include <type_traits>
+
+//==============================================================================
 
 /** One enumerator and its source spelling. */
 template <typename Enum>

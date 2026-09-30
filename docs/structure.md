@@ -105,6 +105,8 @@ Addictive/
 │   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters, each through makeParameter() so its SelfRef cell is filled in at construction. Owns every parameter's display name and unit assignment, and derives each one's printed decimals from its step (decimalsForStep) rather than restating a number
 │   │   ├── Reflection/                  # Name-based addressing of config values: the enum name tables and the text codecs the console, skins and the validator share
 │   │   │   ├── EnumNames.h              # Name <-> value lookups over the generated per-enum tables; an enum without a table fails to compile
+│   │   │   ├── FieldCodec.h             # Text <-> value for every type a config field holds, built on to_chars/from_chars so a value prints and reads back exactly; an unsupported type fails to compile
+│   │   │   ├── FieldTable.h             # FieldBounds, FieldDescriptor and the Fields builders: one named, validated, optionally bounded text read/write per config field
 │   │   │   └── Generated/               # Gitignored build output: EnumNames.generated.h, written by scripts/generate_enum_names.py
 │   │   ├── Serialization/
 │   │   │   └── PresetSerializer         # Packed binary XML (real persistence) and plain-text XML (test fixtures) read/write for a plugin state tree. Four ValueTree-taking primitives plus four APVTS-taking conveniences over them -- the tree forms exist because the saved state is an APVTS plus the domain-state node, which no single object owns
