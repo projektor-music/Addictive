@@ -16,7 +16,7 @@
 
 /**
     Style data for a WaveformComputedViewComponent: how the reconstructed cycle's trace is stroked
-    and how strongly the randomization band behind it is filled, and nothing else.
+    and how the randomization rectangle and the fixed phase line over it are drawn, and nothing else.
 
     Co-located with the component rather than living in Graphics/Configs/, for the same reason
     WaveformDisplayConfig is: Graphics/Configs/Components holds configs for REUSABLE widgets, and
@@ -42,19 +42,27 @@ public:
     /**
         @param traceKey       Key for the reconstructed cycle's line colour.
         @param traceThickness Trace stroke width in pixels.
-        @param bandOpacity    How strongly the randomization band is filled behind the trace, as a
-                              0..1 alpha.
+        @param bandOpacity    How strongly the randomization RECTANGLE is filled over the trace, as
+                              a 0..1 alpha.
+        @param phaseLineKey   Key for the colour of the fixed line marking where a cycle is
+                              triggered from at zero randomization.
+        @param phaseLineThickness That line's width in pixels.
     */
     WaveformComputedViewConfig(ConfigKeys::StateColorType traceKey,
                                float traceThickness,
-                               float bandOpacity)
-        : traceKey(traceKey), traceThickness(traceThickness), bandOpacity(bandOpacity)
+                               float bandOpacity,
+                               ConfigKeys::StateColorType phaseLineKey,
+                               float phaseLineThickness)
+        : traceKey(traceKey), traceThickness(traceThickness), bandOpacity(bandOpacity),
+          phaseLineKey(phaseLineKey), phaseLineThickness(phaseLineThickness)
     {
     }
 
     [[nodiscard]] ConfigKeys::StateColorType getTraceKey()       const { return traceKey; }
     [[nodiscard]] float                      getTraceThickness() const { return traceThickness; }
     [[nodiscard]] float                      getBandOpacity()    const { return bandOpacity; }
+    [[nodiscard]] ConfigKeys::StateColorType getPhaseLineKey()   const { return phaseLineKey; }
+    [[nodiscard]] float                      getPhaseLineThickness() const { return phaseLineThickness; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -70,4 +78,6 @@ private:
     ConfigKeys::StateColorType traceKey;
     float traceThickness;
     float bandOpacity;
+    ConfigKeys::StateColorType phaseLineKey;
+    float phaseLineThickness;
 };

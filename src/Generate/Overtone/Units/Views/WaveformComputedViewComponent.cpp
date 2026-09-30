@@ -114,13 +114,7 @@ void WaveformComputedViewComponent::refreshCycleFromState()
     WaveformReconstruction::reconstruct(sounding, rotatedBy(phases, phaseCycles),
                                         domainState.getActiveCount(volumeHandle), cycle);
 
-    rebuildRandomBand(sounding, phases, phaseCycles);
-
-    // The band is what has to fit, not the trace: in normalised mode a band drawn past the peak it
-    // was scaled against would be clipped to the frame with nothing saying so.
-    cyclePeak = juce::jmax(WaveformReconstruction::peakOf(cycle),
-                           WaveformReconstruction::peakOf(bandMax),
-                           WaveformReconstruction::peakOf(bandMin));
+    cyclePeak = WaveformReconstruction::peakOf(cycle);
 
     repaint();
 }
@@ -168,40 +162,6 @@ WaveformComputedViewComponent::rotatedBy(const HarmonicArray& phases, const floa
     }
 
     return out;
-}
-
-void WaveformComputedViewComponent::rebuildRandomBand(const HarmonicArray& sounding,
-                                                      const HarmonicArray& phases,
-                                                      const float phaseCycles)
-{
-    bandMin = cycle;
-    bandMax = cycle;
-
-    // Half a cycle at full depth, the same half-width OvertoneEngine::phaseRollCycles() draws from --
-    // written as a half-width here too, so the two are comparable at a glance.
-    const float halfWidth = (harmonicRandomize->load() / 100.0f) * 0.5f;
-
-    if (halfWidth <= 0.0f)
-        return;
-
-    const int activeCount = domainState.getActiveCount(volumeHandle);
-
-    WaveformReconstruction::Cycle candidate {};
-
-    for (int sample = 0; sample < randomBandSamples; ++sample)
-    {
-        const float unit = (float) sample / (float) (randomBandSamples - 1);
-        const float roll = (unit * 2.0f - 1.0f) * halfWidth;
-
-        WaveformReconstruction::reconstruct(sounding, rotatedBy(phases, phaseCycles + roll),
-                                            activeCount, candidate);
-
-        for (int n = 0; n < WaveformReconstruction::cycleSamples; ++n)
-        {
-            bandMin[(size_t) n] = juce::jmin(bandMin[(size_t) n], candidate[(size_t) n]);
-            bandMax[(size_t) n] = juce::jmax(bandMax[(size_t) n], candidate[(size_t) n]);
-        }
-    }
 }
 
 void WaveformComputedViewComponent::setScaleMode(const ScaleMode mode)
@@ -269,39 +229,33 @@ void WaveformComputedViewComponent::paint(juce::Graphics& g)
     const auto& traceRole = ConfigFactory::getInstance().getStateColorConfig(config.getTraceKey());
     const auto traceColour = ColorManager::getInstance().get(traceRole.getBase());
 
-    // Filled before the trace is stroked, so the solid line sits on top of the area it can move
-    // within rather than being hidden by it. At a randomize depth of zero both edges are the cycle
-    // itself, so this closes to a zero-area shape rather than needing a branch.
-    juce::Path band;
-    band.preallocateSpace((WaveformReconstruction::cycleSamples + 1) * 6);
-
-    for (int n = 0; n <= WaveformReconstruction::cycleSamples; ++n)
-    {
-        const float sample = bandMax[(size_t) (n % WaveformReconstruction::cycleSamples)];
-        const float x = plot.getX() + plot.getWidth() * ((float) n / (float) WaveformReconstruction::cycleSamples);
-        const float y = centreY - halfHeight * (sample / divisor);
-
-        if (n == 0)
-            band.startNewSubPath(x, y);
-        else
-            band.lineTo(x, y);
-    }
-
-    // Walked back along bandMin, which is what closes the two edges into one filled shape.
-    for (int n = WaveformReconstruction::cycleSamples; n >= 0; --n)
-    {
-        const float sample = bandMin[(size_t) (n % WaveformReconstruction::cycleSamples)];
-        const float x = plot.getX() + plot.getWidth() * ((float) n / (float) WaveformReconstruction::cycleSamples);
-
-        band.lineTo(x, centreY - halfHeight * (sample / divisor));
-    }
-
-    band.closeSubPath();
-
-    g.setColour(traceColour.withMultipliedAlpha(config.getBandOpacity()));
-    g.fillPath(band);
-
     g.setColour(traceColour);
     g.strokePath(trace, juce::PathStrokeType(config.getTraceThickness(), juce::PathStrokeType::curved,
                                              juce::PathStrokeType::rounded));
+
+    // Both drawn after the trace and inside the same clip, so they read as a ruler over the picture
+    // rather than as part of it.
+    //
+    // The graph's own centre, fixed: it marks where a cycle is triggered from at zero randomization.
+    // It deliberately does NOT follow the phase control -- the trace moves under it, and a line that
+    // moved with the trace would tell the reader nothing the trace was not already telling them.
+    const float centreX = plot.getCentreX();
+
+    // Half a cycle at full depth, the same half-width OvertoneEngine::phaseRollCycles() draws from,
+    // measured across the plot because one plot IS one cycle. Drawn at every depth rather than only
+    // during a drag: it collapses to nothing at zero, so there is no state to show or hide.
+    const float halfWidth = (harmonicRandomize->load() / 100.0f) * 0.5f * plot.getWidth();
+
+    if (halfWidth > 0.0f)
+    {
+        g.setColour(traceColour.withMultipliedAlpha(config.getBandOpacity()));
+        g.fillRect(juce::Rectangle<float>(centreX - halfWidth, plot.getY(),
+                                          halfWidth * 2.0f, plot.getHeight()));
+    }
+
+    const auto& lineRole = ConfigFactory::getInstance().getStateColorConfig(config.getPhaseLineKey());
+
+    g.setColour(ColorManager::getInstance().get(lineRole.getBase()));
+    g.fillRect(juce::Rectangle<float>(centreX - config.getPhaseLineThickness() * 0.5f, plot.getY(),
+                                      config.getPhaseLineThickness(), plot.getHeight()));
 }

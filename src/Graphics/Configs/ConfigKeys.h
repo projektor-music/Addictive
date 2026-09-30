@@ -492,6 +492,7 @@ namespace ConfigKeys
         SpectrumMeasuredView_Grid,                      // The spectrum view's frequency and decibel gridlines
         SpectrumMeasuredView_Trace,                     // The spectrum view's magnitude curve
         WaveformComputedView_Trace,                     // The computed view's reconstructed-cycle line color
+        WaveformComputedView_PhaseLine,                 // The computed view's fixed centre line, where a cycle is triggered from at zero randomization
         WaveformMeasuredView_Trace,                     // The measured view's oscilloscope line color
         WaveformDisplay_Label,                          // The waveform display's current-view label text color
         WaveformDisplayButtonIcon_Background,           // The waveform display's options button fill color

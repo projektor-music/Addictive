@@ -663,6 +663,11 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(WaveformComputedView_Trace,
         StateColorConfig(ColorManager::Color_1));
 
+    // A foreground role rather than the trace's accent: the line is a rule drawn over the trace, not
+    // a second signal.
+    stateColorConfigs.emplace(WaveformComputedView_PhaseLine,
+        StateColorConfig(ColorManager::Foreground_3));
+
     // The same accent as the computed trace, and a separate key rather than a shared one: rule 7
     // shares a colour key only between owners co-located by design, and two views the user switches
     // between are not that. They resolve alike today because the two traces are the same KIND of
@@ -1612,10 +1617,11 @@ ConfigFactory::ConfigFactory()
     // 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and can
     // double back on itself within a pixel column, where a thicker stroke fills in as a solid band
     // instead of reading as a waveform.
-    // 0.22 of alpha on the band: it has to read as a range the trace could land anywhere inside,
+    // 0.22 of alpha on the rectangle: it has to read as the window a cycle can be triggered from,
     // without competing with the trace itself.
     waveformComputedViewConfigs.emplace(WaveformComputedViewComponent,
-        WaveformComputedViewConfig(WaveformComputedView_Trace, 1.5f, 0.22f));
+        WaveformComputedViewConfig(WaveformComputedView_Trace, 1.5f, 0.22f,
+                                   WaveformComputedView_PhaseLine, 1.0f));
 
     // 30 Hz of refresh rather than 60: this is a picture of audio rather than a control being
     // dragged, and half the redraws is half the tap reads and half the trigger searches for a

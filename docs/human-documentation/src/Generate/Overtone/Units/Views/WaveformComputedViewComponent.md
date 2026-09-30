@@ -163,3 +163,7 @@ rather than depending on what the constructor happened to read.
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Tests/UnitTests/ConfigFactoryTests.cpp`](src/Tests/UnitTests/ConfigFactoryTests.cpp)
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
+
+## The randomization is a trigger window (2026-09-30)
+
+The 33-cycle envelope band is gone: a fixed centre line marks where a cycle is triggered from at zero randomization, and a rectangle around it, half a cycle either side at full depth, shows the window the roll can start from, because the envelope showed how far the trace could move but never where it started.

@@ -553,7 +553,9 @@ public:
                       [&](const float traceThickness)
                       {
                           return WaveformComputedViewConfig(original.getTraceKey(), traceThickness,
-                                                            original.getBandOpacity());
+                                                            original.getBandOpacity(),
+                                                            original.getPhaseLineKey(),
+                                                            original.getPhaseLineThickness());
                       },
                       original.getTraceThickness(), original.getTraceThickness() + 1.0f);
         }

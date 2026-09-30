@@ -47,9 +47,12 @@
     phase rotation makes that same integer-bin assumption, so the two are exact or wrong together.
 
     **The picture is the COOKED spectrum rather than the drawn one.** The harmonic count silences
-    every partial at or above it, the global phase rotates each surviving partial by its own ratio,
-    and the randomization is drawn as the BAND the trace can move within rather than as a rotation of
-    the trace itself -- a roll is drawn per note, so one line would be a lie about which one.
+    every partial at or above it, and the global phase rotates each surviving partial by its own
+    ratio. The randomization is drawn as the WINDOW a cycle can be triggered from -- a rectangle
+    centred on a fixed phase line at the graph's centre, half a cycle wide either side at full
+    depth -- rather than as the shapes the trace could take: a roll is drawn per note, so one line
+    would be a lie about which one, and an envelope of shapes never said where the roll starts.
+    The line does not follow the phase control; the trace slides under it.
 
     **Two vertical scale modes, and the difference is what each one refuses to tell you.**
     Normalised divides by the current cycle's own peak, so shape is readable at any level but two
@@ -179,16 +182,6 @@ private:
     /** Reconstructs only when one of the three globals has actually moved since the last read. */
     void refreshIfGlobalsMoved();
 
-    /**
-        Fills bandMin and bandMax with the extremes of every cycle the randomize depth allows.
-
-        @param sounding    the volume array with the count already applied.
-        @param phases      the DRAWN phase array, before the global rotation.
-        @param phaseCycles the global phase offset, in cycles.
-    */
-    void rebuildRandomBand(const HarmonicArray& sounding, const HarmonicArray& phases,
-                           float phaseCycles);
-
     const WaveformComputedViewConfig& config;
 
     /**
@@ -222,21 +215,6 @@ private:
     // it is a property of the data, and the data only changes when the watcher says so.
     WaveformReconstruction::Cycle cycle{};
     float cyclePeak = 0.0f;
-
-    /**
-        How many rolls the band is sampled at, across the whole randomization range.
-
-        Odd, so the unrandomised cycle is one of them and the band is exactly symmetric about the
-        trace. 33 rather than fewer because the band is an envelope of rotated waveforms and a coarse
-        sample set shows as scallops along its edge; it is paid only when an input moves, never in
-        paint().
-    */
-    static constexpr int randomBandSamples = 33;
-
-    // The per-sample extremes of every cycle the current randomize depth could produce. Both equal
-    // `cycle` at a depth of zero, which is what makes the band collapse rather than be branched on.
-    WaveformReconstruction::Cycle bandMin {};
-    WaveformReconstruction::Cycle bandMax {};
 
     /**
         The peak of the cycle the DECLARED harmonic defaults produce, computed once at construction.

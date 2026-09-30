@@ -21,9 +21,9 @@
     either is written. That is what puts them under rule 1 rather than under "verified by eye": the
     picture being wrong is invisible, because a rotated trace is still a plausible trace.
 
-    Nothing about the randomization band is asserted here. Its edges are an envelope over 33
-    reconstructions, and what makes it right is that it looks symmetric around the trace and closes
-    at a depth of zero -- both read off the screen.
+    Nothing about the randomization rectangle is asserted here. What makes it right is that it opens
+    symmetrically around the fixed centre line and closes at a depth of zero -- both read off the
+    screen.
 */
 class WaveformComputedViewTests : public juce::UnitTest
 {
