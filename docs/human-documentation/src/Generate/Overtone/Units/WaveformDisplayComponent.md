@@ -201,3 +201,7 @@ menu shipped, closable only by picking a view or a window length.
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
 - [`src/Graphics/Components/Interactive/MenuListComponent.h`](src/Graphics/Components/Interactive/MenuListComponent.h)
 - [`src/Graphics/Components/Interactive/ButtonIconComponent.h`](src/Graphics/Components/Interactive/ButtonIconComponent.h)
+
+## The view name is 14px (2026-09-30)
+
+The label height rose from 11 to 14, the testing round's 1.25x rounded up, sizing the band and the font together.

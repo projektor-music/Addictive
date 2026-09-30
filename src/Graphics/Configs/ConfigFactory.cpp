@@ -891,7 +891,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(InsertSlotButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
-    edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2, 0));
     edgeConfigs.emplace(LfoTextLabelStatic_Margin, EdgeConfig(2));
     edgeConfigs.emplace(CurveEditorTextLabelStatic_Margin, EdgeConfig(2));
 
@@ -1441,8 +1441,9 @@ ConfigFactory::ConfigFactory()
                                  TuningTextLabelDraggable_ValueDisplay, FontManager::Main, 18, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, TuningTextLabelDraggable_Margin));
 
+    // 14 because the band is 14 and carries no vertical margin, so 14 is what reaches the screen.
     textLabelStaticConfigs.emplace(HarmonicGlobalsTextLabelStatic,
-        TextLabelStaticConfig(HarmonicGlobalsTextLabelStatic_Text, FontManager::Small, 11, false,
+        TextLabelStaticConfig(HarmonicGlobalsTextLabelStatic_Text, FontManager::Small, 14, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               HarmonicGlobalsTextLabelStatic_Margin));
 
@@ -1624,13 +1625,13 @@ ConfigFactory::ConfigFactory()
     // Every value must stay at or under Constants::analysisMaxWindowMilliseconds; the view clamps as
     // a backstop, but this list is where the rule is actually kept. MeasuredViewReadPlanTests reads
     // this list directly, so an option added here is swept against every sample rate automatically.
-    // The label is Small and 11px: it names the view rather than labelling a control, so it is sized
+    // The label is Small and 14px: it names the view rather than labelling a control, so it is sized
     // to be readable and ignorable at once.
     waveformDisplayConfigs.emplace(WaveformDisplayComponent,
         WaveformDisplayConfig(WaveformDisplayPanel, WaveformComputedViewComponent,
                               WaveformDisplayButtonIcon, WaveformDisplayMenuDropdown, 18,
                               WaveformMeasuredViewComponent, WaveformDisplay_Label,
-                              FontManager::Small, 11,
+                              FontManager::Small, 14,
                               { 20.0, 50.0, 100.0, 500.0, 1000.0 },
                               SpectrumMeasuredViewComponent));
 
