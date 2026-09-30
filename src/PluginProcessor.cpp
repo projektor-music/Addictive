@@ -10,6 +10,8 @@
 #include "PluginEditor.h"
 #include "Core/Serialization/PresetSerializer.h"
 
+#include <cmath>
+
 //==============================================================================
 
 AddictiveAudioProcessor::AddictiveAudioProcessor()
@@ -103,6 +105,9 @@ void AddictiveAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     modulationRouter.prepare(sampleRate);
 
     overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, Constants::maxVoices);
+
+    logHistory.add(LogLevel::Info, "Prepared at " + juce::String(sampleRate, 0) + " Hz, "
+                                       + juce::String(samplesPerBlock) + "-sample blocks");
 }
 
 void AddictiveAudioProcessor::releaseResources()
@@ -156,6 +161,36 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     overtoneEngine.processBlock(buffer, midiMessages);
 
+    if (const auto steals = overtoneEngine.getStealCountThisBlock(); steals > 0)
+        logHistory.addFromAudioThread(LogLevel::Info, "Voice stolen ({0} this block)", steals);
+
+    // The whole block is silenced, so no non-finite sample reaches the host.
+    bool outputIsNonFinite = false;
+
+    for (int channel = 0; channel < buffer.getNumChannels() && ! outputIsNonFinite; ++channel)
+    {
+        const auto* samples = buffer.getReadPointer(channel);
+
+        for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+        {
+            if (! std::isfinite(samples[sample]))
+            {
+                outputIsNonFinite = true;
+                break;
+            }
+        }
+    }
+
+    if (outputIsNonFinite)
+    {
+        buffer.clear();
+
+        if (! outputWasNonFinite)
+            logHistory.addFromAudioThread(LogLevel::Error, "Non-finite output caught; block silenced");
+    }
+
+    outputWasNonFinite = outputIsNonFinite;
+
     samplesRendered += buffer.getNumSamples();
 }
 
@@ -176,6 +211,8 @@ void AddictiveAudioProcessor::resetToDefaultState()
     // knows is that the plugin has two halves and which order they go back in.
     domainState.resetAllToDefault();
     registry.resetAllToDefault();
+
+    logHistory.add(LogLevel::Info, "Init preset loaded");
 }
 
 void AddictiveAudioProcessor::resetScopeToDefaultState(const ParameterScope scope)
@@ -203,7 +240,10 @@ void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBy
     auto state = PresetSerializer::parsePacked(data, sizeInBytes);
 
     if (! state.isValid())
+    {
+        logHistory.add(LogLevel::Warning, "Preset state could not be parsed; nothing was loaded");
         return;
+    }
 
     // Domain state first, parameters second, and the order is not arbitrary: replaceState() sends
     // the parameter changes onward immediately, so anything listening would otherwise see the new
@@ -211,6 +251,8 @@ void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBy
     domainState.readFrom(state);
 
     registry.getAudioProcessorValueTreeState().replaceState(state);
+
+    logHistory.add(LogLevel::Info, "Preset state loaded (" + juce::String(sizeInBytes) + " bytes)");
 }
 
 ParameterRegistry& AddictiveAudioProcessor::getParameterRegistry()
@@ -236,6 +278,16 @@ TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept
 const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator() const noexcept
 {
     return lfoOscillator;
+}
+
+LogHistory& AddictiveAudioProcessor::getLogHistory() noexcept
+{
+    return logHistory;
+}
+
+juce::StringArray& AddictiveAudioProcessor::getConsoleCommandHistory() noexcept
+{
+    return consoleCommandHistory;
 }
 
 ModulationRouter& AddictiveAudioProcessor::getModulationRouter()

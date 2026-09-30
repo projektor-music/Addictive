@@ -155,6 +155,8 @@ because a view's timer can be inside a read while the host reconfigures the tran
 thread. Its capacity is therefore a ceiling sized for the highest supported rate, taken from
 `Constants::analysisTapCapacitySamples`, rather than a count derived from the incoming rate.
 
+- **Steals are counted, not logged:** the engine exposes `getStealCountThisBlock()` and the processor, which owns the log, turns it into a line (2026-09-30).
+
 ## History & evolution
 
 **2026-09-13 — rewired onto the modulation router.** Every cached `std::atomic<float>*` that names a

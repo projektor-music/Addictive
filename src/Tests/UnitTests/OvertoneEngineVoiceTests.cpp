@@ -324,6 +324,25 @@ public:
                    "Stealing took the held voice instead of the releasing one");
         }
 
+        beginTest("a steal is counted for its block only");
+        {
+            AddictiveAudioProcessor processor;
+            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                              processor.getModulationRouter());
+            engine.prepareToPlay(sampleRate, blockSize, 2);
+
+            juce::AudioBuffer<float> block;
+
+            render(engine, block, midiWith({ noteOn(60), noteOn(64) }));
+            expectEquals(engine.getStealCountThisBlock(), 0);
+
+            render(engine, block, midiWith({ noteOn(67) }));
+            expectEquals(engine.getStealCountThisBlock(), 1);
+
+            render(engine, block, {});
+            expectEquals(engine.getStealCountThisBlock(), 0);
+        }
+
         beginTest("the output level scales the whole sum, and 0 dB is exactly unity");
         {
             AddictiveAudioProcessor processor;

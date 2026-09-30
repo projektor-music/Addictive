@@ -18,6 +18,7 @@
 #include "Modulation/ModulationRouter.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
+#include "Core/Logging/LogHistory.h"
 
 //==============================================================================
 /**
@@ -165,7 +166,22 @@ public:
     */
     [[nodiscard]] TempoSource& getTempoSource() noexcept;
 
+    /** This instance's log. Valid for as long as the processor is. */
+    [[nodiscard]] LogHistory& getLogHistory() noexcept;
+
+    /**
+        The console's command history, kept here so it survives the console and the editor being rebuilt.
+
+        Message thread only.
+    */
+    [[nodiscard]] juce::StringArray& getConsoleCommandHistory() noexcept;
+
 private:
+    // FIRST among the members, so it is constructed before and destroyed after everything that might log.
+    LogHistory logHistory;
+
+    juce::StringArray consoleCommandHistory;
+
     // Cached from processBlock() and read from the message thread, where a typed note value is
     // resolved against it. Declared above the registry deliberately: the registry's envelope-time
     // parameters hold a reference to it, so it must be constructed first and destroyed last, and
@@ -195,6 +211,9 @@ private:
     // Samples rendered since prepareToPlay(), which is what anchors the modulation chunk grid to the
     // RENDER rather than to the host's buffer. Audio thread only.
     juce::int64 samplesRendered = 0;
+
+    // Whether the previous block had a non-finite sample, so a run of them logs once. Audio thread only.
+    bool outputWasNonFinite = false;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessor)

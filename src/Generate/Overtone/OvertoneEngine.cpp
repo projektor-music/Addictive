@@ -813,6 +813,8 @@ OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
             oldestReleasing = &note;
     }
 
+    ++stealCountThisBlock;
+
     return oldestReleasing != nullptr ? *oldestReleasing : *oldestOfAll;
 }
 
@@ -836,6 +838,8 @@ void OvertoneEngine::refreshEnvelopeSettings()
 
 void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
+    stealCountThisBlock = 0;
+
     // Once per block, before any sample is rendered. Per-sample would put nine atomic loads and
     // two decibel conversions on the hot path for values that cannot change within a block anyway.
     refreshEnvelopeSettings();

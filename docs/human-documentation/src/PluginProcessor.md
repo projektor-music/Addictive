@@ -87,6 +87,9 @@ program list. The stubs exist because `juce::AudioProcessor` requires them.
 
 **The developer chose to keep that restore, for its debugging value (answered fork, 2026-09-03).** So this is a *reset*, not a change to what is saved. **Do not "fix" the standalone auto-restore** on the strength of the `TODO.txt` finding: disabling it was the rejected option, not the deferred one.
 
+- **The processor owns the log:** `LogHistory` is the first member so it outlives everything that might log, and it holds the console's command history so both survive the editor being rebuilt (2026-09-30).
+- **A non-finite block is silenced whole:** any NaN or Inf in the output clears the block so none reaches the host, and a run of such blocks logs one Error (2026-09-30).
+
 ## History & evolution
 
 **It has existed since the project began**, and its shape is largely the JUCE plugin template's — which is

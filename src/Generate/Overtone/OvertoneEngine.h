@@ -432,6 +432,13 @@ public:
     */
     double readSample();
 
+    /**
+        How many notes this block had to cut short because every voice was busy.
+
+        Reset to zero at the start of processBlock(). Audio thread only.
+    */
+    [[nodiscard]] int getStealCountThisBlock() const noexcept { return stealCountThisBlock; }
+
 private:
     /**
         One voice's complete state.
@@ -1008,4 +1015,7 @@ private:
     std::uint64_t nextNoteOnSequence = 0;
 
     double sampleRate = 44100.0;
+
+    // Counted here and logged by the processor, which owns the log.
+    int stealCountThisBlock = 0;
 };
