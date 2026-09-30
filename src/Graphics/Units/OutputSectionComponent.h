@@ -47,8 +47,8 @@
     layoutRow()'s hard cases, and it has already caught layout bugs a uniform row could not.
 
     Layout: the descriptor label, the knob and the level readout are one group, centred vertically.
-    Below it, mute and invert share one row, and the two clip toggles are stacked on a lighter
-    sub-panel pinned to the bottom edge -- stacked, so the shape itself says the pair is exclusive. Every row height is authored in
+    Below it, mute and invert share one row, and the two exclusive clip toggles share a second row
+    on a lighter sub-panel pinned to the bottom edge, which is what groups them as a pair. Every row height is authored in
     pixels, so the module's slack is a known gap between the group and the toggles rather than
     something the knob silently absorbs.
 
@@ -129,6 +129,17 @@ private:
         @param area  The full-width row to narrow. Its height is passed through untouched.
     */
     [[nodiscard]] juce::Rectangle<int> controlBand(juce::Rectangle<int> area) const;
+
+    /**
+        `area` narrowed to two control widths plus `extraWidth`, centred horizontally.
+
+        The band each two-toggle row is laid out in, so each toggle gets a full control width. Never
+        widens `area`, for the reason controlBand() never does.
+
+        @param area       The full-width row to narrow. Its height is passed through untouched.
+        @param extraWidth Pixels added on top, for a row whose toggles sit inside a padded panel.
+    */
+    [[nodiscard]] juce::Rectangle<int> switchBand(juce::Rectangle<int> area, int extraWidth) const;
 
     const OutputSectionConfig& config;
 

@@ -134,3 +134,7 @@ The move also removed the exception marker in `ConfigFactory.h`: the include mov
 ## Hard and soft clip (2026-09-30)
 
 Mute and invert now share one row, and the exclusive hard/soft clip pair is stacked on a lighter headerless sub-panel pinned to the bottom, so the stacked shape itself says "exclusive"; turning one on turns the other off, and both off stays reachable.
+
+## Two rows of two (2026-09-30)
+
+At the developer's request each switch is a full control width, so mute/invert and hard/soft clip each form one two-column row of equal-sized toggles, the clip row on the lighter sub-panel.

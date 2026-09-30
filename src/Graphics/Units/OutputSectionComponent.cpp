@@ -154,18 +154,16 @@ void OutputSectionComponent::resized()
 
     // The clip panel comes off the bottom first, so it is the module's lowest band and the row above
     // it keeps its own height however tall the module turns out to be.
-    const auto clipArea = content.removeFromBottom(config.getClipToggleHeight() * 2
-                                                   + config.getToggleSpacing()
+    const auto clipArea = content.removeFromBottom(config.getClipToggleHeight()
                                                    + clipPanel->getTotalPaddingHeight());
 
     // Authored rather than left to the margins meeting, which was the only separation the toggles
     // had until the developer asked for visible spacing between them.
     content.removeFromBottom(config.getToggleSpacing());
 
-    // One row for the two that were stacked: side by side they read as a pair of switches rather than
-    // as a list, which leaves the stacked shape free to mean "these two are exclusive". Mute is the
-    // left half, matching the order they are constructed and bound in.
-    auto switchRow = controlBand(content.removeFromBottom(config.getToggleHeight()));
+    // Side by side, each toggle a full control width -- half of one left "Invert" too narrow to read.
+    // Mute is the left half, matching the order they are constructed and bound in.
+    auto switchRow = switchBand(content.removeFromBottom(config.getToggleHeight()), 0);
     const auto muteArea = switchRow.removeFromLeft(switchRow.getWidth() / 2);
     const auto invertArea = switchRow;
 
@@ -196,21 +194,23 @@ void OutputSectionComponent::resized()
     // horizontal one, which is the axis that needs centring here.
     layoutRow(knobRow, knobArea, juce::FlexBox::Direction::column, juce::FlexItem::AlignSelf::center);
 
-    // The readout, the switch row and the clip panel share one centred band instead of the module's
-    // full width. Controls each running the whole content width read as a stack of bars rather than
+    // The readout keeps one centred band instead of the module's full width, and the two switch rows
+    // take twice it. Controls each running the whole content width read as a stack of bars rather than
     // as a level control and its switches; narrowed to the knob's own width they read as its column.
     layoutRow(valueRow, controlBand(valueArea));
     layoutRow(muteRow, muteArea);
     layoutRow(invertRow, invertArea);
 
-    clipPanel->setBounds(controlBand(clipArea));
+    // Widened by its own padding, so the two columns inside it come out the same size as the two
+    // switches above.
+    clipPanel->setBounds(switchBand(clipArea, clipPanel->getTotalPaddingWidth()));
 
     // The panel's own content box, in the panel's own coordinates: its two children are its, not
     // this module's, so they are laid out against it rather than against the band above.
     auto clipContent = clipPanel->getContentBounds();
 
-    const auto hardArea = clipContent.removeFromTop(config.getClipToggleHeight());
-    const auto softArea = clipContent.removeFromBottom(config.getClipToggleHeight());
+    const auto hardArea = clipContent.removeFromLeft(clipContent.getWidth() / 2);
+    const auto softArea = clipContent;
 
     layoutRow(hardRow, hardArea);
     layoutRow(softRow, softArea);
@@ -218,6 +218,12 @@ void OutputSectionComponent::resized()
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
     // method has just set, and running it first would hide everything still sitting at y = 0.
     PanelComponent::resized();
+}
+
+juce::Rectangle<int> OutputSectionComponent::switchBand(const juce::Rectangle<int> area, const int extraWidth) const
+{
+    return area.withSizeKeepingCentre(juce::jmin(area.getWidth(), config.getControlWidth() * 2 + extraWidth),
+                                      area.getHeight());
 }
 
 juce::Rectangle<int> OutputSectionComponent::controlBand(const juce::Rectangle<int> area) const

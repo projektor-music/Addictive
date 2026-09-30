@@ -45,10 +45,9 @@
     three level rows stay one group and the module's slack goes between that group and the toggles.
 
     The row heights and toggleSpacing together imply a MINIMUM COMFORTABLE HEIGHT for the module:
-    padding + labelHeight + knobHeight + valueHeight + toggleHeight + toggleSpacing, plus the clip
-    band -- clipToggleHeight * 2 + toggleSpacing and the clip panel's own vertical padding -- and one
-    more toggleSpacing above it. Below that the level group has no slack left and the readout's row
-    is what gives way, since the clip panel and then the toggles are taken off the bottom first and
+    padding + labelHeight + knobHeight + valueHeight + toggleHeight + toggleSpacing + clipToggleHeight
+    + the clip panel's own vertical padding. Below that the level group has no slack left and the
+    readout's row is what gives way, since the clip panel and then the toggles are taken off the bottom first and
     keep their authored height at any height. That degradation order is deliberate.
 */
 class OutputSectionConfig
@@ -60,24 +59,23 @@ public:
         @param knobKey        Key for the level knob.
         @param valueKey       Key for the level readout beneath the knob.
         @param descriptorKey  Key for the static label naming the knob.
-        @param toggleKey      Key SHARED by both toggles. One key, because mute and invert differ
-                              only in their label text, which is per-instance content.
+        @param toggleKey      Key SHARED by all four toggles. One key, because they differ only in
+                              their label text, which is per-instance content.
         @param labelHeight    Pixel height of the descriptor label's row.
         @param knobHeight     Pixel height of the knob's row. Authored rather than read off the
                               knob's own config, so the three stacked rows are decided in one
                               place -- the knob is centred inside whatever this gives it.
         @param valueHeight    Pixel height of the readout's row.
-        @param toggleHeight   Pixel height of one toggle's row. The two are stacked, so the pair
-                              claims twice this plus toggleSpacing.
-        @param controlWidth   Pixel width of the centred band the readout and both toggles are laid
-                              out in. The horizontal counterpart of the row heights: those decide
+        @param toggleHeight   Pixel height of the mute and invert row.
+        @param controlWidth   Pixel width of the centred band the readout is laid out in, and of
+                              each toggle in the two switch rows. The horizontal counterpart of the row heights: those decide
                               how much height a control gets, this decides how much width. Authored
                               rather than read off the knob's config for the same reason knobHeight
                               is -- the module decides the band, the child decides its own size --
                               and must be at least the knob's own width, or the knob would stick out
                               of the column the band forms.
-        @param toggleSpacing  Pixel gap between the two stacked toggles, on top of the two margins
-                              already meeting between them.
+        @param toggleSpacing  Pixel gap between the switch row and the clip panel below it, on top
+                              of the margins already meeting between them.
         @param paddingKey     Key for the module's padding -- the band inside its own border that
                               its rows are laid out within -- or std::nullopt for none.
         @param clipPanelKey   Key for the sub-panel the two clip toggles are drawn on.

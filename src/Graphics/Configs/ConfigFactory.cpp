@@ -768,17 +768,17 @@ ConfigFactory::ConfigFactory()
     // two rows of controls read alike. The other number that differs is the 22px grid strip, which the remap editor has none of -- an LFO's
     // axis is a cycle and divides evenly, where a logarithmic harmonic axis has nothing to divide.
     // 22 and not 16 because it is the card's own control row height: the strip and the row below the
-    // graph read as the same kind of row only while they are the same height. The strip is 44: 22 of
-    // control row under 22 of label band, the same two bands the card's own bottom row is built from.
+    // graph read as the same kind of row only while they are the same height. The strip is 33: 22 of
+    // control row under 11 of label band, the same two bands the card's own bottom row is built from.
     curveEditorConfigs.emplace(LfoCurveEditor,
         CurveEditorConfig(CurveEditor_Background, CurveEditor_Outline, CurveEditor_Grid,
                           CurveEditor_Curve, CurveEditor_Handle, CurveEditor_BendHandle,
                           1.0f, 1.0f, 2.0f, 0.18f,
                           4.0f, 3.0f, 9.0f, 256,
-                          CurveEditor_SnapGrid, 1.0f, 0.25f, 22 + 22,
+                          CurveEditor_SnapGrid, 1.0f, 0.25f, 22 + 11,
                           LfoTextLabelDraggable, LfoSnapButton,
                           std::nullopt, LfoCurveEditor_Padding,
-                          CurveEditorTextLabelStatic, 22));
+                          CurveEditorTextLabelStatic, 11));
 
     // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
     // because the card's object is the curve. 4px of gap, used both between the row and the graph
@@ -788,7 +788,7 @@ ConfigFactory::ConfigFactory()
         LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, LfoButtonIcon,
                   22, 4, 22,
                   320, 209, LfoCard_Padding,
-                  LfoTextLabelStatic, 22));
+                  LfoTextLabelStatic, 11));
 
     // 20px of chip inside a 28px strip, which is the 4px of vertical padding above and below it. The
     // width is what "Transport" needs at 12px before it starts eliding, since the longest word a chip
@@ -1483,15 +1483,15 @@ ConfigFactory::ConfigFactory()
                               HarmonicGlobalsTextLabelStatic_Margin));
 
     // The locked slot's label style on both, for the same reason their colour is shared: two label
-    // styles in one plugin would read as two kinds of label. Only the height differs -- 22 is the
-    // card's own control row, and the band carries no vertical margin, so 22 is what renders.
+    // styles in one plugin would read as two kinds of label. The band is 11 and carries no vertical
+    // margin, so 11 is what renders; the band was halved from 22 to give the graph the height.
     textLabelStaticConfigs.emplace(LfoTextLabelStatic,
-        TextLabelStaticConfig(LfoTextLabelStatic_Text, FontManager::Small, 22, false,
+        TextLabelStaticConfig(LfoTextLabelStatic_Text, FontManager::Small, 11, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               LfoTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(CurveEditorTextLabelStatic,
-        TextLabelStaticConfig(CurveEditorTextLabelStatic_Text, FontManager::Small, 22, false,
+        TextLabelStaticConfig(CurveEditorTextLabelStatic_Text, FontManager::Small, 11, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               CurveEditorTextLabelStatic_Margin));
 
@@ -1612,7 +1612,7 @@ ConfigFactory::ConfigFactory()
         OutputSectionConfig(OutputSectionPanel, OutputKnob, OutputTextLabelDraggable,
                             OutputTextLabelStatic, OutputToggleButton,
                             16, 68, 20, 22, 60, 4, OutputSectionComponent_Padding,
-                            OutputClipPanel, 18, OutputClipPanel_Padding));
+                            OutputClipPanel, 22, OutputClipPanel_Padding));
 
     // 1.5px of trace rather than the envelope curve's 2: this line is 2048 points wide and can
     // double back on itself within a pixel column, where a thicker stroke fills in as a solid band

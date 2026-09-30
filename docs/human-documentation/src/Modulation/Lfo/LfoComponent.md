@@ -182,3 +182,7 @@ The labels render at 22px and the graph grew to 87px by reclaiming card and edit
 ## Equal thirds and an inset arrow (2026-09-30)
 
 The bottom row divides into three equal columns and the pop-out arrow moved one gap in from the right edge, removing the 40px hole the authored widths left.
+
+## Labels halved to 11px (2026-09-30)
+
+At the developer's request both label bands went from 22 back to 11, the grid strip to 33, and the 22px freed goes to the graph.
