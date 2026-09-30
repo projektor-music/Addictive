@@ -10,6 +10,8 @@
 
 #include "Core/Reflection/EnumNames.h"
 #include "Core/Reflection/FieldTable.h"
+#include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Configs/ConfigRegistry.h"
 
 #include <optional>
 #include <vector>
@@ -80,9 +82,142 @@ public:
             expect(field.parse(config, "7").wasOk(), "7 is inside the bound");
             expectEquals(config.size, 7);
         }
+
+        auto& registry = ConfigRegistry::getInstance();
+        auto& factory = ConfigFactory::getInstance();
+
+        beginTest("every path reads a value");
+        {
+            const auto paths = registry.getAllPaths();
+            expect(! paths.isEmpty(), "there should be addressable paths");
+
+            for (const auto& text : paths)
+                expect(registry.get(parse(text)).has_value(), text + " has no value");
+        }
+
+        beginTest("writing every path's own value back changes nothing");
+        {
+            for (const auto& text : registry.getAllPaths())
+            {
+                const auto path = parse(text);
+                const auto before = registry.get(path);
+
+                if (! before.has_value())
+                    continue;
+
+                const auto outcome = registry.set(path, *before);
+                expect(outcome.ok, text + ": " + outcome.error);
+                expectEquals(registry.get(path).value_or(""), *before);
+            }
+        }
+
+        beginTest("a write reaches the factory");
+        {
+            const auto original = factory.getEdgeConfig(ConfigKeys::TextEntry_Margin);
+
+            expect(registry.set(parse("Edge.TextEntry_Margin.top"), "7").ok, "7 is a valid top");
+            expectEquals(factory.getEdgeConfig(ConfigKeys::TextEntry_Margin).getTop(), 7);
+
+            factory.setEdgeConfig(ConfigKeys::TextEntry_Margin, original);
+        }
+
+        beginTest("a wrong type is refused and the value kept");
+        {
+            const auto path = parse("Edge.TextEntry_Margin.top");
+            const auto before = registry.get(path);
+            const auto outcome = registry.set(path, "abc");
+
+            expect(! outcome.ok, "abc is not an int");
+            expect(outcome.error.contains("expected int"), outcome.error);
+            expect(registry.get(path) == before, "a refused write must change nothing");
+        }
+
+        beginTest("an unknown enum name is refused");
+        {
+            const auto outcome = registry.set(parse("TextEntry.TextEntry.font"), "Nope");
+            expect(! outcome.ok, "Nope is not a font");
+        }
+
+        beginTest("a bound is enforced");
+        {
+            const auto path = parse("Edge.TextEntry_Margin.top");
+            const auto before = registry.get(path);
+            const auto outcome = registry.set(path, "-1");
+
+            expect(! outcome.ok && outcome.error.contains("outside"), outcome.error);
+            expect(registry.get(path) == before, "a refused write must change nothing");
+        }
+
+        beginTest("an optional accepts none");
+        {
+            const auto original = factory.getTextEntryConfig(ConfigKeys::TextEntry);
+            const auto path = parse("TextEntry.TextEntry.marginKey");
+
+            expect(registry.set(path, "none").ok, "none is a valid optional");
+            expectEquals(registry.get(path).value_or(""), juce::String("none"));
+
+            factory.setTextEntryConfig(ConfigKeys::TextEntry, original);
+        }
+
+        beginTest("the palette reads and writes hex");
+        {
+            auto& colours = ColorManager::getInstance();
+            const auto original = colours.get(ColorManager::Background_1);
+            const auto path = parse("Color.Background_1");
+
+            expect(registry.set(path, "#1A1A2E").ok, "#1A1A2E is a valid colour");
+            expectEquals(registry.get(path).value_or(""), juce::String("1A1A2E"));
+            expect(colours.get(ColorManager::Background_1) == juce::Colour(0xFF1A1A2Eu), "the palette should hold it");
+
+            colours.set(ColorManager::Background_1, original);
+        }
+
+        beginTest("Transparent is not addressable");
+        {
+            expect(! registry.parsePath("Color.Transparent").path.has_value(), "Transparent means don't draw");
+        }
+
+        beginTest("a malformed path names what is wrong");
+        {
+            expectParseError("Nope.X.y", "unknown family 'Nope'");
+            expectParseError("Header.Nope.name", "unknown key 'Nope' in Header");
+            expectParseError("Header.LfoHeader.nope", "unknown field 'nope' in Header");
+            expectParseError("Header.LfoHeader", "Header paths are Header.<Key>.<field>");
+            expectParseError("Color.Background_1.x", "Color paths are Color.<Name>");
+        }
+
+        beginTest("completion goes one level at a time");
+        {
+            const auto family = registry.complete("Hea");
+            expect(family.candidates == juce::StringArray { "Header" } && ! family.leaf,
+                   family.candidates.joinIntoString(","));
+
+            const auto colour = registry.complete("Color.Background_");
+            expect(colour.candidates.size() == 4 && colour.leaf, colour.candidates.joinIntoString(","));
+
+            const auto field = registry.complete("Edge.TextEntry_Margin.t");
+            expect(field.candidates == juce::StringArray { "Edge.TextEntry_Margin.top" } && field.leaf,
+                   field.candidates.joinIntoString(","));
+        }
     }
 
 private:
+    /** The path `text` names; fails the case when it does not parse. */
+    ConfigPath parse(const juce::String& text)
+    {
+        const auto result = ConfigRegistry::getInstance().parsePath(text);
+        expect(result.path.has_value(), text + ": " + result.error);
+        return result.path.value_or(ConfigPath {});
+    }
+
+    /** Expects `text` to fail to parse with exactly `error`. */
+    void expectParseError(const juce::String& text, const juce::String& error)
+    {
+        const auto result = ConfigRegistry::getInstance().parsePath(text);
+        expect(! result.path.has_value(), text + " should not parse");
+        expectEquals(result.error, error);
+    }
+
     /** A stand-in config with one bounded field. */
     struct BoundedConfig
     {

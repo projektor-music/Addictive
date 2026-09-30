@@ -187,6 +187,7 @@ Addictive/
 │   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
 │   │   │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys, plus the cross-cutting StateColorType and EdgeType enums; configs hold child keys, breaking the ConfigFactory cycle
 │   │   │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root
+│   │   │   ├── ConfigRegistry           # Singleton resolving dot-paths (Family.Key.field, Color.Name) to every config field and palette colour: parse, read, validated write, completion. Holds no values; reads and writes go through ConfigFactory and ColorManager
 │   │   │   ├── Components/              # Configs for the reusable Graphics/Components widgets (one per component, alphabetical)
 │   │   │   │   ├── BoxSliderHorizontalConfig # Style data for BoxSliderHorizontalComponent (colours, drag sensitivity)
 │   │   │   │   ├── BoxSliderVerticalConfig # Style data for BoxSliderVerticalComponent (colours, drag sensitivity)
