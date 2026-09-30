@@ -132,8 +132,15 @@ public:
 
         Static and public because it is a pure function of the model rather than of this instance:
         it lets the menu's shape be asserted directly, where a dropdown vends no view of its tree.
+
+        Every rotation is named for the note it starts on given `key`. Takes the key rather than
+        reading it, so the one caller that rebuilds these decides when that read happens -- a builder
+        reading state would build from whatever the entry held at the moment it ran rather than from
+        the value that triggered the rebuild.
+
+        @param key The scale's key, 0..11.
     */
-    [[nodiscard]] static std::vector<MenuNode> buildScaleNodes();
+    [[nodiscard]] static std::vector<MenuNode> buildScaleNodes(int key);
 
     /** The key menu's twelve entries, each id its own 0..11 index and each label its note name. */
     [[nodiscard]] static std::vector<MenuNode> buildKeyNodes();
@@ -179,6 +186,10 @@ private:
     DomainStateRegistry::Handle modeHandle;
     DomainStateRegistry::Handle coarseHandle;
     DomainStateRegistry::Handle freqOffsetHandle;
+
+    // The key the scale menu's labels were built for. Seeded to a value no key can hold, so the
+    // first refresh always rebuilds rather than depending on what the constructor happened to read.
+    int labelledKey = -1;
 
     std::unique_ptr<TextLabelStaticComponent> keyLabel;
     std::unique_ptr<TextLabelStaticComponent> scaleLabel;

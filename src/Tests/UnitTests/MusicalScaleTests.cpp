@@ -238,8 +238,8 @@ public:
                          "a negative mode index wraps upward rather than reading backwards");
 
             // The naming path indexes a table of its own, so it needs the same guard.
-            expectEquals(MusicalScale::modeName(MusicalScale::Diatonic, 9),
-                         MusicalScale::modeName(MusicalScale::Diatonic, 2),
+            expectEquals(MusicalScale::modeName(MusicalScale::Diatonic, 9, 0),
+                         MusicalScale::modeName(MusicalScale::Diatonic, 2, 0),
                          "modeName must wrap the same way snap does");
 
             expect(MusicalScale::keyName(14) == MusicalScale::keyName(2),
@@ -283,7 +283,7 @@ public:
                        "scale " + juce::String(scale) + " has no name");
 
                 for (int mode = 0; mode < MusicalScale::modeCount(asScale); ++mode)
-                    expect(MusicalScale::modeName(asScale, mode).isNotEmpty(),
+                    expect(MusicalScale::modeName(asScale, mode, 0).isNotEmpty(),
                            "scale " + juce::String(scale) + " mode " + juce::String(mode) + " has no name");
             }
 
@@ -301,11 +301,46 @@ public:
         {
             // The vocabulary bridge: a scale-thinker and a mode-thinker each read the word they
             // know off one control, without a second selector explaining the first.
-            const juce::String ionian = MusicalScale::modeName(MusicalScale::Diatonic, 0);
-            const juce::String aeolian = MusicalScale::modeName(MusicalScale::Diatonic, 5);
+            const juce::String ionian = MusicalScale::modeName(MusicalScale::Diatonic, 0, 0);
+            const juce::String aeolian = MusicalScale::modeName(MusicalScale::Diatonic, 5, 0);
 
             expect(ionian.contains("Major") && ionian.contains("Ionian"), "mode 0 reads as both Major and Ionian");
             expect(aeolian.contains("Minor") && aeolian.contains("Aeolian"), "mode 5 reads as both Minor and Aeolian");
+        }
+
+        beginTest("a rotation is named for the note it starts on");
+        {
+            // Asserted against the pitch sets rather than against a table of roots: a rotation
+            // starting on `root` is the parent collection re-keyed there, so the two must admit the
+            // same pitch classes -- and the label must name that note in the current key.
+            for (int scale = MusicalScale::Diatonic; scale <= MusicalScale::WholeTone; ++scale)
+            {
+                const auto asScale = (MusicalScale::Scale) scale;
+                const int rotations = MusicalScale::modeCount(asScale);
+
+                if (rotations <= 1)
+                    continue;
+
+                for (int mode = 0; mode < rotations; ++mode)
+                {
+                    const int root = MusicalScale::modeRootSemitone(asScale, mode);
+
+                    for (int key = 0; key < 12; ++key)
+                    {
+                        const juce::String where = "scale " + juce::String(scale) + " mode " + juce::String(mode)
+                                                 + " key " + juce::String(key);
+
+                        expect(samePitchClasses({ key, asScale, 0 }, { (key + root) % 12, asScale, mode }),
+                               where + ": the rotation must be the parent collection re-keyed on its root");
+
+                        expect(MusicalScale::modeName(asScale, mode, key)
+                                   .endsWith("(Root: " + MusicalScale::keyName(key + root) + ")"),
+                               where + ": the label must name the key transposed by the root");
+                    }
+                }
+            }
+
+            expectEquals(MusicalScale::modeName(MusicalScale::Diatonic, 1, 0), juce::String("Dorian (Root: D)"));
         }
 
         beginTest("key names stay uppercase");
@@ -397,7 +432,7 @@ private:
         juce::StringArray names;
 
         for (int mode = 0; mode < MusicalScale::modeCount(scale); ++mode)
-            names.add(MusicalScale::modeName(scale, mode));
+            names.add(MusicalScale::modeName(scale, mode, 0));
 
         return names;
     }

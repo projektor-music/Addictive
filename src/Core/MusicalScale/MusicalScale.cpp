@@ -194,7 +194,7 @@ juce::String MusicalScale::scaleName(const Scale scale)
     return {};
 }
 
-juce::String MusicalScale::modeName(const Scale scale, const int mode)
+juce::String MusicalScale::modeName(const Scale scale, const int mode, const int key)
 {
     const int rotations = modeCount(scale);
     const int rotation = ((mode % rotations) + rotations) % rotations;
@@ -203,6 +203,9 @@ juce::String MusicalScale::modeName(const Scale scale, const int mode)
     // is looking at a folder before it can produce a label.
     if (rotations <= 1)
         return scaleName(scale);
+
+    // keyName() wraps its own argument modulo twelve, so the sum needs no wrap of its own here.
+    const juce::String root = " (Root: " + keyName(key + modeRootSemitone(scale, rotation)) + ")";
 
     if (scale == Diatonic)
     {
@@ -214,13 +217,25 @@ juce::String MusicalScale::modeName(const Scale scale, const int mode)
             "Major (Ionian)", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Minor (Aeolian)", "Locrian"
         };
 
-        return diatonicNames[rotation];
+        return diatonicNames[rotation] + root;
     }
 
     // Numbered from one, matching how a musician counts degrees, while the stored index counts from
     // zero. Numbering is deliberate: these rotations have no names in common use, and inventing
     // obscure ones would be worse than being honest that they are rotations.
-    return "Mode " + juce::String(rotation + 1);
+    return "Mode " + juce::String(rotation + 1) + root;
+}
+
+int MusicalScale::modeRootSemitone(const Scale scale, const int mode)
+{
+    const Collection collection = collectionFor(scale);
+
+    if (collection.size <= 0 || collection.rotations <= 0)
+        return 0;
+
+    const int rotation = ((mode % collection.rotations) + collection.rotations) % collection.rotations;
+
+    return (int) std::lround((double) collection.cents[(size_t) rotation] / Constants::centsPerSemitone);
 }
 
 juce::String MusicalScale::keyName(const int key)

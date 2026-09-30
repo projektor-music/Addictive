@@ -158,10 +158,28 @@ public:
         A single-rotation collection answers with its own scale name, so no caller has to special-case
         a leaf.
 
+        Every multi-rotation name ends with the note the rotation starts on given `key` -- "Dorian
+        (Root: D)" -- because a degree number is the mode index again and says nothing about the
+        rotation. That makes a label depend on the key, so a caller showing these has to rebuild them
+        when the key moves.
+
         @param scale the collection the rotation belongs to.
         @param mode  the 0-based rotation index; out of range is interpreted, as in `snap()`.
+        @param key   the scale's key, 0..11, as keyName() numbers them.
     */
-    [[nodiscard]] static juce::String modeName(Scale scale, int mode);
+    [[nodiscard]] static juce::String modeName(Scale scale, int mode, int key);
+
+    /**
+        The semitone `mode` starts on, measured from `scale`'s own first degree.
+
+        Rounded from the collection's cents, which is exact for every v1 collection and the nearest
+        semitone for a microtonal one added later -- a note name has no finer resolution to report.
+        0 for `Off`.
+
+        @param scale the collection the rotation belongs to.
+        @param mode  the rotation index, wrapped the way modeName() wraps it.
+    */
+    [[nodiscard]] static int modeRootSemitone(Scale scale, int mode);
 
     /**
         A key's display name: 0 -> "C", 1 -> "C#", ... 11 -> "B". Sharps, never flats.

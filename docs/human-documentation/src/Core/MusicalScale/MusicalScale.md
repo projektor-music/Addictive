@@ -85,3 +85,7 @@ File-local in the `.cpp`, all in an anonymous namespace:
 - [`src/Tests/UnitTests/MusicalScaleTests.cpp`](src/Tests/UnitTests/MusicalScaleTests.cpp)
 - [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
 - [`src/Generate/Overtone/OvertoneEngine.cpp`](src/Generate/Overtone/OvertoneEngine.cpp)
+
+## A rotation is named for the note it starts on (2026-09-30)
+
+`modeName()` takes the key and ends every multi-rotation name with "(Root: <note>)", because "Mode 3" repeated the index and said nothing about the rotation; `modeRootSemitone()` supplies the offset, rounded from the collection's cents.

@@ -46,8 +46,11 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
     scaleLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Scale");
     lockLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Lock");
 
+    keyHandle = domainState.resolve(DomainStateConfigs::oscScaleKeyID);
+
     keyMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), buildKeyNodes(), "0");
-    scaleMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), buildScaleNodes(),
+    scaleMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(),
+                                                        buildScaleNodes(juce::roundToInt(domainState.get(keyHandle, 0))),
                                                         scaleLeafId(MusicalScale::Off, 0));
 
     // "Coarse" and "Freq" name the two tuning fields these lock, which is how a reader connects a
@@ -66,7 +69,6 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
     addAndMakeVisible(coarseToggle.get());
     addAndMakeVisible(frequencyToggle.get());
 
-    keyHandle = domainState.resolve(DomainStateConfigs::oscScaleKeyID);
     scaleHandle = domainState.resolve(DomainStateConfigs::oscScaleTypeID);
     modeHandle = domainState.resolve(DomainStateConfigs::oscScaleModeID);
     coarseHandle = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
@@ -115,7 +117,7 @@ MusicalScaleComponent::~MusicalScaleComponent()
 
 //==============================================================================
 
-std::vector<MenuNode> MusicalScaleComponent::buildScaleNodes()
+std::vector<MenuNode> MusicalScaleComponent::buildScaleNodes(const int key)
 {
     std::vector<MenuNode> nodes;
 
@@ -138,7 +140,7 @@ std::vector<MenuNode> MusicalScaleComponent::buildScaleNodes()
         rotationNodes.reserve((size_t) rotations);
 
         for (int mode = 0; mode < rotations; ++mode)
-            rotationNodes.push_back({ MusicalScale::modeName(asScale, mode),
+            rotationNodes.push_back({ MusicalScale::modeName(asScale, mode, key),
                                       scaleLeafId(asScale, mode), {} });
 
         // A folder's own id is empty. Nothing selects a folder -- opening one is navigation -- so an
@@ -188,7 +190,18 @@ void MusicalScaleComponent::refreshFromState()
     // both its toggles: the reads cost nothing beside the repaint one of them may cause, and one
     // function that always tells the whole truth is easier to reason about than three that each
     // tell a third of it.
-    keyMenu->setSelectedId(juce::String(juce::roundToInt(domainState.get(keyHandle, 0))));
+    const int key = juce::roundToInt(domainState.get(keyHandle, 0));
+
+    // Rebuilt only when the key actually moved: setNodes() throws every row away, and doing that on
+    // a 15 Hz poll would close an open menu under the pointer. Before the setSelectedId() calls,
+    // because setNodes() can clear the selection and those calls are what put it back.
+    if (key != labelledKey)
+    {
+        labelledKey = key;
+        scaleMenu->setNodes(buildScaleNodes(key));
+    }
+
+    keyMenu->setSelectedId(juce::String(key));
 
     const auto scale = (MusicalScale::Scale) juce::roundToInt(domainState.get(scaleHandle, 0));
     const int rotations = MusicalScale::modeCount(scale);

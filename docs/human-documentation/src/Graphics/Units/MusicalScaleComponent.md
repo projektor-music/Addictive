@@ -100,3 +100,7 @@ Three screenshot baselines: the default (Off, toggle lit), a collection engaged 
 - [`src/Graphics/Configs/Units/MusicalScaleConfig.h`](src/Graphics/Configs/Units/MusicalScaleConfig.h)
 - [`src/Core/MusicalScale/MusicalScale.h`](src/Core/MusicalScale/MusicalScale.h)
 - [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h)
+
+## The scale menu is rebuilt when the key moves (2026-09-30)
+
+Rotation labels name their root note in the current key, so `refreshFromState()` rebuilds the menu's nodes whenever the key differs from `labelledKey`, and only then, since a rebuild on every poll would close an open menu.
