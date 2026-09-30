@@ -48,6 +48,16 @@ void UserSettingsManager::setEditorHeight(int value)
     editorHeight = value;
 }
 
+juce::String UserSettingsManager::getActiveSkin() const
+{
+    return activeSkin;
+}
+
+void UserSettingsManager::setActiveSkin(const juce::String& name)
+{
+    activeSkin = name;
+}
+
 bool UserSettingsManager::load(const juce::File& file)
 {
     auto data = JsonFileLoader::loadObject(file);
@@ -62,6 +72,7 @@ bool UserSettingsManager::load(const juce::File& file)
     oversamplingFactor = static_cast<int>(data->getProperty("oversamplingFactor", oversamplingFactor));
     editorWidth = static_cast<int>(data->getProperty("editorWidth", editorWidth));
     editorHeight = static_cast<int>(data->getProperty("editorHeight", editorHeight));
+    activeSkin = data->getProperty("activeSkin", activeSkin).toString();
 
     return true;
 }
@@ -76,6 +87,7 @@ bool UserSettingsManager::save(const juce::File& file) const
     obj->setProperty("oversamplingFactor", oversamplingFactor);
     obj->setProperty("editorWidth", editorWidth);
     obj->setProperty("editorHeight", editorHeight);
+    obj->setProperty("activeSkin", activeSkin);
 
     return file.replaceWithText(juce::JSON::toString(juce::var(obj)));
 }

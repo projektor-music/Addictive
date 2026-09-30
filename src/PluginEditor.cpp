@@ -14,6 +14,8 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Core/Managers/GlobalScaleManager.h"
+#include "Core/FileHandling/UserFolders.h"
+#include "Graphics/Configs/SkinManager.h"
 
 //==============================================================================
 
@@ -30,10 +32,12 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     FontManager::getInstance();
     ColorManager::getInstance();
 
-    ColorManager::getInstance().loadFromString(
-        juce::String(BinaryData::Default_json, BinaryData::Default_jsonSize));
-
     UserSettingsManager::getInstance().load(getSettingsFile());
+
+    // A skin that could not be read is dropped, so the next settings save stops naming it.
+    auto& skins = SkinManager::getInstance();
+    skins.initialiseOnce(UserFolders::skins(), UserSettingsManager::getInstance().getActiveSkin());
+    UserSettingsManager::getInstance().setActiveSkin(skins.getActiveSkinName());
 
     mainPanel = std::make_unique<PanelComponent>(ConfigKeys::MainPanel);
 

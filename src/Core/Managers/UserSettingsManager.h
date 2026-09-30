@@ -64,6 +64,12 @@ public:
     /** Stores the editor height in pixels. Not clamped, and nothing is written to disk. */
     void setEditorHeight(int value);
 
+    /** The active skin's name without ".json", or empty for the built-in defaults. */
+    [[nodiscard]] juce::String getActiveSkin() const;
+
+    /** Stores the active skin's name; nothing is written to disk. */
+    void setActiveSkin(const juce::String& name);
+
     /**
         Overlays a settings file's values onto the current ones.
 
@@ -90,4 +96,5 @@ private:
     int oversamplingFactor = 1;
     int editorWidth = Constants::width;
     int editorHeight = Constants::height;
+    juce::String activeSkin;
 };

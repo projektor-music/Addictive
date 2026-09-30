@@ -102,7 +102,7 @@ public:
 
     /**
         Unimplemented. Ignores the file and returns true, so a caller cannot yet distinguish
-        "skin written" from "nothing happened". Skin saving is not built.
+        "skin written" from "nothing happened". Skins are saved by SkinManager instead.
     */
     bool save(const juce::File& file);
 

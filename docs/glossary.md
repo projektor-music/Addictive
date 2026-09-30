@@ -827,3 +827,7 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 ### Log history
 
 *(built 2026-09-30)* — One plugin instance's bounded log, owned by its processor, which the command window displays. See [`LogHistory`](docs/human-documentation/src/Core/Logging/LogHistory.md).
+
+### Active skin
+
+*(built 2026-09-30)* — The user skin loaded on top of the defaults, remembered in `settings.json`. See [`SkinManager`](docs/human-documentation/src/Graphics/Configs/SkinManager.md).

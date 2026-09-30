@@ -66,17 +66,20 @@ public:
             manager.setOversamplingFactor(8);
             manager.setEditorWidth(1600);
             manager.setEditorHeight(900);
+            manager.setActiveSkin("Night");
 
             expect(manager.save(file), "save() should report success");
 
             manager.setOversamplingFactor(1);
             manager.setEditorWidth(1300);
             manager.setEditorHeight(700);
+            manager.setActiveSkin({});
 
             expect(manager.load(file), "load() should report success for the file just saved");
             expectEquals(manager.getOversamplingFactor(), 8);
             expectEquals(manager.getEditorWidth(), 1600);
             expectEquals(manager.getEditorHeight(), 900);
+            expectEquals(manager.getActiveSkin(), juce::String("Night"));
 
             file.deleteFile();
 
@@ -84,6 +87,7 @@ public:
             manager.setOversamplingFactor(1);
             manager.setEditorWidth(1300);
             manager.setEditorHeight(700);
+            manager.setActiveSkin({});
         }
     }
 };
