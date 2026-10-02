@@ -820,7 +820,7 @@ To prove out the architecture and reach a testable baseline, a demo milestone sh
 
 1. **Global header** with tab switcher and placeholder preset browser
 2. **OSC tab** with one OvertoneGenerator lane, routing strip, and "+" slot (type picker stubbed)
-3. **Logging + command window** with config dot-path editing, `repaint`, and skin load/save/reload (design in §14.1)
+3. **Logging + command window** with config dot-path editing, `repaint`, and skin load/save/reload (design in §14.1) — built 2026-10-02.
 4. **Preset serialization** — save and load a full plugin state (XML, §12)
 5. **Null testing binary** — batch runner against at least two test cases for the OvertoneGenerator, **supporting modulated renders** (see item 7)
 6. **Formats** — VST3 plus **CLAP** (via `clap-juce-extensions`, Windows-buildable); establishes the multi-format build path early, before the format list grows (§19)
