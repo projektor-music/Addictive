@@ -143,3 +143,7 @@ as a later, conditional step — *"only if JUCE supports it cleanly (no hacks)"*
 - [`src/Graphics/Configs/Components/FloatingWindowConfig.h`](src/Graphics/Configs/Components/FloatingWindowConfig.h)
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
+
+## Why a window can report its own close
+
+A caller that tracks whether its window is open, like the console, has to hear about a close the user made, so open() takes an onClosed called by every user-driven close path but not by closeAll() or the layer's destruction.

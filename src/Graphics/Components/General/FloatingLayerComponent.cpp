@@ -41,7 +41,8 @@ FloatingLayerComponent::~FloatingLayerComponent()
 
 FloatingLayerComponent::WindowId FloatingLayerComponent::open(std::unique_ptr<juce::Component> content,
                                                               const juce::String& title,
-                                                              juce::Component* owner)
+                                                              juce::Component* owner,
+                                                              std::function<void()> onClosed)
 {
     if (content == nullptr)
         return invalidWindowId;
@@ -62,6 +63,7 @@ FloatingLayerComponent::WindowId FloatingLayerComponent::open(std::unique_ptr<ju
     entry.id = nextId++;
     entry.owner = owner;
     entry.hasOwner = owner != nullptr;
+    entry.onClosed = std::move(onClosed);
 
     // Captured by id rather than by pointer: an id that is already gone is answered benignly, where
     // a captured pointer would have to be kept valid by whatever closed the window first.
@@ -86,7 +88,13 @@ void FloatingLayerComponent::close(const WindowId id)
     if (index < 0)
         return;
 
+    // Copied out before the erase, so a callback that closes or opens another window cannot touch
+    // the entry it came from.
+    const auto onClosed = windows[(size_t) index].onClosed;
     windows.erase(windows.begin() + index);
+
+    if (onClosed)
+        onClosed();
 }
 
 void FloatingLayerComponent::closeAll()
@@ -96,6 +104,9 @@ void FloatingLayerComponent::closeAll()
 
 void FloatingLayerComponent::closeWindowsWithHiddenOwner()
 {
+    // Run after the walk, so a callback that opens or closes a window cannot disturb the cursor.
+    std::vector<std::function<void()>> closedCallbacks;
+
     // Walked backwards so an erase cannot move an entry past the cursor.
     for (int index = (int) windows.size() - 1; index >= 0; --index)
     {
@@ -111,8 +122,16 @@ void FloatingLayerComponent::closeWindowsWithHiddenOwner()
         // Gone, or on a tab that is no longer shown. Both are the same answer: the window is for
         // something the user cannot see.
         if (! isVisibleThroughParents(owner))
+        {
+            if (entry.onClosed)
+                closedCallbacks.push_back(entry.onClosed);
+
             windows.erase(windows.begin() + index);
+        }
     }
+
+    for (const auto& onClosed : closedCallbacks)
+        onClosed();
 }
 
 void FloatingLayerComponent::bringToFront(const WindowId id)

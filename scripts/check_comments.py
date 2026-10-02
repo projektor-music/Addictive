@@ -307,7 +307,9 @@ def scan(rel_path, text, wanted):
         if '@param' in m.group(1):
             add('param-on-class', text[:m.start()].count('\n') + 1, 'class block carries @param')
 
-    for m in re.finditer(block + r'\s*(?P<decl>[^;{}]*?\([^;{}]*?\))', text, re.S):
+    # The parameter list may hold one level of nested parentheses, so a `std::function<void()>`
+    # parameter does not end the list at its own `()`.
+    for m in re.finditer(block + r'\s*(?P<decl>[^;{}()]*?\((?:[^;{}()]|\([^;{}()]*\))*\))', text, re.S):
         documented = re.findall(r'@param\s+(\w+)', m.group(1))
         if not documented:
             continue

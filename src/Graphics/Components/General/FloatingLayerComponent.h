@@ -14,6 +14,7 @@
 
 #include "Graphics/Components/General/FloatingWindowComponent.h"
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -104,12 +105,14 @@ public:
 
         @param content the component the window hosts. Must not be null.
         @param title   what the window's header draws.
-        @param owner   the component this window belongs to. When it is destroyed or stops showing,
-                       the window is closed. May be null for a window that outlives everything.
-        @returns       the new window's id, or invalidWindowId if `content` was null.
+        @param owner    the component this window belongs to. When it is destroyed or stops showing,
+                        the window is closed. May be null for a window that outlives everything.
+        @param onClosed called once when this window is closed by close(), a queued requestClose() or
+                        closeWindowsWithHiddenOwner(); never by closeAll() or the layer's destruction.
+        @returns        the new window's id, or invalidWindowId if `content` was null.
     */
     WindowId open(std::unique_ptr<juce::Component> content, const juce::String& title,
-                  juce::Component* owner);
+                  juce::Component* owner, std::function<void()> onClosed = {});
 
     /**
         Closes one window and destroys its content.
@@ -238,6 +241,9 @@ private:
         // since deleted", and the two mean opposite things here: the first is a window that belongs
         // to nothing and outlives everything, the second is an orphan to close.
         bool hasOwner = false;
+
+        // Called after the entry is erased by close() or closeWindowsWithHiddenOwner().
+        std::function<void()> onClosed;
     };
 
     /** Closes everything requestClose() has queued. */

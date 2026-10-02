@@ -1,0 +1,11 @@
+# OsWindowComponent
+
+Source: [`OsWindowComponent.h`](src/Graphics/Components/Window/OsWindowComponent.h) · [`OsWindowComponent.cpp`](src/Graphics/Components/Window/OsWindowComponent.cpp)
+
+## Why the close button only requests a close
+
+The owner decides what closing means and when destroying the window is safe, the same rule a floating window follows.
+
+## Why it is not always on top
+
+The host application must be able to cover it, since the console is a tool the user returns to rather than a dialog demanding an answer.
