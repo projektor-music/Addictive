@@ -41,6 +41,13 @@ struct LogEntry
     bool highlight = false;
 };
 
+/** Every kept line and the sequence they correspond to, read under one lock so the two cannot disagree. */
+struct LogSnapshot
+{
+    std::vector<LogEntry> entries;
+    juce::uint64 sequence = 0;
+};
+
 /**
     One plugin instance's log: a bounded history of lines, fed from any thread.
 
@@ -103,6 +110,9 @@ public:
 
     /** Increments once per line added, so a poller can tell whether anything changed since it last looked. */
     [[nodiscard]] juce::uint64 getSequence() const noexcept;
+
+    /** A copy of every kept line, oldest first, with the sequence number of the newest. */
+    [[nodiscard]] LogSnapshot getSnapshot() const;
 
     /** How many audio-thread lines have been dropped and not yet reported by a drain. */
     [[nodiscard]] int getPendingDroppedCount() const noexcept;

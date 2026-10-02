@@ -76,11 +76,12 @@ add_custom_command(
 target_sources(Addictive PRIVATE ${ENUM_NAMES_HEADER})
 
 # ---------------------------------------------------------------------------
-# Binary resources — fonts (.otf) and skin config (.json)
+# Binary resources — fonts (.otf, .ttf) and skin config (.json)
 # Drop a file in res/ and rebuild; BinaryData.h gets a new symbol for it.
 # ---------------------------------------------------------------------------
 file(GLOB_RECURSE BINARY_RESOURCES CONFIGURE_DEPENDS
      "${CMAKE_CURRENT_SOURCE_DIR}/res/*.otf"
+     "${CMAKE_CURRENT_SOURCE_DIR}/res/*.ttf"
      "${CMAKE_CURRENT_SOURCE_DIR}/res/*.json")
 
 if(BINARY_RESOURCES)

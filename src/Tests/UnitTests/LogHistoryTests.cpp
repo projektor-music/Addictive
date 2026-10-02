@@ -47,6 +47,19 @@ public:
             expect(log.getSequence() == before + 2, "two adds should raise the sequence by exactly two");
         }
 
+        beginTest("a snapshot's sequence matches its entries");
+        {
+            LogHistory log(10);
+            log.add(LogLevel::Info, "a");
+            log.add(LogLevel::Info, "b");
+            log.add(LogLevel::Info, "c");
+
+            const auto snapshot = log.getSnapshot();
+
+            expectEquals((int) snapshot.entries.size(), 3);
+            expect(snapshot.sequence == log.getSequence(), "the snapshot's sequence should match the log's");
+        }
+
         beginTest("audio-thread lines arrive in order with their values filled");
         {
             LogHistory log(10);

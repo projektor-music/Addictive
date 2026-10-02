@@ -24,6 +24,9 @@ Icon.otf -> Phosphor icon font, Regular weight, source: phosphor/Phosphor.otf
   name; codepoint-to-icon-name mapping is in the upstream
   @phosphor-icons/web package's src/regular/style.css.
 
+Mono.ttf -> JetBrains Mono NL, Regular (jetbrains_mono/JetBrainsMonoNL-Regular.ttf), SIL OFL 1.1, licence in jetbrains_mono/OFL.txt
+
 Full source families:
   creato_display/  — all 14 Creato Display weights (4 are aliased above)
   phosphor/        — Phosphor regular-weight webfont + its MIT license
+  jetbrains_mono/  — JetBrains Mono NL Regular + its SIL OFL 1.1 licence

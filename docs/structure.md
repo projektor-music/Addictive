@@ -47,7 +47,9 @@ Addictive/
 │   │   ├── Main.otf                     # Active alias → FontManager::Main (= creato_display/CreatoDisplay-LightItalic.otf)
 │   │   ├── Small.otf                    # Active alias → FontManager::Small (= creato_display/CreatoDisplay-Black.otf)
 │   │   ├── Icon.otf                     # Active alias → FontManager::Icon (= phosphor/Phosphor.otf, .ttf renamed .otf)
+│   │   ├── Mono.ttf                     # Active alias → FontManager::Mono (= jetbrains_mono/JetBrainsMonoNL-Regular.ttf)
 │   │   ├── creato_display/              # Full Creato Display family (source files; four weights aliased above)
+│   │   ├── jetbrains_mono/              # JetBrains Mono NL Regular + its SIL OFL 1.1 licence
 │   │   └── phosphor/                    # Phosphor regular-weight webfont source + its MIT license
 │   └── Skins/
 │       ├── Default.json                 # Default skin loaded on startup by GraphicsImporter
@@ -90,7 +92,7 @@ Addictive/
 │   │   │   └── LogHistory               # One instance's bounded log, owned by its processor: fed from any thread, audio-thread lines queued as templates and formatted on the message thread, process-global lines and juce::Logger output broadcast into every live instance
 │   │   ├── Managers/                    # Singletons accessed via getInstance()
 │   │   │   ├── ColorManager             # Maps ColorManager::Type → juce::Colour; loads the palette half of a skin (load()/loadFromString()); skins as a whole go through SkinManager
-│   │   │   ├── FontManager              # Maps FontManager::Type → juce::Font; loads .otf from BinaryData (incl. FontManager::Icon → Icon.otf)
+│   │   │   ├── FontManager              # Maps FontManager::Type → juce::Font; loads .otf/.ttf from BinaryData (incl. FontManager::Icon → Icon.otf, FontManager::Mono → Mono.ttf)
 │   │   │   ├── GlobalScaleManager       # Owns the single editor-wide downscale step (min of width/height ratio to the 1300x700 reference, snapped to the scale-step ladder); updated once per PluginEditor::resized()
 │   │   │   └── UserSettingsManager      # Singleton owning user-scoped preferences (e.g. oversamplingFactor) directly as private fields; loads/saves its own JSON format directly (load()/save()); one getter/setter pair per field
 │   │   ├── Parameters/

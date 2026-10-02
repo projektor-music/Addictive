@@ -47,11 +47,12 @@ public:
         Header,
         Header_italic,
         Small,
-        Icon
+        Icon,
+        Mono
     };
 
     /** The alias names as strings, parallel to Type. Nothing in src/ reads this today. */
-    const char* TypeStrings[5] = { "Main", "Header", "Header_italic", "Small", "Icon" };;
+    const char* TypeStrings[6] = { "Main", "Header", "Header_italic", "Small", "Icon", "Mono" };
 
     /**
         Returns the font behind an alias.

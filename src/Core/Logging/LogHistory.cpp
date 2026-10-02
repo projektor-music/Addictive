@@ -173,6 +173,13 @@ juce::uint64 LogHistory::getSequence() const noexcept
     return sequence.load();
 }
 
+LogSnapshot LogHistory::getSnapshot() const
+{
+    // Consistent because append() increments the sequence while holding this same lock.
+    const juce::ScopedLock scopedLock(lock);
+    return { std::vector<LogEntry>(entries.begin(), entries.end()), sequence.load() };
+}
+
 int LogHistory::getPendingDroppedCount() const noexcept
 {
     return droppedCount.load();
