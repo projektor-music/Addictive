@@ -523,6 +523,47 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(PresetBrowserMenuDropdown_ListOutline,
         StateColorConfig(ColorManager::Foreground_2));
 
+    // The console's controls copy the preset browser's and the text field's ramps exactly, so the
+    // console reads as part of the same interface while keeping keys a skin can retune on their own.
+    stateColorConfigs.emplace(ConsoleButton_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ConsoleButton_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(ConsoleButton_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+    stateColorConfigs.emplace(ConsoleComponent_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(ConsoleMenu_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ConsoleMenu_BackgroundDeepest,
+        StateColorConfig(ColorManager::Background_3, { {Hover, ColorManager::Background_2}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ConsoleMenu_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(ConsoleMenu_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+    stateColorConfigs.emplace(ConsoleMenuDropdown_ListBackground,
+        StateColorConfig(ColorManager::Background_popup));
+    stateColorConfigs.emplace(ConsoleMenuDropdown_ListOutline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ConsoleTextEntry_Background,
+        StateColorConfig(ColorManager::Textfield));
+    stateColorConfigs.emplace(ConsoleTextEntry_Caret,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(ConsoleTextEntry_Outline,
+        StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(ConsoleTextEntry_Selection,
+        StateColorConfig(ColorManager::Foreground_1));
+    stateColorConfigs.emplace(ConsoleTextEntry_Text,
+        StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(ConsoleTextTerminal_Background,
+        StateColorConfig(ColorManager::Textfield));
+    stateColorConfigs.emplace(ConsoleTextTerminal_Highlight,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(ConsoleTextTerminal_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ConsoleTextTerminal_Text,
+        StateColorConfig(ColorManager::Text_main));
+
     stateColorConfigs.emplace(TabButton_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(TabButton_Outline,
@@ -994,6 +1035,16 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(TextEntry_Margin, EdgeConfig(1, 2));
     edgeConfigs.emplace(TextEntry_Padding, EdgeConfig(1, 2, 1, 3));
 
+    edgeConfigs.emplace(ConsoleButtonIcon_Margin, EdgeConfig(1, 2));
+    edgeConfigs.emplace(ConsoleButtonText_Margin, EdgeConfig(1, 2));
+    edgeConfigs.emplace(ConsoleComponent_Padding, EdgeConfig(4));
+    edgeConfigs.emplace(ConsoleMenuDropdown_Margin, EdgeConfig(1, 2));
+    edgeConfigs.emplace(ConsoleMenuDropdown_Padding, EdgeConfig(0, 0, 0, 6));
+    edgeConfigs.emplace(ConsoleMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
+    edgeConfigs.emplace(ConsoleTextEntry_Margin, EdgeConfig(1, 2));
+    edgeConfigs.emplace(ConsoleTextEntry_Padding, EdgeConfig(1, 2, 1, 3));
+    edgeConfigs.emplace(ConsoleTextTerminal_Padding, EdgeConfig(4));
+
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
 
@@ -1012,6 +1063,10 @@ ConfigFactory::ConfigFactory()
                          FontManager::Icon, 12, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, AhdsrGraphButtonIcon_Margin));
 
+    buttonIconConfigs.emplace(ConsoleButtonIcon,
+        ButtonIconConfig(ConsoleButton_Background, ConsoleButton_Outline, ConsoleButton_Text,
+                         FontManager::Icon, 13, 1.0f, 3.0f, 28, std::nullopt, ConsoleButtonIcon_Margin));
+
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
                          FontManager::Icon, 14, 2.0f, 4.0f,
@@ -1025,6 +1080,10 @@ ConfigFactory::ConfigFactory()
     buttonTextConfigs.emplace(CloseButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Small, 14, 2.0f, 4.0f));
+
+    buttonTextConfigs.emplace(ConsoleButtonText,
+        ButtonTextConfig(ConsoleButton_Background, ConsoleButton_Outline, ConsoleButton_Text,
+                         FontManager::Main, 13, 1.0f, 3.0f, false, 110, std::nullopt, ConsoleButtonText_Margin));
 
     buttonTextConfigs.emplace(MinimizeButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
@@ -1127,6 +1186,20 @@ ConfigFactory::ConfigFactory()
         HeaderConfig(CloseButton, MinimizeButton, PresetBrowserComponent, std::nullopt,
                      "Overtone Generator", OscillatorHeader_Text, OscillatorHeader_OutlineMain, OscillatorHeader_OutlineAccent,
                      false, 1.0f, 5, 20));
+
+    consoleConfigs.emplace(ConsoleComponent,
+        ConsoleConfig(ConsoleComponent_Background, ConsoleTextTerminal, ConsoleMenuDropdown, ConsoleTextEntry,
+                      ConsoleButtonIcon, ConsoleButtonText, 26, 640, 360, ConsoleComponent_Padding));
+
+    menuItemConfigs.emplace(ConsoleMenuItem,
+        MenuItemConfig(ConsoleMenu_Background, ConsoleMenu_BackgroundDeepest, ConsoleMenu_Outline, ConsoleMenu_Text,
+                       FontManager::Main, 13, 1.0f, 22, std::nullopt, std::nullopt, ConsoleMenuItem_Padding));
+
+    menuDropdownConfigs.emplace(ConsoleMenuDropdown,
+        MenuDropdownConfig(ConsoleMenuItem, ConsoleMenu_Background, ConsoleMenu_Outline, ConsoleMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
+                           1, 90, 160, 90, std::nullopt, ConsoleMenuDropdown_Margin, ConsoleMenuDropdown_Padding));
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
         MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_BackgroundDeepest,
@@ -1392,6 +1465,16 @@ ConfigFactory::ConfigFactory()
         TextEntryConfig(TextEntry_Background, TextEntry_Outline, TextEntry_Text, TextEntry_Caret,
                         TextEntry_Selection, FontManager::Main, 14, 1.0f,
                         std::nullopt, std::nullopt, TextEntry_Margin, TextEntry_Padding));
+
+    textEntryConfigs.emplace(ConsoleTextEntry,
+        TextEntryConfig(ConsoleTextEntry_Background, ConsoleTextEntry_Outline, ConsoleTextEntry_Text,
+                        ConsoleTextEntry_Caret, ConsoleTextEntry_Selection, FontManager::Main, 13, 1.0f,
+                        std::nullopt, std::nullopt, ConsoleTextEntry_Margin, ConsoleTextEntry_Padding));
+
+    textTerminalConfigs.emplace(ConsoleTextTerminal,
+        TextTerminalConfig(ConsoleTextTerminal_Background, ConsoleTextTerminal_Outline, ConsoleTextTerminal_Text,
+                           ConsoleTextTerminal_Highlight, FontManager::Main, 13, 2, true, 1.0f,
+                           std::nullopt, std::nullopt, std::nullopt, ConsoleTextTerminal_Padding));
 
     // Two entries and not one, and the difference is sensitivity alone -- not decimal places, which
     // these configs no longer carry. A time spans 0.1 to 16000 ms against sustain's 60 dB, so the
@@ -1756,6 +1839,11 @@ const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGrap
     return ahdsrGraphConfigs.at(key);
 }
 
+const ConsoleConfig& ConfigFactory::getConsoleConfig(ConfigKeys::ConsoleType key)
+{
+    return consoleConfigs.at(key);
+}
+
 const CurveEditorConfig& ConfigFactory::getCurveEditorConfig(ConfigKeys::CurveEditorType key)
 {
     return curveEditorConfigs.at(key);
@@ -1824,6 +1912,11 @@ const TextEntryConfig& ConfigFactory::getTextEntryConfig(ConfigKeys::TextEntryTy
 const TextLabelStaticConfig& ConfigFactory::getTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key)
 {
     return textLabelStaticConfigs.at(key);
+}
+
+const TextTerminalConfig& ConfigFactory::getTextTerminalConfig(ConfigKeys::TextTerminalType key)
+{
+    return textTerminalConfigs.at(key);
 }
 
 const ViewportHorizontalConfig& ConfigFactory::getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key)
@@ -1951,6 +2044,11 @@ void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const Ah
     ahdsrGraphConfigs.insert_or_assign(key, config);
 }
 
+void ConfigFactory::setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleConfig& config)
+{
+    consoleConfigs.insert_or_assign(key, config);
+}
+
 void ConfigFactory::setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config)
 {
     curveEditorConfigs.insert_or_assign(key, config);
@@ -2019,6 +2117,11 @@ void ConfigFactory::setTextEntryConfig(ConfigKeys::TextEntryType key, const Text
 void ConfigFactory::setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key, const TextLabelStaticConfig& config)
 {
     textLabelStaticConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setTextTerminalConfig(ConfigKeys::TextTerminalType key, const TextTerminalConfig& config)
+{
+    textTerminalConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config)

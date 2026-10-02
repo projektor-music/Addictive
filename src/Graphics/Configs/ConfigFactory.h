@@ -29,6 +29,7 @@
 #include "Graphics/Configs/Components/TextEntryConfig.h"
 #include "Graphics/Configs/Components/TextLabelDraggableConfig.h"
 #include "Graphics/Configs/Components/TextLabelStaticConfig.h"
+#include "Graphics/Configs/Components/TextTerminalConfig.h"
 #include "Graphics/Configs/Components/ViewportHorizontalConfig.h"
 #include "Graphics/Configs/Components/ViewportVerticalConfig.h"
 #include "Graphics/Configs/Shared/EdgeConfig.h"
@@ -45,6 +46,8 @@
 
 // The configs that live outside Graphics/, because their components are generator-specific rather
 // than part of the reusable component library.
+// Plugin-specific rather than generator-specific: the console is not a reusable widget.
+#include "Console/ConsoleConfig.h"
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Modulation/Lfo/LfoConfig.h"
@@ -93,6 +96,8 @@ public:
     [[nodiscard]] const AhdsrConfig&               getAhdsrConfig(ConfigKeys::AhdsrType key);
     /** The AhdsrGraphConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const AhdsrGraphConfig&          getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key);
+    /** The ConsoleConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ConsoleConfig&             getConsoleConfig(ConfigKeys::ConsoleType key);
     /** The CurveEditorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const CurveEditorConfig&         getCurveEditorConfig(ConfigKeys::CurveEditorType key);
     /** The LfoConfig registered for `key`. Throws if that key was never populated. */
@@ -132,6 +137,8 @@ public:
     [[nodiscard]] const TextLabelDraggableConfig&  getTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key);
     /** The TextLabelStaticConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const TextLabelStaticConfig&     getTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key);
+    /** The TextTerminalConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const TextTerminalConfig&        getTextTerminalConfig(ConfigKeys::TextTerminalType key);
     /** The ViewportHorizontalConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ViewportHorizontalConfig&  getViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key);
     /** The ViewportVerticalConfig registered for `key`. Throws if that key was never populated. */
@@ -178,6 +185,8 @@ public:
     void setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig& config);
     /** Registers or replaces `key`'s AhdsrGraphConfig. Existing references to it see the new value. */
     void setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config);
+    /** Registers or replaces `key`'s ConsoleConfig. Existing references to it see the new value. */
+    void setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleConfig& config);
     /** Registers or replaces `key`'s CurveEditorConfig. Existing references to it see the new value. */
     void setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config);
     /** Registers or replaces `key`'s LfoConfig. Existing references to it see the new value. */
@@ -217,6 +226,8 @@ public:
     void setTextLabelDraggableConfig(ConfigKeys::TextLabelDraggableType key, const TextLabelDraggableConfig& config);
     /** Registers or replaces `key`'s TextLabelStaticConfig. Existing references to it see the new value. */
     void setTextLabelStaticConfig(ConfigKeys::TextLabelStaticType key, const TextLabelStaticConfig& config);
+    /** Registers or replaces `key`'s TextTerminalConfig. Existing references to it see the new value. */
+    void setTextTerminalConfig(ConfigKeys::TextTerminalType key, const TextTerminalConfig& config);
     /** Registers or replaces `key`'s ViewportHorizontalConfig. Existing references to it see the new value. */
     void setViewportHorizontalConfig(ConfigKeys::ViewportHorizontalType key, const ViewportHorizontalConfig& config);
     /** Registers or replaces `key`'s ViewportVerticalConfig. Existing references to it see the new value. */
@@ -271,6 +282,7 @@ private:
 
     std::map<ConfigKeys::AhdsrType,               AhdsrConfig>               ahdsrConfigs;
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
+    std::map<ConfigKeys::ConsoleType,             ConsoleConfig>             consoleConfigs;
     std::map<ConfigKeys::CurveEditorType,         CurveEditorConfig>         curveEditorConfigs;
     std::map<ConfigKeys::LfoType,                 LfoConfig>                 lfoConfigs;
     std::map<ConfigKeys::ModulationRowType,       ModulationRowConfig>       modulationRowConfigs;
@@ -290,6 +302,7 @@ private:
     std::map<ConfigKeys::TextEntryType,           TextEntryConfig>           textEntryConfigs;
     std::map<ConfigKeys::TextLabelDraggableType,  TextLabelDraggableConfig>  textLabelDraggableConfigs;
     std::map<ConfigKeys::TextLabelStaticType,     TextLabelStaticConfig>     textLabelStaticConfigs;
+    std::map<ConfigKeys::TextTerminalType,        TextTerminalConfig>        textTerminalConfigs;
     std::map<ConfigKeys::ViewportHorizontalType,  ViewportHorizontalConfig>  viewportHorizontalConfigs;
     std::map<ConfigKeys::ViewportVerticalType,    ViewportVerticalConfig>    viewportVerticalConfigs;
     std::map<ConfigKeys::HarmonicEditorType,      HarmonicEditorConfig>      harmonicEditorConfigs;

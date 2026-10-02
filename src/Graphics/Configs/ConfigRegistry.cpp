@@ -240,6 +240,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("BoxSliderVertical",    &ConfigFactory::getBoxSliderVerticalConfig,    &ConfigFactory::setBoxSliderVerticalConfig);
     addFamily("ButtonIcon",           &ConfigFactory::getButtonIconConfig,           &ConfigFactory::setButtonIconConfig);
     addFamily("ButtonText",           &ConfigFactory::getButtonTextConfig,           &ConfigFactory::setButtonTextConfig);
+    addFamily("Console",              &ConfigFactory::getConsoleConfig,              &ConfigFactory::setConsoleConfig);
     addFamily("CurveEditor",          &ConfigFactory::getCurveEditorConfig,          &ConfigFactory::setCurveEditorConfig);
     addFamily("Edge",                 &ConfigFactory::getEdgeConfig,                 &ConfigFactory::setEdgeConfig);
     addFamily("EffectsStrip",         &ConfigFactory::getEffectsStripConfig,         &ConfigFactory::setEffectsStripConfig);
@@ -267,6 +268,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("TextEntry",            &ConfigFactory::getTextEntryConfig,            &ConfigFactory::setTextEntryConfig);
     addFamily("TextLabelDraggable",   &ConfigFactory::getTextLabelDraggableConfig,   &ConfigFactory::setTextLabelDraggableConfig);
     addFamily("TextLabelStatic",      &ConfigFactory::getTextLabelStaticConfig,      &ConfigFactory::setTextLabelStaticConfig);
+    addFamily("TextTerminal",         &ConfigFactory::getTextTerminalConfig,         &ConfigFactory::setTextTerminalConfig);
     addFamily("Tuning",               &ConfigFactory::getTuningConfig,               &ConfigFactory::setTuningConfig);
     addFamily("ViewportHorizontal",   &ConfigFactory::getViewportHorizontalConfig,   &ConfigFactory::setViewportHorizontalConfig);
     addFamily("ViewportVertical",     &ConfigFactory::getViewportVerticalConfig,     &ConfigFactory::setViewportVerticalConfig);

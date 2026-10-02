@@ -30,7 +30,7 @@
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
     already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
     WaveformComputedViewConfig, WaveformMeasuredViewConfig, SpectrumMeasuredViewConfig,
-    WaveformDisplayConfig, CurveEditorConfig and StateColorConfig carry no fixed size, so each flips
+    WaveformDisplayConfig, CurveEditorConfig, ConsoleConfig and StateColorConfig carry no fixed size, so each flips
     a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
@@ -252,6 +252,24 @@ public:
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
+        beginTest("ConsoleConfig");
+        {
+            // Flips the OS window's opening width: the console carries no fixed size of its own.
+            const auto key = ConfigKeys::ConsoleComponent;
+            const auto original = factory.getConsoleConfig(key);
+            roundTrip([&] { return factory.getConsoleConfig(key); },
+                      [&](const ConsoleConfig& config) { factory.setConsoleConfig(key, config); },
+                      [&](const int osWindowWidth)
+                      {
+                          return ConsoleConfig(original.getBackgroundKey(), original.getTerminalKey(),
+                                               original.getLevelDropdownKey(), original.getEntryKey(),
+                                               original.getSendButtonKey(), original.getSwapButtonKey(),
+                                               original.getRowHeight(), osWindowWidth, original.getOsWindowHeight(),
+                                               original.getPaddingKey());
+                      },
+                      original.getOsWindowWidth(), original.getOsWindowWidth() + 1);
+        }
+
         beginTest("CurveEditorConfig");
         {
             const auto key = ConfigKeys::LfoCurveEditor;
@@ -382,6 +400,25 @@ public:
                                                        original.getJustification(),
                                                        fixedWidth, original.getFixedHeight(),
                                                        original.getMarginKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
+        beginTest("TextTerminalConfig");
+        {
+            const auto key = ConfigKeys::ConsoleTextTerminal;
+            const auto original = factory.getTextTerminalConfig(key);
+            roundTrip([&] { return factory.getTextTerminalConfig(key); },
+                      [&](const TextTerminalConfig& config) { factory.setTextTerminalConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return TextTerminalConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                    original.getTextKey(), original.getHighlightKey(),
+                                                    original.getFont(), original.getTextHeight(),
+                                                    original.getLineSpacing(), original.isFillFromBottom(),
+                                                    original.getOutlineWidth(),
+                                                    fixedWidth, original.getFixedHeight(),
+                                                    original.getMarginKey(), original.getPaddingKey());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }

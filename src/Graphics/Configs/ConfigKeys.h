@@ -100,6 +100,7 @@ namespace ConfigKeys
     enum ButtonIconType
     {
         AhdsrGraphButtonIcon,           // The envelope graph's absolute/fit view-mode toggle
+        ConsoleButtonIcon,              // The console's send button
         PresetBrowserButtonIcon,        // Shared style for the preset browser's back/forward/menu icon buttons
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
         LfoButtonIcon,                  // The LFO card's pop-out button, which opens its curve in a floating window
@@ -109,6 +110,7 @@ namespace ConfigKeys
     enum ButtonTextType
     {
         CloseButton,                    // Shared style for every header close (X) button
+        ConsoleButtonText,              // The console's swap-window button
         MinimizeButton,                 // Shared style for every header minimize (-) button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
         CurveEditorSnapButton,          // A curve editor's latching snap-to-grid toggle
@@ -153,6 +155,15 @@ namespace ConfigKeys
         LfoMenuDropdown_Margin,             // Spacing around each of the LFO card's two setting dropdowns
         LfoButtonIcon_Margin,               // Spacing around the LFO card's pop-out button
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
+        ConsoleButtonIcon_Margin,           // Spacing around the console's send button
+        ConsoleButtonText_Margin,           // Spacing around the console's swap-window button
+        ConsoleComponent_Padding,           // Inset between the console's edge and its terminal and control row
+        ConsoleMenuDropdown_Margin,         // Spacing around the console's log-level filter
+        ConsoleMenuDropdown_Padding,        // Left inset of the level filter's selected text from its border box
+        ConsoleMenuItem_Padding,            // Left inset of a level row's label text from its own edge
+        ConsoleTextEntry_Margin,            // Spacing around the console's command field
+        ConsoleTextEntry_Padding,           // Inset between the command field's border and its text
+        ConsoleTextTerminal_Padding,        // Inset between the console terminal's border and its lines
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
         FloatingWindowComponent_Padding,    // Inset between a floating window's border and the content it hosts
         InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
@@ -207,6 +218,7 @@ namespace ConfigKeys
 
     enum MenuDropdownType
     {
+        ConsoleMenuDropdown,            // The console's log-level filter
         MusicalScaleMenuDropdown,       // Shared style for the scale unit's key dropdown and its nested scale/mode dropdown
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
@@ -216,6 +228,7 @@ namespace ConfigKeys
 
     enum MenuItemType
     {
+        ConsoleMenuItem,                // The console's log-level rows
         MusicalScaleMenuItem,           // Shared style for the scale unit's dropdown list rows
         PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
         InsertSlotMenuItem,             // Shared style for the effect picker's rows
@@ -278,6 +291,25 @@ namespace ConfigKeys
         ControlBoxSliderHorizontal_Background,       // The harmonic editor control bar's zoom/slope sliders' box fill color
         ControlBoxSliderHorizontal_Outline,          // The harmonic editor control bar's zoom/slope sliders' box outline color
         ControlBoxSliderHorizontal_ValueDisplay,     // The harmonic editor control bar's zoom/slope sliders' value-bar fill color
+        ConsoleButton_Background,                    // Shared fill color for the console's send and swap-window buttons
+        ConsoleButton_Outline,                       // Shared outline color for the console's two buttons
+        ConsoleButton_Text,                          // Shared glyph and label color for the console's two buttons
+        ConsoleComponent_Background,                 // Fill behind the whole console
+        ConsoleMenu_Background,                      // Shared fill color for the level filter's trigger and its rows
+        ConsoleMenu_BackgroundDeepest,               // Row fill for the innermost open level list
+        ConsoleMenu_Outline,                         // Shared outline color for the level filter's trigger and its rows
+        ConsoleMenu_Text,                            // Shared text color for the level filter's trigger and its rows
+        ConsoleMenuDropdown_ListBackground,          // Fill color behind the level filter's opened list
+        ConsoleMenuDropdown_ListOutline,             // Border color around the level filter's opened list
+        ConsoleTextEntry_Background,                 // The command field's fill color
+        ConsoleTextEntry_Caret,                      // The command field's caret color
+        ConsoleTextEntry_Outline,                    // The command field's outline color
+        ConsoleTextEntry_Selection,                  // The command field's fill behind selected text
+        ConsoleTextEntry_Text,                       // The command field's text color
+        ConsoleTextTerminal_Background,              // The console terminal's fill color
+        ConsoleTextTerminal_Highlight,               // The console terminal's color for a line reporting a config change
+        ConsoleTextTerminal_Outline,                 // The console terminal's outline color
+        ConsoleTextTerminal_Text,                    // The console terminal's color for an ordinary line
         HarmonicBorderPanel_Background,              // The harmonic editor's border panel fill color
         HarmonicBorderPanel_OutlineMain,              // The harmonic editor's border panel border color
         HarmonicBorderPanel_OutlineAccent,            // The harmonic editor's border panel accent color
@@ -514,6 +546,7 @@ namespace ConfigKeys
     enum TextEntryType
     {
         TextEntry,                              // The general editable text field, styled for a parameter value
+        ConsoleTextEntry,                       // The console's command field
     };
 
     enum TextLabelDraggableType
@@ -544,6 +577,11 @@ namespace ConfigKeys
         ParameterPopupTextLabelStatic_Range,    // The parameter popup's range hint
         ParameterPopupTextLabelStatic_Unit,     // The unit shown beside the parameter popup's value field
         TuningTextLabelStatic,                  // The descriptor labels naming each tuning field
+    };
+
+    enum TextTerminalType
+    {
+        ConsoleTextTerminal,            // The console's scrolling log
     };
 
     enum ViewportHorizontalType
@@ -585,6 +623,12 @@ namespace ConfigKeys
     enum InsertSlotType
     {
         InsertSlotComponent,            // One of the chain's five insert slots -- empty dummy or an effect's compact face
+    };
+
+    /** Which console style to draw. */
+    enum ConsoleType
+    {
+        ConsoleComponent,               // The logging and command window
     };
 
     /** Which drawable-curve editor style to draw. */
