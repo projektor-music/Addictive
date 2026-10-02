@@ -1057,10 +1057,8 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(TextEntry_Padding, EdgeConfig(1, 2, 1, 3));
 
     edgeConfigs.emplace(ConsoleButtonIcon_Margin, EdgeConfig(1, 2));
-    edgeConfigs.emplace(ConsoleButtonText_Margin, EdgeConfig(1, 2));
     edgeConfigs.emplace(ConsoleComponent_Padding, EdgeConfig(4));
-    edgeConfigs.emplace(ConsoleMenuDropdown_Margin, EdgeConfig(1, 2));
-    edgeConfigs.emplace(ConsoleMenuDropdown_Padding, EdgeConfig(0, 0, 0, 6));
+    edgeConfigs.emplace(ConsoleMenuButtonIcon_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ConsoleMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(ConsoleTextEntry_Margin, EdgeConfig(1, 2));
     edgeConfigs.emplace(ConsoleTextEntry_Padding, EdgeConfig(1, 2, 1, 3));
@@ -1086,7 +1084,11 @@ ConfigFactory::ConfigFactory()
 
     buttonIconConfigs.emplace(ConsoleButtonIcon,
         ButtonIconConfig(ConsoleButton_Background, ConsoleButton_Outline, ConsoleButton_Text,
-                         FontManager::Icon, 13, 1.0f, 3.0f, 28, std::nullopt, ConsoleButtonIcon_Margin));
+                         FontManager::Icon, 13, 1.0f, 3.0f, std::nullopt, std::nullopt, ConsoleButtonIcon_Margin));
+
+    buttonIconConfigs.emplace(ConsoleMenuButtonIcon,
+        ButtonIconConfig(ConsoleButton_Background, ConsoleButton_Outline, ConsoleButton_Text,
+                         FontManager::Icon, 13, 1.0f, 3.0f, std::nullopt, std::nullopt, ConsoleMenuButtonIcon_Margin));
 
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
@@ -1102,9 +1104,6 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Small, 14, 2.0f, 4.0f));
 
-    buttonTextConfigs.emplace(ConsoleButtonText,
-        ButtonTextConfig(ConsoleButton_Background, ConsoleButton_Outline, ConsoleButton_Text,
-                         FontManager::Main, 13, 1.0f, 3.0f, false, 110, std::nullopt, ConsoleButtonText_Margin));
 
     buttonTextConfigs.emplace(MinimizeButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
@@ -1209,18 +1208,20 @@ ConfigFactory::ConfigFactory()
                      false, 1.0f, 5, 20));
 
     consoleConfigs.emplace(ConsoleComponent,
-        ConsoleConfig(ConsoleComponent_Background, ConsoleTextTerminal, ConsoleMenuDropdown, ConsoleTextEntry,
-                      ConsoleButtonIcon, ConsoleButtonText, 26, 640, 360, ConsoleComponent_Padding));
+        ConsoleConfig(ConsoleComponent_Background, ConsoleHeader_Background, ConsoleTextTerminal,
+                      ConsoleMenuButtonIcon, ConsoleMenuDropdown, ConsoleTextEntry, ConsoleButtonIcon,
+                      24, 26, 640, 360, ConsoleComponent_Padding));
 
     menuItemConfigs.emplace(ConsoleMenuItem,
         MenuItemConfig(ConsoleMenu_Background, ConsoleMenu_BackgroundDeepest, ConsoleMenu_Outline, ConsoleMenu_Text,
                        FontManager::Main, 13, 1.0f, 22, std::nullopt, std::nullopt, ConsoleMenuItem_Padding));
 
+    // A list style only: the header's icon button is the trigger, so there is no trigger box to style.
     menuDropdownConfigs.emplace(ConsoleMenuDropdown,
         MenuDropdownConfig(ConsoleMenuItem, ConsoleMenu_Background, ConsoleMenu_Outline, ConsoleMenu_Text,
                            FontManager::Main, 13, 1.0f, 3.0f,
                            ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
-                           1, 90, 160, 90, std::nullopt, ConsoleMenuDropdown_Margin, ConsoleMenuDropdown_Padding));
+                           1, 90, 200));
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
         MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_BackgroundDeepest,
@@ -1502,7 +1503,7 @@ ConfigFactory::ConfigFactory()
 
     textEntryConfigs.emplace(ConsoleTextEntry,
         TextEntryConfig(ConsoleTextEntry_Background, ConsoleTextEntry_Outline, ConsoleTextEntry_Text,
-                        ConsoleTextEntry_Caret, ConsoleTextEntry_Selection, FontManager::Main, 13, 1.0f,
+                        ConsoleTextEntry_Caret, ConsoleTextEntry_Selection, FontManager::Mono, 13, 1.0f,
                         std::nullopt, std::nullopt, ConsoleTextEntry_Margin, ConsoleTextEntry_Padding));
 
     textTerminalConfigs.emplace(ConsoleTextTerminal,

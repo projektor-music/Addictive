@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include <deque>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -21,39 +22,42 @@
 #include "Console/ConsoleConfig.h"
 #include "Core/Logging/LogHistory.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/TextEditor/TextTerminalComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
-#include "Graphics/Components/Interactive/ButtonTextComponent.h"
-#include "Graphics/Components/Interactive/MenuDropdownComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Components/TextEditor/TextEntryComponent.h"
+#include "Graphics/Components/TextEditor/TextTerminalComponent.h"
 
 //==============================================================================
 
 /**
-    The logging and command window's content: the terminal, then a row of level filter, command field,
-    send button and swap-window button.
+    The logging and command window's content: a header strip with a menu button, the terminal, and a
+    command field with a square send button.
 
-    Polls its log every pollIntervalMs and rebuilds the terminal only when the log's sequence moved or the
-    level filter changed. Enter and the send button both run the field's line; Up and Down browse the
-    history; Tab completes, and a Tab that changes nothing lists the candidates in the log.
+    Polls its log every pollIntervalMs and mirrors it into the terminal incrementally: new entries are
+    appended and entries the log trimmed are removed, so a selection or a scrolled-back view survives.
+    The header menu holds the Log Level filter and the Detach or Attach entry. Enter and the send button
+    both run the field's line; Up and Down browse the history; Tab completes.
 */
 class ConsoleComponent  : public BaseComponent,
                           private juce::Timer,
                           private juce::KeyListener
 {
 public:
-    /** Resolves `key`'s config and builds the five children; `log`, `interpreter` and `history` must outlive it. */
+    /** Resolves `key`'s config and builds the children; `log`, `interpreter` and `history` must outlive it. */
     ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& log, CommandInterpreter& interpreter,
                      CommandHistory& history);
 
     ~ConsoleComponent() override;
 
-    /** Fired when the swap-window button is clicked; the owner moves the console to its other host. */
-    std::function<void()> onSwapHost;
+    /** Fired when the menu's Detach or Attach entry is chosen; the owner moves the console to its other host. */
+    std::function<void()> onDetachToggled;
+
+    /** Whether the console is in its own OS window, which names the menu entry Attach rather than Detach. */
+    void setDetached(bool isDetached);
 
     void paint(juce::Graphics& g) override;
 
-    /** The row comes off the bottom at rowHeight and is laid out with layoutRow(); the terminal takes the rest. */
+    /** The header comes off the top, the row off the bottom with a square send button on its right, and the terminal takes the rest. */
     void resized() override;
 
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
@@ -70,22 +74,38 @@ private:
     /** Runs the field's line, records it in the history and clears the field. */
     void submit();
 
-    /** Rebuilds the terminal from the log entries at or above the chosen level. */
-    void refreshTerminal();
+    /** Opens the header menu under its button, or closes it when open. */
+    void toggleMenu();
+
+    /** Fills the header menu: the Log Level folder with the current level selected, then Detach or Attach. */
+    void rebuildMenu();
+
+    /** Appends the log's new entries and removes the ones it trimmed, or rebuilds when too much moved to tell. */
+    void syncTerminal();
+
+    /** Clears the terminal and mirrors every kept entry again, for a filter change. */
+    void rebuildTerminal();
+
+    /** The header strip, in local coordinates. */
+    [[nodiscard]] juce::Rectangle<int> getHeaderBounds() const;
 
     const ConsoleConfig& config;
     LogHistory& log;
     CommandInterpreter& interpreter;
     CommandHistory& history;
 
+    std::unique_ptr<ButtonIconComponent> menuButton;
+    std::unique_ptr<MenuListComponent> menu;
     std::unique_ptr<TextTerminalComponent> terminal;
-    std::unique_ptr<MenuDropdownComponent> levelDropdown;
     std::unique_ptr<TextEntryComponent> entry;
     std::unique_ptr<ButtonIconComponent> sendButton;
-    std::unique_ptr<ButtonTextComponent> swapButton;
 
     LogLevel minimumLevel = LogLevel::Info;
+    bool detached = false;
     juce::uint64 shownSequence = 0;
+
+    // One flag per log entry the terminal mirrors, oldest first: whether that entry passed the filter.
+    std::deque<bool> mirroredShown;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConsoleComponent)
 };

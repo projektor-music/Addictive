@@ -9,3 +9,7 @@ The log is fed from any thread and owned by the processor, so the console checks
 ## Why the level filter never drops lines
 
 The filter only decides what is shown, so lowering it brings back lines that were captured while it was higher.
+
+## Why the log is mirrored incrementally
+
+Rebuilding the terminal on every new line would drop the user's selection and scroll position, so only new and trimmed entries change it.

@@ -99,10 +99,11 @@ void ConsoleController::handleAsyncUpdate()
     }
 }
 
-std::unique_ptr<ConsoleComponent> ConsoleController::buildContent()
+std::unique_ptr<ConsoleComponent> ConsoleController::buildContent(const bool detached)
 {
     auto content = std::make_unique<ConsoleComponent>(ConfigKeys::ConsoleComponent, log, interpreter, history);
-    content->onSwapHost = [this] { requestSwap(); };
+    content->setDetached(detached);
+    content->onDetachToggled = [this] { requestSwap(); };
     return content;
 }
 
@@ -110,7 +111,7 @@ void ConsoleController::openInOsWindow()
 {
     const auto& config = ConfigFactory::getInstance().getConsoleConfig(ConfigKeys::ConsoleComponent);
 
-    osWindow = std::make_unique<OsWindowComponent>(consoleTitle, buildContent(),
+    osWindow = std::make_unique<OsWindowComponent>(consoleTitle, buildContent(true),
                                                    config.getOsWindowWidth(), config.getOsWindowHeight());
 
     // Deferred, because the close button that asks is part of the window being destroyed.
@@ -123,7 +124,7 @@ void ConsoleController::openInOsWindow()
 
 void ConsoleController::openInFloatingLayer()
 {
-    floatingWindowId = floatingLayer.open(buildContent(), consoleTitle, nullptr, [this]
+    floatingWindowId = floatingLayer.open(buildContent(false), consoleTitle, nullptr, [this]
     {
         floatingWindowId = FloatingLayerComponent::invalidWindowId;
 

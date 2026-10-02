@@ -66,8 +66,8 @@ public:
 private:
     void handleAsyncUpdate() override;
 
-    /** A new console wired to this controller's log, interpreter and history. */
-    [[nodiscard]] std::unique_ptr<ConsoleComponent> buildContent();
+    /** A new console wired to this controller's log, interpreter and history, told whether it is `detached` into its own OS window. */
+    [[nodiscard]] std::unique_ptr<ConsoleComponent> buildContent(bool detached);
 
     /** Opens the console in its own OS window at the config's size. */
     void openInOsWindow();

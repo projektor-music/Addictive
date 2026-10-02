@@ -628,10 +628,11 @@ test.render "tests/overtone_c4_2sec.json" (renders to hard coded folder, in the 
 **Implementation note:** `ConfigFactory` currently vends configs by enum key, not string name. A string→config name registry needs to be added to `ConfigFactory` to support the command parser.
 
 ### 14.1 Demo design — **LOCKED (grilled 2026-09-30)**
-- **Window:** opens as its own OS window by default, with an option to switch it to an in-editor floating window, and the OS-window capability is built generic so oscillators and other panels can reuse it later.
+- **Window:** opens as its own OS window by default, with an option to switch it to an in-editor floating window, and the OS-window capability is built generic so oscillators and other panels can reuse it later; switched through a Detach/Attach entry in the console header's menu.
 - **Lifetime:** the window closes with the editor and remembers whether it was open; the log history lives processor-side so reopening shows everything logged meanwhile. *Rejected:* a window outliving the editor, because it means UI owned outside the editor.
 - **Per-instance logs:** each processor owns its history, and entries from process-global code (`ConfigFactory`, `ColorManager`) are copied into every instance's log. *Rejected:* one shared, instance-tagged log.
-- **Levels and history:** Debug / Info / Warning / Error, held in a ring buffer whose size is a configurable constant; the level dropdown filters display, never capture.
+- **Levels and history:** Debug / Info / Warning / Error, held in a ring buffer whose size is a configurable constant; the header menu's Log Level submenu filters display, never capture.
+- **Layout:** a header with a menu button, a read-only selectable log in JetBrains Mono, and a command field with a square send button, because the evenly spaced row read as unintuitive. *Rejected:* a custom-painted terminal with its own selection, since a read-only text editor brings scrolling, selection and copy.
 - **Audio-thread logging:** allowed, through a lock-free FIFO of fixed-size entries (a string-literal template plus up to two numbers, formatted when the message thread drains them, since the CRT's number formatting is not guaranteed lock-free), with overflow dropped and counted; the demo logs sample-rate/block-size changes, preset loads, voice steals and NaN/Inf caught in the output block.
 - **Disk:** memory only, plus a `log.save` command that dumps the history to a file. *Rejected:* an always-on session file.
 - **Addressing:** `config.<Family>.<Key>.<field>`, because configs are stored per enum key, so one edit restyles every component using that key — in every open instance, since `ConfigFactory` is process-global.

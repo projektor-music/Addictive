@@ -101,6 +101,7 @@ namespace ConfigKeys
     {
         AhdsrGraphButtonIcon,           // The envelope graph's absolute/fit view-mode toggle
         ConsoleButtonIcon,              // The console's send button
+        ConsoleMenuButtonIcon,          // The console header's menu button
         PresetBrowserButtonIcon,        // Shared style for the preset browser's back/forward/menu icon buttons
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
         LfoButtonIcon,                  // The LFO card's pop-out button, which opens its curve in a floating window
@@ -110,7 +111,6 @@ namespace ConfigKeys
     enum ButtonTextType
     {
         CloseButton,                    // Shared style for every header close (X) button
-        ConsoleButtonText,              // The console's swap-window button
         MinimizeButton,                 // Shared style for every header minimize (-) button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
         CurveEditorSnapButton,          // A curve editor's latching snap-to-grid toggle
@@ -157,11 +157,9 @@ namespace ConfigKeys
         LfoButtonIcon_Margin,               // Spacing around the LFO card's pop-out button
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         ConsoleButtonIcon_Margin,           // Spacing around the console's send button
-        ConsoleButtonText_Margin,           // Spacing around the console's swap-window button
+        ConsoleMenuButtonIcon_Margin,       // Spacing around the console header's menu button
         ConsoleComponent_Padding,           // Inset between the console's edge and its terminal and control row
-        ConsoleMenuDropdown_Margin,         // Spacing around the console's log-level filter
-        ConsoleMenuDropdown_Padding,        // Left inset of the level filter's selected text from its border box
-        ConsoleMenuItem_Padding,            // Left inset of a level row's label text from its own edge
+        ConsoleMenuItem_Padding,            // Left inset of a console menu row's label text from its own edge
         ConsoleTextEntry_Margin,            // Spacing around the console's command field
         ConsoleTextEntry_Padding,           // Inset between the command field's border and its text
         ConsoleTextTerminal_Padding,        // Inset between the console terminal's border and its lines
@@ -219,7 +217,7 @@ namespace ConfigKeys
 
     enum MenuDropdownType
     {
-        ConsoleMenuDropdown,            // The console's log-level filter
+        ConsoleMenuDropdown,            // The console header's menu list
         MusicalScaleMenuDropdown,       // Shared style for the scale unit's key dropdown and its nested scale/mode dropdown
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
@@ -230,7 +228,7 @@ namespace ConfigKeys
 
     enum MenuItemType
     {
-        ConsoleMenuItem,                // The console's log-level rows
+        ConsoleMenuItem,                // The console header menu's rows
         MusicalScaleMenuItem,           // Shared style for the scale unit's dropdown list rows
         PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
         InsertSlotMenuItem,             // Shared style for the effect picker's rows
@@ -294,17 +292,17 @@ namespace ConfigKeys
         ControlBoxSliderHorizontal_Background,       // The harmonic editor control bar's zoom/slope sliders' box fill color
         ControlBoxSliderHorizontal_Outline,          // The harmonic editor control bar's zoom/slope sliders' box outline color
         ControlBoxSliderHorizontal_ValueDisplay,     // The harmonic editor control bar's zoom/slope sliders' value-bar fill color
-        ConsoleButton_Background,                    // Shared fill color for the console's send and swap-window buttons
+        ConsoleButton_Background,                    // Shared fill color for the console's send and menu buttons
         ConsoleButton_Outline,                       // Shared outline color for the console's two buttons
         ConsoleButton_Text,                          // Shared glyph and label color for the console's two buttons
         ConsoleComponent_Background,                 // Fill behind the whole console
         ConsoleHeader_Background,                    // Fill behind the console's header strip
-        ConsoleMenu_Background,                      // Shared fill color for the level filter's trigger and its rows
+        ConsoleMenu_Background,                      // Shared fill color for the console header menu's rows
         ConsoleMenu_BackgroundDeepest,               // Row fill for the innermost open level list
-        ConsoleMenu_Outline,                         // Shared outline color for the level filter's trigger and its rows
-        ConsoleMenu_Text,                            // Shared text color for the level filter's trigger and its rows
-        ConsoleMenuDropdown_ListBackground,          // Fill color behind the level filter's opened list
-        ConsoleMenuDropdown_ListOutline,             // Border color around the level filter's opened list
+        ConsoleMenu_Outline,                         // Shared outline color for the console header menu's rows
+        ConsoleMenu_Text,                            // Shared text color for the console header menu's rows
+        ConsoleMenuDropdown_ListBackground,          // Fill color behind the console header menu's opened list
+        ConsoleMenuDropdown_ListOutline,             // Border color around the console header menu's opened list
         ConsoleTextEntry_Background,                 // The command field's fill color
         ConsoleTextEntry_Caret,                      // The command field's caret color
         ConsoleTextEntry_Outline,                    // The command field's outline color

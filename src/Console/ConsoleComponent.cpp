@@ -20,8 +20,16 @@
 
 namespace
 {
-    /** The level filter's rows, in LogLevel order, so a row's index is its level. */
+    /** The Log Level submenu's rows, in LogLevel order, so a row's index is its level. */
     const std::vector<juce::String> levelNames { "Debug", "Info", "Warning", "Error" };
+
+    /** Prefixes a Log Level row's id, so the leaf handler tells it from the Detach entry. */
+    const juce::String levelIdPrefix = "level/";
+
+    const juce::String detachId = "detach";
+
+    /** The list glyph the preset browser's menu button already uses. */
+    constexpr juce::juce_wchar iconList = 0xE2F0;
 
     /** The caret-right glyph the preset browser's forward button already uses. */
     constexpr juce::juce_wchar iconCaretRight = 0xE13A;
@@ -34,19 +42,14 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
     : config(ConfigFactory::getInstance().getConsoleConfig(key)),
       log(logToShow), interpreter(interpreterToUse), history(historyToUse)
 {
-    terminal = std::make_unique<TextTerminalComponent>(config.getTerminalKey());
+    menuButton = std::make_unique<ButtonIconComponent>(config.getMenuButtonKey(), juce::String::charToString(iconList));
+    menuButton->onClick = [this] { toggleMenu(); };
 
-    levelDropdown = std::make_unique<MenuDropdownComponent>(config.getLevelDropdownKey(), levelNames,
-                                                            (int) LogLevel::Info);
-    levelDropdown->onSelect = [this](const juce::String& id)
-    {
-        if (const auto index = (int) std::distance(levelNames.begin(), std::find(levelNames.begin(), levelNames.end(), id));
-            index < (int) levelNames.size())
-        {
-            minimumLevel = (LogLevel) index;
-            refreshTerminal();
-        }
-    };
+    menu = std::make_unique<MenuListComponent>(
+        ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuDropdownKey()));
+    menu->onDismiss = [this] { menu->hide(); };
+
+    terminal = std::make_unique<TextTerminalComponent>(config.getTerminalKey());
 
     entry = std::make_unique<TextEntryComponent>(config.getEntryKey());
     entry->onReturnKey = [this] { submit(); };
@@ -55,20 +58,12 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
     sendButton = std::make_unique<ButtonIconComponent>(config.getSendButtonKey(), juce::String::charToString(iconCaretRight));
     sendButton->onClick = [this] { submit(); };
 
-    swapButton = std::make_unique<ButtonTextComponent>(config.getSwapButtonKey(), "Swap Window");
-    swapButton->onClick = [this]
-    {
-        if (onSwapHost)
-            onSwapHost();
-    };
-
+    addAndMakeVisible(menuButton.get());
     addAndMakeVisible(terminal.get());
-    addAndMakeVisible(levelDropdown.get());
     addAndMakeVisible(entry.get());
     addAndMakeVisible(sendButton.get());
-    addAndMakeVisible(swapButton.get());
 
-    refreshTerminal();
+    rebuildTerminal();
     startTimer(pollIntervalMs);
 }
 
@@ -78,27 +73,100 @@ ConsoleComponent::~ConsoleComponent()
     entry->removeKeyListener(this);
 }
 
+void ConsoleComponent::setDetached(const bool isDetached)
+{
+    detached = isDetached;
+}
+
+//==============================================================================
+
 void ConsoleComponent::paint(juce::Graphics& g)
 {
-    const auto& background = ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey());
-    g.fillAll(ColorManager::getInstance().get(background.getBase()));
+    auto& factory = ConfigFactory::getInstance();
+    auto& colours = ColorManager::getInstance();
+
+    g.fillAll(colours.get(factory.getStateColorConfig(config.getBackgroundKey()).getBase()));
+
+    g.setColour(colours.get(factory.getStateColorConfig(config.getHeaderBackgroundKey()).getBase()));
+    g.fillRect(getHeaderBounds());
 }
 
 void ConsoleComponent::resized()
 {
     auto bounds = getContentBounds();
-    const auto row = bounds.removeFromBottom(config.getRowHeight());
 
-    // Through layoutRow() even for the terminal alone, because that call is the one place the
-    // editor-wide downscale is applied.
-    layoutRow({ terminal.get() }, bounds);
-    layoutRow({ levelDropdown.get(), entry.get(), sendButton.get(), swapButton.get() }, row);
+    auto header = bounds.removeFromTop(config.getHeaderHeight());
+    menuButton->setBounds(header.removeFromRight(header.getHeight() + menuButton->getTotalMarginWidth()));
+
+    // Square send button: as wide as the row is tall, plus its own margin.
+    auto row = bounds.removeFromBottom(config.getRowHeight());
+    sendButton->setBounds(row.removeFromRight(row.getHeight() + sendButton->getTotalMarginWidth()));
+    entry->setBounds(row);
+
+    terminal->setBounds(bounds);
 }
+
+juce::Rectangle<int> ConsoleComponent::getHeaderBounds() const
+{
+    return getContentBounds().removeFromTop(config.getHeaderHeight());
+}
+
+//==============================================================================
+
+void ConsoleComponent::toggleMenu()
+{
+    if (menu->isShowing())
+    {
+        menu->hide();
+        return;
+    }
+
+    rebuildMenu();
+    menu->showFor(*menuButton, menuButton->getLocalBounds());
+}
+
+void ConsoleComponent::rebuildMenu()
+{
+    std::vector<MenuNode> levels;
+
+    for (const auto& name : levelNames)
+        levels.push_back({ name, levelIdPrefix + name, {} });
+
+    const std::vector<MenuNode> nodes {
+        { "Log Level", {}, levels },
+        { detached ? "Attach" : "Detach", detachId, {} },
+    };
+
+    menu->setNodes(nodes, [this](const juce::String& id, bool)
+    {
+        // Hidden first, because Detach destroys this console along with its menu.
+        menu->hide();
+
+        if (id.startsWith(levelIdPrefix))
+        {
+            const auto name = id.fromFirstOccurrenceOf(levelIdPrefix, false, false);
+            const auto index = (int) std::distance(levelNames.begin(), std::find(levelNames.begin(), levelNames.end(), name));
+
+            if (index < (int) levelNames.size())
+            {
+                minimumLevel = (LogLevel) index;
+                rebuildTerminal();
+            }
+        }
+        else if (id == detachId && onDetachToggled)
+        {
+            onDetachToggled();
+        }
+    });
+
+    menu->setSelectedId(levelIdPrefix + levelNames[(size_t) minimumLevel]);
+}
+
+//==============================================================================
 
 void ConsoleComponent::timerCallback()
 {
-    if (log.getSequence() != shownSequence)
-        refreshTerminal();
+    syncTerminal();
 }
 
 bool ConsoleComponent::keyPressed(const juce::KeyPress& key, juce::Component*)
@@ -144,20 +212,75 @@ void ConsoleComponent::submit()
 
     history.add(line);
     interpreter.execute(line);
-    refreshTerminal();
+    syncTerminal();
 }
 
-void ConsoleComponent::refreshTerminal()
+//==============================================================================
+
+void ConsoleComponent::syncTerminal()
 {
-    // Read before the entries, so a line added in between moves the sequence again and the next poll shows it.
-    shownSequence = log.getSequence();
+    const auto snapshot = log.getSnapshot();
+    const auto moved = snapshot.sequence - shownSequence;
+
+    if (moved == 0)
+        return;
+
+    // More new lines than the log keeps means the mirror cannot be lined up with it any more.
+    if (moved > (juce::uint64) snapshot.entries.size())
+    {
+        rebuildTerminal();
+        return;
+    }
+
+    const int added = (int) moved;
+    const int dropped = juce::jlimit(0, (int) mirroredShown.size(),
+                                     (int) mirroredShown.size() + added - (int) snapshot.entries.size());
+
+    int droppedShown = 0;
+
+    for (int index = 0; index < dropped; ++index)
+    {
+        if (mirroredShown.front())
+            ++droppedShown;
+
+        mirroredShown.pop_front();
+    }
+
+    terminal->removeLeadingLines(droppedShown);
 
     std::vector<TextTerminalComponent::Line> lines;
 
-    for (const auto& logEntry : log.getEntries())
-        if (logEntry.level >= minimumLevel)
-            lines.push_back({ LogHistory::format(logEntry), logEntry.highlight });
+    for (auto it = snapshot.entries.end() - added; it != snapshot.entries.end(); ++it)
+    {
+        const bool shown = it->level >= minimumLevel;
+        mirroredShown.push_back(shown);
+
+        if (shown)
+            lines.push_back({ LogHistory::format(*it), it->highlight });
+    }
+
+    terminal->appendLines(lines);
+    shownSequence = snapshot.sequence;
+}
+
+void ConsoleComponent::rebuildTerminal()
+{
+    const auto snapshot = log.getSnapshot();
 
     terminal->clearLines();
+    mirroredShown.clear();
+
+    std::vector<TextTerminalComponent::Line> lines;
+
+    for (const auto& logEntry : snapshot.entries)
+    {
+        const bool shown = logEntry.level >= minimumLevel;
+        mirroredShown.push_back(shown);
+
+        if (shown)
+            lines.push_back({ LogHistory::format(logEntry), logEntry.highlight });
+    }
+
     terminal->appendLines(lines);
+    shownSequence = snapshot.sequence;
 }

@@ -18,42 +18,47 @@
 //==============================================================================
 
 /**
-    Style and layout data for a ConsoleComponent: its fill, its five children's keys, the control row's
-    height and the size its OS window opens at.
+    Style and layout data for a ConsoleComponent: its fills, its children's keys, the header and row
+    heights and the size its OS window opens at.
 */
 class ConsoleConfig
 {
 public:
     /**
-        @param backgroundKey    Key for the console's fill behind everything.
-        @param terminalKey      Key for the scrolling log.
-        @param levelDropdownKey Key for the log-level filter.
-        @param entryKey         Key for the command field.
-        @param sendButtonKey    Key for the send button.
-        @param swapButtonKey    Key for the swap-window button.
-        @param rowHeight        Height in pixels of the bottom row holding the four controls.
-        @param osWindowWidth    Width the OS window opens at.
-        @param osWindowHeight   Height the OS window opens at.
-        @param paddingKey       Key for the inset between the console's edge and its children, or std::nullopt for none.
+        @param backgroundKey       Key for the console's fill behind everything.
+        @param headerBackgroundKey Key for the header strip's fill.
+        @param terminalKey         Key for the scrolling log.
+        @param menuButtonKey       Key for the header's menu button.
+        @param menuDropdownKey     Key for the menu list the header button opens.
+        @param entryKey            Key for the command field.
+        @param sendButtonKey       Key for the send button.
+        @param headerHeight        Height in pixels of the header strip.
+        @param rowHeight           Height in pixels of the bottom row; the send button is this wide too.
+        @param osWindowWidth       Width the OS window opens at.
+        @param osWindowHeight      Height the OS window opens at.
+        @param paddingKey          Key for the inset between the console's edge and its children, or std::nullopt for none.
     */
-    ConsoleConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::TextTerminalType terminalKey,
-                  ConfigKeys::MenuDropdownType levelDropdownKey, ConfigKeys::TextEntryType entryKey,
-                  ConfigKeys::ButtonIconType sendButtonKey, ConfigKeys::ButtonTextType swapButtonKey,
-                  int rowHeight, int osWindowWidth, int osWindowHeight,
+    ConsoleConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType headerBackgroundKey,
+                  ConfigKeys::TextTerminalType terminalKey, ConfigKeys::ButtonIconType menuButtonKey,
+                  ConfigKeys::MenuDropdownType menuDropdownKey, ConfigKeys::TextEntryType entryKey,
+                  ConfigKeys::ButtonIconType sendButtonKey,
+                  int headerHeight, int rowHeight, int osWindowWidth, int osWindowHeight,
                   std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
-        : backgroundKey(backgroundKey), terminalKey(terminalKey), levelDropdownKey(levelDropdownKey),
-          entryKey(entryKey), sendButtonKey(sendButtonKey), swapButtonKey(swapButtonKey),
-          rowHeight(rowHeight), osWindowWidth(osWindowWidth), osWindowHeight(osWindowHeight),
-          paddingKey(paddingKey)
+        : backgroundKey(backgroundKey), headerBackgroundKey(headerBackgroundKey), terminalKey(terminalKey),
+          menuButtonKey(menuButtonKey), menuDropdownKey(menuDropdownKey), entryKey(entryKey),
+          sendButtonKey(sendButtonKey), headerHeight(headerHeight), rowHeight(rowHeight),
+          osWindowWidth(osWindowWidth), osWindowHeight(osWindowHeight), paddingKey(paddingKey)
     {
     }
 
-    [[nodiscard]] ConfigKeys::StateColorType   getBackgroundKey()    const { return backgroundKey; }
-    [[nodiscard]] ConfigKeys::TextTerminalType getTerminalKey()      const { return terminalKey; }
-    [[nodiscard]] ConfigKeys::MenuDropdownType getLevelDropdownKey() const { return levelDropdownKey; }
-    [[nodiscard]] ConfigKeys::TextEntryType    getEntryKey()         const { return entryKey; }
-    [[nodiscard]] ConfigKeys::ButtonIconType   getSendButtonKey()    const { return sendButtonKey; }
-    [[nodiscard]] ConfigKeys::ButtonTextType   getSwapButtonKey()    const { return swapButtonKey; }
+    [[nodiscard]] ConfigKeys::StateColorType   getBackgroundKey()       const { return backgroundKey; }
+    [[nodiscard]] ConfigKeys::StateColorType   getHeaderBackgroundKey() const { return headerBackgroundKey; }
+    [[nodiscard]] ConfigKeys::TextTerminalType getTerminalKey()         const { return terminalKey; }
+    [[nodiscard]] ConfigKeys::ButtonIconType   getMenuButtonKey()       const { return menuButtonKey; }
+    [[nodiscard]] ConfigKeys::MenuDropdownType getMenuDropdownKey()     const { return menuDropdownKey; }
+    [[nodiscard]] ConfigKeys::TextEntryType    getEntryKey()            const { return entryKey; }
+    [[nodiscard]] ConfigKeys::ButtonIconType   getSendButtonKey()       const { return sendButtonKey; }
+    [[nodiscard]] int getHeaderHeight()   const { return headerHeight; }
     [[nodiscard]] int getRowHeight()      const { return rowHeight; }
     [[nodiscard]] int getOsWindowWidth()  const { return osWindowWidth; }
     [[nodiscard]] int getOsWindowHeight() const { return osWindowHeight; }
@@ -67,11 +72,13 @@ public:
     {
         static const FieldTable<ConsoleConfig> table {
             Fields::member("backgroundKey", &ConsoleConfig::backgroundKey),
+            Fields::member("headerBackgroundKey", &ConsoleConfig::headerBackgroundKey),
             Fields::member("terminalKey", &ConsoleConfig::terminalKey),
-            Fields::member("levelDropdownKey", &ConsoleConfig::levelDropdownKey),
+            Fields::member("menuButtonKey", &ConsoleConfig::menuButtonKey),
+            Fields::member("menuDropdownKey", &ConsoleConfig::menuDropdownKey),
             Fields::member("entryKey", &ConsoleConfig::entryKey),
             Fields::member("sendButtonKey", &ConsoleConfig::sendButtonKey),
-            Fields::member("swapButtonKey", &ConsoleConfig::swapButtonKey),
+            Fields::member("headerHeight", &ConsoleConfig::headerHeight, FieldBounds::nonNegative()),
             Fields::member("rowHeight", &ConsoleConfig::rowHeight, FieldBounds::nonNegative()),
             Fields::member("osWindowWidth", &ConsoleConfig::osWindowWidth, FieldBounds::nonNegative()),
             Fields::member("osWindowHeight", &ConsoleConfig::osWindowHeight, FieldBounds::nonNegative()),
@@ -83,11 +90,13 @@ public:
 
 private:
     ConfigKeys::StateColorType   backgroundKey;
+    ConfigKeys::StateColorType   headerBackgroundKey;
     ConfigKeys::TextTerminalType terminalKey;
-    ConfigKeys::MenuDropdownType levelDropdownKey;
+    ConfigKeys::ButtonIconType   menuButtonKey;
+    ConfigKeys::MenuDropdownType menuDropdownKey;
     ConfigKeys::TextEntryType    entryKey;
     ConfigKeys::ButtonIconType   sendButtonKey;
-    ConfigKeys::ButtonTextType   swapButtonKey;
+    int headerHeight;
     int rowHeight;
     int osWindowWidth;
     int osWindowHeight;

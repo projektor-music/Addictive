@@ -261,9 +261,10 @@ public:
                       [&](const ConsoleConfig& config) { factory.setConsoleConfig(key, config); },
                       [&](const int osWindowWidth)
                       {
-                          return ConsoleConfig(original.getBackgroundKey(), original.getTerminalKey(),
-                                               original.getLevelDropdownKey(), original.getEntryKey(),
-                                               original.getSendButtonKey(), original.getSwapButtonKey(),
+                          return ConsoleConfig(original.getBackgroundKey(), original.getHeaderBackgroundKey(),
+                                               original.getTerminalKey(), original.getMenuButtonKey(),
+                                               original.getMenuDropdownKey(), original.getEntryKey(),
+                                               original.getSendButtonKey(), original.getHeaderHeight(),
                                                original.getRowHeight(), osWindowWidth, original.getOsWindowHeight(),
                                                original.getPaddingKey());
                       },
