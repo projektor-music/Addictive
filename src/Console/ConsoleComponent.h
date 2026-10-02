@@ -21,7 +21,7 @@
 #include "Console/ConsoleConfig.h"
 #include "Core/Logging/LogHistory.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/General/TextTerminalComponent.h"
+#include "Graphics/Components/TextEditor/TextTerminalComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"

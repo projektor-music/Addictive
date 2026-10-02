@@ -298,6 +298,7 @@ namespace ConfigKeys
         ConsoleButton_Outline,                       // Shared outline color for the console's two buttons
         ConsoleButton_Text,                          // Shared glyph and label color for the console's two buttons
         ConsoleComponent_Background,                 // Fill behind the whole console
+        ConsoleHeader_Background,                    // Fill behind the console's header strip
         ConsoleMenu_Background,                      // Shared fill color for the level filter's trigger and its rows
         ConsoleMenu_BackgroundDeepest,               // Row fill for the innermost open level list
         ConsoleMenu_Outline,                         // Shared outline color for the level filter's trigger and its rows
@@ -312,6 +313,8 @@ namespace ConfigKeys
         ConsoleTextTerminal_Background,              // The console terminal's fill color
         ConsoleTextTerminal_Highlight,               // The console terminal's color for a line reporting a config change
         ConsoleTextTerminal_Outline,                 // The console terminal's outline color
+        ConsoleTextTerminal_ScrollBar,               // The console terminal's scrollbar thumb
+        ConsoleTextTerminal_Selection,               // The console terminal's fill behind selected text
         ConsoleTextTerminal_Text,                    // The console terminal's color for an ordinary line
         HarmonicBorderPanel_Background,              // The harmonic editor's border panel fill color
         HarmonicBorderPanel_OutlineMain,              // The harmonic editor's border panel border color

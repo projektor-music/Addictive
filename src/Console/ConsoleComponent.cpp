@@ -158,5 +158,6 @@ void ConsoleComponent::refreshTerminal()
         if (logEntry.level >= minimumLevel)
             lines.push_back({ LogHistory::format(logEntry), logEntry.highlight });
 
-    terminal->setLines(std::move(lines));
+    terminal->clearLines();
+    terminal->appendLines(lines);
 }

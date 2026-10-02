@@ -28,31 +28,32 @@ class TextTerminalConfig
 {
 public:
     /**
-        @param backgroundKey  Key for the terminal's fill colour.
-        @param outlineKey     Key for its outline colour.
-        @param textKey        Key for an ordinary line's colour.
-        @param highlightKey   Key for a line reporting a config change.
-        @param font           Which FontManager font every line uses.
-        @param textHeight     MAXIMUM line text height in pixels, capped by the content box like every textHeight.
-        @param lineSpacing    Pixels between two lines.
-        @param fillFromBottom Whether the newest line sits on the bottom edge even when the lines do not fill the box.
-        @param outlineWidth   Outline stroke width in pixels.
-        @param fixedWidth     Pixel width the terminal keeps, or std::nullopt if that axis flexes.
-        @param fixedHeight    Pixel height, same rule as fixedWidth.
-        @param marginKey      Key for the terminal's margin, or std::nullopt for none.
-        @param paddingKey     Key for the inset between its border and its lines, or std::nullopt for none.
+        @param backgroundKey Key for the terminal's fill colour.
+        @param outlineKey    Key for its outline colour.
+        @param textKey       Key for an ordinary line's colour.
+        @param highlightKey  Key for a line reporting a config change.
+        @param selectionKey  Key for the fill behind selected text.
+        @param scrollBarKey  Key for the scrollbar thumb.
+        @param font          Which FontManager font every line uses.
+        @param textHeight    MAXIMUM line text height in pixels, capped by the content box like every textHeight.
+        @param lineSpacing   Line pitch as a multiple of the line height, at least 1.
+        @param outlineWidth  Outline stroke width in pixels.
+        @param fixedWidth    Pixel width the terminal keeps, or std::nullopt if that axis flexes.
+        @param fixedHeight   Pixel height, same rule as fixedWidth.
+        @param marginKey     Key for the terminal's margin, or std::nullopt for none.
+        @param paddingKey    Key for the inset between its border and its lines, or std::nullopt for none.
     */
     TextTerminalConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                        ConfigKeys::StateColorType textKey, ConfigKeys::StateColorType highlightKey,
-                       FontManager::Type font, int textHeight, int lineSpacing, bool fillFromBottom,
-                       float outlineWidth,
+                       ConfigKeys::StateColorType selectionKey, ConfigKeys::StateColorType scrollBarKey,
+                       FontManager::Type font, int textHeight, float lineSpacing, float outlineWidth,
                        std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), highlightKey(highlightKey),
-          font(font), textHeight(textHeight), lineSpacing(lineSpacing), fillFromBottom(fillFromBottom),
-          outlineWidth(outlineWidth), fixedWidth(fixedWidth), fixedHeight(fixedHeight),
-          marginKey(marginKey), paddingKey(paddingKey)
+          selectionKey(selectionKey), scrollBarKey(scrollBarKey),
+          font(font), textHeight(textHeight), lineSpacing(lineSpacing), outlineWidth(outlineWidth),
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey), paddingKey(paddingKey)
     {
     }
 
@@ -60,13 +61,14 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()    const { return outlineKey; }
     [[nodiscard]] ConfigKeys::StateColorType getTextKey()       const { return textKey; }
     [[nodiscard]] ConfigKeys::StateColorType getHighlightKey()  const { return highlightKey; }
-    [[nodiscard]] FontManager::Type   getFont()          const { return font; }
-    [[nodiscard]] int                 getTextHeight()    const { return textHeight; }
-    [[nodiscard]] int                 getLineSpacing()   const { return lineSpacing; }
-    [[nodiscard]] bool                isFillFromBottom() const { return fillFromBottom; }
-    [[nodiscard]] float               getOutlineWidth()  const { return outlineWidth; }
-    [[nodiscard]] std::optional<int>  getFixedWidth()    const { return fixedWidth; }
-    [[nodiscard]] std::optional<int>  getFixedHeight()   const { return fixedHeight; }
+    [[nodiscard]] ConfigKeys::StateColorType getSelectionKey()  const { return selectionKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getScrollBarKey()  const { return scrollBarKey; }
+    [[nodiscard]] FontManager::Type  getFont()         const { return font; }
+    [[nodiscard]] int                getTextHeight()   const { return textHeight; }
+    [[nodiscard]] float              getLineSpacing()  const { return lineSpacing; }
+    [[nodiscard]] float              getOutlineWidth() const { return outlineWidth; }
+    [[nodiscard]] std::optional<int> getFixedWidth()   const { return fixedWidth; }
+    [[nodiscard]] std::optional<int> getFixedHeight()  const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
@@ -81,10 +83,11 @@ public:
             Fields::member("outlineKey", &TextTerminalConfig::outlineKey),
             Fields::member("textKey", &TextTerminalConfig::textKey),
             Fields::member("highlightKey", &TextTerminalConfig::highlightKey),
+            Fields::member("selectionKey", &TextTerminalConfig::selectionKey),
+            Fields::member("scrollBarKey", &TextTerminalConfig::scrollBarKey),
             Fields::member("font", &TextTerminalConfig::font),
             Fields::member("textHeight", &TextTerminalConfig::textHeight, FieldBounds::nonNegative()),
-            Fields::member("lineSpacing", &TextTerminalConfig::lineSpacing, FieldBounds::nonNegative()),
-            Fields::member("fillFromBottom", &TextTerminalConfig::fillFromBottom),
+            Fields::member("lineSpacing", &TextTerminalConfig::lineSpacing, FieldBounds { 1.0, 10.0 }),
             Fields::member("outlineWidth", &TextTerminalConfig::outlineWidth, FieldBounds::nonNegative()),
             Fields::member("fixedWidth", &TextTerminalConfig::fixedWidth, FieldBounds::nonNegative()),
             Fields::member("fixedHeight", &TextTerminalConfig::fixedHeight, FieldBounds::nonNegative()),
@@ -100,10 +103,11 @@ private:
     ConfigKeys::StateColorType outlineKey;
     ConfigKeys::StateColorType textKey;
     ConfigKeys::StateColorType highlightKey;
+    ConfigKeys::StateColorType selectionKey;
+    ConfigKeys::StateColorType scrollBarKey;
     FontManager::Type  font;
     int                textHeight;
-    int                lineSpacing;
-    bool               fillFromBottom;
+    float              lineSpacing;
     float              outlineWidth;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;

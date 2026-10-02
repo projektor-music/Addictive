@@ -575,6 +575,12 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(ConsoleTextTerminal_Outline,
         StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ConsoleTextTerminal_ScrollBar,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ConsoleTextTerminal_Selection,
+        StateColorConfig(ColorManager::Foreground_1));
+    stateColorConfigs.emplace(ConsoleHeader_Background,
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(ConsoleTextTerminal_Text,
         StateColorConfig(ColorManager::Text_main));
 
@@ -1501,7 +1507,8 @@ ConfigFactory::ConfigFactory()
 
     textTerminalConfigs.emplace(ConsoleTextTerminal,
         TextTerminalConfig(ConsoleTextTerminal_Background, ConsoleTextTerminal_Outline, ConsoleTextTerminal_Text,
-                           ConsoleTextTerminal_Highlight, FontManager::Main, 13, 2, true, 1.0f,
+                           ConsoleTextTerminal_Highlight, ConsoleTextTerminal_Selection, ConsoleTextTerminal_ScrollBar,
+                           FontManager::Mono, 13, 1.0f, 1.0f,
                            std::nullopt, std::nullopt, std::nullopt, ConsoleTextTerminal_Padding));
 
     // Two entries and not one, and the difference is sensitivity alone -- not decimal places, which

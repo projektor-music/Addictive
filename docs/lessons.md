@@ -611,3 +611,9 @@ A text height is a ceiling rather than a size: resolveTextHeight() caps it at th
 
 ### 2026-09-30 · #scripts,comments,templates · scripts/check_comments.py
 check_comments.py only found a doc block directly above the declaration line, so every template with its head on its own line read as undocumented until 2026-09-30, when it learned to look past the template line.
+
+### 2026-10-02 · #juce,texteditor · src/Graphics/Components/TextEditor/TextTerminalComponent.cpp
+`TextEditor::applyFontToAllText()` recolours every character, so a multi-colour editor must re-insert its text after a font change.
+
+### 2026-10-02 · #juce,texteditor,scrollbar · src/Graphics/Components/TextEditor/TextTerminalComponent.cpp
+A `ScrollBar` inside a `TextEditor` does not inherit colours set on the editor; set them on the scrollbar, reached through the editor's only `Viewport` child.

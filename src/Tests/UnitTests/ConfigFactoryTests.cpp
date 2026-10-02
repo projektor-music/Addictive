@@ -414,9 +414,9 @@ public:
                       {
                           return TextTerminalConfig(original.getBackgroundKey(), original.getOutlineKey(),
                                                     original.getTextKey(), original.getHighlightKey(),
+                                                    original.getSelectionKey(), original.getScrollBarKey(),
                                                     original.getFont(), original.getTextHeight(),
-                                                    original.getLineSpacing(), original.isFillFromBottom(),
-                                                    original.getOutlineWidth(),
+                                                    original.getLineSpacing(), original.getOutlineWidth(),
                                                     fixedWidth, original.getFixedHeight(),
                                                     original.getMarginKey(), original.getPaddingKey());
                       },
