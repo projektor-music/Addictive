@@ -70,6 +70,18 @@ public:
     /** Stores the active skin's name; nothing is written to disk. */
     void setActiveSkin(const juce::String& name);
 
+    /** Whether the console was open when last left; restored by the next editor. Defaults to false. */
+    [[nodiscard]] bool isConsoleOpen() const;
+
+    /** Stores whether the console is open; nothing is written to disk. */
+    void setConsoleOpen(bool open);
+
+    /** Whether the console lives in its own OS window rather than the editor. Defaults to true. */
+    [[nodiscard]] bool isConsoleInOsWindow() const;
+
+    /** Stores which host the console lives in; nothing is written to disk. */
+    void setConsoleInOsWindow(bool inOsWindow);
+
     /**
         Overlays a settings file's values onto the current ones.
 
@@ -97,4 +109,6 @@ private:
     int editorWidth = Constants::width;
     int editorHeight = Constants::height;
     juce::String activeSkin;
+    bool consoleOpen = false;
+    bool consoleInOsWindow = true;
 };

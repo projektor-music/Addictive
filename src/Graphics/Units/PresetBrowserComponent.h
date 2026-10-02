@@ -85,6 +85,13 @@ public:
     std::function<void()> onResetInterfaceSize;
 
     /**
+        Fired when the menu's Console entry is chosen.
+
+        The entry appears only when this is wired, the same rule as onResetInterfaceSize.
+    */
+    std::function<void()> onOpenConsole;
+
+    /**
         Fired with the chosen row's index when a preset is picked from the dropdown.
 
         The id is whatever the dropdown's current content carries, which is placeholder today -- so

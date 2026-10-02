@@ -15,6 +15,7 @@
 #include "Core/Managers/UserSettingsManager.h"
 #include "Core/Managers/GlobalScaleManager.h"
 #include "Core/FileHandling/UserFolders.h"
+#include "Graphics/Components/Relayout.h"
 #include "Graphics/Configs/SkinManager.h"
 
 //==============================================================================
@@ -104,6 +105,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         // construction, being the reference the limits are written around.
         setSize(Constants::width, Constants::height);
     };
+
+    // Built at the end of this constructor, after the floating layer it may open into.
+    presetBrowser->onOpenConsole = [this]() { console->open(); };
 
     // Each component header's own Init entry, reaching the half of the plugin that header owns. The
     // browser reports the choice; the processor owns what resetting one scope means.
@@ -196,6 +200,13 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // lands on whichever child is under the pointer, and the editor's own mouseDown would otherwise
     // only fire on the bare background nothing covers.
     addMouseListener(this, true);
+
+    console = std::make_unique<ConsoleController>(audioProcessor.getLogHistory(), audioProcessor.getConsoleCommandHistory(),
+                                                  *floatingLayer, [this] { relayoutWholeEditor(); },
+                                                  [] { UserSettingsManager::getInstance().save(getSettingsFile()); });
+
+    if (UserSettingsManager::getInstance().isConsoleOpen())
+        console->open();
 }
 
 AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
@@ -323,6 +334,11 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     lfoCard->setTopLeftPosition(Constants::modulatorRackInset, Constants::modulatorRackInset);
 }
 
+void AddictiveAudioProcessorEditor::relayoutWholeEditor()
+{
+    Relayout::wholeTree(*this);
+}
+
 void AddictiveAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)
 {
     if (modulationUiState->getArmed() == ModulationSourceId::None)
@@ -350,6 +366,12 @@ bool AddictiveAudioProcessorEditor::keyPressed(const juce::KeyPress& key)
     // it is a feel choice -- nothing here depends on which key it is.
     if (key == floatingWindowFocusKey())
         return floatingLayer->toggleWindowFocus();
+
+    if (key == consoleKey())
+    {
+        console->toggle();
+        return true;
+    }
 
     // The vision's stated exit from armed mode, and the conventional one: Escape leaves a mode. It
     // is claimed only while something is armed, so an unarmed editor still passes Escape on to

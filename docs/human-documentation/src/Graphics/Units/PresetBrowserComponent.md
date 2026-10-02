@@ -109,3 +109,7 @@ Every member of `PresetBrowserComponent`, one line each:
 - [`src/Graphics/Configs/Units/PresetBrowserConfig.h`](src/Graphics/Configs/Units/PresetBrowserConfig.h)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
+
+## Why the Console entry appears only when wired
+
+The console is interface-wide, so like Reset Interface Size it belongs only on the browser whose owner wires it, which is the editor's own bar.

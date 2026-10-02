@@ -361,3 +361,7 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 - [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
 - [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)
+
+## Why the editor owns the console controller
+
+The console opens into the editor's floating layer and re-lays out the editor's tree, so its controller is declared after that layer and destroyed before it.

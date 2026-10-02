@@ -13,6 +13,7 @@
 
 
 
+#include "Console/ConsoleController.h"
 #include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
@@ -64,7 +65,7 @@ public:
     ~AddictiveAudioProcessorEditor() override;
 
     /**
-        Routes the floating-window focus shortcut; refuses every other key.
+        Routes the floating-window focus shortcut and the console shortcut; refuses every other key.
 
         The shortcut lives here rather than on the layer or on a window, because a window only has
         focus once the key has already been pressed -- the thing being focused cannot be the thing
@@ -93,6 +94,12 @@ public:
     [[nodiscard]] static juce::KeyPress floatingWindowFocusKey()
     {
         return juce::KeyPress(juce::KeyPress::F6Key);
+    }
+
+    /** The key that opens and closes the console. */
+    [[nodiscard]] static juce::KeyPress consoleKey()
+    {
+        return juce::KeyPress('L', juce::ModifierKeys::ctrlModifier | juce::ModifierKeys::shiftModifier, 0);
     }
 
     void paint(juce::Graphics&) override;
@@ -207,6 +214,9 @@ private:
     */
     void layoutTabArea(juce::Rectangle<int> area);
 
+    /** Re-lays out and repaints every descendant; what the console's repaint command reaches. */
+    void relayoutWholeEditor();
+
     AddictiveAudioProcessor& audioProcessor;
 
     // The one domain-state poller in the plugin, held by value so it starts with the window and stops
@@ -287,6 +297,9 @@ private:
     std::unique_ptr<PresetBrowserComponent> presetBrowser;
 
     std::unique_ptr<OvertoneComponent>  testGenerator;
+
+    // Declared after floatingLayer, so it is destroyed first and closes its window into a layer that still exists.
+    std::unique_ptr<ConsoleController> console;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)
 };

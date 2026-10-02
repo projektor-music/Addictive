@@ -234,7 +234,9 @@ Addictive/
 │   ├── Console/                         # The command window, shared infrastructure beside Modulation/: the headless interpreter and history, kept apart from any UI so every command is testable without an editor, plus the console's own config
 │   │   ├── CommandInterpreter           # Runs one console line (config writes and reads, skins, repaint, log.save, help) and Tab-completes a partial one; logs to its instance's LogHistory and broadcasts config changes and skin loads to every instance, since the configs are process-global
 │   │   ├── CommandHistory               # Up/Down browsing over run lines; the lines themselves live in a list the processor owns, so a rebuilt console keeps them
-│   │   └── ConsoleConfig                # Style and layout data for the console: its fill, its five children's keys, the control row's height and the size its OS window opens at
+│   │   ├── ConsoleComponent             # The console's content: the terminal above a row of level filter, command field, send button and swap-window button. Polls its log every 100 ms and rebuilds the terminal only when the log moved or the filter changed; Up/Down browse the history and Tab completes
+│   │   ├── ConsoleConfig                # Style and layout data for the console: its fill, its five children's keys, the control row's height and the size its OS window opens at
+│   │   └── ConsoleController            # Owned by the editor: decides whether the console lives in an OS window or a floating window, remembers that and whether it is open in settings.json, and defers a close or swap asked from inside the console because it destroys the component whose click is on the stack
 │   │
 │   ├── Modulation/                      # The Modulation section's folder (flat per-tab layout), created 2026-08-23 for the anchor AHDSR
 │   │   ├── EnvelopeCurve.h              # Header-only namespace: the one bend function every envelope stage is both drawn with and rendered from, plus its closed-form inverse. Depends on neither the DSP nor the graphics, so the drawn line and the heard envelope cannot disagree

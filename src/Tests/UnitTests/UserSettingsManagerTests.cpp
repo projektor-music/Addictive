@@ -67,6 +67,8 @@ public:
             manager.setEditorWidth(1600);
             manager.setEditorHeight(900);
             manager.setActiveSkin("Night");
+            manager.setConsoleOpen(true);
+            manager.setConsoleInOsWindow(false);
 
             expect(manager.save(file), "save() should report success");
 
@@ -74,12 +76,16 @@ public:
             manager.setEditorWidth(1300);
             manager.setEditorHeight(700);
             manager.setActiveSkin({});
+            manager.setConsoleOpen(false);
+            manager.setConsoleInOsWindow(true);
 
             expect(manager.load(file), "load() should report success for the file just saved");
             expectEquals(manager.getOversamplingFactor(), 8);
             expectEquals(manager.getEditorWidth(), 1600);
             expectEquals(manager.getEditorHeight(), 900);
             expectEquals(manager.getActiveSkin(), juce::String("Night"));
+            expect(manager.isConsoleOpen(), "consoleOpen should round-trip");
+            expect(! manager.isConsoleInOsWindow(), "consoleInOsWindow should round-trip");
 
             file.deleteFile();
 
@@ -88,6 +94,8 @@ public:
             manager.setEditorWidth(1300);
             manager.setEditorHeight(700);
             manager.setActiveSkin({});
+            manager.setConsoleOpen(false);
+            manager.setConsoleInOsWindow(true);
         }
     }
 };

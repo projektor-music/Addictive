@@ -38,6 +38,7 @@ namespace
     // it does.
     const juce::String initPresetId = "init-preset";
     const juce::String resetInterfaceSizeId = "reset-interface-size";
+    const juce::String openConsoleId = "open-console";
 
     /**
         Placeholder menu content, replacing an earlier hardcoded flat list of three names.
@@ -124,6 +125,9 @@ void PresetBrowserComponent::rebuildMenu()
     if (onResetInterfaceSize)
         nodes.push_back({ "Reset Interface Size", resetInterfaceSizeId, {} });
 
+    if (onOpenConsole)
+        nodes.push_back({ "Console", openConsoleId, {} });
+
     menu->setNodes(nodes, [this](const juce::String& id, bool)
     {
         // Closed before the callback rather than after: a handler resets the whole plugin, and a
@@ -134,6 +138,8 @@ void PresetBrowserComponent::rebuildMenu()
             onInitPreset();
         else if (id == resetInterfaceSizeId && onResetInterfaceSize)
             onResetInterfaceSize();
+        else if (id == openConsoleId && onOpenConsole)
+            onOpenConsole();
     });
 }
 

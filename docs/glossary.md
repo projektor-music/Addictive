@@ -835,3 +835,7 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 ### OS window
 
 *(built 2026-10-02)* — A panel hosted in its own top-level window, as opposed to a [floating window](#floating-window) inside the editor. See [`OsWindowComponent`](docs/human-documentation/src/Graphics/Components/Window/OsWindowComponent.md).
+
+### Console
+
+*(built 2026-10-02)* — The logging and command window, hosted in an [OS window](#os-window) or a [floating window](#floating-window). See [`ConsoleController`](docs/human-documentation/src/Console/ConsoleController.md).

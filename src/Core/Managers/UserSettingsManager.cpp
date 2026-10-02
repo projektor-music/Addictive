@@ -58,6 +58,26 @@ void UserSettingsManager::setActiveSkin(const juce::String& name)
     activeSkin = name;
 }
 
+bool UserSettingsManager::isConsoleOpen() const
+{
+    return consoleOpen;
+}
+
+void UserSettingsManager::setConsoleOpen(bool open)
+{
+    consoleOpen = open;
+}
+
+bool UserSettingsManager::isConsoleInOsWindow() const
+{
+    return consoleInOsWindow;
+}
+
+void UserSettingsManager::setConsoleInOsWindow(bool inOsWindow)
+{
+    consoleInOsWindow = inOsWindow;
+}
+
 bool UserSettingsManager::load(const juce::File& file)
 {
     auto data = JsonFileLoader::loadObject(file);
@@ -73,6 +93,8 @@ bool UserSettingsManager::load(const juce::File& file)
     editorWidth = static_cast<int>(data->getProperty("editorWidth", editorWidth));
     editorHeight = static_cast<int>(data->getProperty("editorHeight", editorHeight));
     activeSkin = data->getProperty("activeSkin", activeSkin).toString();
+    consoleOpen = static_cast<bool>(data->getProperty("consoleOpen", consoleOpen));
+    consoleInOsWindow = static_cast<bool>(data->getProperty("consoleInOsWindow", consoleInOsWindow));
 
     return true;
 }
@@ -88,6 +110,8 @@ bool UserSettingsManager::save(const juce::File& file) const
     obj->setProperty("editorWidth", editorWidth);
     obj->setProperty("editorHeight", editorHeight);
     obj->setProperty("activeSkin", activeSkin);
+    obj->setProperty("consoleOpen", consoleOpen);
+    obj->setProperty("consoleInOsWindow", consoleInOsWindow);
 
     return file.replaceWithText(juce::JSON::toString(juce::var(obj)));
 }
