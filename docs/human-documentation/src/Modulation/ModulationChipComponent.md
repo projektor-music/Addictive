@@ -102,3 +102,7 @@ Exhaustive.
 - [`src/Graphics/Components/Interactive/ButtonTextComponent.h`](src/Graphics/Components/Interactive/ButtonTextComponent.h)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
 - [`src/Tests/UnitTests/ModulationGestureTests.cpp`](src/Tests/UnitTests/ModulationGestureTests.cpp)
+
+## The right-click menu
+
+The developer asked for a chip's right-click to remove all of its modulator's assignments or a specific one; a right-click never arms.

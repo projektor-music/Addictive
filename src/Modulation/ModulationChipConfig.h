@@ -46,6 +46,7 @@ public:
         @param hoverBoost      Added to whichever opacity applies while the pointer is over the chip,
                                clamped at 1. One number rather than two more, since hover means the
                                same thing in both states.
+        @param menuDropdownKey Key for the list a right-click opens.
         @param fixedWidth      Pixel width the chip keeps, or std::nullopt if it flexes.
         @param fixedHeight     Pixel height, same rule as fixedWidth.
         @param marginKey       Key for the band outside the chip's border, or std::nullopt for none.
@@ -53,12 +54,13 @@ public:
     ModulationChipConfig(ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
                          float outlineWidth, float outlineRounding,
                          float armedOpacity, float restOpacity, float hoverBoost,
+                         ConfigKeys::MenuDropdownType menuDropdownKey,
                          std::optional<int> fixedWidth = std::nullopt,
                          std::optional<int> fixedHeight = std::nullopt,
                          std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
         : textKey(textKey), font(font), textHeight(textHeight), outlineWidth(outlineWidth),
           outlineRounding(outlineRounding), armedOpacity(armedOpacity), restOpacity(restOpacity),
-          hoverBoost(hoverBoost), fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
+          hoverBoost(hoverBoost), menuDropdownKey(menuDropdownKey), fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
     {
     }
 
@@ -70,6 +72,7 @@ public:
     [[nodiscard]] float getArmedOpacity()            const { return armedOpacity; }
     [[nodiscard]] float getRestOpacity()             const { return restOpacity; }
     [[nodiscard]] float getHoverBoost()              const { return hoverBoost; }
+    [[nodiscard]] ConfigKeys::MenuDropdownType getMenuDropdownKey() const { return menuDropdownKey; }
     [[nodiscard]] std::optional<int> getFixedWidth()  const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight() const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
@@ -96,6 +99,7 @@ public:
             Fields::member("armedOpacity", &ModulationChipConfig::armedOpacity),
             Fields::member("restOpacity", &ModulationChipConfig::restOpacity),
             Fields::member("hoverBoost", &ModulationChipConfig::hoverBoost),
+            Fields::member("menuDropdownKey", &ModulationChipConfig::menuDropdownKey),
             Fields::member("fixedWidth", &ModulationChipConfig::fixedWidth, FieldBounds::nonNegative()),
             Fields::member("fixedHeight", &ModulationChipConfig::fixedHeight, FieldBounds::nonNegative()),
             Fields::member("marginKey", &ModulationChipConfig::marginKey),
@@ -113,6 +117,7 @@ private:
     float armedOpacity;
     float restOpacity;
     float hoverBoost;
+    ConfigKeys::MenuDropdownType menuDropdownKey;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;

@@ -27,6 +27,10 @@ ModulationChipComponent::ModulationChipComponent(const ConfigKeys::ModulationChi
 
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
 
+    assignmentMenu = std::make_unique<MenuListComponent>(
+        ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuDropdownKey()));
+    assignmentMenu->onDismiss = [this] { assignmentMenu->hide(); };
+
     state.addListener(this);
 
     applyFixedSizeFromConfig();
@@ -39,8 +43,22 @@ ModulationChipComponent::~ModulationChipComponent()
 
 //==============================================================================
 
+void ModulationChipComponent::pressBegan(const juce::MouseEvent& e)
+{
+    popupPress = e.mods.isPopupMenu();
+
+    if (popupPress)
+        showAssignmentMenu();
+}
+
 void ModulationChipComponent::clicked()
 {
+    if (popupPress)
+    {
+        popupPress = false;
+        return;
+    }
+
     // arm() toggles, so this one call is both the arm and the disarm -- there is deliberately no
     // branch here on whether this chip is already the armed one.
     state.arm(source);
@@ -60,6 +78,55 @@ std::optional<StateColorConfig::State> ModulationChipComponent::currentState() c
 void ModulationChipComponent::modulationFocusChanged()
 {
     repaint();
+}
+
+void ModulationChipComponent::showAssignmentMenu()
+{
+    auto& router = state.getRouter();
+
+    std::vector<MenuNode> nodes;
+
+    for (int index = 0; index < router.getAssignmentCount(); ++index)
+    {
+        const auto info = router.getAssignment(index);
+
+        if (info.source == source)
+            nodes.push_back({ "Remove " + router.targetName(info.target), juce::String((int) info.target), {} });
+    }
+
+    if (nodes.empty())
+        return;
+
+    nodes.insert(nodes.begin(), { "Remove All", "remove-all", {} });
+
+    assignmentMenu->setNodes(nodes, [this](const juce::String& id, bool)
+    {
+        assignmentMenu->hide();
+        removeChosen(id);
+    });
+
+    assignmentMenu->showFor(*this, getLocalBounds());
+}
+
+void ModulationChipComponent::removeChosen(const juce::String& id)
+{
+    auto& router = state.getRouter();
+
+    if (id == "remove-all")
+    {
+        // From the top down, because each removal closes its gap and shifts every index above it.
+        for (int index = router.getAssignmentCount() - 1; index >= 0; --index)
+            if (router.getAssignment(index).source == source)
+                router.removeAssignment(index);
+
+        return;
+    }
+
+    // Resolved at the click rather than when the menu opened, since a removal elsewhere shifts indices.
+    const int index = router.findAssignment(source, (ModTarget) id.getIntValue());
+
+    if (index >= 0)
+        router.removeAssignment(index);
 }
 
 //==============================================================================

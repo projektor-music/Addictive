@@ -12,9 +12,11 @@
 
 #include <JuceHeader.h>
 
+#include <memory>
 #include <optional>
 
 #include "Graphics/Components/BaseInteractiveComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include "Modulation/ModulationChipConfig.h"
@@ -32,6 +34,9 @@
     **Clicking toggles.** A chip click calls ModulationUiState::arm(), which disarms when the
     modulator is already armed -- so one control is both the way in and the way out, and a user who
     armed the wrong modulator presses the same thing again rather than hunting for an exit.
+
+    **Right-clicking opens a removal menu** -- Remove All, then one entry per assignment this
+    modulator drives -- and never arms.
 
     It deliberately does NOT scroll or focus the wide rack. Nothing scrolls yet, and whether a chip
     click should move the rack is a user setting whose default is not being invented here.
@@ -72,7 +77,10 @@ public:
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
 protected:
-    /** Arms this chip's modulator, which disarms it when it was already armed. */
+    /** Remembers whether this press is a right-click, and opens the removal menu when it is. */
+    void pressBegan(const juce::MouseEvent& e) override;
+
+    /** Arms this chip's modulator, which disarms it when it was already armed; a right-click does nothing. */
     void clicked() override;
 
     /**
@@ -89,6 +97,12 @@ private:
     /** Repaints, since arming this chip or any other changes what this one draws. */
     void modulationFocusChanged() override;
 
+    /** Fills and opens the removal menu under the chip; does nothing when this modulator drives no target. */
+    void showAssignmentMenu();
+
+    /** Removes the assignment onto the target whose number is `id`, or every one of this modulator's for "remove-all". */
+    void removeChosen(const juce::String& id);
+
     // Held by reference so a later style edit is tracked rather than snapshotted, the same way every
     // other configured component holds its config.
     const ModulationChipConfig& config;
@@ -100,6 +114,11 @@ private:
     // The label, resolved once at construction: a modulator's name is a fact about its TYPE and
     // cannot change while this chip exists.
     juce::String name;
+
+    std::unique_ptr<MenuListComponent> assignmentMenu;
+
+    // Whether the press in progress is a right-click, so its release does not also arm.
+    bool popupPress = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModulationChipComponent)
 };

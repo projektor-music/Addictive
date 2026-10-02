@@ -345,6 +345,19 @@ public:
             expectEquals(fixture.router.getAssignmentCount(), 4, "an out-of-range remove changed the list");
         }
 
+        beginTest("a target is named by its parameter or its label");
+        {
+            Fixture fixture;
+
+            expectEquals(fixture.router.targetName(ModTarget::Osc1_OutputMute), juce::String("Mute"));
+
+            const auto* attack = fixture.processor.getParameterRegistry().getAudioProcessorValueTreeState()
+                                     .getParameter(ParameterConfigs::ampEnvAttackID);
+
+            expectEquals(fixture.router.targetName(ModTarget::AmpEnv_Attack), attack->getName(64));
+            expectEquals(fixture.router.targetName(ModTarget::None), juce::String());
+        }
+
         beginTest("a voiceless read returns the last-triggered voice's value");
         {
             Fixture fixture;

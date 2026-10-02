@@ -523,6 +523,20 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(PresetBrowserMenuDropdown_ListOutline,
         StateColorConfig(ColorManager::Foreground_2));
 
+    // A chip's right-click menu copies the preset browser's list exactly.
+    stateColorConfigs.emplace(ModulationChipMenu_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ModulationChipMenu_BackgroundDeepest,
+        StateColorConfig(ColorManager::Background_3, { {Hover, ColorManager::Background_2}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ModulationChipMenu_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(ModulationChipMenu_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+    stateColorConfigs.emplace(ModulationChipMenuDropdown_ListBackground,
+        StateColorConfig(ColorManager::Background_popup));
+    stateColorConfigs.emplace(ModulationChipMenuDropdown_ListOutline,
+        StateColorConfig(ColorManager::Foreground_2));
+
     // The console's controls copy the preset browser's and the text field's ramps exactly, so the
     // console reads as part of the same interface while keeping keys a skin can retune on their own.
     stateColorConfigs.emplace(ConsoleButton_Background,
@@ -836,7 +850,7 @@ ConfigFactory::ConfigFactory()
     // will carry is a modulator's name and those are authored short.
     modulationChipConfigs.emplace(ModulationChip,
         ModulationChipConfig(ModulationChip_Text, FontManager::Main, 12, 1.0f, 3.0f,
-                             0.85f, 0.25f, 0.12f,
+                             0.85f, 0.25f, 0.12f, ModulationChipMenuDropdown,
                              std::nullopt, 20, ModulationChip_Margin));
 
     // 22px rows: the popup's own value row is 44% of 120px, so a row half that reads as a list
@@ -963,6 +977,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(WaveformDisplay_Padding, EdgeConfig(6));
     edgeConfigs.emplace(WaveformDisplayButtonIcon_Margin, EdgeConfig(3));
     edgeConfigs.emplace(WaveformDisplayMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
+    edgeConfigs.emplace(ModulationChipMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(OutputTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputTextLabelStatic_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputToggleButton_Margin, EdgeConfig(3));
@@ -1301,6 +1316,19 @@ ConfigFactory::ConfigFactory()
                            // ("Normalised") with room to spare; the ceiling keeps a future long view
                            // name from covering the trace the menu is configuring.
                            90, 200));
+
+    menuItemConfigs.emplace(ModulationChipMenuItem,
+        MenuItemConfig(ModulationChipMenu_Background, ModulationChipMenu_BackgroundDeepest,
+                       ModulationChipMenu_Outline, ModulationChipMenu_Text,
+                       FontManager::Main, 13, 1.0f, 22, std::nullopt, std::nullopt, ModulationChipMenuItem_Padding));
+
+    // A list style only: the chip itself is what the right-click lands on.
+    menuDropdownConfigs.emplace(ModulationChipMenuDropdown,
+        MenuDropdownConfig(ModulationChipMenuItem,
+                           ModulationChipMenu_Background, ModulationChipMenu_Outline, ModulationChipMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           ModulationChipMenuDropdown_ListBackground, ModulationChipMenuDropdown_ListOutline,
+                           1, 140, 320));
 
     panelConfigs.emplace(HarmonicBorderPanel,
         PanelConfig(std::nullopt,

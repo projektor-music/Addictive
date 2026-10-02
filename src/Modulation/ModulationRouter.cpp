@@ -44,10 +44,10 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     bindParameter(ModTarget::Osc1_HarmonicCount,     ParameterConfigs::basicsCountID);
 
     bindParameter(ModTarget::Osc1_OutputVolume, ParameterConfigs::oscVolumeID);
-    bindEntry(ModTarget::Osc1_OutputMute,     DomainStateConfigs::oscMuteID);
-    bindEntry(ModTarget::Osc1_OutputPolarity, DomainStateConfigs::oscPolarityID);
-    bindEntry(ModTarget::Osc1_OutputHardClip, DomainStateConfigs::oscHardClipID);
-    bindEntry(ModTarget::Osc1_OutputSoftClip, DomainStateConfigs::oscSoftClipID);
+    bindEntry(ModTarget::Osc1_OutputMute,     DomainStateConfigs::oscMuteID,     "Mute");
+    bindEntry(ModTarget::Osc1_OutputPolarity, DomainStateConfigs::oscPolarityID, "Invert");
+    bindEntry(ModTarget::Osc1_OutputHardClip, DomainStateConfigs::oscHardClipID, "Hard Clip");
+    bindEntry(ModTarget::Osc1_OutputSoftClip, DomainStateConfigs::oscSoftClipID, "Soft Clip");
 
     bindParameter(ModTarget::AmpEnv_Attack,  ParameterConfigs::ampEnvAttackID);
     bindParameter(ModTarget::AmpEnv_Hold,    ParameterConfigs::ampEnvHoldID);
@@ -59,7 +59,7 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     bindParameter(ModTarget::AmpEnv_ReleaseTension, ParameterConfigs::ampEnvReleaseTensionID);
 
     bindParameter(ModTarget::Lfo1_Rate, ParameterConfigs::lfo1RateID);
-    bindEntry(ModTarget::Lfo1_Timebase, DomainStateConfigs::lfo1TimebaseID);
+    bindEntry(ModTarget::Lfo1_Timebase, DomainStateConfigs::lfo1TimebaseID, "LFO 1 Timebase");
 
     for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
     {
@@ -107,6 +107,7 @@ void ModulationRouter::bindParameter(const ModTarget target, const juce::String&
     TargetBinding binding;
     binding.base = raw;
     binding.parameter = parameter;
+    binding.displayName = parameter->getName(64);
     binding.range = parameter->getNormalisableRange();
     binding.isDomainState = false;
 
@@ -115,7 +116,8 @@ void ModulationRouter::bindParameter(const ModTarget target, const juce::String&
     bindings.push_back(binding);
 }
 
-void ModulationRouter::bindEntry(const ModTarget target, const juce::String& entryID)
+void ModulationRouter::bindEntry(const ModTarget target, const juce::String& entryID,
+                                 const juce::String& displayName)
 {
     const auto handle = domainState.resolve(entryID);
 
@@ -129,6 +131,7 @@ void ModulationRouter::bindEntry(const ModTarget target, const juce::String& ent
     TargetBinding binding;
     binding.base = domainState.getRawPointer(handle, 0);
     binding.entry = handle;
+    binding.displayName = displayName;
     binding.range = juce::NormalisableRange<float>(range.getStart(), range.getEnd());
     binding.kind = domainState.getKind(handle);
     binding.isDomainState = true;
@@ -429,6 +432,16 @@ int ModulationRouter::findAssignment(const ModulationSourceId source, const ModT
     }
 
     return -1;
+}
+
+juce::String ModulationRouter::targetName(const ModTarget target) const
+{
+    const int index = indexFor(target);
+
+    if (index < 0)
+        return {};
+
+    return bindings[(size_t) index].displayName;
 }
 
 ModulationRouter::AssignmentInfo ModulationRouter::getAssignment(const int index) const

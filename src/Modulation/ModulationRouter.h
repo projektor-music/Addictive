@@ -213,6 +213,9 @@ public:
     /** The index of the assignment from `source` onto `target`, or -1. */
     [[nodiscard]] int findAssignment(ModulationSourceId source, ModTarget target) const;
 
+    /** What the interface calls `target`, or an empty string for a target nothing has bound. */
+    [[nodiscard]] juce::String targetName(ModTarget target) const;
+
     /** How many assignments are live, across every modulator and every target. */
     [[nodiscard]] int getAssignmentCount() const;
 
@@ -265,6 +268,9 @@ private:
         // units are -- the one thing a range alone cannot answer.
         const juce::RangedAudioParameter* parameter = nullptr;
 
+        // What the interface calls this target: the parameter's own name, or the label an entry's control shows.
+        juce::String displayName;
+
         juce::NormalisableRange<float> range;
         DomainStateRegistry::Kind kind = DomainStateRegistry::Kind::Float;
         bool isDomainState = false;
@@ -283,8 +289,8 @@ private:
     /** Binds `target` to an automatable parameter, throwing if that parameter does not exist. */
     void bindParameter(ModTarget target, const juce::String& parameterID);
 
-    /** Binds `target` to a domain-state entry, throwing if that entry does not exist. */
-    void bindEntry(ModTarget target, const juce::String& entryID);
+    /** Binds `target` to a domain-state entry shown as `displayName`, throwing if that entry does not exist. */
+    void bindEntry(ModTarget target, const juce::String& entryID, const juce::String& displayName);
 
     /** The binding index for `target`, or -1 for a target nothing has bound. */
     [[nodiscard]] int indexFor(ModTarget target) const noexcept;

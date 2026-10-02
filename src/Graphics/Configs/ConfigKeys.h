@@ -149,6 +149,7 @@ namespace ConfigKeys
         ModulationRowButtonIcon_Margin,     // Spacing around a modulator row's delete icon
         ModulationBar_Padding,              // Inset between the assignment bar's strip and the row of chips it tiles
         ModulationChip_Margin,              // Spacing around each chip, which is what keeps two neighbours from touching
+        ModulationChipMenuItem_Padding,     // Left inset of a chip menu row's label text from its own edge
         LfoCard_Padding,                    // Inset between the LFO card's border and its editor/control-row split
         LfoTextLabelStatic_Margin,          // Spacing around each of the LFO card's three descriptor labels
         LfoTextLabelDraggable_Margin,       // Spacing around the LFO card's rate field
@@ -224,6 +225,7 @@ namespace ConfigKeys
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
         LfoMenuDropdown,                // Shared style for the LFO card's trigger and timebase dropdowns
+        ModulationChipMenuDropdown,     // The list a chip's right-click opens
     };
 
     enum MenuItemType
@@ -234,6 +236,7 @@ namespace ConfigKeys
         InsertSlotMenuItem,             // Shared style for the effect picker's rows
         LfoMenuItem,                    // Shared style for the LFO card's two dropdowns' rows
         WaveformDisplayMenuItem,        // Shared style for the waveform display options menu's rows
+        ModulationChipMenuItem,         // The rows of a chip's right-click list
     };
 
     enum ScrollBarHorizontalType
@@ -370,6 +373,12 @@ namespace ConfigKeys
         ModulationRowButtonIcon_Outline,               // Outline colour of that icon
         ModulationRowButtonIcon_Icon,                  // Glyph colour of that icon
         ModulationChip_Text,                           // Label colour of every assignment-bar chip; the FILL is the modulator's own accent, not a key
+        ModulationChipMenu_Background,                 // Shared fill color for a chip menu's rows
+        ModulationChipMenu_BackgroundDeepest,          // Row fill for the innermost open submenu, marking where the user currently is
+        ModulationChipMenu_Outline,                    // Outline color for a chip menu's rows' bottom divider lines
+        ModulationChipMenu_Text,                       // Text color for a chip menu's rows
+        ModulationChipMenuDropdown_ListBackground,     // Fill color behind a chip menu's opened row list panel
+        ModulationChipMenuDropdown_ListOutline,        // Border color around a chip menu's opened row list panel
         ModulatorAccent_AmpEnv,                        // The anchor amplitude envelope's type accent -- what identifies it wherever it is referenced
         ModulatorAccent_Lfo,                           // The drawable LFO's type accent, read the same way
         LfoPanel_Background,                           // The LFO card's fill color -- the modulator cards' shared interior, not the panel's
