@@ -75,6 +75,37 @@ bool KeyboardInput::isNoteOn(int note) const
     return isValidNote(note) && state.isNoteOnForChannels(0xffff, note);
 }
 
+std::optional<int> KeyboardInput::qwertySemitone(juce::juce_wchar character) noexcept
+{
+    // Ableton's layout: the home row is the white keys from C, the row above it the black keys between them.
+    switch (juce::CharacterFunctions::toLowerCase(character))
+    {
+        case 'a': return 0;
+        case 'w': return 1;
+        case 's': return 2;
+        case 'e': return 3;
+        case 'd': return 4;
+        case 'f': return 5;
+        case 't': return 6;
+        case 'g': return 7;
+        case 'y': return 8;
+        case 'h': return 9;
+        case 'u': return 10;
+        case 'j': return 11;
+        case 'k': return 12;
+        case 'o': return 13;
+        case 'l': return 14;
+        case 'p': return 15;
+        case ';': return 16;
+        default:  return std::nullopt;
+    }
+}
+
+int KeyboardInput::shiftQwertyBase(int base, int octaves) noexcept
+{
+    return juce::jlimit(0, 120, base + 12 * octaves);
+}
+
 void KeyboardInput::queue(juce::MidiMessage message)
 {
     // The collector places a message in the block by this stamp, so it must be the time it was queued.

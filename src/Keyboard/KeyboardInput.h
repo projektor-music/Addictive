@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include <bitset>
+#include <optional>
 
 //==============================================================================
 
@@ -52,6 +53,18 @@ public:
 
     /** Whether `note` is sounding on any channel, from any source. */
     [[nodiscard]] bool isNoteOn(int note) const;
+
+    /** The semitone above the computer keyboard's base C that `character` plays, either case, or std::nullopt. */
+    [[nodiscard]] static std::optional<int> qwertySemitone(juce::juce_wchar character) noexcept;
+
+    /** `base` moved by `octaves` octaves, clamped to 0..120 so a whole layout stays inside MIDI. */
+    [[nodiscard]] static int shiftQwertyBase(int base, int octaves) noexcept;
+
+    /** The computer keyboard's starting base note, C3. */
+    static constexpr int qwertyDefaultBase = 60;
+
+    /** The velocity every computer-keyboard note is played at. */
+    static constexpr float qwertyVelocity = 100.0f / 127.0f;
 
 private:
     /** Queues `message` stamped with the current time. */

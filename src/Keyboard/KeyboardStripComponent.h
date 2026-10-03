@@ -34,6 +34,9 @@ public:
     /** Resolves `key`'s config; `input` must outlive this. */
     KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input);
 
+    /** Forwards to the keys. */
+    void setQwertyEnabled(bool enabled);
+
     void paint(juce::Graphics& g) override;
 
     /** Takes the wheel section off the left, then the scale and voice sections off the right; the keys get what is left. */

@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include <bitset>
+#include <map>
 #include <optional>
 
 #include "Graphics/Components/BaseComponent.h"
@@ -44,6 +45,13 @@ public:
     void mouseDrag(const juce::MouseEvent& event) override;
     void mouseUp(const juce::MouseEvent& event) override;
 
+    /** Turns computer-keyboard playing on or off; turning it off releases every note it holds. */
+    void setQwertyEnabled(bool enabled);
+
+    bool keyPressed(const juce::KeyPress& key) override;
+    bool keyStateChanged(bool isKeyDown) override;
+    void focusLost(FocusChangeType cause) override;
+
     /** Whether `note` is a black key. */
     [[nodiscard]] static bool isBlackKey(int note) noexcept;
 
@@ -68,6 +76,9 @@ private:
     /** Starts `note` with the velocity `position` gives it. */
     void press(int note, juce::Point<float> position);
 
+    /** Releases every note the computer keyboard holds. */
+    void releaseQwertyNotes();
+
     const KeyboardStripConfig& config;
     KeyboardInput& input;
 
@@ -78,4 +89,10 @@ private:
 
     // Which notes were lit at the last poll, so a repaint happens only on a change.
     std::bitset<128> lit;
+
+    bool qwertyEnabled = false;
+    int qwertyBase = KeyboardInput::qwertyDefaultBase;
+
+    // Key code -> the note it started, so a release ends the note it began even after an octave shift.
+    std::map<int, int> qwertyNotes;
 };

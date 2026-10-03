@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 
+#include <optional>
 #include <vector>
 
 #include "Keyboard/KeyboardInput.h"
@@ -133,6 +134,22 @@ public:
 
             expect(released60);
             expect(! released62);
+        }
+
+        beginTest("the computer keyboard follows Ableton's layout");
+        {
+            expect(KeyboardInput::qwertySemitone('a') == std::optional<int>(0));
+            expect(KeyboardInput::qwertySemitone('W') == std::optional<int>(1));
+            expect(KeyboardInput::qwertySemitone('k') == std::optional<int>(12));
+            expect(KeyboardInput::qwertySemitone(';') == std::optional<int>(16));
+            expect(! KeyboardInput::qwertySemitone('q').has_value());
+        }
+
+        beginTest("an octave shift stays inside MIDI");
+        {
+            expectEquals(KeyboardInput::shiftQwertyBase(60, -1), 48);
+            expectEquals(KeyboardInput::shiftQwertyBase(0, -1), 0);
+            expectEquals(KeyboardInput::shiftQwertyBase(120, 1), 120);
         }
     }
 };

@@ -18,6 +18,7 @@
 PianoKeysComponent::PianoKeysComponent(const KeyboardStripConfig& config, KeyboardInput& input)
     : config(config), input(input)
 {
+    setWantsKeyboardFocus(true);
     startTimer(pollIntervalMs);
 }
 
@@ -25,6 +26,8 @@ PianoKeysComponent::~PianoKeysComponent()
 {
     if (mouseNote.has_value())
         input.noteOff(*mouseNote);
+
+    releaseQwertyNotes();
 }
 
 bool PianoKeysComponent::isBlackKey(int note) noexcept
@@ -78,6 +81,8 @@ void PianoKeysComponent::paint(juce::Graphics& g)
 
 void PianoKeysComponent::mouseDown(const juce::MouseEvent& event)
 {
+    grabKeyboardFocus();
+
     if (const auto note = noteAt(event.position))
         press(*note, event.position);
 }
@@ -116,6 +121,68 @@ void PianoKeysComponent::mouseUp(const juce::MouseEvent&)
         input.noteOff(*mouseNote);
 
     mouseNote.reset();
+}
+
+void PianoKeysComponent::setQwertyEnabled(bool enabled)
+{
+    qwertyEnabled = enabled;
+
+    if (! enabled)
+        releaseQwertyNotes();
+}
+
+bool PianoKeysComponent::keyPressed(const juce::KeyPress& key)
+{
+    if (! qwertyEnabled)
+        return false;
+
+    const auto character = juce::CharacterFunctions::toLowerCase(key.getTextCharacter());
+
+    if (character == 'z' || character == 'x')
+    {
+        qwertyBase = KeyboardInput::shiftQwertyBase(qwertyBase, character == 'z' ? -1 : 1);
+        return true;
+    }
+
+    const auto semitone = KeyboardInput::qwertySemitone(character);
+
+    // Anything outside the layout falls through, so navigation keeps its keys.
+    if (! semitone.has_value())
+        return false;
+
+    // A held key auto-repeats; only its first press starts a note.
+    if (qwertyNotes.contains(key.getKeyCode()))
+        return true;
+
+    if (const auto note = qwertyBase + *semitone; note >= 0 && note < 128)
+    {
+        input.noteOn(note, KeyboardInput::qwertyVelocity);
+        qwertyNotes[key.getKeyCode()] = note;
+    }
+
+    return true;
+}
+
+bool PianoKeysComponent::keyStateChanged(bool)
+{
+    for (auto it = qwertyNotes.begin(); it != qwertyNotes.end();)
+    {
+        if (juce::KeyPress::isKeyCurrentlyDown(it->first))
+        {
+            ++it;
+            continue;
+        }
+
+        input.noteOff(it->second);
+        it = qwertyNotes.erase(it);
+    }
+
+    return false;
+}
+
+void PianoKeysComponent::focusLost(FocusChangeType)
+{
+    releaseQwertyNotes();
 }
 
 void PianoKeysComponent::timerCallback()
@@ -185,6 +252,14 @@ int PianoKeysComponent::highestVisibleNote() const
     }
 
     return highest;
+}
+
+void PianoKeysComponent::releaseQwertyNotes()
+{
+    for (const auto& [keyCode, note] : qwertyNotes)
+        input.noteOff(note);
+
+    qwertyNotes.clear();
 }
 
 void PianoKeysComponent::press(int note, juce::Point<float> position)

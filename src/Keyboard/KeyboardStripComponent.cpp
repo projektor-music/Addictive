@@ -22,6 +22,11 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
     addAndMakeVisible(keys.get());
 }
 
+void KeyboardStripComponent::setQwertyEnabled(bool enabled)
+{
+    keys->setQwertyEnabled(enabled);
+}
+
 void KeyboardStripComponent::paint(juce::Graphics& g)
 {
     auto& factory = ConfigFactory::getInstance();

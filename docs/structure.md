@@ -243,7 +243,7 @@ Addictive/
 │   ├── Keyboard/                        # The keyboard strip along the editor's bottom edge and the processor-side input it plays into
 │   │   ├── KeyboardStripComponent       # The strip itself: a fixed wheel section on the left, the keys taking the rest, and fixed voice and scale sections on the right; only the keys' width changes with the window
 │   │   ├── KeyboardStripConfig          # Style and layout data for the strip: its colours, the keys' geometry and the three fixed section widths
-│   │   ├── PianoKeysComponent           # The playable keys from C0 at a fixed width, cut off at the right edge rather than squeezed; velocity follows the press height, a downward drag sends aftertouch, and keys light for any sounding note by a 33 ms poll
+│   │   ├── PianoKeysComponent           # The playable keys from C0 at a fixed width, cut off at the right edge rather than squeezed; velocity follows the press height, a downward drag sends aftertouch, and keys light for any sounding note by a 33 ms poll; while focused and enabled they also play from the computer keyboard in Ableton's layout, z and x shifting the octave
 │   │   └── KeyboardInput                # Owned by the processor: queues the strip's notes and aftertouch from the message thread, merges them into each block before the engine, and tracks every sounding note from any source so the keys can light
 │   │
 │   ├── Modulation/                      # The Modulation section's folder (flat per-tab layout), created 2026-08-23 for the anchor AHDSR
