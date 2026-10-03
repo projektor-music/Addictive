@@ -242,9 +242,11 @@ Addictive/
 │   │
 │   ├── Keyboard/                        # The keyboard strip along the editor's bottom edge and the processor-side input it plays into
 │   │   ├── KeyboardScaleComponent       # The strip's scale section: a Key dropdown over a Scale dropdown that opens multi-rotation scales' modes, sharing MusicalScaleComponent's menu trees; writes and follows the keyboard's own three Global domain-state entries
-│   │   ├── KeyboardStripComponent       # The strip itself: a fixed wheel section on the left, the keys taking the rest, and fixed voice and scale sections on the right; only the keys' width changes with the window
+│   │   ├── KeyboardStripComponent       # The strip itself: a fixed wheel section on the left (bend range labels, pitch wheel, mod wheel), the keys taking the rest, and fixed voice and scale sections on the right; only the keys' width changes with the window
 │   │   ├── KeyboardStripConfig          # Style and layout data for the strip: its colours, the keys' geometry and the three fixed section widths
 │   │   ├── PianoKeysComponent           # The playable keys from C0 at a fixed width, cut off at the right edge rather than squeezed; velocity follows the press height, a downward drag sends aftertouch, and keys light for any sounding note by a 33 ms poll; while focused and enabled they also play from the computer keyboard in Ableton's layout, z and x shifting the octave; keys outside the strip's own scale are dimmed but still play
+│   │   ├── WheelComponent               # A vertical performance wheel bound to one parameter, dragged by the distance moved and reset by double-click; the pitch wheel springs back on release, the mod wheel stays; polls so host automation and a hardware wheel move it
+│   │   ├── WheelConfig                  # Style for a wheel: its slot, thumb and outline colours and the thumb's size
 │   │   └── KeyboardInput                # Owned by the processor: queues the strip's notes and aftertouch from the message thread, merges them into each block before the engine, and tracks every sounding note from any source so the keys can light
 │   │
 │   ├── Modulation/                      # The Modulation section's folder (flat per-tab layout), created 2026-08-23 for the anchor AHDSR

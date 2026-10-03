@@ -30,8 +30,8 @@
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
     already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
     WaveformComputedViewConfig, WaveformMeasuredViewConfig, SpectrumMeasuredViewConfig,
-    WaveformDisplayConfig, CurveEditorConfig, ConsoleConfig, KeyboardStripConfig and StateColorConfig carry no fixed
-    size, so each flips a field it does have.
+    WaveformDisplayConfig, CurveEditorConfig, ConsoleConfig, KeyboardStripConfig, WheelConfig and StateColorConfig carry no
+    fixed size, so each flips a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -288,9 +288,27 @@ public:
                                                      original.getBlackKeyWidth(), original.getBlackKeyHeightRatio(),
                                                      original.getLowestNote(), original.getWheelSectionWidth(),
                                                      original.getVoiceSectionWidth(), original.getScaleSectionWidth(),
+                                                     original.getWheelKey(), original.getRangeLabelKey(),
+                                                     original.getWheelWidth(), original.getWheelGap(),
+                                                     original.getRangeLabelWidth(), original.getRangeLabelHeight(),
                                                      original.getPaddingKey());
                       },
                       original.getWhiteKeyWidth(), original.getWhiteKeyWidth() + 1);
+        }
+
+        beginTest("WheelConfig");
+        {
+            // Flips the thumb's height: the wheel carries no fixed size of its own.
+            const auto key = ConfigKeys::KeyboardWheel;
+            const auto original = factory.getWheelConfig(key);
+            roundTrip([&] { return factory.getWheelConfig(key); },
+                      [&](const WheelConfig& config) { factory.setWheelConfig(key, config); },
+                      [&](const int thumbHeight)
+                      {
+                          return WheelConfig(original.getTrackKey(), original.getThumbKey(), original.getOutlineKey(),
+                                             thumbHeight, original.getOutlineWidth(), original.getCornerRadius());
+                      },
+                      original.getThumbHeight(), original.getThumbHeight() + 1);
         }
 
         beginTest("CurveEditorConfig");

@@ -37,6 +37,12 @@ public:
         @param wheelSectionWidth   Fixed width of the wheel section on the left.
         @param voiceSectionWidth   Fixed width of the voice section, left of the scale section.
         @param scaleSectionWidth   Fixed width of the scale section on the right.
+        @param wheelKey            Key for both wheels.
+        @param rangeLabelKey       Key for the pitch wheel's two range labels.
+        @param wheelWidth          Width of each wheel.
+        @param wheelGap            Gap before each wheel.
+        @param rangeLabelWidth     Width of the range labels' column.
+        @param rangeLabelHeight    Height of each range label.
         @param paddingKey          Key for the inset between the strip's edge and its sections, or std::nullopt for none.
     */
     KeyboardStripConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
@@ -45,11 +51,15 @@ public:
                         ConfigKeys::StateColorType keyOutlineKey, ConfigKeys::MenuDropdownType scaleMenuKey,
                         int whiteKeyWidth, int blackKeyWidth, float blackKeyHeightRatio, int lowestNote,
                         int wheelSectionWidth, int voiceSectionWidth, int scaleSectionWidth,
+                        ConfigKeys::WheelType wheelKey, ConfigKeys::TextLabelDraggableType rangeLabelKey,
+                        int wheelWidth, int wheelGap, int rangeLabelWidth, int rangeLabelHeight,
                         std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), whiteKeyKey(whiteKeyKey), blackKeyKey(blackKeyKey),
           dimmedWhiteKeyKey(dimmedWhiteKeyKey), dimmedBlackKeyKey(dimmedBlackKeyKey), keyOutlineKey(keyOutlineKey), scaleMenuKey(scaleMenuKey), whiteKeyWidth(whiteKeyWidth), blackKeyWidth(blackKeyWidth),
           blackKeyHeightRatio(blackKeyHeightRatio), lowestNote(lowestNote), wheelSectionWidth(wheelSectionWidth),
-          voiceSectionWidth(voiceSectionWidth), scaleSectionWidth(scaleSectionWidth), paddingKey(paddingKey)
+          voiceSectionWidth(voiceSectionWidth), scaleSectionWidth(scaleSectionWidth), wheelKey(wheelKey),
+          rangeLabelKey(rangeLabelKey), wheelWidth(wheelWidth), wheelGap(wheelGap), rangeLabelWidth(rangeLabelWidth),
+          rangeLabelHeight(rangeLabelHeight), paddingKey(paddingKey)
     {
     }
 
@@ -68,6 +78,12 @@ public:
     [[nodiscard]] int   getWheelSectionWidth()   const { return wheelSectionWidth; }
     [[nodiscard]] int   getVoiceSectionWidth()   const { return voiceSectionWidth; }
     [[nodiscard]] int   getScaleSectionWidth()   const { return scaleSectionWidth; }
+    [[nodiscard]] ConfigKeys::WheelType getWheelKey() const { return wheelKey; }
+    [[nodiscard]] ConfigKeys::TextLabelDraggableType getRangeLabelKey() const { return rangeLabelKey; }
+    [[nodiscard]] int   getWheelWidth()          const { return wheelWidth; }
+    [[nodiscard]] int   getWheelGap()            const { return wheelGap; }
+    [[nodiscard]] int   getRangeLabelWidth()     const { return rangeLabelWidth; }
+    [[nodiscard]] int   getRangeLabelHeight()    const { return rangeLabelHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /** Field-by-field equality, so the round-trip tests compare a whole config in one expression. */
@@ -92,6 +108,12 @@ public:
             Fields::member("wheelSectionWidth", &KeyboardStripConfig::wheelSectionWidth, FieldBounds::nonNegative()),
             Fields::member("voiceSectionWidth", &KeyboardStripConfig::voiceSectionWidth, FieldBounds::nonNegative()),
             Fields::member("scaleSectionWidth", &KeyboardStripConfig::scaleSectionWidth, FieldBounds::nonNegative()),
+            Fields::member("wheelKey", &KeyboardStripConfig::wheelKey),
+            Fields::member("rangeLabelKey", &KeyboardStripConfig::rangeLabelKey),
+            Fields::member("wheelWidth", &KeyboardStripConfig::wheelWidth, FieldBounds::nonNegative()),
+            Fields::member("wheelGap", &KeyboardStripConfig::wheelGap, FieldBounds::nonNegative()),
+            Fields::member("rangeLabelWidth", &KeyboardStripConfig::rangeLabelWidth, FieldBounds::nonNegative()),
+            Fields::member("rangeLabelHeight", &KeyboardStripConfig::rangeLabelHeight, FieldBounds::nonNegative()),
             Fields::member("paddingKey", &KeyboardStripConfig::paddingKey),
         };
 
@@ -114,5 +136,11 @@ private:
     int wheelSectionWidth;
     int voiceSectionWidth;
     int scaleSectionWidth;
+    ConfigKeys::WheelType wheelKey;
+    ConfigKeys::TextLabelDraggableType rangeLabelKey;
+    int wheelWidth;
+    int wheelGap;
+    int rangeLabelWidth;
+    int rangeLabelHeight;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

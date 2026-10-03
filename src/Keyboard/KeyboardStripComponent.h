@@ -17,12 +17,17 @@
 
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Parameters/ApvtsEditableParameter.h"
+#include "Core/Parameters/DomainStateEditableParameter.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
+#include "Core/Parameters/ParameterRegistry.h"
+#include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Keyboard/KeyboardInput.h"
 #include "Keyboard/KeyboardScaleComponent.h"
 #include "Keyboard/KeyboardStripConfig.h"
 #include "Keyboard/PianoKeysComponent.h"
+#include "Keyboard/WheelComponent.h"
 
 //==============================================================================
 
@@ -34,16 +39,20 @@
 class KeyboardStripComponent  : public BaseComponent
 {
 public:
-    /** Resolves `key`'s config; `input`, `domainState` and `watcher` must outlive this. */
-    KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input, DomainStateRegistry& domainState,
-                           DomainStateWatcher& watcher);
+    /** Resolves `key`'s config; `input`, `registry`, `domainState` and `watcher` must outlive this. */
+    KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input, ParameterRegistry& registry,
+                           DomainStateRegistry& domainState, DomainStateWatcher& watcher);
 
     /** Forwards to the keys. */
     void setQwertyEnabled(bool enabled);
 
     void paint(juce::Graphics& g) override;
 
-    /** Takes the wheel section off the left, then the scale and voice sections off the right; the keys get what is left. */
+    /**
+        Takes the wheel section off the left, then the scale and voice sections off the right; the keys get what is left.
+
+        The wheel section holds, left to right, the range labels' column, then each wheel after its gap.
+    */
     void resized() override;
 
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
@@ -53,6 +62,15 @@ private:
 
     std::unique_ptr<PianoKeysComponent> keys;
     std::unique_ptr<KeyboardScaleComponent> scale;
+
+    std::unique_ptr<ApvtsEditableParameter> pitchBendEditable;
+    std::unique_ptr<ApvtsEditableParameter> modWheelEditable;
+    std::unique_ptr<DomainStateEditableParameter> bendUpEditable;
+    std::unique_ptr<DomainStateEditableParameter> bendDownEditable;
+    std::unique_ptr<WheelComponent> pitchWheel;
+    std::unique_ptr<WheelComponent> modWheel;
+    std::unique_ptr<TextLabelDraggableComponent> bendUpLabel;
+    std::unique_ptr<TextLabelDraggableComponent> bendDownLabel;
 
     // Each section's area from the last resized(), kept for paint()'s dividers and for the controls each section will hold.
     juce::Rectangle<int> wheelSection;

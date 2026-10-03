@@ -11,14 +11,37 @@
 #include "KeyboardStripComponent.h"
 
 #include "Core/Managers/ColorManager.h"
+#include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
 
 KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input,
-                                               DomainStateRegistry& domainState, DomainStateWatcher& watcher)
+                                               ParameterRegistry& registry, DomainStateRegistry& domainState,
+                                               DomainStateWatcher& watcher)
     : config(ConfigFactory::getInstance().getKeyboardStripConfig(key))
 {
+    auto& apvts = registry.getAudioProcessorValueTreeState();
+    pitchBendEditable = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::pitchBendID));
+    modWheelEditable = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::modWheelID));
+    bendUpEditable = std::make_unique<DomainStateEditableParameter>(
+        domainState, watcher, domainState.resolve(DomainStateConfigs::keyboardBendUpID), 0, "Bend Up",
+        ParameterFormats::Unit::Semitones, 0);
+    bendDownEditable = std::make_unique<DomainStateEditableParameter>(
+        domainState, watcher, domainState.resolve(DomainStateConfigs::keyboardBendDownID), 0, "Bend Down",
+        ParameterFormats::Unit::Semitones, 0);
+
+    pitchWheel = std::make_unique<WheelComponent>(config.getWheelKey(), *pitchBendEditable, true);
+    modWheel = std::make_unique<WheelComponent>(config.getWheelKey(), *modWheelEditable, false);
+    bendUpLabel = std::make_unique<TextLabelDraggableComponent>(config.getRangeLabelKey(), *bendUpEditable);
+    bendDownLabel = std::make_unique<TextLabelDraggableComponent>(config.getRangeLabelKey(), *bendDownEditable);
+
+    addAndMakeVisible(pitchWheel.get());
+    addAndMakeVisible(modWheel.get());
+    addAndMakeVisible(bendUpLabel.get());
+    addAndMakeVisible(bendDownLabel.get());
+
     keys = std::make_unique<PianoKeysComponent>(config, input);
     addAndMakeVisible(keys.get());
 
@@ -57,4 +80,14 @@ void KeyboardStripComponent::resized()
 
     keys->setBounds(bounds);
     scale->setBounds(scaleSection);
+
+    auto wheels = wheelSection;
+    auto labelColumn = wheels.removeFromLeft(config.getRangeLabelWidth());
+    bendUpLabel->setBounds(labelColumn.removeFromTop(config.getRangeLabelHeight()));
+    bendDownLabel->setBounds(labelColumn.removeFromBottom(config.getRangeLabelHeight()));
+
+    wheels.removeFromLeft(config.getWheelGap());
+    pitchWheel->setBounds(wheels.removeFromLeft(config.getWheelWidth()));
+    wheels.removeFromLeft(config.getWheelGap());
+    modWheel->setBounds(wheels.removeFromLeft(config.getWheelWidth()));
 }

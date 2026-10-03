@@ -78,7 +78,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     // Before setSize() below, whose resized() lays it out.
     keyboardStrip = std::make_unique<KeyboardStripComponent>(ConfigKeys::KeyboardStrip, p.getKeyboardInput(),
-                                                             p.getDomainStateRegistry(), domainStateWatcher);
+                                                             p.getParameterRegistry(), p.getDomainStateRegistry(),
+                                                             domainStateWatcher);
     keyboardStrip->setQwertyEnabled(UserSettingsManager::getInstance().isQwertyNotesEnabled(isStandalone(p)));
 
     // Built before the generator, which hands it down to every insert slot, and before the tab

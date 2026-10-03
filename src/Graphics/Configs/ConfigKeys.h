@@ -164,6 +164,7 @@ namespace ConfigKeys
         ConsoleTextEntry_Padding,           // Inset between the command field's border and its text
         ConsoleTextTerminal_Padding,        // Inset between the console terminal's border and its lines
         KeyboardStrip_Padding,              // Inset between the keyboard strip's edge and its sections
+        BendRangeTextLabelDraggable_Margin, // Spacing around each of the pitch wheel's two range labels
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
         FloatingWindowComponent_Padding,    // Inset between a floating window's border and the content it hosts
         InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
@@ -324,6 +325,12 @@ namespace ConfigKeys
         PianoKey_Outline,                            // The line between two keys
         PianoKey_WhiteDimmed,                        // A white key outside the keyboard's scale
         PianoKey_BlackDimmed,                        // A black key outside the keyboard's scale
+        KeyboardWheel_Track,                         // A wheel's slot
+        KeyboardWheel_Thumb,                         // A wheel's thumb; Hover and Select while dragged
+        KeyboardWheel_Outline,                       // A wheel's slot outline
+        BendRangeTextLabelDraggable_Background,      // The bend range labels' fill
+        BendRangeTextLabelDraggable_Outline,         // The bend range labels' outline
+        BendRangeTextLabelDraggable_ValueDisplay,    // The bend range labels' value text
         HarmonicBorderPanel_Background,              // The harmonic editor's border panel fill color
         HarmonicBorderPanel_OutlineMain,              // The harmonic editor's border panel border color
         HarmonicBorderPanel_OutlineAccent,            // The harmonic editor's border panel accent color
@@ -577,6 +584,7 @@ namespace ConfigKeys
         CurveEditorTextLabelDraggable,          // Shared style for a curve editor's two grid-division fields
         ModulationRowTextLabelDraggable,        // A modulator row's depth field, which reads as a percentage or in the target's own units
         LfoTextLabelDraggable,                  // The LFO card's rate field, which shows either a frequency or a beat division
+        BendRangeTextLabelDraggable,            // The pitch wheel's up and down range
         InsertSlotTextLabelDraggable,           // Shared style for an insert slot's three depth fields
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase and randomization fields
         HarmonicGlobalsTextLabelDraggable_Count,// The locked slot's count field, whose 1..512 range needs a skewed drag
@@ -656,6 +664,12 @@ namespace ConfigKeys
     enum KeyboardStripType
     {
         KeyboardStrip,                  // The performance strip along the editor's bottom edge
+    };
+
+    /** Which wheel style to draw. */
+    enum WheelType
+    {
+        KeyboardWheel,                  // Both wheels on the keyboard strip
     };
 
     /** Which drawable-curve editor style to draw. */

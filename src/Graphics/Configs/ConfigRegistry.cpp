@@ -284,6 +284,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("WaveformComputedView", &ConfigFactory::getWaveformComputedViewConfig, &ConfigFactory::setWaveformComputedViewConfig);
     addFamily("WaveformDisplay",      &ConfigFactory::getWaveformDisplayConfig,      &ConfigFactory::setWaveformDisplayConfig);
     addFamily("WaveformMeasuredView", &ConfigFactory::getWaveformMeasuredViewConfig, &ConfigFactory::setWaveformMeasuredViewConfig);
+    addFamily("Wheel",                &ConfigFactory::getWheelConfig,                &ConfigFactory::setWheelConfig);
 
     families.push_back(std::make_unique<PaletteFamily>());
 }

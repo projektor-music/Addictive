@@ -593,6 +593,18 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(PianoKey_Outline, StateColorConfig(ColorManager::Background_3));
     stateColorConfigs.emplace(PianoKey_WhiteDimmed, StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(PianoKey_BlackDimmed, StateColorConfig(ColorManager::Background_3));
+    stateColorConfigs.emplace(KeyboardWheel_Track,   StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(KeyboardWheel_Thumb,
+        StateColorConfig(ColorManager::Foreground_3, { {Hover, ColorManager::Text_main}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(KeyboardWheel_Outline, StateColorConfig(ColorManager::Foreground_2));
+
+    // The bend range labels copy the LFO rate field's ramps under their own keys.
+    stateColorConfigs.emplace(BendRangeTextLabelDraggable_Background,
+        StateColorConfig(ColorManager::Textfield, { {Hover, ColorManager::Background_3} }));
+    stateColorConfigs.emplace(BendRangeTextLabelDraggable_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
+    stateColorConfigs.emplace(BendRangeTextLabelDraggable_ValueDisplay,
+        StateColorConfig(ColorManager::Text_main, { {Hover, ColorManager::Text_header} }));
 
     stateColorConfigs.emplace(TabButton_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
@@ -1074,6 +1086,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ConsoleTextEntry_Padding, EdgeConfig(1, 2, 1, 3));
     edgeConfigs.emplace(ConsoleTextTerminal_Padding, EdgeConfig(4));
     edgeConfigs.emplace(KeyboardStrip_Padding, EdgeConfig(4));
+    edgeConfigs.emplace(BendRangeTextLabelDraggable_Margin, EdgeConfig(2));
 
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
@@ -1228,7 +1241,11 @@ ConfigFactory::ConfigFactory()
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
                             PianoKey_WhiteDimmed, PianoKey_BlackDimmed,
-                            PianoKey_Outline, MusicalScaleMenuDropdown, 18, 11, 0.62f, 24, 90, 220, 120, KeyboardStrip_Padding));
+                            PianoKey_Outline, MusicalScaleMenuDropdown, 18, 11, 0.62f, 24, 90, 220, 120,
+                            KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, KeyboardStrip_Padding));
+
+    wheelConfigs.emplace(KeyboardWheel,
+        WheelConfig(KeyboardWheel_Track, KeyboardWheel_Thumb, KeyboardWheel_Outline, 10, 1.0f, 3.0f));
 
     menuItemConfigs.emplace(ConsoleMenuItem,
         MenuItemConfig(ConsoleMenu_Background, ConsoleMenu_BackgroundDeepest, ConsoleMenu_Outline, ConsoleMenu_Text,
@@ -1608,6 +1625,12 @@ ConfigFactory::ConfigFactory()
                                  FontManager::Main, 12, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, LfoTextLabelDraggable_Margin));
 
+    textLabelDraggableConfigs.emplace(BendRangeTextLabelDraggable,
+        TextLabelDraggableConfig(BendRangeTextLabelDraggable_Background, BendRangeTextLabelDraggable_Outline,
+                                 BendRangeTextLabelDraggable_ValueDisplay,
+                                 FontManager::Main, 12, 1.0f, 0.005f,
+                                 std::nullopt, std::nullopt, BendRangeTextLabelDraggable_Margin));
+
     textLabelDraggableConfigs.emplace(OutputTextLabelDraggable,
         TextLabelDraggableConfig(OutputTextLabelDraggable_Background, OutputTextLabelDraggable_Outline,
                                  OutputTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.005f,
@@ -1913,6 +1936,11 @@ const KeyboardStripConfig& ConfigFactory::getKeyboardStripConfig(ConfigKeys::Key
     return keyboardStripConfigs.at(key);
 }
 
+const WheelConfig& ConfigFactory::getWheelConfig(ConfigKeys::WheelType key)
+{
+    return wheelConfigs.at(key);
+}
+
 const CurveEditorConfig& ConfigFactory::getCurveEditorConfig(ConfigKeys::CurveEditorType key)
 {
     return curveEditorConfigs.at(key);
@@ -2121,6 +2149,11 @@ void ConfigFactory::setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleC
 void ConfigFactory::setKeyboardStripConfig(ConfigKeys::KeyboardStripType key, const KeyboardStripConfig& config)
 {
     keyboardStripConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setWheelConfig(ConfigKeys::WheelType key, const WheelConfig& config)
+{
+    wheelConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config)
