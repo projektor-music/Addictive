@@ -142,6 +142,7 @@ namespace ConfigKeys
         AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area on three sides; none at the bottom, so the floor meets the scrollbar
         CurveEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
         LfoCurveEditor_Padding,             // The same inset again for the LFO's curve, which is drawn small enough that a clipped handle is the whole handle
+        ModWheelCurveEditor_Padding,        // The same inset for the mod wheel's remap graph
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ModulationRow_Padding,              // Inset between a modulator row's bounds and the controls it lays across
         ModulationRowTextLabelDraggable_Margin, // Spacing around a modulator row's depth field
@@ -207,6 +208,7 @@ namespace ConfigKeys
         FloatingWindowHeader,           // A floating window's title bar -- the strip it is dragged by, with a close button
         InsertSlotHeader,               // An insert slot's title strip -- the effect's name, its remove button and its pop-out button
         LfoHeader,                      // The LFO card's own title strip, which names the modulator
+        ModWheelHeader,                 // The mod wheel card's title strip
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
     };
@@ -255,6 +257,7 @@ namespace ConfigKeys
         InsertSlotPanel,                // One of the chain's five insert slots -- headered, and fixed on neither axis, for the same reason the locked slot is not
         HarmonicGlobalsPanel,           // The harmonic chain's locked slot -- headered, and fixed on neither axis, because the strip derives every slot's size
         LfoPanel,                       // The drawable LFO's card in the modulator rack -- headered, and fixed on both axes
+        ModWheelPanel,                  // The mod wheel's card in the modulator rack -- headered, and fixed on both axes
         MainPanel,                      // The root container panel that hosts everything
         ModulationPanel,                // The bottom modulation panel
         ModulatorRackPanel,             // The darker area of the modulation panel where non-anchor modulators spawn
@@ -400,6 +403,7 @@ namespace ConfigKeys
         ModulatorAccent_AmpEnv,                        // The anchor amplitude envelope's type accent -- what identifies it wherever it is referenced
         ModulatorAccent_Lfo,                           // The drawable LFO's type accent, read the same way
         ModulatorAccent_ModWheel,                      // The mod wheel's type accent, read the same way
+        ModWheelCurveEditor_Marker,                    // The mod wheel graph's live marker
         LfoPanel_Background,                           // The LFO card's fill color -- the modulator cards' shared interior, not the panel's
         LfoPanel_OutlineMain,                          // The LFO card's border color
         LfoPanel_OutlineAccent,                        // The LFO card's accent color
@@ -667,6 +671,12 @@ namespace ConfigKeys
         KeyboardStrip,                  // The performance strip along the editor's bottom edge
     };
 
+    /** Which mod wheel card style to draw. */
+    enum ModWheelType
+    {
+        ModWheel,                       // The mod wheel's card in the modulator rack
+    };
+
     /** Which wheel style to draw. */
     enum WheelType
     {
@@ -677,7 +687,8 @@ namespace ConfigKeys
     enum CurveEditorType
     {
         RemapCurveEditor,               // The remap insert's curve, opened in a floating window
-        LfoCurveEditor                  // The LFO's curve, on the card face and in its pop-out
+        LfoCurveEditor,                 // The LFO's curve, on the card face and in its pop-out
+        ModWheelCurveEditor             // The mod wheel's remap graph on its card
     };
 
     /** Which harmonic-chain locked slot to style. */

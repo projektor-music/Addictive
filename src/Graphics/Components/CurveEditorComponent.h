@@ -221,6 +221,15 @@ protected:
     */
     virtual void appendReferenceValues(std::vector<float>& values) const;
 
+    /**
+        The band the curve is drawn in: the content bounds, starting one top padding below the grid
+        strip's bottom.
+
+        Every mapping between a pixel and a curve value goes through this rather than through
+        getContentBounds(), so reserving the strip cannot move the picture and the hit testing apart.
+    */
+    [[nodiscard]] juce::Rectangle<int> getPlotBounds() const;
+
 private:
     /** What a press grabbed: one of the control points, one of the segments, or nothing. */
     enum class Grab
@@ -238,15 +247,6 @@ private:
 
     /** Writes the working curve back to domain state. Every gesture ends in this. */
     void pushToState();
-
-    /**
-        The band the curve is drawn in: the content bounds, starting one top padding below the grid
-        strip's bottom.
-
-        Every mapping between a pixel and a curve value goes through this rather than through
-        getContentBounds(), so reserving the strip cannot move the picture and the hit testing apart.
-    */
-    [[nodiscard]] juce::Rectangle<int> getPlotBounds() const;
 
     /**
         The band the three grid controls are laid out in, empty without a grid.

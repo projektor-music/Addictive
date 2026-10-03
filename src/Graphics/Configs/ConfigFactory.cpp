@@ -239,6 +239,8 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(ModulatorAccent_ModWheel,
         StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(ModWheelCurveEditor_Marker,
+        StateColorConfig(ColorManager::Text_header));
 
     // The card's interior is the rack's own background rather than the panel's, which is what makes
     // it read as a thing sitting IN the rack. Its outline matches the anchor card's, as the developer
@@ -865,6 +867,21 @@ ConfigFactory::ConfigFactory()
                           std::nullopt, LfoCurveEditor_Padding,
                           CurveEditorTextLabelStatic, 11));
 
+    // The LFO's graph style under its own padding key; the card builds it with no grid, so the grid fields go unread.
+    curveEditorConfigs.emplace(ModWheelCurveEditor,
+        CurveEditorConfig(CurveEditor_Background, CurveEditor_Outline, CurveEditor_Grid,
+                          CurveEditor_Curve, CurveEditor_Handle, CurveEditor_BendHandle,
+                          1.0f, 1.0f, 2.0f, 0.18f,
+                          4.0f, 3.0f, 9.0f, 256,
+                          CurveEditor_SnapGrid, 1.0f, 0.25f, 22 + 11,
+                          LfoTextLabelDraggable, LfoSnapButton,
+                          std::nullopt, ModWheelCurveEditor_Padding,
+                          CurveEditorTextLabelStatic, 11));
+
+    // 209 square: the anchor card's height, so the dock's arithmetic is unchanged.
+    modWheelConfigs.emplace(ModWheel,
+        ModWheelConfig(ModWheelPanel, ModWheelCurveEditor, ModWheelCurveEditor_Marker, 6.0f, 209, 209));
+
     // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
     // because the card's object is the curve. 4px of gap, used both between the row and the graph
     // and between the row's own three controls, so the row reads as three controls rather than one
@@ -964,6 +981,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8, 8, 0, 8));
     edgeConfigs.emplace(CurveEditor_Padding, EdgeConfig(10));
     edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(2, 10, 2, 10));
+    edgeConfigs.emplace(ModWheelCurveEditor_Padding, EdgeConfig(2, 10, 2, 10));
     edgeConfigs.emplace(ModulationRow_Padding, EdgeConfig(6, 2));
     edgeConfigs.emplace(ModulationRowTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationRowButtonText_Margin, EdgeConfig(2));
@@ -1223,6 +1241,11 @@ ConfigFactory::ConfigFactory()
                      "LFO 1", LfoHeader_Text, LfoHeader_OutlineMain,
                      ModulatorAccent_Lfo, false, 1.0f, 5, 18));
 
+    headerConfigs.emplace(ModWheelHeader,
+        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
+                     "Mod Wheel", LfoHeader_Text, LfoHeader_OutlineMain,
+                     ModulatorAccent_ModWheel, false, 1.0f, 5, 18));
+
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent, std::nullopt,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
@@ -1443,6 +1466,13 @@ ConfigFactory::ConfigFactory()
                     LfoPanel_Background, LfoPanel_OutlineMain, LfoPanel_OutlineAccent,
                     LfoPanel_Selected, LfoPanel_BackgroundHover, 1.0f,
                     320, 209, LfoCard_Padding));
+
+    // The LFO card's interior, since the rack's cards share one.
+    panelConfigs.emplace(ModWheelPanel,
+        PanelConfig(ModWheelHeader,
+                    LfoPanel_Background, LfoPanel_OutlineMain, LfoPanel_OutlineAccent,
+                    LfoPanel_Selected, LfoPanel_BackgroundHover, 1.0f,
+                    209, 209, LfoCard_Padding));
 
     panelConfigs.emplace(ModulatorRackPanel,
         PanelConfig(std::nullopt,
@@ -1908,6 +1938,11 @@ const LfoConfig& ConfigFactory::getLfoConfig(ConfigKeys::LfoType key)
     return lfoConfigs.at(key);
 }
 
+const ModWheelConfig& ConfigFactory::getModWheelConfig(ConfigKeys::ModWheelType key)
+{
+    return modWheelConfigs.at(key);
+}
+
 const ModulationRowConfig& ConfigFactory::getModulationRowConfig(ConfigKeys::ModulationRowType key)
 {
     return modulationRowConfigs.at(key);
@@ -2121,6 +2156,11 @@ void ConfigFactory::setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig&
 void ConfigFactory::setLfoConfig(ConfigKeys::LfoType key, const LfoConfig& config)
 {
     lfoConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setModWheelConfig(ConfigKeys::ModWheelType key, const ModWheelConfig& config)
+{
+    modWheelConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setModulationRowConfig(ConfigKeys::ModulationRowType key, const ModulationRowConfig& config)

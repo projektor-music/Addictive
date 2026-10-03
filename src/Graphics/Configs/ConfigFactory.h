@@ -53,6 +53,7 @@
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Modulation/Lfo/LfoConfig.h"
+#include "Modulation/ModWheel/ModWheelConfig.h"
 #include "Modulation/ModulationBarConfig.h"
 #include "Modulation/ModulationChipConfig.h"
 #include "Generate/Overtone/Units/HarmonicEditorConfig.h"
@@ -108,6 +109,8 @@ public:
     [[nodiscard]] const CurveEditorConfig&         getCurveEditorConfig(ConfigKeys::CurveEditorType key);
     /** The LfoConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const LfoConfig&                 getLfoConfig(ConfigKeys::LfoType key);
+    /** The ModWheelConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ModWheelConfig&            getModWheelConfig(ConfigKeys::ModWheelType key);
     /** The ModulationRowConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ModulationRowConfig&       getModulationRowConfig(ConfigKeys::ModulationRowType key);
     /** The ModulationBarConfig registered for `key`. Throws if that key was never populated. */
@@ -201,6 +204,8 @@ public:
     void setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config);
     /** Registers or replaces `key`'s LfoConfig. Existing references to it see the new value. */
     void setLfoConfig(ConfigKeys::LfoType key, const LfoConfig& config);
+    /** Registers or replaces `key`'s ModWheelConfig. Existing references to it see the new value. */
+    void setModWheelConfig(ConfigKeys::ModWheelType key, const ModWheelConfig& config);
     /** Registers or replaces `key`'s ModulationRowConfig. Existing references to it see the new value. */
     void setModulationRowConfig(ConfigKeys::ModulationRowType key, const ModulationRowConfig& config);
     /** Registers or replaces `key`'s ModulationBarConfig. Existing references to it see the new value. */
@@ -297,6 +302,7 @@ private:
     std::map<ConfigKeys::WheelType,               WheelConfig>               wheelConfigs;
     std::map<ConfigKeys::CurveEditorType,         CurveEditorConfig>         curveEditorConfigs;
     std::map<ConfigKeys::LfoType,                 LfoConfig>                 lfoConfigs;
+    std::map<ConfigKeys::ModWheelType,            ModWheelConfig>            modWheelConfigs;
     std::map<ConfigKeys::ModulationRowType,       ModulationRowConfig>       modulationRowConfigs;
     std::map<ConfigKeys::ModulationBarType,       ModulationBarConfig>       modulationBarConfigs;
     std::map<ConfigKeys::ModulationChipType,      ModulationChipConfig>      modulationChipConfigs;

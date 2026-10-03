@@ -27,6 +27,7 @@
 #include "Keyboard/KeyboardStripComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
+#include "Modulation/ModWheel/ModWheelComponent.h"
 #include "Modulation/Modulatable.h"
 #include "Modulation/ModulationBarComponent.h"
 #include "Modulation/ModulationUiState.h"
@@ -290,6 +291,7 @@ private:
     // layer's own "declared last" note, which is about the editor's OWN children; this one belongs
     // to the rack.
     std::unique_ptr<LfoComponent>    lfoCard;
+    std::unique_ptr<ModWheelComponent> modWheelCard;
 
     std::unique_ptr<ButtonTextComponent> generateTabButton;
     std::unique_ptr<ButtonTextComponent> mixTabButton;

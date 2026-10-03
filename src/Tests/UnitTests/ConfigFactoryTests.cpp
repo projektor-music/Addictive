@@ -311,6 +311,21 @@ public:
                       original.getThumbHeight(), original.getThumbHeight() + 1);
         }
 
+        beginTest("ModWheelConfig");
+        {
+            // Flips the marker's diameter rather than the fixed width, which this entry already sets.
+            const auto key = ConfigKeys::ModWheel;
+            const auto original = factory.getModWheelConfig(key);
+            roundTrip([&] { return factory.getModWheelConfig(key); },
+                      [&](const ModWheelConfig& config) { factory.setModWheelConfig(key, config); },
+                      [&](const float markerDiameter)
+                      {
+                          return ModWheelConfig(original.getPanelKey(), original.getEditorKey(), original.getMarkerKey(),
+                                                markerDiameter, original.getFixedWidth(), original.getFixedHeight());
+                      },
+                      original.getMarkerDiameter(), original.getMarkerDiameter() + 1.0f);
+        }
+
         beginTest("CurveEditorConfig");
         {
             const auto key = ConfigKeys::LfoCurveEditor;

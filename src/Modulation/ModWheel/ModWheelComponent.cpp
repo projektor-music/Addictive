@@ -1,0 +1,50 @@
+/*
+  ==============================================================================
+
+    ModWheelComponent.cpp
+    Created: 3 Oct 2026 2:44:26pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include "ModWheelComponent.h"
+
+#include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/ParameterConfigs.h"
+#include "Graphics/Configs/ConfigFactory.h"
+
+//==============================================================================
+
+ModWheelComponent::ModWheelComponent(ConfigKeys::ModWheelType key, ParameterRegistry& registry,
+                                     DomainStateRegistry& domainState, DomainStateWatcher& watcher)
+    : PanelComponent(ConfigFactory::getInstance().getModWheelConfig(key).getPanelKey()),
+      config(ConfigFactory::getInstance().getModWheelConfig(key))
+{
+    wheel = registry.getRawParameterPointer(ParameterConfigs::modWheelID);
+
+    editor = std::make_unique<ModWheelCurveEditorComponent>(config.getEditorKey(), domainState, watcher,
+                                                            domainState.resolve(DomainStateConfigs::modWheelCurveID),
+                                                            config.getMarkerKey(), config.getMarkerDiameter());
+    addAndMakeVisible(editor.get());
+
+    applyFixedSizeFromConfig();
+    startTimer(pollIntervalMs);
+}
+
+void ModWheelComponent::resized()
+{
+    // Below getContentTop(), as the LFO card does: anything placed above it is treated as inside the header.
+    auto content = getContentBounds();
+    content.setTop(juce::jmax(content.getY(), getContentTop()));
+
+    editor->setBounds(content);
+
+    // Last, because the base's visibility pass reads the position just set.
+    PanelComponent::resized();
+}
+
+void ModWheelComponent::timerCallback()
+{
+    editor->setMarkerPosition(wheel->load());
+}

@@ -100,6 +100,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
                                              p.getDomainStateRegistry(), domainStateWatcher,
                                              *floatingLayer, modulationUiState.get());
 
+    modWheelCard = std::make_unique<ModWheelComponent>(ConfigKeys::ModWheel, p.getParameterRegistry(),
+                                                       p.getDomainStateRegistry(), domainStateWatcher);
+
     generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Mix");
     effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Effect");
@@ -191,6 +194,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     lfoCard.get()->setVisible(true);
     modulatorRack->addChildComponent(lfoCard.get());
+
+    modWheelCard->setVisible(true);
+    modulatorRack->addChildComponent(modWheelCard.get());
 
     generateTabButton.get()->setVisible(true);
     mixTabButton.get()->setVisible(true);
@@ -363,6 +369,7 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     // The same inset on both axes, and the rack's bottom gap is that inset too -- an equal gap on
     // three sides is what lands the LFO's top and bottom edges exactly on the envelope's.
     lfoCard->setTopLeftPosition(Constants::modulatorRackInset, Constants::modulatorRackInset);
+    modWheelCard->setTopLeftPosition(lfoCard->getRight() + Constants::modulatorRackInset, Constants::modulatorRackInset);
 }
 
 void AddictiveAudioProcessorEditor::relayoutWholeEditor()
