@@ -137,3 +137,7 @@ File-local to the `.cpp`: `wrapPhase()`.
 ## A continued voice (2026-10-03)
 
 `noteOnContinuing()` copies the held voice's phase, so the two read the same point of the cycle.
+
+## Envelope trigger mode (2026-10-03)
+
+Envelope is per-voice and restarts at note-on like Note, but stops each voice phase at 1 and holds the curve's end until the next note-on, the usual one-shot LFO behaviour.

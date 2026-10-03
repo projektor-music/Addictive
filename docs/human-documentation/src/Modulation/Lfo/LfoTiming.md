@@ -110,3 +110,7 @@ File-local to the `.cpp`: `dottedMultiplier` (1.5), `tripletMultiplier` (2/3), `
 - [`src/Modulation/ModulationTargets.h`](src/Modulation/ModulationTargets.h)
 - [`src/Core/Timing/TempoSource.h`](src/Core/Timing/TempoSource.h)
 - [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
+
+## Envelope (2026-10-03)
+
+`LfoTrigger::Envelope` is appended as 3 because the trigger entry stores a number and its order is frozen.
