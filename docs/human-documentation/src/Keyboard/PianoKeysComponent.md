@@ -17,3 +17,7 @@ The developer chose dimming as a visual guide only, so a dimmed key that stays s
 ## Keys fill the strip (2026-10-03)
 
 `resized()` settles the key widths: the config's, or wider so every key from the lowest note up to MIDI 127 fills the bounds, because the developer wants the strip full even at maximum width.
+
+## Computer keyboard moved out (2026-10-03)
+
+The QWERTY code moved to `QwertyNoteInput`, because notes should play whenever the editor has focus, not only while the keys do.

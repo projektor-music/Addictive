@@ -94,3 +94,7 @@ One line per **enum type**, not per individual value — `StateColorType` alone 
 ## KeyboardScaleMenuDropdown (2026-10-03)
 
 The keyboard strip's own dropdown key, so its menus open upward while the oscillator's scale menus stay unchanged.
+
+## VoiceKeyboardButtonIcon (2026-10-03)
+
+The voice section's latching computer-keyboard toggle.

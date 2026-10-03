@@ -49,3 +49,7 @@ Every member of `ButtonIconConfig`, one line each:
 - [`src/Graphics/Components/Interactive/ButtonIconComponent.cpp`](src/Graphics/Components/Interactive/ButtonIconComponent.cpp)
 - [`src/Graphics/Configs/Components/ButtonTextConfig.h`](src/Graphics/Configs/Components/ButtonTextConfig.h)
 - [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
+
+## Latching (2026-10-03)
+
+`latching` mirrors `ButtonTextConfig`'s, added for the voice section's computer-keyboard toggle.

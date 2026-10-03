@@ -365,3 +365,7 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 ## Why the editor owns the console controller
 
 The console opens into the editor's floating layer and re-lays out the editor's tree, so its controller is declared after that layer and destroyed before it.
+
+## Computer-keyboard notes (2026-10-03)
+
+The editor owns a `QwertyNoteInput` as a key listener, so notes play whichever child has focus, and saves the voice section's toggle per host type through `UserSettingsManager`.

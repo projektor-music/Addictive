@@ -59,3 +59,7 @@ A clickable icon button with hover/pressed color states, styled by [`ButtonIconC
 - [`src/Core/Managers/ColorManager.cpp`](src/Core/Managers/ColorManager.cpp)
 - [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
+
+## Toggle state (2026-10-03)
+
+A latching config makes a click flip `toggledOn`, shown as Select and reported through `onToggle`, the same contract `ButtonTextComponent` has.

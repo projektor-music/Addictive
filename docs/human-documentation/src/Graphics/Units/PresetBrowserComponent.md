@@ -113,3 +113,7 @@ Every member of `PresetBrowserComponent`, one line each:
 ## Why the Console entry appears only when wired
 
 The console is interface-wide, so like Reset Interface Size it belongs only on the browser whose owner wires it, which is the editor's own bar.
+
+## Computer Keyboard Notes removed (2026-10-03)
+
+The menu entry is gone because the toggle moved to the keyboard strip's voice section.

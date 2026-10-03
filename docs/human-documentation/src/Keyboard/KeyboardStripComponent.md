@@ -9,3 +9,7 @@ The developer wanted only the keys' section to change width, with keys disappear
 ## The caption key (2026-10-03)
 
 The strip passes `getScaleCaptionKey()` to its scale section.
+
+## The keyboard toggle (2026-10-03)
+
+`setQwertyEnabled()` shows the state in the voice section's toggle, and `onQwertyToggled` reports a user flip to the editor.

@@ -78,3 +78,7 @@ Every member of `ConfigFactory`, one line per config type (getter + setter + bac
 ## The keyboard strip's menus and caption (2026-10-03)
 
 `KeyboardScaleMenuDropdown` copies `MusicalScaleMenuDropdown` with `opensUpward` set, and the strip's lowest note is now 12.
+
+## The voice section's third row (2026-10-03)
+
+`VoiceKeyboardButtonIcon` takes the voice toggles' colours, and the voice section narrows to 166px with 22px rows and 3px gaps so three rows fit.
