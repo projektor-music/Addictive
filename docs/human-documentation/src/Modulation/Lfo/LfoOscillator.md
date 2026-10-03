@@ -133,3 +133,7 @@ File-local to the `.cpp`: `wrapPhase()`.
 - [`src/Core/Curve/DrawableCurve.h`](src/Core/Curve/DrawableCurve.h)
 - [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
 - [`src/Tests/UnitTests/LfoOscillatorTests.cpp`](src/Tests/UnitTests/LfoOscillatorTests.cpp)
+
+## A continued voice (2026-10-03)
+
+`noteOnContinuing()` copies the held voice's phase, so the two read the same point of the cycle.

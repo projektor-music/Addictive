@@ -186,3 +186,7 @@ engine's sample loop.
 - [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/Tests/UnitTests/ModulationRouterTests.cpp`](src/Tests/UnitTests/ModulationRouterTests.cpp)
+
+## noteOnContinuing() (2026-10-03)
+
+Forwards a legato note-on to every source and records the voice as the last triggered, like `noteOn()`.

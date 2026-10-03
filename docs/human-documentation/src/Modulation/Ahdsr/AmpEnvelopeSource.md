@@ -40,3 +40,7 @@ The anchor amplitude envelope as a per-voice modulation source, holding each voi
 - [`src/Modulation/ModulationSource.h`](src/Modulation/ModulationSource.h)
 - [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
 - [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)
+
+## noteOnContinuing() (2026-10-03)
+
+A no-op, because the engine copies the envelope itself.

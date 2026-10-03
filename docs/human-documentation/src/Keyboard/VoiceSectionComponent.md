@@ -9,3 +9,7 @@ The developer chose one button whose label flips, because one of the two must al
 ## The keyboard toggle (2026-10-03)
 
 A third row holds the "Keyboard" caption, the latching keyboard icon toggle and Always / Overlap, as the developer laid it out.
+
+## Legato at every voice count (2026-10-03)
+
+Legato is no longer disabled above one voice, since it now means something in poly too.

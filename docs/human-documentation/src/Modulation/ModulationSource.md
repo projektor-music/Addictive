@@ -85,3 +85,7 @@ cheaply.
 - [`src/Modulation/ModulationRouter.h`](src/Modulation/ModulationRouter.h)
 - [`src/Modulation/Ahdsr/AhdsrEnvelope.h`](src/Modulation/Ahdsr/AhdsrEnvelope.h)
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
+
+## noteOnContinuing() (2026-10-03)
+
+A legato note-on hands a voice another voice's running state instead of restarting it, so modulations between notes played together stay in sync even when they were triggered at different moments.

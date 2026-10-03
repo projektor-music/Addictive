@@ -620,3 +620,7 @@ The developer defined legato as a new mono note continuing the running modulatio
 ## Where a glide starts (2026-10-03)
 
 `glideOrigin()` lets Always glide from the last note even after it has finished sounding, from that note's own pitch, because refusing a finished voice meant Always stopped gliding once a release ended.
+
+## Poly legato (2026-10-03)
+
+With more than one voice and Legato on, a new note takes over the newest held voice's amp envelope and modulators, so notes triggered at different moments move in sync, the developer's reason; mono legato still moves the one voice.

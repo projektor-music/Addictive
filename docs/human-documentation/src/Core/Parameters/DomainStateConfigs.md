@@ -307,3 +307,7 @@ sorted, still flat and still neutral -- rather than a shape nobody drew.
 ## Glide overlap default (2026-10-03)
 
 `glideOverlapID` defaults to Overlap, the developer's call.
+
+## Legato's meaning (2026-10-03)
+
+`legatoID` now applies at every voice count, carrying the envelope as well as the modulations.
