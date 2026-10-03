@@ -67,6 +67,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
+    // Before setSize() below, whose resized() lays it out.
+    keyboardStrip = std::make_unique<KeyboardStripComponent>(ConfigKeys::KeyboardStrip, p.getKeyboardInput());
+
     // Built before the generator, which hands it down to every insert slot, and before the tab
     // buttons, whose lambdas capture it. Added to the editor last (further down) so it sits in front
     // of every panel.
@@ -179,6 +182,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     selectTab(Tab::Generate);
 
     mainPanel->addChildComponent(modulatorPanel.get());
+    mainPanel->addAndMakeVisible(keyboardStrip.get());
 
     mainPanel->addChildComponent(generateTabButton.get());
     mainPanel->addChildComponent(mixTabButton.get());
@@ -427,9 +431,7 @@ void AddictiveAudioProcessorEditor::resized()
     const auto regions = verticalRegionsFor(getHeight(),
                                             modulatorPanel->getEffectiveHeight(Constants::modulatorPanelHeight));
 
-    // Reserved and then discarded, exactly as the dock's own assign bar is: taking its height now is
-    // what stops everything above it shifting when the keyboard arrives.
-    bounds.removeFromBottom(regions.keyboardStrip);
+    keyboardStrip->setBounds(bounds.removeFromBottom(regions.keyboardStrip));
     bounds.removeFromBottom(regions.separator);
 
     // The dock's EFFECTIVE height, so minimizing it hands the space to the tab area rather than

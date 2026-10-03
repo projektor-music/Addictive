@@ -1,0 +1,105 @@
+/*
+  ==============================================================================
+
+    KeyboardStripConfig.h
+    Created: 3 Oct 2026 12:55:12pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <optional>
+
+#include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Reflection/FieldTable.h"
+
+//==============================================================================
+
+/** Style and layout data for a KeyboardStripComponent: its colours, the keys' geometry and the three fixed section widths. */
+class KeyboardStripConfig
+{
+public:
+    /**
+        @param backgroundKey       Key for the fill behind every section.
+        @param outlineKey          Key for the top edge and the section dividers.
+        @param whiteKeyKey         Key for a white key; its Select colour is the pressed colour.
+        @param blackKeyKey         Key for a black key; its Select colour is the pressed colour.
+        @param keyOutlineKey       Key for the line between two keys.
+        @param whiteKeyWidth       Width of every white key in pixels; the keys never stretch.
+        @param blackKeyWidth       Width of every black key in pixels.
+        @param blackKeyHeightRatio A black key's height as a fraction of the keys' height.
+        @param lowestNote          The MIDI note of the leftmost key.
+        @param wheelSectionWidth   Fixed width of the wheel section on the left.
+        @param voiceSectionWidth   Fixed width of the voice section, left of the scale section.
+        @param scaleSectionWidth   Fixed width of the scale section on the right.
+        @param paddingKey          Key for the inset between the strip's edge and its sections, or std::nullopt for none.
+    */
+    KeyboardStripConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
+                        ConfigKeys::StateColorType whiteKeyKey, ConfigKeys::StateColorType blackKeyKey,
+                        ConfigKeys::StateColorType keyOutlineKey,
+                        int whiteKeyWidth, int blackKeyWidth, float blackKeyHeightRatio, int lowestNote,
+                        int wheelSectionWidth, int voiceSectionWidth, int scaleSectionWidth,
+                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+        : backgroundKey(backgroundKey), outlineKey(outlineKey), whiteKeyKey(whiteKeyKey), blackKeyKey(blackKeyKey),
+          keyOutlineKey(keyOutlineKey), whiteKeyWidth(whiteKeyWidth), blackKeyWidth(blackKeyWidth),
+          blackKeyHeightRatio(blackKeyHeightRatio), lowestNote(lowestNote), wheelSectionWidth(wheelSectionWidth),
+          voiceSectionWidth(voiceSectionWidth), scaleSectionWidth(scaleSectionWidth), paddingKey(paddingKey)
+    {
+    }
+
+    [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey()  const { return backgroundKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()     const { return outlineKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getWhiteKeyKey()    const { return whiteKeyKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getBlackKeyKey()    const { return blackKeyKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getKeyOutlineKey()  const { return keyOutlineKey; }
+    [[nodiscard]] int   getWhiteKeyWidth()       const { return whiteKeyWidth; }
+    [[nodiscard]] int   getBlackKeyWidth()       const { return blackKeyWidth; }
+    [[nodiscard]] float getBlackKeyHeightRatio() const { return blackKeyHeightRatio; }
+    [[nodiscard]] int   getLowestNote()          const { return lowestNote; }
+    [[nodiscard]] int   getWheelSectionWidth()   const { return wheelSectionWidth; }
+    [[nodiscard]] int   getVoiceSectionWidth()   const { return voiceSectionWidth; }
+    [[nodiscard]] int   getScaleSectionWidth()   const { return scaleSectionWidth; }
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
+
+    /** Field-by-field equality, so the round-trip tests compare a whole config in one expression. */
+    bool operator==(const KeyboardStripConfig&) const = default;
+
+    /** Every field of this config by name, for the console, skins and the validator. */
+    [[nodiscard]] static const FieldTable<KeyboardStripConfig>& describeFields()
+    {
+        static const FieldTable<KeyboardStripConfig> table {
+            Fields::member("backgroundKey", &KeyboardStripConfig::backgroundKey),
+            Fields::member("outlineKey", &KeyboardStripConfig::outlineKey),
+            Fields::member("whiteKeyKey", &KeyboardStripConfig::whiteKeyKey),
+            Fields::member("blackKeyKey", &KeyboardStripConfig::blackKeyKey),
+            Fields::member("keyOutlineKey", &KeyboardStripConfig::keyOutlineKey),
+            Fields::member("whiteKeyWidth", &KeyboardStripConfig::whiteKeyWidth, FieldBounds::nonNegative()),
+            Fields::member("blackKeyWidth", &KeyboardStripConfig::blackKeyWidth, FieldBounds::nonNegative()),
+            Fields::member("blackKeyHeightRatio", &KeyboardStripConfig::blackKeyHeightRatio, FieldBounds { 0.0, 1.0 }),
+            Fields::member("lowestNote", &KeyboardStripConfig::lowestNote, FieldBounds { 0.0, 127.0 }),
+            Fields::member("wheelSectionWidth", &KeyboardStripConfig::wheelSectionWidth, FieldBounds::nonNegative()),
+            Fields::member("voiceSectionWidth", &KeyboardStripConfig::voiceSectionWidth, FieldBounds::nonNegative()),
+            Fields::member("scaleSectionWidth", &KeyboardStripConfig::scaleSectionWidth, FieldBounds::nonNegative()),
+            Fields::member("paddingKey", &KeyboardStripConfig::paddingKey),
+        };
+
+        return table;
+    }
+
+private:
+    ConfigKeys::StateColorType backgroundKey;
+    ConfigKeys::StateColorType outlineKey;
+    ConfigKeys::StateColorType whiteKeyKey;
+    ConfigKeys::StateColorType blackKeyKey;
+    ConfigKeys::StateColorType keyOutlineKey;
+    int whiteKeyWidth;
+    int blackKeyWidth;
+    float blackKeyHeightRatio;
+    int lowestNote;
+    int wheelSectionWidth;
+    int voiceSectionWidth;
+    int scaleSectionWidth;
+    std::optional<ConfigKeys::EdgeType> paddingKey;
+};

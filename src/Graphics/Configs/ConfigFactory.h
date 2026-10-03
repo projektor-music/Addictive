@@ -48,6 +48,7 @@
 // than part of the reusable component library.
 // Plugin-specific rather than generator-specific: the console is not a reusable widget.
 #include "Console/ConsoleConfig.h"
+#include "Keyboard/KeyboardStripConfig.h"
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Modulation/Lfo/LfoConfig.h"
@@ -98,6 +99,8 @@ public:
     [[nodiscard]] const AhdsrGraphConfig&          getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key);
     /** The ConsoleConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ConsoleConfig&             getConsoleConfig(ConfigKeys::ConsoleType key);
+    /** The KeyboardStripConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const KeyboardStripConfig&       getKeyboardStripConfig(ConfigKeys::KeyboardStripType key);
     /** The CurveEditorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const CurveEditorConfig&         getCurveEditorConfig(ConfigKeys::CurveEditorType key);
     /** The LfoConfig registered for `key`. Throws if that key was never populated. */
@@ -187,6 +190,8 @@ public:
     void setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config);
     /** Registers or replaces `key`'s ConsoleConfig. Existing references to it see the new value. */
     void setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleConfig& config);
+    /** Registers or replaces `key`'s KeyboardStripConfig. Existing references to it see the new value. */
+    void setKeyboardStripConfig(ConfigKeys::KeyboardStripType key, const KeyboardStripConfig& config);
     /** Registers or replaces `key`'s CurveEditorConfig. Existing references to it see the new value. */
     void setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config);
     /** Registers or replaces `key`'s LfoConfig. Existing references to it see the new value. */
@@ -283,6 +288,7 @@ private:
     std::map<ConfigKeys::AhdsrType,               AhdsrConfig>               ahdsrConfigs;
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
     std::map<ConfigKeys::ConsoleType,             ConsoleConfig>             consoleConfigs;
+    std::map<ConfigKeys::KeyboardStripType,       KeyboardStripConfig>       keyboardStripConfigs;
     std::map<ConfigKeys::CurveEditorType,         CurveEditorConfig>         curveEditorConfigs;
     std::map<ConfigKeys::LfoType,                 LfoConfig>                 lfoConfigs;
     std::map<ConfigKeys::ModulationRowType,       ModulationRowConfig>       modulationRowConfigs;

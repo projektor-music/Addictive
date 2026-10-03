@@ -24,6 +24,7 @@
 #include "Core/Util/Constants.h"
 
 #include "Generate/Overtone/OvertoneComponent.h"
+#include "Keyboard/KeyboardStripComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
 #include "Modulation/Modulatable.h"
@@ -257,6 +258,7 @@ private:
     std::unique_ptr<PanelComponent>  mixPanel;
     std::unique_ptr<PanelComponent>  effectPanel;
     std::unique_ptr<PanelComponent>  modulatorPanel;
+    std::unique_ptr<KeyboardStripComponent> keyboardStrip;
     std::unique_ptr<PanelComponent>  matrixPanel;
 
     // Where every modulator other than the anchor envelope will spawn. Laid out and drawn but

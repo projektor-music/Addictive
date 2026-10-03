@@ -1,0 +1,47 @@
+/*
+  ==============================================================================
+
+    KeyboardStripComponent.cpp
+    Created: 3 Oct 2026 12:55:12pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include "KeyboardStripComponent.h"
+
+#include "Core/Managers/ColorManager.h"
+#include "Graphics/Configs/ConfigFactory.h"
+
+//==============================================================================
+
+KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input)
+    : config(ConfigFactory::getInstance().getKeyboardStripConfig(key))
+{
+    keys = std::make_unique<PianoKeysComponent>(config, input);
+    addAndMakeVisible(keys.get());
+}
+
+void KeyboardStripComponent::paint(juce::Graphics& g)
+{
+    auto& factory = ConfigFactory::getInstance();
+
+    g.fillAll(factory.getStateColorConfig(config.getBackgroundKey()).getColor(std::nullopt));
+
+    g.setColour(factory.getStateColorConfig(config.getOutlineKey()).getColor(std::nullopt));
+    g.fillRect(0, 0, getWidth(), 1);
+    g.fillRect(wheelSection.getRight() - 1, 0, 1, getHeight());
+    g.fillRect(voiceSection.getX(), 0, 1, getHeight());
+    g.fillRect(scaleSection.getX(), 0, 1, getHeight());
+}
+
+void KeyboardStripComponent::resized()
+{
+    auto bounds = getContentBounds();
+
+    wheelSection = bounds.removeFromLeft(config.getWheelSectionWidth());
+    scaleSection = bounds.removeFromRight(config.getScaleSectionWidth());
+    voiceSection = bounds.removeFromRight(config.getVoiceSectionWidth());
+
+    keys->setBounds(bounds);
+}

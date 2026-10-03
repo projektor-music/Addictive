@@ -163,6 +163,7 @@ namespace ConfigKeys
         ConsoleTextEntry_Margin,            // Spacing around the console's command field
         ConsoleTextEntry_Padding,           // Inset between the command field's border and its text
         ConsoleTextTerminal_Padding,        // Inset between the console terminal's border and its lines
+        KeyboardStrip_Padding,              // Inset between the keyboard strip's edge and its sections
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
         FloatingWindowComponent_Padding,    // Inset between a floating window's border and the content it hosts
         InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
@@ -316,6 +317,11 @@ namespace ConfigKeys
         ConsoleTextTerminal_ScrollBar,               // The console terminal's scrollbar thumb
         ConsoleTextTerminal_Selection,               // The console terminal's fill behind selected text
         ConsoleTextTerminal_Text,                    // The console terminal's color for an ordinary line
+        KeyboardStrip_Background,                    // The keyboard strip's fill behind every section
+        KeyboardStrip_Outline,                       // The keyboard strip's top edge and the lines between its sections
+        PianoKey_White,                              // A white key's fill; Select is the pressed colour
+        PianoKey_Black,                              // A black key's fill; Select is the pressed colour
+        PianoKey_Outline,                            // The line between two keys
         HarmonicBorderPanel_Background,              // The harmonic editor's border panel fill color
         HarmonicBorderPanel_OutlineMain,              // The harmonic editor's border panel border color
         HarmonicBorderPanel_OutlineAccent,            // The harmonic editor's border panel accent color
@@ -642,6 +648,12 @@ namespace ConfigKeys
     enum ConsoleType
     {
         ConsoleComponent,               // The logging and command window
+    };
+
+    /** Which keyboard strip style to draw. */
+    enum KeyboardStripType
+    {
+        KeyboardStrip,                  // The performance strip along the editor's bottom edge
     };
 
     /** Which drawable-curve editor style to draw. */

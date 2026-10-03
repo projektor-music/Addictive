@@ -257,6 +257,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("HarmonicGlobals",      &ConfigFactory::getHarmonicGlobalsConfig,      &ConfigFactory::setHarmonicGlobalsConfig);
     addFamily("Header",               &ConfigFactory::getHeaderConfig,               &ConfigFactory::setHeaderConfig);
     addFamily("InsertSlot",           &ConfigFactory::getInsertSlotConfig,           &ConfigFactory::setInsertSlotConfig);
+    addFamily("KeyboardStrip",        &ConfigFactory::getKeyboardStripConfig,        &ConfigFactory::setKeyboardStripConfig);
     addFamily("Knob",                 &ConfigFactory::getKnobConfig,                 &ConfigFactory::setKnobConfig);
     addFamily("Lfo",                  &ConfigFactory::getLfoConfig,                  &ConfigFactory::setLfoConfig);
     addFamily("MenuDropdown",         &ConfigFactory::getMenuDropdownConfig,         &ConfigFactory::setMenuDropdownConfig);

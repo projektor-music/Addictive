@@ -264,10 +264,8 @@ public:
                    "the chips need " + juce::String(required) + "px, more than the strip's width");
         }
 
-        beginTest("the keyboard strip is reserved and empty");
+        beginTest("the keyboard strip takes its own height off the bottom");
         {
-            // Reserved the way the dock's assign bar WAS: taken before anything occupied it, so that
-            // nothing above it shifts when the keyboard arrives.
             const auto regions = Editor::verticalRegionsFor(Constants::height, Constants::modulatorPanelHeight);
 
             expectEquals(regions.keyboardStrip, Constants::keyboardStripHeight);
@@ -287,7 +285,7 @@ public:
             expectEquals(small.dock, minimizedDock);
             expectEquals(small.tabArea - full.tabArea, Constants::modulatorPanelHeight - minimizedDock);
 
-            // Both docks end at the same line: the editor's bottom, less the reserved strip.
+            // Both docks end at the same line: the editor's bottom, less the keyboard strip.
             expectEquals(Constants::height - small.keyboardStrip,
                          Constants::height - full.keyboardStrip);
         }

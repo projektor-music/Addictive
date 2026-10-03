@@ -73,13 +73,12 @@ public:
         modulation add-bar. It is laid out but left empty; expect to revisit the number once the bar
         is real.
 
-        keyboardStripHeight is reserved the same way and currently draws nothing. One fifth of the
-        dock's former 300, the smaller end of the range the interface pass asked for: reserved space
-        for something unbuilt starts conservative, and one constant grows it.
+        keyboardStripHeight is the keyboard strip's own height; its 20px over the old reservation came
+        out of the tab area, which is the remainder.
     */
     static constexpr int modulatorPanelHeight = 270;
     static constexpr int modulatorAssignBarHeight = 28;
-    static constexpr int keyboardStripHeight = 60;
+    static constexpr int keyboardStripHeight = 80;
 
     /** The one-pixel separator between the tab area and the dock. Named so minHeight can include it. */
     static constexpr int editorSeparatorHeight = 1;

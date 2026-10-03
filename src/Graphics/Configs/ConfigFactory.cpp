@@ -586,6 +586,12 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(ConsoleTextTerminal_Text,
         StateColorConfig(ColorManager::Text_main));
 
+    stateColorConfigs.emplace(KeyboardStrip_Background, StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(KeyboardStrip_Outline,    StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(PianoKey_White,   StateColorConfig(ColorManager::Text_main, { {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(PianoKey_Black,   StateColorConfig(ColorManager::Background_1, { {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(PianoKey_Outline, StateColorConfig(ColorManager::Background_3));
+
     stateColorConfigs.emplace(TabButton_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(TabButton_Outline,
@@ -1065,6 +1071,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ConsoleTextEntry_Margin, EdgeConfig(1, 2));
     edgeConfigs.emplace(ConsoleTextEntry_Padding, EdgeConfig(1, 2, 1, 3));
     edgeConfigs.emplace(ConsoleTextTerminal_Padding, EdgeConfig(4));
+    edgeConfigs.emplace(KeyboardStrip_Padding, EdgeConfig(4));
 
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
@@ -1214,6 +1221,11 @@ ConfigFactory::ConfigFactory()
                       ConsoleMenuButtonIcon, ConsoleMenuDropdown, ConsoleCompletionMenuDropdown, 10,
                       ConsoleTextEntry, ConsoleButtonIcon,
                       24, 26, 640, 360, ConsoleComponent_Padding));
+
+    // 18px keys from C0 (MIDI 24, middle C being C3); the three side widths are final so later sections never move the keys.
+    keyboardStripConfigs.emplace(KeyboardStrip,
+        KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
+                            PianoKey_Outline, 18, 11, 0.62f, 24, 90, 220, 120, KeyboardStrip_Padding));
 
     menuItemConfigs.emplace(ConsoleMenuItem,
         MenuItemConfig(ConsoleMenu_Background, ConsoleMenu_BackgroundDeepest, ConsoleMenu_Outline, ConsoleMenu_Text,
@@ -1893,6 +1905,11 @@ const ConsoleConfig& ConfigFactory::getConsoleConfig(ConfigKeys::ConsoleType key
     return consoleConfigs.at(key);
 }
 
+const KeyboardStripConfig& ConfigFactory::getKeyboardStripConfig(ConfigKeys::KeyboardStripType key)
+{
+    return keyboardStripConfigs.at(key);
+}
+
 const CurveEditorConfig& ConfigFactory::getCurveEditorConfig(ConfigKeys::CurveEditorType key)
 {
     return curveEditorConfigs.at(key);
@@ -2096,6 +2113,11 @@ void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const Ah
 void ConfigFactory::setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleConfig& config)
 {
     consoleConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setKeyboardStripConfig(ConfigKeys::KeyboardStripType key, const KeyboardStripConfig& config)
+{
+    keyboardStripConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config)

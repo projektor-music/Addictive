@@ -30,8 +30,8 @@
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
     already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
     WaveformComputedViewConfig, WaveformMeasuredViewConfig, SpectrumMeasuredViewConfig,
-    WaveformDisplayConfig, CurveEditorConfig, ConsoleConfig and StateColorConfig carry no fixed size, so each flips
-    a field it does have.
+    WaveformDisplayConfig, CurveEditorConfig, ConsoleConfig, KeyboardStripConfig and StateColorConfig carry no fixed
+    size, so each flips a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
 {
@@ -270,6 +270,26 @@ public:
                                                original.getPaddingKey());
                       },
                       original.getOsWindowWidth(), original.getOsWindowWidth() + 1);
+        }
+
+        beginTest("KeyboardStripConfig");
+        {
+            // Flips the white key width: the strip carries no fixed size of its own.
+            const auto key = ConfigKeys::KeyboardStrip;
+            const auto original = factory.getKeyboardStripConfig(key);
+            roundTrip([&] { return factory.getKeyboardStripConfig(key); },
+                      [&](const KeyboardStripConfig& config) { factory.setKeyboardStripConfig(key, config); },
+                      [&](const int whiteKeyWidth)
+                      {
+                          return KeyboardStripConfig(original.getBackgroundKey(), original.getOutlineKey(),
+                                                     original.getWhiteKeyKey(), original.getBlackKeyKey(),
+                                                     original.getKeyOutlineKey(), whiteKeyWidth,
+                                                     original.getBlackKeyWidth(), original.getBlackKeyHeightRatio(),
+                                                     original.getLowestNote(), original.getWheelSectionWidth(),
+                                                     original.getVoiceSectionWidth(), original.getScaleSectionWidth(),
+                                                     original.getPaddingKey());
+                      },
+                      original.getWhiteKeyWidth(), original.getWhiteKeyWidth() + 1);
         }
 
         beginTest("CurveEditorConfig");
