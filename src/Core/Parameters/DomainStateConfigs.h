@@ -687,6 +687,9 @@ public:
     /** Whether a drag in the LFO's curve editor lands on that grid. */
     static inline juce::String lfo1SnapID = "lfo1Snap";
 
+    /** The mod wheel's remap curve: wheel position in, modulation out, as (point, lane) like the LFO's. */
+    static inline juce::String modWheelCurveID = "modWheelCurve";
+
     /** How many points the LFO's curve may hold, which is the shared type's whole capacity. */
     static constexpr int lfo1CurveMaxPoints = curveMaxPoints;
 
@@ -929,7 +932,10 @@ public:
             { ParameterScope::Modulation, lfo1GridYID, Kind::Int,
               1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridY },
 
-            { ParameterScope::Modulation, lfo1SnapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse }
+            { ParameterScope::Modulation, lfo1SnapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
+
+            { ParameterScope::Modulation, modWheelCurveID, Kind::Float,
+              lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints }
         };
 
         // Appended in a loop rather than written out five times, because the only thing that varies

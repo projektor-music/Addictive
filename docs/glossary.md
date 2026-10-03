@@ -840,6 +840,10 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 *(designed 2026-10-03)* — The always-visible performance strip along the editor's bottom: wheels on the left, keys in the middle, voice and scale sections on the right. See `docs/plugin-vision.md` §4.7.
 
+### Mod wheel card
+
+*(built 2026-10-03)* — The always-present modulator card for the mod wheel, holding the remap graph its value passes through.
+
 ### Legato
 
 *(designed 2026-10-03)* — In mono, a new note continues the running modulations instead of retriggering them; it says nothing about whether the note glides.

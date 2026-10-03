@@ -237,6 +237,8 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(ModulatorAccent_Lfo,
         StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(ModulatorAccent_ModWheel,
+        StateColorConfig(ColorManager::Color_1));
 
     // The card's interior is the rack's own background rather than the panel's, which is what makes
     // it read as a thing sitting IN the rack. Its outline matches the anchor card's, as the developer

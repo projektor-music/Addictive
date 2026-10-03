@@ -89,7 +89,8 @@ enum class ModulationSourceId : int
 {
     None    = 0,
     AmpEnv  = 1,
-    Lfo1    = 2
+    Lfo1    = 2,
+    ModWheel = 3
 };
 
 //==============================================================================

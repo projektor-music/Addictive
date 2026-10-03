@@ -18,6 +18,7 @@
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Modulation/Lfo/LfoOscillator.h"
+#include "Modulation/ModWheel/ModWheelSource.h"
 #include "Modulation/ModulationRouter.h"
 #include "PluginProcessor.h"
 #include "Tests/AllocationCounter.h"
@@ -84,6 +85,32 @@ public:
 
     void runTest() override
     {
+        beginTest("the mod wheel source follows its curve");
+        {
+            AddictiveAudioProcessor processor;
+            auto& registry = processor.getParameterRegistry();
+            auto& domainState = processor.getDomainStateRegistry();
+
+            registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::modWheelID)->setValueNotifyingHost(0.5f);
+
+            ModWheelSource source(registry, domainState);
+            source.prepare(44100.0);
+            source.advance(32, {});
+            expectWithinAbsoluteError(source.valueFor(0), 0.5f, 1.0e-6f);
+
+            // Both ends raised to 1, which makes the curve flat at 1.
+            const auto curveEntry = domainState.resolve(DomainStateConfigs::modWheelCurveID);
+            DrawableCurve flat;
+            flat.readFrom(domainState, curveEntry);
+            flat.movePoint(0, 0.0f, 1.0f);
+            flat.movePoint(flat.getPointCount() - 1, 1.0f, 1.0f);
+            flat.writeTo(domainState, curveEntry);
+
+            source.advance(32, {});
+            expectWithinAbsoluteError(source.valueFor(0), 1.0f, 1.0e-6f);
+            expect(! source.isPerVoice());
+        }
+
         beginTest("an unmodulated target reads exactly its base, for every bound target");
         {
             Fixture fixture;

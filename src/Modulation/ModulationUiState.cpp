@@ -32,7 +32,8 @@ const std::vector<ModulationUiState::SourceDescription>& ModulationUiState::getS
     // modulator that is always there.
     static const std::vector<SourceDescription> sources {
         { ModulationSourceId::AmpEnv, "Amp Env", ConfigKeys::ModulatorAccent_AmpEnv },
-        { ModulationSourceId::Lfo1,   "LFO 1",   ConfigKeys::ModulatorAccent_Lfo }
+        { ModulationSourceId::Lfo1,   "LFO 1",   ConfigKeys::ModulatorAccent_Lfo },
+        { ModulationSourceId::ModWheel, "Mod Wheel", ConfigKeys::ModulatorAccent_ModWheel }
     };
 
     return sources;

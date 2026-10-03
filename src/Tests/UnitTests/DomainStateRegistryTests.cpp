@@ -70,6 +70,7 @@ public:
             expect(registry.resolve(DomainStateConfigs::lfo1GridXID).isValid());
             expect(registry.resolve(DomainStateConfigs::lfo1GridYID).isValid());
             expect(registry.resolve(DomainStateConfigs::lfo1SnapID).isValid());
+            expect(registry.resolve(DomainStateConfigs::modWheelCurveID).isValid());
 
             // Looped rather than listed, because these five are declared in a loop -- a sixth block
             // would then be covered here by the same change that declared it.
@@ -80,7 +81,7 @@ public:
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
             expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(),
-                         28 + DomainStateConfigs::chainSlotCount,
+                         29 + DomainStateConfigs::chainSlotCount,
                          "an entry was added or removed without this case being updated");
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");

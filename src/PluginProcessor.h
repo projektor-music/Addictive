@@ -15,6 +15,7 @@
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Modulation/Lfo/LfoOscillator.h"
+#include "Modulation/ModWheel/ModWheelSource.h"
 #include "Modulation/ModulationRouter.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
@@ -209,6 +210,9 @@ private:
     // than resolved against it; it resolves against the two registries above, exactly as the router
     // does, so those two are what its position is load-bearing against.
     LfoOscillator lfoOscillator;
+
+    // Registered with the router beside the LFO, and resolved against both registries the same way.
+    ModWheelSource modWheelSource;
 
     OvertoneEngine overtoneEngine;
 

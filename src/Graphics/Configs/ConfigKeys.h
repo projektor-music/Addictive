@@ -399,6 +399,7 @@ namespace ConfigKeys
         ModulationChipMenuDropdown_ListOutline,        // Border color around a chip menu's opened row list panel
         ModulatorAccent_AmpEnv,                        // The anchor amplitude envelope's type accent -- what identifies it wherever it is referenced
         ModulatorAccent_Lfo,                           // The drawable LFO's type accent, read the same way
+        ModulatorAccent_ModWheel,                      // The mod wheel's type accent, read the same way
         LfoPanel_Background,                           // The LFO card's fill color -- the modulator cards' shared interior, not the panel's
         LfoPanel_OutlineMain,                          // The LFO card's border color
         LfoPanel_OutlineAccent,                        // The LFO card's accent color

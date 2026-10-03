@@ -351,7 +351,7 @@ private:
 
     // One slot per declared ModulationSourceId, None included, so an id indexes this directly and no
     // call site has to subtract one.
-    static constexpr int sourceSlotCount = 3;
+    static constexpr int sourceSlotCount = 4;
 
     std::array<ModulationSource*, sourceSlotCount> sources {};
 
