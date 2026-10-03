@@ -82,6 +82,8 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
     pitchBendValue = registry.getRawParameterPointer(ParameterConfigs::pitchBendID);
     bendUpHandle = domainState.resolve(DomainStateConfigs::keyboardBendUpID);
     bendDownHandle = domainState.resolve(DomainStateConfigs::keyboardBendDownID);
+    voiceCountHandle = domainState.resolve(DomainStateConfigs::voiceCountID);
+    legatoHandle = domainState.resolve(DomainStateConfigs::legatoID);
     chainOccupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     chainOrderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
     chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
@@ -131,6 +133,7 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
 {
     this->sampleRate = sampleRate;
     activeNotes.assign(maxNotes, ActiveNote{});
+    heldKeySequence.fill(0);
 
     // Zero rather than a full chunk, so the first sample of the first block advances the router
     // before anything reads it -- a render whose first chunk had never been resolved would start
@@ -802,9 +805,11 @@ OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
 {
     juce::ignoreUnused(noteNumber);
 
-    for (auto& note : activeNotes)
-        if (!note.isActive)
-            return note;
+    const int limit = voiceLimit();
+
+    for (int slot = 0; slot < limit; ++slot)
+        if (! activeNotes[(size_t) slot].isActive)
+            return activeNotes[(size_t) slot];
 
     // Every slot is sounding, so something has to be cut short. A voice that is only ringing out
     // its release goes first, however old the held ones are: the user has already let go of it,
@@ -813,8 +818,10 @@ OvertoneEngine::ActiveNote& OvertoneEngine::allocateNote(int noteNumber)
     ActiveNote* oldestReleasing = nullptr;
     ActiveNote* oldestOfAll = nullptr;
 
-    for (auto& note : activeNotes)
+    for (int slot = 0; slot < limit; ++slot)
     {
+        auto& note = activeNotes[(size_t) slot];
+
         if (oldestOfAll == nullptr || note.noteOnSequence < oldestOfAll->noteOnSequence)
             oldestOfAll = &note;
 
@@ -942,7 +949,61 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
     }
 }
 
+int OvertoneEngine::voiceLimit() const noexcept
+{
+    const int pool = (int) activeNotes.size();
+
+    if (pool == 0)
+        return 0;
+
+    return juce::jlimit(1, pool, roundToInt(domainState.get(voiceCountHandle, 0)));
+}
+
+bool OvertoneEngine::monoLegato() const noexcept
+{
+    return voiceLimit() == 1 && domainState.get(legatoHandle, 0) >= 0.5f;
+}
+
+int OvertoneEngine::mostRecentHeldKey() const noexcept
+{
+    int key = -1;
+    juce::uint32 latest = 0;
+
+    for (int candidate = 0; candidate < (int) heldKeySequence.size(); ++candidate)
+    {
+        if (heldKeySequence[(size_t) candidate] > latest)
+        {
+            latest = heldKeySequence[(size_t) candidate];
+            key = candidate;
+        }
+    }
+
+    return key;
+}
+
+void OvertoneEngine::legatoTo(int noteNumber)
+{
+    auto& note = activeNotes.front();
+    note.midiNote = noteNumber;
+
+    retuneHarmonics(note, computeTunedFrequency(note.midiNote, note.voiceIndex));
+}
+
 void OvertoneEngine::noteOn(int noteNumber, float velocity)
+{
+    heldKeySequence[(size_t) noteNumber] = nextHeldSequence++;
+
+    // In legato the held mono voice moves rather than restarting, so its envelope and modulators run on.
+    if (monoLegato() && activeNotes.front().isActive && activeNotes.front().isHeld)
+    {
+        legatoTo(noteNumber);
+        return;
+    }
+
+    startNote(noteNumber, velocity);
+}
+
+void OvertoneEngine::startNote(int noteNumber, float velocity)
 {
     juce::ignoreUnused(velocity);
 
@@ -1001,6 +1062,27 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
 
 void OvertoneEngine::noteOff(int noteNumber)
 {
+    heldKeySequence[(size_t) noteNumber] = 0;
+
+    // Last-note priority in mono: releasing the sounding key hands the voice to the newest key still held.
+    if (voiceLimit() == 1)
+    {
+        const auto& mono = activeNotes.front();
+
+        if (mono.isActive && mono.isHeld && mono.midiNote == noteNumber)
+        {
+            if (const int next = mostRecentHeldKey(); next >= 0)
+            {
+                if (monoLegato())
+                    legatoTo(next);
+                else
+                    startNote(next, 1.0f);
+
+                return;
+            }
+        }
+    }
+
     ActiveNote* oldest = nullptr;
 
     for (auto& note : activeNotes)

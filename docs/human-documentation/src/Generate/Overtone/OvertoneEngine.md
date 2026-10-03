@@ -612,3 +612,7 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 ## Why the bend comes after the snap
 
 A bend has to slide between scale notes, which it cannot do if the snap pulls it back onto them.
+
+## What legato means here
+
+The developer defined legato as a new mono note continuing the running modulations instead of retriggering them, separate from whether it glides.

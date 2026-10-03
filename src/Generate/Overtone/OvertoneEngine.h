@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include <array>
 #include <limits>
 
 #include "Core/MusicalScale/MusicalScale.h"
@@ -404,6 +405,9 @@ public:
 
         `velocity` is currently ignored. Allocates nothing, and advances the engine's random
         generator by exactly one draw.
+
+        In mono with Legato on, a key arriving while the voice is held moves that voice instead of
+        starting one, so its envelope and modulators run on.
     */
     void noteOn(int noteNumber, float velocity);
 
@@ -419,6 +423,9 @@ public:
         already answered, leaving any later voices on that pitch untouched. A pitch with no
         held voice is a no-op -- including when a slot is still ringing out its release on that
         same note number, which is exactly why the match tests isHeld and not just isActive.
+
+        In mono, releasing the sounding key while another is held hands the voice to the most
+        recently pressed of them instead -- sliding there with Legato on, retriggering with it off.
 
         Allocates nothing.
     */
@@ -608,11 +615,29 @@ private:
         down is a far more audible failure than cutting short one that is already fading out,
         so a releasing voice is always taken first however old the held ones are.
 
+        Searches and steals only among the first voiceLimit() slots, so a lowered voice count lets the
+        slots above it finish rather than cutting them.
+
         The returned reference is not reset -- the caller owns clearing it. Undefined behaviour
         if the pool is empty, i.e. before prepareToPlay(). `noteNumber` is ignored; it is kept
         because a smarter policy would want it.
     */
     ActiveNote& allocateNote(int noteNumber);
+
+    /** How many slots a note may use: the voice-count entry, clamped to 1..the pool's size. */
+    [[nodiscard]] int voiceLimit() const noexcept;
+
+    /** Whether Legato is on and the engine is mono. */
+    [[nodiscard]] bool monoLegato() const noexcept;
+
+    /** The most recently pressed key still held, or -1. */
+    [[nodiscard]] int mostRecentHeldKey() const noexcept;
+
+    /** Moves the sounding mono voice to `noteNumber` without restarting its envelope or its modulators. */
+    void legatoTo(int noteNumber);
+
+    /** noteOn()'s former body: takes a slot within voiceLimit() and starts `noteNumber` from scratch. */
+    void startNote(int noteNumber, float velocity);
 
     /**
         The sounding frequency in Hz for `midiNote`, with all four pitch parameters and the
@@ -1030,6 +1055,13 @@ private:
     AudioTap outputTap;
 
     std::uint64_t nextNoteOnSequence = 0;
+
+    DomainStateRegistry::Handle voiceCountHandle;
+    DomainStateRegistry::Handle legatoHandle;
+
+    // Per key, the order it was pressed in, 0 while up; what mono falls back to on a release. Audio thread only.
+    std::array<juce::uint32, 128> heldKeySequence {};
+    juce::uint32 nextHeldSequence = 1;
 
     double sampleRate = 44100.0;
 

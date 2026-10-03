@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
@@ -341,6 +342,67 @@ public:
 
             render(engine, block, {});
             expectEquals(engine.getStealCountThisBlock(), 0);
+        }
+
+        beginTest("the voice count limits the pool");
+        {
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+            domainState.set(domainState.resolve(DomainStateConfigs::voiceCountID), 0, 2.0f);
+
+            OvertoneEngine engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+            engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+
+            juce::AudioBuffer<float> block;
+
+            render(engine, block, midiWith({ noteOn(60), noteOn(64) }));
+            expectEquals(engine.getStealCountThisBlock(), 0);
+
+            render(engine, block, midiWith({ noteOn(67) }));
+            expectEquals(engine.getStealCountThisBlock(), 1);
+        }
+
+        beginTest("legato does not steal");
+        {
+            for (const bool legato : { true, false })
+            {
+                AddictiveAudioProcessor processor;
+                auto& domainState = processor.getDomainStateRegistry();
+                domainState.set(domainState.resolve(DomainStateConfigs::voiceCountID), 0, 1.0f);
+                domainState.set(domainState.resolve(DomainStateConfigs::legatoID), 0, legato ? 1.0f : 0.0f);
+
+                OvertoneEngine engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+                engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+
+                juce::AudioBuffer<float> block;
+
+                render(engine, block, midiWith({ noteOn(60) }));
+                render(engine, block, midiWith({ noteOn(62) }));
+                expectEquals(engine.getStealCountThisBlock(), legato ? 0 : 1);
+            }
+        }
+
+        beginTest("a released mono key hands over to the held one");
+        {
+            for (const bool legato : { true, false })
+            {
+                AddictiveAudioProcessor processor;
+                auto& domainState = processor.getDomainStateRegistry();
+                domainState.set(domainState.resolve(DomainStateConfigs::voiceCountID), 0, 1.0f);
+                domainState.set(domainState.resolve(DomainStateConfigs::legatoID), 0, legato ? 1.0f : 0.0f);
+
+                OvertoneEngine engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+                engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+
+                juce::AudioBuffer<float> block;
+
+                render(engine, block, midiWith({ noteOn(60) }));
+                render(engine, block, midiWith({ noteOn(62) }));
+
+                // Legato off retriggers 60, which takes the one slot back; legato on slides it there.
+                render(engine, block, midiWith({ noteOff(62) }));
+                expectEquals(engine.getStealCountThisBlock(), legato ? 0 : 1);
+            }
         }
 
         beginTest("the output level scales the whole sum, and 0 dB is exactly unity");

@@ -281,6 +281,13 @@ public:
     static constexpr int keyboardBendRangeMax = 48;
     static constexpr int keyboardBendRangeDefault = 12;
 
+    /** How many voices may sound at once, 1..32; one voice is mono. */
+    static inline juce::String voiceCountID = "voice_count";
+    static constexpr int voiceCountDefault = 8;
+
+    /** Whether, in mono, a new note continues the running modulations instead of retriggering them. */
+    static inline juce::String legatoID = "legato";
+
     /**
         Every harmonic's volume, as one entry of Constants::harmonicAmount elements.
 
@@ -869,6 +876,7 @@ public:
         const DefaultGenerator defaultGridX    = [](int, int) { return (float) lfo1GridXDefault; };
         const DefaultGenerator defaultGridY    = [](int, int) { return (float) lfo1GridYDefault; };
         const DefaultGenerator defaultBendRange = [](int, int) { return (float) keyboardBendRangeDefault; };
+        const DefaultGenerator defaultVoiceCount = [](int, int) { return (float) voiceCountDefault; };
 
         std::vector<EntryDeclaration> declarations {
             { ParameterScope::Oscillator1, oscMuteID,     Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
@@ -899,6 +907,9 @@ public:
 
             { ParameterScope::Global, keyboardBendUpID,   Kind::Int, 1, 1, 0.0f, (float) keyboardBendRangeMax, defaultBendRange },
             { ParameterScope::Global, keyboardBendDownID, Kind::Int, 1, 1, 0.0f, (float) keyboardBendRangeMax, defaultBendRange },
+
+            { ParameterScope::Global, voiceCountID, Kind::Int, 1, 1, 1.0f, (float) Constants::maxVoices, defaultVoiceCount },
+            { ParameterScope::Global, legatoID,     Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
 
             { ParameterScope::Oscillator1, chainOccupantID, Kind::Enum,
               chainSlotCount, 1, 0.0f, chainOccupantMax, alwaysZero },
