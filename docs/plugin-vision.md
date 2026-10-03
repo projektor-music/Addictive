@@ -280,12 +280,29 @@ The modulators are shown at **two levels of detail at once**, because the wide e
 
 ### 4.7 Built-in Keyboard Strip — **always visible (I17)**
 - **Always visible, pinned to the bottom of the interface** (below the modulator panel), revising the earlier "optional strip." Implementing it **extends the base window height** beyond the 1300 × 700 tab reference (§4 base-size note). *Why always-on:* the wheels are keyboard-adjacent, pitch-bend drags up/down naturally, and the pitch work already living here (glide/voice-count) pulls the whole performance surface together in one home.
-- **It owns its performance params — no duplicate controls elsewhere.** Pitch wheel, mod wheel, glide, portamento, mono toggle, voice count all live here and *only* here. The underlying **§7 voice-model state stays global**; this strip is simply its single UI home (so e.g. voice count set here *is* the §7 voice count, not a copy).
-- **Pitch bend AND mod wheel are AUTOMATABLE (APVTS params), not merely MIDI-assignable** — they join the automatable tier alongside the other bounded continuous controls (2 more pre-allocated params, minor against §16's budget). Standard MIDI defaults still apply out of the box (pitch bend ±2 semitones, mod wheel = CC1).
-- Note input with velocity from mouse Y position, aftertouch from hold + drag.
+- **It owns its performance params — no duplicate controls elsewhere.** Pitch wheel, mod wheel, voice count, legato and glide live here and *only* here. The underlying **§7 voice-model state stays global**; this strip is simply its single UI home (so e.g. voice count set here *is* the §7 voice count, not a copy).
+- **Pitch bend AND mod wheel are AUTOMATABLE (APVTS params), not merely MIDI-assignable** — they join the automatable tier alongside the other bounded continuous controls (2 more pre-allocated params, minor against §16's budget). Host pitch bend and CC1 drive the same two params.
 - **A §8 scale-family member:** it owns its own key/scale/mode and receives scale broadcasts (§8 S1); keys outside its selected scale are dimmed.
 - Chord feature lives in the arpeggiator, not the keyboard.
-- **OPEN (§23):** the *fine* interaction detail — velocity curve, aftertouch, wheel ranges — still awaits a research pass on keyboard + wheel behaviour in other plugins. Only that detail is open; the strip's always-on placement and param ownership are settled.
+
+*Interaction detail grilled 2026-10-03; the whole strip is designed now because it is always visible, and because it is the way to trigger sounds when running standalone debug.*
+
+- **Layout, left to right:** a fixed-width wheel section, the keys taking all remaining width, then a fixed-width voice section and a fixed-width scale section; the strip is **80px tall**, its extra 20px taken from the tab area; the side sections never scale, and no global scale step applies to the strip.
+- **Keys:** a fixed white-key width (18px); the range starts at **C0** and shows as many keys as fit, with no octave buttons; a narrow window cuts keys off at the right, as if they slide behind the voice and scale controls, so C0–C3 is what the default width shows rather than a guarantee at minimum width.
+- **Note naming:** middle C (MIDI 60) is **C3**, the Ableton convention the developer likes, so C0 is MIDI 24.
+- **Mouse playing:** velocity is linear across a key's height, top soft to bottom 127, with a floor of 1; vertical drag on a held key sends polyphonic aftertouch; crossing into another key releases the note and plays the new one (glissando).
+- **Lit keys:** a key lights for any sounding note, whether clicked, played on the computer keyboard, or arriving from the host or a controller.
+- **Computer keyboard (QWERTY) mode:** Ableton's layout (A = C3, Z/X shift octaves, fixed velocity 100), active only while the strip has focus; on by default in standalone and off by default in the plugin so a DAW's own key handling is never overridden, with a main-menu toggle because some hosts may still want it.
+- **Wheels:** the pitch wheel springs back to centre on release and the mod wheel stays where it is left; double-click resets either; neither is a modulation target.
+- **Bend ranges:** separate up and down ranges, each 0–48 semitones in whole steps, **default 12** — the developer's change from the earlier ±2 default; two draggable labels stacked left of the pitch wheel, up on top and down below, saved with the preset as domain state.
+- **Mod wheel card:** the mod wheel is a modulation source assignable like any other, with a permanent 209×209 card beside the LFO card holding a remap graph (wheel position in, output out, identity by default) and a live marker; it gets a full card rather than only a chip because it comes with a remap graph, and velocity becomes a card the same way later.
+- **Voice section:** Voices (1–32, default 8; the label reads "1 (Mono)" at one voice, so there is no separate mono toggle), Legato, Glide, a glide-overlap switch and Scaled, in two rows.
+- **Legato** means a new note continues the running modulations (an envelope or LFO already playing keeps playing) instead of retriggering them; it is mono-only and disabled above one voice.
+- **Glide** is a time from 0 to 5000 ms (skewed, default 0 = off), linear in semitones, applied to the note's base pitch; it works in mono and poly, where a new voice glides from the most recently played note.
+- **Glide overlap** is one button whose label flips between **Always** (every note glides) and **Overlap** (glide only when the new note overlaps a held note), a single button because one of the two must always be chosen; "Fingered", the hardware term, was rejected as sounding strange to users.
+- **Scaled** glide makes the glide time apply per octave, so wider leaps take longer.
+- **Scale section:** a dedicated compact Key + Scale/Mode component rather than the oscillator's `MusicalScaleComponent`, to use a little less width; changes apply instantly and affect only the keyboard; dimming is purely visual and every key stays playable.
+- **Aftertouch** is transmitted from the first build but read by nothing until an aftertouch card exists.
 
 ---
 
@@ -395,10 +412,10 @@ Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs a
 
 - **Dynamic polyphony:** user-selectable 1–32 voices. **LOCKED.** *Why user-selectable + dynamic:* voice count is a fundamental **CPU ↔ polyphony ↔ behavior** trade-off the user must own (mono bass/lead, a few voices for CPU-light plucks, 32 for lush pads); voices are allocated on demand with voice-stealing, so a 3-note chord doesn't pay for 32. The **32 ceiling is a `Constants.h` value (§16) and a purely CPU/practical bound** — unlike lanes/slots, voice count does *not* feed the DAW parameter budget (params are per-slot, not per-voice), so it is freely tunable, not a param-model constraint.
 - **Default 8 voices, carried in the preset.** The init state is **8** because a modern synth is *expected to play chords on first open* (an industry norm); preset-browsing then overrides it, each preset optimized for its own voice count — including shipping **mono out of the gate**. So 8 is the first-open default, not a fixed global setting.
-- **Mono (voice = 1) is a first-class musical mode, not merely the floor.** It unlocks classic mono-synth behavior — **glide/portamento and legato** (the keyboard strip's mono toggle + glide/portamento controls, §4.7) — directly relevant to the psy-bass focus (§5). Addictive **follows the established mono/legato/glide module** other synths use rather than inventing one (the §1 "adopt the common language" principle applied).
+- **Mono (voice = 1) is a first-class musical mode, not merely the floor.** It unlocks classic mono-synth behavior — **glide and legato** (the keyboard strip's voice count, Legato and Glide controls, §4.7; one voice reads "1 (Mono)") — directly relevant to the psy-bass focus (§5). Addictive **follows the established mono/legato/glide module** other synths use rather than inventing one (the §1 "adopt the common language" principle applied).
 - **Per-voice vs. shared modulation** is a *per-source* choice, not a voice-model-global one — see §6.1 (per-voice default; shared, or free-run/host-sync LFO modes, for global movement).
 - **The per-voice VCA is the protected anchor AHDSR (RD2, §6.1):** the always-present amp envelope is per-voice-scoped and cannot be removed to a VCA-less state — the voice model always has an amplitude shaper.
-- **UI home for the performance controls = the keyboard strip (§4.7 I17):** voice count, mono toggle, glide, portamento, and the pitch/mod wheels are surfaced *only* on the always-on keyboard strip; the underlying voice-model state remains global (the strip is the single editing surface, not a separate copy).
+- **UI home for the performance controls = the keyboard strip (§4.7 I17):** voice count, legato, glide, and the pitch/mod wheels are surfaced *only* on the always-on keyboard strip; the underlying voice-model state remains global (the strip is the single editing surface, not a separate copy).
 - **MPE:** planned as a future layer *on top of* the stable polyphony system, **not v1** — a significant per-note-expression subsystem, while standard MIDI + DAW automation covers v1; MPE is additive later, not a v1 rearchitecture.
 - **Voice count × unison** interacts with the OPEN unison-placement question (§5): whether "8 voices" means 8 notes or 8 note-slots that unison multiplies is unresolved — flagged there, not decided here.
 
@@ -830,6 +847,7 @@ To prove out the architecture and reach a testable baseline, a demo milestone sh
 9. **Effects tab (§4.3), added 2026-09-30** — the patcher with all seven V1 effects, because effects are needed for most sounds and the demo should show the plugin's core systems so the developer can judge whether they are on the right track.
 10. **Mod-Matrix tab (§4.4), added 2026-09-30** — reverses the earlier V1 deferral (a 1-osc/2-modulator demo lacks the modulators × targets that pay for a matrix), because the right-click assignment interaction is already complex and the matrix gives an easy way to understand the modulations.
 11. **Mix tab** — a text placeholder only, because a real Output Mixer implies eight oscillator slots, which is a long piece of development better left to V1.
+12. **Keyboard strip (§4.7), added 2026-10-03** — the whole strip, built as a six-plan set, because it is always visible and is the way to trigger sounds in standalone debug.
 
 This demo establishes the config system, the serialization format, the command interface, the first regression test baseline, the multi-format build path, **and the modulation-assignment + accessibility substrates** — all before any additional oscillator types are built. It is deliberately substrate-heavy: it proves every born-in contract end-to-end on one generator (§2 RD4).
 
@@ -1060,7 +1078,6 @@ Captured 2026-07-25, recorded here 2026-08-08. `PluginEditor` carried a `setting
 | Stereo/mono oscillator architecture | Foreclosing stereo sound design techniques vs. CPU gains |
 | DAW parameter count limits | Validates the pre-allocation strategy |
 | Per-slot parameter naming convention | Must be frozen before any automation is wired. **Partly answered 2026-09-05** for harmonic inserts: `osc{n}_ins{b}_{param}`, where the block index `b` is an **identity, not a chain position**, which is what keeps reordering automation-safe. Names carry the oscillator index from the start even though only oscillator 1 is allocated, because renaming breaks saved lanes. Still open for every other slot family. |
-| Built-in keyboard + wheel behaviour | Research other plugins before finalising interaction model |
 | Plugin keyboard focus/shortcuts in DAW hosts | §10 keyboard navigation is guaranteed only on standalone; capturing keyboard focus inside a host is unreliable (a known JUCE pain point). Ableton desired but not guaranteed; full DAW coverage deliberately not prioritized — scope the realistic per-host baseline |
 | Real MIDI arpeggiator | Stretch goal — needs separate design if added |
 | A4 tuning reference (440 Hz) | Currently hardcoded via `juce::MidiMessage::getMidiNoteInHertz()`; not covered by the §8 scale pass — a related-but-separate still-open item |

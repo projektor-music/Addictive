@@ -836,6 +836,26 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 *(built 2026-10-03)* — `Default.json` in the skins folder: every default value written out to read and copy from, installed when missing; loading Default resets to the built-ins rather than reading it.
 
+### Keyboard strip
+
+*(designed 2026-10-03)* — The always-visible performance strip along the editor's bottom: wheels on the left, keys in the middle, voice and scale sections on the right. See `docs/plugin-vision.md` §4.7.
+
+### Legato
+
+*(designed 2026-10-03)* — In mono, a new note continues the running modulations instead of retriggering them; it says nothing about whether the note glides.
+
+### Glide overlap (Always / Overlap)
+
+*(designed 2026-10-03)* — Whether every note glides (Always) or only one that overlaps a held note (Overlap); the hardware term "fingered" was rejected as obscure.
+
+### Scaled glide
+
+*(designed 2026-10-03)* — Glide whose time applies per octave, so a wider leap takes longer.
+
+### QWERTY mode
+
+*(designed 2026-10-03)* — Playing notes from the computer keyboard while the keyboard strip has focus; on by default in standalone, off in the plugin.
+
 ### OS window
 
 *(built 2026-10-02)* — A panel hosted in its own top-level window, as opposed to a [floating window](#floating-window) inside the editor. See [`OsWindowComponent`](docs/human-documentation/src/Graphics/Components/Window/OsWindowComponent.md).

@@ -96,7 +96,7 @@ six rules are what stops it growing back.
 5. The unit-test suite may not exceed its cap without the developer saying so, and adding one means
    naming which category in rule 1 it falls under. The cap was 39 and was raised to 50 on 2026-09-30 for
    the command window, because the developer lets it grow slowly as complexity jumps, provided every
-   test follows rule 1 and is written before the code it verifies.
+   test follows rule 1 and is written before the code it verifies. It was raised to 51 on 2026-10-03 for the keyboard strip's `KeyboardInputTests`.
 6. A plan states "not testable" once per chapter, never per checkbox.
 
 - **One `juce::UnitTest` subclass per system under test**, under `src/Tests/UnitTests/`, named
@@ -651,6 +651,10 @@ Changing the case never licenses changing the word: `RANDOM` became `Random` and
 ### A latching toggle names its state, and its label names its subject (settled 2026-09-30)
 
 A latching toggle whose two states are not obvious from its styling alone reads "On"/"Off" in its own text, and the label above it says what it controls.
+
+### Note names put middle C at C3 (settled 2026-10-03)
+
+MIDI note 60 is named C3, the Ableton convention the developer likes, so C0 is MIDI 24; every displayed note name follows it.
 
 ## Parameter, modulation & serialization architecture (planned — agreed direction to build toward)
 
