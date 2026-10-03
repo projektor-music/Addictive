@@ -45,15 +45,21 @@ void PianoKeysComponent::paint(juce::Graphics& g)
     auto& factory = ConfigFactory::getInstance();
     const auto& whiteColours = factory.getStateColorConfig(config.getWhiteKeyKey());
     const auto& blackColours = factory.getStateColorConfig(config.getBlackKeyKey());
+    const auto dimmedWhite = factory.getStateColorConfig(config.getDimmedWhiteKeyKey()).getColor(std::nullopt);
+    const auto dimmedBlack = factory.getStateColorConfig(config.getDimmedBlackKeyKey()).getColor(std::nullopt);
     const auto keyOutline = factory.getStateColorConfig(config.getKeyOutlineKey()).getColor(std::nullopt);
 
     const auto highest = highestVisibleNote();
-    const auto stateOf = [this] (int note) -> std::optional<StateColorConfig::State>
+    // A pressed key shows its pressed colour whether or not it is dimmed.
+    const auto colourOf = [this] (int note, const StateColorConfig& colours, juce::Colour dimmed)
     {
         if (input.isNoteOn(note))
-            return StateColorConfig::State::Select;
+            return colours.getColor(StateColorConfig::State::Select);
 
-        return std::nullopt;
+        if (! MusicalScale::contains(note, scaleChoice))
+            return dimmed;
+
+        return colours.getColor(std::nullopt);
     };
 
     // White keys first, so every black key draws over the two it sits between.
@@ -63,7 +69,7 @@ void PianoKeysComponent::paint(juce::Graphics& g)
             continue;
 
         const auto bounds = keyBounds(note);
-        g.setColour(whiteColours.getColor(stateOf(note)));
+        g.setColour(colourOf(note, whiteColours, dimmedWhite));
         g.fillRect(bounds);
         g.setColour(keyOutline);
         g.fillRect(bounds.withLeft(bounds.getRight() - 1.0f));
@@ -74,7 +80,7 @@ void PianoKeysComponent::paint(juce::Graphics& g)
         if (! isBlackKey(note))
             continue;
 
-        g.setColour(blackColours.getColor(stateOf(note)));
+        g.setColour(colourOf(note, blackColours, dimmedBlack));
         g.fillRect(keyBounds(note));
     }
 }
@@ -121,6 +127,12 @@ void PianoKeysComponent::mouseUp(const juce::MouseEvent&)
         input.noteOff(*mouseNote);
 
     mouseNote.reset();
+}
+
+void PianoKeysComponent::setScaleChoice(MusicalScale::Choice choice)
+{
+    scaleChoice = choice;
+    repaint();
 }
 
 void PianoKeysComponent::setQwertyEnabled(bool enabled)

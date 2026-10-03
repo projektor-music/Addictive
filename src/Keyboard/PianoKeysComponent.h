@@ -16,6 +16,7 @@
 #include <map>
 #include <optional>
 
+#include "Core/MusicalScale/MusicalScale.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Keyboard/KeyboardInput.h"
 #include "Keyboard/KeyboardStripConfig.h"
@@ -44,6 +45,9 @@ public:
     void mouseDown(const juce::MouseEvent& event) override;
     void mouseDrag(const juce::MouseEvent& event) override;
     void mouseUp(const juce::MouseEvent& event) override;
+
+    /** The scale keys are dimmed against; Off dims nothing. Repaints. */
+    void setScaleChoice(MusicalScale::Choice choice);
 
     /** Turns computer-keyboard playing on or off; turning it off releases every note it holds. */
     void setQwertyEnabled(bool enabled);
@@ -90,6 +94,9 @@ private:
 
     // Which notes were lit at the last poll, so a repaint happens only on a change.
     std::bitset<128> lit;
+
+    // Dims the keys outside it; never changes what a key plays.
+    MusicalScale::Choice scaleChoice;
 
     bool qwertyEnabled = false;
     int qwertyBase = KeyboardInput::qwertyDefaultBase;

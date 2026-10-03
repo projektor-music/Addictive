@@ -24,6 +24,9 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
 
     scale = std::make_unique<KeyboardScaleComponent>(config.getScaleMenuKey(), domainState, watcher);
     addAndMakeVisible(scale.get());
+
+    scale->onChoiceChanged = [this] { keys->setScaleChoice(scale->getChoice()); };
+    keys->setScaleChoice(scale->getChoice());
 }
 
 void KeyboardStripComponent::setQwertyEnabled(bool enabled)

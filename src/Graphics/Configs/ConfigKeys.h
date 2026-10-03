@@ -322,6 +322,8 @@ namespace ConfigKeys
         PianoKey_White,                              // A white key's fill; Select is the pressed colour
         PianoKey_Black,                              // A black key's fill; Select is the pressed colour
         PianoKey_Outline,                            // The line between two keys
+        PianoKey_WhiteDimmed,                        // A white key outside the keyboard's scale
+        PianoKey_BlackDimmed,                        // A black key outside the keyboard's scale
         HarmonicBorderPanel_Background,              // The harmonic editor's border panel fill color
         HarmonicBorderPanel_OutlineMain,              // The harmonic editor's border panel border color
         HarmonicBorderPanel_OutlineAccent,            // The harmonic editor's border panel accent color

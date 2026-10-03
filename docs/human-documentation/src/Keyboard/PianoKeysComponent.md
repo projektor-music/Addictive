@@ -9,3 +9,7 @@ Middle C is C3 as in Ableton, so C0 keeps the bass octaves in reach, and a fixed
 ## Why computer-keyboard notes need focus
 
 Playing only while the keys have focus leaves §10 navigation and text fields their keys everywhere else.
+
+## Why dimming never blocks a key
+
+The developer chose dimming as a visual guide only, so a dimmed key that stays silent never reads as broken.

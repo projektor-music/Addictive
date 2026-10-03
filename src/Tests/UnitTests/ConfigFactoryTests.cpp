@@ -283,6 +283,7 @@ public:
                       {
                           return KeyboardStripConfig(original.getBackgroundKey(), original.getOutlineKey(),
                                                      original.getWhiteKeyKey(), original.getBlackKeyKey(),
+                                                     original.getDimmedWhiteKeyKey(), original.getDimmedBlackKeyKey(),
                                                      original.getKeyOutlineKey(), original.getScaleMenuKey(), whiteKeyWidth,
                                                      original.getBlackKeyWidth(), original.getBlackKeyHeightRatio(),
                                                      original.getLowestNote(), original.getWheelSectionWidth(),

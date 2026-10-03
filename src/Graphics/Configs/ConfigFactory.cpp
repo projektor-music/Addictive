@@ -591,6 +591,8 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(PianoKey_White,   StateColorConfig(ColorManager::Text_main, { {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(PianoKey_Black,   StateColorConfig(ColorManager::Background_1, { {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(PianoKey_Outline, StateColorConfig(ColorManager::Background_3));
+    stateColorConfigs.emplace(PianoKey_WhiteDimmed, StateColorConfig(ColorManager::Foreground_3));
+    stateColorConfigs.emplace(PianoKey_BlackDimmed, StateColorConfig(ColorManager::Background_3));
 
     stateColorConfigs.emplace(TabButton_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
@@ -1225,6 +1227,7 @@ ConfigFactory::ConfigFactory()
     // 18px keys from C0 (MIDI 24, middle C being C3); the three side widths are final so later sections never move the keys.
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
+                            PianoKey_WhiteDimmed, PianoKey_BlackDimmed,
                             PianoKey_Outline, MusicalScaleMenuDropdown, 18, 11, 0.62f, 24, 90, 220, 120, KeyboardStrip_Padding));
 
     menuItemConfigs.emplace(ConsoleMenuItem,
