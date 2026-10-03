@@ -858,7 +858,7 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 ### QWERTY mode
 
-*(designed 2026-10-03)* — Playing notes from the computer keyboard while the keyboard strip has focus; on by default in standalone, off in the plugin.
+*(designed 2026-10-03)* — Playing notes from the computer keyboard whenever the editor has focus and no text field takes the key, toggled from the voice section; on by default in standalone, off in the plugin.
 
 ### OS window
 

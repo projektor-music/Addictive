@@ -106,6 +106,7 @@ namespace ConfigKeys
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
         LfoButtonIcon,                  // The LFO card's pop-out button, which opens its curve in a floating window
         ModulationRowButtonIcon,        // The delete icon on a modulator row in the parameter popup -- the ONE way an assignment is removed
+        VoiceKeyboardButtonIcon,        // The voice section's computer-keyboard toggle
     };
 
     enum ButtonTextType

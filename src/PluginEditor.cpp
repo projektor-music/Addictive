@@ -133,20 +133,14 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // Built at the end of this constructor, after the floating layer it may open into.
     presetBrowser->onOpenConsole = [this]() { console->open(); };
 
-    presetBrowser->isQwertyNotesEnabled = [this]()
-    {
-        return UserSettingsManager::getInstance().isQwertyNotesEnabled(isStandalone(audioProcessor));
-    };
-
-    presetBrowser->onToggleQwertyNotes = [this]()
+    // Stored per host type, so the standalone and a plugin instance remember their own choice.
+    keyboardStrip->onQwertyToggled = [this](bool on)
     {
         auto& userSettings = UserSettingsManager::getInstance();
-        const auto enabled = ! userSettings.isQwertyNotesEnabled(isStandalone(audioProcessor));
 
-        userSettings.setQwertyNotesEnabled(isStandalone(audioProcessor), enabled);
+        userSettings.setQwertyNotesEnabled(isStandalone(audioProcessor), on);
         userSettings.save(getSettingsFile());
-        keyboardStrip->setQwertyEnabled(enabled);
-        qwertyInput->setEnabled(enabled);
+        qwertyInput->setEnabled(on);
     };
 
     // Each component header's own Init entry, reaching the half of the plugin that header owns. The

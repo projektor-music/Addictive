@@ -52,13 +52,19 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
     voices = std::make_unique<VoiceSectionComponent>(config.getVoiceSectionKey(), registry, domainState, watcher);
     addAndMakeVisible(voices.get());
 
+    voices->onKeyboardToggled = [this](bool on)
+    {
+        if (onQwertyToggled)
+            onQwertyToggled(on);
+    };
+
     scale->onChoiceChanged = [this] { keys->setScaleChoice(scale->getChoice()); };
     keys->setScaleChoice(scale->getChoice());
 }
 
 void KeyboardStripComponent::setQwertyEnabled(bool enabled)
 {
-    juce::ignoreUnused(enabled);
+    voices->setKeyboardEnabled(enabled);
 }
 
 void KeyboardStripComponent::paint(juce::Graphics& g)

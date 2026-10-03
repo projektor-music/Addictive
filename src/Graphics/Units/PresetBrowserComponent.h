@@ -92,16 +92,6 @@ public:
     std::function<void()> onOpenConsole;
 
     /**
-        Fired when the menu's Computer Keyboard Notes entry is chosen.
-
-        The entry appears only when this and isQwertyNotesEnabled are both wired, the same rule as onOpenConsole.
-    */
-    std::function<void()> onToggleQwertyNotes;
-
-    /** Whether computer-keyboard notes are on, which highlights the entry. */
-    std::function<bool()> isQwertyNotesEnabled;
-
-    /**
         Fired with the chosen row's index when a preset is picked from the dropdown.
 
         The id is whatever the dropdown's current content carries, which is placeholder today -- so

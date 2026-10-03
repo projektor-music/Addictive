@@ -1135,6 +1135,11 @@ ConfigFactory::ConfigFactory()
                          ModulationRowButtonIcon_Icon, FontManager::Main, 11, 1.0f, 2.0f,
                          std::nullopt, std::nullopt, ModulationRowButtonIcon_Margin));
 
+    buttonIconConfigs.emplace(VoiceKeyboardButtonIcon,
+        ButtonIconConfig(VoiceToggleButton_Background, VoiceToggleButton_Outline, VoiceToggleButton_Text,
+                         FontManager::Icon, 14, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, VoiceToggleButton_Margin, true));
+
     buttonIconConfigs.emplace(LfoButtonIcon,
         ButtonIconConfig(LfoButtonIcon_Background, LfoButtonIcon_Outline, LfoButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
@@ -1296,13 +1301,13 @@ ConfigFactory::ConfigFactory()
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
                             PianoKey_WhiteDimmed, PianoKey_BlackDimmed,
-                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 12, 90, 220, 120,
+                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 12, 90, 166, 120,
                             KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
                             VoiceTextLabelStatic, KeyboardStrip_Padding));
 
     voiceSectionConfigs.emplace(VoiceSection,
         VoiceSectionConfig(VoiceTextLabelStatic, VoiceTextLabelDraggable, VoiceToggleButton, GlideOverlapButton,
-                           42, 48, 60, 66, 22, 4));
+                           VoiceKeyboardButtonIcon, 58, 48, 60, 22, 3));
 
     wheelConfigs.emplace(KeyboardWheel,
         WheelConfig(KeyboardWheel_Track, KeyboardWheel_Thumb, KeyboardWheel_Outline, 10, 1.0f, 3.0f));

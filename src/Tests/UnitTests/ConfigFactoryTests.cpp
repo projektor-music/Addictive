@@ -339,8 +339,9 @@ public:
                       {
                           return VoiceSectionConfig(original.getCaptionKey(), original.getValueKey(),
                                                     original.getToggleKey(), original.getModeKey(),
+                                                    original.getKeyboardKey(),
                                                     original.getCaptionWidth(), original.getValueWidth(),
-                                                    original.getToggleWidth(), original.getModeWidth(),
+                                                    original.getToggleWidth(),
                                                     original.getRowHeight(), rowGap);
                       },
                       original.getRowGap(), original.getRowGap() + 1);

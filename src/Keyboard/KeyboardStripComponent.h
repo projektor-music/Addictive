@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -44,8 +45,11 @@ public:
     KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input, ParameterRegistry& registry,
                            DomainStateRegistry& domainState, DomainStateWatcher& watcher);
 
-    /** Shows whether computer-keyboard notes are on. */
+    /** Shows whether computer-keyboard notes are on, in the voice section's toggle. */
     void setQwertyEnabled(bool enabled);
+
+    /** Fired with the new state when the voice section's keyboard toggle is flipped. */
+    std::function<void(bool)> onQwertyToggled;
 
     void paint(juce::Graphics& g) override;
 

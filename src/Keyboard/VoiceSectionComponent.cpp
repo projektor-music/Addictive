@@ -20,6 +20,9 @@ namespace
 {
     // The scale units' poll rate, so every strip control follows outside writes alike.
     constexpr int watchDivisor = 4;
+
+    // Phosphor's "keyboard" glyph.
+    constexpr juce::juce_wchar iconKeyboard = 0xE2D8;
 }
 
 //==============================================================================
@@ -44,20 +47,30 @@ VoiceSectionComponent::VoiceSectionComponent(ConfigKeys::VoiceSectionType key, P
 
     voicesCaption = std::make_unique<TextLabelStaticComponent>(config.getCaptionKey(), "Voices");
     glideCaption = std::make_unique<TextLabelStaticComponent>(config.getCaptionKey(), "Glide");
+    keyboardCaption = std::make_unique<TextLabelStaticComponent>(config.getCaptionKey(), "Keyboard");
     voicesField = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *voicesEditable);
     glideField = std::make_unique<TextLabelDraggableComponent>(config.getValueKey(), *glideEditable);
     legatoButton = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Legato");
     scaledButton = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Scaled");
     overlapButton = std::make_unique<ButtonTextComponent>(config.getModeKey(), "Always");
+    keyboardButton = std::make_unique<ButtonIconComponent>(config.getKeyboardKey(),
+                                                           juce::String::charToString(iconKeyboard));
 
     for (auto* child : std::initializer_list<juce::Component*> { voicesCaption.get(), glideCaption.get(),
                                                                  voicesField.get(), glideField.get(),
                                                                  legatoButton.get(), scaledButton.get(),
-                                                                 overlapButton.get() })
+                                                                 overlapButton.get(), keyboardCaption.get(),
+                                                                 keyboardButton.get() })
         addAndMakeVisible(child);
 
     legatoButton->onToggle = [this](bool on) { domainState.set(legatoHandle, 0, on ? 1.0f : 0.0f); };
     scaledButton->onToggle = [this](bool on) { domainState.set(scaledHandle, 0, on ? 1.0f : 0.0f); };
+
+    keyboardButton->onToggle = [this](bool on)
+    {
+        if (onKeyboardToggled)
+            onKeyboardToggled(on);
+    };
 
     // Momentary, so a click writes the other mode and the refresh relabels it.
     overlapButton->onClick = [this]
@@ -87,15 +100,25 @@ void VoiceSectionComponent::resized()
     auto firstRow = content.removeFromTop(config.getRowHeight());
     content.removeFromTop(config.getRowGap());
     auto secondRow = content.removeFromTop(config.getRowHeight());
+    content.removeFromTop(config.getRowGap());
+    auto thirdRow = content.removeFromTop(config.getRowHeight());
 
     voicesCaption->setBounds(firstRow.removeFromLeft(config.getCaptionWidth()));
     voicesField->setBounds(firstRow.removeFromLeft(config.getValueWidth()));
     legatoButton->setBounds(firstRow.removeFromLeft(config.getToggleWidth()));
-    overlapButton->setBounds(firstRow.removeFromLeft(config.getModeWidth()));
 
     glideCaption->setBounds(secondRow.removeFromLeft(config.getCaptionWidth()));
     glideField->setBounds(secondRow.removeFromLeft(config.getValueWidth()));
     scaledButton->setBounds(secondRow.removeFromLeft(config.getToggleWidth()));
+
+    keyboardCaption->setBounds(thirdRow.removeFromLeft(config.getCaptionWidth()));
+    keyboardButton->setBounds(thirdRow.removeFromLeft(config.getValueWidth()));
+    overlapButton->setBounds(thirdRow.removeFromLeft(config.getToggleWidth()));
+}
+
+void VoiceSectionComponent::setKeyboardEnabled(bool enabled)
+{
+    keyboardButton->setToggleState(enabled, juce::dontSendNotification);
 }
 
 void VoiceSectionComponent::refreshFromState()
