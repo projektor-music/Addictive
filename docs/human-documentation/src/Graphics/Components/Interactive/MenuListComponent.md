@@ -354,3 +354,7 @@ rather than built on a second unmeasured assumption — which is what the plan w
 ## Source files
 - [`src/Graphics/Components/Interactive/MenuListComponent.h`](src/Graphics/Components/Interactive/MenuListComponent.h)
 - [`src/Graphics/Components/Interactive/MenuListComponent.cpp`](src/Graphics/Components/Interactive/MenuListComponent.cpp)
+
+## Opening upward (2026-10-03)
+
+An upward list sizes against the room above its bottom edge and stays pinned to it, and an upward submenu aligns its bottom with its folder row's bottom.

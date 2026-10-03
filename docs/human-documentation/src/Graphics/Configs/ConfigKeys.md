@@ -90,3 +90,7 @@ One line per **enum type**, not per individual value — `StateColorType` alone 
 - [`src/Graphics/Configs/Components/TextLabelStaticConfig.h`](src/Graphics/Configs/Components/TextLabelStaticConfig.h)
 - [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)
 - [`src/Graphics/Configs/Components/ViewportHorizontalConfig.h`](src/Graphics/Configs/Components/ViewportHorizontalConfig.h)
+
+## KeyboardScaleMenuDropdown (2026-10-03)
+
+The keyboard strip's own dropdown key, so its menus open upward while the oscillator's scale menus stay unchanged.

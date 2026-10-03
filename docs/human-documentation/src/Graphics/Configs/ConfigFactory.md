@@ -74,3 +74,7 @@ Every member of `ConfigFactory`, one line per config type (getter + setter + bac
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
 - [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
+
+## The keyboard strip's menus and caption (2026-10-03)
+
+`KeyboardScaleMenuDropdown` copies `MusicalScaleMenuDropdown` with `opensUpward` set, and the strip's lowest note is now 12.

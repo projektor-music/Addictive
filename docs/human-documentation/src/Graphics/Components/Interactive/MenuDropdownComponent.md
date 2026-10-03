@@ -107,3 +107,7 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 - [`src/Graphics/Components/Interactive/MenuItemComponent.h`](src/Graphics/Components/Interactive/MenuItemComponent.h)
 - [`src/Graphics/Components/Interactive/MenuItemComponent.cpp`](src/Graphics/Components/Interactive/MenuItemComponent.cpp)
 - [`src/Graphics/Configs/Components/MenuItemConfig.h`](src/Graphics/Configs/Components/MenuItemConfig.h)
+
+## Opening upward (2026-10-03)
+
+`listAreaInLocalSpace()` hangs an upward list above the border box instead of below it.

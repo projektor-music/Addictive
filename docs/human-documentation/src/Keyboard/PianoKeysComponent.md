@@ -13,3 +13,7 @@ Playing only while the keys have focus leaves §10 navigation and text fields th
 ## Why dimming never blocks a key
 
 The developer chose dimming as a visual guide only, so a dimmed key that stays silent never reads as broken.
+
+## Keys fill the strip (2026-10-03)
+
+`resized()` settles the key widths: the config's, or wider so every key from the lowest note up to MIDI 127 fills the bounds, because the developer wants the strip full even at maximum width.

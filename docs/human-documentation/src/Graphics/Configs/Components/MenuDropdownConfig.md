@@ -92,3 +92,7 @@ Every member of `MenuDropdownConfig`, one line each, grouped by role.
 - [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)
 - [`src/Graphics/Configs/Components/MenuItemConfig.h`](src/Graphics/Configs/Components/MenuItemConfig.h)
 - [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
+
+## Opening upward (2026-10-03)
+
+`opensUpward` makes the list open above its trigger, so a trigger near the window's bottom edge, like the keyboard strip's, keeps its list on screen.

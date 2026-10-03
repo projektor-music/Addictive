@@ -5,3 +5,7 @@ Source: [`KeyboardStripComponent.h`](src/Keyboard/KeyboardStripComponent.h) · [
 ## Why the side sections never scale
 
 The developer wanted only the keys' section to change width, with keys disappearing behind the right-hand controls rather than shrinking.
+
+## The caption key (2026-10-03)
+
+The strip passes `getScaleCaptionKey()` to its scale section.
