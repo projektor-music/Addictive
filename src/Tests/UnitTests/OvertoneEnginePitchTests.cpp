@@ -111,6 +111,15 @@ public:
             }
         }
 
+        beginTest("Always glides from a finished note, and Overlap only over a held key");
+        {
+            // The reported bug: Always never glided once the previous note's release had ended.
+            expect(OvertoneEngine::glideOrigin(true, false, false, false, 64.0, 64) == std::optional<double>(64.0));
+            expect(! OvertoneEngine::glideOrigin(true, true, false, true, 64.0, 64).has_value());
+            expect(OvertoneEngine::glideOrigin(true, true, true, true, 63.5, 64) == std::optional<double>(63.5));
+            expect(! OvertoneEngine::glideOrigin(false, false, true, true, 64.0, 64).has_value());
+        }
+
         beginTest("a snapped note lands on a scale member");
         {
             for (int key = 0; key < 12; ++key)

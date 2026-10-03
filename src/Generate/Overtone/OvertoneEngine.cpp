@@ -1019,18 +1019,29 @@ int OvertoneEngine::mostRecentHeldKey() const noexcept
     return key;
 }
 
+std::optional<double> OvertoneEngine::glideOrigin(bool glideOn, bool overlapOnly, bool overHeldKey,
+                                                  bool previousActive, double previousPitch,
+                                                  int previousNote) noexcept
+{
+    if (! glideOn || (overlapOnly && ! overHeldKey))
+        return std::nullopt;
+
+    // A finished voice's pitch is wherever its glide stopped, which is its own note.
+    return previousActive ? previousPitch : (double) previousNote;
+}
+
 std::optional<double> OvertoneEngine::glideStartPitch(bool overHeldKey) const noexcept
 {
-    if (glideTimeValue->load() <= 0.0f || lastStartedVoice < 0 || lastStartedVoice >= (int) activeNotes.size())
+    const bool hasPrevious = lastStartedVoice >= 0 && lastStartedVoice < (int) activeNotes.size();
+    const bool glideOn = glideTimeValue->load() > 0.0f && hasPrevious;
+
+    if (! hasPrevious)
         return std::nullopt;
 
     const auto& from = activeNotes[(size_t) lastStartedVoice];
     const bool overlapOnly = domainState.get(glideOverlapHandle, 0) >= 0.5f;
 
-    if (! from.isActive || (overlapOnly && ! overHeldKey))
-        return std::nullopt;
-
-    return from.pitch;
+    return glideOrigin(glideOn, overlapOnly, overHeldKey, from.isActive, from.pitch, from.midiNote);
 }
 
 void OvertoneEngine::beginPitch(ActiveNote& note, std::optional<double> glideFrom)

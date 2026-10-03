@@ -288,7 +288,7 @@ public:
     /** Whether, in mono, a new note continues the running modulations instead of retriggering them. */
     static inline juce::String legatoID = "legato";
 
-    /** 0 glides every note, 1 only a note overlapping a held one. */
+    /** 0 glides every note, 1 (the default) only a note overlapping a held one. */
     static inline juce::String glideOverlapID = "glide_overlap";
 
     /** Whether the glide time applies per octave. */
@@ -916,7 +916,7 @@ public:
 
             { ParameterScope::Global, voiceCountID, Kind::Int, 1, 1, 1.0f, (float) Constants::maxVoices, defaultVoiceCount },
             { ParameterScope::Global, legatoID,     Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
-            { ParameterScope::Global, glideOverlapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
+            { ParameterScope::Global, glideOverlapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
             { ParameterScope::Global, glideScaledID,  Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
 
             { ParameterScope::Oscillator1, chainOccupantID, Kind::Enum,

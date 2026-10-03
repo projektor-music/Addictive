@@ -217,6 +217,23 @@ public:
     [[nodiscard]] static double glideRatePerSample(double fromPitch, double toPitch, float glideMs,
                                                    bool scaled, double sampleRate) noexcept;
 
+    /**
+        The pitch a new note glides from, or std::nullopt when it does not glide.
+
+        Always glides from the previous note even after it has finished sounding; Overlap only when a
+        key was held as the new note arrived.
+
+        @param glideOn         whether the glide time is above zero and a previous note exists.
+        @param overlapOnly     whether the glide-overlap switch reads Overlap.
+        @param overHeldKey     whether another key was held when this note arrived.
+        @param previousActive  whether the previous note's voice is still sounding.
+        @param previousPitch   that voice's current, possibly mid-glide, pitch.
+        @param previousNote    that voice's MIDI note, used once it has stopped sounding.
+    */
+    [[nodiscard]] static std::optional<double> glideOrigin(bool glideOn, bool overlapOnly, bool overHeldKey,
+                                                           bool previousActive, double previousPitch,
+                                                           int previousNote) noexcept;
+
     /** `pitch` moved toward `target` by `rate * samples`, stopping exactly on the target. */
     [[nodiscard]] static double advanceGlide(double pitch, double target, double rate, int samples) noexcept;
 
