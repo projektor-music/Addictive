@@ -30,7 +30,7 @@
     no real config entry uses, so the flip is meaningful whether the entry starts out flexible or
     already fixed on that axis. AhdsrGraphConfig, EdgeConfig, HarmonicEditorConfig, OvertoneConfig,
     WaveformComputedViewConfig, WaveformMeasuredViewConfig, SpectrumMeasuredViewConfig,
-    WaveformDisplayConfig, CurveEditorConfig, ConsoleConfig, KeyboardStripConfig, WheelConfig and StateColorConfig carry no
+    WaveformDisplayConfig, CurveEditorConfig, ConsoleConfig, KeyboardStripConfig, WheelConfig, VoiceSectionConfig and StateColorConfig carry no
     fixed size, so each flips a field it does have.
 */
 class ConfigFactoryTests : public juce::UnitTest
@@ -291,7 +291,7 @@ public:
                                                      original.getWheelKey(), original.getRangeLabelKey(),
                                                      original.getWheelWidth(), original.getWheelGap(),
                                                      original.getRangeLabelWidth(), original.getRangeLabelHeight(),
-                                                     original.getPaddingKey());
+                                                     original.getVoiceSectionKey(), original.getPaddingKey());
                       },
                       original.getWhiteKeyWidth(), original.getWhiteKeyWidth() + 1);
         }
@@ -324,6 +324,24 @@ public:
                                                 markerDiameter, original.getFixedWidth(), original.getFixedHeight());
                       },
                       original.getMarkerDiameter(), original.getMarkerDiameter() + 1.0f);
+        }
+
+        beginTest("VoiceSectionConfig");
+        {
+            // Flips the gap between the rows: the section carries no fixed size of its own.
+            const auto key = ConfigKeys::VoiceSection;
+            const auto original = factory.getVoiceSectionConfig(key);
+            roundTrip([&] { return factory.getVoiceSectionConfig(key); },
+                      [&](const VoiceSectionConfig& config) { factory.setVoiceSectionConfig(key, config); },
+                      [&](const int rowGap)
+                      {
+                          return VoiceSectionConfig(original.getCaptionKey(), original.getValueKey(),
+                                                    original.getToggleKey(), original.getModeKey(),
+                                                    original.getCaptionWidth(), original.getValueWidth(),
+                                                    original.getToggleWidth(), original.getModeWidth(),
+                                                    original.getRowHeight(), rowGap);
+                      },
+                      original.getRowGap(), original.getRowGap() + 1);
         }
 
         beginTest("CurveEditorConfig");

@@ -610,6 +610,22 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(BendRangeTextLabelDraggable_ValueDisplay,
         StateColorConfig(ColorManager::Text_main, { {Hover, ColorManager::Text_header} }));
 
+    // The voice section copies the scale unit's toggle and caption and the LFO's value field, under its own keys.
+    stateColorConfigs.emplace(VoiceToggleButton_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(VoiceToggleButton_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Color_1} }));
+    stateColorConfigs.emplace(VoiceToggleButton_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+    stateColorConfigs.emplace(VoiceTextLabelDraggable_Background,
+        StateColorConfig(ColorManager::Textfield, { {Hover, ColorManager::Background_3} }));
+    stateColorConfigs.emplace(VoiceTextLabelDraggable_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
+    stateColorConfigs.emplace(VoiceTextLabelDraggable_ValueDisplay,
+        StateColorConfig(ColorManager::Text_main, { {Hover, ColorManager::Text_header} }));
+    stateColorConfigs.emplace(VoiceTextLabelStatic_Text,
+        StateColorConfig(ColorManager::Text_main));
+
     stateColorConfigs.emplace(TabButton_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(TabButton_Outline,
@@ -1107,6 +1123,9 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ConsoleTextTerminal_Padding, EdgeConfig(4));
     edgeConfigs.emplace(KeyboardStrip_Padding, EdgeConfig(4));
     edgeConfigs.emplace(BendRangeTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(VoiceToggleButton_Margin, EdgeConfig(2, 1));
+    edgeConfigs.emplace(VoiceTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(VoiceTextLabelStatic_Margin, EdgeConfig(2, 1));
 
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(TuningTextLabelStatic_Margin, EdgeConfig(2, 1));
@@ -1164,6 +1183,17 @@ ConfigFactory::ConfigFactory()
                          MusicalScaleToggleButton_Text,
                          FontManager::Small, 11, 1.0f, 3.0f, true,
                          std::nullopt, std::nullopt, MusicalScaleToggleButton_Margin));
+
+    buttonTextConfigs.emplace(VoiceToggleButton,
+        ButtonTextConfig(VoiceToggleButton_Background, VoiceToggleButton_Outline, VoiceToggleButton_Text,
+                         FontManager::Small, 11, 1.0f, 3.0f, true,
+                         std::nullopt, std::nullopt, VoiceToggleButton_Margin));
+
+    // Momentary: its label says which mode is chosen, so it never shows a latched state.
+    buttonTextConfigs.emplace(GlideOverlapButton,
+        ButtonTextConfig(VoiceToggleButton_Background, VoiceToggleButton_Outline, VoiceToggleButton_Text,
+                         FontManager::Small, 11, 1.0f, 3.0f, false,
+                         std::nullopt, std::nullopt, VoiceToggleButton_Margin));
 
     buttonTextConfigs.emplace(OutputToggleButton,
         ButtonTextConfig(OutputToggleButton_Background, OutputToggleButton_Outline, OutputToggleButton_Text,
@@ -1267,7 +1297,12 @@ ConfigFactory::ConfigFactory()
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
                             PianoKey_WhiteDimmed, PianoKey_BlackDimmed,
                             PianoKey_Outline, MusicalScaleMenuDropdown, 18, 11, 0.62f, 24, 90, 220, 120,
-                            KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, KeyboardStrip_Padding));
+                            KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
+                            KeyboardStrip_Padding));
+
+    voiceSectionConfigs.emplace(VoiceSection,
+        VoiceSectionConfig(VoiceTextLabelStatic, VoiceTextLabelDraggable, VoiceToggleButton, GlideOverlapButton,
+                           42, 48, 60, 66, 22, 4));
 
     wheelConfigs.emplace(KeyboardWheel,
         WheelConfig(KeyboardWheel_Track, KeyboardWheel_Thumb, KeyboardWheel_Outline, 10, 1.0f, 3.0f));
@@ -1657,6 +1692,12 @@ ConfigFactory::ConfigFactory()
                                  FontManager::Main, 12, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, LfoTextLabelDraggable_Margin));
 
+    textLabelDraggableConfigs.emplace(VoiceTextLabelDraggable,
+        TextLabelDraggableConfig(VoiceTextLabelDraggable_Background, VoiceTextLabelDraggable_Outline,
+                                 VoiceTextLabelDraggable_ValueDisplay,
+                                 FontManager::Main, 12, 1.0f, 0.005f,
+                                 std::nullopt, std::nullopt, VoiceTextLabelDraggable_Margin));
+
     textLabelDraggableConfigs.emplace(BendRangeTextLabelDraggable,
         TextLabelDraggableConfig(BendRangeTextLabelDraggable_Background, BendRangeTextLabelDraggable_Outline,
                                  BendRangeTextLabelDraggable_ValueDisplay,
@@ -1732,6 +1773,11 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(MusicalScaleTextLabelStatic_Text, FontManager::Small, 14, false,
                               juce::Justification::centredLeft,
                               std::nullopt, std::nullopt, MusicalScaleTextLabelStatic_Margin));
+
+    textLabelStaticConfigs.emplace(VoiceTextLabelStatic,
+        TextLabelStaticConfig(VoiceTextLabelStatic_Text, FontManager::Small, 14, false,
+                              juce::Justification::centredLeft,
+                              std::nullopt, std::nullopt, VoiceTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,
         TextLabelStaticConfig(TuningTextLabelStatic_Text, FontManager::Small, 14, false,
@@ -1978,6 +2024,11 @@ const WheelConfig& ConfigFactory::getWheelConfig(ConfigKeys::WheelType key)
     return wheelConfigs.at(key);
 }
 
+const VoiceSectionConfig& ConfigFactory::getVoiceSectionConfig(ConfigKeys::VoiceSectionType key)
+{
+    return voiceSectionConfigs.at(key);
+}
+
 const CurveEditorConfig& ConfigFactory::getCurveEditorConfig(ConfigKeys::CurveEditorType key)
 {
     return curveEditorConfigs.at(key);
@@ -2196,6 +2247,11 @@ void ConfigFactory::setKeyboardStripConfig(ConfigKeys::KeyboardStripType key, co
 void ConfigFactory::setWheelConfig(ConfigKeys::WheelType key, const WheelConfig& config)
 {
     wheelConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setVoiceSectionConfig(ConfigKeys::VoiceSectionType key, const VoiceSectionConfig& config)
+{
+    voiceSectionConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config)

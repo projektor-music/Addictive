@@ -27,6 +27,7 @@
 #include "Keyboard/KeyboardScaleComponent.h"
 #include "Keyboard/KeyboardStripConfig.h"
 #include "Keyboard/PianoKeysComponent.h"
+#include "Keyboard/VoiceSectionComponent.h"
 #include "Keyboard/WheelComponent.h"
 
 //==============================================================================
@@ -62,6 +63,7 @@ private:
 
     std::unique_ptr<PianoKeysComponent> keys;
     std::unique_ptr<KeyboardScaleComponent> scale;
+    std::unique_ptr<VoiceSectionComponent> voices;
 
     std::unique_ptr<ApvtsEditableParameter> pitchBendEditable;
     std::unique_ptr<ApvtsEditableParameter> modWheelEditable;

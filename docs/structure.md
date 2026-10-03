@@ -245,6 +245,9 @@ Addictive/
 │   │   ├── KeyboardStripComponent       # The strip itself: a fixed wheel section on the left (bend range labels, pitch wheel, mod wheel), the keys taking the rest, and fixed voice and scale sections on the right; only the keys' width changes with the window
 │   │   ├── KeyboardStripConfig          # Style and layout data for the strip: its colours, the keys' geometry and the three fixed section widths
 │   │   ├── PianoKeysComponent           # The playable keys from C0 at a fixed width, cut off at the right edge rather than squeezed; velocity follows the press height, a downward drag sends aftertouch, and keys light for any sounding note by a 33 ms poll; while focused and enabled they also play from the computer keyboard in Ableton's layout, z and x shifting the octave; keys outside the strip's own scale are dimmed but still play
+│   │   ├── VoiceCountEditableParameter  # The voice-count entry as an editable value, shown as "1 (Mono)" at one voice
+│   │   ├── VoiceSectionComponent        # The strip's voice section in two rows -- Voices, Legato, Always/Overlap; then Glide, Scaled -- with Legato disabled above one voice
+│   │   ├── VoiceSectionConfig           # Widget keys and cell widths for the voice section's two rows
 │   │   ├── WheelComponent               # A vertical performance wheel bound to one parameter, dragged by the distance moved and reset by double-click; the pitch wheel springs back on release, the mod wheel stays; polls so host automation and a hardware wheel move it
 │   │   ├── WheelConfig                  # Style for a wheel: its slot, thumb and outline colours and the thumb's size
 │   │   └── KeyboardInput                # Owned by the processor: queues the strip's notes and aftertouch from the message thread, merges them into each block before the engine, and tracks every sounding note from any source so the keys can light

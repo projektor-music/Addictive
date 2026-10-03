@@ -282,6 +282,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("Tuning",               &ConfigFactory::getTuningConfig,               &ConfigFactory::setTuningConfig);
     addFamily("ViewportHorizontal",   &ConfigFactory::getViewportHorizontalConfig,   &ConfigFactory::setViewportHorizontalConfig);
     addFamily("ViewportVertical",     &ConfigFactory::getViewportVerticalConfig,     &ConfigFactory::setViewportVerticalConfig);
+    addFamily("VoiceSection",         &ConfigFactory::getVoiceSectionConfig,         &ConfigFactory::setVoiceSectionConfig);
     addFamily("WaveformComputedView", &ConfigFactory::getWaveformComputedViewConfig, &ConfigFactory::setWaveformComputedViewConfig);
     addFamily("WaveformDisplay",      &ConfigFactory::getWaveformDisplayConfig,      &ConfigFactory::setWaveformDisplayConfig);
     addFamily("WaveformMeasuredView", &ConfigFactory::getWaveformMeasuredViewConfig, &ConfigFactory::setWaveformMeasuredViewConfig);

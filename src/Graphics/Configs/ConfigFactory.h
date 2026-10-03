@@ -49,6 +49,7 @@
 // Plugin-specific rather than generator-specific: the console is not a reusable widget.
 #include "Console/ConsoleConfig.h"
 #include "Keyboard/KeyboardStripConfig.h"
+#include "Keyboard/VoiceSectionConfig.h"
 #include "Keyboard/WheelConfig.h"
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
@@ -105,6 +106,8 @@ public:
     [[nodiscard]] const KeyboardStripConfig&       getKeyboardStripConfig(ConfigKeys::KeyboardStripType key);
     /** The WheelConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const WheelConfig&               getWheelConfig(ConfigKeys::WheelType key);
+    /** The VoiceSectionConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const VoiceSectionConfig&        getVoiceSectionConfig(ConfigKeys::VoiceSectionType key);
     /** The CurveEditorConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const CurveEditorConfig&         getCurveEditorConfig(ConfigKeys::CurveEditorType key);
     /** The LfoConfig registered for `key`. Throws if that key was never populated. */
@@ -200,6 +203,8 @@ public:
     void setKeyboardStripConfig(ConfigKeys::KeyboardStripType key, const KeyboardStripConfig& config);
     /** Registers or replaces `key`'s WheelConfig. Existing references to it see the new value. */
     void setWheelConfig(ConfigKeys::WheelType key, const WheelConfig& config);
+    /** Registers or replaces `key`'s VoiceSectionConfig. Existing references to it see the new value. */
+    void setVoiceSectionConfig(ConfigKeys::VoiceSectionType key, const VoiceSectionConfig& config);
     /** Registers or replaces `key`'s CurveEditorConfig. Existing references to it see the new value. */
     void setCurveEditorConfig(ConfigKeys::CurveEditorType key, const CurveEditorConfig& config);
     /** Registers or replaces `key`'s LfoConfig. Existing references to it see the new value. */
@@ -300,6 +305,7 @@ private:
     std::map<ConfigKeys::ConsoleType,             ConsoleConfig>             consoleConfigs;
     std::map<ConfigKeys::KeyboardStripType,       KeyboardStripConfig>       keyboardStripConfigs;
     std::map<ConfigKeys::WheelType,               WheelConfig>               wheelConfigs;
+    std::map<ConfigKeys::VoiceSectionType,        VoiceSectionConfig>        voiceSectionConfigs;
     std::map<ConfigKeys::CurveEditorType,         CurveEditorConfig>         curveEditorConfigs;
     std::map<ConfigKeys::LfoType,                 LfoConfig>                 lfoConfigs;
     std::map<ConfigKeys::ModWheelType,            ModWheelConfig>            modWheelConfigs;

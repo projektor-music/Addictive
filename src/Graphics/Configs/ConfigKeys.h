@@ -113,6 +113,8 @@ namespace ConfigKeys
         CloseButton,                    // Shared style for every header close (X) button
         MinimizeButton,                 // Shared style for every header minimize (-) button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
+        VoiceToggleButton,              // Legato and Scaled
+        GlideOverlapButton,             // The Always / Overlap switch
         CurveEditorSnapButton,          // A curve editor's latching snap-to-grid toggle
         LfoSnapButton,                  // The LFO grid strip's snap toggle, which takes the card's styling rather than the shared curve editor's
         ModulationRowBipolarButton,     // A modulator row's latching unipolar/bipolar toggle
@@ -166,6 +168,9 @@ namespace ConfigKeys
         ConsoleTextTerminal_Padding,        // Inset between the console terminal's border and its lines
         KeyboardStrip_Padding,              // Inset between the keyboard strip's edge and its sections
         BendRangeTextLabelDraggable_Margin, // Spacing around each of the pitch wheel's two range labels
+        VoiceToggleButton_Margin,           // Spacing around Legato, Scaled and the Always / Overlap switch
+        VoiceTextLabelDraggable_Margin,     // Spacing around the Voices and Glide values
+        VoiceTextLabelStatic_Margin,        // Spacing around the Voices and Glide captions
         EffectsStripComponent_Padding,      // Inset between the harmonic chain strip's own bounds and the band its six slots tile
         FloatingWindowComponent_Padding,    // Inset between a floating window's border and the content it hosts
         InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
@@ -334,6 +339,13 @@ namespace ConfigKeys
         BendRangeTextLabelDraggable_Background,      // The bend range labels' fill
         BendRangeTextLabelDraggable_Outline,         // The bend range labels' outline
         BendRangeTextLabelDraggable_ValueDisplay,    // The bend range labels' value text
+        VoiceToggleButton_Background,                // The voice section's buttons' fill; Select while latched
+        VoiceToggleButton_Outline,                   // The voice section's buttons' outline
+        VoiceToggleButton_Text,                      // The voice section's buttons' label
+        VoiceTextLabelDraggable_Background,          // The Voices and Glide values' fill
+        VoiceTextLabelDraggable_Outline,             // The Voices and Glide values' outline
+        VoiceTextLabelDraggable_ValueDisplay,        // The Voices and Glide values' text
+        VoiceTextLabelStatic_Text,                   // The Voices and Glide captions' text
         HarmonicBorderPanel_Background,              // The harmonic editor's border panel fill color
         HarmonicBorderPanel_OutlineMain,              // The harmonic editor's border panel border color
         HarmonicBorderPanel_OutlineAccent,            // The harmonic editor's border panel accent color
@@ -590,6 +602,7 @@ namespace ConfigKeys
         ModulationRowTextLabelDraggable,        // A modulator row's depth field, which reads as a percentage or in the target's own units
         LfoTextLabelDraggable,                  // The LFO card's rate field, which shows either a frequency or a beat division
         BendRangeTextLabelDraggable,            // The pitch wheel's up and down range
+        VoiceTextLabelDraggable,                // Voices and Glide
         InsertSlotTextLabelDraggable,           // Shared style for an insert slot's three depth fields
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase and randomization fields
         HarmonicGlobalsTextLabelDraggable_Count,// The locked slot's count field, whose 1..512 range needs a skewed drag
@@ -606,6 +619,7 @@ namespace ConfigKeys
         HarmonicGlobalsTextLabelStatic,         // Shared style for the labels naming the locked slot's three fields
         LfoTextLabelStatic,                     // Shared style for the labels naming the LFO card's three bottom controls
         MusicalScaleTextLabelStatic,            // The descriptor labels naming the scale unit's two menus
+        VoiceTextLabelStatic,                   // The Voices and Glide captions
         OutputTextLabelStatic,                  // The label naming the oscillator output module's level knob
         ParameterPopupTextLabelStatic_Name,     // The parameter popup's title
         ParameterPopupTextLabelStatic_Range,    // The parameter popup's range hint
@@ -675,6 +689,12 @@ namespace ConfigKeys
     enum ModWheelType
     {
         ModWheel,                       // The mod wheel's card in the modulator rack
+    };
+
+    /** Which voice section style to draw. */
+    enum VoiceSectionType
+    {
+        VoiceSection,                   // The keyboard strip's voice and glide controls
     };
 
     /** Which wheel style to draw. */

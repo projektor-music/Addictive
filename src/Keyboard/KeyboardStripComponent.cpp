@@ -48,6 +48,9 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
     scale = std::make_unique<KeyboardScaleComponent>(config.getScaleMenuKey(), domainState, watcher);
     addAndMakeVisible(scale.get());
 
+    voices = std::make_unique<VoiceSectionComponent>(config.getVoiceSectionKey(), registry, domainState, watcher);
+    addAndMakeVisible(voices.get());
+
     scale->onChoiceChanged = [this] { keys->setScaleChoice(scale->getChoice()); };
     keys->setScaleChoice(scale->getChoice());
 }
@@ -80,6 +83,7 @@ void KeyboardStripComponent::resized()
 
     keys->setBounds(bounds);
     scale->setBounds(scaleSection);
+    voices->setBounds(voiceSection);
 
     auto wheels = wheelSection;
     auto labelColumn = wheels.removeFromLeft(config.getRangeLabelWidth());
