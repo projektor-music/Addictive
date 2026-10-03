@@ -19,6 +19,7 @@
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
 #include "Core/Logging/LogHistory.h"
+#include "Keyboard/KeyboardInput.h"
 
 //==============================================================================
 /**
@@ -155,6 +156,9 @@ public:
     */
     [[nodiscard]] const LfoOscillator& getLfoOscillator() const noexcept;
 
+    /** The on-screen and computer-keyboard note input, for the keyboard strip. Valid for as long as this processor is. */
+    [[nodiscard]] KeyboardInput& getKeyboardInput() noexcept;
+
 
     /**
         The tempo and transport cache, for a harness that has no host to report one.
@@ -207,6 +211,9 @@ private:
     LfoOscillator lfoOscillator;
 
     OvertoneEngine overtoneEngine;
+
+    // Queued from the keyboard strip on the message thread and merged into each block before the engine reads it.
+    KeyboardInput keyboardInput;
 
     // Samples rendered since prepareToPlay(), which is what anchors the modulation chunk grid to the
     // RENDER rather than to the host's buffer. Audio thread only.

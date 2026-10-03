@@ -106,6 +106,8 @@ void AddictiveAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
 
     overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, Constants::maxVoices);
 
+    keyboardInput.prepare(sampleRate);
+
     logHistory.add(LogLevel::Info, "Prepared at " + juce::String(sampleRate, 0) + " Hz, "
                                        + juce::String(samplesPerBlock) + "-sample blocks");
 }
@@ -158,6 +160,9 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
+
+    // Before the engine, so a key pressed on screen sounds in this block.
+    keyboardInput.processBlock(midiMessages, buffer.getNumSamples());
 
     overtoneEngine.processBlock(buffer, midiMessages);
 
@@ -278,6 +283,11 @@ TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept
 const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator() const noexcept
 {
     return lfoOscillator;
+}
+
+KeyboardInput& AddictiveAudioProcessor::getKeyboardInput() noexcept
+{
+    return keyboardInput;
 }
 
 LogHistory& AddictiveAudioProcessor::getLogHistory() noexcept
