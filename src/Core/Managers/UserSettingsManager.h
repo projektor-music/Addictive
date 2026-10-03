@@ -82,6 +82,12 @@ public:
     /** Stores which host the console lives in; nothing is written to disk. */
     void setConsoleInOsWindow(bool inOsWindow);
 
+    /** Whether the computer keyboard plays the keys in this wrapper; defaults to true standalone and false in a plugin. */
+    [[nodiscard]] bool isQwertyNotesEnabled(bool standalone) const;
+
+    /** Stores the computer-keyboard flag for one wrapper; nothing is written to disk. */
+    void setQwertyNotesEnabled(bool standalone, bool enabled);
+
     /**
         Overlays a settings file's values onto the current ones.
 
@@ -111,4 +117,6 @@ private:
     juce::String activeSkin;
     bool consoleOpen = false;
     bool consoleInOsWindow = true;
+    bool qwertyNotesStandalone = true;
+    bool qwertyNotesPlugin = false;
 };

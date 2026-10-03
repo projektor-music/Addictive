@@ -78,6 +78,16 @@ void UserSettingsManager::setConsoleInOsWindow(bool inOsWindow)
     consoleInOsWindow = inOsWindow;
 }
 
+bool UserSettingsManager::isQwertyNotesEnabled(bool standalone) const
+{
+    return standalone ? qwertyNotesStandalone : qwertyNotesPlugin;
+}
+
+void UserSettingsManager::setQwertyNotesEnabled(bool standalone, bool enabled)
+{
+    (standalone ? qwertyNotesStandalone : qwertyNotesPlugin) = enabled;
+}
+
 bool UserSettingsManager::load(const juce::File& file)
 {
     auto data = JsonFileLoader::loadObject(file);
@@ -95,6 +105,8 @@ bool UserSettingsManager::load(const juce::File& file)
     activeSkin = data->getProperty("activeSkin", activeSkin).toString();
     consoleOpen = static_cast<bool>(data->getProperty("consoleOpen", consoleOpen));
     consoleInOsWindow = static_cast<bool>(data->getProperty("consoleInOsWindow", consoleInOsWindow));
+    qwertyNotesStandalone = static_cast<bool>(data->getProperty("qwertyNotesStandalone", qwertyNotesStandalone));
+    qwertyNotesPlugin = static_cast<bool>(data->getProperty("qwertyNotesPlugin", qwertyNotesPlugin));
 
     return true;
 }
@@ -112,6 +124,8 @@ bool UserSettingsManager::save(const juce::File& file) const
     obj->setProperty("activeSkin", activeSkin);
     obj->setProperty("consoleOpen", consoleOpen);
     obj->setProperty("consoleInOsWindow", consoleInOsWindow);
+    obj->setProperty("qwertyNotesStandalone", qwertyNotesStandalone);
+    obj->setProperty("qwertyNotesPlugin", qwertyNotesPlugin);
 
     return file.replaceWithText(juce::JSON::toString(juce::var(obj)));
 }

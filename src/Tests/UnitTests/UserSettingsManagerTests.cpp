@@ -28,6 +28,13 @@ public:
 
     void runTest() override
     {
+        beginTest("computer-keyboard notes default on standalone and off in a plugin");
+        {
+            const auto& manager = UserSettingsManager::getInstance();
+            expect(manager.isQwertyNotesEnabled(true), "standalone should default to on");
+            expect(! manager.isQwertyNotesEnabled(false), "a plugin should default to off");
+        }
+
         beginTest("a missing file leaves settings at their defaults");
         {
             const auto missingFile = juce::File::getSpecialLocation(juce::File::tempDirectory)
@@ -69,6 +76,8 @@ public:
             manager.setActiveSkin("Night");
             manager.setConsoleOpen(true);
             manager.setConsoleInOsWindow(false);
+            manager.setQwertyNotesEnabled(true, false);
+            manager.setQwertyNotesEnabled(false, true);
 
             expect(manager.save(file), "save() should report success");
 
@@ -78,6 +87,8 @@ public:
             manager.setActiveSkin({});
             manager.setConsoleOpen(false);
             manager.setConsoleInOsWindow(true);
+            manager.setQwertyNotesEnabled(true, true);
+            manager.setQwertyNotesEnabled(false, false);
 
             expect(manager.load(file), "load() should report success for the file just saved");
             expectEquals(manager.getOversamplingFactor(), 8);
@@ -86,6 +97,8 @@ public:
             expectEquals(manager.getActiveSkin(), juce::String("Night"));
             expect(manager.isConsoleOpen(), "consoleOpen should round-trip");
             expect(! manager.isConsoleInOsWindow(), "consoleInOsWindow should round-trip");
+            expect(! manager.isQwertyNotesEnabled(true), "qwertyNotesStandalone should round-trip");
+            expect(manager.isQwertyNotesEnabled(false), "qwertyNotesPlugin should round-trip");
 
             file.deleteFile();
 
@@ -96,6 +109,8 @@ public:
             manager.setActiveSkin({});
             manager.setConsoleOpen(false);
             manager.setConsoleInOsWindow(true);
+            manager.setQwertyNotesEnabled(true, true);
+            manager.setQwertyNotesEnabled(false, false);
         }
     }
 };

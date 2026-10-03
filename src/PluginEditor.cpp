@@ -20,6 +20,15 @@
 
 //==============================================================================
 
+namespace
+{
+    /** Whether `processor` runs as the standalone app rather than inside a host. */
+    bool isStandalone(const juce::AudioProcessor& processor)
+    {
+        return processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
+    }
+}
+
 juce::File AddictiveAudioProcessorEditor::getSettingsFile()
 {
     return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
@@ -69,6 +78,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     // Before setSize() below, whose resized() lays it out.
     keyboardStrip = std::make_unique<KeyboardStripComponent>(ConfigKeys::KeyboardStrip, p.getKeyboardInput());
+    keyboardStrip->setQwertyEnabled(UserSettingsManager::getInstance().isQwertyNotesEnabled(isStandalone(p)));
 
     // Built before the generator, which hands it down to every insert slot, and before the tab
     // buttons, whose lambdas capture it. Added to the editor last (further down) so it sits in front
@@ -111,6 +121,21 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     // Built at the end of this constructor, after the floating layer it may open into.
     presetBrowser->onOpenConsole = [this]() { console->open(); };
+
+    presetBrowser->isQwertyNotesEnabled = [this]()
+    {
+        return UserSettingsManager::getInstance().isQwertyNotesEnabled(isStandalone(audioProcessor));
+    };
+
+    presetBrowser->onToggleQwertyNotes = [this]()
+    {
+        auto& userSettings = UserSettingsManager::getInstance();
+        const auto enabled = ! userSettings.isQwertyNotesEnabled(isStandalone(audioProcessor));
+
+        userSettings.setQwertyNotesEnabled(isStandalone(audioProcessor), enabled);
+        userSettings.save(getSettingsFile());
+        keyboardStrip->setQwertyEnabled(enabled);
+    };
 
     // Each component header's own Init entry, reaching the half of the plugin that header owns. The
     // browser reports the choice; the processor owns what resetting one scope means.
