@@ -97,6 +97,9 @@ public:
     /** Forwards to every source and records the last-triggered voice the voiceless read collapses to. */
     void noteOn(int voice);
 
+    /** Forwards to every source and records `voice` as the last triggered, like noteOn(). */
+    void noteOnContinuing(int voice, int fromVoice);
+
     /** Forwards to every source. */
     void noteOff(int voice);
 

@@ -384,6 +384,16 @@ void ModulationRouter::noteOn(const int voice)
             source->noteOn(voice);
 }
 
+void ModulationRouter::noteOnContinuing(const int voice, const int fromVoice)
+{
+    if (juce::isPositiveAndBelow(voice, Constants::maxVoices))
+        lastTriggeredVoice = voice;
+
+    for (auto* source : sources)
+        if (source != nullptr)
+            source->noteOnContinuing(voice, fromVoice);
+}
+
 void ModulationRouter::noteOff(const int voice)
 {
     for (auto* source : sources)

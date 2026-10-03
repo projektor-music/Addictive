@@ -39,6 +39,7 @@ public:
     void prepare(double) override { ++prepareCalls; }
     void reset() override {}
     void noteOn(const int voice) override { lastNoteOn = voice; }
+    void noteOnContinuing(int, int) override {}
     void noteOff(const int voice) override { lastNoteOff = voice; }
 
     void advance(const int samples, const ModulationContext&) override

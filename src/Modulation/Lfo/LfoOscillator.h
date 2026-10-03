@@ -74,6 +74,9 @@ public:
     /** Restarts `voice`'s own phase, which only Note trigger mode reads. */
     void noteOn(int voice) override;
 
+    /** Copies `fromVoice`'s phase to `voice`, so the two read the same point of the cycle. */
+    void noteOnContinuing(int voice, int fromVoice) override;
+
     /** Does nothing: a cycle has no release, so a note-off leaves the phase where it is. */
     void noteOff(int voice) override;
 

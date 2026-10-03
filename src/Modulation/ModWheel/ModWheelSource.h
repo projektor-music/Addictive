@@ -46,6 +46,9 @@ public:
     void noteOn(int voice) override;
 
     /** Does nothing: a wheel has no notes. */
+    void noteOnContinuing(int voice, int fromVoice) override;
+
+    /** Does nothing: a wheel has no notes. */
     void noteOff(int voice) override;
 
     /** Re-reads the curve if it changed, then evaluates it at the wheel's current position. */

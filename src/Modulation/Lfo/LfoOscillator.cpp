@@ -75,6 +75,13 @@ void LfoOscillator::noteOn(const int voice)
         voicePhases[(size_t) voice].store(0.0f, std::memory_order_relaxed);
 }
 
+void LfoOscillator::noteOnContinuing(const int voice, const int fromVoice)
+{
+    if (juce::isPositiveAndBelow(voice, Constants::maxVoices) && juce::isPositiveAndBelow(fromVoice, Constants::maxVoices))
+        voicePhases[(size_t) voice].store(voicePhases[(size_t) fromVoice].load(std::memory_order_relaxed),
+                                          std::memory_order_relaxed);
+}
+
 void LfoOscillator::noteOff(int)
 {
 }

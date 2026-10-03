@@ -39,6 +39,9 @@ public:
     /** Does nothing: the engine restarts the envelope itself. */
     void noteOn(int voice) override;
 
+    /** Does nothing: the engine copies the envelope itself. */
+    void noteOnContinuing(int voice, int fromVoice) override;
+
     /** Does nothing: the engine releases the envelope itself. */
     void noteOff(int voice) override;
 

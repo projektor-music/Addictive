@@ -38,6 +38,10 @@ void ModWheelSource::noteOn(int)
 {
 }
 
+void ModWheelSource::noteOnContinuing(int, int)
+{
+}
+
 void ModWheelSource::noteOff(int)
 {
 }

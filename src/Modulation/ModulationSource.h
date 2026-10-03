@@ -57,6 +57,13 @@ public:
     /** `voice` was triggered. A shared source may ignore it; a per-voice one restarts that voice. */
     virtual void noteOn(int voice) = 0;
 
+    /**
+        `voice` was triggered in legato: it takes over `fromVoice`'s running state instead of restarting.
+
+        A shared source may ignore it. `voice` and `fromVoice` may be equal, which changes nothing.
+    */
+    virtual void noteOnContinuing(int voice, int fromVoice) = 0;
+
     /** `voice` was released. */
     virtual void noteOff(int voice) = 0;
 

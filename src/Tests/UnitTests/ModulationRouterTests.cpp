@@ -43,6 +43,7 @@ namespace
         void prepare(double) override {}
         void reset() override {}
         void noteOn(int) override {}
+        void noteOnContinuing(int, int) override {}
         void noteOff(int) override {}
 
         void advance(int, const ModulationContext& context) override { lastContext = context; }

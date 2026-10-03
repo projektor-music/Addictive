@@ -28,6 +28,11 @@ void AmpEnvelopeSource::noteOn(int voice)
     juce::ignoreUnused(voice);
 }
 
+void AmpEnvelopeSource::noteOnContinuing(int voice, int fromVoice)
+{
+    juce::ignoreUnused(voice, fromVoice);
+}
+
 void AmpEnvelopeSource::noteOff(int voice)
 {
     juce::ignoreUnused(voice);

@@ -173,6 +173,24 @@ public:
                          "two voices read different phases in Free");
         }
 
+        beginTest("a continued voice takes over another voice's phase in Note");
+        {
+            Fixture fixture;
+            fixture.setTimebase(LfoTimebase::Hertz);
+            fixture.setTrigger(LfoTrigger::Note);
+            fixture.setRateHz(1.0f);
+
+            fixture.lfo.noteOn(0);
+            fixture.run(4410 / chunk, chunk);
+            fixture.run(1, 4410 % chunk);
+            fixture.lfo.noteOnContinuing(1, 0);
+
+            expectEquals(fixture.lfo.getPhase(1), fixture.lfo.getPhase(0));
+
+            fixture.run(1, chunk);
+            expectEquals(fixture.lfo.getPhase(1), fixture.lfo.getPhase(0));
+        }
+
         beginTest("Transport at ppq 2.0 on a 1/4 division sits at phase 0");
         {
             Fixture fixture;
