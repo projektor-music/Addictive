@@ -47,15 +47,18 @@ public:
         @param fixedHeight     Pixel height, same rule as fixedWidth.
         @param marginKey       Key for the button's margin -- the band outside its border, which its
                                parent's layout leaves empty around it -- or std::nullopt for none.
+        @param latching        Whether a click flips the button's latched state; false makes an ordinary
+                               momentary button, and setToggleState() works either way.
     */
     ButtonIconConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                       ConfigKeys::StateColorType iconKey, FontManager::Type font, int textHeight,
                       float outlineWidth, float outlineRounding,
                       std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
-                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
+                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
+                      bool latching = false)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), iconKey(iconKey), font(font), textHeight(textHeight),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding), fixedWidth(fixedWidth), fixedHeight(fixedHeight),
-          marginKey(marginKey)
+          marginKey(marginKey), latching(latching)
     {
     }
 
@@ -69,6 +72,7 @@ public:
     [[nodiscard]] std::optional<int> getFixedWidth()        const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()       const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
+    [[nodiscard]] bool  isLatching()                        const { return latching; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -94,6 +98,7 @@ public:
             Fields::member("fixedWidth", &ButtonIconConfig::fixedWidth, FieldBounds::nonNegative()),
             Fields::member("fixedHeight", &ButtonIconConfig::fixedHeight, FieldBounds::nonNegative()),
             Fields::member("marginKey", &ButtonIconConfig::marginKey),
+            Fields::member("latching", &ButtonIconConfig::latching),
         };
 
         return table;
@@ -110,4 +115,5 @@ private:
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
+    bool latching;
 };

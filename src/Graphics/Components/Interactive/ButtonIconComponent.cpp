@@ -44,3 +44,31 @@ void ButtonIconComponent::paint (juce::Graphics& g)
 void ButtonIconComponent::resized()
 {
 }
+
+void ButtonIconComponent::setToggleState(bool shouldBeOn, juce::NotificationType notification)
+{
+    if (toggledOn == shouldBeOn)
+        return;
+
+    toggledOn = shouldBeOn;
+    repaint();
+
+    if (notification != juce::dontSendNotification && onToggle)
+        onToggle(toggledOn);
+}
+
+void ButtonIconComponent::clicked()
+{
+    if (! config.isLatching())
+        return;
+
+    setToggleState(! toggledOn, juce::sendNotification);
+}
+
+std::optional<StateColorConfig::State> ButtonIconComponent::currentState() const
+{
+    if (isPressed() || toggledOn)
+        return StateColorConfig::State::Select;
+
+    return BaseInteractiveComponent::currentState();
+}

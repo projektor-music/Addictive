@@ -152,7 +152,8 @@ public:
                           return ButtonIconConfig(original.getBackgroundKey(), original.getOutlineKey(),
                                                   original.getIconKey(), original.getFont(), original.getTextHeight(),
                                                   original.getOutlineWidth(), original.getOutlineRounding(),
-                                                  fixedWidth, original.getFixedHeight(), original.getMarginKey());
+                                                  fixedWidth, original.getFixedHeight(), original.getMarginKey(),
+                                                  original.isLatching());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }

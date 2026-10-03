@@ -11,6 +11,9 @@
 #pragma once
 
 #include <JuceHeader.h>
+
+#include <functional>
+
 #include "Core/Managers/FontManager.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -26,7 +29,8 @@
     roles and sizing machinery as any label and need no separate asset pipeline. That is the whole
     reason this is a sibling of the text button rather than a different kind of thing.
 
-    Click handling and hover/press colouring come from the interactive base -- assign its onClick.
+    Click handling and hover/press colouring come from the interactive base -- assign its onClick. A
+    config that latches makes a click flip the button's toggle state, shown as Select.
 */
 class ButtonIconComponent  : public BaseInteractiveComponent
 {
@@ -49,9 +53,29 @@ public:
     /** Forwards the config's margin key, so the button paints inside it rather than edge-to-edge. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const override { return config.getMarginKey(); }
 
+    /** Fired with the new state whenever the latched state changes through a click or a notifying setToggleState(). */
+    std::function<void(bool)> onToggle;
+
+    /**
+        Sets the latched state; works on a non-latching button too, since this is an owner's call.
+
+        @param notification dontSendNotification sets it silently; anything else invokes onToggle.
+    */
+    void setToggleState(bool shouldBeOn, juce::NotificationType notification);
+
+    /** Whether the button is latched on. */
+    [[nodiscard]] bool getToggleState() const noexcept { return toggledOn; }
+
 private:
+    /** Flips the latched state and fires onToggle, only when the config latches. */
+    void clicked() override;
+
+    /** Select while pressed or latched on, else the base's answer. */
+    [[nodiscard]] std::optional<StateColorConfig::State> currentState() const override;
+
     const ButtonIconConfig& config;
     juce::String icon;
+    bool toggledOn = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ButtonIconComponent)
 };
