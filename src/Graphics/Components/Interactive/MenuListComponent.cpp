@@ -376,6 +376,16 @@ int MenuListComponent::getScrollOffset() const
     return viewport.getViewPositionY();
 }
 
+void MenuListComponent::setMaxVisibleRows(const int rows)
+{
+    maxVisibleRows = rows;
+}
+
+int MenuListComponent::getHeightForRows(const int rowCount) const
+{
+    return rowCount * itemConfig.getRowHeight() + outlineInset() * 2;
+}
+
 int MenuListComponent::outlineInset() const
 {
     return (int) dropdownConfig.getOutlineWidth();
@@ -398,7 +408,10 @@ void MenuListComponent::layOutColumns(juce::Rectangle<int>& area, const juce::Co
     if (rowCount == 0) return;
 
     const int availableHeight = juce::jmax(rowHeight, top.getHeight() - area.getY() - inset * 2);
-    const int rowsThatFit = juce::jmax(1, availableHeight / rowHeight);
+    int rowsThatFit = juce::jmax(1, availableHeight / rowHeight);
+
+    if (maxVisibleRows > 0)
+        rowsThatFit = juce::jmin(rowsThatFit, maxVisibleRows);
 
     // Columns are capped by the window as well as by the config: six are worth nothing if only three
     // fit on screen, and a menu wider than its window would be clamped to the edge and overflow.

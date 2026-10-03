@@ -118,6 +118,12 @@ public:
     /** How far the row area is currently scrolled, in pixels from the top. */
     [[nodiscard]] int getScrollOffset() const;
 
+    /** Caps how many rows show before the list scrolls, below whatever the window allows; 0 removes the cap. */
+    void setMaxVisibleRows(int rows);
+
+    /** The height the list needs to show `rowCount` rows, outline included. */
+    [[nodiscard]] int getHeightForRows(int rowCount) const;
+
     /**
         Floats this list over `anchor`'s top-level component, covering `anchorLocalArea`.
 
@@ -369,6 +375,9 @@ private:
     // How many columns the grid settled on. Decided while sizing, where the window's width is known,
     // and reused when laying out -- deriving it twice risks the two disagreeing by a pixel.
     int columnCount = 1;
+
+    // The owner's cap on visible rows, or 0 for none.
+    int maxVisibleRows = 0;
 
     // Rows are held as plain Components because a list mixes two row types. Their node roles are
     // recovered from `nodes` by index rather than by asking the component what it is.

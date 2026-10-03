@@ -36,7 +36,8 @@
     Polls its log every pollIntervalMs and mirrors it into the terminal incrementally: new entries are
     appended and entries the log trimmed are removed, so a selection or a scrolled-back view survives.
     The header menu holds the Log Level filter and the Detach or Attach entry. Enter and the send button
-    both run the field's line; Up and Down browse the history; Tab completes.
+    both run the field's line; Up and Down browse the history; Tab completes, floating several candidates
+    in a list just above the field.
 */
 class ConsoleComponent  : public BaseComponent,
                           private juce::Timer,
@@ -68,11 +69,17 @@ public:
 private:
     void timerCallback() override;
 
-    /** Handles Up, Down and Tab pressed in the command field; every other key passes through. */
+    /** Handles Up, Down and Tab pressed in the command field, and Escape while the completion list shows; every other key passes through. */
     bool keyPressed(const juce::KeyPress& key, juce::Component* originatingComponent) override;
 
     /** Runs the field's line, records it in the history and clears the field. */
     void submit();
+
+    /** Floats the candidates in a list just above the command field, replacing any list already shown. */
+    void showCompletions(const CommandInterpreter::Completion& completion);
+
+    /** Replaces the field with the chosen candidate's completed line and hides the list. */
+    void chooseCompletion(const juce::String& candidate);
 
     /** Opens the header menu under its button, or closes it when open. */
     void toggleMenu();
@@ -96,12 +103,16 @@ private:
 
     std::unique_ptr<ButtonIconComponent> menuButton;
     std::unique_ptr<MenuListComponent> menu;
+    std::unique_ptr<MenuListComponent> completionMenu;
     std::unique_ptr<TextTerminalComponent> terminal;
     std::unique_ptr<TextEntryComponent> entry;
     std::unique_ptr<ButtonIconComponent> sendButton;
 
     LogLevel minimumLevel = LogLevel::Info;
     bool detached = false;
+
+    // The candidatePrefix of the completion the list is showing.
+    juce::String completionPrefix;
     juce::uint64 shownSequence = 0;
 
     // One flag per log entry the terminal mirrors, oldest first: whether that entry passed the filter.

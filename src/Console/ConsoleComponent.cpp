@@ -49,6 +49,11 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuDropdownKey()));
     menu->onDismiss = [this] { menu->hide(); };
 
+    completionMenu = std::make_unique<MenuListComponent>(
+        ConfigFactory::getInstance().getMenuDropdownConfig(config.getCompletionDropdownKey()));
+    completionMenu->setMaxVisibleRows(config.getCompletionRows());
+    completionMenu->onDismiss = [this] { completionMenu->hide(); };
+
     terminal = std::make_unique<TextTerminalComponent>(config.getTerminalKey());
 
     entry = std::make_unique<TextEntryComponent>(config.getEntryKey());
@@ -171,6 +176,18 @@ void ConsoleComponent::timerCallback()
 
 bool ConsoleComponent::keyPressed(const juce::KeyPress& key, juce::Component*)
 {
+    if (completionMenu->isShowing())
+    {
+        if (key == juce::KeyPress::escapeKey)
+        {
+            completionMenu->hide();
+            return true;
+        }
+
+        if (key != juce::KeyPress::tabKey && key != juce::KeyPress::upKey && key != juce::KeyPress::downKey)
+            completionMenu->hide();
+    }
+
     if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
     {
         const auto line = key == juce::KeyPress::upKey ? history.previous(entry->getText()) : history.next();
@@ -194,10 +211,11 @@ bool ConsoleComponent::keyPressed(const juce::KeyPress& key, juce::Component*)
             entry->setText(completion.line, false);
             entry->moveCaretToEnd();
         }
-        else if (! completion.candidates.isEmpty())
-        {
-            log.add(LogLevel::Info, completion.candidates.joinIntoString("  "));
-        }
+
+        if (completion.candidates.isEmpty())
+            completionMenu->hide();
+        else
+            showCompletions(completion);
 
         return true;
     }
@@ -205,8 +223,34 @@ bool ConsoleComponent::keyPressed(const juce::KeyPress& key, juce::Component*)
     return false;
 }
 
+void ConsoleComponent::showCompletions(const CommandInterpreter::Completion& completion)
+{
+    completionPrefix = completion.candidatePrefix;
+
+    std::vector<MenuNode> nodes;
+
+    for (const auto& candidate : completion.candidates)
+        nodes.push_back({ candidate, candidate, {} });
+
+    completionMenu->setNodes(nodes, [this](const juce::String& id, bool) { chooseCompletion(id); });
+
+    const auto height = completionMenu->getHeightForRows(juce::jmin(completion.candidates.size(), config.getCompletionRows()));
+    completionMenu->showFor(*entry, { 0, -height, entry->getWidth(), height });
+}
+
+void ConsoleComponent::chooseCompletion(const juce::String& candidate)
+{
+    completionMenu->hide();
+
+    entry->setText(interpreter.complete(completionPrefix + candidate).line, false);
+    entry->moveCaretToEnd();
+    entry->grabKeyboardFocus();
+}
+
 void ConsoleComponent::submit()
 {
+    completionMenu->hide();
+
     const auto line = entry->getText();
     entry->setText({}, false);
 

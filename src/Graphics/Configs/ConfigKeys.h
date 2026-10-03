@@ -218,6 +218,7 @@ namespace ConfigKeys
     enum MenuDropdownType
     {
         ConsoleMenuDropdown,            // The console header's menu list
+        ConsoleCompletionMenuDropdown,  // The console's Tab-completion list
         MusicalScaleMenuDropdown,       // Shared style for the scale unit's key dropdown and its nested scale/mode dropdown
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
@@ -229,6 +230,7 @@ namespace ConfigKeys
     enum MenuItemType
     {
         ConsoleMenuItem,                // The console header menu's rows
+        ConsoleCompletionMenuItem,      // The console's Tab-completion rows
         MusicalScaleMenuItem,           // Shared style for the scale unit's dropdown list rows
         PresetBrowserMenuItem,          // Shared style for the preset browser's dropdown list rows
         InsertSlotMenuItem,             // Shared style for the effect picker's rows

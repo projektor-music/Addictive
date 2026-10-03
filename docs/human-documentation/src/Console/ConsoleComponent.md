@@ -13,3 +13,7 @@ The filter only decides what is shown, so lowering it brings back lines that wer
 ## Why the log is mirrored incrementally
 
 Rebuilding the terminal on every new line would drop the user's selection and scroll position, so only new and trimmed entries change it.
+
+## Why completion opens above the field
+
+The field sits at the console's bottom edge, so a list hanging below it would have no room.

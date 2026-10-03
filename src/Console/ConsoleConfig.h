@@ -30,6 +30,8 @@ public:
         @param terminalKey         Key for the scrolling log.
         @param menuButtonKey       Key for the header's menu button.
         @param menuDropdownKey     Key for the menu list the header button opens.
+        @param completionDropdownKey Key for the Tab-completion list.
+        @param completionRows      How many candidates the completion list shows before it scrolls.
         @param entryKey            Key for the command field.
         @param sendButtonKey       Key for the send button.
         @param headerHeight        Height in pixels of the header strip.
@@ -40,12 +42,14 @@ public:
     */
     ConsoleConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType headerBackgroundKey,
                   ConfigKeys::TextTerminalType terminalKey, ConfigKeys::ButtonIconType menuButtonKey,
-                  ConfigKeys::MenuDropdownType menuDropdownKey, ConfigKeys::TextEntryType entryKey,
+                  ConfigKeys::MenuDropdownType menuDropdownKey, ConfigKeys::MenuDropdownType completionDropdownKey,
+                  int completionRows, ConfigKeys::TextEntryType entryKey,
                   ConfigKeys::ButtonIconType sendButtonKey,
                   int headerHeight, int rowHeight, int osWindowWidth, int osWindowHeight,
                   std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), headerBackgroundKey(headerBackgroundKey), terminalKey(terminalKey),
-          menuButtonKey(menuButtonKey), menuDropdownKey(menuDropdownKey), entryKey(entryKey),
+          menuButtonKey(menuButtonKey), menuDropdownKey(menuDropdownKey),
+          completionDropdownKey(completionDropdownKey), completionRows(completionRows), entryKey(entryKey),
           sendButtonKey(sendButtonKey), headerHeight(headerHeight), rowHeight(rowHeight),
           osWindowWidth(osWindowWidth), osWindowHeight(osWindowHeight), paddingKey(paddingKey)
     {
@@ -56,6 +60,8 @@ public:
     [[nodiscard]] ConfigKeys::TextTerminalType getTerminalKey()         const { return terminalKey; }
     [[nodiscard]] ConfigKeys::ButtonIconType   getMenuButtonKey()       const { return menuButtonKey; }
     [[nodiscard]] ConfigKeys::MenuDropdownType getMenuDropdownKey()     const { return menuDropdownKey; }
+    [[nodiscard]] ConfigKeys::MenuDropdownType getCompletionDropdownKey() const { return completionDropdownKey; }
+    [[nodiscard]] int getCompletionRows() const { return completionRows; }
     [[nodiscard]] ConfigKeys::TextEntryType    getEntryKey()            const { return entryKey; }
     [[nodiscard]] ConfigKeys::ButtonIconType   getSendButtonKey()       const { return sendButtonKey; }
     [[nodiscard]] int getHeaderHeight()   const { return headerHeight; }
@@ -76,6 +82,8 @@ public:
             Fields::member("terminalKey", &ConsoleConfig::terminalKey),
             Fields::member("menuButtonKey", &ConsoleConfig::menuButtonKey),
             Fields::member("menuDropdownKey", &ConsoleConfig::menuDropdownKey),
+            Fields::member("completionDropdownKey", &ConsoleConfig::completionDropdownKey),
+            Fields::member("completionRows", &ConsoleConfig::completionRows, FieldBounds::nonNegative()),
             Fields::member("entryKey", &ConsoleConfig::entryKey),
             Fields::member("sendButtonKey", &ConsoleConfig::sendButtonKey),
             Fields::member("headerHeight", &ConsoleConfig::headerHeight, FieldBounds::nonNegative()),
@@ -94,6 +102,8 @@ private:
     ConfigKeys::TextTerminalType terminalKey;
     ConfigKeys::ButtonIconType   menuButtonKey;
     ConfigKeys::MenuDropdownType menuDropdownKey;
+    ConfigKeys::MenuDropdownType completionDropdownKey;
+    int completionRows;
     ConfigKeys::TextEntryType    entryKey;
     ConfigKeys::ButtonIconType   sendButtonKey;
     int headerHeight;

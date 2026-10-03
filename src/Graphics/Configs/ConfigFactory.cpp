@@ -1209,7 +1209,8 @@ ConfigFactory::ConfigFactory()
 
     consoleConfigs.emplace(ConsoleComponent,
         ConsoleConfig(ConsoleComponent_Background, ConsoleHeader_Background, ConsoleTextTerminal,
-                      ConsoleMenuButtonIcon, ConsoleMenuDropdown, ConsoleTextEntry, ConsoleButtonIcon,
+                      ConsoleMenuButtonIcon, ConsoleMenuDropdown, ConsoleCompletionMenuDropdown, 10,
+                      ConsoleTextEntry, ConsoleButtonIcon,
                       24, 26, 640, 360, ConsoleComponent_Padding));
 
     menuItemConfigs.emplace(ConsoleMenuItem,
@@ -1222,6 +1223,17 @@ ConfigFactory::ConfigFactory()
                            FontManager::Main, 13, 1.0f, 3.0f,
                            ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
                            1, 90, 200));
+
+    menuItemConfigs.emplace(ConsoleCompletionMenuItem,
+        MenuItemConfig(ConsoleMenu_Background, ConsoleMenu_BackgroundDeepest, ConsoleMenu_Outline, ConsoleMenu_Text,
+                       FontManager::Mono, 13, 1.0f, 20, std::nullopt, std::nullopt, ConsoleMenuItem_Padding));
+
+    // A list style only, anchored above the command field; wide, because a full config path is long.
+    menuDropdownConfigs.emplace(ConsoleCompletionMenuDropdown,
+        MenuDropdownConfig(ConsoleCompletionMenuItem, ConsoleMenu_Background, ConsoleMenu_Outline, ConsoleMenu_Text,
+                           FontManager::Mono, 13, 1.0f, 3.0f,
+                           ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
+                           1, 160, 480));
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
         MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_BackgroundDeepest,
