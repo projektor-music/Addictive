@@ -54,6 +54,9 @@ public:
             expect(registry.resolve(DomainStateConfigs::oscScaleModeID).isValid());
             expect(registry.resolve(DomainStateConfigs::oscScaleCoarseID).isValid());
             expect(registry.resolve(DomainStateConfigs::oscScaleFreqOffsetID).isValid());
+            expect(registry.resolve(DomainStateConfigs::keyboardScaleKeyID).isValid());
+            expect(registry.resolve(DomainStateConfigs::keyboardScaleTypeID).isValid());
+            expect(registry.resolve(DomainStateConfigs::keyboardScaleModeID).isValid());
             expect(registry.resolve(DomainStateConfigs::chainOccupantID).isValid());
             expect(registry.resolve(DomainStateConfigs::chainOrderID).isValid());
             expect(registry.resolve(DomainStateConfigs::chainTargetEnableID).isValid());
@@ -75,7 +78,7 @@ public:
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
             expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(),
-                         23 + DomainStateConfigs::chainSlotCount,
+                         26 + DomainStateConfigs::chainSlotCount,
                          "an entry was added or removed without this case being updated");
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");

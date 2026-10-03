@@ -241,6 +241,7 @@ Addictive/
 │   │   └── ConsoleController            # Owned by the editor: decides whether the console lives in an OS window or a floating window, remembers that and whether it is open in settings.json, and defers a close or swap asked from inside the console because it destroys the component whose click is on the stack
 │   │
 │   ├── Keyboard/                        # The keyboard strip along the editor's bottom edge and the processor-side input it plays into
+│   │   ├── KeyboardScaleComponent       # The strip's scale section: a Key dropdown over a Scale dropdown that opens multi-rotation scales' modes, sharing MusicalScaleComponent's menu trees; writes and follows the keyboard's own three Global domain-state entries
 │   │   ├── KeyboardStripComponent       # The strip itself: a fixed wheel section on the left, the keys taking the rest, and fixed voice and scale sections on the right; only the keys' width changes with the window
 │   │   ├── KeyboardStripConfig          # Style and layout data for the strip: its colours, the keys' geometry and the three fixed section widths
 │   │   ├── PianoKeysComponent           # The playable keys from C0 at a fixed width, cut off at the right edge rather than squeezed; velocity follows the press height, a downward drag sends aftertouch, and keys light for any sounding note by a 33 ms poll; while focused and enabled they also play from the computer keyboard in Ableton's layout, z and x shifting the octave

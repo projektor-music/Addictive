@@ -263,6 +263,15 @@ public:
     */
     static inline juce::String oscScaleFreqOffsetID = "osc_scale_freq_offset";
 
+    /** The keyboard strip's own key, 0..11; dims keys only and never changes what a key plays. */
+    static inline juce::String keyboardScaleKeyID = "keyboard_scale_key";
+
+    /** The keyboard strip's MusicalScale::Scale; Off dims nothing. */
+    static inline juce::String keyboardScaleTypeID = "keyboard_scale_type";
+
+    /** The keyboard strip's rotation within its scale. */
+    static inline juce::String keyboardScaleModeID = "keyboard_scale_mode";
+
     /**
         Every harmonic's volume, as one entry of Constants::harmonicAmount elements.
 
@@ -868,6 +877,12 @@ public:
             { ParameterScope::Oscillator1, oscScaleModeID,       Kind::Enum, 1, 1, 0.0f, widestRotation, alwaysZero },
             { ParameterScope::Oscillator1, oscScaleCoarseID,     Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
             { ParameterScope::Oscillator1, oscScaleFreqOffsetID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
+
+            { ParameterScope::Global, keyboardScaleKeyID, Kind::Enum,
+              1, 1, 0.0f, (float) Constants::semitonesPerOctave - 1.0f, alwaysZero },
+            { ParameterScope::Global, keyboardScaleTypeID, Kind::Enum,
+              1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero },
+            { ParameterScope::Global, keyboardScaleModeID, Kind::Enum, 1, 1, 0.0f, widestRotation, alwaysZero },
 
             { ParameterScope::Oscillator1, chainOccupantID, Kind::Enum,
               chainSlotCount, 1, 0.0f, chainOccupantMax, alwaysZero },

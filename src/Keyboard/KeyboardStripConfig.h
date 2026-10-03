@@ -27,6 +27,7 @@ public:
         @param whiteKeyKey         Key for a white key; its Select colour is the pressed colour.
         @param blackKeyKey         Key for a black key; its Select colour is the pressed colour.
         @param keyOutlineKey       Key for the line between two keys.
+        @param scaleMenuKey        Key for the scale section's two dropdowns.
         @param whiteKeyWidth       Width of every white key in pixels; the keys never stretch.
         @param blackKeyWidth       Width of every black key in pixels.
         @param blackKeyHeightRatio A black key's height as a fraction of the keys' height.
@@ -38,12 +39,12 @@ public:
     */
     KeyboardStripConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                         ConfigKeys::StateColorType whiteKeyKey, ConfigKeys::StateColorType blackKeyKey,
-                        ConfigKeys::StateColorType keyOutlineKey,
+                        ConfigKeys::StateColorType keyOutlineKey, ConfigKeys::MenuDropdownType scaleMenuKey,
                         int whiteKeyWidth, int blackKeyWidth, float blackKeyHeightRatio, int lowestNote,
                         int wheelSectionWidth, int voiceSectionWidth, int scaleSectionWidth,
                         std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), whiteKeyKey(whiteKeyKey), blackKeyKey(blackKeyKey),
-          keyOutlineKey(keyOutlineKey), whiteKeyWidth(whiteKeyWidth), blackKeyWidth(blackKeyWidth),
+          keyOutlineKey(keyOutlineKey), scaleMenuKey(scaleMenuKey), whiteKeyWidth(whiteKeyWidth), blackKeyWidth(blackKeyWidth),
           blackKeyHeightRatio(blackKeyHeightRatio), lowestNote(lowestNote), wheelSectionWidth(wheelSectionWidth),
           voiceSectionWidth(voiceSectionWidth), scaleSectionWidth(scaleSectionWidth), paddingKey(paddingKey)
     {
@@ -54,6 +55,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getWhiteKeyKey()    const { return whiteKeyKey; }
     [[nodiscard]] ConfigKeys::StateColorType getBlackKeyKey()    const { return blackKeyKey; }
     [[nodiscard]] ConfigKeys::StateColorType getKeyOutlineKey()  const { return keyOutlineKey; }
+    [[nodiscard]] ConfigKeys::MenuDropdownType getScaleMenuKey() const { return scaleMenuKey; }
     [[nodiscard]] int   getWhiteKeyWidth()       const { return whiteKeyWidth; }
     [[nodiscard]] int   getBlackKeyWidth()       const { return blackKeyWidth; }
     [[nodiscard]] float getBlackKeyHeightRatio() const { return blackKeyHeightRatio; }
@@ -75,6 +77,7 @@ public:
             Fields::member("whiteKeyKey", &KeyboardStripConfig::whiteKeyKey),
             Fields::member("blackKeyKey", &KeyboardStripConfig::blackKeyKey),
             Fields::member("keyOutlineKey", &KeyboardStripConfig::keyOutlineKey),
+            Fields::member("scaleMenuKey", &KeyboardStripConfig::scaleMenuKey),
             Fields::member("whiteKeyWidth", &KeyboardStripConfig::whiteKeyWidth, FieldBounds::nonNegative()),
             Fields::member("blackKeyWidth", &KeyboardStripConfig::blackKeyWidth, FieldBounds::nonNegative()),
             Fields::member("blackKeyHeightRatio", &KeyboardStripConfig::blackKeyHeightRatio, FieldBounds { 0.0, 1.0 }),
@@ -94,6 +97,7 @@ private:
     ConfigKeys::StateColorType whiteKeyKey;
     ConfigKeys::StateColorType blackKeyKey;
     ConfigKeys::StateColorType keyOutlineKey;
+    ConfigKeys::MenuDropdownType scaleMenuKey;
     int whiteKeyWidth;
     int blackKeyWidth;
     float blackKeyHeightRatio;

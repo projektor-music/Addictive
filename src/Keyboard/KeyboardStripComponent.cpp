@@ -15,11 +15,15 @@
 
 //==============================================================================
 
-KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input)
+KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input,
+                                               DomainStateRegistry& domainState, DomainStateWatcher& watcher)
     : config(ConfigFactory::getInstance().getKeyboardStripConfig(key))
 {
     keys = std::make_unique<PianoKeysComponent>(config, input);
     addAndMakeVisible(keys.get());
+
+    scale = std::make_unique<KeyboardScaleComponent>(config.getScaleMenuKey(), domainState, watcher);
+    addAndMakeVisible(scale.get());
 }
 
 void KeyboardStripComponent::setQwertyEnabled(bool enabled)
@@ -49,4 +53,5 @@ void KeyboardStripComponent::resized()
     voiceSection = bounds.removeFromRight(config.getVoiceSectionWidth());
 
     keys->setBounds(bounds);
+    scale->setBounds(scaleSection);
 }

@@ -17,7 +17,10 @@
 
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Keyboard/KeyboardInput.h"
+#include "Keyboard/KeyboardScaleComponent.h"
 #include "Keyboard/KeyboardStripConfig.h"
 #include "Keyboard/PianoKeysComponent.h"
 
@@ -31,8 +34,9 @@
 class KeyboardStripComponent  : public BaseComponent
 {
 public:
-    /** Resolves `key`'s config; `input` must outlive this. */
-    KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input);
+    /** Resolves `key`'s config; `input`, `domainState` and `watcher` must outlive this. */
+    KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input, DomainStateRegistry& domainState,
+                           DomainStateWatcher& watcher);
 
     /** Forwards to the keys. */
     void setQwertyEnabled(bool enabled);
@@ -48,6 +52,7 @@ private:
     const KeyboardStripConfig& config;
 
     std::unique_ptr<PianoKeysComponent> keys;
+    std::unique_ptr<KeyboardScaleComponent> scale;
 
     // Each section's area from the last resized(), kept for paint()'s dividers and for the controls each section will hold.
     juce::Rectangle<int> wheelSection;

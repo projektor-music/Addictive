@@ -1225,7 +1225,7 @@ ConfigFactory::ConfigFactory()
     // 18px keys from C0 (MIDI 24, middle C being C3); the three side widths are final so later sections never move the keys.
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
-                            PianoKey_Outline, 18, 11, 0.62f, 24, 90, 220, 120, KeyboardStrip_Padding));
+                            PianoKey_Outline, MusicalScaleMenuDropdown, 18, 11, 0.62f, 24, 90, 220, 120, KeyboardStrip_Padding));
 
     menuItemConfigs.emplace(ConsoleMenuItem,
         MenuItemConfig(ConsoleMenu_Background, ConsoleMenu_BackgroundDeepest, ConsoleMenu_Outline, ConsoleMenu_Text,
