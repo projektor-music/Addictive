@@ -102,3 +102,7 @@ None recorded.
 - [`src/Graphics/Components/Interactive/ScrollBarHorizontalComponent.h`](src/Graphics/Components/Interactive/ScrollBarHorizontalComponent.h)
 - [`src/Graphics/Configs/Components/ViewportVerticalConfig.h`](src/Graphics/Configs/Components/ViewportVerticalConfig.h)
 - [`src/Tests/UnitTests/ViewportVerticalTests.cpp`](src/Tests/UnitTests/ViewportVerticalTests.cpp)
+
+## Why the scrollbar is an overlay
+
+The developer saw the generator jump sideways when JUCE's bar appeared and took width, so the bar now floats over the content's right edge.

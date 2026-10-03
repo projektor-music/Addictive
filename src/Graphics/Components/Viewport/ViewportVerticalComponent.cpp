@@ -25,7 +25,7 @@ namespace
 ViewportVerticalComponent::ViewportVerticalComponent(ConfigKeys::ViewportVerticalType key)
     : config(ConfigFactory::getInstance().getViewportVerticalConfig(key))
 {
-    setScrollBarsShown(true, false);
+    setScrollBarsShown(false, false, true, false);
 
     // juce::Viewport multiplies a wheel delta by 14 times its single-step size before scrolling, so
     // the authored pixels-per-unit is divided by that to land on the same travel the horizontal
@@ -33,6 +33,14 @@ ViewportVerticalComponent::ViewportVerticalComponent(ConfigKeys::ViewportVertica
     // number would scroll this viewport fourteen times as far as that one.
     setSingleStepSizes(juce::roundToInt(config.getScrollAmount() / juceWheelStepFactor),
                        juce::roundToInt(config.getScrollAmount() / juceWheelStepFactor));
+
+    addChildComponent(overlayBar);
+    overlayBar.addListener(&overlayBarListener);
+}
+
+ViewportVerticalComponent::~ViewportVerticalComponent()
+{
+    overlayBar.removeListener(&overlayBarListener);
 }
 
 int ViewportVerticalComponent::contentHeightFor(const int viewportHeight,
@@ -50,13 +58,40 @@ void ViewportVerticalComponent::layOutContent(const int minimumContentHeight)
     if (content == nullptr)
         return;
 
-    const auto height = contentHeightFor(getMaximumVisibleHeight(), minimumContentHeight);
+    content->setSize(getWidth(), contentHeightFor(getHeight(), minimumContentHeight));
+}
 
-    // Height first and alone, then width: whether the vertical bar is needed follows from the
-    // height, and the bar's presence is what takes width out of the visible area. Setting both at
-    // once reads a width from before the bar appeared and leaves the content's right edge under it.
-    content->setSize(content->getWidth(), height);
+void ViewportVerticalComponent::resized()
+{
+    juce::Viewport::resized();
+    syncOverlayBar();
+}
 
-    // getMaximumVisibleWidth() rather than getWidth(), so the content stops where the bar starts.
-    content->setSize(getMaximumVisibleWidth(), height);
+void ViewportVerticalComponent::visibleAreaChanged(const juce::Rectangle<int>&)
+{
+    syncOverlayBar();
+}
+
+void ViewportVerticalComponent::OverlayBarListener::scrollBarMoved(juce::ScrollBar*, const double newRangeStart)
+{
+    owner.setViewPosition(owner.getViewPositionX(), juce::roundToInt(newRangeStart));
+}
+
+void ViewportVerticalComponent::syncOverlayBar()
+{
+    const auto* content = getViewedComponent();
+
+    if (content == nullptr)
+    {
+        overlayBar.setVisible(false);
+        return;
+    }
+
+    const auto contentHeight = content->getHeight();
+
+    overlayBar.setRangeLimits(0.0, contentHeight, juce::dontSendNotification);
+    overlayBar.setCurrentRange(getViewPositionY(), getViewHeight(), juce::dontSendNotification);
+    overlayBar.setBounds(getWidth() - getScrollBarThickness(), 0, getScrollBarThickness(), getHeight());
+    overlayBar.setVisible(contentHeight > getViewHeight());
+    overlayBar.toFront(false);
 }

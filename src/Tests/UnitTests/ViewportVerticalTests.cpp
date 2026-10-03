@@ -19,7 +19,7 @@
     is a rule half tested and an off-by-one at the boundary survives it.
 
     The two posed cases exist for what a pure static cannot see: that the viewed component is sized
-    to the visible width rather than the viewport's own, and that only the vertical bar is ever shown.
+    to the viewport's full width while it scrolls, and that no horizontal bar is ever shown.
 
     Not covered: whether scrolling the tab area feels right -- that is feel, and only the developer
     can judge it.
@@ -74,11 +74,10 @@ public:
             expect(viewport.getViewedComponent() == nullptr);
         }
 
-        beginTest("the viewed component is sized to the visible width");
+        beginTest("the viewed component keeps the full width while it scrolls");
         {
-            // Content taller than the viewport, so the vertical bar shows and takes width out of the
-            // visible area. Sizing to the viewport's own width would put the content's right edge
-            // under the bar.
+            // Content taller than the viewport, so it scrolls; the bar floats over the content, so
+            // nothing takes width away and the content does not jump when scrolling starts.
             ViewportVerticalComponent viewport(ConfigKeys::TabAreaViewportVertical);
             viewport.setBounds(0, 0, 200, 100);
 
@@ -88,9 +87,7 @@ public:
 
             viewport.layOutContent(floorHeight);
 
-            expect(viewport.isVerticalScrollBarShown());
-            expectEquals(contentPtr->getWidth(), viewport.getMaximumVisibleWidth());
-            expect(contentPtr->getWidth() < viewport.getWidth());
+            expectEquals(contentPtr->getWidth(), viewport.getWidth());
             expectEquals(contentPtr->getHeight(), floorHeight);
         }
 

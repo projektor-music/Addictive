@@ -32,7 +32,8 @@
     padding, and what lets layoutRow() place it beside anything else. A bare juce::Viewport has none
     of that.
 
-    It uses juce::Viewport's own scrollbar. ScrollBarHorizontalComponent is NOT a model for a
+    Its scrollbar is its own juce::ScrollBar drawn over the content's right edge, because JUCE's built-in
+    bar takes width from the content and made the generator jump when it appeared. ScrollBarHorizontalComponent is NOT a model for a
     vertical sibling and must not be read as one: it is a standalone bar for the AHDSR graph's
     zoomable time axis, which has no child component to scroll, which is why it takes start, visible
     and extent as numbers and owns no state about what it scrolls.
@@ -61,9 +62,11 @@ public:
     */
     explicit ViewportVerticalComponent(ConfigKeys::ViewportVerticalType key);
 
+    ~ViewportVerticalComponent() override;
+
     /**
-        Sets the viewed component's width to this viewport's own visible width, and its height to the
-        larger of the visible height and `minimumContentHeight`.
+        Sets the viewed component's width to this viewport's full width, and its height to the larger
+        of the visible height and `minimumContentHeight`.
 
         The one behaviour this class adds, and the reason it is not a bare juce::Viewport with a
         setViewedComponent() call. It expresses "fill the space, but never render below the floor --
@@ -76,6 +79,12 @@ public:
                                     the viewport scrolls rather than compressing its content.
     */
     void layOutContent(int minimumContentHeight);
+
+    /** Lays the viewport out, then places the overlay bar along the right edge. */
+    void resized() override;
+
+    /** Keeps the overlay bar's range and position in step with the view. */
+    void visibleAreaChanged(const juce::Rectangle<int>& newVisibleArea) override;
 
     /**
         The height the viewed component would be given for a viewport of `viewportHeight`.
@@ -109,7 +118,29 @@ public:
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
 
 private:
+    /** Forwards the overlay bar's moves; a member because juce::Viewport already inherits ScrollBar::Listener privately. */
+    class OverlayBarListener  : public juce::ScrollBar::Listener
+    {
+    public:
+        /** Stores `owner` by reference; it is a member of the owner, so it cannot outlive it. */
+        explicit OverlayBarListener(ViewportVerticalComponent& owner) : owner(owner) {}
+
+        /** Scrolls the owner's view to where the overlay bar was dragged. */
+        void scrollBarMoved(juce::ScrollBar* bar, double newRangeStart) override;
+
+    private:
+        ViewportVerticalComponent& owner;
+    };
+
+    /** Sizes, ranges and shows or hides the overlay bar, and keeps it above the content. */
+    void syncOverlayBar();
+
     const ViewportVerticalConfig& config;
+
+    // Drawn over the content's right edge rather than beside it, so the content never loses width
+    // when the bar appears.
+    juce::ScrollBar overlayBar { true };
+    OverlayBarListener overlayBarListener { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ViewportVerticalComponent)
 };
